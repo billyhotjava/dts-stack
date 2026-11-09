@@ -1,0 +1,162 @@
+{
+  "sourceCommit": "4907fbec2933b4535cf3768ee815cbc77c59a2a4",
+  "domainPackage": "research-contract",
+  "dbtProject": "research_contract_analytics",
+  "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection",
+  "images": {
+    "IMAGE_DBT": {
+      "tag": "dts-dbt:1.10.0",
+      "id": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+      "sourceCommit": "96361d08dcf203883ae74ff91ca5463c7d65bd35"
+    },
+    "IMAGE_POSTGRES": {
+      "tag": "postgres:17.6",
+      "id": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "sourceCommit": null
+    }
+  },
+  "platform1107ImageId": "sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+  "platform1107SourceCommit": "643b9e5b4e0acac22ffcc3bbfe8456a172fd17ae",
+  "inputSources": {
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/README.md": "68871455f197c0975f1ad7a9f6f93b34ff223786810235eebad3cde4f40d45f7",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/dbt_project.yml": "0ce78f64635433db9c44a3e8286d9604be67d06fc884e56374403c98c334370d",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/macros/fin_parse_numeric_safe.sql": "8e2abbff1577f865befb17114b89b171f57ff7c9a188b6929bbb251ca2cfc599",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/models/dwd/biz_dwd_research_contract.sql": "204df78525a4200f5d38bd56c59a1d401f5e0e0e04ff5134b29e1335d02602c3",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/models/dws/biz_dws_research_contract_by_unit.sql": "67d8bd45eb75584e1b7f661676ee107d2728bf8184a796b1b400cee7d2888632",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/models/fin_research_contract.yml": "bf3ecd742e0e3c0045767476fac43dd161aff39aad54b454ef9f739ad30efef4",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/models/ods/ods_finance_research_contract.sql": "cf5cd4479b32842a34169b3527312cc0fee0175930fa580e1582ecb666bf7e21",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/models/ods/ods_finance_research_contract.yml": "eb6eed12fea44028e6ef9107167f18fff1b34572b0edac1db4feb65a53d1b47c",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/models/stg/stg_fin__research_contract.sql": "a79bf24834cfe2b1f73cf9fa2a5dbc362ea617babbd78a0e7807f62fa12f4a21",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/dbt/ods-tables.json": "e0ee43c7ba8990b6259aa4d5d95435a64b1f315bb8a911eee8858fdfa279973a"
+  },
+  "fixtureSha256": "7e00981952476cc9e7388d55eef5564a76b4964c732626ae77271d7377f4c198",
+  "workbookSha256": "0c0b33d2216005c710945c8abf6daada18ee3bb50ce1fb2210567d80ff10f4bf",
+  "screenSha256": "e14eba2685bfbf109318953211f4ee9608440e8ffaf8fcbc56634abaf8482c23",
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 14,
+        "success": 4
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 14,
+        "success": 4
+      }
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0,
+      "statuses": {
+        "success": 1
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 14,
+        "success": 4
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 14,
+        "success": 4
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 14,
+        "success": 4
+      }
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "businessChecks": {
+    "baseline": {
+      "status": "PASS",
+      "assertions": 74,
+      "rawRows": 14,
+      "detailRows": 14,
+      "yearUnits": 12,
+      "years": [
+        2025,
+        2026
+      ],
+      "correctedLatestBatch": false,
+      "timestampWithoutTimeZone": true
+    },
+    "reimport": {
+      "status": "PASS",
+      "assertions": 74,
+      "rawRows": 28,
+      "detailRows": 14,
+      "yearUnits": 12,
+      "years": [
+        2025,
+        2026
+      ],
+      "correctedLatestBatch": true,
+      "timestampWithoutTimeZone": true
+    },
+    "empty": {
+      "status": "PASS",
+      "assertions": 10,
+      "rawRows": 0,
+      "detailRows": 0,
+      "yearUnits": 0,
+      "years": [],
+      "correctedLatestBatch": false,
+      "timestampWithoutTimeZone": true
+    },
+    "final": {
+      "status": "PASS",
+      "assertions": 74,
+      "rawRows": 14,
+      "detailRows": 14,
+      "yearUnits": 12,
+      "years": [
+        2025,
+        2026
+      ],
+      "correctedLatestBatch": false,
+      "timestampWithoutTimeZone": true
+    }
+  },
+  "platformMacroCopies": {
+    "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
+    "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c"
+  },
+  "testSeverity": {
+    "downgraded": 14,
+    "alreadyWarn": 0,
+    "singularTests": 0
+  },
+  "models": 4,
+  "canonicalModels": 3,
+  "technicalModels": 1,
+  "externalSources": 0,
+  "dbtVersion": "1.10.22",
+  "tests": 14,
+  "odsRebuildPreservedRawRows": true,
+  "imgversionSha256": "927b9f71ea24e9fa1058c91fc4967fd572b37bf15ff1c49122dea4fe7c2886e2"
+}

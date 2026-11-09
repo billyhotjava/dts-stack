@@ -1,0 +1,3 @@
+﻿contract_year,contract_no,contract_name,research_party,contract_amount,labor_cost,prepaid_amount,payable_amount,resp_person,resp_unit
+2026,TEST-KY-025,测试科研采购合同025,测试研究方01,0.25,0,0,0,测试责任人25,测试总体室
+2026,TEST-KY-026,测试科研采购合同026,测试研究方13,5000.5,500.05,1000.1,500.05,测试责任人26,测试新增单位

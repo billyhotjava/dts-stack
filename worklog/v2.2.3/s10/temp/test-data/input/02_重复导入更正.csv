@@ -1,0 +1,5 @@
+﻿contract_year,contract_no,contract_name,research_party,contract_amount,labor_cost,prepaid_amount,payable_amount,resp_person,resp_unit
+2026,TEST-KY-003,测试科研采购合同003,测试研究方03,225.28,37,45.51,19.75,测试责任人03,测试新增单位
+2026,TEST-KY-006,测试科研采购合同006,测试研究方06,250.06,12.34,50.01,25.01,测试责任人06,测试电气室
+2026,TEST-KY-007,测试科研采购合同007,测试研究方07,275.07,40,55.01,27.51,测试责任人07,测试总体室
+2026,TEST-KY-012,测试科研采购合同012,测试研究方12,"1,250.00",50,246.91,0,测试责任人12,测试电气室

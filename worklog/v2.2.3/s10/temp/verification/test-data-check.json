@@ -1,0 +1,79 @@
+{
+  "status": "PASS",
+  "packageSha256": "2b95f03909a7bff145eb8e53e1c6f5ea0d0fc7a83a6144d7a08005e66e8b8f48",
+  "modelPackageUnchanged": true,
+  "images": {
+    "IMAGE_DBT": {
+      "tag": "dts-dbt:1.10.0",
+      "id": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e"
+    },
+    "IMAGE_POSTGRES": {
+      "tag": "postgres:17.6",
+      "id": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608"
+    }
+  },
+  "excelCsvPairs": 4,
+  "phases": {
+    "empty": {
+      "status": "PASS",
+      "assertions": 13,
+      "rawRows": 0,
+      "detailRows": 0,
+      "latestYear": null,
+      "defaultContracts": 0,
+      "defaultContractAmount": "0",
+      "screenFilterCases": 1
+    },
+    "baseline": {
+      "status": "PASS",
+      "assertions": 130,
+      "rawRows": 36,
+      "detailRows": 36,
+      "latestYear": 2026,
+      "defaultContracts": 24,
+      "defaultContractAmount": "10037.20",
+      "screenFilterCases": 8
+    },
+    "correction": {
+      "status": "PASS",
+      "assertions": 130,
+      "rawRows": 40,
+      "detailRows": 36,
+      "latestYear": 2026,
+      "defaultContracts": 24,
+      "defaultContractAmount": "10102.89",
+      "screenFilterCases": 8
+    },
+    "incremental": {
+      "status": "PASS",
+      "assertions": 132,
+      "rawRows": 42,
+      "detailRows": 38,
+      "latestYear": 2026,
+      "defaultContracts": 26,
+      "defaultContractAmount": "15103.64",
+      "screenFilterCases": 8
+    }
+  },
+  "sqlExecutions": {
+    "empty": "11 queries, 22 executions, 0 failed",
+    "baseline": "11 queries, 55 executions, 0 failed",
+    "correction": "11 queries, 55 executions, 0 failed",
+    "incremental": "11 queries, 55 executions, 0 failed"
+  },
+  "dataHashes": {
+    "test-data/expected/expected-kpis.csv": "d7e430293f00c3fd4a3be059c67b16ddfde81bcc364228dd593801935ccd6f49",
+    "test-data/expected/expected-results.json": "0dc2df78b95ce85c4d69459bb9b6cb00b35c667289c0c1c6177f0b35cb2ef557",
+    "test-data/input/01_基础数据.csv": "8ee417930bfd2d4a44105b90dbc37e06cb9676cd9494c45a1d963848280bfb6c",
+    "test-data/input/01_基础数据.xlsx": "96de197372550be1340670ab1da627c9988637baf6966fff742a3deceb1ae16b",
+    "test-data/input/02_重复导入更正.csv": "ab0502e70bbbe2ad15be79a66da2ebe3f7b12d0c19f3beac1de139689ed49f44",
+    "test-data/input/02_重复导入更正.xlsx": "fb3e57ed7a2d2fe1e4b1db92cadc9fa0efa7cdabc5937c492b44f4081be77542",
+    "test-data/input/03_新增合同.csv": "08e2618d165c918c26f511ec1d99f2d8befb41f43b2bf51dcf32a9b8c9c02fc6",
+    "test-data/input/03_新增合同.xlsx": "8468b1c6b6e069b9d30f56e198b5027b487a1303111a437dab3bf3baec5d4128",
+    "test-data/input/04_空数据模板.csv": "1b7e46f17f35374bcee7c43c5e545b617ca47503c3a23ddc0cd6ecee88f473dd",
+    "test-data/input/04_空数据模板.xlsx": "d17cc7d71d210eb763e309c4f5e95cb7447aac62c4aec827301edc4ce1a18b5a"
+  },
+  "deployment": "NOT_EXECUTED",
+  "liveDatabase": "NOT_ACCESSED",
+  "assertions": 405
+}

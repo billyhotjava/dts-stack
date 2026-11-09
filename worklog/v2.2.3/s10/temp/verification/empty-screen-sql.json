@@ -1,0 +1,109 @@
+{
+ "SELECT DISTINCT d.contract_year::text AS label, d.contract_year::text AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year IS NOT NULL ORDER BY 1 DESC": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterYear",
+  "cols": [],
+  "rows": [],
+  "error": null
+ },
+ "SELECT DISTINCT COALESCE(d.resp_unit, '未分配') AS label, COALESCE(d.resp_unit, '未分配') AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) ORDER BY 1": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterUnit",
+  "cols": [],
+  "rows": [],
+  "error": null
+ },
+ "SELECT DISTINCT d.research_party AS label, d.research_party AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) AND d.research_party IS NOT NULL ORDER BY 1": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterParty",
+  "cols": [],
+  "rows": [],
+  "error": null
+ },
+ "SELECT COUNT(DISTINCT d.contract_no) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-count",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.contract_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-amount",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.labor_cost), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-labor",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.prepaid_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-prepaid",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.payable_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-payable",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(d.resp_unit, '未分配') AS resp_unit, COALESCE(SUM(d.contract_amount), 0) AS contract_amount, COALESCE(SUM(d.labor_cost), 0) AS labor_cost, COALESCE(SUM(d.prepaid_amount), 0) AS prepaid_amount, COALESCE(SUM(d.payable_amount), 0) AS payable_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.resp_unit, '未分配') ORDER BY contract_amount DESC, resp_unit": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-chart-unit",
+  "cols": [],
+  "rows": [],
+  "error": null
+ },
+ "SELECT t.research_party, t.contract_amount FROM (SELECT COALESCE(d.research_party, '未填写') AS research_party, COALESCE(SUM(d.contract_amount), 0) AS contract_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.research_party, '未填写') ORDER BY contract_amount DESC, research_party LIMIT 10) t ORDER BY t.contract_amount, t.research_party DESC": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-chart-party",
+  "cols": [],
+  "rows": [],
+  "error": null
+ },
+ "SELECT d.contract_year::text AS \"年份\", d.contract_no AS \"合同编号\", d.contract_name AS \"合同名称\", d.research_party AS \"研究方\", COALESCE(TO_CHAR(d.contract_amount, 'FM999,999,999,990.00'), '—') AS \"合同经费(万元)\", COALESCE(TO_CHAR(d.labor_cost, 'FM999,999,999,990.00'), '—') AS \"人工成本\", COALESCE(TO_CHAR(d.prepaid_amount, 'FM999,999,999,990.00'), '—') AS \"预付账款\", COALESCE(TO_CHAR(d.payable_amount, 'FM999,999,999,990.00'), '—') AS \"应付款\", d.resp_person AS \"责任人\", COALESCE(d.resp_unit, '未分配') AS \"责任单位\" FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] ORDER BY COALESCE(d.resp_unit, '未分配'), d.contract_no": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-detail-table",
+  "cols": [],
+  "rows": [],
+  "error": null
+ }
+}

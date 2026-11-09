@@ -1,0 +1,2403 @@
+{
+  "version": 1,
+  "data_kind": "FICTIONAL_TEST_DATA",
+  "amount_unit": "万元",
+  "cases": {
+    "empty": {
+      "raw_rows": 0,
+      "detail_rows": 0,
+      "latest_year": null,
+      "records": [],
+      "years": {},
+      "default_kpis": {
+        "contract_count": 0,
+        "contract_amount": "0",
+        "labor_cost": "0",
+        "prepaid_amount": "0",
+        "payable_amount": "0",
+        "units": {},
+        "top10_parties": [],
+        "research_party_groups": 0
+      }
+    },
+    "baseline": {
+      "raw_rows": 36,
+      "detail_rows": 36,
+      "latest_year": 2026,
+      "records": [
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "22",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "24",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "175.03",
+          "labor_cost": "26",
+          "prepaid_amount": "35.01",
+          "payable_amount": "17.50",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "28",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "25",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "27",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "175.03",
+          "labor_cost": "29",
+          "prepaid_amount": "35.01",
+          "payable_amount": "17.50",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "31",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-005",
+          "contract_name": "测试科研采购合同005",
+          "research_party": "测试研究方05",
+          "contract_amount": "225.05",
+          "labor_cost": "33",
+          "prepaid_amount": "45.01",
+          "payable_amount": "22.50",
+          "resp_person": "测试责任人05",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-006",
+          "contract_name": "测试科研采购合同006",
+          "research_party": "测试研究方06",
+          "contract_amount": "250.06",
+          "labor_cost": "35",
+          "prepaid_amount": "50.01",
+          "payable_amount": "25.01",
+          "resp_person": "测试责任人06",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-007",
+          "contract_name": "测试科研采购合同007",
+          "research_party": "测试研究方07",
+          "contract_amount": "275.07",
+          "labor_cost": "37",
+          "prepaid_amount": "55.01",
+          "payable_amount": "27.51",
+          "resp_person": "测试责任人07",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-008",
+          "contract_name": "测试科研采购合同008",
+          "research_party": "测试研究方08",
+          "contract_amount": "300.08",
+          "labor_cost": "39",
+          "prepaid_amount": "60.02",
+          "payable_amount": "0",
+          "resp_person": "测试责任人08",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "28",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "30",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "175.03",
+          "labor_cost": "32",
+          "prepaid_amount": "35.01",
+          "payable_amount": "17.50",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "34",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-005",
+          "contract_name": "测试科研采购合同005",
+          "research_party": "测试研究方05",
+          "contract_amount": "225.05",
+          "labor_cost": "36",
+          "prepaid_amount": "45.01",
+          "payable_amount": "22.50",
+          "resp_person": "测试责任人05",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-006",
+          "contract_name": "测试科研采购合同006",
+          "research_party": "测试研究方06",
+          "contract_amount": "250.06",
+          "labor_cost": null,
+          "prepaid_amount": "50.01",
+          "payable_amount": "25.01",
+          "resp_person": "测试责任人06",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-007",
+          "contract_name": "测试科研采购合同007",
+          "research_party": "测试研究方07",
+          "contract_amount": "275.07",
+          "labor_cost": "40",
+          "prepaid_amount": "55.01",
+          "payable_amount": "27.51",
+          "resp_person": "测试责任人07",
+          "resp_unit": null
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-008",
+          "contract_name": "测试科研采购合同008",
+          "research_party": null,
+          "contract_amount": "300.08",
+          "labor_cost": "42",
+          "prepaid_amount": "60.02",
+          "payable_amount": "0",
+          "resp_person": "测试责任人08",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-009",
+          "contract_name": "测试科研采购合同009",
+          "research_party": "测试研究方09",
+          "contract_amount": "325.09",
+          "labor_cost": "44",
+          "prepaid_amount": "65.02",
+          "payable_amount": "32.51",
+          "resp_person": "测试责任人09",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-010",
+          "contract_name": "测试科研采购合同010",
+          "research_party": "测试研究方10",
+          "contract_amount": "350.1",
+          "labor_cost": "46",
+          "prepaid_amount": "70.02",
+          "payable_amount": "35.01",
+          "resp_person": "测试责任人10",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-011",
+          "contract_name": "测试科研采购合同011",
+          "research_party": "测试研究方11",
+          "contract_amount": "375.11",
+          "labor_cost": "48",
+          "prepaid_amount": "75.02",
+          "payable_amount": "37.51",
+          "resp_person": "测试责任人11",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-012",
+          "contract_name": "测试科研采购合同012",
+          "research_party": "测试研究方12",
+          "contract_amount": "1234.56",
+          "labor_cost": "50",
+          "prepaid_amount": "246.91",
+          "payable_amount": "0",
+          "resp_person": "测试责任人12",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-013",
+          "contract_name": "测试科研采购合同013",
+          "research_party": "测试研究方01",
+          "contract_amount": "425.13",
+          "labor_cost": "52",
+          "prepaid_amount": "85.03",
+          "payable_amount": "42.51",
+          "resp_person": "测试责任人13",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-014",
+          "contract_name": "测试科研采购合同014",
+          "research_party": "测试研究方02",
+          "contract_amount": "450.14",
+          "labor_cost": "54",
+          "prepaid_amount": "90.03",
+          "payable_amount": "45.01",
+          "resp_person": "测试责任人14",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-015",
+          "contract_name": "测试科研采购合同015",
+          "research_party": "测试研究方03",
+          "contract_amount": "475.15",
+          "labor_cost": "56",
+          "prepaid_amount": "95.03",
+          "payable_amount": "47.52",
+          "resp_person": "测试责任人15",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-016",
+          "contract_name": "测试科研采购合同016",
+          "research_party": "测试研究方04",
+          "contract_amount": "500.16",
+          "labor_cost": "58",
+          "prepaid_amount": "100.03",
+          "payable_amount": "0",
+          "resp_person": "测试责任人16",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-017",
+          "contract_name": "测试科研采购合同017",
+          "research_party": "测试研究方05",
+          "contract_amount": "525.17",
+          "labor_cost": "60",
+          "prepaid_amount": "105.03",
+          "payable_amount": "52.52",
+          "resp_person": "测试责任人17",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-018",
+          "contract_name": "测试科研采购合同018",
+          "research_party": "测试研究方06",
+          "contract_amount": "550.18",
+          "labor_cost": "62",
+          "prepaid_amount": "110.04",
+          "payable_amount": "55.02",
+          "resp_person": "测试责任人18",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-019",
+          "contract_name": "测试科研采购合同019",
+          "research_party": "测试研究方07",
+          "contract_amount": "575.19",
+          "labor_cost": "64",
+          "prepaid_amount": "115.04",
+          "payable_amount": "57.52",
+          "resp_person": "测试责任人19",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-020",
+          "contract_name": "测试科研采购合同020",
+          "research_party": "测试研究方08",
+          "contract_amount": "600.2",
+          "labor_cost": "66",
+          "prepaid_amount": "120.04",
+          "payable_amount": "0",
+          "resp_person": "测试责任人20",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-021",
+          "contract_name": "测试科研采购合同021",
+          "research_party": "测试研究方09",
+          "contract_amount": "625.21",
+          "labor_cost": "68",
+          "prepaid_amount": "125.04",
+          "payable_amount": "62.52",
+          "resp_person": "测试责任人21",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-022",
+          "contract_name": "测试科研采购合同022",
+          "research_party": "测试研究方10",
+          "contract_amount": "650.22",
+          "labor_cost": "70",
+          "prepaid_amount": "130.04",
+          "payable_amount": "65.02",
+          "resp_person": "测试责任人22",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-023",
+          "contract_name": "测试科研采购合同023",
+          "research_party": "测试研究方11",
+          "contract_amount": "675.23",
+          "labor_cost": "72",
+          "prepaid_amount": "135.05",
+          "payable_amount": "67.52",
+          "resp_person": "测试责任人23",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-024",
+          "contract_name": "测试科研采购合同024",
+          "research_party": "测试研究方12",
+          "contract_amount": "0",
+          "labor_cost": "0",
+          "prepaid_amount": "0",
+          "payable_amount": "0",
+          "resp_person": "测试责任人24",
+          "resp_unit": "测试电气室"
+        }
+      ],
+      "years": {
+        "2024": {
+          "contract_count": 4,
+          "contract_amount": "650.10",
+          "labor_cost": "100",
+          "prepaid_amount": "130.02",
+          "payable_amount": "45.00",
+          "units": {
+            "测试总体室": {
+              "contract_count": 1,
+              "contract_amount": "125.01",
+              "labor_cost": "22",
+              "prepaid_amount": "25.00",
+              "payable_amount": "12.50"
+            },
+            "测试动力室": {
+              "contract_count": 1,
+              "contract_amount": "150.02",
+              "labor_cost": "24",
+              "prepaid_amount": "30.00",
+              "payable_amount": "15.00"
+            },
+            "测试控制室": {
+              "contract_count": 1,
+              "contract_amount": "175.03",
+              "labor_cost": "26",
+              "prepaid_amount": "35.01",
+              "payable_amount": "17.50"
+            },
+            "测试结构室": {
+              "contract_count": 1,
+              "contract_amount": "200.04",
+              "labor_cost": "28",
+              "prepaid_amount": "40.01",
+              "payable_amount": "0"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "200.04"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "175.03"
+            },
+            {
+              "research_party": "测试研究方02",
+              "contract_amount": "150.02"
+            },
+            {
+              "research_party": "测试研究方01",
+              "contract_amount": "125.01"
+            }
+          ],
+          "research_party_groups": 4
+        },
+        "2025": {
+          "contract_count": 8,
+          "contract_amount": "1700.36",
+          "labor_cost": "256",
+          "prepaid_amount": "340.07",
+          "payable_amount": "120.02",
+          "units": {
+            "测试总体室": {
+              "contract_count": 2,
+              "contract_amount": "400.08",
+              "labor_cost": "62",
+              "prepaid_amount": "80.01",
+              "payable_amount": "40.01"
+            },
+            "测试动力室": {
+              "contract_count": 2,
+              "contract_amount": "450.10",
+              "labor_cost": "66",
+              "prepaid_amount": "90.02",
+              "payable_amount": "15.00"
+            },
+            "测试控制室": {
+              "contract_count": 1,
+              "contract_amount": "175.03",
+              "labor_cost": "29",
+              "prepaid_amount": "35.01",
+              "payable_amount": "17.50"
+            },
+            "测试结构室": {
+              "contract_count": 1,
+              "contract_amount": "200.04",
+              "labor_cost": "31",
+              "prepaid_amount": "40.01",
+              "payable_amount": "0"
+            },
+            "测试制导室": {
+              "contract_count": 1,
+              "contract_amount": "225.05",
+              "labor_cost": "33",
+              "prepaid_amount": "45.01",
+              "payable_amount": "22.50"
+            },
+            "测试电气室": {
+              "contract_count": 1,
+              "contract_amount": "250.06",
+              "labor_cost": "35",
+              "prepaid_amount": "50.01",
+              "payable_amount": "25.01"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方08",
+              "contract_amount": "300.08"
+            },
+            {
+              "research_party": "测试研究方07",
+              "contract_amount": "275.07"
+            },
+            {
+              "research_party": "测试研究方06",
+              "contract_amount": "250.06"
+            },
+            {
+              "research_party": "测试研究方05",
+              "contract_amount": "225.05"
+            },
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "200.04"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "175.03"
+            },
+            {
+              "research_party": "测试研究方02",
+              "contract_amount": "150.02"
+            },
+            {
+              "research_party": "测试研究方01",
+              "contract_amount": "125.01"
+            }
+          ],
+          "research_party_groups": 8
+        },
+        "2026": {
+          "contract_count": 24,
+          "contract_amount": "10037.20",
+          "labor_cost": "1112",
+          "prepaid_amount": "2007.44",
+          "payable_amount": "720.21",
+          "units": {
+            "测试总体室": {
+              "contract_count": 3,
+              "contract_amount": "1125.33",
+              "labor_cost": "144",
+              "prepaid_amount": "225.07",
+              "payable_amount": "112.53"
+            },
+            "测试动力室": {
+              "contract_count": 4,
+              "contract_amount": "1500.44",
+              "labor_cost": "192",
+              "prepaid_amount": "300.09",
+              "payable_amount": "60.01"
+            },
+            "测试控制室": {
+              "contract_count": 4,
+              "contract_amount": "1600.48",
+              "labor_cost": "200",
+              "prepaid_amount": "320.10",
+              "payable_amount": "160.05"
+            },
+            "测试结构室": {
+              "contract_count": 4,
+              "contract_amount": "1700.52",
+              "labor_cost": "208",
+              "prepaid_amount": "340.10",
+              "payable_amount": "100.03"
+            },
+            "测试制导室": {
+              "contract_count": 4,
+              "contract_amount": "1800.56",
+              "labor_cost": "216",
+              "prepaid_amount": "360.11",
+              "payable_amount": "180.05"
+            },
+            "测试电气室": {
+              "contract_count": 4,
+              "contract_amount": "2034.80",
+              "labor_cost": "112",
+              "prepaid_amount": "406.96",
+              "payable_amount": "80.03"
+            },
+            "未分配": {
+              "contract_count": 1,
+              "contract_amount": "275.07",
+              "labor_cost": "40",
+              "prepaid_amount": "55.01",
+              "payable_amount": "27.51"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方12",
+              "contract_amount": "1234.56"
+            },
+            {
+              "research_party": "测试研究方11",
+              "contract_amount": "1050.34"
+            },
+            {
+              "research_party": "测试研究方10",
+              "contract_amount": "1000.32"
+            },
+            {
+              "research_party": "测试研究方09",
+              "contract_amount": "950.30"
+            },
+            {
+              "research_party": "测试研究方07",
+              "contract_amount": "850.26"
+            },
+            {
+              "research_party": "测试研究方06",
+              "contract_amount": "800.24"
+            },
+            {
+              "research_party": "测试研究方05",
+              "contract_amount": "750.22"
+            },
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "700.20"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "650.18"
+            },
+            {
+              "research_party": "测试研究方08",
+              "contract_amount": "600.2"
+            }
+          ],
+          "research_party_groups": 13
+        }
+      },
+      "default_kpis": {
+        "contract_count": 24,
+        "contract_amount": "10037.20",
+        "labor_cost": "1112",
+        "prepaid_amount": "2007.44",
+        "payable_amount": "720.21",
+        "units": {
+          "测试总体室": {
+            "contract_count": 3,
+            "contract_amount": "1125.33",
+            "labor_cost": "144",
+            "prepaid_amount": "225.07",
+            "payable_amount": "112.53"
+          },
+          "测试动力室": {
+            "contract_count": 4,
+            "contract_amount": "1500.44",
+            "labor_cost": "192",
+            "prepaid_amount": "300.09",
+            "payable_amount": "60.01"
+          },
+          "测试控制室": {
+            "contract_count": 4,
+            "contract_amount": "1600.48",
+            "labor_cost": "200",
+            "prepaid_amount": "320.10",
+            "payable_amount": "160.05"
+          },
+          "测试结构室": {
+            "contract_count": 4,
+            "contract_amount": "1700.52",
+            "labor_cost": "208",
+            "prepaid_amount": "340.10",
+            "payable_amount": "100.03"
+          },
+          "测试制导室": {
+            "contract_count": 4,
+            "contract_amount": "1800.56",
+            "labor_cost": "216",
+            "prepaid_amount": "360.11",
+            "payable_amount": "180.05"
+          },
+          "测试电气室": {
+            "contract_count": 4,
+            "contract_amount": "2034.80",
+            "labor_cost": "112",
+            "prepaid_amount": "406.96",
+            "payable_amount": "80.03"
+          },
+          "未分配": {
+            "contract_count": 1,
+            "contract_amount": "275.07",
+            "labor_cost": "40",
+            "prepaid_amount": "55.01",
+            "payable_amount": "27.51"
+          }
+        },
+        "top10_parties": [
+          {
+            "research_party": "测试研究方12",
+            "contract_amount": "1234.56"
+          },
+          {
+            "research_party": "测试研究方11",
+            "contract_amount": "1050.34"
+          },
+          {
+            "research_party": "测试研究方10",
+            "contract_amount": "1000.32"
+          },
+          {
+            "research_party": "测试研究方09",
+            "contract_amount": "950.30"
+          },
+          {
+            "research_party": "测试研究方07",
+            "contract_amount": "850.26"
+          },
+          {
+            "research_party": "测试研究方06",
+            "contract_amount": "800.24"
+          },
+          {
+            "research_party": "测试研究方05",
+            "contract_amount": "750.22"
+          },
+          {
+            "research_party": "测试研究方04",
+            "contract_amount": "700.20"
+          },
+          {
+            "research_party": "测试研究方03",
+            "contract_amount": "650.18"
+          },
+          {
+            "research_party": "测试研究方08",
+            "contract_amount": "600.2"
+          }
+        ],
+        "research_party_groups": 13
+      }
+    },
+    "correction": {
+      "raw_rows": 40,
+      "detail_rows": 36,
+      "latest_year": 2026,
+      "records": [
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "22",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "24",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "175.03",
+          "labor_cost": "26",
+          "prepaid_amount": "35.01",
+          "payable_amount": "17.50",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "28",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "25",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "27",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "175.03",
+          "labor_cost": "29",
+          "prepaid_amount": "35.01",
+          "payable_amount": "17.50",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "31",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-005",
+          "contract_name": "测试科研采购合同005",
+          "research_party": "测试研究方05",
+          "contract_amount": "225.05",
+          "labor_cost": "33",
+          "prepaid_amount": "45.01",
+          "payable_amount": "22.50",
+          "resp_person": "测试责任人05",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-006",
+          "contract_name": "测试科研采购合同006",
+          "research_party": "测试研究方06",
+          "contract_amount": "250.06",
+          "labor_cost": "35",
+          "prepaid_amount": "50.01",
+          "payable_amount": "25.01",
+          "resp_person": "测试责任人06",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-007",
+          "contract_name": "测试科研采购合同007",
+          "research_party": "测试研究方07",
+          "contract_amount": "275.07",
+          "labor_cost": "37",
+          "prepaid_amount": "55.01",
+          "payable_amount": "27.51",
+          "resp_person": "测试责任人07",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-008",
+          "contract_name": "测试科研采购合同008",
+          "research_party": "测试研究方08",
+          "contract_amount": "300.08",
+          "labor_cost": "39",
+          "prepaid_amount": "60.02",
+          "payable_amount": "0",
+          "resp_person": "测试责任人08",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "28",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "30",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "225.28",
+          "labor_cost": "37",
+          "prepaid_amount": "45.51",
+          "payable_amount": "19.75",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试新增单位"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "34",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-005",
+          "contract_name": "测试科研采购合同005",
+          "research_party": "测试研究方05",
+          "contract_amount": "225.05",
+          "labor_cost": "36",
+          "prepaid_amount": "45.01",
+          "payable_amount": "22.50",
+          "resp_person": "测试责任人05",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-006",
+          "contract_name": "测试科研采购合同006",
+          "research_party": "测试研究方06",
+          "contract_amount": "250.06",
+          "labor_cost": "12.34",
+          "prepaid_amount": "50.01",
+          "payable_amount": "25.01",
+          "resp_person": "测试责任人06",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-007",
+          "contract_name": "测试科研采购合同007",
+          "research_party": "测试研究方07",
+          "contract_amount": "275.07",
+          "labor_cost": "40",
+          "prepaid_amount": "55.01",
+          "payable_amount": "27.51",
+          "resp_person": "测试责任人07",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-008",
+          "contract_name": "测试科研采购合同008",
+          "research_party": null,
+          "contract_amount": "300.08",
+          "labor_cost": "42",
+          "prepaid_amount": "60.02",
+          "payable_amount": "0",
+          "resp_person": "测试责任人08",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-009",
+          "contract_name": "测试科研采购合同009",
+          "research_party": "测试研究方09",
+          "contract_amount": "325.09",
+          "labor_cost": "44",
+          "prepaid_amount": "65.02",
+          "payable_amount": "32.51",
+          "resp_person": "测试责任人09",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-010",
+          "contract_name": "测试科研采购合同010",
+          "research_party": "测试研究方10",
+          "contract_amount": "350.1",
+          "labor_cost": "46",
+          "prepaid_amount": "70.02",
+          "payable_amount": "35.01",
+          "resp_person": "测试责任人10",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-011",
+          "contract_name": "测试科研采购合同011",
+          "research_party": "测试研究方11",
+          "contract_amount": "375.11",
+          "labor_cost": "48",
+          "prepaid_amount": "75.02",
+          "payable_amount": "37.51",
+          "resp_person": "测试责任人11",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-012",
+          "contract_name": "测试科研采购合同012",
+          "research_party": "测试研究方12",
+          "contract_amount": "1250.00",
+          "labor_cost": "50",
+          "prepaid_amount": "246.91",
+          "payable_amount": "0",
+          "resp_person": "测试责任人12",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-013",
+          "contract_name": "测试科研采购合同013",
+          "research_party": "测试研究方01",
+          "contract_amount": "425.13",
+          "labor_cost": "52",
+          "prepaid_amount": "85.03",
+          "payable_amount": "42.51",
+          "resp_person": "测试责任人13",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-014",
+          "contract_name": "测试科研采购合同014",
+          "research_party": "测试研究方02",
+          "contract_amount": "450.14",
+          "labor_cost": "54",
+          "prepaid_amount": "90.03",
+          "payable_amount": "45.01",
+          "resp_person": "测试责任人14",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-015",
+          "contract_name": "测试科研采购合同015",
+          "research_party": "测试研究方03",
+          "contract_amount": "475.15",
+          "labor_cost": "56",
+          "prepaid_amount": "95.03",
+          "payable_amount": "47.52",
+          "resp_person": "测试责任人15",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-016",
+          "contract_name": "测试科研采购合同016",
+          "research_party": "测试研究方04",
+          "contract_amount": "500.16",
+          "labor_cost": "58",
+          "prepaid_amount": "100.03",
+          "payable_amount": "0",
+          "resp_person": "测试责任人16",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-017",
+          "contract_name": "测试科研采购合同017",
+          "research_party": "测试研究方05",
+          "contract_amount": "525.17",
+          "labor_cost": "60",
+          "prepaid_amount": "105.03",
+          "payable_amount": "52.52",
+          "resp_person": "测试责任人17",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-018",
+          "contract_name": "测试科研采购合同018",
+          "research_party": "测试研究方06",
+          "contract_amount": "550.18",
+          "labor_cost": "62",
+          "prepaid_amount": "110.04",
+          "payable_amount": "55.02",
+          "resp_person": "测试责任人18",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-019",
+          "contract_name": "测试科研采购合同019",
+          "research_party": "测试研究方07",
+          "contract_amount": "575.19",
+          "labor_cost": "64",
+          "prepaid_amount": "115.04",
+          "payable_amount": "57.52",
+          "resp_person": "测试责任人19",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-020",
+          "contract_name": "测试科研采购合同020",
+          "research_party": "测试研究方08",
+          "contract_amount": "600.2",
+          "labor_cost": "66",
+          "prepaid_amount": "120.04",
+          "payable_amount": "0",
+          "resp_person": "测试责任人20",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-021",
+          "contract_name": "测试科研采购合同021",
+          "research_party": "测试研究方09",
+          "contract_amount": "625.21",
+          "labor_cost": "68",
+          "prepaid_amount": "125.04",
+          "payable_amount": "62.52",
+          "resp_person": "测试责任人21",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-022",
+          "contract_name": "测试科研采购合同022",
+          "research_party": "测试研究方10",
+          "contract_amount": "650.22",
+          "labor_cost": "70",
+          "prepaid_amount": "130.04",
+          "payable_amount": "65.02",
+          "resp_person": "测试责任人22",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-023",
+          "contract_name": "测试科研采购合同023",
+          "research_party": "测试研究方11",
+          "contract_amount": "675.23",
+          "labor_cost": "72",
+          "prepaid_amount": "135.05",
+          "payable_amount": "67.52",
+          "resp_person": "测试责任人23",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-024",
+          "contract_name": "测试科研采购合同024",
+          "research_party": "测试研究方12",
+          "contract_amount": "0",
+          "labor_cost": "0",
+          "prepaid_amount": "0",
+          "payable_amount": "0",
+          "resp_person": "测试责任人24",
+          "resp_unit": "测试电气室"
+        }
+      ],
+      "years": {
+        "2024": {
+          "contract_count": 4,
+          "contract_amount": "650.10",
+          "labor_cost": "100",
+          "prepaid_amount": "130.02",
+          "payable_amount": "45.00",
+          "units": {
+            "测试总体室": {
+              "contract_count": 1,
+              "contract_amount": "125.01",
+              "labor_cost": "22",
+              "prepaid_amount": "25.00",
+              "payable_amount": "12.50"
+            },
+            "测试动力室": {
+              "contract_count": 1,
+              "contract_amount": "150.02",
+              "labor_cost": "24",
+              "prepaid_amount": "30.00",
+              "payable_amount": "15.00"
+            },
+            "测试控制室": {
+              "contract_count": 1,
+              "contract_amount": "175.03",
+              "labor_cost": "26",
+              "prepaid_amount": "35.01",
+              "payable_amount": "17.50"
+            },
+            "测试结构室": {
+              "contract_count": 1,
+              "contract_amount": "200.04",
+              "labor_cost": "28",
+              "prepaid_amount": "40.01",
+              "payable_amount": "0"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "200.04"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "175.03"
+            },
+            {
+              "research_party": "测试研究方02",
+              "contract_amount": "150.02"
+            },
+            {
+              "research_party": "测试研究方01",
+              "contract_amount": "125.01"
+            }
+          ],
+          "research_party_groups": 4
+        },
+        "2025": {
+          "contract_count": 8,
+          "contract_amount": "1700.36",
+          "labor_cost": "256",
+          "prepaid_amount": "340.07",
+          "payable_amount": "120.02",
+          "units": {
+            "测试总体室": {
+              "contract_count": 2,
+              "contract_amount": "400.08",
+              "labor_cost": "62",
+              "prepaid_amount": "80.01",
+              "payable_amount": "40.01"
+            },
+            "测试动力室": {
+              "contract_count": 2,
+              "contract_amount": "450.10",
+              "labor_cost": "66",
+              "prepaid_amount": "90.02",
+              "payable_amount": "15.00"
+            },
+            "测试控制室": {
+              "contract_count": 1,
+              "contract_amount": "175.03",
+              "labor_cost": "29",
+              "prepaid_amount": "35.01",
+              "payable_amount": "17.50"
+            },
+            "测试结构室": {
+              "contract_count": 1,
+              "contract_amount": "200.04",
+              "labor_cost": "31",
+              "prepaid_amount": "40.01",
+              "payable_amount": "0"
+            },
+            "测试制导室": {
+              "contract_count": 1,
+              "contract_amount": "225.05",
+              "labor_cost": "33",
+              "prepaid_amount": "45.01",
+              "payable_amount": "22.50"
+            },
+            "测试电气室": {
+              "contract_count": 1,
+              "contract_amount": "250.06",
+              "labor_cost": "35",
+              "prepaid_amount": "50.01",
+              "payable_amount": "25.01"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方08",
+              "contract_amount": "300.08"
+            },
+            {
+              "research_party": "测试研究方07",
+              "contract_amount": "275.07"
+            },
+            {
+              "research_party": "测试研究方06",
+              "contract_amount": "250.06"
+            },
+            {
+              "research_party": "测试研究方05",
+              "contract_amount": "225.05"
+            },
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "200.04"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "175.03"
+            },
+            {
+              "research_party": "测试研究方02",
+              "contract_amount": "150.02"
+            },
+            {
+              "research_party": "测试研究方01",
+              "contract_amount": "125.01"
+            }
+          ],
+          "research_party_groups": 8
+        },
+        "2026": {
+          "contract_count": 24,
+          "contract_amount": "10102.89",
+          "labor_cost": "1129.34",
+          "prepaid_amount": "2017.94",
+          "payable_amount": "722.46",
+          "units": {
+            "测试总体室": {
+              "contract_count": 4,
+              "contract_amount": "1400.40",
+              "labor_cost": "184",
+              "prepaid_amount": "280.08",
+              "payable_amount": "140.04"
+            },
+            "测试动力室": {
+              "contract_count": 4,
+              "contract_amount": "1500.44",
+              "labor_cost": "192",
+              "prepaid_amount": "300.09",
+              "payable_amount": "60.01"
+            },
+            "测试新增单位": {
+              "contract_count": 1,
+              "contract_amount": "225.28",
+              "labor_cost": "37",
+              "prepaid_amount": "45.51",
+              "payable_amount": "19.75"
+            },
+            "测试结构室": {
+              "contract_count": 4,
+              "contract_amount": "1700.52",
+              "labor_cost": "208",
+              "prepaid_amount": "340.10",
+              "payable_amount": "100.03"
+            },
+            "测试制导室": {
+              "contract_count": 4,
+              "contract_amount": "1800.56",
+              "labor_cost": "216",
+              "prepaid_amount": "360.11",
+              "payable_amount": "180.05"
+            },
+            "测试电气室": {
+              "contract_count": 4,
+              "contract_amount": "2050.24",
+              "labor_cost": "124.34",
+              "prepaid_amount": "406.96",
+              "payable_amount": "80.03"
+            },
+            "测试控制室": {
+              "contract_count": 3,
+              "contract_amount": "1425.45",
+              "labor_cost": "168",
+              "prepaid_amount": "285.09",
+              "payable_amount": "142.55"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方12",
+              "contract_amount": "1250.00"
+            },
+            {
+              "research_party": "测试研究方11",
+              "contract_amount": "1050.34"
+            },
+            {
+              "research_party": "测试研究方10",
+              "contract_amount": "1000.32"
+            },
+            {
+              "research_party": "测试研究方09",
+              "contract_amount": "950.30"
+            },
+            {
+              "research_party": "测试研究方07",
+              "contract_amount": "850.26"
+            },
+            {
+              "research_party": "测试研究方06",
+              "contract_amount": "800.24"
+            },
+            {
+              "research_party": "测试研究方05",
+              "contract_amount": "750.22"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "700.43"
+            },
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "700.20"
+            },
+            {
+              "research_party": "测试研究方08",
+              "contract_amount": "600.2"
+            }
+          ],
+          "research_party_groups": 13
+        }
+      },
+      "default_kpis": {
+        "contract_count": 24,
+        "contract_amount": "10102.89",
+        "labor_cost": "1129.34",
+        "prepaid_amount": "2017.94",
+        "payable_amount": "722.46",
+        "units": {
+          "测试总体室": {
+            "contract_count": 4,
+            "contract_amount": "1400.40",
+            "labor_cost": "184",
+            "prepaid_amount": "280.08",
+            "payable_amount": "140.04"
+          },
+          "测试动力室": {
+            "contract_count": 4,
+            "contract_amount": "1500.44",
+            "labor_cost": "192",
+            "prepaid_amount": "300.09",
+            "payable_amount": "60.01"
+          },
+          "测试新增单位": {
+            "contract_count": 1,
+            "contract_amount": "225.28",
+            "labor_cost": "37",
+            "prepaid_amount": "45.51",
+            "payable_amount": "19.75"
+          },
+          "测试结构室": {
+            "contract_count": 4,
+            "contract_amount": "1700.52",
+            "labor_cost": "208",
+            "prepaid_amount": "340.10",
+            "payable_amount": "100.03"
+          },
+          "测试制导室": {
+            "contract_count": 4,
+            "contract_amount": "1800.56",
+            "labor_cost": "216",
+            "prepaid_amount": "360.11",
+            "payable_amount": "180.05"
+          },
+          "测试电气室": {
+            "contract_count": 4,
+            "contract_amount": "2050.24",
+            "labor_cost": "124.34",
+            "prepaid_amount": "406.96",
+            "payable_amount": "80.03"
+          },
+          "测试控制室": {
+            "contract_count": 3,
+            "contract_amount": "1425.45",
+            "labor_cost": "168",
+            "prepaid_amount": "285.09",
+            "payable_amount": "142.55"
+          }
+        },
+        "top10_parties": [
+          {
+            "research_party": "测试研究方12",
+            "contract_amount": "1250.00"
+          },
+          {
+            "research_party": "测试研究方11",
+            "contract_amount": "1050.34"
+          },
+          {
+            "research_party": "测试研究方10",
+            "contract_amount": "1000.32"
+          },
+          {
+            "research_party": "测试研究方09",
+            "contract_amount": "950.30"
+          },
+          {
+            "research_party": "测试研究方07",
+            "contract_amount": "850.26"
+          },
+          {
+            "research_party": "测试研究方06",
+            "contract_amount": "800.24"
+          },
+          {
+            "research_party": "测试研究方05",
+            "contract_amount": "750.22"
+          },
+          {
+            "research_party": "测试研究方03",
+            "contract_amount": "700.43"
+          },
+          {
+            "research_party": "测试研究方04",
+            "contract_amount": "700.20"
+          },
+          {
+            "research_party": "测试研究方08",
+            "contract_amount": "600.2"
+          }
+        ],
+        "research_party_groups": 13
+      }
+    },
+    "incremental": {
+      "raw_rows": 42,
+      "detail_rows": 38,
+      "latest_year": 2026,
+      "records": [
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "22",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "24",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "175.03",
+          "labor_cost": "26",
+          "prepaid_amount": "35.01",
+          "payable_amount": "17.50",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2024,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "28",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "25",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "27",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "175.03",
+          "labor_cost": "29",
+          "prepaid_amount": "35.01",
+          "payable_amount": "17.50",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "31",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-005",
+          "contract_name": "测试科研采购合同005",
+          "research_party": "测试研究方05",
+          "contract_amount": "225.05",
+          "labor_cost": "33",
+          "prepaid_amount": "45.01",
+          "payable_amount": "22.50",
+          "resp_person": "测试责任人05",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-006",
+          "contract_name": "测试科研采购合同006",
+          "research_party": "测试研究方06",
+          "contract_amount": "250.06",
+          "labor_cost": "35",
+          "prepaid_amount": "50.01",
+          "payable_amount": "25.01",
+          "resp_person": "测试责任人06",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-007",
+          "contract_name": "测试科研采购合同007",
+          "research_party": "测试研究方07",
+          "contract_amount": "275.07",
+          "labor_cost": "37",
+          "prepaid_amount": "55.01",
+          "payable_amount": "27.51",
+          "resp_person": "测试责任人07",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2025,
+          "contract_no": "TEST-KY-008",
+          "contract_name": "测试科研采购合同008",
+          "research_party": "测试研究方08",
+          "contract_amount": "300.08",
+          "labor_cost": "39",
+          "prepaid_amount": "60.02",
+          "payable_amount": "0",
+          "resp_person": "测试责任人08",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-001",
+          "contract_name": "测试科研采购合同001",
+          "research_party": "测试研究方01",
+          "contract_amount": "125.01",
+          "labor_cost": "28",
+          "prepaid_amount": "25.00",
+          "payable_amount": "12.50",
+          "resp_person": "测试责任人01",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-002",
+          "contract_name": "测试科研采购合同002",
+          "research_party": "测试研究方02",
+          "contract_amount": "150.02",
+          "labor_cost": "30",
+          "prepaid_amount": "30.00",
+          "payable_amount": "15.00",
+          "resp_person": "测试责任人02",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-003",
+          "contract_name": "测试科研采购合同003",
+          "research_party": "测试研究方03",
+          "contract_amount": "225.28",
+          "labor_cost": "37",
+          "prepaid_amount": "45.51",
+          "payable_amount": "19.75",
+          "resp_person": "测试责任人03",
+          "resp_unit": "测试新增单位"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-004",
+          "contract_name": "测试科研采购合同004",
+          "research_party": "测试研究方04",
+          "contract_amount": "200.04",
+          "labor_cost": "34",
+          "prepaid_amount": "40.01",
+          "payable_amount": "0",
+          "resp_person": "测试责任人04",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-005",
+          "contract_name": "测试科研采购合同005",
+          "research_party": "测试研究方05",
+          "contract_amount": "225.05",
+          "labor_cost": "36",
+          "prepaid_amount": "45.01",
+          "payable_amount": "22.50",
+          "resp_person": "测试责任人05",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-006",
+          "contract_name": "测试科研采购合同006",
+          "research_party": "测试研究方06",
+          "contract_amount": "250.06",
+          "labor_cost": "12.34",
+          "prepaid_amount": "50.01",
+          "payable_amount": "25.01",
+          "resp_person": "测试责任人06",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-007",
+          "contract_name": "测试科研采购合同007",
+          "research_party": "测试研究方07",
+          "contract_amount": "275.07",
+          "labor_cost": "40",
+          "prepaid_amount": "55.01",
+          "payable_amount": "27.51",
+          "resp_person": "测试责任人07",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-008",
+          "contract_name": "测试科研采购合同008",
+          "research_party": null,
+          "contract_amount": "300.08",
+          "labor_cost": "42",
+          "prepaid_amount": "60.02",
+          "payable_amount": "0",
+          "resp_person": "测试责任人08",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-009",
+          "contract_name": "测试科研采购合同009",
+          "research_party": "测试研究方09",
+          "contract_amount": "325.09",
+          "labor_cost": "44",
+          "prepaid_amount": "65.02",
+          "payable_amount": "32.51",
+          "resp_person": "测试责任人09",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-010",
+          "contract_name": "测试科研采购合同010",
+          "research_party": "测试研究方10",
+          "contract_amount": "350.1",
+          "labor_cost": "46",
+          "prepaid_amount": "70.02",
+          "payable_amount": "35.01",
+          "resp_person": "测试责任人10",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-011",
+          "contract_name": "测试科研采购合同011",
+          "research_party": "测试研究方11",
+          "contract_amount": "375.11",
+          "labor_cost": "48",
+          "prepaid_amount": "75.02",
+          "payable_amount": "37.51",
+          "resp_person": "测试责任人11",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-012",
+          "contract_name": "测试科研采购合同012",
+          "research_party": "测试研究方12",
+          "contract_amount": "1250.00",
+          "labor_cost": "50",
+          "prepaid_amount": "246.91",
+          "payable_amount": "0",
+          "resp_person": "测试责任人12",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-013",
+          "contract_name": "测试科研采购合同013",
+          "research_party": "测试研究方01",
+          "contract_amount": "425.13",
+          "labor_cost": "52",
+          "prepaid_amount": "85.03",
+          "payable_amount": "42.51",
+          "resp_person": "测试责任人13",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-014",
+          "contract_name": "测试科研采购合同014",
+          "research_party": "测试研究方02",
+          "contract_amount": "450.14",
+          "labor_cost": "54",
+          "prepaid_amount": "90.03",
+          "payable_amount": "45.01",
+          "resp_person": "测试责任人14",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-015",
+          "contract_name": "测试科研采购合同015",
+          "research_party": "测试研究方03",
+          "contract_amount": "475.15",
+          "labor_cost": "56",
+          "prepaid_amount": "95.03",
+          "payable_amount": "47.52",
+          "resp_person": "测试责任人15",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-016",
+          "contract_name": "测试科研采购合同016",
+          "research_party": "测试研究方04",
+          "contract_amount": "500.16",
+          "labor_cost": "58",
+          "prepaid_amount": "100.03",
+          "payable_amount": "0",
+          "resp_person": "测试责任人16",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-017",
+          "contract_name": "测试科研采购合同017",
+          "research_party": "测试研究方05",
+          "contract_amount": "525.17",
+          "labor_cost": "60",
+          "prepaid_amount": "105.03",
+          "payable_amount": "52.52",
+          "resp_person": "测试责任人17",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-018",
+          "contract_name": "测试科研采购合同018",
+          "research_party": "测试研究方06",
+          "contract_amount": "550.18",
+          "labor_cost": "62",
+          "prepaid_amount": "110.04",
+          "payable_amount": "55.02",
+          "resp_person": "测试责任人18",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-019",
+          "contract_name": "测试科研采购合同019",
+          "research_party": "测试研究方07",
+          "contract_amount": "575.19",
+          "labor_cost": "64",
+          "prepaid_amount": "115.04",
+          "payable_amount": "57.52",
+          "resp_person": "测试责任人19",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-020",
+          "contract_name": "测试科研采购合同020",
+          "research_party": "测试研究方08",
+          "contract_amount": "600.2",
+          "labor_cost": "66",
+          "prepaid_amount": "120.04",
+          "payable_amount": "0",
+          "resp_person": "测试责任人20",
+          "resp_unit": "测试动力室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-021",
+          "contract_name": "测试科研采购合同021",
+          "research_party": "测试研究方09",
+          "contract_amount": "625.21",
+          "labor_cost": "68",
+          "prepaid_amount": "125.04",
+          "payable_amount": "62.52",
+          "resp_person": "测试责任人21",
+          "resp_unit": "测试控制室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-022",
+          "contract_name": "测试科研采购合同022",
+          "research_party": "测试研究方10",
+          "contract_amount": "650.22",
+          "labor_cost": "70",
+          "prepaid_amount": "130.04",
+          "payable_amount": "65.02",
+          "resp_person": "测试责任人22",
+          "resp_unit": "测试结构室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-023",
+          "contract_name": "测试科研采购合同023",
+          "research_party": "测试研究方11",
+          "contract_amount": "675.23",
+          "labor_cost": "72",
+          "prepaid_amount": "135.05",
+          "payable_amount": "67.52",
+          "resp_person": "测试责任人23",
+          "resp_unit": "测试制导室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-024",
+          "contract_name": "测试科研采购合同024",
+          "research_party": "测试研究方12",
+          "contract_amount": "0",
+          "labor_cost": "0",
+          "prepaid_amount": "0",
+          "payable_amount": "0",
+          "resp_person": "测试责任人24",
+          "resp_unit": "测试电气室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-025",
+          "contract_name": "测试科研采购合同025",
+          "research_party": "测试研究方01",
+          "contract_amount": "0.25",
+          "labor_cost": "0",
+          "prepaid_amount": "0",
+          "payable_amount": "0",
+          "resp_person": "测试责任人25",
+          "resp_unit": "测试总体室"
+        },
+        {
+          "contract_year": 2026,
+          "contract_no": "TEST-KY-026",
+          "contract_name": "测试科研采购合同026",
+          "research_party": "测试研究方13",
+          "contract_amount": "5000.50",
+          "labor_cost": "500.05",
+          "prepaid_amount": "1000.10",
+          "payable_amount": "500.05",
+          "resp_person": "测试责任人26",
+          "resp_unit": "测试新增单位"
+        }
+      ],
+      "years": {
+        "2024": {
+          "contract_count": 4,
+          "contract_amount": "650.10",
+          "labor_cost": "100",
+          "prepaid_amount": "130.02",
+          "payable_amount": "45.00",
+          "units": {
+            "测试总体室": {
+              "contract_count": 1,
+              "contract_amount": "125.01",
+              "labor_cost": "22",
+              "prepaid_amount": "25.00",
+              "payable_amount": "12.50"
+            },
+            "测试动力室": {
+              "contract_count": 1,
+              "contract_amount": "150.02",
+              "labor_cost": "24",
+              "prepaid_amount": "30.00",
+              "payable_amount": "15.00"
+            },
+            "测试控制室": {
+              "contract_count": 1,
+              "contract_amount": "175.03",
+              "labor_cost": "26",
+              "prepaid_amount": "35.01",
+              "payable_amount": "17.50"
+            },
+            "测试结构室": {
+              "contract_count": 1,
+              "contract_amount": "200.04",
+              "labor_cost": "28",
+              "prepaid_amount": "40.01",
+              "payable_amount": "0"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "200.04"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "175.03"
+            },
+            {
+              "research_party": "测试研究方02",
+              "contract_amount": "150.02"
+            },
+            {
+              "research_party": "测试研究方01",
+              "contract_amount": "125.01"
+            }
+          ],
+          "research_party_groups": 4
+        },
+        "2025": {
+          "contract_count": 8,
+          "contract_amount": "1700.36",
+          "labor_cost": "256",
+          "prepaid_amount": "340.07",
+          "payable_amount": "120.02",
+          "units": {
+            "测试总体室": {
+              "contract_count": 2,
+              "contract_amount": "400.08",
+              "labor_cost": "62",
+              "prepaid_amount": "80.01",
+              "payable_amount": "40.01"
+            },
+            "测试动力室": {
+              "contract_count": 2,
+              "contract_amount": "450.10",
+              "labor_cost": "66",
+              "prepaid_amount": "90.02",
+              "payable_amount": "15.00"
+            },
+            "测试控制室": {
+              "contract_count": 1,
+              "contract_amount": "175.03",
+              "labor_cost": "29",
+              "prepaid_amount": "35.01",
+              "payable_amount": "17.50"
+            },
+            "测试结构室": {
+              "contract_count": 1,
+              "contract_amount": "200.04",
+              "labor_cost": "31",
+              "prepaid_amount": "40.01",
+              "payable_amount": "0"
+            },
+            "测试制导室": {
+              "contract_count": 1,
+              "contract_amount": "225.05",
+              "labor_cost": "33",
+              "prepaid_amount": "45.01",
+              "payable_amount": "22.50"
+            },
+            "测试电气室": {
+              "contract_count": 1,
+              "contract_amount": "250.06",
+              "labor_cost": "35",
+              "prepaid_amount": "50.01",
+              "payable_amount": "25.01"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方08",
+              "contract_amount": "300.08"
+            },
+            {
+              "research_party": "测试研究方07",
+              "contract_amount": "275.07"
+            },
+            {
+              "research_party": "测试研究方06",
+              "contract_amount": "250.06"
+            },
+            {
+              "research_party": "测试研究方05",
+              "contract_amount": "225.05"
+            },
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "200.04"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "175.03"
+            },
+            {
+              "research_party": "测试研究方02",
+              "contract_amount": "150.02"
+            },
+            {
+              "research_party": "测试研究方01",
+              "contract_amount": "125.01"
+            }
+          ],
+          "research_party_groups": 8
+        },
+        "2026": {
+          "contract_count": 26,
+          "contract_amount": "15103.64",
+          "labor_cost": "1629.39",
+          "prepaid_amount": "3018.04",
+          "payable_amount": "1222.51",
+          "units": {
+            "测试总体室": {
+              "contract_count": 5,
+              "contract_amount": "1400.65",
+              "labor_cost": "184",
+              "prepaid_amount": "280.08",
+              "payable_amount": "140.04"
+            },
+            "测试动力室": {
+              "contract_count": 4,
+              "contract_amount": "1500.44",
+              "labor_cost": "192",
+              "prepaid_amount": "300.09",
+              "payable_amount": "60.01"
+            },
+            "测试新增单位": {
+              "contract_count": 2,
+              "contract_amount": "5225.78",
+              "labor_cost": "537.05",
+              "prepaid_amount": "1045.61",
+              "payable_amount": "519.80"
+            },
+            "测试结构室": {
+              "contract_count": 4,
+              "contract_amount": "1700.52",
+              "labor_cost": "208",
+              "prepaid_amount": "340.10",
+              "payable_amount": "100.03"
+            },
+            "测试制导室": {
+              "contract_count": 4,
+              "contract_amount": "1800.56",
+              "labor_cost": "216",
+              "prepaid_amount": "360.11",
+              "payable_amount": "180.05"
+            },
+            "测试电气室": {
+              "contract_count": 4,
+              "contract_amount": "2050.24",
+              "labor_cost": "124.34",
+              "prepaid_amount": "406.96",
+              "payable_amount": "80.03"
+            },
+            "测试控制室": {
+              "contract_count": 3,
+              "contract_amount": "1425.45",
+              "labor_cost": "168",
+              "prepaid_amount": "285.09",
+              "payable_amount": "142.55"
+            }
+          },
+          "top10_parties": [
+            {
+              "research_party": "测试研究方13",
+              "contract_amount": "5000.50"
+            },
+            {
+              "research_party": "测试研究方12",
+              "contract_amount": "1250.00"
+            },
+            {
+              "research_party": "测试研究方11",
+              "contract_amount": "1050.34"
+            },
+            {
+              "research_party": "测试研究方10",
+              "contract_amount": "1000.32"
+            },
+            {
+              "research_party": "测试研究方09",
+              "contract_amount": "950.30"
+            },
+            {
+              "research_party": "测试研究方07",
+              "contract_amount": "850.26"
+            },
+            {
+              "research_party": "测试研究方06",
+              "contract_amount": "800.24"
+            },
+            {
+              "research_party": "测试研究方05",
+              "contract_amount": "750.22"
+            },
+            {
+              "research_party": "测试研究方03",
+              "contract_amount": "700.43"
+            },
+            {
+              "research_party": "测试研究方04",
+              "contract_amount": "700.20"
+            }
+          ],
+          "research_party_groups": 14
+        }
+      },
+      "default_kpis": {
+        "contract_count": 26,
+        "contract_amount": "15103.64",
+        "labor_cost": "1629.39",
+        "prepaid_amount": "3018.04",
+        "payable_amount": "1222.51",
+        "units": {
+          "测试总体室": {
+            "contract_count": 5,
+            "contract_amount": "1400.65",
+            "labor_cost": "184",
+            "prepaid_amount": "280.08",
+            "payable_amount": "140.04"
+          },
+          "测试动力室": {
+            "contract_count": 4,
+            "contract_amount": "1500.44",
+            "labor_cost": "192",
+            "prepaid_amount": "300.09",
+            "payable_amount": "60.01"
+          },
+          "测试新增单位": {
+            "contract_count": 2,
+            "contract_amount": "5225.78",
+            "labor_cost": "537.05",
+            "prepaid_amount": "1045.61",
+            "payable_amount": "519.80"
+          },
+          "测试结构室": {
+            "contract_count": 4,
+            "contract_amount": "1700.52",
+            "labor_cost": "208",
+            "prepaid_amount": "340.10",
+            "payable_amount": "100.03"
+          },
+          "测试制导室": {
+            "contract_count": 4,
+            "contract_amount": "1800.56",
+            "labor_cost": "216",
+            "prepaid_amount": "360.11",
+            "payable_amount": "180.05"
+          },
+          "测试电气室": {
+            "contract_count": 4,
+            "contract_amount": "2050.24",
+            "labor_cost": "124.34",
+            "prepaid_amount": "406.96",
+            "payable_amount": "80.03"
+          },
+          "测试控制室": {
+            "contract_count": 3,
+            "contract_amount": "1425.45",
+            "labor_cost": "168",
+            "prepaid_amount": "285.09",
+            "payable_amount": "142.55"
+          }
+        },
+        "top10_parties": [
+          {
+            "research_party": "测试研究方13",
+            "contract_amount": "5000.50"
+          },
+          {
+            "research_party": "测试研究方12",
+            "contract_amount": "1250.00"
+          },
+          {
+            "research_party": "测试研究方11",
+            "contract_amount": "1050.34"
+          },
+          {
+            "research_party": "测试研究方10",
+            "contract_amount": "1000.32"
+          },
+          {
+            "research_party": "测试研究方09",
+            "contract_amount": "950.30"
+          },
+          {
+            "research_party": "测试研究方07",
+            "contract_amount": "850.26"
+          },
+          {
+            "research_party": "测试研究方06",
+            "contract_amount": "800.24"
+          },
+          {
+            "research_party": "测试研究方05",
+            "contract_amount": "750.22"
+          },
+          {
+            "research_party": "测试研究方03",
+            "contract_amount": "700.43"
+          },
+          {
+            "research_party": "测试研究方04",
+            "contract_amount": "700.20"
+          }
+        ],
+        "research_party_groups": 14
+      }
+    }
+  }
+}

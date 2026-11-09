@@ -1,0 +1,637 @@
+{
+ "SELECT DISTINCT d.contract_year::text AS label, d.contract_year::text AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year IS NOT NULL ORDER BY 1 DESC": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterYear",
+  "cols": [
+   "label",
+   "value"
+  ],
+  "rows": [
+   [
+    "2026",
+    "2026"
+   ],
+   [
+    "2025",
+    "2025"
+   ],
+   [
+    "2024",
+    "2024"
+   ]
+  ],
+  "error": null
+ },
+ "SELECT DISTINCT COALESCE(d.resp_unit, '未分配') AS label, COALESCE(d.resp_unit, '未分配') AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) ORDER BY 1": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterUnit",
+  "cols": [
+   "label",
+   "value"
+  ],
+  "rows": [
+   [
+    "测试制导室",
+    "测试制导室"
+   ],
+   [
+    "测试动力室",
+    "测试动力室"
+   ],
+   [
+    "测试总体室",
+    "测试总体室"
+   ],
+   [
+    "测试控制室",
+    "测试控制室"
+   ],
+   [
+    "测试新增单位",
+    "测试新增单位"
+   ],
+   [
+    "测试电气室",
+    "测试电气室"
+   ],
+   [
+    "测试结构室",
+    "测试结构室"
+   ]
+  ],
+  "error": null
+ },
+ "SELECT DISTINCT d.research_party AS label, d.research_party AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) AND d.research_party IS NOT NULL ORDER BY 1": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterParty",
+  "cols": [
+   "label",
+   "value"
+  ],
+  "rows": [
+   [
+    "测试研究方01",
+    "测试研究方01"
+   ],
+   [
+    "测试研究方02",
+    "测试研究方02"
+   ],
+   [
+    "测试研究方03",
+    "测试研究方03"
+   ],
+   [
+    "测试研究方04",
+    "测试研究方04"
+   ],
+   [
+    "测试研究方05",
+    "测试研究方05"
+   ],
+   [
+    "测试研究方06",
+    "测试研究方06"
+   ],
+   [
+    "测试研究方07",
+    "测试研究方07"
+   ],
+   [
+    "测试研究方08",
+    "测试研究方08"
+   ],
+   [
+    "测试研究方09",
+    "测试研究方09"
+   ],
+   [
+    "测试研究方10",
+    "测试研究方10"
+   ],
+   [
+    "测试研究方11",
+    "测试研究方11"
+   ],
+   [
+    "测试研究方12",
+    "测试研究方12"
+   ],
+   [
+    "测试研究方13",
+    "测试研究方13"
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COUNT(DISTINCT d.contract_no) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-count",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    26
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.contract_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-amount",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    15103.64
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.labor_cost), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-labor",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    1629.39
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.prepaid_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-prepaid",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    3018.04
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.payable_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-payable",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    1222.51
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(d.resp_unit, '未分配') AS resp_unit, COALESCE(SUM(d.contract_amount), 0) AS contract_amount, COALESCE(SUM(d.labor_cost), 0) AS labor_cost, COALESCE(SUM(d.prepaid_amount), 0) AS prepaid_amount, COALESCE(SUM(d.payable_amount), 0) AS payable_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.resp_unit, '未分配') ORDER BY contract_amount DESC, resp_unit": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-chart-unit",
+  "cols": [
+   "resp_unit",
+   "contract_amount",
+   "labor_cost",
+   "prepaid_amount",
+   "payable_amount"
+  ],
+  "rows": [
+   [
+    "测试新增单位",
+    5225.78,
+    537.05,
+    1045.61,
+    519.8
+   ],
+   [
+    "测试电气室",
+    2050.24,
+    124.34,
+    406.96,
+    80.03
+   ],
+   [
+    "测试制导室",
+    1800.56,
+    216.0,
+    360.11,
+    180.05
+   ],
+   [
+    "测试结构室",
+    1700.52,
+    208.0,
+    340.1,
+    100.03
+   ],
+   [
+    "测试动力室",
+    1500.44,
+    192.0,
+    300.09,
+    60.01
+   ],
+   [
+    "测试控制室",
+    1425.45,
+    168.0,
+    285.09,
+    142.55
+   ],
+   [
+    "测试总体室",
+    1400.65,
+    184.0,
+    280.08,
+    140.04
+   ]
+  ],
+  "error": null
+ },
+ "SELECT t.research_party, t.contract_amount FROM (SELECT COALESCE(d.research_party, '未填写') AS research_party, COALESCE(SUM(d.contract_amount), 0) AS contract_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.research_party, '未填写') ORDER BY contract_amount DESC, research_party LIMIT 10) t ORDER BY t.contract_amount, t.research_party DESC": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-chart-party",
+  "cols": [
+   "research_party",
+   "contract_amount"
+  ],
+  "rows": [
+   [
+    "测试研究方04",
+    700.2
+   ],
+   [
+    "测试研究方03",
+    700.43
+   ],
+   [
+    "测试研究方05",
+    750.22
+   ],
+   [
+    "测试研究方06",
+    800.24
+   ],
+   [
+    "测试研究方07",
+    850.26
+   ],
+   [
+    "测试研究方09",
+    950.3
+   ],
+   [
+    "测试研究方10",
+    1000.32
+   ],
+   [
+    "测试研究方11",
+    1050.34
+   ],
+   [
+    "测试研究方12",
+    1250.0
+   ],
+   [
+    "测试研究方13",
+    5000.5
+   ]
+  ],
+  "error": null
+ },
+ "SELECT d.contract_year::text AS \"年份\", d.contract_no AS \"合同编号\", d.contract_name AS \"合同名称\", d.research_party AS \"研究方\", COALESCE(TO_CHAR(d.contract_amount, 'FM999,999,999,990.00'), '—') AS \"合同经费(万元)\", COALESCE(TO_CHAR(d.labor_cost, 'FM999,999,999,990.00'), '—') AS \"人工成本\", COALESCE(TO_CHAR(d.prepaid_amount, 'FM999,999,999,990.00'), '—') AS \"预付账款\", COALESCE(TO_CHAR(d.payable_amount, 'FM999,999,999,990.00'), '—') AS \"应付款\", d.resp_person AS \"责任人\", COALESCE(d.resp_unit, '未分配') AS \"责任单位\" FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] ORDER BY COALESCE(d.resp_unit, '未分配'), d.contract_no": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-detail-table",
+  "cols": [
+   "年份",
+   "合同编号",
+   "合同名称",
+   "研究方",
+   "合同经费(万元)",
+   "人工成本",
+   "预付账款",
+   "应付款",
+   "责任人",
+   "责任单位"
+  ],
+  "rows": [
+   [
+    "2026",
+    "TEST-KY-005",
+    "测试科研采购合同005",
+    "测试研究方05",
+    "225.05",
+    "36.00",
+    "45.01",
+    "22.50",
+    "测试责任人05",
+    "测试制导室"
+   ],
+   [
+    "2026",
+    "TEST-KY-011",
+    "测试科研采购合同011",
+    "测试研究方11",
+    "375.11",
+    "48.00",
+    "75.02",
+    "37.51",
+    "测试责任人11",
+    "测试制导室"
+   ],
+   [
+    "2026",
+    "TEST-KY-017",
+    "测试科研采购合同017",
+    "测试研究方05",
+    "525.17",
+    "60.00",
+    "105.03",
+    "52.52",
+    "测试责任人17",
+    "测试制导室"
+   ],
+   [
+    "2026",
+    "TEST-KY-023",
+    "测试科研采购合同023",
+    "测试研究方11",
+    "675.23",
+    "72.00",
+    "135.05",
+    "67.52",
+    "测试责任人23",
+    "测试制导室"
+   ],
+   [
+    "2026",
+    "TEST-KY-002",
+    "测试科研采购合同002",
+    "测试研究方02",
+    "150.02",
+    "30.00",
+    "30.00",
+    "15.00",
+    "测试责任人02",
+    "测试动力室"
+   ],
+   [
+    "2026",
+    "TEST-KY-008",
+    "测试科研采购合同008",
+    null,
+    "300.08",
+    "42.00",
+    "60.02",
+    "0.00",
+    "测试责任人08",
+    "测试动力室"
+   ],
+   [
+    "2026",
+    "TEST-KY-014",
+    "测试科研采购合同014",
+    "测试研究方02",
+    "450.14",
+    "54.00",
+    "90.03",
+    "45.01",
+    "测试责任人14",
+    "测试动力室"
+   ],
+   [
+    "2026",
+    "TEST-KY-020",
+    "测试科研采购合同020",
+    "测试研究方08",
+    "600.20",
+    "66.00",
+    "120.04",
+    "0.00",
+    "测试责任人20",
+    "测试动力室"
+   ],
+   [
+    "2026",
+    "TEST-KY-001",
+    "测试科研采购合同001",
+    "测试研究方01",
+    "125.01",
+    "28.00",
+    "25.00",
+    "12.50",
+    "测试责任人01",
+    "测试总体室"
+   ],
+   [
+    "2026",
+    "TEST-KY-007",
+    "测试科研采购合同007",
+    "测试研究方07",
+    "275.07",
+    "40.00",
+    "55.01",
+    "27.51",
+    "测试责任人07",
+    "测试总体室"
+   ],
+   [
+    "2026",
+    "TEST-KY-013",
+    "测试科研采购合同013",
+    "测试研究方01",
+    "425.13",
+    "52.00",
+    "85.03",
+    "42.51",
+    "测试责任人13",
+    "测试总体室"
+   ],
+   [
+    "2026",
+    "TEST-KY-019",
+    "测试科研采购合同019",
+    "测试研究方07",
+    "575.19",
+    "64.00",
+    "115.04",
+    "57.52",
+    "测试责任人19",
+    "测试总体室"
+   ],
+   [
+    "2026",
+    "TEST-KY-025",
+    "测试科研采购合同025",
+    "测试研究方01",
+    "0.25",
+    "0.00",
+    "0.00",
+    "0.00",
+    "测试责任人25",
+    "测试总体室"
+   ],
+   [
+    "2026",
+    "TEST-KY-009",
+    "测试科研采购合同009",
+    "测试研究方09",
+    "325.09",
+    "44.00",
+    "65.02",
+    "32.51",
+    "测试责任人09",
+    "测试控制室"
+   ],
+   [
+    "2026",
+    "TEST-KY-015",
+    "测试科研采购合同015",
+    "测试研究方03",
+    "475.15",
+    "56.00",
+    "95.03",
+    "47.52",
+    "测试责任人15",
+    "测试控制室"
+   ],
+   [
+    "2026",
+    "TEST-KY-021",
+    "测试科研采购合同021",
+    "测试研究方09",
+    "625.21",
+    "68.00",
+    "125.04",
+    "62.52",
+    "测试责任人21",
+    "测试控制室"
+   ],
+   [
+    "2026",
+    "TEST-KY-003",
+    "测试科研采购合同003",
+    "测试研究方03",
+    "225.28",
+    "37.00",
+    "45.51",
+    "19.75",
+    "测试责任人03",
+    "测试新增单位"
+   ],
+   [
+    "2026",
+    "TEST-KY-026",
+    "测试科研采购合同026",
+    "测试研究方13",
+    "5,000.50",
+    "500.05",
+    "1,000.10",
+    "500.05",
+    "测试责任人26",
+    "测试新增单位"
+   ],
+   [
+    "2026",
+    "TEST-KY-006",
+    "测试科研采购合同006",
+    "测试研究方06",
+    "250.06",
+    "12.34",
+    "50.01",
+    "25.01",
+    "测试责任人06",
+    "测试电气室"
+   ],
+   [
+    "2026",
+    "TEST-KY-012",
+    "测试科研采购合同012",
+    "测试研究方12",
+    "1,250.00",
+    "50.00",
+    "246.91",
+    "0.00",
+    "测试责任人12",
+    "测试电气室"
+   ],
+   [
+    "2026",
+    "TEST-KY-018",
+    "测试科研采购合同018",
+    "测试研究方06",
+    "550.18",
+    "62.00",
+    "110.04",
+    "55.02",
+    "测试责任人18",
+    "测试电气室"
+   ],
+   [
+    "2026",
+    "TEST-KY-024",
+    "测试科研采购合同024",
+    "测试研究方12",
+    "0.00",
+    "0.00",
+    "0.00",
+    "0.00",
+    "测试责任人24",
+    "测试电气室"
+   ],
+   [
+    "2026",
+    "TEST-KY-004",
+    "测试科研采购合同004",
+    "测试研究方04",
+    "200.04",
+    "34.00",
+    "40.01",
+    "0.00",
+    "测试责任人04",
+    "测试结构室"
+   ],
+   [
+    "2026",
+    "TEST-KY-010",
+    "测试科研采购合同010",
+    "测试研究方10",
+    "350.10",
+    "46.00",
+    "70.02",
+    "35.01",
+    "测试责任人10",
+    "测试结构室"
+   ],
+   [
+    "2026",
+    "TEST-KY-016",
+    "测试科研采购合同016",
+    "测试研究方04",
+    "500.16",
+    "58.00",
+    "100.03",
+    "0.00",
+    "测试责任人16",
+    "测试结构室"
+   ],
+   [
+    "2026",
+    "TEST-KY-022",
+    "测试科研采购合同022",
+    "测试研究方10",
+    "650.22",
+    "70.00",
+    "130.04",
+    "65.02",
+    "测试责任人22",
+    "测试结构室"
+   ]
+  ],
+  "error": null
+ }
+}

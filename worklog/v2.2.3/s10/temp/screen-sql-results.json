@@ -1,0 +1,362 @@
+{
+ "SELECT DISTINCT d.contract_year::text AS label, d.contract_year::text AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year IS NOT NULL ORDER BY 1 DESC": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterYear",
+  "cols": [
+   "label",
+   "value"
+  ],
+  "rows": [
+   [
+    "2026",
+    "2026"
+   ],
+   [
+    "2025",
+    "2025"
+   ]
+  ],
+  "error": null
+ },
+ "SELECT DISTINCT COALESCE(d.resp_unit, '未分配') AS label, COALESCE(d.resp_unit, '未分配') AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) ORDER BY 1": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterUnit",
+  "cols": [
+   "label",
+   "value"
+  ],
+  "rows": [
+   [
+    "制导室",
+    "制导室"
+   ],
+   [
+    "动力室",
+    "动力室"
+   ],
+   [
+    "总体室",
+    "总体室"
+   ],
+   [
+    "控制室",
+    "控制室"
+   ],
+   [
+    "电气室",
+    "电气室"
+   ],
+   [
+    "结构室",
+    "结构室"
+   ]
+  ],
+  "error": null
+ },
+ "SELECT DISTINCT d.research_party AS label, d.research_party AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) AND d.research_party IS NOT NULL ORDER BY 1": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-filter-filterParty",
+  "cols": [
+   "label",
+   "value"
+  ],
+  "rows": [
+   [
+    "企业D",
+    "企业D"
+   ],
+   [
+    "合作高校A",
+    "合作高校A"
+   ],
+   [
+    "合作高校C",
+    "合作高校C"
+   ],
+   [
+    "研究所B",
+    "研究所B"
+   ],
+   [
+    "研究所E",
+    "研究所E"
+   ],
+   [
+    "研究所F",
+    "研究所F"
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COUNT(DISTINCT d.contract_no) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-count",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    8
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.contract_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-amount",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    3175.0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.labor_cost), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-labor",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    904.0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.prepaid_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-prepaid",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    1108.5
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(SUM(d.payable_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-kpi-payable",
+  "cols": [
+   "value"
+  ],
+  "rows": [
+   [
+    476.0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT COALESCE(d.resp_unit, '未分配') AS resp_unit, COALESCE(SUM(d.contract_amount), 0) AS contract_amount, COALESCE(SUM(d.labor_cost), 0) AS labor_cost, COALESCE(SUM(d.prepaid_amount), 0) AS prepaid_amount, COALESCE(SUM(d.payable_amount), 0) AS payable_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.resp_unit, '未分配') ORDER BY contract_amount DESC, resp_unit": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-chart-unit",
+  "cols": [
+   "resp_unit",
+   "contract_amount",
+   "labor_cost",
+   "prepaid_amount",
+   "payable_amount"
+  ],
+  "rows": [
+   [
+    "总体室",
+    1570.0,
+    336.0,
+    535.0,
+    189.0
+   ],
+   [
+    "动力室",
+    640.0,
+    196.0,
+    218.0,
+    116.0
+   ],
+   [
+    "结构室",
+    450.0,
+    210.0,
+    180.0,
+    112.5
+   ],
+   [
+    "制导室",
+    210.0,
+    98.0,
+    84.0,
+    42.0
+   ],
+   [
+    "电气室",
+    165.0,
+    28.0,
+    49.5,
+    16.5
+   ],
+   [
+    "控制室",
+    140.0,
+    36.0,
+    42.0,
+    0.0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT t.research_party, t.contract_amount FROM (SELECT COALESCE(d.research_party, '未填写') AS research_party, COALESCE(SUM(d.contract_amount), 0) AS contract_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.research_party, '未填写') ORDER BY contract_amount DESC, research_party LIMIT 10) t ORDER BY t.contract_amount, t.research_party DESC": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-chart-party",
+  "cols": [
+   "research_party",
+   "contract_amount"
+  ],
+  "rows": [
+   [
+    "研究所F",
+    140.0
+   ],
+   [
+    "合作高校C",
+    165.0
+   ],
+   [
+    "研究所E",
+    210.0
+   ],
+   [
+    "合作高校A",
+    320.0
+   ],
+   [
+    "企业D",
+    830.0
+   ],
+   [
+    "研究所B",
+    1510.0
+   ]
+  ],
+  "error": null
+ },
+ "SELECT d.contract_year::text AS \"年份\", d.contract_no AS \"合同编号\", d.contract_name AS \"合同名称\", d.research_party AS \"研究方\", COALESCE(TO_CHAR(d.contract_amount, 'FM999,999,999,990.00'), '—') AS \"合同经费(万元)\", COALESCE(TO_CHAR(d.labor_cost, 'FM999,999,999,990.00'), '—') AS \"人工成本\", COALESCE(TO_CHAR(d.prepaid_amount, 'FM999,999,999,990.00'), '—') AS \"预付账款\", COALESCE(TO_CHAR(d.payable_amount, 'FM999,999,999,990.00'), '—') AS \"应付款\", d.resp_person AS \"责任人\", COALESCE(d.resp_unit, '未分配') AS \"责任单位\" FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] ORDER BY COALESCE(d.resp_unit, '未分配'), d.contract_no": {
+  "screen": "s10-fin-research-contract.json",
+  "component": "fk-detail-table",
+  "cols": [
+   "年份",
+   "合同编号",
+   "合同名称",
+   "研究方",
+   "合同经费(万元)",
+   "人工成本",
+   "预付账款",
+   "应付款",
+   "责任人",
+   "责任单位"
+  ],
+  "rows": [
+   [
+    "2026",
+    "KY-HT-2025-005",
+    "导引头标定技术研究",
+    "研究所E",
+    "210.00",
+    "98.00",
+    "84.00",
+    "42.00",
+    "陈志远",
+    "制导室"
+   ],
+   [
+    "2026",
+    "KY-HT-2025-002",
+    "燃烧室流场仿真分析",
+    "研究所B",
+    "260.00",
+    "132.00",
+    "104.00",
+    "78.00",
+    "李浩",
+    "动力室"
+   ],
+   [
+    "2026",
+    "KY-HT-2026-008",
+    "伺服机构寿命试验",
+    "企业D",
+    "380.00",
+    "64.00",
+    "114.00",
+    "38.00",
+    "马超",
+    "动力室"
+   ],
+   [
+    "2026",
+    "KY-HT-2025-001",
+    "高温合金材料性能研究",
+    "合作高校A",
+    "320.00",
+    "150.00",
+    "160.00",
+    "64.00",
+    "张明",
+    "总体室"
+   ],
+   [
+    "2026",
+    "KY-HT-2026-007",
+    "热防护涂层工艺研究",
+    "研究所B",
+    "1,250.00",
+    "186.00",
+    "375.00",
+    "125.00",
+    "孙立",
+    "总体室"
+   ],
+   [
+    "2026",
+    "KY-HT-2026-009",
+    "软件测评技术服务",
+    "研究所F",
+    "140.00",
+    "36.00",
+    "42.00",
+    "0.00",
+    "周凯",
+    "控制室"
+   ],
+   [
+    "2026",
+    "KY-HT-2026-010",
+    "电磁兼容测试方法研究",
+    "合作高校C",
+    "165.00",
+    "28.00",
+    "49.50",
+    "16.50",
+    "吴娜",
+    "电气室"
+   ],
+   [
+    "2026",
+    "KY-HT-2025-004",
+    "复合材料结构试验",
+    "企业D",
+    "450.00",
+    "210.00",
+    "180.00",
+    "112.50",
+    "刘芳",
+    "结构室"
+   ]
+  ],
+  "error": null
+ }
+}
