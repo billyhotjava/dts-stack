@@ -116,7 +116,10 @@ with fixture.open(encoding='utf-8-sig',newline='') as f:
  reader=csv.DictReader(f);fields=reader.fieldnames;rows=list(reader)
 contract=json.loads((work/'project/file-ods-contract.json').read_text())['landingSql']['ods_finance_research_contract']
 with conn.cursor() as cur:
- for statement in contract['preSql']:cur.execute(statement)
+ cur.execute("select to_regclass('public.ods_finance_research_contract')")
+ new_table=cur.fetchone()[0] is None
+ for statement in contract['preSql']:
+  if new_table or not statement.lstrip().lower().startswith('create table '):cur.execute(statement)
  cur.executemany(sql.SQL('insert into public.ods_finance_research_contract ({}) values ({})').format(sql.SQL(',').join(map(sql.Identifier,fields)),sql.SQL(',').join(sql.Placeholder() for _ in fields)),[[r[k] or None for k in fields] for r in rows])
  for statement in contract['postSql']:cur.execute(statement)
  cur.execute("select md5(string_agg(row_to_json(t)::text,',' order by id)) from public.ods_finance_research_contract t")
