@@ -1,0 +1,4370 @@
+{
+  "captured_at": "2026-11-10T06:35:15.764878+00:00",
+  "repo": "/opt/prod/s10/v2.2.3",
+  "branch": "v2.2.3",
+  "sha": "4aa01440be38fc3a2e883a597297e05a2be4a1c7",
+  "worktree_status": "",
+  "evidence": [
+    {
+      "id": "N01",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/GovernanceProperties.java",
+      "sha256": "39c277e4ded9b2bed239452ec985487594902b3aa445a308f8fc95fc911bc258",
+      "start_line": 1,
+      "end_line": 32,
+      "excerpt": "1:package com.yuzhi.dts.platform.config;\n2:\n3:import java.time.Duration;\n4:import java.util.LinkedHashSet;\n5:import java.util.Set;\n6:import org.springframework.boot.context.properties.ConfigurationProperties;\n7:\n8:@ConfigurationProperties(prefix = \"dts.platform.governance\")\n9:public class GovernanceProperties {\n10:\n11:    /** Direct operations within the existing permission scope; governance quality remains advisory. */\n12:    private boolean relaxed = true;\n13:\n14:    public boolean isRelaxed() {\n15:        return relaxed;\n16:    }\n17:\n18:    public void setRelaxed(boolean relaxed) {\n19:        this.relaxed = relaxed;\n20:    }\n21:\n22:    private final Quality quality = new Quality();\n23:    private final Compliance compliance = new Compliance();\n24:    private final Issue issue = new Issue();\n25:    private final Datasource datasource = new Datasource();\n26:\n27:    public Quality getQuality() {\n28:        return quality;\n29:    }\n30:\n31:    public Compliance getCompliance() {\n32:        return compliance;"
+    },
+    {
+      "id": "N01",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleControlService.java",
+      "sha256": "e84780e7ce9484c0c7f7677b9a8b88dc47ea7655dee281f6ec0030a253cea137",
+      "start_line": 125,
+      "end_line": 145,
+      "excerpt": "125:            \"PENDING\",\n126:            \"CONTROL_ACTION\",\n127:            id.toString(),\n128:            seal,\n129:            null,\n130:            evidence,\n131:            requester\n132:        );\n133:        if (governanceProperties.isRelaxed() && !List.of(\"CREATE\", \"STORE\").contains(actionType)) {\n134:            return approve(id, requester, command.reason()).action();\n135:        }\n136:        return get(id);\n137:    }\n138:\n139:    /**\n140:     * Compatibility bridge for the stable catalog_lifecycle_request API. The legacy workflow\n141:     * decision remains authoritative, while execution is projected into the new trash/event facts.\n142:     */\n143:    public ActionView recordLegacyTrash(\n144:        UUID datasetId,\n145:        UUID legacyRequestId,"
+    },
+    {
+      "id": "N02",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogGovernanceWorkbenchService.java",
+      "sha256": "2b524b6d7f6df8219a1bb2200f928487249f7d6a2575014baf2eae281d2c0a6a",
+      "start_line": 96,
+      "end_line": 173,
+      "excerpt": "96:            normalizedLevel = normalizedLevel.toUpperCase(Locale.ROOT);\n97:        }\n98:        int safeDays = Math.max(1, Math.min(days, 366));\n99:        List<LifecycleMetricRow> current = jdbcTemplate.query(\n100:            \"\"\"\n101:            with latest_volume as (\n102:                select distinct on (dataset_id) dataset_id, data_volume\n103:                  from catalog_lifecycle_event\n104:                 where data_volume is not null\n105:                 order by dataset_id, occurred_at desc, id desc\n106:            ),\n107:            buckets as (\n108:                select 'IN_USE'::varchar as lifecycle_bucket,\n109:                       coalesce(d.classification, 'INTERNAL')::varchar as effective_level,\n110:                       d.owner_dept, v.data_volume\n111:                  from catalog_dataset d\n112:                  left join latest_volume v on v.dataset_id=d.id\n113:                 where d.enabled=true\n114:                   and coalesce(d.lifecycle_status, 'ACTIVE') not in ('ARCHIVED','TRASHED','DESTROYED')\n115:                union all\n116:                select 'SHARED', b.effective_level, null, null\n117:                  from catalog_classification_access_binding b\n118:                 where b.status='ACTIVE'\n119:                union all\n120:                select 'ARCHIVED', coalesce(d.classification, 'INTERNAL'), d.owner_dept, v.data_volume\n121:                  from catalog_dataset d\n122:                  left join latest_volume v on v.dataset_id=d.id\n123:                 where d.lifecycle_status='ARCHIVED'\n124:                union all\n125:                select 'TRASH', t.effective_level, d.owner_dept, v.data_volume\n126:                  from catalog_lifecycle_trash_fact t\n127:                  join catalog_dataset d on d.id=t.dataset_id\n128:                  left join latest_volume v on v.dataset_id=d.id\n129:                 where t.status in ('TRASHED','DESTRUCTION_CANDIDATE','RESTORE_REQUESTED')\n130:                union all\n131:                select 'DESTROYED', a.effective_level, d.owner_dept, v.data_volume\n132:                  from catalog_destruction_proof p\n133:                  join catalog_lifecycle_control_action a on a.id=p.action_id\n134:                  join catalog_dataset d on d.id=p.dataset_id\n135:                  left join latest_volume v on v.dataset_id=d.id\n136:                 where p.result_status='SUCCESS'\n137:            )\n138:            select lifecycle_bucket, effective_level, count(*) as asset_count,\n139:                   sum(data_volume) filter (where data_volume is not null) as known_data_volume,\n140:                   count(*) filter (where data_volume is null) as unknown_volume_count\n141:              from buckets\n142:             where (?::varchar is null or owner_dept=?)\n143:               and (?::varchar is null or effective_level=?)\n144:             group by lifecycle_bucket, effective_level\n145:             order by lifecycle_bucket, effective_level\n146:            \"\"\",\n147:            (rs, rowNum) -> new LifecycleMetricRow(\n148:                rs.getString(\"lifecycle_bucket\"),\n149:                rs.getString(\"effective_level\"),\n150:                rs.getLong(\"asset_count\"),\n151:                nullableLong(rs, \"known_data_volume\"),\n152:                rs.getLong(\"unknown_volume_count\")\n153:            ),\n154:            normalizedDept,\n155:            normalizedDept,\n156:            normalizedLevel,\n157:            normalizedLevel\n158:        );\n159:        List<LifecycleTrendRow> trends = jdbcTemplate.query(\n160:            \"\"\"\n161:            select date_trunc('day', e.occurred_at) as day,\n162:                   e.stage, e.status, coalesce(e.effective_level, 'INTERNAL') as effective_level,\n163:                   count(*) as event_count,\n164:                   sum(e.data_volume) filter (where e.data_volume is not null) as known_data_volume,\n165:                   count(*) filter (where e.data_volume is null) as unknown_volume_count\n166:              from catalog_lifecycle_event e\n167:              join catalog_dataset d on d.id=e.dataset_id\n168:             where e.occurred_at >= current_timestamp - (? * interval '1 day')\n169:               and (?::varchar is null or d.owner_dept=?)\n170:               and (?::varchar is null or e.effective_level=?)\n171:             group by date_trunc('day', e.occurred_at), e.stage, e.status, coalesce(e.effective_level, 'INTERNAL')\n172:             order by day asc, e.stage, e.status, effective_level\n173:            \"\"\","
+    },
+    {
+      "id": "N02",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleControlService.java",
+      "sha256": "e84780e7ce9484c0c7f7677b9a8b88dc47ea7655dee281f6ec0030a253cea137",
+      "start_line": 721,
+      "end_line": 749,
+      "excerpt": "721:        String proofStatus = result.completed() && !result.externalSourceTouched() ? \"SUCCEEDED\" : \"FAILED\";\n722:        jdbcTemplate.update(\n723:            \"\"\"\n724:            insert into catalog_destruction_proof (\n725:                id, action_id, dataset_id, attempt_no, adapter_code,\n726:                object_manifest, manifest_checksum, first_approved_by,\n727:                second_approved_by, executed_by, result_status,\n728:                external_source_touched, failure_message, executed_at,\n729:                created_by, created_date\n730:            ) values (?, ?, ?, ?, ?, cast(? as jsonb), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n731:            \"\"\",\n732:            UUID.randomUUID(),\n733:            action.id(),\n734:            dataset.getId(),\n735:            attempt,\n736:            result.adapterCode(),\n737:            manifest,\n738:            sha256(manifest),\n739:            action.firstApprovedBy(),\n740:            action.secondApprovedBy(),\n741:            actor,\n742:            proofStatus,\n743:            result.externalSourceTouched(),\n744:            trim(result.failureMessage()),\n745:            Timestamp.from(now),\n746:            auditActor(actor),\n747:            Timestamp.from(now)\n748:        );\n749:        if (!\"SUCCEEDED\".equals(proofStatus)) {"
+    },
+    {
+      "id": "N03",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/workbench/WorkbenchService.java",
+      "sha256": "0b7a0719b2ea0328ad059475a7ea0813f0cef1e7308c0b4ad36ff0c631a9e626",
+      "start_line": 63,
+      "end_line": 115,
+      "excerpt": "63:\n64:        return data;\n65:    }\n66:\n67:    public List<Map<String, Object>> todoItems(String activeDept) {\n68:        List<Map<String, Object>> items = new ArrayList<>();\n69:\n70:        List<CatalogDatasetAccessTask> tasks = accessApprovalService.listPendingTasksForCurrentUser(activeDept);\n71:        for (CatalogDatasetAccessTask task : tasks) {\n72:            CatalogDatasetAccessRequest req = task.getRequestId() != null\n73:                ? accessRequestRepository.findById(task.getRequestId()).orElse(null)\n74:                : null;\n75:            Map<String, Object> row = new LinkedHashMap<>();\n76:            row.put(\"type\", \"ACCESS_APPROVAL\");\n77:            row.put(\"title\", req != null && StringUtils.hasText(req.getDatasetName()) ? req.getDatasetName() : \"数据集访问申请\");\n78:            row.put(\"status\", task.getStatus());\n79:            row.put(\"createdAt\", task.getCreatedDate());\n80:            row.put(\"taskId\", task.getId());\n81:            row.put(\"requestId\", task.getRequestId());\n82:            row.put(\"requester\", req != null ? req.getRequesterName() : null);\n83:            row.put(\"datasetId\", req != null ? req.getDatasetId() : null);\n84:            items.add(row);\n85:        }\n86:\n87:        List<GovQualityRun> failedRuns = qualityRunRepository.findTop100ByStatusOrderByCreatedDateDesc(\"FAILED\");\n88:        for (GovQualityRun run : failedRuns) {\n89:            Map<String, Object> row = new LinkedHashMap<>();\n90:            row.put(\"type\", \"QUALITY\");\n91:            row.put(\"title\", run.getRule() != null ? run.getRule().getName() : \"质量规则\");\n92:            row.put(\"status\", run.getStatus());\n93:            row.put(\"createdAt\", run.getCreatedDate());\n94:            row.put(\"datasetId\", run.getDatasetId());\n95:            row.put(\"message\", run.getMessage());\n96:            items.add(row);\n97:            if (items.size() >= 50) break;\n98:        }\n99:\n100:        List<CatalogSchemaDriftEvent> driftEvents = driftRepository\n101:            .findAll(PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, \"createdDate\")))\n102:            .getContent();\n103:        for (CatalogSchemaDriftEvent event : driftEvents) {\n104:            Map<String, Object> row = new LinkedHashMap<>();\n105:            row.put(\"type\", \"SCHEMA_DRIFT\");\n106:            row.put(\"title\", buildDriftTitle(event));\n107:            row.put(\"status\", \"PENDING\");\n108:            row.put(\"createdAt\", event.getCreatedDate());\n109:            row.put(\"datasetId\", event.getDatasetId());\n110:            row.put(\"details\", event.getDetailsJson());\n111:            items.add(row);\n112:            if (items.size() >= 80) break;\n113:        }\n114:\n115:        return items;"
+    },
+    {
+      "id": "E10",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/development/ScriptStudioService.java",
+      "sha256": "63c49ea3932e069135d3808f1ad8f0fd97847d4d67d9fe8cd59fd39d9bc2eaf3",
+      "start_line": 213,
+      "end_line": 252,
+      "excerpt": "213:    private void executeRun(UUID runId, String scriptType, String content) {\n214:        DevScriptRun run = runRepository.findById(runId).orElse(null);\n215:        if (run == null) {\n216:            return;\n217:        }\n218:        Instant started = Instant.now();\n219:        run.setStartedAt(started);\n220:        run.setStatus(\"RUNNING\");\n221:        run.setFailureType(null);\n222:        run.setErrorMessage(null);\n223:        StringBuilder logs = new StringBuilder();\n224:        logs.append(\"[\").append(started).append(\"] \").append(\"启动脚本运行\\n\");\n225:        logs.append(\"executionId=\").append(run.getExecutionId()).append(\", type=\").append(scriptType).append(\", version=\").append(run.getVersionNo()).append(\"\\n\");\n226:        run.setLogText(logs.toString());\n227:        runRepository.save(run);\n228:\n229:        try {\n230:            Thread.sleep(300L);\n231:            if (!StringUtils.hasText(content)) {\n232:                throw new ScriptExecutionException(\"VALIDATION_ERROR\", \"脚本内容为空，无法执行\");\n233:            }\n234:            logs.append(\"加载脚本内容完成，长度=\").append(content.length()).append(\"\\n\");\n235:            Thread.sleep(350L);\n236:\n237:            String lowered = content.toLowerCase();\n238:            if (lowered.contains(\"raise \") || lowered.contains(\"throw \") || lowered.contains(\"system.exit\")) {\n239:                throw new ScriptExecutionException(\"RUNTIME_ERROR\", \"检测到异常关键字，执行器已终止脚本\");\n240:            }\n241:\n242:            logs.append(\"执行步骤 1/2：语法预检查通过\\n\");\n243:            logs.append(\"执行步骤 2/2：模拟运行完成\\n\");\n244:            logs.append(\"结果：SUCCESS\\n\");\n245:            run.setStatus(\"SUCCESS\");\n246:            run.setFailureType(null);\n247:            run.setErrorMessage(null);\n248:        } catch (InterruptedException ex) {\n249:            Thread.currentThread().interrupt();\n250:            run.setStatus(\"CANCELED\");\n251:            run.setFailureType(\"CANCELED\");\n252:            run.setErrorMessage(\"运行被中断\");"
+    },
+    {
+      "id": "E12",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/OpenApiResource.java",
+      "sha256": "ff413f4d110d0da69288267da5d03893c9d80ffa57d883fa858b7fbc51313c53",
+      "start_line": 28,
+      "end_line": 48,
+      "excerpt": "28: */\n29:@RestController\n30:@RequestMapping(\"/openapi\")\n31:@Transactional\n32:public class OpenApiResource {\n33:\n34:    private final SvcTokenAuthService tokenAuthService;\n35:    private final SvcApiQueryService apiQueryService;\n36:    private final AuditService auditService;\n37:\n38:    public OpenApiResource(SvcTokenAuthService tokenAuthService, SvcApiQueryService apiQueryService, AuditService auditService) {\n39:        this.tokenAuthService = tokenAuthService;\n40:        this.apiQueryService = apiQueryService;\n41:        this.auditService = auditService;\n42:    }\n43:\n44:    @PostMapping(\"/{code}\")\n45:    public ResponseEntity<?> query(\n46:        @PathVariable(\"code\") String code,\n47:        @RequestBody(required = false) Map<String, Object> body,\n48:        @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,"
+    },
+    {
+      "id": "E13",
+      "path": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ReportFactoryService.java",
+      "sha256": "dcc7f14456c7393c3dfa6f7dddf950539123309478447e85b149e6a959558c02",
+      "start_line": 136,
+      "end_line": 149,
+      "excerpt": "136:        if (!\"session\".equals(sourceType) && !\"screen\".equals(sourceType)) {\n137:            throw new IllegalArgumentException(\"sourceType must be session or screen\");\n138:        }\n139:        String outputFormat = trimToNull(body.path(\"outputFormat\").asText(null));\n140:        if (outputFormat == null) {\n141:            outputFormat = \"html\";\n142:        }\n143:        outputFormat = outputFormat.toLowerCase(Locale.ROOT);\n144:        if (!\"html\".equals(outputFormat) && !\"markdown\".equals(outputFormat)) {\n145:            throw new IllegalArgumentException(\"outputFormat must be html/markdown\");\n146:        }\n147:\n148:        AnalyticsReportTemplate template = null;\n149:        if (templateId != null && templateId > 0) {"
+    }
+  ],
+  "spec_bodies": [
+    {
+      "path": "worklog/v2.2.3/spec/03-测试报告/正文.md",
+      "non_heading_nonempty_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/05-安装部署手册/正文.md",
+      "non_heading_nonempty_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/02-设计方案/正文.md",
+      "non_heading_nonempty_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/01-需求规格说明书/正文.md",
+      "non_heading_nonempty_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/08-培训计划和培训材料/正文.md",
+      "non_heading_nonempty_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/07-三员操作及系统维护手册/正文.md",
+      "non_heading_nonempty_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/04-集成接口说明/正文.md",
+      "non_heading_nonempty_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/06-用户使用手册/正文.md",
+      "non_heading_nonempty_lines": 0
+    }
+  ],
+  "runtime": [
+    {
+      "container": "dts-stack_dts-platform_1",
+      "image": "dts-platform:1.0.0",
+      "image_id": "sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+      "architecture": "arm64",
+      "revision": "643b9e5b4e0acac22ffcc3bbfe8456a172fd17ae",
+      "governance_override": []
+    },
+    {
+      "container": "dts-stack_dts-ingestion_1",
+      "image": "dts-ingestion:1.0.0",
+      "image_id": "sha256:94fcd66ed428ddacad56c7f8ffe8f6a64b6dc4b5b643f91e1fda8a8e0a268dc3",
+      "architecture": "arm64",
+      "revision": "e56bacc2779e00bf8f328b1daab19ac0ff573343",
+      "governance_override": []
+    },
+    {
+      "container": "dts-keycloak",
+      "image": "quay.io/keycloak/keycloak:26.3.4",
+      "image_id": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+      "architecture": "arm64",
+      "revision": "a382a071fcf6b0cbcef898b29fe6296bec4643f0",
+      "governance_override": []
+    },
+    {
+      "container": "dts-airflow-scheduler",
+      "image": "dts-airflow-om:2.9.3-om",
+      "image_id": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "architecture": "arm64",
+      "revision": "96361d08dcf203883ae74ff91ca5463c7d65bd35",
+      "governance_override": []
+    },
+    {
+      "container": "dts-stack_dts-pg_1",
+      "image": "postgres:17.6",
+      "image_id": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "architecture": "arm64",
+      "revision": null,
+      "governance_override": []
+    },
+    {
+      "container": "dts-kafka",
+      "image": "apache/kafka:4.1.2",
+      "image_id": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+      "architecture": "arm64",
+      "revision": null,
+      "governance_override": []
+    },
+    {
+      "container": "dts-proxy",
+      "image": "traefik:v3.5.2",
+      "image_id": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+      "architecture": "arm64",
+      "revision": null,
+      "governance_override": []
+    }
+  ],
+  "protocol_sha256": "4146fa231e6b272a77bbd2760c20cce18d799d6effaeea5f5894d53f286f7176",
+  "original_workbook_sha256": "741d93fbab70c53db6a6ce3638b21f2b7186742358529a71d172d893dd9e33d0",
+  "original_clause_count": 85,
+  "supplemental_clause_count": 9,
+  "atomic_item_count": 144,
+  "jira_verified": [
+    {
+      "gap_id": "PG-001",
+      "key": "S10DC-247",
+      "summary": "[v2.2.4][协议PG-001] 验收业务域、业务对象与分析主题的多层级规划",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-001",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.020Z"
+    },
+    {
+      "gap_id": "PG-002",
+      "key": "S10DC-248",
+      "summary": "[v2.2.4][协议PG-002] 支持制度标准文件的 DOC 格式上传下载",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-002",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.119Z"
+    },
+    {
+      "gap_id": "PG-003",
+      "key": "S10DC-249",
+      "summary": "[v2.2.4][协议PG-003] 制度标准文件维护须经审批后生效",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-003",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.221Z"
+    },
+    {
+      "gap_id": "PG-004",
+      "key": "S10DC-250",
+      "summary": "[v2.2.4][协议PG-004] 验收制度标准文件分组管理",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-004",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.320Z"
+    },
+    {
+      "gap_id": "PG-005",
+      "key": "S10DC-251",
+      "summary": "[v2.2.4][协议PG-005] 补齐消息队列数据采集",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-005",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.421Z"
+    },
+    {
+      "gap_id": "PG-006",
+      "key": "S10DC-252",
+      "summary": "[v2.2.4][协议PG-006] 支持 JSON 文件离线采集",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-006",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.522Z"
+    },
+    {
+      "gap_id": "PG-007",
+      "key": "S10DC-253",
+      "summary": "[v2.2.4][协议PG-007] 支持日志文件离线采集",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-007",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.622Z"
+    },
+    {
+      "gap_id": "PG-008",
+      "key": "S10DC-254",
+      "summary": "[v2.2.4][协议PG-008] 提供可部署并可恢复的实时数据采集",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-008",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.722Z"
+    },
+    {
+      "gap_id": "PG-009",
+      "key": "S10DC-255",
+      "summary": "[v2.2.4][协议PG-009] 验收定时采集与批量采集",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-009",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.822Z"
+    },
+    {
+      "gap_id": "PG-010",
+      "key": "S10DC-256",
+      "summary": "[v2.2.4][协议PG-010] 验证全量、增量更新和增量追加的数据一致性",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-010",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:19.920Z"
+    },
+    {
+      "gap_id": "PG-011",
+      "key": "S10DC-257",
+      "summary": "[v2.2.4][协议PG-011] 支持填报表单自定义创建与维护",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-011",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.019Z"
+    },
+    {
+      "gap_id": "PG-012",
+      "key": "S10DC-258",
+      "summary": "[v2.2.4][协议PG-012] 支持填报任务下发",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-012",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.118Z"
+    },
+    {
+      "gap_id": "PG-013",
+      "key": "S10DC-259",
+      "summary": "[v2.2.4][协议PG-013] 支持填报数据提交",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-013",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.218Z"
+    },
+    {
+      "gap_id": "PG-014",
+      "key": "S10DC-260",
+      "summary": "[v2.2.4][协议PG-014] 支持填报任务汇总与统计查询",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-014",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.316Z"
+    },
+    {
+      "gap_id": "PG-015",
+      "key": "S10DC-261",
+      "summary": "[v2.2.4][协议PG-015] 支持填报数据导入与导出",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-015",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.415Z"
+    },
+    {
+      "gap_id": "PG-016",
+      "key": "S10DC-262",
+      "summary": "[v2.2.4][协议PG-016] 补齐并验收图形化数据加工的输入组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-016",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.516Z"
+    },
+    {
+      "gap_id": "PG-017",
+      "key": "S10DC-263",
+      "summary": "[v2.2.4][协议PG-017] 补齐并验收图形化数据加工的输出组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-017",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.617Z"
+    },
+    {
+      "gap_id": "PG-018",
+      "key": "S10DC-264",
+      "summary": "[v2.2.4][协议PG-018] 补齐并验收图形化数据加工的查询组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-018",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.717Z"
+    },
+    {
+      "gap_id": "PG-019",
+      "key": "S10DC-265",
+      "summary": "[v2.2.4][协议PG-019] 补齐并验收图形化数据加工的转换组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-019",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.816Z"
+    },
+    {
+      "gap_id": "PG-020",
+      "key": "S10DC-266",
+      "summary": "[v2.2.4][协议PG-020] 补齐并验收图形化数据加工的去重组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-020",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:20.916Z"
+    },
+    {
+      "gap_id": "PG-021",
+      "key": "S10DC-267",
+      "summary": "[v2.2.4][协议PG-021] 补齐并验收图形化数据加工的合并组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-021",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.015Z"
+    },
+    {
+      "gap_id": "PG-022",
+      "key": "S10DC-268",
+      "summary": "[v2.2.4][协议PG-022] 补齐并验收图形化数据加工的拆分组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-022",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.115Z"
+    },
+    {
+      "gap_id": "PG-023",
+      "key": "S10DC-269",
+      "summary": "[v2.2.4][协议PG-023] 补齐并验收图形化数据加工的过滤组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-023",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.213Z"
+    },
+    {
+      "gap_id": "PG-024",
+      "key": "S10DC-270",
+      "summary": "[v2.2.4][协议PG-024] 补齐并验收图形化数据加工的连接组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-024",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.314Z"
+    },
+    {
+      "gap_id": "PG-025",
+      "key": "S10DC-271",
+      "summary": "[v2.2.4][协议PG-025] 补齐并验收图形化数据加工的统计组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-025",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.413Z"
+    },
+    {
+      "gap_id": "PG-026",
+      "key": "S10DC-272",
+      "summary": "[v2.2.4][协议PG-026] 补齐并验收图形化数据加工的排序组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-026",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.511Z"
+    },
+    {
+      "gap_id": "PG-027",
+      "key": "S10DC-273",
+      "summary": "[v2.2.4][协议PG-027] 补齐并验收图形化数据加工的批量加载组件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-027",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.615Z"
+    },
+    {
+      "gap_id": "PG-028",
+      "key": "S10DC-274",
+      "summary": "[v2.2.4][协议PG-028] 脚本任务必须真实执行并返回结果",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-028",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.716Z"
+    },
+    {
+      "gap_id": "PG-029",
+      "key": "S10DC-275",
+      "summary": "[v2.2.4][协议PG-029] 验收多个数据库之间的融合加工",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-029",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.816Z"
+    },
+    {
+      "gap_id": "PG-030",
+      "key": "S10DC-276",
+      "summary": "[v2.2.4][协议PG-030] 验收数据规则匹配模型后的清洗执行",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-030",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:21.915Z"
+    },
+    {
+      "gap_id": "PG-031",
+      "key": "S10DC-277",
+      "summary": "[v2.2.4][协议PG-031] 验收结构化、半结构化和非结构化数据存储",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-031",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.015Z"
+    },
+    {
+      "gap_id": "PG-032",
+      "key": "S10DC-278",
+      "summary": "[v2.2.4][协议PG-032] 元数据采集结果经审批发布后生效",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-032",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.116Z"
+    },
+    {
+      "gap_id": "PG-033",
+      "key": "S10DC-279",
+      "summary": "[v2.2.4][协议PG-033] 生命周期六阶段操作须符合审批要求",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-033",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.217Z"
+    },
+    {
+      "gap_id": "PG-034",
+      "key": "S10DC-280",
+      "summary": "[v2.2.4][协议PG-034] 共享数据量统计须关联真实共享对象",
+      "status": "开放",
+      "type": "缺陷",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-034",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.317Z"
+    },
+    {
+      "gap_id": "PG-035",
+      "key": "S10DC-281",
+      "summary": "[v2.2.4][协议PG-035] 修复成功销毁记录未进入生命周期统计",
+      "status": "开放",
+      "type": "缺陷",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-035",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.416Z"
+    },
+    {
+      "gap_id": "PG-036",
+      "key": "S10DC-282",
+      "summary": "[v2.2.4][协议PG-036] 验收在用、归档及销毁数据量统计的完整性",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-036",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.515Z"
+    },
+    {
+      "gap_id": "PG-037",
+      "key": "S10DC-283",
+      "summary": "[v2.2.4][协议PG-037] 验收临时销毁、一键还原与永久销毁",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-037",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.615Z"
+    },
+    {
+      "gap_id": "PG-038",
+      "key": "S10DC-284",
+      "summary": "[v2.2.4][协议PG-038] 验收目录、表、行列和八类操作的权限覆盖",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-038",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.714Z"
+    },
+    {
+      "gap_id": "PG-039",
+      "key": "S10DC-285",
+      "summary": "[v2.2.4][协议PG-039] 支持敏感数据识别规则维护和数据值扫描",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-039",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.814Z"
+    },
+    {
+      "gap_id": "PG-040",
+      "key": "S10DC-286",
+      "summary": "[v2.2.4][协议PG-040] 支持批量脱敏任务定义、执行及结果查询",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-040",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:22.913Z"
+    },
+    {
+      "gap_id": "PG-041",
+      "key": "S10DC-287",
+      "summary": "[v2.2.4][协议PG-041] 实现备份计划与定时执行的联动",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-041",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.012Z"
+    },
+    {
+      "gap_id": "PG-042",
+      "key": "S10DC-288",
+      "summary": "[v2.2.4][协议PG-042] 补齐增量备份及恢复验证",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-042",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.112Z"
+    },
+    {
+      "gap_id": "PG-043",
+      "key": "S10DC-289",
+      "summary": "[v2.2.4][协议PG-043] 验收应用系统与数据库的备份恢复范围",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-043",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.211Z"
+    },
+    {
+      "gap_id": "PG-044",
+      "key": "S10DC-290",
+      "summary": "[v2.2.4][协议PG-044] 数据标准变更后自动同步关联质量规则",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-044",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.310Z"
+    },
+    {
+      "gap_id": "PG-045",
+      "key": "S10DC-291",
+      "summary": "[v2.2.4][协议PG-045] 验收质量预警触发到责任人可见的全过程",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-045",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.409Z"
+    },
+    {
+      "gap_id": "PG-046",
+      "key": "S10DC-292",
+      "summary": "[v2.2.4][协议PG-046] 提供受控的元数据查询开放接口",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-046",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.509Z"
+    },
+    {
+      "gap_id": "PG-047",
+      "key": "S10DC-293",
+      "summary": "[v2.2.4][协议PG-047] 提供受控的数据更新开放接口",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-047",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.609Z"
+    },
+    {
+      "gap_id": "PG-048",
+      "key": "S10DC-294",
+      "summary": "[v2.2.4][协议PG-048] 提供受控的数据字典查询开放接口",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-048",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.708Z"
+    },
+    {
+      "gap_id": "PG-049",
+      "key": "S10DC-295",
+      "summary": "[v2.2.4][协议PG-049] 支持数据服务的 JSON、XML 和 CSV 格式交换",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-049",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.808Z"
+    },
+    {
+      "gap_id": "PG-050",
+      "key": "S10DC-296",
+      "summary": "[v2.2.4][协议PG-050] 补齐可视化交互触发器配置",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-050",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:23.909Z"
+    },
+    {
+      "gap_id": "PG-051",
+      "key": "S10DC-297",
+      "summary": "[v2.2.4][协议PG-051] 补齐可视化交互转换器配置",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-051",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.019Z"
+    },
+    {
+      "gap_id": "PG-052",
+      "key": "S10DC-298",
+      "summary": "[v2.2.4][协议PG-052] 补齐可视化交互定时器配置",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-052",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.118Z"
+    },
+    {
+      "gap_id": "PG-053",
+      "key": "S10DC-299",
+      "summary": "[v2.2.4][协议PG-053] 补齐可视化组件高亮和选中事件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-053",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.218Z"
+    },
+    {
+      "gap_id": "PG-054",
+      "key": "S10DC-300",
+      "summary": "[v2.2.4][协议PG-054] 补齐可视化组件显示隐藏动作",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-054",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.317Z"
+    },
+    {
+      "gap_id": "PG-055",
+      "key": "S10DC-301",
+      "summary": "[v2.2.4][协议PG-055] 补齐可视化页面切换动作",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-055",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.416Z"
+    },
+    {
+      "gap_id": "PG-056",
+      "key": "S10DC-302",
+      "summary": "[v2.2.4][协议PG-056] 验收 PC、大屏和电视的自适应展示",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-056",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.515Z"
+    },
+    {
+      "gap_id": "PG-057",
+      "key": "S10DC-303",
+      "summary": "[v2.2.4][协议PG-057] 提供产品内可用的 Word 报表输出",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-057",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.614Z"
+    },
+    {
+      "gap_id": "PG-058",
+      "key": "S10DC-304",
+      "summary": "[v2.2.4][协议PG-058] 验收自建报表的 Excel 和 PDF 输出",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-058",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.713Z"
+    },
+    {
+      "gap_id": "PG-059",
+      "key": "S10DC-305",
+      "summary": "[v2.2.4][协议PG-059] 补齐自定义系统告警规则与处置记录",
+      "status": "开放",
+      "type": "需求",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-059",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.811Z"
+    },
+    {
+      "gap_id": "PG-060",
+      "key": "S10DC-306",
+      "summary": "[v2.2.4][协议PG-060] 验收系统及接口日志的协议必需要素",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-060",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:24.910Z"
+    },
+    {
+      "gap_id": "PG-061",
+      "key": "S10DC-307",
+      "summary": "[v2.2.4][协议PG-061] 配置并验证运行账号的密码策略",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-061",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.009Z"
+    },
+    {
+      "gap_id": "PG-062",
+      "key": "S10DC-308",
+      "summary": "[v2.2.4][协议PG-062] 配置并验证登录失败保护",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-062",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.109Z"
+    },
+    {
+      "gap_id": "PG-063",
+      "key": "S10DC-309",
+      "summary": "[v2.2.4][协议PG-063] 建立批准安全控制项与实现验证的对应表",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-063",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.208Z"
+    },
+    {
+      "gap_id": "PG-064",
+      "key": "S10DC-310",
+      "summary": "[v2.2.4][协议PG-064] 取得指定机构离线测评及整改复测通过材料",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-064",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.307Z"
+    },
+    {
+      "gap_id": "PG-065",
+      "key": "S10DC-311",
+      "summary": "[v2.2.4][协议PG-065] 取得指定机构在线测评及安全检测通过材料",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-065",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.406Z"
+    },
+    {
+      "gap_id": "PG-066",
+      "key": "S10DC-312",
+      "summary": "[v2.2.4][协议PG-066] 完成甲方 PKI/CA 和 USBKey 真机登录验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-066",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.506Z"
+    },
+    {
+      "gap_id": "PG-067",
+      "key": "S10DC-313",
+      "summary": "[v2.2.4][协议PG-067] 核验测试环境和正式环境各一套",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-067",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.606Z"
+    },
+    {
+      "gap_id": "PG-068",
+      "key": "S10DC-314",
+      "summary": "[v2.2.4][协议PG-068] 补齐并交付当前版本的安装部署手册",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-068",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.705Z"
+    },
+    {
+      "gap_id": "PG-069",
+      "key": "S10DC-315",
+      "summary": "[v2.2.4][协议PG-069] 形成部署问题及解决方案的交付问题库",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-069",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.805Z"
+    },
+    {
+      "gap_id": "PG-070",
+      "key": "S10DC-316",
+      "summary": "[v2.2.4][协议PG-070] 补齐升级影响说明和先测试后正式发布的证据",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-070",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:25.904Z"
+    },
+    {
+      "gap_id": "PG-071",
+      "key": "S10DC-317",
+      "summary": "[v2.2.4][协议PG-071] 完成指定信创 CPU 和操作系统的适配验证",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-071",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.003Z"
+    },
+    {
+      "gap_id": "PG-072",
+      "key": "S10DC-318",
+      "summary": "[v2.2.4][协议PG-072] 完成指定操作系统及 360、奇安信浏览器回归",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-072",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.103Z"
+    },
+    {
+      "gap_id": "PG-073",
+      "key": "S10DC-319",
+      "summary": "[v2.2.4][协议PG-073] 完成平台运行数据库的指定信创版本适配",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-073",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.202Z"
+    },
+    {
+      "gap_id": "PG-074",
+      "key": "S10DC-320",
+      "summary": "[v2.2.4][协议PG-074] 验收达梦、Oracle、MySQL 和 SQL Server 接入分析",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-074",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.302Z"
+    },
+    {
+      "gap_id": "PG-075",
+      "key": "S10DC-321",
+      "summary": "[v2.2.4][协议PG-075] 确认项目采用的 BI 技术标准与证明方式",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-075",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.403Z"
+    },
+    {
+      "gap_id": "PG-076",
+      "key": "S10DC-322",
+      "summary": "[v2.2.4][协议PG-076] 完善用户手册与当前页面流程并完成正式交付",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-076",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.503Z"
+    },
+    {
+      "gap_id": "PG-077",
+      "key": "S10DC-323",
+      "summary": "[v2.2.4][协议PG-077] 验收产品中的技术文档和在线帮助入口",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-077",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.603Z"
+    },
+    {
+      "gap_id": "PG-078",
+      "key": "S10DC-324",
+      "summary": "[v2.2.4][协议PG-078] 验收无需编程的模型、工作流和权限配置",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-078",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.702Z"
+    },
+    {
+      "gap_id": "PG-079",
+      "key": "S10DC-325",
+      "summary": "[v2.2.4][协议PG-079] 补齐多节点集群高可用与容错交付",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-079",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.801Z"
+    },
+    {
+      "gap_id": "PG-080",
+      "key": "S10DC-326",
+      "summary": "[v2.2.4][协议PG-080] 验证多节点负载均衡与高并发稳定性",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-080",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.900Z"
+    },
+    {
+      "gap_id": "PG-081",
+      "key": "S10DC-327",
+      "summary": "[v2.2.4][协议PG-081] 验证用户数不受限制、在线至少 1000 及并发至少 200",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-081",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:26.999Z"
+    },
+    {
+      "gap_id": "PG-082",
+      "key": "S10DC-328",
+      "summary": "[v2.2.4][协议PG-082] 验证单表查询不超过 3 秒及复杂查询不超过 6 秒",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-082",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.097Z"
+    },
+    {
+      "gap_id": "PG-083",
+      "key": "S10DC-329",
+      "summary": "[v2.2.4][协议PG-083] 验证常用核心功能及接口至少 500 QPS",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-083",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.198Z"
+    },
+    {
+      "gap_id": "PG-084",
+      "key": "S10DC-330",
+      "summary": "[v2.2.4][协议PG-084] 形成覆盖功能、性能和接口的完整内部测试报告",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-084",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.298Z"
+    },
+    {
+      "gap_id": "PG-085",
+      "key": "S10DC-331",
+      "summary": "[v2.2.4][协议PG-085] 补齐压力、异常及故障场景测试证据",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-085",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.398Z"
+    },
+    {
+      "gap_id": "PG-086",
+      "key": "S10DC-332",
+      "summary": "[v2.2.4][协议PG-086] 建立重要 BUG、修复版本与回归结果的追踪台账",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-086",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.497Z"
+    },
+    {
+      "gap_id": "PG-087",
+      "key": "S10DC-333",
+      "summary": "[v2.2.4][协议PG-087] 核验有效乙级及以上涉密信息系统集成资质",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-087",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.596Z"
+    },
+    {
+      "gap_id": "PG-088",
+      "key": "S10DC-334",
+      "summary": "[v2.2.4][协议PG-088] 核验有效武器装备科研生产保密资质",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-088",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.697Z"
+    },
+    {
+      "gap_id": "PG-089",
+      "key": "S10DC-335",
+      "summary": "[v2.2.4][协议PG-089] 补齐并交付项目交付清单",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-089",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.796Z"
+    },
+    {
+      "gap_id": "PG-090",
+      "key": "S10DC-336",
+      "summary": "[v2.2.4][协议PG-090] 补齐并交付本项目实施方案",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-090",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.896Z"
+    },
+    {
+      "gap_id": "PG-091",
+      "key": "S10DC-337",
+      "summary": "[v2.2.4][协议PG-091] 补齐并交付数据管理制度及流程体系文件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-091",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:27.995Z"
+    },
+    {
+      "gap_id": "PG-092",
+      "key": "S10DC-338",
+      "summary": "[v2.2.4][协议PG-092] 补齐并交付数据标准体系文件",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-092",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.094Z"
+    },
+    {
+      "gap_id": "PG-093",
+      "key": "S10DC-339",
+      "summary": "[v2.2.4][协议PG-093] 补齐并交付需求规格说明书",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-093",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.194Z"
+    },
+    {
+      "gap_id": "PG-094",
+      "key": "S10DC-340",
+      "summary": "[v2.2.4][协议PG-094] 补齐并交付平台设计方案",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-094",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.294Z"
+    },
+    {
+      "gap_id": "PG-095",
+      "key": "S10DC-341",
+      "summary": "[v2.2.4][协议PG-095] 补齐并交付集成接口说明",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-095",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.393Z"
+    },
+    {
+      "gap_id": "PG-096",
+      "key": "S10DC-342",
+      "summary": "[v2.2.4][协议PG-096] 补齐并交付三员操作及系统维护手册",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-096",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.491Z"
+    },
+    {
+      "gap_id": "PG-097",
+      "key": "S10DC-343",
+      "summary": "[v2.2.4][协议PG-097] 补齐并交付培训计划和培训材料",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-097",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.591Z"
+    },
+    {
+      "gap_id": "PG-098",
+      "key": "S10DC-344",
+      "summary": "[v2.2.4][协议PG-098] 完成四类数据标准元模型的平台展示验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-098",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.689Z"
+    },
+    {
+      "gap_id": "PG-099",
+      "key": "S10DC-345",
+      "summary": "[v2.2.4][协议PG-099] 交付人员等不少于三个主数据实例文档",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-099",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.789Z"
+    },
+    {
+      "gap_id": "PG-100",
+      "key": "S10DC-346",
+      "summary": "[v2.2.4][协议PG-100] 完成采购类指标标准的平台展示与口径验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-100",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.888Z"
+    },
+    {
+      "gap_id": "PG-101",
+      "key": "S10DC-347",
+      "summary": "[v2.2.4][协议PG-101] 完成供应商类指标标准的平台展示与口径验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-101",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:28.987Z"
+    },
+    {
+      "gap_id": "PG-102",
+      "key": "S10DC-348",
+      "summary": "[v2.2.4][协议PG-102] 完成财务类指标标准的平台展示与口径验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-102",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.088Z"
+    },
+    {
+      "gap_id": "PG-103",
+      "key": "S10DC-349",
+      "summary": "[v2.2.4][协议PG-103] 完成项目管理类指标标准的平台展示与口径验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-103",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.188Z"
+    },
+    {
+      "gap_id": "PG-104",
+      "key": "S10DC-350",
+      "summary": "[v2.2.4][协议PG-104] 完成数仓分层及逻辑物理模型的正式成果验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-104",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.288Z"
+    },
+    {
+      "gap_id": "PG-105",
+      "key": "S10DC-351",
+      "summary": "[v2.2.4][协议PG-105] 完成甲方指定领导驾驶舱的数据与展示验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-105",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.387Z"
+    },
+    {
+      "gap_id": "PG-106",
+      "key": "S10DC-352",
+      "summary": "[v2.2.4][协议PG-106] 交付含源码和补丁的两套正式软件安装介质",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-106",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.487Z"
+    },
+    {
+      "gap_id": "PG-107",
+      "key": "S10DC-353",
+      "summary": "[v2.2.4][协议PG-107] 完成ERP接入与联调验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-107",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.586Z"
+    },
+    {
+      "gap_id": "PG-108",
+      "key": "S10DC-354",
+      "summary": "[v2.2.4][协议PG-108] 完成PLM接入与联调验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-108",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.686Z"
+    },
+    {
+      "gap_id": "PG-109",
+      "key": "S10DC-355",
+      "summary": "[v2.2.4][协议PG-109] 完成QMIS接入与联调验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-109",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.785Z"
+    },
+    {
+      "gap_id": "PG-110",
+      "key": "S10DC-356",
+      "summary": "[v2.2.4][协议PG-110] 完成线下业务数据接入与联调验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-110",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.886Z"
+    },
+    {
+      "gap_id": "PG-111",
+      "key": "S10DC-357",
+      "summary": "[v2.2.4][协议PG-111] 完成一体化平台人员组织接入与联调验收",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-111",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:29.984Z"
+    },
+    {
+      "gap_id": "PG-112",
+      "key": "S10DC-358",
+      "summary": "[v2.2.4][协议PG-112] 完成面向其他应用的实际数据交换联调",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-112",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.082Z"
+    },
+    {
+      "gap_id": "PG-113",
+      "key": "S10DC-359",
+      "summary": "[v2.2.4][协议PG-113] 核验驻场团队人数和项目经理经历",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-113",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.181Z"
+    },
+    {
+      "gap_id": "PG-114",
+      "key": "S10DC-360",
+      "summary": "[v2.2.4][协议PG-114] 核验至少一名数据治理专家的项目服务",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-114",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.279Z"
+    },
+    {
+      "gap_id": "PG-115",
+      "key": "S10DC-361",
+      "summary": "[v2.2.4][协议PG-115] 核验人员保密管理与人员变更审批",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-115",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.379Z"
+    },
+    {
+      "gap_id": "PG-116",
+      "key": "S10DC-362",
+      "summary": "[v2.2.4][协议PG-116] 完成用户及三员培训并归档实施记录",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-116",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.478Z"
+    },
+    {
+      "gap_id": "PG-117",
+      "key": "S10DC-363",
+      "summary": "[v2.2.4][协议PG-117] 确认 T0 并归档各阶段里程碑评审记录",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-117",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.577Z"
+    },
+    {
+      "gap_id": "PG-118",
+      "key": "S10DC-364",
+      "summary": "[v2.2.4][协议PG-118] 完成全部交付物评审与客户验收签署",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-118",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "High",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.681Z"
+    },
+    {
+      "gap_id": "PG-119",
+      "key": "S10DC-365",
+      "summary": "[v2.2.4][协议PG-119] 落实一年质保及重大问题响应服务安排",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-119",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.780Z"
+    },
+    {
+      "gap_id": "PG-120",
+      "key": "S10DC-366",
+      "summary": "[v2.2.4][协议PG-120] 验收提供ETL工具或服务",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-120",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.881Z"
+    },
+    {
+      "gap_id": "PG-121",
+      "key": "S10DC-367",
+      "summary": "[v2.2.4][协议PG-121] 验收ODS/DWD/DWS/ADS或自定义分层、各层按主题规划",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-121",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:30.980Z"
+    },
+    {
+      "gap_id": "PG-122",
+      "key": "S10DC-368",
+      "summary": "[v2.2.4][协议PG-122] 验收模型定义管理、导入及关联关系维护",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-122",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.078Z"
+    },
+    {
+      "gap_id": "PG-123",
+      "key": "S10DC-369",
+      "summary": "[v2.2.4][协议PG-123] 验收数据标准生命周期、多维属性、手动与Excel建立",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-123",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.176Z"
+    },
+    {
+      "gap_id": "PG-124",
+      "key": "S10DC-370",
+      "summary": "[v2.2.4][协议PG-124] 验收资产目录自动生成、维护与查询",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-124",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.276Z"
+    },
+    {
+      "gap_id": "PG-125",
+      "key": "S10DC-371",
+      "summary": "[v2.2.4][协议PG-125] 验收标签及标签目录、预置自定义标签、资源打标",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-125",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.418Z"
+    },
+    {
+      "gap_id": "PG-126",
+      "key": "S10DC-372",
+      "summary": "[v2.2.4][协议PG-126] 验收质量检查分析、结果查询与报告生成",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-126",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.519Z"
+    },
+    {
+      "gap_id": "PG-127",
+      "key": "S10DC-373",
+      "summary": "[v2.2.4][协议PG-127] 验收向责任人下发质量问题处理任务并记录结果",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-127",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.619Z"
+    },
+    {
+      "gap_id": "PG-128",
+      "key": "S10DC-374",
+      "summary": "[v2.2.4][协议PG-128] 验收统一资产查询及即时查询",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-128",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.718Z"
+    },
+    {
+      "gap_id": "PG-129",
+      "key": "S10DC-375",
+      "summary": "[v2.2.4][协议PG-129] 验收自定义指标与属性",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-129",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.819Z"
+    },
+    {
+      "gap_id": "PG-130",
+      "key": "S10DC-376",
+      "summary": "[v2.2.4][协议PG-130] 验收常用图表、地图、多主题配色",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-130",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:31.920Z"
+    },
+    {
+      "gap_id": "PG-131",
+      "key": "S10DC-377",
+      "summary": "[v2.2.4][协议PG-131] 验收素材模板资源、选择复制修改配置",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-131",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.020Z"
+    },
+    {
+      "gap_id": "PG-132",
+      "key": "S10DC-378",
+      "summary": "[v2.2.4][协议PG-132] 验收一键运维部署脚本",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-132",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.118Z"
+    },
+    {
+      "gap_id": "PG-133",
+      "key": "S10DC-379",
+      "summary": "[v2.2.4][协议PG-133] 验收B/S架构、Java开发",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-133",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.219Z"
+    },
+    {
+      "gap_id": "PG-134",
+      "key": "S10DC-380",
+      "summary": "[v2.2.4][协议PG-134] 验收自动化运维",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-134",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.318Z"
+    },
+    {
+      "gap_id": "PG-135",
+      "key": "S10DC-381",
+      "summary": "[v2.2.4][协议PG-135] 验收支持升级扩展",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-135",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.417Z"
+    },
+    {
+      "gap_id": "PG-136",
+      "key": "S10DC-382",
+      "summary": "[v2.2.4][协议PG-136] 多系统单点登录集成",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-136",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.516Z"
+    },
+    {
+      "gap_id": "PG-137",
+      "key": "S10DC-383",
+      "summary": "[v2.2.4][协议PG-137] 多系统任务待办集成",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-137",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.616Z"
+    },
+    {
+      "gap_id": "PG-138",
+      "key": "S10DC-384",
+      "summary": "[v2.2.4][协议PG-138] 用户需求接收与跟踪",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-138",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.716Z"
+    },
+    {
+      "gap_id": "PG-139",
+      "key": "S10DC-385",
+      "summary": "[v2.2.4][协议PG-139] 新增报表通知",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-139",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.816Z"
+    },
+    {
+      "gap_id": "PG-140",
+      "key": "S10DC-386",
+      "summary": "[v2.2.4][协议PG-140] 项目管理和采购业务域治理实施与指导",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-140",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:32.915Z"
+    },
+    {
+      "gap_id": "PG-141",
+      "key": "S10DC-387",
+      "summary": "[v2.2.4][协议PG-141] 项目需求调研与数据现状确认",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-141",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:33.014Z"
+    },
+    {
+      "gap_id": "PG-142",
+      "key": "S10DC-388",
+      "summary": "[v2.2.4][协议PG-142] 项目范围变更的双方书面确认",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-142",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:33.113Z"
+    },
+    {
+      "gap_id": "PG-143",
+      "key": "S10DC-389",
+      "summary": "[v2.2.4][协议PG-143] 项目执行与分包边界核验",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-143",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:33.212Z"
+    },
+    {
+      "gap_id": "PG-144",
+      "key": "S10DC-390",
+      "summary": "[v2.2.4][协议PG-144] 项目实施与交付的安全环保技术交底",
+      "status": "开放",
+      "type": "任务",
+      "labels": [
+        "dts-protocol-gap",
+        "pg-144",
+        "protocol-gap-20261110",
+        "v2.2.4"
+      ],
+      "priority": "Medium",
+      "reporter": "xiezm",
+      "verified_at": "2026-11-10T06:43:33.310Z"
+    }
+  ],
+  "jira_mapping": [
+    {
+      "gap_id": "PG-001",
+      "key": "S10DC-247",
+      "id": "12008",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-247",
+      "summary": "[v2.2.4][协议PG-001] 验收业务域、业务对象与分析主题的多层级规划",
+      "clauses": [
+        "2.3.2.1-1"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:44.539Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-002",
+      "key": "S10DC-248",
+      "id": "12009",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-248",
+      "summary": "[v2.2.4][协议PG-002] 支持制度标准文件的 DOC 格式上传下载",
+      "clauses": [
+        "2.3.2.1-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:44.715Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-003",
+      "key": "S10DC-249",
+      "id": "12010",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-249",
+      "summary": "[v2.2.4][协议PG-003] 制度标准文件维护须经审批后生效",
+      "clauses": [
+        "2.3.2.1-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:44.896Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-004",
+      "key": "S10DC-250",
+      "id": "12011",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-250",
+      "summary": "[v2.2.4][协议PG-004] 验收制度标准文件分组管理",
+      "clauses": [
+        "2.3.2.1-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:45.078Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-005",
+      "key": "S10DC-251",
+      "id": "12012",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-251",
+      "summary": "[v2.2.4][协议PG-005] 补齐消息队列数据采集",
+      "clauses": [
+        "2.3.2.2-1"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:45.254Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-006",
+      "key": "S10DC-252",
+      "id": "12013",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-252",
+      "summary": "[v2.2.4][协议PG-006] 支持 JSON 文件离线采集",
+      "clauses": [
+        "2.3.2.2-1"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:45.433Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-007",
+      "key": "S10DC-253",
+      "id": "12014",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-253",
+      "summary": "[v2.2.4][协议PG-007] 支持日志文件离线采集",
+      "clauses": [
+        "2.3.2.2-1"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:45.608Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-008",
+      "key": "S10DC-254",
+      "id": "12015",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-254",
+      "summary": "[v2.2.4][协议PG-008] 提供可部署并可恢复的实时数据采集",
+      "clauses": [
+        "2.3.2.2-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:45.823Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-009",
+      "key": "S10DC-255",
+      "id": "12016",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-255",
+      "summary": "[v2.2.4][协议PG-009] 验收定时采集与批量采集",
+      "clauses": [
+        "2.3.2.2-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:46.003Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-010",
+      "key": "S10DC-256",
+      "id": "12017",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-256",
+      "summary": "[v2.2.4][协议PG-010] 验证全量、增量更新和增量追加的数据一致性",
+      "clauses": [
+        "2.3.2.2-3"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:46.207Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-011",
+      "key": "S10DC-257",
+      "id": "12018",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-257",
+      "summary": "[v2.2.4][协议PG-011] 支持填报表单自定义创建与维护",
+      "clauses": [
+        "2.3.2.2-4"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:46.390Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-012",
+      "key": "S10DC-258",
+      "id": "12019",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-258",
+      "summary": "[v2.2.4][协议PG-012] 支持填报任务下发",
+      "clauses": [
+        "2.3.2.2-4"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:46.567Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-013",
+      "key": "S10DC-259",
+      "id": "12020",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-259",
+      "summary": "[v2.2.4][协议PG-013] 支持填报数据提交",
+      "clauses": [
+        "2.3.2.2-4"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:46.743Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-014",
+      "key": "S10DC-260",
+      "id": "12021",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-260",
+      "summary": "[v2.2.4][协议PG-014] 支持填报任务汇总与统计查询",
+      "clauses": [
+        "2.3.2.2-4"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:46.920Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-015",
+      "key": "S10DC-261",
+      "id": "12022",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-261",
+      "summary": "[v2.2.4][协议PG-015] 支持填报数据导入与导出",
+      "clauses": [
+        "2.3.2.2-4"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:47.093Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-016",
+      "key": "S10DC-262",
+      "id": "12023",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-262",
+      "summary": "[v2.2.4][协议PG-016] 补齐并验收图形化数据加工的输入组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:47.273Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-017",
+      "key": "S10DC-263",
+      "id": "12024",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-263",
+      "summary": "[v2.2.4][协议PG-017] 补齐并验收图形化数据加工的输出组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:47.443Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-018",
+      "key": "S10DC-264",
+      "id": "12025",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-264",
+      "summary": "[v2.2.4][协议PG-018] 补齐并验收图形化数据加工的查询组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:47.617Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-019",
+      "key": "S10DC-265",
+      "id": "12026",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-265",
+      "summary": "[v2.2.4][协议PG-019] 补齐并验收图形化数据加工的转换组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:47.784Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-020",
+      "key": "S10DC-266",
+      "id": "12027",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-266",
+      "summary": "[v2.2.4][协议PG-020] 补齐并验收图形化数据加工的去重组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:47.963Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-021",
+      "key": "S10DC-267",
+      "id": "12028",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-267",
+      "summary": "[v2.2.4][协议PG-021] 补齐并验收图形化数据加工的合并组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:48.129Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-022",
+      "key": "S10DC-268",
+      "id": "12029",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-268",
+      "summary": "[v2.2.4][协议PG-022] 补齐并验收图形化数据加工的拆分组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:48.295Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-023",
+      "key": "S10DC-269",
+      "id": "12030",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-269",
+      "summary": "[v2.2.4][协议PG-023] 补齐并验收图形化数据加工的过滤组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:48.460Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-024",
+      "key": "S10DC-270",
+      "id": "12031",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-270",
+      "summary": "[v2.2.4][协议PG-024] 补齐并验收图形化数据加工的连接组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:48.632Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-025",
+      "key": "S10DC-271",
+      "id": "12032",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-271",
+      "summary": "[v2.2.4][协议PG-025] 补齐并验收图形化数据加工的统计组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:48.803Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-026",
+      "key": "S10DC-272",
+      "id": "12033",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-272",
+      "summary": "[v2.2.4][协议PG-026] 补齐并验收图形化数据加工的排序组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:48.980Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-027",
+      "key": "S10DC-273",
+      "id": "12034",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-273",
+      "summary": "[v2.2.4][协议PG-027] 补齐并验收图形化数据加工的批量加载组件",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:49.153Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-028",
+      "key": "S10DC-274",
+      "id": "12035",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-274",
+      "summary": "[v2.2.4][协议PG-028] 脚本任务必须真实执行并返回结果",
+      "clauses": [
+        "2.3.2.2-6"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:49.316Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-029",
+      "key": "S10DC-275",
+      "id": "12036",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-275",
+      "summary": "[v2.2.4][协议PG-029] 验收多个数据库之间的融合加工",
+      "clauses": [
+        "2.3.2.2-7"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:49.482Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-030",
+      "key": "S10DC-276",
+      "id": "12037",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-276",
+      "summary": "[v2.2.4][协议PG-030] 验收数据规则匹配模型后的清洗执行",
+      "clauses": [
+        "2.3.2.2-8"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:49.656Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-031",
+      "key": "S10DC-277",
+      "id": "12038",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-277",
+      "summary": "[v2.2.4][协议PG-031] 验收结构化、半结构化和非结构化数据存储",
+      "clauses": [
+        "2.3.2.3-3"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:49.823Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-032",
+      "key": "S10DC-278",
+      "id": "12039",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-278",
+      "summary": "[v2.2.4][协议PG-032] 元数据采集结果经审批发布后生效",
+      "clauses": [
+        "2.3.2.4-4"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:49.987Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-033",
+      "key": "S10DC-279",
+      "id": "12040",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-279",
+      "summary": "[v2.2.4][协议PG-033] 生命周期六阶段操作须符合审批要求",
+      "clauses": [
+        "2.3.2.4-5"
+      ],
+      "kind": "配置与实现整改",
+      "created_at": "2026-11-10T06:36:50.153Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-034",
+      "key": "S10DC-280",
+      "id": "12041",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-280",
+      "summary": "[v2.2.4][协议PG-034] 共享数据量统计须关联真实共享对象",
+      "clauses": [
+        "2.3.2.4-5"
+      ],
+      "kind": "研发缺陷",
+      "created_at": "2026-11-10T06:36:50.321Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-035",
+      "key": "S10DC-281",
+      "id": "12042",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-281",
+      "summary": "[v2.2.4][协议PG-035] 修复成功销毁记录未进入生命周期统计",
+      "clauses": [
+        "2.3.2.4-5"
+      ],
+      "kind": "研发缺陷",
+      "created_at": "2026-11-10T06:36:50.479Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-036",
+      "key": "S10DC-282",
+      "id": "12043",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-282",
+      "summary": "[v2.2.4][协议PG-036] 验收在用、归档及销毁数据量统计的完整性",
+      "clauses": [
+        "2.3.2.4-5"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:50.642Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-037",
+      "key": "S10DC-283",
+      "id": "12044",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-283",
+      "summary": "[v2.2.4][协议PG-037] 验收临时销毁、一键还原与永久销毁",
+      "clauses": [
+        "2.3.2.4-6"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:50.806Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-038",
+      "key": "S10DC-284",
+      "id": "12045",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-284",
+      "summary": "[v2.2.4][协议PG-038] 验收目录、表、行列和八类操作的权限覆盖",
+      "clauses": [
+        "2.3.2.5-1"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:50.967Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-039",
+      "key": "S10DC-285",
+      "id": "12046",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-285",
+      "summary": "[v2.2.4][协议PG-039] 支持敏感数据识别规则维护和数据值扫描",
+      "clauses": [
+        "2.3.2.5-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:51.221Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-040",
+      "key": "S10DC-286",
+      "id": "12047",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-286",
+      "summary": "[v2.2.4][协议PG-040] 支持批量脱敏任务定义、执行及结果查询",
+      "clauses": [
+        "2.3.2.5-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:51.410Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-041",
+      "key": "S10DC-287",
+      "id": "12048",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-287",
+      "summary": "[v2.2.4][协议PG-041] 实现备份计划与定时执行的联动",
+      "clauses": [
+        "2.3.2.5-3"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:51.577Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-042",
+      "key": "S10DC-288",
+      "id": "12049",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-288",
+      "summary": "[v2.2.4][协议PG-042] 补齐增量备份及恢复验证",
+      "clauses": [
+        "2.3.2.5-3"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:51.749Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-043",
+      "key": "S10DC-289",
+      "id": "12050",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-289",
+      "summary": "[v2.2.4][协议PG-043] 验收应用系统与数据库的备份恢复范围",
+      "clauses": [
+        "2.3.2.5-3"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:51.913Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-044",
+      "key": "S10DC-290",
+      "id": "12051",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-290",
+      "summary": "[v2.2.4][协议PG-044] 数据标准变更后自动同步关联质量规则",
+      "clauses": [
+        "2.3.2.6-1"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:52.078Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-045",
+      "key": "S10DC-291",
+      "id": "12052",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-291",
+      "summary": "[v2.2.4][协议PG-045] 验收质量预警触发到责任人可见的全过程",
+      "clauses": [
+        "2.3.2.6-2"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:52.245Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-046",
+      "key": "S10DC-292",
+      "id": "12053",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-292",
+      "summary": "[v2.2.4][协议PG-046] 提供受控的元数据查询开放接口",
+      "clauses": [
+        "2.3.2.7-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:52.411Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-047",
+      "key": "S10DC-293",
+      "id": "12054",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-293",
+      "summary": "[v2.2.4][协议PG-047] 提供受控的数据更新开放接口",
+      "clauses": [
+        "2.3.2.7-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:52.573Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-048",
+      "key": "S10DC-294",
+      "id": "12055",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-294",
+      "summary": "[v2.2.4][协议PG-048] 提供受控的数据字典查询开放接口",
+      "clauses": [
+        "2.3.2.7-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:52.737Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-049",
+      "key": "S10DC-295",
+      "id": "12056",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-295",
+      "summary": "[v2.2.4][协议PG-049] 支持数据服务的 JSON、XML 和 CSV 格式交换",
+      "clauses": [
+        "2.3.2.7-2"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:52.898Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-050",
+      "key": "S10DC-296",
+      "id": "12057",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-296",
+      "summary": "[v2.2.4][协议PG-050] 补齐可视化交互触发器配置",
+      "clauses": [
+        "2.3.2.8-3"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:53.061Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-051",
+      "key": "S10DC-297",
+      "id": "12058",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-297",
+      "summary": "[v2.2.4][协议PG-051] 补齐可视化交互转换器配置",
+      "clauses": [
+        "2.3.2.8-3"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:53.241Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-052",
+      "key": "S10DC-298",
+      "id": "12059",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-298",
+      "summary": "[v2.2.4][协议PG-052] 补齐可视化交互定时器配置",
+      "clauses": [
+        "2.3.2.8-3"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:53.401Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-053",
+      "key": "S10DC-299",
+      "id": "12060",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-299",
+      "summary": "[v2.2.4][协议PG-053] 补齐可视化组件高亮和选中事件",
+      "clauses": [
+        "2.3.2.8-3"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:53.561Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-054",
+      "key": "S10DC-300",
+      "id": "12061",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-300",
+      "summary": "[v2.2.4][协议PG-054] 补齐可视化组件显示隐藏动作",
+      "clauses": [
+        "2.3.2.8-3"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:53.730Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-055",
+      "key": "S10DC-301",
+      "id": "12062",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-301",
+      "summary": "[v2.2.4][协议PG-055] 补齐可视化页面切换动作",
+      "clauses": [
+        "2.3.2.8-3"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:53.890Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-056",
+      "key": "S10DC-302",
+      "id": "12063",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-302",
+      "summary": "[v2.2.4][协议PG-056] 验收 PC、大屏和电视的自适应展示",
+      "clauses": [
+        "2.3.2.8-5"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:54.051Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-057",
+      "key": "S10DC-303",
+      "id": "12064",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-303",
+      "summary": "[v2.2.4][协议PG-057] 提供产品内可用的 Word 报表输出",
+      "clauses": [
+        "2.3.2.8-6"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:54.214Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-058",
+      "key": "S10DC-304",
+      "id": "12065",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-304",
+      "summary": "[v2.2.4][协议PG-058] 验收自建报表的 Excel 和 PDF 输出",
+      "clauses": [
+        "2.3.2.8-6"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:54.377Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-059",
+      "key": "S10DC-305",
+      "id": "12066",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-305",
+      "summary": "[v2.2.4][协议PG-059] 补齐自定义系统告警规则与处置记录",
+      "clauses": [
+        "2.3.2.9-1"
+      ],
+      "kind": "功能补齐",
+      "created_at": "2026-11-10T06:36:54.539Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-060",
+      "key": "S10DC-306",
+      "id": "12067",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-306",
+      "summary": "[v2.2.4][协议PG-060] 验收系统及接口日志的协议必需要素",
+      "clauses": [
+        "2.3.2.9-1"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:54.698Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-061",
+      "key": "S10DC-307",
+      "id": "12068",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-307",
+      "summary": "[v2.2.4][协议PG-061] 配置并验证运行账号的密码策略",
+      "clauses": [
+        "2.3.2.10-1"
+      ],
+      "kind": "配置整改",
+      "created_at": "2026-11-10T06:36:54.867Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-062",
+      "key": "S10DC-308",
+      "id": "12069",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-308",
+      "summary": "[v2.2.4][协议PG-062] 配置并验证登录失败保护",
+      "clauses": [
+        "2.3.2.10-1"
+      ],
+      "kind": "配置整改",
+      "created_at": "2026-11-10T06:36:55.032Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-063",
+      "key": "S10DC-309",
+      "id": "12070",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-309",
+      "summary": "[v2.2.4][协议PG-063] 建立批准安全控制项与实现验证的对应表",
+      "clauses": [
+        "2.3.2.10-1"
+      ],
+      "kind": "外部材料与整改",
+      "created_at": "2026-11-10T06:36:55.192Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-064",
+      "key": "S10DC-310",
+      "id": "12071",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-310",
+      "summary": "[v2.2.4][协议PG-064] 取得指定机构离线测评及整改复测通过材料",
+      "clauses": [
+        "2.3.2.10-1"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:36:55.364Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-065",
+      "key": "S10DC-311",
+      "id": "12072",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-311",
+      "summary": "[v2.2.4][协议PG-065] 取得指定机构在线测评及安全检测通过材料",
+      "clauses": [
+        "2.3.2.10-1"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:36:55.523Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-066",
+      "key": "S10DC-312",
+      "id": "12073",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-312",
+      "summary": "[v2.2.4][协议PG-066] 完成甲方 PKI/CA 和 USBKey 真机登录验收",
+      "clauses": [
+        "2.3.2.10-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:55.680Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-067",
+      "key": "S10DC-313",
+      "id": "12074",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-313",
+      "summary": "[v2.2.4][协议PG-067] 核验测试环境和正式环境各一套",
+      "clauses": [
+        "2.3.3.1-1"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:36:55.836Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-068",
+      "key": "S10DC-314",
+      "id": "12075",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-314",
+      "summary": "[v2.2.4][协议PG-068] 补齐并交付当前版本的安装部署手册",
+      "clauses": [
+        "2.3.3.1-3",
+        "2.4.1-9"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:55.998Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-069",
+      "key": "S10DC-315",
+      "id": "12076",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-315",
+      "summary": "[v2.2.4][协议PG-069] 形成部署问题及解决方案的交付问题库",
+      "clauses": [
+        "2.3.3.1-4"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:56.239Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-070",
+      "key": "S10DC-316",
+      "id": "12077",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-316",
+      "summary": "[v2.2.4][协议PG-070] 补齐升级影响说明和先测试后正式发布的证据",
+      "clauses": [
+        "2.3.3.1-5"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:56.403Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-071",
+      "key": "S10DC-317",
+      "id": "12078",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-317",
+      "summary": "[v2.2.4][协议PG-071] 完成指定信创 CPU 和操作系统的适配验证",
+      "clauses": [
+        "2.3.3.2-1"
+      ],
+      "kind": "兼容性验收",
+      "created_at": "2026-11-10T06:36:56.565Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-072",
+      "key": "S10DC-318",
+      "id": "12079",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-318",
+      "summary": "[v2.2.4][协议PG-072] 完成指定操作系统及 360、奇安信浏览器回归",
+      "clauses": [
+        "2.3.3.2-2"
+      ],
+      "kind": "兼容性验收",
+      "created_at": "2026-11-10T06:36:56.723Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-073",
+      "key": "S10DC-319",
+      "id": "12080",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-319",
+      "summary": "[v2.2.4][协议PG-073] 完成平台运行数据库的指定信创版本适配",
+      "clauses": [
+        "2.3.3.2-3"
+      ],
+      "kind": "兼容性验收",
+      "created_at": "2026-11-10T06:36:56.890Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-074",
+      "key": "S10DC-320",
+      "id": "12081",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-320",
+      "summary": "[v2.2.4][协议PG-074] 验收达梦、Oracle、MySQL 和 SQL Server 接入分析",
+      "clauses": [
+        "2.3.3.2-3"
+      ],
+      "kind": "兼容性验收",
+      "created_at": "2026-11-10T06:36:57.049Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-075",
+      "key": "S10DC-321",
+      "id": "12082",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-321",
+      "summary": "[v2.2.4][协议PG-075] 确认项目采用的 BI 技术标准与证明方式",
+      "clauses": [
+        "2.3.3.3-1"
+      ],
+      "kind": "范围确认",
+      "created_at": "2026-11-10T06:36:57.213Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-076",
+      "key": "S10DC-322",
+      "id": "12083",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-322",
+      "summary": "[v2.2.4][协议PG-076] 完善用户手册与当前页面流程并完成正式交付",
+      "clauses": [
+        "2.3.3.3-2",
+        "2.4.1-10"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:57.379Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-077",
+      "key": "S10DC-323",
+      "id": "12084",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-323",
+      "summary": "[v2.2.4][协议PG-077] 验收产品中的技术文档和在线帮助入口",
+      "clauses": [
+        "2.3.3.3-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:57.539Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-078",
+      "key": "S10DC-324",
+      "id": "12085",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-324",
+      "summary": "[v2.2.4][协议PG-078] 验收无需编程的模型、工作流和权限配置",
+      "clauses": [
+        "2.3.3.3-4"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:57.701Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-079",
+      "key": "S10DC-325",
+      "id": "12086",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-325",
+      "summary": "[v2.2.4][协议PG-079] 补齐多节点集群高可用与容错交付",
+      "clauses": [
+        "2.3.3.3-6"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:57.867Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-080",
+      "key": "S10DC-326",
+      "id": "12087",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-326",
+      "summary": "[v2.2.4][协议PG-080] 验证多节点负载均衡与高并发稳定性",
+      "clauses": [
+        "2.3.3.3-7"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:36:58.023Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-081",
+      "key": "S10DC-327",
+      "id": "12088",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-327",
+      "summary": "[v2.2.4][协议PG-081] 验证用户数不受限制、在线至少 1000 及并发至少 200",
+      "clauses": [
+        "2.3.3.4-1"
+      ],
+      "kind": "性能验收",
+      "created_at": "2026-11-10T06:36:58.180Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-082",
+      "key": "S10DC-328",
+      "id": "12089",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-328",
+      "summary": "[v2.2.4][协议PG-082] 验证单表查询不超过 3 秒及复杂查询不超过 6 秒",
+      "clauses": [
+        "2.3.3.4-2"
+      ],
+      "kind": "性能验收",
+      "created_at": "2026-11-10T06:36:58.340Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-083",
+      "key": "S10DC-329",
+      "id": "12090",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-329",
+      "summary": "[v2.2.4][协议PG-083] 验证常用核心功能及接口至少 500 QPS",
+      "clauses": [
+        "2.3.3.4-3"
+      ],
+      "kind": "性能验收",
+      "created_at": "2026-11-10T06:36:58.514Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-084",
+      "key": "S10DC-330",
+      "id": "12091",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-330",
+      "summary": "[v2.2.4][协议PG-084] 形成覆盖功能、性能和接口的完整内部测试报告",
+      "clauses": [
+        "2.3.3.5-1",
+        "2.4.1-7"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:58.685Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-085",
+      "key": "S10DC-331",
+      "id": "12092",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-331",
+      "summary": "[v2.2.4][协议PG-085] 补齐压力、异常及故障场景测试证据",
+      "clauses": [
+        "2.3.3.5-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:36:58.846Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-086",
+      "key": "S10DC-332",
+      "id": "12093",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-332",
+      "summary": "[v2.2.4][协议PG-086] 建立重要 BUG、修复版本与回归结果的追踪台账",
+      "clauses": [
+        "2.3.3.5-3"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:59.006Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-087",
+      "key": "S10DC-333",
+      "id": "12094",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-333",
+      "summary": "[v2.2.4][协议PG-087] 核验有效乙级及以上涉密信息系统集成资质",
+      "clauses": [
+        "2.3.3.6-1"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:36:59.158Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-088",
+      "key": "S10DC-334",
+      "id": "12095",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-334",
+      "summary": "[v2.2.4][协议PG-088] 核验有效武器装备科研生产保密资质",
+      "clauses": [
+        "2.3.3.6-2"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:36:59.321Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-089",
+      "key": "S10DC-335",
+      "id": "12096",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-335",
+      "summary": "[v2.2.4][协议PG-089] 补齐并交付项目交付清单",
+      "clauses": [
+        "2.4.1-1"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:59.483Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-090",
+      "key": "S10DC-336",
+      "id": "12097",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-336",
+      "summary": "[v2.2.4][协议PG-090] 补齐并交付本项目实施方案",
+      "clauses": [
+        "2.4.1-2"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:59.644Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-091",
+      "key": "S10DC-337",
+      "id": "12098",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-337",
+      "summary": "[v2.2.4][协议PG-091] 补齐并交付数据管理制度及流程体系文件",
+      "clauses": [
+        "2.4.1-3"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:59.801Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-092",
+      "key": "S10DC-338",
+      "id": "12099",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-338",
+      "summary": "[v2.2.4][协议PG-092] 补齐并交付数据标准体系文件",
+      "clauses": [
+        "2.4.1-4"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:36:59.958Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-093",
+      "key": "S10DC-339",
+      "id": "12100",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-339",
+      "summary": "[v2.2.4][协议PG-093] 补齐并交付需求规格说明书",
+      "clauses": [
+        "2.4.1-5"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:37:00.119Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-094",
+      "key": "S10DC-340",
+      "id": "12101",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-340",
+      "summary": "[v2.2.4][协议PG-094] 补齐并交付平台设计方案",
+      "clauses": [
+        "2.4.1-6"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:37:00.280Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-095",
+      "key": "S10DC-341",
+      "id": "12102",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-341",
+      "summary": "[v2.2.4][协议PG-095] 补齐并交付集成接口说明",
+      "clauses": [
+        "2.4.1-8"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:37:00.441Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-096",
+      "key": "S10DC-342",
+      "id": "12103",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-342",
+      "summary": "[v2.2.4][协议PG-096] 补齐并交付三员操作及系统维护手册",
+      "clauses": [
+        "2.4.1-11"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:37:00.600Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-097",
+      "key": "S10DC-343",
+      "id": "12104",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-343",
+      "summary": "[v2.2.4][协议PG-097] 补齐并交付培训计划和培训材料",
+      "clauses": [
+        "2.4.1-12"
+      ],
+      "kind": "交付文档",
+      "created_at": "2026-11-10T06:37:00.759Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-098",
+      "key": "S10DC-344",
+      "id": "12105",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-344",
+      "summary": "[v2.2.4][协议PG-098] 完成四类数据标准元模型的平台展示验收",
+      "clauses": [
+        "2.4-成果1"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:00.923Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-099",
+      "key": "S10DC-345",
+      "id": "12106",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-345",
+      "summary": "[v2.2.4][协议PG-099] 交付人员等不少于三个主数据实例文档",
+      "clauses": [
+        "2.4-成果2"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:01.085Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-100",
+      "key": "S10DC-346",
+      "id": "12107",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-346",
+      "summary": "[v2.2.4][协议PG-100] 完成采购类指标标准的平台展示与口径验收",
+      "clauses": [
+        "2.4-成果3"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:01.250Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-101",
+      "key": "S10DC-347",
+      "id": "12108",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-347",
+      "summary": "[v2.2.4][协议PG-101] 完成供应商类指标标准的平台展示与口径验收",
+      "clauses": [
+        "2.4-成果3"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:01.412Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-102",
+      "key": "S10DC-348",
+      "id": "12109",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-348",
+      "summary": "[v2.2.4][协议PG-102] 完成财务类指标标准的平台展示与口径验收",
+      "clauses": [
+        "2.4-成果3"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:01.579Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-103",
+      "key": "S10DC-349",
+      "id": "12110",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-349",
+      "summary": "[v2.2.4][协议PG-103] 完成项目管理类指标标准的平台展示与口径验收",
+      "clauses": [
+        "2.4-成果3"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:01.750Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-104",
+      "key": "S10DC-350",
+      "id": "12111",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-350",
+      "summary": "[v2.2.4][协议PG-104] 完成数仓分层及逻辑物理模型的正式成果验收",
+      "clauses": [
+        "2.4-成果4"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:01.915Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-105",
+      "key": "S10DC-351",
+      "id": "12112",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-351",
+      "summary": "[v2.2.4][协议PG-105] 完成甲方指定领导驾驶舱的数据与展示验收",
+      "clauses": [
+        "2.4-成果5"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:02.074Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-106",
+      "key": "S10DC-352",
+      "id": "12113",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-352",
+      "summary": "[v2.2.4][协议PG-106] 交付含源码和补丁的两套正式软件安装介质",
+      "clauses": [
+        "2.4.2-1"
+      ],
+      "kind": "交付取证",
+      "created_at": "2026-11-10T06:37:02.232Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-107",
+      "key": "S10DC-353",
+      "id": "12114",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-353",
+      "summary": "[v2.2.4][协议PG-107] 完成ERP接入与联调验收",
+      "clauses": [
+        "2.3.1.2-集成"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:02.393Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-108",
+      "key": "S10DC-354",
+      "id": "12115",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-354",
+      "summary": "[v2.2.4][协议PG-108] 完成PLM接入与联调验收",
+      "clauses": [
+        "2.3.1.2-集成"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:02.558Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-109",
+      "key": "S10DC-355",
+      "id": "12116",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-355",
+      "summary": "[v2.2.4][协议PG-109] 完成QMIS接入与联调验收",
+      "clauses": [
+        "2.3.1.2-集成"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:02.716Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-110",
+      "key": "S10DC-356",
+      "id": "12117",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-356",
+      "summary": "[v2.2.4][协议PG-110] 完成线下业务数据接入与联调验收",
+      "clauses": [
+        "2.3.1.2-集成"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:02.884Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-111",
+      "key": "S10DC-357",
+      "id": "12118",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-357",
+      "summary": "[v2.2.4][协议PG-111] 完成一体化平台人员组织接入与联调验收",
+      "clauses": [
+        "2.3.1.2-集成"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:03.052Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-112",
+      "key": "S10DC-358",
+      "id": "12119",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-358",
+      "summary": "[v2.2.4][协议PG-112] 完成面向其他应用的实际数据交换联调",
+      "clauses": [
+        "2.3.1.2-集成"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:03.211Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-113",
+      "key": "S10DC-359",
+      "id": "12120",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-359",
+      "summary": "[v2.2.4][协议PG-113] 核验驻场团队人数和项目经理经历",
+      "clauses": [
+        "四-实施与保密"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:03.370Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-114",
+      "key": "S10DC-360",
+      "id": "12121",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-360",
+      "summary": "[v2.2.4][协议PG-114] 核验至少一名数据治理专家的项目服务",
+      "clauses": [
+        "四-实施与保密"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:03.535Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-115",
+      "key": "S10DC-361",
+      "id": "12122",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-361",
+      "summary": "[v2.2.4][协议PG-115] 核验人员保密管理与人员变更审批",
+      "clauses": [
+        "四-实施与保密"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:03.708Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-116",
+      "key": "S10DC-362",
+      "id": "12123",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-362",
+      "summary": "[v2.2.4][协议PG-116] 完成用户及三员培训并归档实施记录",
+      "clauses": [
+        "四-培训"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:03.865Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-117",
+      "key": "S10DC-363",
+      "id": "12124",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-363",
+      "summary": "[v2.2.4][协议PG-117] 确认 T0 并归档各阶段里程碑评审记录",
+      "clauses": [
+        "五-里程碑"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:04.023Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-118",
+      "key": "S10DC-364",
+      "id": "12125",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-364",
+      "summary": "[v2.2.4][协议PG-118] 完成全部交付物评审与客户验收签署",
+      "clauses": [
+        "五-验收"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:04.182Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-119",
+      "key": "S10DC-365",
+      "id": "12126",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-365",
+      "summary": "[v2.2.4][协议PG-119] 落实一年质保及重大问题响应服务安排",
+      "clauses": [
+        "七-质保"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:04.339Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-120",
+      "key": "S10DC-366",
+      "id": "12127",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-366",
+      "summary": "[v2.2.4][协议PG-120] 验收提供ETL工具或服务",
+      "clauses": [
+        "2.3.2.2-5"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:04.502Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-121",
+      "key": "S10DC-367",
+      "id": "12128",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-367",
+      "summary": "[v2.2.4][协议PG-121] 验收ODS/DWD/DWS/ADS或自定义分层、各层按主题规划",
+      "clauses": [
+        "2.3.2.3-1"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:04.667Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-122",
+      "key": "S10DC-368",
+      "id": "12129",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-368",
+      "summary": "[v2.2.4][协议PG-122] 验收模型定义管理、导入及关联关系维护",
+      "clauses": [
+        "2.3.2.3-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:04.824Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-123",
+      "key": "S10DC-369",
+      "id": "12130",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-369",
+      "summary": "[v2.2.4][协议PG-123] 验收数据标准生命周期、多维属性、手动与Excel建立",
+      "clauses": [
+        "2.3.2.4-1"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:04.981Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-124",
+      "key": "S10DC-370",
+      "id": "12131",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-370",
+      "summary": "[v2.2.4][协议PG-124] 验收资产目录自动生成、维护与查询",
+      "clauses": [
+        "2.3.2.4-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:05.139Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-125",
+      "key": "S10DC-371",
+      "id": "12132",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-371",
+      "summary": "[v2.2.4][协议PG-125] 验收标签及标签目录、预置自定义标签、资源打标",
+      "clauses": [
+        "2.3.2.4-3"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:05.297Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-126",
+      "key": "S10DC-372",
+      "id": "12133",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-372",
+      "summary": "[v2.2.4][协议PG-126] 验收质量检查分析、结果查询与报告生成",
+      "clauses": [
+        "2.3.2.6-3"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:05.462Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-127",
+      "key": "S10DC-373",
+      "id": "12134",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-373",
+      "summary": "[v2.2.4][协议PG-127] 验收向责任人下发质量问题处理任务并记录结果",
+      "clauses": [
+        "2.3.2.6-4"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:05.620Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-128",
+      "key": "S10DC-374",
+      "id": "12135",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-374",
+      "summary": "[v2.2.4][协议PG-128] 验收统一资产查询及即时查询",
+      "clauses": [
+        "2.3.2.7-1"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:05.779Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-129",
+      "key": "S10DC-375",
+      "id": "12136",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-375",
+      "summary": "[v2.2.4][协议PG-129] 验收自定义指标与属性",
+      "clauses": [
+        "2.3.2.8-1"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:05.936Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-130",
+      "key": "S10DC-376",
+      "id": "12137",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-376",
+      "summary": "[v2.2.4][协议PG-130] 验收常用图表、地图、多主题配色",
+      "clauses": [
+        "2.3.2.8-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:06.093Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-131",
+      "key": "S10DC-377",
+      "id": "12138",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-377",
+      "summary": "[v2.2.4][协议PG-131] 验收素材模板资源、选择复制修改配置",
+      "clauses": [
+        "2.3.2.8-4"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:06.263Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-132",
+      "key": "S10DC-378",
+      "id": "12139",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-378",
+      "summary": "[v2.2.4][协议PG-132] 验收一键运维部署脚本",
+      "clauses": [
+        "2.3.3.1-2"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:06.422Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-133",
+      "key": "S10DC-379",
+      "id": "12140",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-379",
+      "summary": "[v2.2.4][协议PG-133] 验收B/S架构、Java开发",
+      "clauses": [
+        "2.3.3.2-4"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:06.583Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-134",
+      "key": "S10DC-380",
+      "id": "12141",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-380",
+      "summary": "[v2.2.4][协议PG-134] 验收自动化运维",
+      "clauses": [
+        "2.3.3.3-3"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:06.756Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-135",
+      "key": "S10DC-381",
+      "id": "12142",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-381",
+      "summary": "[v2.2.4][协议PG-135] 验收支持升级扩展",
+      "clauses": [
+        "2.3.3.3-5"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:06.919Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-136",
+      "key": "S10DC-382",
+      "id": "12143",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-382",
+      "summary": "[v2.2.4][协议PG-136] 多系统单点登录集成",
+      "clauses": [
+        "2.1.1-2-SSO"
+      ],
+      "kind": "验收取证",
+      "created_at": "2026-11-10T06:37:07.091Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-137",
+      "key": "S10DC-383",
+      "id": "12144",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-383",
+      "summary": "[v2.2.4][协议PG-137] 多系统任务待办集成",
+      "clauses": [
+        "2.1.1-2-TODO"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:37:07.258Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-138",
+      "key": "S10DC-384",
+      "id": "12145",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-384",
+      "summary": "[v2.2.4][协议PG-138] 用户需求接收与跟踪",
+      "clauses": [
+        "2.1.1-2-FEEDBACK"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:37:07.414Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-139",
+      "key": "S10DC-385",
+      "id": "12146",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-385",
+      "summary": "[v2.2.4][协议PG-139] 新增报表通知",
+      "clauses": [
+        "2.1.1-2-REPORT"
+      ],
+      "kind": "实现与验收",
+      "created_at": "2026-11-10T06:37:07.576Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-140",
+      "key": "S10DC-386",
+      "id": "12147",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-386",
+      "summary": "[v2.2.4][协议PG-140] 项目管理和采购业务域治理实施与指导",
+      "clauses": [
+        "2.3.1.2-2"
+      ],
+      "kind": "实施验收",
+      "created_at": "2026-11-10T06:37:07.734Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-141",
+      "key": "S10DC-387",
+      "id": "12148",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-387",
+      "summary": "[v2.2.4][协议PG-141] 项目需求调研与数据现状确认",
+      "clauses": [
+        "2.3.1.3-1"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:07.907Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-142",
+      "key": "S10DC-388",
+      "id": "12149",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-388",
+      "summary": "[v2.2.4][协议PG-142] 项目范围变更的双方书面确认",
+      "clauses": [
+        "四-变更管理"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:08.081Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-143",
+      "key": "S10DC-389",
+      "id": "12150",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-389",
+      "summary": "[v2.2.4][协议PG-143] 项目执行与分包边界核验",
+      "clauses": [
+        "四-质量安全-1"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:08.241Z",
+      "reused": false
+    },
+    {
+      "gap_id": "PG-144",
+      "key": "S10DC-390",
+      "id": "12151",
+      "url": "https://jira.yuzhicloud.com/browse/S10DC-390",
+      "summary": "[v2.2.4][协议PG-144] 项目实施与交付的安全环保技术交底",
+      "clauses": [
+        "四-质量安全-3"
+      ],
+      "kind": "外部材料",
+      "created_at": "2026-11-10T06:37:08.410Z",
+      "reused": false
+    }
+  ],
+  "realm_readonly": {
+    "returncode": 0,
+    "data": {
+      "realm": "S10",
+      "passwordPolicy": null,
+      "attributes": {
+        "bruteForceProtected": "false",
+        "permanentLockout": "false",
+        "failureFactor": "30"
+      }
+    },
+    "stderr": ""
+  },
+  "product_tests_executed": false,
+  "formal_build_executed": false,
+  "deployment_changed": false,
+  "dts_business_acceptance_executed": false
+}

@@ -1,0 +1,2915 @@
+{
+  "source_sha": "4aa01440be38fc3a2e883a597297e05a2be4a1c7",
+  "repo": "/opt/prod/s10/v2.2.3",
+  "menu_source": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+  "role_source": "source/dts-admin/src/main/resources/config/data/role-menu-defaults.json",
+  "route_sources": [
+    "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+    "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx"
+  ],
+  "pages": [
+    {
+      "key": "workbench",
+      "title": "待办事项",
+      "group": "工作台",
+      "route": "/workbench/todo",
+      "source": "source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx",
+      "controls": [
+        "业务概览",
+        "待办来源筛选",
+        "处理待办",
+        "提交需求",
+        "消息通知"
+      ],
+      "mode": "既有待办页新增需求与通知页签提案",
+      "tabs": [],
+      "sha256": "359d6da277eb4236d361335b4a692b5721c9147f2d0b75635625dc50e5f08810",
+      "control_excerpts": [
+        {
+          "line": 15,
+          "text": "{ label: \"全部\", value: \"ALL\" },"
+        },
+        {
+          "line": 16,
+          "text": "{ label: \"权限审批\", value: \"ACCESS_APPROVAL\" },"
+        },
+        {
+          "line": 17,
+          "text": "{ label: \"质量工单\", value: \"QUALITY\" },"
+        },
+        {
+          "line": 18,
+          "text": "{ label: \"结构漂移\", value: \"SCHEMA_DRIFT\" },"
+        },
+        {
+          "line": 64,
+          "text": "label: \"全部待办\","
+        },
+        {
+          "line": 70,
+          "text": "label: \"权限审批\","
+        },
+        {
+          "line": 77,
+          "text": "label: \"质量工单\","
+        },
+        {
+          "line": 84,
+          "text": "label: \"结构漂移\","
+        },
+        {
+          "line": 133,
+          "text": "label: \"前往审批\","
+        },
+        {
+          "line": 139,
+          "text": "label: \"查看质量\","
+        },
+        {
+          "line": 145,
+          "text": "label: \"查看详情\","
+        },
+        {
+          "line": 157,
+          "text": "title=\"待办中心\""
+        },
+        {
+          "line": 160,
+          "text": "<Button disabled={!canAccess(\"/workbench\")} onClick={() => push(\"/workbench\")}>"
+        },
+        {
+          "line": 163,
+          "text": "<Button type=\"primary\" onClick={() => void loadTodos()}>"
+        },
+        {
+          "line": 172,
+          "text": "<Card title=\"待办清单\" extra={<Tag>{filteredTodos.length} 条</Tag>}>"
+        },
+        {
+          "line": 176,
+          "text": "<Button onClick={() => push(\"/security/dataset-access-approval\")}>审批入口</Button>"
+        },
+        {
+          "line": 179,
+          "text": "<Button onClick={() => push(\"/governance/rules/catalog\")}>质量规则</Button>"
+        },
+        {
+          "line": 193,
+          "text": "<EmptyState title=\"暂无待办\" description=\"当前没有待处理的事项。\" />"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 24,
+          "text": "\"externalLink\": \"/workbench/todo\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 462,
+          "text": "path: \"workbench/todo\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 88,
+          "text": "\"/workbench/todo\": \"/pages/workbench/WorkflowCenterPage\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.menu-access.test.tsx"
+      ]
+    },
+    {
+      "key": "planning",
+      "title": "数仓规划",
+      "group": "数仓规划",
+      "route": "/data-architecture?view=subjects",
+      "source": "source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx",
+      "controls": [
+        "业务域树",
+        "主题层级",
+        "新建主题",
+        "编辑归属",
+        "查看关联模型"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "6ed5953151b2225e6245637612577150ae7e3ce12698ef2af54e687137bb5b0f",
+      "control_excerpts": [],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 29,
+          "text": "\"key\": \"data-architecture\","
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 30,
+          "text": "\"path\": \"data-architecture\","
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 41,
+          "text": "\"externalLink\": \"/data-architecture?view=business-domains\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 49,
+          "text": "\"externalLink\": \"/data-architecture?view=processes\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 57,
+          "text": "\"externalLink\": \"/data-architecture?view=layers\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 65,
+          "text": "\"externalLink\": \"/data-architecture?view=marts\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 73,
+          "text": "\"externalLink\": \"/data-architecture?view=subjects\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 35,
+          "text": "const DataArchitecturePage = lazy(() => import(\"@/pages/data-architecture/DataArchitecturePage\"));"
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.test.tsx"
+      ]
+    },
+    {
+      "key": "standards",
+      "title": "数据标准",
+      "group": "数据建模",
+      "route": "/data-modeling/standards/fields",
+      "source": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "controls": [
+        "字段标准",
+        "标准代码",
+        "制度文件页签",
+        "分组筛选",
+        "DOC选择",
+        "文件维护送审",
+        "版本对比"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "19f5a98ada88d238b7d302cd2b2eeacaed21c8132c5b60cab7a7f3f80d414d99",
+      "control_excerpts": [
+        {
+          "line": 198,
+          "text": "label: \"编辑\","
+        },
+        {
+          "line": 210,
+          "text": "label: archivingId === row.id ? \"归档中…\" : \"归档\","
+        },
+        {
+          "line": 231,
+          "text": "<Button"
+        },
+        {
+          "line": 234,
+          "text": "title={canMaintain ? undefined : \"当前账号无标准维护权限\"}"
+        },
+        {
+          "line": 239,
+          "text": "<Button"
+        },
+        {
+          "line": 242,
+          "text": "title={canMaintain ? undefined : \"当前账号无标准维护权限\"}"
+        },
+        {
+          "line": 246,
+          "text": "<Button"
+        },
+        {
+          "line": 250,
+          "text": "title={canMaintain ? capability.disabledReason : \"当前账号无标准维护权限\"}"
+        },
+        {
+          "line": 257,
+          "text": "title={route.title}"
+        },
+        {
+          "line": 271,
+          "text": "<Button disabled={loading} onClick={() => void load()}>"
+        },
+        {
+          "line": 277,
+          "text": "<RequestState description=\"正在读取标准治理事实。\" kind=\"loading\" title=\"正在加载\" />"
+        },
+        {
+          "line": 283,
+          "text": "title={failure.kind === \"permission\" ? \"无权访问\" : \"读取失败\"}"
+        },
+        {
+          "line": 298,
+          "text": "title={`暂无${route.title}`}"
+        },
+        {
+          "line": 409,
+          "text": "<Modal"
+        },
+        {
+          "line": 412,
+          "text": "<Button disabled={saving} onClick={onClose}>"
+        },
+        {
+          "line": 415,
+          "text": "<Button disabled={saving || loading} primary onClick={() => void save()}>"
+        },
+        {
+          "line": 421,
+          "text": "title={row ? \"编辑标准映射\" : \"新建标准映射\"}"
+        },
+        {
+          "line": 572,
+          "text": "<Modal"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 179,
+          "text": "\"externalLink\": \"/data-modeling/standards/fields\""
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "sources",
+      "title": "接入概览",
+      "group": "数据集成",
+      "route": "/foundation/data-sources",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "controls": [
+        "来源类型",
+        "采集模式",
+        "新建接入",
+        "查看运行",
+        "接入字段检查"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "fb346b9f7837bdfefe826c6d18023611924c07c8cd172c6554e21460513e5287",
+      "control_excerpts": [],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 90,
+          "text": "\"externalLink\": \"/foundation/data-sources\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 98,
+          "text": "\"externalLink\": \"/foundation/data-sources/database\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 106,
+          "text": "\"externalLink\": \"/foundation/data-sources/api\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 114,
+          "text": "\"externalLink\": \"/foundation/data-sources/files\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 122,
+          "text": "\"externalLink\": \"/foundation/data-sources/defaults\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "text": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "text": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "text": "path: \"foundation/data-sources/api\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "connections",
+      "title": "连接管理",
+      "group": "数据集成",
+      "route": "/foundation/connections",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx",
+      "controls": [
+        "数据库类型",
+        "连接编辑",
+        "测试反馈",
+        "联调范围",
+        "字段清单"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "516dd737f92ba27c8ebc5340b31f8cd1093b005a06c82274090e5dc1c13a5421",
+      "control_excerpts": [
+        {
+          "line": 23,
+          "text": "const kindMeta: Record<Exclude<ProfileKind, \"all\">, { color: string; label: string }> = {"
+        },
+        {
+          "line": 24,
+          "text": "database: { color: \"blue\", label: \"数据库\" },"
+        },
+        {
+          "line": 25,
+          "text": "api: { color: \"purple\", label: \"API\" },"
+        },
+        {
+          "line": 26,
+          "text": "file: { color: \"cyan\", label: \"文件\" },"
+        },
+        {
+          "line": 145,
+          "text": "<Button type=\"link\" className=\"h-auto p-0\" onClick={() => navigate(`/foundation/connections/${record.id}`)}>"
+        },
+        {
+          "line": 196,
+          "text": "label: \"测试\","
+        },
+        {
+          "line": 200,
+          "text": "{ key: \"detail\", label: \"详情\", onClick: () => navigate(`/foundation/connections/${record.id}`) },"
+        },
+        {
+          "line": 203,
+          "text": "label: \"编辑\","
+        },
+        {
+          "line": 210,
+          "text": "{ key: \"delete\", label: \"删除\", danger: true, disabled: managed, onClick: () => handleDelete(record) },"
+        },
+        {
+          "line": 220,
+          "text": "title=\"连接管理\""
+        },
+        {
+          "line": 223,
+          "text": "<Button onClick={() => void load()} loading={loading}>"
+        },
+        {
+          "line": 226,
+          "text": "<Button type=\"primary\" onClick={openCreate}>"
+        },
+        {
+          "line": 246,
+          "text": "{ value: \"all\", label: \"全部类型\" },"
+        },
+        {
+          "line": 247,
+          "text": "{ value: \"database\", label: \"数据库\" },"
+        },
+        {
+          "line": 248,
+          "text": "{ value: \"api\", label: \"API\" },"
+        },
+        {
+          "line": 249,
+          "text": "{ value: \"file\", label: \"文件\" },"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 137,
+          "text": "\"externalLink\": \"/foundation/connections\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 162,
+          "text": "path: \"foundation/connections\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 170,
+          "text": "path: \"foundation/connections/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 84,
+          "text": "\"/foundation/connections\": \"/pages/foundation/access/ConnectionProfilesPage\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "file-import",
+      "title": "离线文件接入",
+      "group": "数据集成",
+      "route": "/foundation/data-sources/files",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+      "controls": [
+        "文件类型",
+        "JSON结构",
+        "日志解析",
+        "字段映射",
+        "错误行",
+        "下一步落地"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "a015bc22d4da2f5354259f8b5d896e8cee967f2bf8ddf881dabc2f94264de1ba",
+      "control_excerpts": [
+        {
+          "line": 272,
+          "text": "title={`${editId ? \"编辑\" : \"新建\"} ${ACCESS_KIND_LABELS[kind]}计划`}"
+        },
+        {
+          "line": 273,
+          "text": "actions={<Button onClick={() => router.push(listPath)}>返回列表</Button>}"
+        },
+        {
+          "line": 325,
+          "text": "<Button"
+        },
+        {
+          "line": 332,
+          "text": "<Button type=\"primary\" onClick={() => void next()}>"
+        },
+        {
+          "line": 336,
+          "text": "<Button type=\"primary\" loading={wizard.saving} onClick={() => void submit()}>"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 114,
+          "text": "\"externalLink\": \"/foundation/data-sources/files\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "text": "path: \"foundation/data-sources/files\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.test.tsx"
+      ]
+    },
+    {
+      "key": "queue-source",
+      "title": "消息队列接入",
+      "group": "数据集成",
+      "route": "/foundation/data-sources/access/new",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+      "controls": [
+        "消息队列来源选项",
+        "主题",
+        "消费组",
+        "起始位置",
+        "消息预览",
+        "目标配置"
+      ],
+      "mode": "既有接入向导的新增来源提案",
+      "tabs": [],
+      "sha256": "a015bc22d4da2f5354259f8b5d896e8cee967f2bf8ddf881dabc2f94264de1ba",
+      "control_excerpts": [
+        {
+          "line": 272,
+          "text": "title={`${editId ? \"编辑\" : \"新建\"} ${ACCESS_KIND_LABELS[kind]}计划`}"
+        },
+        {
+          "line": 273,
+          "text": "actions={<Button onClick={() => router.push(listPath)}>返回列表</Button>}"
+        },
+        {
+          "line": 325,
+          "text": "<Button"
+        },
+        {
+          "line": 332,
+          "text": "<Button type=\"primary\" onClick={() => void next()}>"
+        },
+        {
+          "line": 336,
+          "text": "<Button type=\"primary\" loading={wizard.saving} onClick={() => void submit()}>"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "text": "path: \"foundation/data-sources/access/new\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.test.tsx"
+      ]
+    },
+    {
+      "key": "sync-plan",
+      "title": "采集与同步策略",
+      "group": "数据集成",
+      "route": "/foundation/data-sources/access/new",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+      "controls": [
+        "全量与增量",
+        "更新主键",
+        "水位字段",
+        "同水位处理",
+        "调度周期",
+        "执行记录"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "a015bc22d4da2f5354259f8b5d896e8cee967f2bf8ddf881dabc2f94264de1ba",
+      "control_excerpts": [
+        {
+          "line": 272,
+          "text": "title={`${editId ? \"编辑\" : \"新建\"} ${ACCESS_KIND_LABELS[kind]}计划`}"
+        },
+        {
+          "line": 273,
+          "text": "actions={<Button onClick={() => router.push(listPath)}>返回列表</Button>}"
+        },
+        {
+          "line": 325,
+          "text": "<Button"
+        },
+        {
+          "line": 332,
+          "text": "<Button type=\"primary\" onClick={() => void next()}>"
+        },
+        {
+          "line": 336,
+          "text": "<Button type=\"primary\" loading={wizard.saving} onClick={() => void submit()}>"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "text": "path: \"foundation/data-sources/access/new\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.test.tsx"
+      ]
+    },
+    {
+      "key": "fill-forms",
+      "title": "填报表单",
+      "group": "数据集成",
+      "route": "/foundation/data-sources",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "controls": [
+        "填报页签",
+        "字段组件",
+        "字段属性",
+        "表单预览",
+        "保存表单"
+      ],
+      "mode": "新增能力提案：在接入概览增设填报入口",
+      "tabs": [],
+      "sha256": "fb346b9f7837bdfefe826c6d18023611924c07c8cd172c6554e21460513e5287",
+      "control_excerpts": [],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 90,
+          "text": "\"externalLink\": \"/foundation/data-sources\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 98,
+          "text": "\"externalLink\": \"/foundation/data-sources/database\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 106,
+          "text": "\"externalLink\": \"/foundation/data-sources/api\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 114,
+          "text": "\"externalLink\": \"/foundation/data-sources/files\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 122,
+          "text": "\"externalLink\": \"/foundation/data-sources/defaults\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "text": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "text": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "text": "path: \"foundation/data-sources/api\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "fill-tasks",
+      "title": "填报任务",
+      "group": "数据集成",
+      "route": "/foundation/data-sources",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "controls": [
+        "任务下发",
+        "组织人员选择",
+        "截止时间",
+        "完成进度",
+        "查看填报"
+      ],
+      "mode": "填报入口内的新增视图提案",
+      "tabs": [],
+      "sha256": "fb346b9f7837bdfefe826c6d18023611924c07c8cd172c6554e21460513e5287",
+      "control_excerpts": [],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 90,
+          "text": "\"externalLink\": \"/foundation/data-sources\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 98,
+          "text": "\"externalLink\": \"/foundation/data-sources/database\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 106,
+          "text": "\"externalLink\": \"/foundation/data-sources/api\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 114,
+          "text": "\"externalLink\": \"/foundation/data-sources/files\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 122,
+          "text": "\"externalLink\": \"/foundation/data-sources/defaults\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "text": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "text": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "text": "path: \"foundation/data-sources/api\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "fill-entry",
+      "title": "数据填报",
+      "group": "数据集成",
+      "route": "/foundation/data-sources",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "controls": [
+        "字段填写",
+        "必填校验",
+        "暂存",
+        "提交",
+        "导入示例"
+      ],
+      "mode": "填报入口内的新增视图提案",
+      "tabs": [],
+      "sha256": "fb346b9f7837bdfefe826c6d18023611924c07c8cd172c6554e21460513e5287",
+      "control_excerpts": [],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 90,
+          "text": "\"externalLink\": \"/foundation/data-sources\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 98,
+          "text": "\"externalLink\": \"/foundation/data-sources/database\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 106,
+          "text": "\"externalLink\": \"/foundation/data-sources/api\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 114,
+          "text": "\"externalLink\": \"/foundation/data-sources/files\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 122,
+          "text": "\"externalLink\": \"/foundation/data-sources/defaults\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "text": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "text": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "text": "path: \"foundation/data-sources/api\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "fill-summary",
+      "title": "填报汇总",
+      "group": "数据集成",
+      "route": "/foundation/data-sources",
+      "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "controls": [
+        "任务筛选",
+        "部门完成率",
+        "统计查询",
+        "明细查看",
+        "导出CSV示例"
+      ],
+      "mode": "填报入口内的新增视图提案",
+      "tabs": [],
+      "sha256": "fb346b9f7837bdfefe826c6d18023611924c07c8cd172c6554e21460513e5287",
+      "control_excerpts": [],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 90,
+          "text": "\"externalLink\": \"/foundation/data-sources\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 98,
+          "text": "\"externalLink\": \"/foundation/data-sources/database\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 106,
+          "text": "\"externalLink\": \"/foundation/data-sources/api\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 114,
+          "text": "\"externalLink\": \"/foundation/data-sources/files\""
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 122,
+          "text": "\"externalLink\": \"/foundation/data-sources/defaults\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "text": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "text": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "text": "path: \"foundation/data-sources/api\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "modeling",
+      "title": "模型工作台",
+      "group": "数据建模",
+      "route": "/data-modeling/dimensions/workbench",
+      "source": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+      "controls": [
+        "模型筛选",
+        "选择模型",
+        "新建模型",
+        "逆向导入",
+        "构建发布单",
+        "查看关联"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "c8298809b67ef2b334c25994c490988c5968f0fc0b80a1e4230e5b994acfa27d",
+      "control_excerpts": [
+        {
+          "line": 23,
+          "text": "return <RequestState kind=\"loading\" title=\"正在核验建模权限\" description=\"正在读取当前用户和部门信息。\" />;"
+        },
+        {
+          "line": 28,
+          "text": "title=\"无法进入数据建模\""
+        },
+        {
+          "line": 42,
+          "text": "options={current.departments.map((item) => ({ value: item.code, label: item.name }))}"
+        },
+        {
+          "line": 54,
+          "text": "<AntButton disabled title=\"跨部门引用与共享审批尚未开放\">"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 228,
+          "text": "\"externalLink\": \"/data-modeling/dimensions/workbench\""
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.modal-refresh.test.tsx",
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.create.test.tsx"
+      ]
+    },
+    {
+      "key": "model-editor",
+      "title": "图形化数据加工",
+      "group": "数据建模",
+      "route": "/data-modeling/dimensions/workbench",
+      "source": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+      "controls": [
+        "算子面板",
+        "加工画布",
+        "字段配置",
+        "连接条件",
+        "结果预览",
+        "保存设计"
+      ],
+      "mode": "既有模型加工配置内补齐算子",
+      "tabs": [],
+      "sha256": "c8298809b67ef2b334c25994c490988c5968f0fc0b80a1e4230e5b994acfa27d",
+      "control_excerpts": [
+        {
+          "line": 23,
+          "text": "return <RequestState kind=\"loading\" title=\"正在核验建模权限\" description=\"正在读取当前用户和部门信息。\" />;"
+        },
+        {
+          "line": 28,
+          "text": "title=\"无法进入数据建模\""
+        },
+        {
+          "line": 42,
+          "text": "options={current.departments.map((item) => ({ value: item.code, label: item.name }))}"
+        },
+        {
+          "line": 54,
+          "text": "<AntButton disabled title=\"跨部门引用与共享审批尚未开放\">"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 228,
+          "text": "\"externalLink\": \"/data-modeling/dimensions/workbench\""
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.modal-refresh.test.tsx",
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.create.test.tsx"
+      ]
+    },
+    {
+      "key": "scripts",
+      "title": "脚本开发",
+      "group": "数据开发与运维",
+      "route": "/explore/etl/scripts",
+      "source": "source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx",
+      "controls": [
+        "脚本类型",
+        "版本选择",
+        "编辑内容",
+        "运行示例",
+        "执行日志",
+        "失败定位"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "e87287220a0ec2013896671fc442d72c91ecd826483792ae27ec4782d2347c48",
+      "control_excerpts": [
+        {
+          "line": 296,
+          "text": "<Tooltip title={row.description || \"暂无说明\"}>"
+        },
+        {
+          "line": 371,
+          "text": "actionColumn<ScriptRun>((row) => [{ key: \"log\", label: \"查看日志\", onClick: () => void openRunLog(row) }], {"
+        },
+        {
+          "line": 380,
+          "text": "title=\"数据开发中心 · 脚本开发（Python/Spark）\""
+        },
+        {
+          "line": 383,
+          "text": "<Button onClick={() => void loadScripts()}>刷新</Button>"
+        },
+        {
+          "line": 384,
+          "text": "<Button type=\"primary\" onClick={() => setCreateModalOpen(true)}>"
+        },
+        {
+          "line": 410,
+          "text": "<Tabs"
+        },
+        {
+          "line": 415,
+          "text": "label: \"我的脚本\","
+        },
+        {
+          "line": 419,
+          "text": "title=\"脚本清单\""
+        },
+        {
+          "line": 423,
+          "text": "{ label: \"全部\", value: \"ALL\" },"
+        },
+        {
+          "line": 424,
+          "text": "{ label: \"Python\", value: \"PYTHON\" },"
+        },
+        {
+          "line": 425,
+          "text": "{ label: \"Spark\", value: \"SPARK\" },"
+        },
+        {
+          "line": 444,
+          "text": "<EmptyState title=\"暂无脚本\" description=\"新建脚本后即可进行版本管理与运行。\" />"
+        },
+        {
+          "line": 449,
+          "text": "title=\"脚本预览\""
+        },
+        {
+          "line": 458,
+          "text": "<Button"
+        },
+        {
+          "line": 466,
+          "text": "<Button"
+        },
+        {
+          "line": 512,
+          "text": "<EmptyState title=\"请选择脚本\" description=\"从脚本清单选择一个脚本。\" compact />"
+        },
+        {
+          "line": 516,
+          "text": "<Card title=\"运行历史\">"
+        },
+        {
+          "line": 528,
+          "text": "title=\"暂无运行记录\""
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 385,
+          "text": "\"externalLink\": \"/explore/etl/scripts\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 91,
+          "text": "\"/explore/etl/scripts\": \"/pages/explore/etl/ScriptStudioPage\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "assets",
+      "title": "数据资产目录",
+      "group": "数据治理",
+      "route": "/catalog/search",
+      "source": "source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.tsx",
+      "controls": [
+        "目录树",
+        "标签检索",
+        "资产详情",
+        "字段信息",
+        "生命周期入口",
+        "权限入口"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "b103ba1c57c9ebd4c31ddf1902dd3864bb887383c62c5a87dd31b1d11d99b392",
+      "control_excerpts": [
+        {
+          "line": 185,
+          "text": "<Tooltip title=\"范围切换请使用左侧导航\">"
+        },
+        {
+          "line": 193,
+          "text": "<Button"
+        },
+        {
+          "line": 202,
+          "text": "<Button type=\"primary\" size=\"small\" data-testid=\"goto-search-table\" onClick={() => drillToSearch()}>"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 468,
+          "text": "\"externalLink\": \"/catalog/search\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 71,
+          "text": "\"/catalog/search\": \"/pages/catalog/DataSearchPage\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "metadata",
+      "title": "元数据管理",
+      "group": "数据治理",
+      "route": "/catalog/metadata-management",
+      "source": "source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.tsx",
+      "controls": [
+        "采集结果",
+        "待审批版本",
+        "字段差异",
+        "送审",
+        "审批发布"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "6ff91bb176ab725c078731b49d281eba2d45a0b8b96f55b442c91cb1a7d6574a",
+      "control_excerpts": [
+        {
+          "line": 277,
+          "text": "<Button"
+        },
+        {
+          "line": 339,
+          "text": "<Button size=\"small\" onClick={() => router.push(`/catalog/datasets/${row.id}?tab=overview`)}>"
+        },
+        {
+          "line": 344,
+          "text": "<Button"
+        },
+        {
+          "line": 356,
+          "text": "label: \"治理属性\","
+        },
+        {
+          "line": 364,
+          "text": "label: \"字段契约\","
+        },
+        {
+          "line": 370,
+          "text": "label: \"申请权限\","
+        },
+        {
+          "line": 379,
+          "text": "<Button size=\"small\">更多</Button>"
+        },
+        {
+          "line": 391,
+          "text": "title=\"元数据管理\""
+        },
+        {
+          "line": 392,
+          "text": "actions={canManage ? <Button onClick={() => router.push(\"/catalog/metadata\")}>数据源结构采集</Button> : null}"
+        },
+        {
+          "line": 395,
+          "text": "<Tooltip title=\"缺口统计仅覆盖当前筛选结果中的当前页数据；翻页或调整筛选后数字会随之变化。全量治理缺口请查看资产概览。\">"
+        },
+        {
+          "line": 475,
+          "text": "<Button onClick={() => void loadAssetsImmediately(1, pageState.size)}>刷新</Button>"
+        },
+        {
+          "line": 507,
+          "text": "title=\"暂无资产元数据\""
+        },
+        {
+          "line": 518,
+          "text": "<Modal"
+        },
+        {
+          "line": 519,
+          "text": "title={classificationAsset ? `维护密级：${classificationAsset.name}` : \"维护资产密级\"}"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 476,
+          "text": "\"externalLink\": \"/catalog/metadata-management\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 274,
+          "text": "path: \"catalog/metadata-management\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 72,
+          "text": "\"/catalog/metadata-management\": \"/pages/catalog/MetadataManagementPage\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.labels.test.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "lifecycle",
+      "title": "资产生命周期",
+      "group": "数据治理",
+      "route": "/catalog/assets",
+      "source": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+      "controls": [
+        "六阶段",
+        "审批记录",
+        "在用共享归档销毁数据量",
+        "回收站",
+        "还原",
+        "永久销毁确认"
+      ],
+      "mode": "资产详情既有抽屉的评审放大视图",
+      "tabs": [],
+      "sha256": "81321c9cbd85ff7579dea0eb9c4c41dc1f110e862c9f2728556f86f7cd632f4b",
+      "control_excerpts": [
+        {
+          "line": 379,
+          "text": "<Drawer"
+        },
+        {
+          "line": 384,
+          "text": "title={`${asset?.name || \"资产\"} · 密级与生命周期工作台`}"
+        },
+        {
+          "line": 409,
+          "text": "<div className=\"mt-2 truncate text-xs text-slate-500\" title={stage?.actor || \"\"}>"
+        },
+        {
+          "line": 424,
+          "text": "action={<Button onClick={() => setPolicyReload((value) => value + 1)}>重试</Button>}"
+        },
+        {
+          "line": 427,
+          "text": "<Tabs"
+        },
+        {
+          "line": 433,
+          "text": "label: \"密级事实\","
+        },
+        {
+          "line": 507,
+          "text": "label: relaxed ? \"处理记录与回收站\" : \"审批与回收站\","
+        },
+        {
+          "line": 529,
+          "text": "<Button"
+        },
+        {
+          "line": 589,
+          "text": "label: relaxed ? \"确认执行\" : \"批准\","
+        },
+        {
+          "line": 597,
+          "text": "label: relaxed ? \"拒绝执行\" : \"驳回\","
+        },
+        {
+          "line": 604,
+          "text": "label: \"重试\","
+        },
+        {
+          "line": 734,
+          "text": "label: \"生命周期监控\","
+        },
+        {
+          "line": 784,
+          "text": "label: \"存量迁移\","
+        },
+        {
+          "line": 788,
+          "text": "<Button"
+        },
+        {
+          "line": 795,
+          "text": "<Button"
+        },
+        {
+          "line": 802,
+          "text": "<Button"
+        },
+        {
+          "line": 808,
+          "text": "<Button disabled={migrationRun?.status !== \"PAUSED\"} onClick={() => void operateMigration(\"resume\")}>"
+        },
+        {
+          "line": 811,
+          "text": "<Button disabled={!migrationRun} onClick={() => void operateMigration(\"reconcile\")}>"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 460,
+          "text": "\"externalLink\": \"/catalog/assets\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 258,
+          "text": "path: \"catalog/assets\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 266,
+          "text": "path: \"catalog/assets/ledger\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 68,
+          "text": "\"/catalog/assets\": \"/pages/catalog/AssetOverviewPage\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 69,
+          "text": "\"/catalog/assets/ledger\": \"/pages/catalog/LegacyAssetLedgerRedirect\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 180,
+          "text": "if (pathname.startsWith(\"/catalog/datasets/\")) return \"/catalog/assets\";"
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.relaxed.test.tsx"
+      ]
+    },
+    {
+      "key": "permissions",
+      "title": "数据权限",
+      "group": "数据治理",
+      "route": "/security/data-security",
+      "source": "source/dts-platform-webapp/src/pages/security/AssetActionMatrixPanel.tsx",
+      "controls": [
+        "角色选择",
+        "目录表行列范围",
+        "八类动作",
+        "授权预览",
+        "拒绝反馈"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "3aba5fc8e48fd73c339ed79f2943a371501563cfe07d2676eb17f915900c5b99",
+      "control_excerpts": [
+        {
+          "line": 17,
+          "text": "const ACTIONS: Array<{ action: AssetAction; label: string }> = ["
+        },
+        {
+          "line": 18,
+          "text": "{ action: \"CREATE\", label: \"新增\" },"
+        },
+        {
+          "line": 19,
+          "text": "{ action: \"DELETE\", label: \"删除\" },"
+        },
+        {
+          "line": 20,
+          "text": "{ action: \"UPDATE\", label: \"修改\" },"
+        },
+        {
+          "line": 21,
+          "text": "{ action: \"COPY\", label: \"复制\" },"
+        },
+        {
+          "line": 22,
+          "text": "{ action: \"IMPORT\", label: \"导入\" },"
+        },
+        {
+          "line": 23,
+          "text": "{ action: \"EXPORT\", label: \"导出\" },"
+        },
+        {
+          "line": 24,
+          "text": "{ action: \"ARCHIVE\", label: \"归档\" },"
+        },
+        {
+          "line": 25,
+          "text": "{ action: \"DESTROY\", label: \"销毁\" },"
+        },
+        {
+          "line": 29,
+          "text": "{ label: \"允许\", value: \"ALLOW\" },"
+        },
+        {
+          "line": 30,
+          "text": "{ label: \"拒绝\", value: \"DENY\" },"
+        },
+        {
+          "line": 31,
+          "text": "{ label: \"未配置\", value: \"NONE\" },"
+        },
+        {
+          "line": 35,
+          "text": "{ label: \"角色\", value: \"ROLE\" },"
+        },
+        {
+          "line": 36,
+          "text": "{ label: \"部门\", value: \"DEPARTMENT\" },"
+        },
+        {
+          "line": 37,
+          "text": "{ label: \"用户\", value: \"USER\" },"
+        },
+        {
+          "line": 41,
+          "text": "{ label: \"数据集\", value: \"DATASET\" },"
+        },
+        {
+          "line": 42,
+          "text": "{ label: \"库表\", value: \"TABLE\" },"
+        },
+        {
+          "line": 43,
+          "text": "{ label: \"数据目录\", value: \"CATALOG\" },"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 544,
+          "text": "\"externalLink\": \"/security/data-security\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "text": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/security/AssetActionMatrixPanel.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "sensitive",
+      "title": "敏感识别",
+      "group": "数据治理",
+      "route": "/security/data-security",
+      "source": "source/dts-platform-webapp/src/pages/security/SensitiveFieldDetectionPanel.tsx",
+      "controls": [
+        "识别规则",
+        "扫描任务",
+        "命中字段",
+        "候选确认",
+        "扫描结果"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "9c596daef5511532fb085a99ce9afcb884647e9f6c1f8bd72ebe107dd94748a1",
+      "control_excerpts": [
+        {
+          "line": 91,
+          "text": "<Card size=\"small\" title=\"敏感字段自动识别\" className=\"mb-3\">"
+        },
+        {
+          "line": 102,
+          "text": "options={datasets.map((item) => ({ value: item.id, label: item.name }))}"
+        },
+        {
+          "line": 111,
+          "text": "<Button disabled={!datasetId || busy} loading={busy} onClick={() => void scan()}>"
+        },
+        {
+          "line": 114,
+          "text": "<Button"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 544,
+          "text": "\"externalLink\": \"/security/data-security\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "text": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/security/SensitiveFieldDetectionPanel.test.tsx"
+      ]
+    },
+    {
+      "key": "masking",
+      "title": "脱敏任务",
+      "group": "数据治理",
+      "route": "/security/data-security",
+      "source": "source/dts-platform-webapp/src/pages/security/data-security.tsx",
+      "controls": [
+        "脱敏规则",
+        "批量任务",
+        "字段配置",
+        "效果预览",
+        "执行记录"
+      ],
+      "mode": "既有分级分类中增设任务页签",
+      "tabs": [],
+      "sha256": "ce6fedc294045543ec415c3ea6d6ba9504c7ac4a9092b3cb5c28d84d8731734c",
+      "control_excerpts": [
+        {
+          "line": 34,
+          "text": "{ label: \"HASH\", value: \"HASH\" },"
+        },
+        {
+          "line": 35,
+          "text": "{ label: \"PARTIAL\", value: \"PARTIAL\" },"
+        },
+        {
+          "line": 36,
+          "text": "{ label: \"NULL\", value: \"NULL\" },"
+        },
+        {
+          "line": 37,
+          "text": "{ label: \"REDACT\", value: \"REDACT\" },"
+        },
+        {
+          "line": 104,
+          "text": "const datasetOptions = useMemo(() => datasets.map((item) => ({ label: item.name, value: item.id })), [datasets]);"
+        },
+        {
+          "line": 447,
+          "text": "{ key: \"edit\", label: \"编辑\", onClick: () => openMappingModal(record) },"
+        },
+        {
+          "line": 448,
+          "text": "{ key: \"delete\", label: \"删除\", danger: true, onClick: () => deleteMappingRow(record) },"
+        },
+        {
+          "line": 465,
+          "text": "{ key: \"edit\", label: \"编辑\", onClick: () => openMaskingModal(record) },"
+        },
+        {
+          "line": 466,
+          "text": "{ key: \"delete\", label: \"删除\", danger: true, onClick: () => removeMasking(record.id) },"
+        },
+        {
+          "line": 475,
+          "text": "title=\"数据治理中心 / 分级分类\""
+        },
+        {
+          "line": 478,
+          "text": "<Button type=\"primary\" onClick={() => openMappingModal()}>"
+        },
+        {
+          "line": 481,
+          "text": "<Button onClick={setActiveDatasetSecurityTab}>绑定资产</Button>"
+        },
+        {
+          "line": 482,
+          "text": "<Button disabled title=\"当前安全策略接口未开放例外申请，请通过权限审批提交临时访问申请\">"
+        },
+        {
+          "line": 485,
+          "text": "<Button onClick={() => router.push(\"/governance/permission-audit\")}>查看审计</Button>"
+        },
+        {
+          "line": 490,
+          "text": "<Tabs"
+        },
+        {
+          "line": 496,
+          "text": "label: \"分类映射\","
+        },
+        {
+          "line": 500,
+          "text": "<Button type=\"primary\" onClick={() => openMappingModal()}>"
+        },
+        {
+          "line": 503,
+          "text": "<Button loading={validatingMapping} onClick={() => void runMappingValidation()}>"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 544,
+          "text": "\"externalLink\": \"/security/data-security\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "text": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "backup",
+      "title": "备份与恢复",
+      "group": "数据治理",
+      "route": "/security/data-security",
+      "source": "source/dts-platform-webapp/src/pages/security/data-security.tsx",
+      "controls": [
+        "对象范围",
+        "全量增量",
+        "定时计划",
+        "执行记录",
+        "恢复预览"
+      ],
+      "mode": "既有安全页面内的候选页签",
+      "tabs": [],
+      "sha256": "ce6fedc294045543ec415c3ea6d6ba9504c7ac4a9092b3cb5c28d84d8731734c",
+      "control_excerpts": [
+        {
+          "line": 34,
+          "text": "{ label: \"HASH\", value: \"HASH\" },"
+        },
+        {
+          "line": 35,
+          "text": "{ label: \"PARTIAL\", value: \"PARTIAL\" },"
+        },
+        {
+          "line": 36,
+          "text": "{ label: \"NULL\", value: \"NULL\" },"
+        },
+        {
+          "line": 37,
+          "text": "{ label: \"REDACT\", value: \"REDACT\" },"
+        },
+        {
+          "line": 104,
+          "text": "const datasetOptions = useMemo(() => datasets.map((item) => ({ label: item.name, value: item.id })), [datasets]);"
+        },
+        {
+          "line": 447,
+          "text": "{ key: \"edit\", label: \"编辑\", onClick: () => openMappingModal(record) },"
+        },
+        {
+          "line": 448,
+          "text": "{ key: \"delete\", label: \"删除\", danger: true, onClick: () => deleteMappingRow(record) },"
+        },
+        {
+          "line": 465,
+          "text": "{ key: \"edit\", label: \"编辑\", onClick: () => openMaskingModal(record) },"
+        },
+        {
+          "line": 466,
+          "text": "{ key: \"delete\", label: \"删除\", danger: true, onClick: () => removeMasking(record.id) },"
+        },
+        {
+          "line": 475,
+          "text": "title=\"数据治理中心 / 分级分类\""
+        },
+        {
+          "line": 478,
+          "text": "<Button type=\"primary\" onClick={() => openMappingModal()}>"
+        },
+        {
+          "line": 481,
+          "text": "<Button onClick={setActiveDatasetSecurityTab}>绑定资产</Button>"
+        },
+        {
+          "line": 482,
+          "text": "<Button disabled title=\"当前安全策略接口未开放例外申请，请通过权限审批提交临时访问申请\">"
+        },
+        {
+          "line": 485,
+          "text": "<Button onClick={() => router.push(\"/governance/permission-audit\")}>查看审计</Button>"
+        },
+        {
+          "line": 490,
+          "text": "<Tabs"
+        },
+        {
+          "line": 496,
+          "text": "label: \"分类映射\","
+        },
+        {
+          "line": 500,
+          "text": "<Button type=\"primary\" onClick={() => openMappingModal()}>"
+        },
+        {
+          "line": 503,
+          "text": "<Button loading={validatingMapping} onClick={() => void runMappingValidation()}>"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 544,
+          "text": "\"externalLink\": \"/security/data-security\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "text": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "quality-rules",
+      "title": "质量规则",
+      "group": "数据治理",
+      "route": "/governance/rules/catalog",
+      "source": "source/dts-platform-webapp/src/features/data-quality/RulesPages.tsx",
+      "controls": [
+        "规则筛选",
+        "新增规则",
+        "标准变更提醒",
+        "变更差异",
+        "同步预览"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "b5d6b0c2205abacdc1b770b627af10b7787fe0816afb58cbe8dfe8cf316087a5",
+      "control_excerpts": [
+        {
+          "line": 129,
+          "text": "<Button type=\"link\" onClick={() => navigate(qualityPath(\"rule-detail\", { ruleId: row.id }))}>"
+        },
+        {
+          "line": 178,
+          "text": "label: \"试跑\","
+        },
+        {
+          "line": 186,
+          "text": "label: \"执行\","
+        },
+        {
+          "line": 193,
+          "text": "label: \"编辑\","
+        },
+        {
+          "line": 199,
+          "text": "label: \"删除\","
+        },
+        {
+          "line": 213,
+          "text": "title=\"质量规则\""
+        },
+        {
+          "line": 217,
+          "text": "<Button key=\"reload\" onClick={() => void load()}>"
+        },
+        {
+          "line": 220,
+          "text": "<Button"
+        },
+        {
+          "line": 335,
+          "text": "title={qualityRuleNameLabel(rule?.name, \"规则详情\")}"
+        },
+        {
+          "line": 338,
+          "text": "<Button key=\"back\" onClick={() => navigate(qualityPath(\"rule-list\"))}>"
+        },
+        {
+          "line": 341,
+          "text": "<Button"
+        },
+        {
+          "line": 349,
+          "text": "<Button"
+        },
+        {
+          "line": 356,
+          "text": "<Button"
+        },
+        {
+          "line": 365,
+          "text": "<Card loading={loading} title=\"基本信息\">"
+        },
+        {
+          "line": 381,
+          "text": "<Card title=\"规则定义\">"
+        },
+        {
+          "line": 388,
+          "text": "<Card title=\"版本历史\">"
+        },
+        {
+          "line": 402,
+          "text": "<Card title=\"最近执行\">"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 957,
+          "text": "path: \"governance/rules/catalog\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 965,
+          "text": "path: \"governance/rules/catalog/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 973,
+          "text": "path: \"governance/rules/catalog/:ruleId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 981,
+          "text": "path: \"governance/rules/catalog/:ruleId\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "quality-tasks",
+      "title": "质量监控",
+      "group": "数据治理",
+      "route": "/governance/rules/monitors",
+      "source": "source/dts-platform-webapp/src/features/data-quality/MonitorPages.tsx",
+      "controls": [
+        "任务编排",
+        "责任人",
+        "预警规则",
+        "运行示例",
+        "问题派发"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "7d248ec70648b0f2f6cc6ad1c28eb0fe630ee1664018e70a1c7a888c9f6f3a03",
+      "control_excerpts": [
+        {
+          "line": 139,
+          "text": "<Button type=\"link\" onClick={() => navigate(qualityPath(\"monitor-detail\", { taskId: row.id }))}>"
+        },
+        {
+          "line": 205,
+          "text": "label: \"立即验证\","
+        },
+        {
+          "line": 212,
+          "text": "label: \"编辑\","
+        },
+        {
+          "line": 218,
+          "text": "label: \"删除\","
+        },
+        {
+          "line": 232,
+          "text": "title=\"运行策略\""
+        },
+        {
+          "line": 236,
+          "text": "<Button key=\"reload\" onClick={() => void load()}>"
+        },
+        {
+          "line": 239,
+          "text": "<Button key=\"noise\" onClick={() => navigate(qualityPath(\"noise\"))}>"
+        },
+        {
+          "line": 242,
+          "text": "<Button"
+        },
+        {
+          "line": 252,
+          "text": "<UnavailableCapability capability=\"quality-subscription\" title=\"结果通知暂未开放\" />"
+        },
+        {
+          "line": 341,
+          "text": ".map((rule) => ({ value: rule.id, label: rule.name || rule.id })),"
+        },
+        {
+          "line": 378,
+          "text": "title={taskId ? \"编辑运行策略\" : \"新建运行策略\"}"
+        },
+        {
+          "line": 383,
+          "text": "<Card loading={loading} title=\"策略配置\">"
+        },
+        {
+          "line": 385,
+          "text": "<Form.Item name=\"name\" label=\"策略名称\" rules={[{ required: true, message: \"请输入策略名称\" }]}>"
+        },
+        {
+          "line": 388,
+          "text": "<Form.Item"
+        },
+        {
+          "line": 398,
+          "text": "options={datasets.map((item) => ({ value: item.id, label: item.name }))}"
+        },
+        {
+          "line": 402,
+          "text": "<Form.Item"
+        },
+        {
+          "line": 410,
+          "text": "<Form.Item name=\"intervalMinutes\" label=\"自动验证周期（分钟）\" rules={[{ required: true }]}>"
+        },
+        {
+          "line": 413,
+          "text": "<Form.Item name=\"maxRetryAttempts\" label=\"最多重试次数\" extra=\"仅对未通过或被阻断的验证生效\">"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1037,
+          "text": "path: \"governance/rules/monitors\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1045,
+          "text": "path: \"governance/rules/monitors/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1053,
+          "text": "path: \"governance/rules/monitors/:taskId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1061,
+          "text": "path: \"governance/rules/monitors/:taskId\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "quality-report",
+      "title": "质量报告",
+      "group": "数据治理",
+      "route": "/governance/quality",
+      "source": "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx",
+      "controls": [
+        "质量评分",
+        "异常明细",
+        "责任任务",
+        "复检",
+        "报告预览"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "71fb613f4b57dd2e0ae7b874361ff889863e42b37c97de1b7b1e3185071df40e",
+      "control_excerpts": [
+        {
+          "line": 16,
+          "text": "{ label: \"近 7 天\", value: 7 },"
+        },
+        {
+          "line": 17,
+          "text": "{ label: \"近 30 天\", value: 30 },"
+        },
+        {
+          "line": 18,
+          "text": "{ label: \"近 90 天\", value: 90 },"
+        },
+        {
+          "line": 154,
+          "text": "title={preview ? \"即时质量报告预览\" : \"质量报告\"}"
+        },
+        {
+          "line": 162,
+          "text": "<Button"
+        },
+        {
+          "line": 171,
+          "text": "<Button"
+        },
+        {
+          "line": 197,
+          "text": "options={datasets.map((item) => ({ value: item.id, label: item.name }))}"
+        },
+        {
+          "line": 207,
+          "text": "<Button loading={loading} disabled={!datasetId} onClick={() => void load()}>"
+        },
+        {
+          "line": 210,
+          "text": "<Button disabled={!datasetId} onClick={exportReport}>"
+        },
+        {
+          "line": 221,
+          "text": "action={<Button onClick={() => void load()}>重试</Button>}"
+        },
+        {
+          "line": 249,
+          "text": "<Card title={`评分趋势（近 ${periodDays} 天）`} loading={loading}>"
+        },
+        {
+          "line": 258,
+          "text": "<Card title=\"规则明细\">"
+        },
+        {
+          "line": 261,
+          "text": "{!preview ? <UnavailableCapability capability=\"quality-subscription\" title=\"报告订阅暂未开放\" /> : null}"
+        },
+        {
+          "line": 278,
+          "text": "title=\"报告模板编辑\""
+        },
+        {
+          "line": 282,
+          "text": "<UnavailableCapability capability=\"report-template\" title=\"报告模板编辑暂未开放\" />"
+        },
+        {
+          "line": 283,
+          "text": "<Card title=\"规划中的模板字段\">"
+        },
+        {
+          "line": 285,
+          "text": "<Form.Item label=\"模板名称\">"
+        },
+        {
+          "line": 288,
+          "text": "<Form.Item label=\"报告范围\">"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 560,
+          "text": "\"externalLink\": \"/governance/quality\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1093,
+          "text": "path: \"governance/quality/reports/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1101,
+          "text": "path: \"governance/quality/reports/:reportId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1109,
+          "text": "path: \"governance/quality/preview\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 105,
+          "text": "\"/governance/quality\": \"/pages/governance/QualityReportPage\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "apis",
+      "title": "数据 API 管理",
+      "group": "数据分析与服务",
+      "route": "/services/apis",
+      "source": "source/dts-platform-webapp/src/pages/services/ApiServicesPage.tsx",
+      "controls": [
+        "接口类型",
+        "元数据查询",
+        "数据查询",
+        "受控更新",
+        "字典查询",
+        "JSON/XML/CSV预览",
+        "授权范围"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "4fd47cc5a794b44a6a45d631b5d791604329063a048203be771d5ffa194f5c70",
+      "control_excerpts": [
+        {
+          "line": 15,
+          "text": "{ label: \"GET\", value: \"GET\" },"
+        },
+        {
+          "line": 16,
+          "text": "{ label: \"POST\", value: \"POST\" },"
+        },
+        {
+          "line": 17,
+          "text": "{ label: \"PUT\", value: \"PUT\" },"
+        },
+        {
+          "line": 18,
+          "text": "{ label: \"DELETE\", value: \"DELETE\" },"
+        },
+        {
+          "line": 22,
+          "text": "{ label: \"公开\", value: \"PUBLIC\" },"
+        },
+        {
+          "line": 23,
+          "text": "{ label: \"内部\", value: \"INTERNAL\" },"
+        },
+        {
+          "line": 24,
+          "text": "{ label: \"秘密\", value: \"SECRET\" },"
+        },
+        {
+          "line": 25,
+          "text": "{ label: \"机密\", value: \"CONFIDENTIAL\" },"
+        },
+        {
+          "line": 42,
+          "text": "const datasetOptions = useMemo(() => datasets.map((item) => ({ label: item.name, value: item.id })), [datasets]);"
+        },
+        {
+          "line": 140,
+          "text": "{ key: \"invoke\", label: \"测试调用\", onClick: () => tryInvoke(record.id) },"
+        },
+        {
+          "line": 143,
+          "text": "label: \"启用\","
+        },
+        {
+          "line": 147,
+          "text": "{ key: \"edit\", label: \"编辑\", onClick: () => openModal(record) },"
+        },
+        {
+          "line": 148,
+          "text": "{ key: \"calls\", label: \"查看调用\", onClick: () => setDetailRow(record) },"
+        },
+        {
+          "line": 151,
+          "text": "label: \"查看审计\","
+        },
+        {
+          "line": 155,
+          "text": "{ key: \"offline\", label: \"下线\", danger: true, onClick: () => disableService(record.id) },"
+        },
+        {
+          "line": 170,
+          "text": "title=\"数据服务中心 / 数据 API 管理\""
+        },
+        {
+          "line": 172,
+          "text": "<Button type=\"primary\" onClick={() => openModal()}>"
+        },
+        {
+          "line": 191,
+          "text": "<Modal"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 584,
+          "text": "\"externalLink\": \"/services/apis\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 115,
+          "text": "\"/services/apis\": \"/pages/services/ApiServicesPage\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "query",
+      "title": "即席查询",
+      "group": "数据开发与运维",
+      "route": "/explore/workbench",
+      "source": "source/dts-platform-webapp/src/pages/explore/QueryWorkbenchPage.tsx",
+      "controls": [
+        "数据源选择",
+        "字段检索",
+        "SQL输入",
+        "查询示例",
+        "结果导出"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "d5fabd093e5ecf878d51a6735f2935679992ce1d6182834ff663a53a4dd6f926",
+      "control_excerpts": [
+        {
+          "line": 11,
+          "text": "<PageHeader title=\"数据开发中心 / 即席查询\" />"
+        },
+        {
+          "line": 14,
+          "text": "<Tabs"
+        },
+        {
+          "line": 19,
+          "text": "label: \"即席查询\","
+        },
+        {
+          "line": 24,
+          "text": "label: \"查询数据集\","
+        },
+        {
+          "line": 31,
+          "text": "title=\"SQL Workbench 未启用\""
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 393,
+          "text": "\"externalLink\": \"/explore/workbench\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 93,
+          "text": "\"/explore/workbench\": workbenchComponentPath,"
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "metrics",
+      "title": "指标管理",
+      "group": "数据建模",
+      "route": "/data-modeling/metrics/atomic",
+      "source": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "controls": [
+        "业务分类",
+        "指标定义",
+        "统计粒度",
+        "口径说明",
+        "关联模型",
+        "指标预览"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "ca828f545c190089d26b1f61d47e7920bed6faccb00bb5bbfc00e4d343ae7b45",
+      "control_excerpts": [
+        {
+          "line": 368,
+          "text": "{ key: \"open\", label: canMaintain ? \"编辑\" : \"查看\", onClick: () => choose(row) },"
+        },
+        {
+          "line": 482,
+          "text": "<Button disabled={loading} onClick={() => void load(null)}>"
+        },
+        {
+          "line": 485,
+          "text": "<Button"
+        },
+        {
+          "line": 489,
+          "text": "title={"
+        },
+        {
+          "line": 503,
+          "text": "title={route.title}"
+        },
+        {
+          "line": 508,
+          "text": "<RequestState description=\"正在读取指标目录与版本事实。\" kind=\"loading\" title=\"正在加载指标\" />"
+        },
+        {
+          "line": 510,
+          "text": "<RequestState description={failure.message} kind=\"permission\" title=\"无权访问指标\" />"
+        },
+        {
+          "line": 512,
+          "text": "<RequestState description={failure.message} kind=\"error\" onRetry={() => void load(null)} title=\"指标读取失败\" />"
+        },
+        {
+          "line": 526,
+          "text": "<Button disabled={Boolean(busy)} onClick={returnToList}>"
+        },
+        {
+          "line": 529,
+          "text": "<Button"
+        },
+        {
+          "line": 537,
+          "text": "<Button disabled={!canMaintain || Boolean(busy) || !selected.id} onClick={() => void mutate(\"publish\")}>"
+        },
+        {
+          "line": 543,
+          "text": "<Button"
+        },
+        {
+          "line": 549,
+          "text": "<Button"
+        },
+        {
+          "line": 555,
+          "text": "<Button"
+        },
+        {
+          "line": 569,
+          "text": "<Button"
+        },
+        {
+          "line": 622,
+          "text": "<Button onClick={() => setHistoryReload((value) => value + 1)}>重试</Button>"
+        },
+        {
+          "line": 685,
+          "text": "<Button"
+        },
+        {
+          "line": 719,
+          "text": "<RequestState description=\"请调整搜索或筛选条件后重试。\" kind=\"empty\" title={`暂无${metricType}`} />"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 253,
+          "text": "\"externalLink\": \"/data-modeling/metrics/atomic\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 182,
+          "text": "if (pathname === \"/governance/indicators/dictionary\") return \"/data-modeling/metrics/atomic\";"
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.test.tsx",
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.layout.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "screens",
+      "title": "数据大屏",
+      "group": "数据大屏",
+      "route": "/bi/screens",
+      "source": "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.tsx",
+      "controls": [
+        "大屏列表",
+        "模板选择",
+        "复制",
+        "编辑",
+        "终端预览"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "1ab39244e0f0d27fd8aac528ce10cf4dcff4831596bcc0dac85c5552a30e646f",
+      "control_excerpts": [
+        {
+          "line": 42,
+          "text": "function flattenDomainNodes(nodes: DomainNode[], acc: Array<{ label: string; value: string }> = []) {"
+        },
+        {
+          "line": 318,
+          "text": "() => [{ label: \"未归类\", value: UNASSIGNED_DOMAIN_KEY }, ...domainOptions],"
+        },
+        {
+          "line": 869,
+          "text": "items.push({ key: \"preview\", label: \"预览\" });"
+        },
+        {
+          "line": 872,
+          "text": "items.push({ key: \"permission\", label: \"权限设置\" });"
+        },
+        {
+          "line": 875,
+          "text": "{ key: \"copy\", label: \"复制链接\" },"
+        },
+        {
+          "line": 876,
+          "text": "{ key: \"publish\", label: \"发布\", disabled: true, title: \"请进入编辑器完成发布门禁\" },"
+        },
+        {
+          "line": 881,
+          "text": "{ key: \"domain\", label: \"修改所属域\" },"
+        },
+        {
+          "line": 882,
+          "text": "{ key: \"export\", label: exportingId === screen.id ? \"导出中...\" : \"导出大屏\", disabled: exportingId === screen.id },"
+        },
+        {
+          "line": 883,
+          "text": "{ key: \"template\", label: savingTemplateId === screen.id ? \"保存中...\" : \"保存为模板\", disabled: savingTemplateId === screen.id },"
+        },
+        {
+          "line": 887,
+          "text": "items.push({ type: \"divider\" }, { key: \"delete\", label: \"删除\", danger: true });"
+        },
+        {
+          "line": 941,
+          "text": "return <span title={creator}>{creator}</span>;"
+        },
+        {
+          "line": 952,
+          "text": "<span className=\"text-text-secondary\" title={screen.description || \"无描述\"}>"
+        },
+        {
+          "line": 966,
+          "text": "title={["
+        },
+        {
+          "line": 1007,
+          "text": "label: rowPermissions.canEdit ? \"编辑\" : \"预览\","
+        },
+        {
+          "line": 1015,
+          "text": "label: ("
+        },
+        {
+          "line": 1037,
+          "text": "title=\"盘点 classification 为空的大屏（数据管理员 / 部门领导 / 所级领导 / OP_ADMIN / superuser）\""
+        },
+        {
+          "line": 1047,
+          "text": "title=\"从大屏包（zip）或旧版 JSON 文件导入大屏（将创建为新草稿）\""
+        },
+        {
+          "line": 1134,
+          "text": "title=\"恢复默认筛选\""
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 666,
+          "text": "\"path\": \"bi/screens\","
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 670,
+          "text": "\"externalLink\": \"/bi/screens\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 683,
+          "text": "path: \"bi/screens\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 30,
+          "text": "\"/consumption/screens\": \"/bi/screens\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.source-contract.test.ts",
+        "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.loading.test.tsx"
+      ]
+    },
+    {
+      "key": "screen-editor",
+      "title": "大屏设计",
+      "group": "数据大屏",
+      "route": "/bi/screens",
+      "source": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenDesignerPage.tsx",
+      "controls": [
+        "组件画布",
+        "高亮选中",
+        "触发器",
+        "转换器",
+        "定时器",
+        "显隐动作",
+        "页面切换",
+        "交互预览"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "0ca05fca9c8fb89563cdf51c830c823524fc46ea2048062b1549e0f0c2a94d2e",
+      "control_excerpts": [
+        {
+          "line": 565,
+          "text": "title={title}"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 666,
+          "text": "\"path\": \"bi/screens\","
+        },
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 670,
+          "text": "\"externalLink\": \"/bi/screens\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 683,
+          "text": "path: \"bi/screens\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 30,
+          "text": "\"/consumption/screens\": \"/bi/screens\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/analytics/pages/screens/ScreenDesignerPage.issue-center-source.test.ts"
+      ]
+    },
+    {
+      "key": "reports",
+      "title": "报表工厂",
+      "group": "数据分析与服务",
+      "route": "/bi/report-factory",
+      "source": "source/dts-platform-webapp/src/analytics/pages/ReportFactoryPage.tsx",
+      "controls": [
+        "选择报表",
+        "Excel/PDF/Word",
+        "筛选条件",
+        "报表预览",
+        "下载示例"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "3dc7c779d37c913dfbcb12f411e4cbddaba700efcf81a1ea58f049767768108e",
+      "control_excerpts": [
+        {
+          "line": 200,
+          "text": "? [{ value: \"\", label: \"默认模板(内置)\" }, ...templates.value.map((item) => ({"
+        },
+        {
+          "line": 202,
+          "text": "label: `${item.name || \"未命名模板\"} (${item.versionNo ?? 1})`,"
+        },
+        {
+          "line": 204,
+          "text": ": [{ value: \"\", label: t(locale, \"loading\") }];"
+        },
+        {
+          "line": 207,
+          "text": "{ value: \"session\", label: \"会话(session)\" },"
+        },
+        {
+          "line": 208,
+          "text": "{ value: \"screen\", label: \"大屏(screen)\" },"
+        },
+        {
+          "line": 212,
+          "text": "{ value: \"html\", label: \"HTML\" },"
+        },
+        {
+          "line": 213,
+          "text": "{ value: \"markdown\", label: \"Markdown\" },"
+        },
+        {
+          "line": 219,
+          "text": "title={t(locale, \"reportFactory.title\")}"
+        },
+        {
+          "line": 221,
+          "text": "<Button type=\"default\" onClick={() => void Promise.all([loadTemplates(), loadRuns()])}>"
+        },
+        {
+          "line": 235,
+          "text": "<Card title=\"模板管理\">"
+        },
+        {
+          "line": 263,
+          "text": "<Button type=\"primary\" onClick={createTemplate} loading={saving}>"
+        },
+        {
+          "line": 269,
+          "text": "<Card title=\"报告生成\">"
+        },
+        {
+          "line": 318,
+          "text": "<Button type=\"primary\" onClick={generateReport} loading={saving}>"
+        },
+        {
+          "line": 326,
+          "text": "title=\"模板列表\""
+        },
+        {
+          "line": 372,
+          "text": "title=\"生成任务\""
+        },
+        {
+          "line": 410,
+          "text": "<Button type=\"text\" onClick={() => void openRunDetail(row.id)}>"
+        },
+        {
+          "line": 439,
+          "text": "<Card title=\"任务详情\">"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 932,
+          "text": "path: \"bi/report-factory\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "portal",
+      "title": "数据门户",
+      "group": "数据分析与服务",
+      "route": "/bi/portal",
+      "source": "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.tsx",
+      "controls": [
+        "业务目录",
+        "看板预览",
+        "项目筛选",
+        "明细钻取",
+        "新增报表通知"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "71572f6f1ca3095aa2304232ba2687d7d9310b09d47ad5bc10fa0b437d9083c2",
+      "control_excerpts": [
+        {
+          "line": 189,
+          "text": "<Button onClick={() => void loadPortal()}>刷新</Button>"
+        },
+        {
+          "line": 190,
+          "text": "{portal.can_write ? <Button type=\"primary\" onClick={() => setEditorOpen(true)}>门户编排</Button> : null}"
+        },
+        {
+          "line": 208,
+          "text": "<Button type=\"primary\" onClick={() => void loadPortal()}>重新加载</Button>"
+        },
+        {
+          "line": 214,
+          "text": "{portal.can_write ? <Button type=\"primary\" onClick={() => setEditorOpen(true)}>开始编排门户</Button> : <span className=\"text-sm text-text-secondary\">请联系数据管理员完成门户编排。</span>}"
+        },
+        {
+          "line": 267,
+          "text": "title={`${selectedScreen.name || \"数据大屏\"}运行页`}"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 656,
+          "text": "\"externalLink\": \"/bi/portal\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 691,
+          "text": "path: \"bi/portal\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 699,
+          "text": "path: \"bi/portal/item/:bindingId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 707,
+          "text": "path: \"bi/portal/:contentType/:contentId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 715,
+          "text": "path: \"bi/portal/:screenId\","
+        }
+      ],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "alerts",
+      "title": "告警记录与规则",
+      "group": "数据开发与运维",
+      "route": "/ops/alerts",
+      "source": "source/dts-platform-webapp/src/pages/ops/OpsAlertLogPage.tsx",
+      "controls": [
+        "告警记录",
+        "自定义规则页签",
+        "监控对象",
+        "阈值",
+        "接收人",
+        "确认处置"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "a56be9587f7a3ba77204f7662dba75a6c593620c075b3e67fe9ab67d5b761cdf",
+      "control_excerpts": [
+        {
+          "line": 48,
+          "text": "label: \"查看质量规则\","
+        },
+        {
+          "line": 54,
+          "text": "label: \"查看数据源\","
+        },
+        {
+          "line": 59,
+          "text": "label: \"查看资产\","
+        },
+        {
+          "line": 64,
+          "text": "label: \"创建待办\","
+        },
+        {
+          "line": 77,
+          "text": "<PageHeader title=\"告警日志\" />"
+        },
+        {
+          "line": 91,
+          "text": "title=\"告警详情\""
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+          "line": 426,
+          "text": "\"externalLink\": \"/ops/alerts\""
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 446,
+          "text": "path: \"ops/alerts\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 139,
+          "text": "\"/ops/alerts\": \"/pages/ops/OpsAlertLogPage\","
+        }
+      ],
+      "existing_tests": []
+    },
+    {
+      "key": "audit",
+      "title": "审计日志",
+      "group": "管理端",
+      "route": "/admin/audit",
+      "source": "source/dts-admin-webapp/src/admin/views/audit-center.tsx",
+      "controls": [
+        "操作主体",
+        "时间范围",
+        "源IP/目标IP",
+        "失败原因",
+        "受影响功能",
+        "日志详情"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "5860c21b312fce2e4626146875c07c2314ad01a91c864dd2b7e36c1be8e06a5c",
+      "control_excerpts": [
+        {
+          "line": 338,
+          "text": "const [moduleOptions, setModuleOptions] = useState<Array<{ value: string; label: string }>>(["
+        },
+        {
+          "line": 339,
+          "text": "{ value: \"\", label: \"全部模块\" },"
+        },
+        {
+          "line": 341,
+          "text": "const [groupOptions, setGroupOptions] = useState<Array<{ value: string; label: string }>>(["
+        },
+        {
+          "line": 342,
+          "text": "{ value: \"\", label: \"全部功能分组\" },"
+        },
+        {
+          "line": 392,
+          "text": "setModuleOptions([{ value: \"\", label: \"全部模块\" }, ...mapped]);"
+        },
+        {
+          "line": 410,
+          "text": "label: string;"
+        },
+        {
+          "line": 437,
+          "text": "const prioritized: Array<{ value: string; label: string }> = [];"
+        },
+        {
+          "line": 447,
+          "text": "prioritized.push({ value: entry.value, label: entry.label });"
+        },
+        {
+          "line": 456,
+          "text": "prioritized.push({ value: entry.value, label: entry.label });"
+        },
+        {
+          "line": 459,
+          "text": "setGroupOptions([{ value: \"\", label: \"全部功能分组\" }, ...prioritized]);"
+        },
+        {
+          "line": 591,
+          "text": "<Button type=\"primary\" onClick={handleExport} disabled={exporting || logs.length === 0}>"
+        },
+        {
+          "line": 617,
+          "text": "{ value: \"\", label: \"全部来源\" },"
+        },
+        {
+          "line": 618,
+          "text": "{ value: \"admin\", label: \"系统管理\" },"
+        },
+        {
+          "line": 619,
+          "text": "{ value: \"platform\", label: \"业务管理\" },"
+        },
+        {
+          "line": 648,
+          "text": "options={humanOnly ? [{ value: \"HUMAN\", label: \"用户操作\" }] : ["
+        },
+        {
+          "line": 649,
+          "text": "{ value: \"\", label: \"全部主体\" },"
+        },
+        {
+          "line": 650,
+          "text": "{ value: \"HUMAN\", label: \"用户操作\" },"
+        },
+        {
+          "line": 651,
+          "text": "{ value: \"SYSTEM\", label: \"系统任务\" },"
+        }
+      ],
+      "route_matches": [],
+      "existing_tests": [
+        "source/dts-admin-webapp/src/admin/views/audit-center.actor-scope.test.tsx",
+        "source/dts-admin-webapp/src/admin/views/audit-center.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "identity",
+      "title": "身份与安全配置",
+      "group": "管理端",
+      "route": "/admin/users",
+      "source": "source/dts-admin-webapp/src/admin/views/user-management.tsx",
+      "controls": [
+        "口令策略提案",
+        "失败保护提案",
+        "身份源",
+        "证书信息",
+        "授权回调"
+      ],
+      "mode": "管理端用户页/集成设置的候选区块，具体归属待评审",
+      "tabs": [],
+      "sha256": "0ce3bc0cb586cb34081e8364343d7815fb0da7befbb41dca52928d6455dea538",
+      "control_excerpts": [
+        {
+          "line": 35,
+          "text": "type RoleChip = { code: string; label: string };"
+        },
+        {
+          "line": 94,
+          "text": "const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = ["
+        },
+        {
+          "line": 95,
+          "text": "{ value: \"all\", label: \"全部\" },"
+        },
+        {
+          "line": 96,
+          "text": "{ value: \"enabled\", label: \"可用\" },"
+        },
+        {
+          "line": 97,
+          "text": "{ value: \"disabled\", label: \"禁用\" },"
+        },
+        {
+          "line": 419,
+          "text": "<Button size=\"small\" type=\"default\" onClick={() => setModalState({ open: true, mode: \"edit\", target: toKeycloakUser(record) })}>"
+        },
+        {
+          "line": 422,
+          "text": "<Button"
+        },
+        {
+          "line": 496,
+          "text": "<Button"
+        },
+        {
+          "line": 510,
+          "text": "<Button type=\"primary\" onClick={() => setModalState({ open: true, mode: \"create\" })}>"
+        }
+      ],
+      "route_matches": [],
+      "existing_tests": [
+        "source/dts-admin-webapp/src/admin/views/user-management.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "login",
+      "title": "USBKey 认证",
+      "group": "工作台",
+      "route": "/login",
+      "source": "source/dts-platform-webapp/src/pages/sys/login/login-form.tsx",
+      "controls": [
+        "认证方式",
+        "证书选择",
+        "Key状态",
+        "PIN输入",
+        "认证反馈"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "9825dd7614cff603eb64b17cddd0ee6461e955d6ac9c80b4cbe18ba56d1d8434",
+      "control_excerpts": [
+        {
+          "line": 506,
+          "text": "<Button type=\"submit\" className=\"w-full\">"
+        },
+        {
+          "line": 511,
+          "text": "<Button type=\"button\" variant=\"outline\" className=\"w-full\" onClick={handlePkiLogin} disabled={loading}>"
+        },
+        {
+          "line": 588,
+          "text": "<Button type=\"button\" variant=\"outline\" onClick={() => void closePkiDialog(true)} disabled={pkiSubmitting}>"
+        },
+        {
+          "line": 591,
+          "text": "<Button"
+        }
+      ],
+      "route_matches": [],
+      "existing_tests": [
+        "source/dts-platform-webapp/src/pages/sys/login/login-form.source-contract.test.ts"
+      ]
+    },
+    {
+      "key": "help",
+      "title": "帮助与使用指南",
+      "group": "工作台",
+      "route": "/settings/help",
+      "source": "source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx",
+      "controls": [
+        "业务指南",
+        "操作步骤",
+        "文档版本",
+        "问题检索",
+        "查看说明"
+      ],
+      "mode": "扩展现有页面",
+      "tabs": [],
+      "sha256": "09ecc5629d3ad367228d391c2219a8921a8264650b89ed614cc89d8cb4f4d793",
+      "control_excerpts": [
+        {
+          "line": 83,
+          "text": "<Button"
+        }
+      ],
+      "route_matches": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 290,
+          "text": "path: \"settings/help\","
+        }
+      ],
+      "existing_tests": []
+    }
+  ]
+}

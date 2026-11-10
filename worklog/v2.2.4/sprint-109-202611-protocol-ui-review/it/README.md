@@ -1,0 +1,59 @@
+# 静态原型检查与评审状态
+
+日期：2026-11-10。范围：隔离demo与Task文档，不修改产品代码、不实现后台。
+
+静态完整性和浏览器检查已通过；共同设计评审仍为PENDING。原型检查通过不表示144项Jira业务要求已完成。
+
+## 检查环境与证据
+
+- 文档与静态页面在远程鲲鹏开发目录 `/opt/prod/s10/v2.2.3` 生成和检查；只读产品基线 `4aa01440be38fc3a2e883a597297e05a2be4a1c7`。
+- 浏览器检查使用远程产出文件的本地一致副本，通过 `file://` 离线打开；Chrome 156.0.8078.79，Playwright。没有通过部署容器验收。
+- [静态完整性结果](static-verification.json)：37个业务视图、39个HTML、13个Story、147个Task；144项Jira唯一对应，95项有界面、49项非界面；内部链接可解析、原验收条件保留、无后台网络客户端。
+- [浏览器结果](browser/browser-verification.json)：12组检查通过；未观察到控制台异常、失败HTTP资源或后台/外部网络请求。
+- 全部39页在1366×768与768×768窗口检查加载和全页横向溢出；另检查6个代表页面在390×844窗口的布局。宽表和阶段导航保留区域内横向滚动。
+- Chrome95：兼容性静态扫描PASS；**Chrome95实际运行NOT_RUN**，不能用Chrome156的结果代替。
+
+## 已走查行为
+
+1. 144项检索、Jira/Task关联与单项跳转到对应页面。
+2. 文件维护必填校验、待审批反馈、Escape关闭和焦点返回。
+3. 填报设计新增及修改字段、任务下发、金额小数填写及提交示例。
+4. 12类图形加工算子、配置变更与结果预览。
+5. 生命周期审批反馈，数据量以行计且与资产数量分开。
+6. API四种类型和JSON/XML/CSV响应样例。
+7. 大屏交互配置、组件显隐及详情页切换。
+8. Word、Excel、PDF本地样例下载及文件格式签名。
+9. 加载、空数据、禁用、失败及重试、权限、成功反馈。
+10. USBKey示例登录反馈、PIN清空；过程无后台请求。
+
+## 代表截图
+
+| 页面 | 桌面 | 窄屏 |
+|---|---|---|
+| 评审目录 | [1366](browser/index-1366.png) | [390](browser/index-390.png) |
+| 文件接入 | [1366](browser/file-import-1366.png) | [390](browser/file-import-390.png) |
+| 填报设计 | [1366](browser/fill-forms-1366.png) | 本次未单独截取 |
+| 图形加工 | [1366](browser/model-editor-1366.png) | [390](browser/model-editor-390.png) |
+| 生命周期 | [1366](browser/lifecycle-1366.png) | [390](browser/lifecycle-390.png) |
+| 大屏编辑 | [1366](browser/screen-editor-1366.png) | [390](browser/screen-editor-390.png) |
+| 报表导出 | [1366](browser/reports-1366.png) | [390](browser/reports-390.png) |
+
+## 复核入口
+
+无需安装依赖，直接打开Feature下的 [demo/index.html](../features/F1-协议差距界面补齐与评审/demo/index.html) 即可评审。页面均为静态示例，刷新会重置交互状态。
+
+自动检查脚本：[static-verify.py](static-verify.py)、[browser-smoke.mjs](browser-smoke.mjs)。静态脚本仅依赖Python3标准库，参数为仓库根目录；浏览器脚本需要现有Playwright和Chrome，默认解析本Feature的离线demo路径。
+
+```sh
+python3 worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/static-verify.py "$PWD"
+node worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/browser-smoke.mjs
+```
+
+浏览器依赖不在本次原型中安装或打包。可用 `DTS_REVIEW_PLAYWRIGHT` 指向现有Playwright模块，`DTS_REVIEW_CHROME` 指向浏览器，`DTS_REVIEW_BASE` 指定demo地址，`DTS_REVIEW_EVIDENCE` 指定输出目录。默认截图输出在 `/tmp/dts-protocol-ui-browser`。
+
+## 阶段边界
+
+- 静态源码/原型检查：PASS；产品单测、集成、性能测试：NOT_RUN。
+- 正式产品构建和交付包：N/A；容器部署：未执行。
+- 真实DTS业务与客户验收：NOT_RUN；用户共同界面评审：PENDING。
+- Task：原型工程T01/T02已完成；T03待共同评审。95个有界面事项仍IN_PROGRESS，49个非界面事项仍DRAFT；Feature保持IN_PROGRESS，Jira状态不变。

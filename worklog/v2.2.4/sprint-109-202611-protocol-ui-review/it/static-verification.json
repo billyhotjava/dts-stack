@@ -1,0 +1,17 @@
+{
+  "sprint": "/opt/prod/s10/v2.2.3/worklog/v2.2.4/sprint-109-202611-protocol-ui-review",
+  "business_pages": 37,
+  "html_pages": 39,
+  "stories": 13,
+  "task_documents": 147,
+  "jira_items": 144,
+  "ui_items": 95,
+  "non_ui_items": 49,
+  "links_resolve": true,
+  "original_requirements_preserved": true,
+  "unique_task_mapping": true,
+  "no_backend_network_client": true,
+  "modern_api_scan": "PASS",
+  "chrome95_runtime": "NOT_RUN",
+  "production_source_modified": false
+}
