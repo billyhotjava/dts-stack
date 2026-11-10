@@ -4,6 +4,320 @@
   var operatorIndex = 0;
   var fieldIndex = 0;
   var selectedNode;
+  var operatorFields = {
+  "输入": [
+    [
+      "来源连接",
+      "text",
+      "示例来源连接"
+    ],
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "读取字段",
+      "text",
+      "business_code, amount"
+    ]
+  ],
+  "输出": [
+    [
+      "目标连接",
+      "text",
+      "示例目标连接"
+    ],
+    [
+      "目标模型",
+      "text",
+      "dwd_demo_business"
+    ],
+    [
+      "输出字段",
+      "text",
+      "business_code, amount"
+    ],
+    [
+      "写入方式",
+      "select",
+      [
+        "覆盖指定范围",
+        "按主键更新",
+        "追加"
+      ]
+    ]
+  ],
+  "查询": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "查询字段",
+      "text",
+      "business_code, amount"
+    ],
+    [
+      "查询条件",
+      "textarea",
+      "amount > 0"
+    ]
+  ],
+  "转换": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "来源字段",
+      "text",
+      "amount"
+    ],
+    [
+      "目标字段",
+      "text",
+      "amount"
+    ],
+    [
+      "数据类型",
+      "select",
+      [
+        "numeric(18,2)",
+        "varchar(64)",
+        "date"
+      ]
+    ],
+    [
+      "处理表达式",
+      "textarea",
+      "cast(amount as numeric(18,2))"
+    ]
+  ],
+  "去重": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "去重字段",
+      "text",
+      "business_code"
+    ],
+    [
+      "保留规则",
+      "select",
+      [
+        "保留排序后第一条",
+        "保留排序后最后一条"
+      ]
+    ],
+    [
+      "排序字段",
+      "text",
+      "updated_at DESC"
+    ]
+  ],
+  "合并": [
+    [
+      "输入模型列表",
+      "textarea",
+      "ods_demo_business_a\nods_demo_business_b"
+    ],
+    [
+      "合并方式",
+      "select",
+      [
+        "保留全部记录",
+        "按完整行去重"
+      ]
+    ],
+    [
+      "字段对应",
+      "textarea",
+      "a.business_code → business_code\nb.code → business_code"
+    ]
+  ],
+  "拆分": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "拆分条件",
+      "textarea",
+      "amount > 0"
+    ],
+    [
+      "匹配输出",
+      "text",
+      "dwd_demo_positive"
+    ],
+    [
+      "其余输出",
+      "text",
+      "dwd_demo_other"
+    ]
+  ],
+  "过滤": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "过滤条件",
+      "textarea",
+      "amount > 0"
+    ],
+    [
+      "不满足条件处理",
+      "select",
+      [
+        "排除并记录数量",
+        "写入异常输出"
+      ]
+    ]
+  ],
+  "连接": [
+    [
+      "左输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "右输入模型",
+      "text",
+      "dim_demo_org"
+    ],
+    [
+      "关联字段",
+      "textarea",
+      "left.org_code = right.org_code"
+    ],
+    [
+      "连接方式",
+      "select",
+      [
+        "内连接",
+        "左连接",
+        "右连接",
+        "全连接"
+      ]
+    ],
+    [
+      "输出字段",
+      "text",
+      "left.business_code, right.org_name"
+    ]
+  ],
+  "统计": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "分组字段",
+      "text",
+      "org_code, business_month"
+    ],
+    [
+      "统计函数",
+      "select",
+      [
+        "SUM",
+        "COUNT",
+        "AVG",
+        "MAX",
+        "MIN"
+      ]
+    ],
+    [
+      "统计字段",
+      "text",
+      "amount"
+    ],
+    [
+      "结果字段",
+      "text",
+      "total_amount"
+    ]
+  ],
+  "排序": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "排序字段",
+      "text",
+      "business_date, business_code"
+    ],
+    [
+      "排序方向",
+      "select",
+      [
+        "升序",
+        "降序"
+      ]
+    ],
+    [
+      "空值位置",
+      "select",
+      [
+        "空值在前",
+        "空值在后"
+      ]
+    ]
+  ],
+  "批量加载": [
+    [
+      "输入模型",
+      "text",
+      "ods_demo_business"
+    ],
+    [
+      "目标模型",
+      "text",
+      "dwd_demo_business"
+    ],
+    [
+      "批次大小",
+      "number",
+      "1000"
+    ],
+    [
+      "写入方式",
+      "select",
+      [
+        "追加",
+        "按主键更新",
+        "覆盖指定范围"
+      ]
+    ]
+  ]
+};
+  function showOperator(node) {
+    selectedNode = node;
+    var name = node.dataset.node;
+    var saved = node.dataset.configuration ? JSON.parse(node.dataset.configuration) : {};
+    document.querySelector('#operator-name').textContent = name + '配置';
+    document.querySelector('.operator-config .form-grid').innerHTML = operatorFields[name].map(function (field, index) {
+      return ui.fieldHtml(field, index + 100);
+    }).join('');
+    document.querySelectorAll('.operator-config [name]').forEach(function (input) {
+      if (Object.prototype.hasOwnProperty.call(saved, input.name)) input.value = saved[input.name];
+      input.required = true; input.disabled = ui.isLocked();
+      if (input.name === '批次大小') { input.min = '1'; input.step = '1'; }
+    });
+    document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: name, 配置: saved}, null, 2);
+  }
   function changeScreenPage(name) {
     var canvas = document.querySelector('#screen-canvas');
     canvas.dataset.activePage = name;
@@ -64,21 +378,22 @@
     ui.drawer(title, body, null, true);
   }
   document.addEventListener('click', function (event) {
-    var sampleLink = event.target.closest('#report-download');
+    var sampleLink = event.target.closest('#report-download,[data-document-download]');
     if (sampleLink) {
       event.preventDefault();
-      var extension = { Word: 'docx', Excel: 'xlsx', PDF: 'pdf' }[document.querySelector('#report-format').value];
+      var extension = sampleLink.dataset.documentDownload || { Word: 'docx', Excel: 'xlsx', PDF: 'pdf' }[document.querySelector('#report-format').value];
       var raw = atob(window.DTS_SAMPLE_FILES[extension]);
       var bytes = new Uint8Array(raw.length);
       for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      var types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pdf: 'application/pdf' };
+      var types = { doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pdf: 'application/pdf' };
       var url = URL.createObjectURL(new Blob([bytes], { type: types[extension] }));
-      var anchor = document.createElement('a'); anchor.href = url; anchor.download = 'DTS-静态示例报表.' + extension;
+      var anchor = document.createElement('a'); anchor.href = url; anchor.download = (sampleLink.hasAttribute('data-document-download') ? 'DTS-制度文件样例.' : 'DTS-静态示例报表.') + extension;
       document.body.appendChild(anchor); anchor.click(); anchor.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       return;
     }
     var button = event.target.closest('button');
+    if (button && (button.disabled || button.getAttribute('aria-disabled') === 'true')) return;
     if (button && button.hasAttribute('data-add-operator')) {
       var name = button.dataset.addOperator;
       operatorIndex++;
@@ -89,22 +404,24 @@
       node.innerHTML = '<strong>' + ui.escape(name) + ' · 组件' + operatorIndex + '</strong><small>待配置输入、字段与处理规则</small>';
       canvas.querySelectorAll('.flow-node').forEach(function (x) { x.classList.remove('selected'); });
       canvas.insertBefore(node, output); canvas.insertBefore(arrow, output);
-      selectedNode = node;
-      document.querySelector('#operator-name').textContent = name + '配置';
+      showOperator(node);
       ui.toast('已添加' + name + '组件，可在右侧调整配置。');
     }
     var nodeTarget = event.target.closest('.flow-node');
     if (nodeTarget) {
       nodeTarget.parentElement.querySelectorAll('.flow-node').forEach(function (x) { x.classList.remove('selected'); });
-      nodeTarget.classList.add('selected'); selectedNode = nodeTarget;
-      document.querySelector('#operator-name').textContent = nodeTarget.dataset.node + '配置';
+      nodeTarget.classList.add('selected'); showOperator(nodeTarget);
     }
     if (!button) return;
     if (button.hasAttribute('data-apply-operator')) {
       selectedNode = selectedNode || document.querySelector('.flow-node.selected');
-      var expression = document.querySelector('[name="处理表达式"]').value.trim();
-      selectedNode.querySelector('small').textContent = expression || '字段与处理规则已配置（示例）';
-      document.querySelector('#operator-preview code').textContent = expression || '当前算子配置已更新，等待实际执行支持。';
+      var inputs = Array.from(document.querySelectorAll('.operator-config [name]'));
+      if (!inputs.every(function (input) { return input.reportValidity(); })) return;
+      var configuration = {};
+      inputs.forEach(function (input) { configuration[input.name] = input.value; });
+      selectedNode.dataset.configuration = JSON.stringify(configuration);
+      selectedNode.querySelector('small').textContent = Object.values(configuration).join(' · ');
+      document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: selectedNode.dataset.node, 配置: configuration}, null, 2);
       ui.toast('当前画布节点的示例配置已更新。');
     }
     if (button.hasAttribute('data-run')) runSample(button.dataset.run);
@@ -185,6 +502,7 @@
     document.querySelector('#login-feedback').innerHTML = '<div class="notice ' + (bad ? 'bad' : 'ok') + '">' + (bad ? (certificate.includes('过期') ? '证书已过期，请更换有效证书。' : '未检测到USBKey，请插入设备后重试。') : '示例认证反馈通过；未提交PIN或执行真实认证。') + '</div>';
     login.querySelector('input[type=password]').value = '';
   });
+  if (document.querySelector('.flow-node.selected')) showOperator(document.querySelector('.flow-node.selected'));
   var pg = new URLSearchParams(location.search).get('pg');
   if (pg && window.DTS_DEMO.page === 'screen-editor' && /PG-05[0-5]/.test(pg)) ui.switchTab(document.querySelector('[data-tab="interaction"]'));
   if (pg && window.DTS_DEMO.page === 'model-editor') {

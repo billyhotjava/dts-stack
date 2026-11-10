@@ -56,6 +56,7 @@ try{
   await dialog.getByRole('button',{name:'确认示例操作'}).click();
   assert.equal(await dialog.locator('[name="申请原因"]').evaluate(x=>x.validity.valueMissing),true);
   await dialog.getByLabel('申请原因').fill('界面评审示例：补充修订说明。');
+  await dialog.getByLabel('选择文件',{exact:true}).setInputFiles({name:'制度样例.doc',mimeType:'application/msword',buffer:Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])});
   await dialog.getByRole('button',{name:'确认示例操作'}).click();
   assert.ok((await page.getByRole('dialog').innerText()).includes('待审批'));
   await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
@@ -83,6 +84,7 @@ try{
   await go('model-editor');
   for(const op of ['输入','输出','查询','转换','去重','合并','拆分','过滤','连接','统计','排序','批量加载'])await page.locator('[data-add-operator="'+op+'"]').click();
   assert.equal(await page.locator('.flow-node').count(),15);
+  await page.locator('.flow-node[data-node=转换]').last().click();
   await page.getByLabel('处理表达式').fill('amount * 2');
   await page.getByRole('button',{name:'应用到节点'}).click();
   assert.ok((await page.locator('.flow-node.selected').innerText()).includes('amount * 2'));
@@ -144,11 +146,111 @@ try{
   assert.equal(await page.getByLabel('PIN码').inputValue(),'');
   assert.ok((await page.locator('#login-feedback').innerText()).includes('未提交PIN'));
  });
- for(const key of ['index','file-import','fill-forms','model-editor','lifecycle','screen-editor','reports']){
+
+ await check('12类算子专用字段、配置保存与切换保留',async()=>{
+  await go('model-editor');
+  const fields={输入:['来源连接','读取字段'],输出:['目标模型','写入方式'],查询:['查询字段','查询条件'],转换:['来源字段','目标字段','处理表达式'],去重:['去重字段','保留规则'],合并:['输入模型列表','合并方式','字段对应'],拆分:['拆分条件','匹配输出','其余输出'],过滤:['过滤条件','不满足条件处理'],连接:['左输入模型','右输入模型','关联字段','连接方式'],统计:['分组字段','统计函数','统计字段'],排序:['排序字段','排序方向','空值位置'],批量加载:['目标模型','批次大小','写入方式']};
+  for(const [name,labels] of Object.entries(fields)){
+   await page.locator('[data-add-operator="'+name+'"]').click();
+   for(const label of labels)assert.ok(await page.getByLabel(label,{exact:true}).isVisible(),name+' / '+label);
+  }
+  const join=page.locator('.flow-node[data-node="连接"]').last();
+  await join.click();await page.getByLabel('关联字段',{exact:true}).fill('left.business_code = right.code');
+  await page.getByLabel('连接方式',{exact:true}).selectOption('左连接');
+  await page.getByRole('button',{name:'应用到节点',exact:true}).click();
+  await page.locator('.flow-node[data-node="排序"]').last().click();await join.click();
+  assert.equal(await page.getByLabel('关联字段',{exact:true}).inputValue(),'left.business_code = right.code');
+  assert.equal(await page.getByLabel('连接方式',{exact:true}).inputValue(),'左连接');
+  assert.ok((await page.locator('#operator-preview').innerText()).includes('left.business_code = right.code'));
+ });
+ await check('永久销毁与还原入口保持各自动作',async()=>{
+  await go('lifecycle');await page.getByRole('button',{name:'永久销毁',exact:true}).click();
+  assert.equal(await page.getByLabel('操作方式',{exact:true}).inputValue(),'申请永久销毁');
+  await page.getByLabel('确认说明',{exact:true}).fill('核对销毁范围');
+  await page.getByRole('checkbox',{name:'我已核对示例对象及影响范围'}).check();
+  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();await page.keyboard.press('Escape');
+  assert.ok((await page.locator('table').last().innerText()).includes('待审批（示例）'));
+  assert.ok(!(await page.locator('table').last().innerText()).includes('已还原（示例）'));
+  await go('lifecycle');await page.getByRole('button',{name:'还原',exact:true}).click();
+  assert.equal(await page.getByLabel('操作方式',{exact:true}).inputValue(),'一键还原');
+  await page.getByLabel('确认说明',{exact:true}).fill('核对恢复范围');
+  await page.getByRole('checkbox',{name:'我已核对示例对象及影响范围'}).check();
+  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();await page.keyboard.press('Escape');
+  assert.ok((await page.locator('table').last().innerText()).includes('已还原（示例）'));
+ });
+ await check('制度文件选取、删除免选文件与三格式样例下载',async()=>{
+  await go('standards');await page.locator('[data-tab=documents]').click();
+  await page.locator('[data-panel=documents] tbody tr').first().getByRole('button',{name:'维护申请',exact:true}).click();
+  await page.getByLabel('申请原因',{exact:true}).fill('核对静态选择流程');
+  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();
+  assert.equal(await page.getByLabel('选择文件',{exact:true}).evaluate(x=>x.validity.valueMissing),true);
+  await page.getByLabel('选择文件',{exact:true}).setInputFiles({name:'wrong.exe',mimeType:'application/octet-stream',buffer:Buffer.from('sample')});
+  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();
+  assert.ok((await page.locator('#drawer-error').innerText()).includes('DOC'));
+  await page.getByLabel('维护类型',{exact:true}).selectOption('删除生效文件');
+  assert.ok(await page.getByLabel('选择文件',{exact:true}).isDisabled());
+  assert.equal(await page.locator('#drawer-error').innerText(),'');
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.getByRole('dialog').evaluate(x=>x.getBoundingClientRect().width<=innerWidth));
+  await page.screenshot({path:path.join(evidence,'document-drawer-390.png')});
+  await page.setViewportSize({width:1366,height:768});
+  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();
+  assert.ok((await page.getByRole('dialog').innerText()).includes('待审批'));
+  await page.keyboard.press('Escape');
+  for(const [ext,magic] of [['doc','d0cf11e0a1b11ae1'],['docx','504b'],['pdf','25504446']]){
+   const event=page.waitForEvent('download');await page.locator('[data-document-download="'+ext+'"]').click();
+   const download=await event;assert.ok(download.suggestedFilename().endsWith('.'+ext));
+   assert.ok(fs.readFileSync(await download.path()).toString('hex').startsWith(magic));
+  }
+ });
+ await check('填报模板、导入预览、错误行与有效行草稿',async()=>{
+  await go('fill-summary');
+  const templateEvent=page.waitForEvent('download');await page.getByRole('button',{name:'下载填报模板',exact:true}).click();
+  const template=await templateEvent;assert.ok(fs.readFileSync(await template.path(),'utf8').includes('业务编码'));
+  await page.getByRole('button',{name:'导入填报数据',exact:true}).click();
+  await page.getByRole('button',{name:'校验示例',exact:true}).click();
+  assert.equal(await page.getByLabel('选择文件',{exact:true}).evaluate(x=>x.validity.valueMissing),true);
+  await page.getByLabel('选择文件',{exact:true}).setInputFiles({name:'填报样例.csv',mimeType:'text/csv',buffer:Buffer.from('业务编码,业务金额\nDEMO-001,1200.50')});
+  await page.getByRole('button',{name:'校验示例',exact:true}).click();
+  assert.ok((await page.locator('#fill-import-preview').innerText()).includes('第3行'));
+  assert.ok((await page.locator('#fill-import-preview').innerText()).includes('业务编码不能为空'));
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.getByRole('dialog').evaluate(x=>x.getBoundingClientRect().width<=innerWidth));
+  await page.screenshot({path:path.join(evidence,'fill-import-drawer-390.png')});
+  await page.setViewportSize({width:1366,height:768});
+  const errorEvent=page.waitForEvent('download');await page.getByRole('button',{name:'下载错误明细示例',exact:true}).click();
+  assert.ok(fs.readFileSync(await (await errorEvent).path(),'utf8').includes('业务编码不能为空'));
+  await page.getByLabel('选择文件',{exact:true}).setInputFiles({name:'另一个.csv',mimeType:'text/csv',buffer:Buffer.from('sample')});
+  assert.ok(await page.getByRole('button',{name:'保存有效行草稿示例',exact:true}).isDisabled());
+  await page.getByRole('button',{name:'校验示例',exact:true}).click();
+  await page.getByRole('button',{name:'保存有效行草稿示例',exact:true}).click();
+  const result=await page.getByRole('dialog').innerText();assert.ok(result.includes('草稿'));assert.ok(result.includes('第3行'));assert.ok(result.includes('未提交'));
+ });
+ await check('只读状态禁止行内维护和算子修改，查看与恢复正常可用',async()=>{
+  await go('standards');await page.locator('[data-tab=documents]').click();
+  const row=page.locator('[data-panel=documents] tbody tr').first();const before=await row.innerText();
+  await page.locator('#review-state').selectOption('disabled');
+  assert.ok(await row.getByRole('button',{name:'维护申请',exact:true}).isDisabled());
+  await row.getByRole('button',{name:'版本',exact:true}).click();assert.ok((await page.getByRole('dialog').innerText()).includes('版本'));
+  await page.keyboard.press('Escape');assert.equal(await row.innerText(),before);
+  await page.locator('#review-state').selectOption('default');assert.ok(await row.getByRole('button',{name:'维护申请',exact:true}).isEnabled());
+  await go('model-editor');await page.locator('#review-state').selectOption('disabled');
+  for(const button of await page.locator('[data-add-operator]').all())assert.ok(await button.isDisabled());
+  assert.ok(await page.getByLabel('处理表达式',{exact:true}).isDisabled());
+  await page.locator('#review-state').selectOption('default');assert.ok(await page.getByLabel('处理表达式',{exact:true}).isEnabled());
+  await page.goto(base+'/model-editor.html?state=disabled',{waitUntil:'load'});
+  assert.ok(await page.getByLabel('处理表达式',{exact:true}).isDisabled());
+  await page.locator('.flow-node[data-node=输入]').first().click();
+  assert.ok(await page.getByLabel('来源连接',{exact:true}).isDisabled());
+  await page.getByRole('button',{name:'预览示例结果',exact:true}).click();
+  assert.ok((await page.getByRole('dialog').innerText()).includes('不提交加工任务'));
+ });
+
+ for(const key of ['index','file-import','fill-forms','model-editor','lifecycle','screen-editor','reports','standards','fill-summary']){
   await go(key);await page.screenshot({path:path.join(evidence,key+'-1366.png'),fullPage:key!=='index'});
  }
  await page.setViewportSize({width:390,height:844});
- for(const key of ['index','file-import','model-editor','lifecycle','screen-editor','reports']){
+ for(const key of ['index','file-import','model-editor','lifecycle','screen-editor','reports','standards','fill-summary']){
   await go(key);const sizes=await page.evaluate(()=>({document:document.documentElement.scrollWidth,view:innerWidth}));
   assert.ok(sizes.document<=sizes.view+2,JSON.stringify({key,...sizes}));
   await page.screenshot({path:path.join(evidence,key+'-390.png'),fullPage:key!=='index'});

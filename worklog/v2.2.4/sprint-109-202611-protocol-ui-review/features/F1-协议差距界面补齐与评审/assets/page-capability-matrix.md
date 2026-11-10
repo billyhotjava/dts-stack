@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 | [待办事项](../demo/workbench.html) | /workbench/todo | source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx | 既有待办页新增需求与通知页签提案 | 业务概览、待办来源筛选、处理待办、提交需求、消息通知 | PG-137、PG-138、PG-139 |
 | [数仓规划](../demo/planning.html) | /data-architecture?view=subjects | source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx | 扩展现有页面 | 业务域树、主题层级、新建主题、编辑归属、查看关联模型 | PG-001、PG-121 |
-| [数据标准](../demo/standards.html) | /data-modeling/standards/fields | source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx | 扩展现有页面 | 字段标准、标准代码、制度文件页签、分组筛选、DOC选择、文件维护送审、版本对比 | PG-002、PG-003、PG-004、PG-098、PG-123 |
+| [数据标准](../demo/standards.html) | /data-modeling/standards/fields | source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx | 扩展现有页面 | 字段标准、标准代码、制度文件页签、分组筛选、DOC/DOCX/PDF文件选择、维护送审、版本对比、文件样例下载 | PG-002、PG-003、PG-004、PG-098、PG-123 |
 | [接入概览](../demo/sources.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 扩展现有页面 | 来源类型、采集模式、新建接入、查看运行、接入字段检查 | PG-029、PG-031 |
 | [连接管理](../demo/connections.html) | /foundation/connections | source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx | 扩展现有页面 | 数据库类型、连接编辑、测试反馈、联调范围、字段清单 | PG-074、PG-107、PG-108、PG-109、PG-111 |
 | [离线文件接入](../demo/file-import.html) | /foundation/data-sources/files | source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx | 扩展现有页面 | 文件类型、JSON结构、日志解析、字段映射、错误行、下一步落地 | PG-006、PG-007、PG-110 |
@@ -15,9 +15,9 @@
 | [填报表单](../demo/fill-forms.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 新增能力提案：在接入概览增设填报入口 | 填报页签、字段组件、字段属性、表单预览、保存表单 | PG-011 |
 | [填报任务](../demo/fill-tasks.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 填报入口内的新增视图提案 | 任务下发、组织人员选择、截止时间、完成进度、查看填报 | PG-012 |
 | [数据填报](../demo/fill-entry.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 填报入口内的新增视图提案 | 字段填写、必填校验、暂存、提交、导入示例 | PG-013 |
-| [填报汇总](../demo/fill-summary.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 填报入口内的新增视图提案 | 任务筛选、部门完成率、统计查询、明细查看、导出CSV示例 | PG-014、PG-015 |
+| [填报汇总](../demo/fill-summary.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 填报入口内的新增视图提案 | 任务筛选、部门完成率、统计查询、明细查看、模板下载、导入文件选择、校验预览与错误行、有效行草稿、导出CSV示例 | PG-014、PG-015 |
 | [模型工作台](../demo/modeling.html) | /data-modeling/dimensions/workbench | source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx | 扩展现有页面 | 模型筛选、选择模型、新建模型、逆向导入、构建发布单、查看关联 | PG-122 |
-| [图形化数据加工](../demo/model-editor.html) | /data-modeling/dimensions/workbench | source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx | 既有模型加工配置内补齐算子 | 算子面板、加工画布、字段配置、连接条件、结果预览、保存设计 | PG-016、PG-017、PG-018、PG-019、PG-020、PG-021、PG-022、PG-023、PG-024、PG-025、PG-026、PG-027、PG-030、PG-078、PG-104、PG-120 |
+| [图形化数据加工](../demo/model-editor.html) | /data-modeling/dimensions/workbench | source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx | 既有模型加工配置内补齐算子 | 12类加工算子、各算子专用字段、节点配置保存与切换、配置预览、结果状态示例 | PG-016、PG-017、PG-018、PG-019、PG-020、PG-021、PG-022、PG-023、PG-024、PG-025、PG-026、PG-027、PG-030、PG-078、PG-104、PG-120 |
 | [脚本开发](../demo/scripts.html) | /explore/etl/scripts | source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx | 扩展现有页面 | 脚本类型、版本选择、编辑内容、运行示例、执行日志、失败定位 | PG-028 |
 | [数据资产目录](../demo/assets.html) | /catalog/search | source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.tsx | 扩展现有页面 | 目录树、标签检索、资产详情、字段信息、生命周期入口、权限入口 | PG-124、PG-125 |
 | [元数据管理](../demo/metadata.html) | /catalog/metadata-management | source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.tsx | 扩展现有页面 | 采集结果、待审批版本、字段差异、送审、审批发布 | PG-032 |

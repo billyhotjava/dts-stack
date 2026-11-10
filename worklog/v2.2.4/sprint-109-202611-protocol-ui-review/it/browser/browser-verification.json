@@ -1,7 +1,7 @@
 {
   "browser": "156.0.8078.79",
   "source": "remote-produced offline static files mirrored locally for browser inspection",
-  "base": "file:///opt/prod/s10/s10-stack/worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo",
+  "base": "file:///tmp/s109-fixed-remote/worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-%E5%8D%8F%E8%AE%AE%E5%B7%AE%E8%B7%9D%E7%95%8C%E9%9D%A2%E8%A1%A5%E9%BD%90%E4%B8%8E%E8%AF%84%E5%AE%A1/demo",
   "checks": [
     {
       "name": "全部39页在1366和768宽度加载、无全页横向溢出",
@@ -45,6 +45,26 @@
     },
     {
       "name": "USBKey反馈、PIN不外发与清空",
+      "result": "PASS"
+    },
+    {
+      "name": "12类算子专用字段、配置保存与切换保留",
+      "result": "PASS"
+    },
+    {
+      "name": "永久销毁与还原入口保持各自动作",
+      "result": "PASS"
+    },
+    {
+      "name": "制度文件选取、删除免选文件与三格式样例下载",
+      "result": "PASS"
+    },
+    {
+      "name": "填报模板、导入预览、错误行与有效行草稿",
+      "result": "PASS"
+    },
+    {
+      "name": "只读状态禁止行内维护和算子修改，查看与恢复正常可用",
       "result": "PASS"
     },
     {

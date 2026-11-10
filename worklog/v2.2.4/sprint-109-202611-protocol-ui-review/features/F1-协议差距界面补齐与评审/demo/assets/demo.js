@@ -42,6 +42,10 @@
     shade.querySelector('.drawer').focus();
     shade.addEventListener('click', function (event) { if (event.target === shade) closeDrawer(); });
   }
+  var interactionLocked = false;
+  function readOnlyAction(button) {
+    return button.dataset.open === 'destruction-proof' || /版本|对比|详情|明细|查看|运行记录|响应预览|测试反馈/.test(button.textContent);
+  }
   function fieldHtml(field, index, record) {
     var label = field[0];
     var type = field[1];
@@ -50,7 +54,9 @@
     var id = 'drawer-field-' + index;
     var control;
     if (record && index === 0 && type === 'text') value = record;
-    if (type === 'select') {
+    if (type === 'file') {
+      control = '<input id="' + id + '" name="' + escape(label) + '" type="file" accept="' + escape(field[4]) + '"' + required + '>';
+    } else if (type === 'select') {
       control = '<select id="' + id + '" name="' + escape(label) + '">' + value.map(function (x) { return '<option>' + escape(x) + '</option>'; }).join('') + '</select>';
     } else if (type === 'textarea') {
       control = '<textarea id="' + id + '" name="' + escape(label) + '"' + required + '>' + escape(value) + '</textarea>';
@@ -59,7 +65,7 @@
     }
     return '<div class="field' + (type === 'textarea' ? ' wide' : '') + '"><label for="' + id + '" class="' + (required ? 'required' : '') + '">' + escape(label) + '</label>' + control + '</div>';
   }
-  function openForm(key, record, buttonText) {
+  function openForm(key, record, buttonText, operation) {
     var config = data.forms[key];
     if (!config) throw new Error('Missing form definition: ' + key);
     activeRecord = record || null;
@@ -71,7 +77,7 @@
       drawer('版本与变更对比', body);
       return;
     }
-    var readOnly = buttonText && /详情|明细|查看结果|查看发布|运行记录|响应预览|测试反馈/.test(buttonText);
+    var readOnly = key === 'destruction-proof' || buttonText && /详情|明细|查看|运行记录|响应预览|测试反馈/.test(buttonText);
     if (readOnly) {
       body += '<dl class="kv">' + config.fields.map(function (field, index) {
         var value = Array.isArray(field[2]) ? field[2][0] : field[2];
@@ -81,11 +87,39 @@
       drawer(config.title, body);
       return;
     }
-    body += '<form id="drawer-form"><div class="form-grid">' + config.fields.map(function (field, index) { return fieldHtml(field, index, record); }).join('') + '</div>';
-    if (key === 'file-review') body += '<p class="small muted">支持DOC、DOCX、PDF等格式。文件内容不上传，维护申请与生效版本分别记录。</p>';
+    body += '<form id="drawer-form"><div class="form-grid">' + config.fields.map(function (field, index) {
+      if (key === 'destruction' && field[0] === '操作方式') field = [field[0], 'select', [operation], true];
+      return fieldHtml(field, index, record);
+    }).join('') + '</div>';
+    if (key === 'file-review') body += '<p class="small muted">支持DOC、DOCX、PDF；本稿仅展示所选文件名，不读取或上传内容。删除申请无需选择文件，审批前生效版本保持不变。</p>';
     if (key === 'destruction') body += '<label class="check-row"><input type="checkbox" name="影响范围确认" required> 我已核对示例对象及影响范围</label>';
+    if (key === 'fill-import') body += '<section id="fill-import-preview" hidden></section>';
     body += '<div class="field-error" id="drawer-error" role="alert"></div></form>';
     drawer(config.title, body, '<button data-close-drawer>取消</button><button class="primary" type="submit" form="drawer-form">确认示例操作</button>');
+    if (key === 'file-review') {
+      var maintenance = document.querySelector('#drawer-form [name="维护类型"]');
+      var file = document.querySelector('#drawer-form input[type=file]');
+      maintenance.addEventListener('change', function () {
+        var deleting = maintenance.value === '删除生效文件';
+        file.required = !deleting; file.disabled = deleting; file.closest('.field').hidden = deleting;
+        document.querySelector('#drawer-error').textContent = '';
+      });
+      file.addEventListener('change', function () {
+        document.querySelector('#drawer-error').textContent = '';
+        if (file.files[0]) {
+          var format = file.files[0].name.split('.').pop().toUpperCase();
+          if (['DOC','DOCX','PDF'].includes(format)) document.querySelector('#drawer-form [name="文件格式"]').value = format;
+        }
+      });
+    }
+    if (key === 'fill-import') {
+      document.querySelector('.drawer-footer').innerHTML = '<button data-close-drawer>取消</button><button type="button" data-preview-fill-import>校验示例</button><button class="primary" id="fill-import-save" type="submit" form="drawer-form" disabled>保存有效行草稿示例</button>';
+      document.querySelector('#drawer-form input[type=file]').addEventListener('change', function () {
+        document.querySelector('#fill-import-preview').hidden = true;
+        document.querySelector('#fill-import-save').disabled = true;
+        document.querySelector('#drawer-error').textContent = '';
+      });
+    }
     var input = document.querySelector('#drawer-form input:not([readonly])');
     if (input) input.focus();
   }
@@ -129,7 +163,10 @@
     if (!business || !surface) return;
     var disabled = mode === 'disabled';
     var locked = disabled || mode === 'permission' || mode === 'loading';
-    document.querySelector('.content').querySelectorAll('button.primary,button[type=submit],a.primary').forEach(function (button) {
+    interactionLocked = locked;
+    closeDrawer();
+    document.querySelector('.content').querySelectorAll('button.primary,button[type=submit],a.primary,[data-open],[data-add-operator],[data-add-field],[data-update-field],[data-save-form],[data-save-draft],[data-save-permissions],[data-add-interaction],[data-screen-theme],.business-view input:not([data-search]),.business-view textarea,.business-view select:not([data-filter]):not([data-page-size])').forEach(function (button) {
+      if (button.hasAttribute('data-open') && readOnlyAction(button)) return;
       button.disabled = locked;
       if (locked) { button.title = mode === 'loading' ? '正在加载示例数据，暂不能操作' : '示例只读角色，当前不能执行此操作'; button.setAttribute('aria-disabled','true'); }
       else { button.removeAttribute('title'); button.removeAttribute('aria-disabled'); }
@@ -192,7 +229,7 @@
     if (!button) return;
     if(button.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
     if (button.hasAttribute('data-close-drawer')) return closeDrawer();
-    if (button.hasAttribute('data-open')) return openForm(button.dataset.open, button.dataset.record, button.textContent.trim());
+    if (button.hasAttribute('data-open')) return openForm(button.dataset.open, button.dataset.record, button.textContent.trim(), button.dataset.operation);
     if (button.hasAttribute('data-tab')) return switchTab(button);
     if (button.hasAttribute('data-review-info')) return reviewInfo();
     if (button.hasAttribute('data-menu-toggle')) {
@@ -203,6 +240,19 @@
     if (button.hasAttribute('data-save-draft')) {
       var output = button.closest('form').querySelector('.state-feedback');
       output.innerHTML = '<div class="notice ok">已暂存本页示例输入，尚未提交；关闭或切换页面后不保留。</div>';
+    }
+    if (button.hasAttribute('data-fill-template')) download('DTS-填报模板.csv', '\ufeff业务编码,填报组织,统计月份,业务金额\r\nDEMO-001,示例一部,2026-11,1200.50', 'text/csv;charset=utf-8');
+    if (button.hasAttribute('data-fill-errors')) download('DTS-导入错误明细示例.csv', '\ufeff行号,字段,错误原因\r\n3,业务编码,业务编码不能为空', 'text/csv;charset=utf-8');
+    if (button.hasAttribute('data-preview-fill-import')) {
+      var importForm = document.querySelector('#drawer-form');
+      if (!importForm.reportValidity()) return;
+      var importFile = importForm.querySelector('input[type=file]').files[0];
+      if (!/\.(csv|xlsx)$/i.test(importFile.name)) { document.querySelector('#drawer-error').textContent = '请选择CSV或XLSX文件；本稿只演示校验流程。'; return; }
+      document.querySelector('#drawer-error').textContent = '';
+      var preview = document.querySelector('#fill-import-preview');
+      preview.hidden = false;
+      preview.innerHTML = '<div class="notice warn">固定校验示例：4条中3条有效，第3行失败；不读取所选文件，失败行不保存、不记为提交成功。</div><div class="table-wrap"><table><thead><tr><th>记录位置</th><th>字段</th><th>错误原因</th><th>处理建议</th></tr></thead><tbody><tr><td>第3行</td><td>业务编码</td><td>业务编码不能为空</td><td>下载明细，修正源文件后重新选择并校验</td></tr></tbody></table></div><button type="button" data-fill-errors>下载错误明细示例</button>';
+      document.querySelector('#fill-import-save').disabled = false;
     }
     if (button.hasAttribute('data-save-permissions')) toast('本页示例权限选择已保存，实际授权未改变。');
     if (button.hasAttribute('data-export-note')) {
@@ -223,9 +273,19 @@
     var form = event.target;
     if (form.id === 'drawer-form') {
       event.preventDefault();
+      if (interactionLocked) return;
+      if (activeForm === 'fill-import' && document.querySelector('#fill-import-save').disabled) return;
       if (!form.reportValidity()) return;
+      if (activeForm === 'file-review') {
+        var chosen = form.querySelector('input[type=file]');
+        if (!chosen.disabled && !/\.(doc|docx|pdf)$/i.test(chosen.files[0].name)) {
+          document.querySelector('#drawer-error').textContent = '请选择DOC、DOCX或PDF文件；文件内容校验在正式实现时完成。';
+          return;
+        }
+      }
       var config = data.forms[activeForm];
       var record = Object.fromEntries(new FormData(form).entries());
+      Object.keys(record).forEach(function (key) { if (record[key] instanceof File) record[key] = record[key].name || '未选择（删除无需文件）'; });
       var resultState = '已更新（示例）';
       if (activeForm === 'file-review' || activeForm === 'metadata') resultState = '待审批（示例）';
       if (activeForm === 'lifecycle-approval') resultState = record['审批结论'].includes('批准') ? '已批准（示例）' : '已驳回（示例）';
@@ -241,6 +301,7 @@
     }
     if (form.hasAttribute('data-static-form')) {
       event.preventDefault();
+      if (interactionLocked) return;
       if (!form.reportValidity()) return;
       var output = form.querySelector('.state-feedback');
       if (!output) { output = document.createElement('div'); output.className = 'state-feedback'; form.appendChild(output); }
@@ -280,5 +341,5 @@
   if (pg === 'PG-136' && data.page === 'identity') switchTab(document.querySelector('[data-tab="sso"]'));
   initTables();
   if (params.has('state') && stateSelect) { stateSelect.value = params.get('state'); state(stateSelect.value); }
-  window.DTS_UI = { escape: escape, toast: toast, drawer: drawer, closeDrawer: closeDrawer, download: download, switchTab: switchTab };
+  window.DTS_UI = { fieldHtml: fieldHtml, isLocked: function () { return interactionLocked; }, escape: escape, toast: toast, drawer: drawer, closeDrawer: closeDrawer, download: download, switchTab: switchTab };
 }());
