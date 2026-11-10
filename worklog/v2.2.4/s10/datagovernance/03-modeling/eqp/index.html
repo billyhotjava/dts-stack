@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQP 设备一体化模型包 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>设备管理</span><span>/</span><span>EQP 设备一体化模型包</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="eqp-设备一体化模型包">EQP 设备一体化模型包</h1>
+<ul>
+<li><a href="../../06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip">eqp-dbt-model-20261026-integrated.zip</a> / <a href="../../06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip.sha256">SHA256</a></li>
+<li><a href="dbt/index.html">当前源码</a>：从 ZIP 按原字节展开，构建元数据留在 ZIP 的 target/ 内。</li>
+<li><a href="../../06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json">正式构建证据</a>：源提交 <code>1c2d2f171942fecaedf8e2943e5c0bdd017c99ac</code>，真实 dbt parse/build/docs、隔离数据库结果和 675 项业务核对；平台离线包检查 19 个模型 0 错误。</li>
+<li>风险模型的可编辑源码在 <a href="extensions/risk/index.html">risk/</a>，正式构建时加进本包（S10DC-191）。</li>
+</ul>
+<p>独立 dbt 项目 <code>eqp_analytics_v1</code>，23 个 SQL 节点、19 个可导入模型。</p>
+<table>
+<thead>
+<tr>
+<th>分层</th>
+<th style="text-align:right">数量</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SOURCE/ODS</td>
+<td style="text-align:right">4</td>
+<td>ods_eqp_project_info、ods_eqp_node_plan_import、ods_eqp_payment_plan、ods_eqp_risk</td>
+</tr>
+<tr>
+<td>技术 STG</td>
+<td style="text-align:right">4</td>
+<td>设备基础信息、节点、付款、风险的类型清洗</td>
+</tr>
+<tr>
+<td>维度</td>
+<td style="text-align:right">3</td>
+<td>标准节点、节点状态、风险完成状态</td>
+</tr>
+<tr>
+<td>明细</td>
+<td style="text-align:right">4</td>
+<td>设备任务、设备节点、设备付款、设备风险</td>
+</tr>
+<tr>
+<td>汇总</td>
+<td style="text-align:right">5</td>
+<td>设备月度、节点进度、付款月度、任务逐级汇总、风险月度</td>
+</tr>
+<tr>
+<td>应用</td>
+<td style="text-align:right">3</td>
+<td>设备跟踪看板、设备 KPI、风险管控台账</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>ODS 业务列名保持原值，原始业务字段为 varchar(500)，技术字段与文件接入程序一致，自动 id 为 bigint 自增主键。</li>
+<li>16 个指标保留历史 <code>pjm_eqp_*</code> 编码，避免破坏现有引用，归属以 EQP 项目为准。</li>
+<li>全部 dbt 数据质量测试为 WARN（对齐 06patch）。随包平台宏与平台逐字节一致，业务宏带业务前缀，不声明 dbt 依赖包。</li>
+<li>模型不嵌入数据域/集市/过程/主题或现场 ID；草稿导入不自动发布、建表或接入测试数据。</li>
+</ul>
+<p>正式构建：先用 <code>../../ods_package.py build --package pjm</code> 生成 ODS 结构包并提交，在同一提交上运行接入程序的 FileOdsContractTest，再在仓库根目录运行 <code>worklog/v2.2.3/s10/_tools/datagovernance/generators/pjm/build_integrated_package.py --domain eqp --package-date YYYYMMDD</code>，最后用 <code>../../deliver_model_packages.py --domain eqp</code> 登记。<code>current/</code> 和 ZIP 不手改。</p>
+<p>上一版 <code>eqp-dbt-model-20261020-r2-integrated.zip</code>（17 个节点，没有风险模型）被 <code>ModelArchiveDeliveredPackagesTest</code> 按哈希引用，保留但不再导入。<code>eqp-dbt-model-20261017/20261018/20261019-integrated.zip</code> 是平台 Java 测试（<code>ModelingIntegratedOdsBuildTest</code>、<code>DbtScopedProjectServiceTest</code>、<code>DbtPackageDependencyCheckTest</code>）和 <code>../../test_package_inventory_*.py</code> 的固定输入，不是当前交付，不要删除或导入。</p>
+<p>已有旧项目下的设备节点不自动删除；变更 unique_id 的存量迁移与物理表复用应先预览，避免在相同 schema 争用同名表。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "03-modeling/eqp/README.md", "sha256": "f4dc8e6ab3186db4037c83e96f1c7bee6c43cb382a27d1ccdb03adcaebf47532", "base64": "IyBFUVAg6K6+5aSH5LiA5L2T5YyW5qih5Z6L5YyFCgotIFtlcXAtZGJ0LW1vZGVsLTIwMjYxMDI2LWludGVncmF0ZWQuemlwXSguLi8uLi8wNi1kZWxpdmVyeS9wYWNrYWdlcy9lcXAvZXFwLWRidC1tb2RlbC0yMDI2MTAyNi1pbnRlZ3JhdGVkLnppcCkgLyBbU0hBMjU2XSguLi8uLi8wNi1kZWxpdmVyeS9wYWNrYWdlcy9lcXAvZXFwLWRidC1tb2RlbC0yMDI2MTAyNi1pbnRlZ3JhdGVkLnppcC5zaGEyNTYpCi0gW+W9k+WJjea6kOeggV0oZGJ0L1JFQURNRS5tZCnvvJrku44gWklQIOaMieWOn+Wtl+iKguWxleW8gO+8jOaehOW7uuWFg+aVsOaNrueVmeWcqCBaSVAg55qEIHRhcmdldC8g5YaF44CCCi0gW+ato+W8j+aehOW7uuivgeaNrl0oLi4vLi4vMDYtZGVsaXZlcnkvcGFja2FnZXMvZXFwL2VxcC1pbnRlZ3JhdGVkLWJ1aWxkLWV2aWRlbmNlLTIwMjYxMDI2Lmpzb24p77ya5rqQ5o+Q5LqkIGAxYzJkMmYxNzE5NDJmZWNhZWRmOGUyOTQzZTVjMGJkZDAxN2M5OWFjYO+8jOecn+WuniBkYnQgcGFyc2UvYnVpbGQvZG9jc+OAgemalOemu+aVsOaNruW6k+e7k+aenOWSjCA2NzUg6aG55Lia5Yqh5qC45a+577yb5bmz5Y+w56a757q/5YyF5qOA5p+lIDE5IOS4quaooeWeiyAwIOmUmeivr+OAggotIOmjjumZqeaooeWei+eahOWPr+e8lui+kea6kOeggeWcqCBbcmlzay9dKGV4dGVuc2lvbnMvcmlzay9SRUFETUUubWQp77yM5q2j5byP5p6E5bu65pe25Yqg6L+b5pys5YyF77yIUzEwREMtMTkx77yJ44CCCgrni6znq4sgZGJ0IOmhueebriBgZXFwX2FuYWx5dGljc192MWDvvIwyMyDkuKogU1FMIOiKgueCueOAgTE5IOS4quWPr+WvvOWFpeaooeWei+OAggoKfCDliIblsYIgfCDmlbDph48gfCDlhoXlrrkgfAp8LS0tfC0tLTp8LS0tfAp8IFNPVVJDRS9PRFMgfCA0IHwgb2RzX2VxcF9wcm9qZWN0X2luZm/jgIFvZHNfZXFwX25vZGVfcGxhbl9pbXBvcnTjgIFvZHNfZXFwX3BheW1lbnRfcGxhbuOAgW9kc19lcXBfcmlzayB8Cnwg5oqA5pyvIFNURyB8IDQgfCDorr7lpIfln7rnoYDkv6Hmga/jgIHoioLngrnjgIHku5jmrL7jgIHpo47pmannmoTnsbvlnovmuIXmtJcgfAp8IOe7tOW6piB8IDMgfCDmoIflh4boioLngrnjgIHoioLngrnnirbmgIHjgIHpo47pmanlrozmiJDnirbmgIEgfAp8IOaYjue7hiB8IDQgfCDorr7lpIfku7vliqHjgIHorr7lpIfoioLngrnjgIHorr7lpIfku5jmrL7jgIHorr7lpIfpo47pmakgfAp8IOaxh+aAuyB8IDUgfCDorr7lpIfmnIjluqbjgIHoioLngrnov5vluqbjgIHku5jmrL7mnIjluqbjgIHku7vliqHpgJDnuqfmsYfmgLvjgIHpo47pmanmnIjluqYgfAp8IOW6lOeUqCB8IDMgfCDorr7lpIfot5/ouKrnnIvmnb/jgIHorr7lpIcgS1BJ44CB6aOO6Zmp566h5o6n5Y+w6LSmIHwKCi0gT0RTIOS4muWKoeWIl+WQjeS/neaMgeWOn+WAvO+8jOWOn+Wni+S4muWKoeWtl+auteS4uiB2YXJjaGFyKDUwMCnvvIzmioDmnK/lrZfmrrXkuI7mlofku7bmjqXlhaXnqIvluo/kuIDoh7TvvIzoh6rliqggaWQg5Li6IGJpZ2ludCDoh6rlop7kuLvplK7jgIIKLSAxNiDkuKrmjIfmoIfkv53nlZnljoblj7IgYHBqbV9lcXBfKmAg57yW56CB77yM6YG/5YWN56C05Z2P546w5pyJ5byV55So77yM5b2S5bGe5LulIEVRUCDpobnnm67kuLrlh4bjgIIKLSDlhajpg6ggZGJ0IOaVsOaNrui0qOmHj+a1i+ivleS4uiBXQVJO77yI5a+56b2QIDA2cGF0Y2jvvInjgILpmo/ljIXlubPlj7Dlro/kuI7lubPlj7DpgJDlrZfoioLkuIDoh7TvvIzkuJrliqHlro/luKbkuJrliqHliY3nvIDvvIzkuI3lo7DmmI4gZGJ0IOS+nei1luWMheOAggotIOaooeWei+S4jeW1jOWFpeaVsOaNruWfny/pm4bluIIv6L+H56iLL+S4u+mimOaIlueOsOWcuiBJRO+8m+iNieeov+WvvOWFpeS4jeiHquWKqOWPkeW4g+OAgeW7uuihqOaIluaOpeWFpea1i+ivleaVsOaNruOAggoK5q2j5byP5p6E5bu677ya5YWI55SoIGAuLi8uLi9vZHNfcGFja2FnZS5weSBidWlsZCAtLXBhY2thZ2UgcGptYCDnlJ/miJAgT0RTIOe7k+aehOWMheW5tuaPkOS6pO+8jOWcqOWQjOS4gOaPkOS6pOS4iui/kOihjOaOpeWFpeeoi+W6j+eahCBGaWxlT2RzQ29udHJhY3RUZXN077yM5YaN5Zyo5LuT5bqT5qC555uu5b2V6L+Q6KGMIGB3b3JrbG9nL3YyLjIuMy9zMTAvX3Rvb2xzL2RhdGFnb3Zlcm5hbmNlL2dlbmVyYXRvcnMvcGptL2J1aWxkX2ludGVncmF0ZWRfcGFja2FnZS5weSAtLWRvbWFpbiBlcXAgLS1wYWNrYWdlLWRhdGUgWVlZWU1NRERg77yM5pyA5ZCO55SoIGAuLi8uLi9kZWxpdmVyX21vZGVsX3BhY2thZ2VzLnB5IC0tZG9tYWluIGVxcGAg55m76K6w44CCYGN1cnJlbnQvYCDlkowgWklQIOS4jeaJi+aUueOAggoK5LiK5LiA54mIIGBlcXAtZGJ0LW1vZGVsLTIwMjYxMDIwLXIyLWludGVncmF0ZWQuemlwYO+8iDE3IOS4quiKgueCue+8jOayoeaciemjjumZqeaooeWei++8ieiiqyBgTW9kZWxBcmNoaXZlRGVsaXZlcmVkUGFja2FnZXNUZXN0YCDmjInlk4jluIzlvJXnlKjvvIzkv53nlZnkvYbkuI3lho3lr7zlhaXjgIJgZXFwLWRidC1tb2RlbC0yMDI2MTAxNy8yMDI2MTAxOC8yMDI2MTAxOS1pbnRlZ3JhdGVkLnppcGAg5piv5bmz5Y+wIEphdmEg5rWL6K+V77yIYE1vZGVsaW5nSW50ZWdyYXRlZE9kc0J1aWxkVGVzdGDjgIFgRGJ0U2NvcGVkUHJvamVjdFNlcnZpY2VUZXN0YOOAgWBEYnRQYWNrYWdlRGVwZW5kZW5jeUNoZWNrVGVzdGDvvInlkowgYC4uLy4uL3Rlc3RfcGFja2FnZV9pbnZlbnRvcnlfKi5weWAg55qE5Zu65a6a6L6T5YWl77yM5LiN5piv5b2T5YmN5Lqk5LuY77yM5LiN6KaB5Yig6Zmk5oiW5a+85YWl44CCCgrlt7LmnInml6fpobnnm67kuIvnmoTorr7lpIfoioLngrnkuI3oh6rliqjliKDpmaTvvJvlj5jmm7QgdW5pcXVlX2lkIOeahOWtmOmHj+i/geenu+S4jueJqeeQhuihqOWkjeeUqOW6lOWFiOmihOiniO+8jOmBv+WFjeWcqOebuOWQjCBzY2hlbWEg5LqJ55So5ZCM5ZCN6KGo44CCCg=="}</script>
+</body></html>

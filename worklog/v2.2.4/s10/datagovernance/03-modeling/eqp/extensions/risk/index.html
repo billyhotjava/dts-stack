@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设备风险模型（S10DC-191） · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../../../_assets/site.css"><script src="../../../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../../../departments/pjm/index.html">部门业务概览</a><a href="../../../../departments/pjm/index.html#planning">数仓规划</a><a href="../../../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../../../departments/pjm/index.html#modeling">数据建模</a><a href="../../../../departments/pjm/index.html#quality">质量核对</a><a href="../../../../departments/pjm/index.html#applications">大屏应用</a><a href="../../../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../../../departments/eqp/index.html">部门业务概览</a><a href="../../../../departments/eqp/index.html#planning">数仓规划</a><a href="../../../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../../../departments/eqp/index.html#modeling">数据建模</a><a href="../../../../departments/eqp/index.html#quality">质量核对</a><a href="../../../../departments/eqp/index.html#applications">大屏应用</a><a href="../../../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../../../departments/finance/index.html">部门业务概览</a><a href="../../../../departments/finance/index.html#planning">数仓规划</a><a href="../../../../departments/finance/index.html#ingestion">数据接入</a><a href="../../../../departments/finance/index.html#modeling">数据建模</a><a href="../../../../departments/finance/index.html#quality">质量核对</a><a href="../../../../departments/finance/index.html#applications">大屏应用</a><a href="../../../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../../../departments/patent/index.html">部门业务概览</a><a href="../../../../departments/patent/index.html#planning">数仓规划</a><a href="../../../../departments/patent/index.html#ingestion">数据接入</a><a href="../../../../departments/patent/index.html#modeling">数据建模</a><a href="../../../../departments/patent/index.html#quality">质量核对</a><a href="../../../../departments/patent/index.html#applications">大屏应用</a><a href="../../../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../../../01-planning/index.html">数仓规划方案</a><a href="../../../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../../../index.html">资料总览</a><span>/</span><span>设备管理</span><span>/</span><span>设备风险模型（S10DC-191）</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="设备风险模型s10dc-191">设备风险模型（S10DC-191）</h1>
+<p>设备风险台账的 5 个模型的可编辑源码。正式构建时 <code>../../../pjm/models/build_integrated_package.py</code> 把它们加进设备一体化包 <code>eqp_analytics_v1</code>，和拆出来的设备模型、ODS 结构放在同一个 dbt 项目里，所以可以直接 ref 设备台账。</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>分层</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stg_eqp__risk</td>
+<td>STG（技术模型）</td>
+<td>类型转换、占位符收敛；风险分类规范为 技术/进度/成本/设计/质量/其他，级别规范为 高/中/低</td>
+</tr>
+<tr>
+<td>dim_eqp_risk_status</td>
+<td>DWD 维度</td>
+<td>7 种完成状态：按期完成、逾期完成、已完成（无管控时间）、未到期、未定管控时间、临期未完成、逾期未完成</td>
+</tr>
+<tr>
+<td>biz_dwd_eqp_risk</td>
+<td>DWD 事实</td>
+<td>每条风险一行，按项目编号（即设备编号）挂到设备台账，判定完成状态和逾期天数</td>
+</tr>
+<tr>
+<td>biz_dws_eqp_risk_monthly</td>
+<td>DWS 汇总</td>
+<td>按月、一级设备、牵头部门、风险级别统计管控到期数和实际完成数</td>
+</tr>
+<tr>
+<td>biz_ads_eqp_risk_board</td>
+<td>ADS 应用</td>
+<td>风险大屏用的台账，带关注顺序</td>
+</tr>
+</tbody>
+</table>
+<p>ODS 表 <code>ods_eqp_risk</code> 由 <code>../../../ods_package.py</code> 按测试数据生成，列名见 <code>../../testdata/README.md</code>。客户没有“释放”的说法，状态统一按“完成”表述，以当天为基准：</p>
+<ul>
+<li>有实际完成时间的算已完成：不晚于管控完成时间为按期完成，晚于为逾期完成，没有管控完成时间单列；</li>
+<li>没有实际完成时间的算未完成：管控完成时间已过为逾期未完成，30 天内到期为临期未完成，其余为未到期，没填管控完成时间为未定管控时间。</li>
+</ul>
+<p>全部数据质量测试为 WARN。项目编号在设备台账里找不到时，这条风险照常统计，设备层级为空并告警。改了这里的文件后要重新正式构建设备包。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "03-modeling/eqp/extensions/risk/README.md", "sha256": "b57f15c54a81b4708f482b6069cebd51979ba63d31a523dc514d5adf0c4afc58", "base64": "IyDorr7lpIfpo47pmanmqKHlnovvvIhTMTBEQy0xOTHvvIkKCuiuvuWkh+mjjumZqeWPsOi0pueahCA1IOS4quaooeWei+eahOWPr+e8lui+kea6kOeggeOAguato+W8j+aehOW7uuaXtiBgLi4vLi4vLi4vcGptL21vZGVscy9idWlsZF9pbnRlZ3JhdGVkX3BhY2thZ2UucHlgIOaKiuWug+S7rOWKoOi/m+iuvuWkh+S4gOS9k+WMluWMhSBgZXFwX2FuYWx5dGljc192MWDvvIzlkozmi4blh7rmnaXnmoTorr7lpIfmqKHlnovjgIFPRFMg57uT5p6E5pS+5Zyo5ZCM5LiA5LiqIGRidCDpobnnm67ph4zvvIzmiYDku6Xlj6/ku6Xnm7TmjqUgcmVmIOiuvuWkh+WPsOi0puOAggoKfCDmqKHlnosgfCDliIblsYIgfCDlhoXlrrkgfAp8LS0tfC0tLXwtLS18Cnwgc3RnX2VxcF9fcmlzayB8IFNUR++8iOaKgOacr+aooeWei++8iSB8IOexu+Wei+i9rOaNouOAgeWNoOS9jeespuaUtuaVm++8m+mjjumZqeWIhuexu+inhOiMg+S4uiDmioDmnK8v6L+b5bqmL+aIkOacrC/orr7orqEv6LSo6YePL+WFtuS7lu+8jOe6p+WIq+inhOiMg+S4uiDpq5gv5LitL+S9jiB8CnwgZGltX2VxcF9yaXNrX3N0YXR1cyB8IERXRCDnu7TluqYgfCA3IOenjeWujOaIkOeKtuaAge+8muaMieacn+WujOaIkOOAgemAvuacn+WujOaIkOOAgeW3suWujOaIkO+8iOaXoOeuoeaOp+aXtumXtO+8ieOAgeacquWIsOacn+OAgeacquWumueuoeaOp+aXtumXtOOAgeS4tOacn+acquWujOaIkOOAgemAvuacn+acquWujOaIkCB8CnwgYml6X2R3ZF9lcXBfcmlzayB8IERXRCDkuovlrp4gfCDmr4/mnaHpo47pmankuIDooYzvvIzmjInpobnnm67nvJblj7fvvIjljbPorr7lpIfnvJblj7fvvInmjILliLDorr7lpIflj7DotKbvvIzliKTlrprlrozmiJDnirbmgIHlkozpgL7mnJ/lpKnmlbAgfAp8IGJpel9kd3NfZXFwX3Jpc2tfbW9udGhseSB8IERXUyDmsYfmgLsgfCDmjInmnIjjgIHkuIDnuqforr7lpIfjgIHnibXlpLTpg6jpl6jjgIHpo47pmannuqfliKvnu5/orqHnrqHmjqfliLDmnJ/mlbDlkozlrp7pmYXlrozmiJDmlbAgfAp8IGJpel9hZHNfZXFwX3Jpc2tfYm9hcmQgfCBBRFMg5bqU55SoIHwg6aOO6Zmp5aSn5bGP55So55qE5Y+w6LSm77yM5bim5YWz5rOo6aG65bqPIHwKCk9EUyDooaggYG9kc19lcXBfcmlza2Ag55SxIGAuLi8uLi8uLi9vZHNfcGFja2FnZS5weWAg5oyJ5rWL6K+V5pWw5o2u55Sf5oiQ77yM5YiX5ZCN6KeBIGAuLi8uLi90ZXN0ZGF0YS9SRUFETUUubWRg44CC5a6i5oi35rKh5pyJ4oCc6YeK5pS+4oCd55qE6K+05rOV77yM54q25oCB57uf5LiA5oyJ4oCc5a6M5oiQ4oCd6KGo6L+w77yM5Lul5b2T5aSp5Li65Z+65YeG77yaCi0g5pyJ5a6e6ZmF5a6M5oiQ5pe26Ze055qE566X5bey5a6M5oiQ77ya5LiN5pma5LqO566h5o6n5a6M5oiQ5pe26Ze05Li65oyJ5pyf5a6M5oiQ77yM5pma5LqO5Li66YC+5pyf5a6M5oiQ77yM5rKh5pyJ566h5o6n5a6M5oiQ5pe26Ze05Y2V5YiX77ybCi0g5rKh5pyJ5a6e6ZmF5a6M5oiQ5pe26Ze055qE566X5pyq5a6M5oiQ77ya566h5o6n5a6M5oiQ5pe26Ze05bey6L+H5Li66YC+5pyf5pyq5a6M5oiQ77yMMzAg5aSp5YaF5Yiw5pyf5Li65Li05pyf5pyq5a6M5oiQ77yM5YW25L2Z5Li65pyq5Yiw5pyf77yM5rKh5aGr566h5o6n5a6M5oiQ5pe26Ze05Li65pyq5a6a566h5o6n5pe26Ze044CCCgrlhajpg6jmlbDmja7otKjph4/mtYvor5XkuLogV0FSTuOAgumhueebrue8luWPt+WcqOiuvuWkh+WPsOi0pumHjOaJvuS4jeWIsOaXtu+8jOi/meadoemjjumZqeeFp+W4uOe7n+iuoe+8jOiuvuWkh+Wxgue6p+S4uuepuuW5tuWRiuitpuOAguaUueS6hui/memHjOeahOaWh+S7tuWQjuimgemHjeaWsOato+W8j+aehOW7uuiuvuWkh+WMheOAggo="}</script>
+</body></html>

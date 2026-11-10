@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "businessCategoryCode": "S10_PRJ",
+  "menu": "主题域",
+  "items": [
+    {
+      "code": "PJM_PROGRESS",
+      "name": "项目进度主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_FOLLOWUP",
+      "name": "跟进闭环主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_QUALITY",
+      "name": "质量管理主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_TECH",
+      "name": "技术状态主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_RISK",
+      "name": "风险管理主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_MATERIAL",
+      "name": "物料交付主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_BUDGET",
+      "name": "项目预算主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_OVERVIEW",
+      "name": "项目综合总览主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "FIN_BUDGET",
+      "name": "预算执行主题",
+      "dataMartCode": "FINANCE_MART"
+    },
+    {
+      "code": "FIN_PROJECT_FUND",
+      "name": "项目经费主题",
+      "dataMartCode": "FINANCE_MART"
+    },
+    {
+      "code": "FIN_CONTRACT_BALANCE",
+      "name": "合同辅助余额主题",
+      "dataMartCode": "FINANCE_MART",
+      "description": "合同辅助余额报表主题，当前查询已有 DWD 明细，不为主题虚构额外 ADS 模型。"
+    },
+    {
+      "code": "FIN_PERSONAL_BALANCE",
+      "name": "个人辅助余额主题",
+      "dataMartCode": "FINANCE_MART",
+      "description": "个人辅助余额报表主题，当前查询已有 DWD 明细与维度，不为主题虚构额外 ADS 模型。"
+    },
+    {
+      "code": "FIN_RESEARCH_CONTRACT",
+      "name": "科研采购合同主题",
+      "dataMartCode": "FINANCE_MART",
+      "description": "科研采购合同执行报表主题，当前查询已有 DWD 明细与 DWS 汇总，不为主题虚构额外 ADS 模型。"
+    },
+    {
+      "code": "EQP_TRACKING",
+      "name": "设备跟踪主题",
+      "dataMartCode": "EQP_MART",
+      "description": "设备跟踪与风险管控应用；当前风险应用沿用本主题，不额外要求创建主题。"
+    },
+    {
+      "code": "EQP_PAYMENT",
+      "name": "设备付款主题",
+      "dataMartCode": "EQP_MART"
+    },
+    {
+      "code": "PATENT_OVERVIEW",
+      "name": "专利分析主题",
+      "dataMartCode": "PATENT_MART"
+    }
+  ],
+  "note": "共 16 个规划主题。主题用于集市内的分析归类，不等同于来源表或数据域；导入选择以当前集市、状态及访问权限允许的现场记录为准。已有主题须核对状态，列表可见并不保证导入时可选。"
+}

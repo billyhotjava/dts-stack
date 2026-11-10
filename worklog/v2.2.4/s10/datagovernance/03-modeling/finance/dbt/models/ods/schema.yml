@@ -1,0 +1,394 @@
+version: 2
+models:
+- name: ods_finance_aux_balance_personal
+  description: 个人辅助余额
+  meta:
+    dts:
+      modelType: SOURCE
+      layer: ODS
+      domainCode: FINANCE
+      grain:
+        statement: 每行一条原始接入记录，按批次保留
+        keys:
+        - id
+      fieldRoles:
+        id: KEY
+        subject_code: ATTRIBUTE
+        subject_name: ATTRIBUTE
+        employee_dept: ATTRIBUTE
+        employee_name: ATTRIBUTE
+        balance: ATTRIBUTE
+        _dts_source_system: ATTRIBUTE
+        _dts_source_table: ATTRIBUTE
+        _dts_import_time: ATTRIBUTE
+        _dts_batch_id: ATTRIBUTE
+        _dts_execution_id: ATTRIBUTE
+        _dts_task_id: ATTRIBUTE
+        _dts_source_file: ATTRIBUTE
+        _dts_source_sheet: ATTRIBUTE
+        _dts_file_hash: ATTRIBUTE
+        _dts_row_number: ATTRIBUTE
+      technicalOnly: false
+  columns:
+  - name: id
+    description: id
+    data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
+  - name: subject_code
+    description: subject_code
+    data_type: varchar(500)
+  - name: subject_name
+    description: subject_name
+    data_type: varchar(500)
+  - name: employee_dept
+    description: employee_dept
+    data_type: varchar(500)
+  - name: employee_name
+    description: employee_name
+    data_type: varchar(500)
+  - name: balance
+    description: balance
+    data_type: varchar(500)
+  - name: _dts_source_system
+    description: _dts_source_system
+    data_type: varchar(200)
+  - name: _dts_source_table
+    description: _dts_source_table
+    data_type: varchar(300)
+  - name: _dts_import_time
+    description: _dts_import_time
+    data_type: timestamp
+  - name: _dts_batch_id
+    description: _dts_batch_id
+    data_type: varchar(128)
+  - name: _dts_execution_id
+    description: _dts_execution_id
+    data_type: varchar(128)
+  - name: _dts_task_id
+    description: _dts_task_id
+    data_type: varchar(64)
+  - name: _dts_source_file
+    description: _dts_source_file
+    data_type: varchar(500)
+  - name: _dts_source_sheet
+    description: _dts_source_sheet
+    data_type: varchar(200)
+  - name: _dts_file_hash
+    description: _dts_file_hash
+    data_type: varchar(128)
+  - name: _dts_row_number
+    description: _dts_row_number
+    data_type: integer
+- name: ods_finance_budget
+  description: 项目预算执行
+  meta:
+    dts:
+      modelType: SOURCE
+      layer: ODS
+      domainCode: FINANCE
+      grain:
+        statement: 每行一条原始接入记录，按批次保留
+        keys:
+        - id
+      fieldRoles:
+        id: KEY
+        project_no: ATTRIBUTE
+        cycle: ATTRIBUTE
+        cycle_start: ATTRIBUTE
+        cycle_end: ATTRIBUTE
+        budget_no: ATTRIBUTE
+        dept_name: ATTRIBUTE
+        budget_content: ATTRIBUTE
+        total_budget: ATTRIBUTE
+        book_cost: ATTRIBUTE
+        is_major_project: ATTRIBUTE
+        _dts_source_system: ATTRIBUTE
+        _dts_source_table: ATTRIBUTE
+        _dts_import_time: ATTRIBUTE
+        _dts_batch_id: ATTRIBUTE
+        _dts_execution_id: ATTRIBUTE
+        _dts_task_id: ATTRIBUTE
+        _dts_source_file: ATTRIBUTE
+        _dts_source_sheet: ATTRIBUTE
+        _dts_file_hash: ATTRIBUTE
+        _dts_row_number: ATTRIBUTE
+      technicalOnly: false
+  columns:
+  - name: id
+    description: id
+    data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
+  - name: project_no
+    description: project_no
+    data_type: varchar(500)
+  - name: cycle
+    description: cycle
+    data_type: varchar(500)
+  - name: cycle_start
+    description: cycle_start
+    data_type: varchar(500)
+  - name: cycle_end
+    description: cycle_end
+    data_type: varchar(500)
+  - name: budget_no
+    description: budget_no
+    data_type: varchar(500)
+  - name: dept_name
+    description: dept_name
+    data_type: varchar(500)
+  - name: budget_content
+    description: budget_content
+    data_type: varchar(500)
+  - name: total_budget
+    description: total_budget
+    data_type: varchar(500)
+  - name: book_cost
+    description: book_cost
+    data_type: varchar(500)
+  - name: is_major_project
+    description: is_major_project
+    data_type: varchar(500)
+  - name: _dts_source_system
+    description: _dts_source_system
+    data_type: varchar(200)
+  - name: _dts_source_table
+    description: _dts_source_table
+    data_type: varchar(300)
+  - name: _dts_import_time
+    description: _dts_import_time
+    data_type: timestamp
+  - name: _dts_batch_id
+    description: _dts_batch_id
+    data_type: varchar(128)
+  - name: _dts_execution_id
+    description: _dts_execution_id
+    data_type: varchar(128)
+  - name: _dts_task_id
+    description: _dts_task_id
+    data_type: varchar(64)
+  - name: _dts_source_file
+    description: _dts_source_file
+    data_type: varchar(500)
+  - name: _dts_source_sheet
+    description: _dts_source_sheet
+    data_type: varchar(200)
+  - name: _dts_file_hash
+    description: _dts_file_hash
+    data_type: varchar(128)
+  - name: _dts_row_number
+    description: _dts_row_number
+    data_type: integer
+- name: ods_finance_contract_balance
+  description: 合同辅助余额
+  meta:
+    dts:
+      modelType: SOURCE
+      layer: ODS
+      domainCode: FINANCE
+      grain:
+        statement: 每行一条原始接入记录，按批次保留
+        keys:
+        - id
+      fieldRoles:
+        id: KEY
+        subject_code: ATTRIBUTE
+        subject_name: ATTRIBUTE
+        dept_name: ATTRIBUTE
+        contract_name: ATTRIBUTE
+        contract_status: ATTRIBUTE
+        balance: ATTRIBUTE
+        _dts_source_system: ATTRIBUTE
+        _dts_source_table: ATTRIBUTE
+        _dts_import_time: ATTRIBUTE
+        _dts_batch_id: ATTRIBUTE
+        _dts_execution_id: ATTRIBUTE
+        _dts_task_id: ATTRIBUTE
+        _dts_source_file: ATTRIBUTE
+        _dts_source_sheet: ATTRIBUTE
+        _dts_file_hash: ATTRIBUTE
+        _dts_row_number: ATTRIBUTE
+      technicalOnly: false
+  columns:
+  - name: id
+    description: id
+    data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
+  - name: subject_code
+    description: subject_code
+    data_type: varchar(500)
+  - name: subject_name
+    description: subject_name
+    data_type: varchar(500)
+  - name: dept_name
+    description: dept_name
+    data_type: varchar(500)
+  - name: contract_name
+    description: contract_name
+    data_type: varchar(500)
+  - name: contract_status
+    description: contract_status
+    data_type: varchar(500)
+  - name: balance
+    description: balance
+    data_type: varchar(500)
+  - name: _dts_source_system
+    description: _dts_source_system
+    data_type: varchar(200)
+  - name: _dts_source_table
+    description: _dts_source_table
+    data_type: varchar(300)
+  - name: _dts_import_time
+    description: _dts_import_time
+    data_type: timestamp
+  - name: _dts_batch_id
+    description: _dts_batch_id
+    data_type: varchar(128)
+  - name: _dts_execution_id
+    description: _dts_execution_id
+    data_type: varchar(128)
+  - name: _dts_task_id
+    description: _dts_task_id
+    data_type: varchar(64)
+  - name: _dts_source_file
+    description: _dts_source_file
+    data_type: varchar(500)
+  - name: _dts_source_sheet
+    description: _dts_source_sheet
+    data_type: varchar(200)
+  - name: _dts_file_hash
+    description: _dts_file_hash
+    data_type: varchar(128)
+  - name: _dts_row_number
+    description: _dts_row_number
+    data_type: integer
+- name: ods_finance_research_fund
+  description: 科研项目经费
+  meta:
+    dts:
+      modelType: SOURCE
+      layer: ODS
+      domainCode: FINANCE
+      grain:
+        statement: 每行一条原始接入记录，按批次保留
+        keys:
+        - id
+      fieldRoles:
+        id: KEY
+        project_model: ATTRIBUTE
+        channel: ATTRIBUTE
+        dept_name: ATTRIBUTE
+        client_unit: ATTRIBUTE
+        cycle: ATTRIBUTE
+        cycle_start: ATTRIBUTE
+        cycle_end: ATTRIBUTE
+        total_fund: ATTRIBUTE
+        received_fund: ATTRIBUTE
+        arrears_fund: ATTRIBUTE
+        total_spent: ATTRIBUTE
+        is_major_project: ATTRIBUTE
+        _dts_source_system: ATTRIBUTE
+        _dts_source_table: ATTRIBUTE
+        _dts_import_time: ATTRIBUTE
+        _dts_batch_id: ATTRIBUTE
+        _dts_execution_id: ATTRIBUTE
+        _dts_task_id: ATTRIBUTE
+        _dts_source_file: ATTRIBUTE
+        _dts_source_sheet: ATTRIBUTE
+        _dts_file_hash: ATTRIBUTE
+        _dts_row_number: ATTRIBUTE
+      technicalOnly: false
+  columns:
+  - name: id
+    description: id
+    data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
+  - name: project_model
+    description: project_model
+    data_type: varchar(500)
+  - name: channel
+    description: channel
+    data_type: varchar(500)
+  - name: dept_name
+    description: dept_name
+    data_type: varchar(500)
+  - name: client_unit
+    description: client_unit
+    data_type: varchar(500)
+  - name: cycle
+    description: cycle
+    data_type: varchar(500)
+  - name: cycle_start
+    description: cycle_start
+    data_type: varchar(500)
+  - name: cycle_end
+    description: cycle_end
+    data_type: varchar(500)
+  - name: total_fund
+    description: total_fund
+    data_type: varchar(500)
+  - name: received_fund
+    description: received_fund
+    data_type: varchar(500)
+  - name: arrears_fund
+    description: arrears_fund
+    data_type: varchar(500)
+  - name: total_spent
+    description: total_spent
+    data_type: varchar(500)
+  - name: is_major_project
+    description: is_major_project
+    data_type: varchar(500)
+  - name: _dts_source_system
+    description: _dts_source_system
+    data_type: varchar(200)
+  - name: _dts_source_table
+    description: _dts_source_table
+    data_type: varchar(300)
+  - name: _dts_import_time
+    description: _dts_import_time
+    data_type: timestamp
+  - name: _dts_batch_id
+    description: _dts_batch_id
+    data_type: varchar(128)
+  - name: _dts_execution_id
+    description: _dts_execution_id
+    data_type: varchar(128)
+  - name: _dts_task_id
+    description: _dts_task_id
+    data_type: varchar(64)
+  - name: _dts_source_file
+    description: _dts_source_file
+    data_type: varchar(500)
+  - name: _dts_source_sheet
+    description: _dts_source_sheet
+    data_type: varchar(200)
+  - name: _dts_file_hash
+    description: _dts_file_hash
+    data_type: varchar(128)
+  - name: _dts_row_number
+    description: _dts_row_number
+    data_type: integer

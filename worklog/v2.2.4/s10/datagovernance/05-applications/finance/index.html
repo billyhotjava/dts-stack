@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>财务大屏（S10DC-195/196/197/198） · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>财务管理</span><span>/</span><span>财务大屏（S10DC-195/196/197/198）</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="财务大屏s10dc-195196197198">财务大屏（S10DC-195/196/197/198）</h1>
+<p>四张大屏按 Jira 示意图制作：蓝色渐变标题栏（筛选条件在右上方）、浅色底白卡片，只用标准组件。每个 SQL 数据源的数据库是 <code>{{DATABASE_ID}}</code>，导入时绑定目标环境的数据源；密级先写为 <code>INTERNAL</code>，导入时按实际要求确认。</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>大屏</th>
+<th>内容</th>
+<th>筛选</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="current/s10-fin-budget-execution.json">s10-fin-budget-execution.json</a></td>
+<td>预算执行看板（195）</td>
+<td>预算总额、已执行金额、预算执行率；重大项目序时进度与执行率；各科室执行率；执行率倒数 10 项目；明细</td>
+<td>项目号、科室、重大项目</td>
+</tr>
+<tr>
+<td><a href="current/s10-fin-research-fund.json">s10-fin-research-fund.json</a></td>
+<td>科研项目经费大屏（196）</td>
+<td>总经费、总支出、剩余经费、已结题欠拨、已收款、待收经费；渠道雷达；重大项目经费与执行；欠拨明细；在研明细</td>
+<td>研制周期（年度）、研究室、重大项目</td>
+</tr>
+<tr>
+<td><a href="current/s10-fin-personal-balance.json">s10-fin-personal-balance.json</a></td>
+<td>辅助余额表_个人维度（197）</td>
+<td>各科室借方/贷方/净余额；个人借贷明细与财务关注</td>
+<td>部门、职工、科目</td>
+</tr>
+<tr>
+<td><a href="current/s10-fin-contract-balance.json">s10-fin-contract-balance.json</a></td>
+<td>辅助余额表_合同维度（198）</td>
+<td>各科室预付/应付余额；辅助余额明细</td>
+<td>部门、费用类别、合同状态</td>
+</tr>
+<tr>
+<td><a href="current/s10-fin-research-contract.json">s10-fin-research-contract.json</a></td>
+<td>科研采购合同执行情况（2026-11-09 新增）</td>
+<td>合同数、合同经费、人工成本、预付账款、应付款；各责任单位四项金额；研究方合同经费前 10；合同明细</td>
+<td>年份（统计年度）、责任单位、研究方</td>
+</tr>
+</tbody>
+</table>
+<h2 id="和示意图不同的地方">和示意图不同的地方</h2>
+<ul>
+<li><strong>195</strong>：
+<ul>
+<li>示意图的“所属子课题”筛选在新 Excel 里没有对应列，改为“科室”和“重大项目”；</li>
+<li>顶部的 PJM 导航按钮去掉；</li>
+<li>背景改为白色，与其他财务大屏一致。</li>
+</ul>
+</li>
+<li><strong>196</strong>：
+<ul>
+<li>示意图指标卡下的“较上期 +12.6%”没有历史期数据，改为口径说明；</li>
+<li>“研制周期”筛选按年度：选某年时，显示研制周期覆盖该年的项目。</li>
+</ul>
+</li>
+<li><strong>197</strong>：
+<ul>
+<li>源数据没有借方、贷方发生额，柱子改为“借方余额（个人欠款）/ 贷方余额（应付个人）/ 净余额”；</li>
+<li>“财务关注”按规则判定，见模型 README；同一职工有多条科目时，取最需要关注的一条。</li>
+<li>不同科目不轧差（借款要还，不因单位欠薪而免除）；判为“大额借款”或“借款未还”且单位另欠该职工时，财务关注后附“单位另欠 X 元，可核对抵扣”，金额随筛选范围变化。客户暂无更明确的口径，2026-10-25 按此确认。</li>
+</ul>
+</li>
+<li><strong>198</strong>：明细表多了一列“合同状态”。</li>
+</ul>
+<h2 id="生成与验证">生成与验证</h2>
+<pre><code class="language-bash">python3 build_finance_screens.py      # 写 current/*.json 与 SHA256SUMS，检查越界、重叠、未声明变量
+python3 verify/run_screen_sql.py &lt;PG 容器&gt; &lt;库&gt; verify/sql-results.json current/*.json
+FIXTURES=verify/sql-results.json PLAYWRIGHT_CORE=... CHROME=... DIST=... \
+  node ../../demo/preview/render_previews.cjs preview current/*.json
+</code></pre>
+<ul>
+<li><strong>SQL</strong>：
+<ul>
+<li>2026-11-09 用正式包 <code>finance-dbt-model-20261109-r2-integrated.zip</code>（源提交 <code>9bf448bcc</code>）在一次性 PostgreSQL 17.6 上建财务模型并导入 92 行测试数据，5 张屏 43 条 SQL 共执行 220 次，全部成功；</li>
+<li>每条 SQL 先在全部筛选为空时执行，再把每个筛选单独设为真实选项各执行一次，最后全部筛选同时设值执行一次；</li>
+<li>结果见 <a href="../../06-delivery/acceptance/finance/verify/sql-results.json">verify/sql-results.json</a>，其中只保存筛选为空时的结果。</li>
+</ul>
+</li>
+<li><strong>预览</strong>：
+<ul>
+<li>用 v2.2.3 前端 <code>a4a23d837</code> 的构建产物，在 Chromium 95.0.4638.0、1920×1080 下渲染；</li>
+<li>每条查询都用上面的真实执行结果应答，4 张图没有脚本错误，也没有未应答的请求，见 <a href="../../06-delivery/acceptance/finance/preview/render-report.json">preview/render-report.json</a>；</li>
+<li>从 <code>a4a23d837</code> 到当前 HEAD，大屏目录只改了草稿密级逻辑，渲染器没有变化。</li>
+</ul>
+</li>
+<li><strong>未执行</strong>：导入任何环境，以及登录后的真实页面验收。</li>
+</ul>
+<p><img src="../../06-delivery/acceptance/finance/preview/s10-fin-budget-execution.png" alt="预算执行看板" /></p>
+<p><img src="../../06-delivery/acceptance/finance/preview/s10-fin-research-fund.png" alt="科研项目经费大屏" /></p>
+<p><img src="../../06-delivery/acceptance/finance/preview/s10-fin-personal-balance.png" alt="辅助余额表_个人维度" /></p>
+<p><img src="../../06-delivery/acceptance/finance/preview/s10-fin-contract-balance.png" alt="辅助余额表_合同维度" /></p>
+<h2 id="已知限制">已知限制</h2>
+<ul>
+<li><strong>雷达图需要占位数据</strong>：雷达图在数据返回前用 3 个占位指标渲染，因为 ECharts 遇到空指标会报错。渠道少于 3 个时，图形会退化。</li>
+<li><strong>倒数 10 项目图的 X 轴标签</strong>：项目较多时，ECharts 会隔一个显示 X 轴标签，配置里控制不了间隔，完整名称看悬浮提示。</li>
+<li><strong>数字会随日期变化</strong>：序时进度和项目阶段按查询当天计算，预览里的数字以 2026-10-25 为准。</li>
+</ul>
+<h2 id="s10dc-204205-更新">S10DC-204/205 更新</h2>
+<p>四张大屏的查询条件统一放入蓝色标题栏右上方，保留查询绑定与组件 ID。科研经费渠道雷达图改为“各渠道总经费 / 当前筛选范围全部渠道总经费 × 100%”，坐标上限 100，不截断前六个渠道；空金额合计返回 0，空结果不产生虚构渠道。图例/提示以百分比说明。本次不改模型 ZIP 或 Excel。</p>
+<p>本段更新后的 JSON 已重新校验分支的导入契约，并在一次性 PostgreSQL 17.4 上验证全量、单项/组合筛选、7 个渠道、零金额和空结果。前文预览图片与 sql-results.json 是此前版本的证据，不能代表本次更新后的页面。正式构建、容器部署、导入后真实页面验收尚未执行。</p>
+<h2 id="科研采购合同执行情况2026-11-09">科研采购合同执行情况（2026-11-09）</h2>
+<ul>
+<li>风格与其他财务屏一致：亮色、蓝色标题栏，筛选在右上方；上方 5 张卡片，中间两张柱图，下方合同明细。</li>
+<li>年份是统计年度。同一合同每个年度一行，不跨年度相加：年份不选时显示最新年度，选了就显示该年度。</li>
+<li>切换年份会清空责任单位和研究方；两者的选项都只随年份变化。平台只清空直接下级的筛选，所以研究方选项不再随责任单位缩小，避免留下已失效的研究方。</li>
+<li>同一年度同一合同重复导入时，以最近一次导入为准，金额不会重复累加。</li>
+<li>金额单位都是万元；人工成本为空时，卡片和图表按 0 合计，明细显示“—”。</li>
+<li>数据来自 <code>biz_dwd_research_contract</code>（统计年度 × 合同），模型包里另有按年度和责任单位汇总的 <code>biz_dws_research_contract_by_unit</code>。</li>
+<li>已做：前端导入规则检查（导入、保存、再导入结果一致）；正式包上的 SQL 执行，默认年度 2026 为 8 个合同，合同经费 3175、人工成本 904、预付账款 1108.5、应付款 476，与手算一致。</li>
+<li>未做：预览图、导入任何环境以及登录后的真实页面验收；暂不做权限控制，后续统一处理。</li>
+</ul>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "05-applications/finance/README.md", "sha256": "d95e0b4303115a8a0187fa89f3b5eb5b85c4ad14948d2e68fa45e5e9fefc24fd", "base64": "IyDotKLliqHlpKflsY/vvIhTMTBEQy0xOTUvMTk2LzE5Ny8xOTjvvIkKCuWbm+W8oOWkp+Wxj+aMiSBKaXJhIOekuuaEj+WbvuWItuS9nO+8muiTneiJsua4kOWPmOagh+mimOagj++8iOetm+mAieadoeS7tuWcqOWPs+S4iuaWue+8ieOAgea1heiJsuW6leeZveWNoeeJh++8jOWPqueUqOagh+WHhue7hOS7tuOAguavj+S4qiBTUUwg5pWw5o2u5rqQ55qE5pWw5o2u5bqT5pivIGB7e0RBVEFCQVNFX0lEfX1g77yM5a+85YWl5pe257uR5a6a55uu5qCH546v5aKD55qE5pWw5o2u5rqQ77yb5a+G57qn5YWI5YaZ5Li6IGBJTlRFUk5BTGDvvIzlr7zlhaXml7bmjInlrp7pmYXopoHmsYLnoa7orqTjgIIKCnwg5paH5Lu2IHwg5aSn5bGPIHwg5YaF5a65IHwg562b6YCJIHwKfC0tLXwtLS18LS0tfC0tLXwKfCBbczEwLWZpbi1idWRnZXQtZXhlY3V0aW9uLmpzb25dKGN1cnJlbnQvczEwLWZpbi1idWRnZXQtZXhlY3V0aW9uLmpzb24pIHwg6aKE566X5omn6KGM55yL5p2/77yIMTk177yJIHwg6aKE566X5oC76aKd44CB5bey5omn6KGM6YeR6aKd44CB6aKE566X5omn6KGM546H77yb6YeN5aSn6aG555uu5bqP5pe26L+b5bqm5LiO5omn6KGM546H77yb5ZCE56eR5a6k5omn6KGM546H77yb5omn6KGM546H5YCS5pWwIDEwIOmhueebru+8m+aYjue7hiB8IOmhueebruWPt+OAgeenkeWupOOAgemHjeWkp+mhueebriB8CnwgW3MxMC1maW4tcmVzZWFyY2gtZnVuZC5qc29uXShjdXJyZW50L3MxMC1maW4tcmVzZWFyY2gtZnVuZC5qc29uKSB8IOenkeeglOmhueebrue7j+i0ueWkp+Wxj++8iDE5Nu+8iSB8IOaAu+e7j+i0ueOAgeaAu+aUr+WHuuOAgeWJqeS9mee7j+i0ueOAgeW3sue7k+mimOasoOaLqOOAgeW3suaUtuasvuOAgeW+heaUtue7j+i0ue+8m+a4oOmBk+mbt+i+vu+8m+mHjeWkp+mhueebrue7j+i0ueS4juaJp+ihjO+8m+asoOaLqOaYjue7hu+8m+WcqOeglOaYjue7hiB8IOeglOWItuWRqOacn++8iOW5tOW6pu+8ieOAgeeglOeptuWupOOAgemHjeWkp+mhueebriB8CnwgW3MxMC1maW4tcGVyc29uYWwtYmFsYW5jZS5qc29uXShjdXJyZW50L3MxMC1maW4tcGVyc29uYWwtYmFsYW5jZS5qc29uKSB8IOi+heWKqeS9memineihqF/kuKrkurrnu7TluqbvvIgxOTfvvIkgfCDlkITnp5HlrqTlgJ/mlrkv6LS35pa5L+WHgOS9memine+8m+S4quS6uuWAn+i0t+aYjue7huS4jui0ouWKoeWFs+azqCB8IOmDqOmXqOOAgeiBjOW3peOAgeenkeebriB8CnwgW3MxMC1maW4tY29udHJhY3QtYmFsYW5jZS5qc29uXShjdXJyZW50L3MxMC1maW4tY29udHJhY3QtYmFsYW5jZS5qc29uKSB8IOi+heWKqeS9memineihqF/lkIjlkIznu7TluqbvvIgxOTjvvIkgfCDlkITnp5HlrqTpooTku5gv5bqU5LuY5L2Z6aKd77yb6L6F5Yqp5L2Z6aKd5piO57uGIHwg6YOo6Zeo44CB6LS555So57G75Yir44CB5ZCI5ZCM54q25oCBIHwKCiMjIOWSjOekuuaEj+WbvuS4jeWQjOeahOWcsOaWuQoKLSAqKjE5NSoq77yaCiAgLSDnpLrmhI/lm77nmoTigJzmiYDlsZ7lrZDor77popjigJ3nrZvpgInlnKjmlrAgRXhjZWwg6YeM5rKh5pyJ5a+55bqU5YiX77yM5pS55Li64oCc56eR5a6k4oCd5ZKM4oCc6YeN5aSn6aG555uu4oCd77ybCiAgLSDpobbpg6jnmoQgUEpNIOWvvOiIquaMiemSruWOu+aOie+8mwogIC0g6IOM5pmv5pS55Li655m96Imy77yM5LiO5YW25LuW6LSi5Yqh5aSn5bGP5LiA6Ie044CCCi0gKioxOTYqKu+8mgogIC0g56S65oSP5Zu+5oyH5qCH5Y2h5LiL55qE4oCc6L6D5LiK5pyfICsxMi42JeKAneayoeacieWOhuWPsuacn+aVsOaNru+8jOaUueS4uuWPo+W+hOivtOaYju+8mwogIC0g4oCc56CU5Yi25ZGo5pyf4oCd562b6YCJ5oyJ5bm05bqm77ya6YCJ5p+Q5bm05pe277yM5pi+56S656CU5Yi25ZGo5pyf6KaG55uW6K+l5bm055qE6aG555uu44CCCi0gKioxOTcqKu+8mgogIC0g5rqQ5pWw5o2u5rKh5pyJ5YCf5pa544CB6LS35pa55Y+R55Sf6aKd77yM5p+x5a2Q5pS55Li64oCc5YCf5pa55L2Z6aKd77yI5Liq5Lq65qyg5qy+77yJLyDotLfmlrnkvZnpop3vvIjlupTku5jkuKrkurrvvIkvIOWHgOS9memineKAne+8mwogIC0g4oCc6LSi5Yqh5YWz5rOo4oCd5oyJ6KeE5YiZ5Yik5a6a77yM6KeB5qih5Z6LIFJFQURNRe+8m+WQjOS4gOiBjOW3peacieWkmuadoeenkeebruaXtu+8jOWPluacgOmcgOimgeWFs+azqOeahOS4gOadoeOAggogIC0g5LiN5ZCM56eR55uu5LiN6L2n5beu77yI5YCf5qy+6KaB6L+Y77yM5LiN5Zug5Y2V5L2N5qyg6Jaq6ICM5YWN6Zmk77yJ77yb5Yik5Li64oCc5aSn6aKd5YCf5qy+4oCd5oiW4oCc5YCf5qy+5pyq6L+Y4oCd5LiU5Y2V5L2N5Y+m5qyg6K+l6IGM5bel5pe277yM6LSi5Yqh5YWz5rOo5ZCO6ZmE4oCc5Y2V5L2N5Y+m5qygIFgg5YWD77yM5Y+v5qC45a+55oq15omj4oCd77yM6YeR6aKd6ZqP562b6YCJ6IyD5Zu05Y+Y5YyW44CC5a6i5oi35pqC5peg5pu05piO56Gu55qE5Y+j5b6E77yMMjAyNi0xMC0yNSDmjInmraTnoa7orqTjgIIKLSAqKjE5OCoq77ya5piO57uG6KGo5aSa5LqG5LiA5YiX4oCc5ZCI5ZCM54q25oCB4oCd44CCCgojIyDnlJ/miJDkuI7pqozor4EKCmBgYGJhc2gKcHl0aG9uMyBidWlsZF9maW5hbmNlX3NjcmVlbnMucHkgICAgICAjIOWGmSBjdXJyZW50LyouanNvbiDkuI4gU0hBMjU2U1VNU++8jOajgOafpei2iueVjOOAgemHjeWPoOOAgeacquWjsOaYjuWPmOmHjwpweXRob24zIHZlcmlmeS9ydW5fc2NyZWVuX3NxbC5weSA8UEcg5a655ZmoPiA85bqTPiB2ZXJpZnkvc3FsLXJlc3VsdHMuanNvbiBjdXJyZW50LyouanNvbgpGSVhUVVJFUz12ZXJpZnkvc3FsLXJlc3VsdHMuanNvbiBQTEFZV1JJR0hUX0NPUkU9Li4uIENIUk9NRT0uLi4gRElTVD0uLi4gXAogIG5vZGUgLi4vLi4vZGVtby9wcmV2aWV3L3JlbmRlcl9wcmV2aWV3cy5janMgcHJldmlldyBjdXJyZW50LyouanNvbgpgYGAKCi0gKipTUUwqKu+8mgogIC0g5Zyo5LiA5qyh5oCnIFBvc3RncmVTUUwgMTcuNiDkuIrlu7rotKLliqHmqKHlnovlubblr7zlhaUgNzgg6KGM5rWL6K+V5pWw5o2u77yMMzIg5p2hIFNRTCDlhbHmiafooYwgMTY1IOasoe+8jOWFqOmDqOaIkOWKn++8mwogIC0g5q+P5p2hIFNRTCDlhYjlnKjlhajpg6jnrZvpgInkuLrnqbrml7bmiafooYzvvIzlho3miormr4/kuKrnrZvpgInljZXni6zorr7kuLrnnJ/lrp7pgInpobnlkITmiafooYzkuIDmrKHvvIzmnIDlkI7lhajpg6jnrZvpgInlkIzml7borr7lgLzmiafooYzkuIDmrKHvvJsKICAtIOe7k+aenOingSBbdmVyaWZ5L3NxbC1yZXN1bHRzLmpzb25dKC4uLy4uLzA2LWRlbGl2ZXJ5L2FjY2VwdGFuY2UvZmluYW5jZS92ZXJpZnkvc3FsLXJlc3VsdHMuanNvbinvvIzlhbbkuK3lj6rkv53lrZjnrZvpgInkuLrnqbrml7bnmoTnu5PmnpzjgIIKLSAqKumihOiniCoq77yaCiAgLSDnlKggdjIuMi4zIOWJjeerryBgYTRhMjNkODM3YCDnmoTmnoTlu7rkuqfnianvvIzlnKggQ2hyb21pdW0gOTUuMC40NjM4LjDjgIExOTIww5cxMDgwIOS4i+a4suafk++8mwogIC0g5q+P5p2h5p+l6K+i6YO955So5LiK6Z2i55qE55yf5a6e5omn6KGM57uT5p6c5bqU562U77yMNCDlvKDlm77msqHmnInohJrmnKzplJnor6/vvIzkuZ/msqHmnInmnKrlupTnrZTnmoTor7fmsYLvvIzop4EgW3ByZXZpZXcvcmVuZGVyLXJlcG9ydC5qc29uXSguLi8uLi8wNi1kZWxpdmVyeS9hY2NlcHRhbmNlL2ZpbmFuY2UvcHJldmlldy9yZW5kZXItcmVwb3J0Lmpzb24p77ybCiAgLSDku44gYGE0YTIzZDgzN2Ag5Yiw5b2T5YmNIEhFQUTvvIzlpKflsY/nm67lvZXlj6rmlLnkuobojYnnqL/lr4bnuqfpgLvovpHvvIzmuLLmn5PlmajmsqHmnInlj5jljJbjgIIKLSAqKuacquaJp+ihjCoq77ya5a+85YWl5Lu75L2V546v5aKD77yM5Lul5Y+K55m75b2V5ZCO55qE55yf5a6e6aG16Z2i6aqM5pS244CCCgohW+mihOeul+aJp+ihjOeci+adv10oLi4vLi4vMDYtZGVsaXZlcnkvYWNjZXB0YW5jZS9maW5hbmNlL3ByZXZpZXcvczEwLWZpbi1idWRnZXQtZXhlY3V0aW9uLnBuZykKCiFb56eR56CU6aG555uu57uP6LS55aSn5bGPXSguLi8uLi8wNi1kZWxpdmVyeS9hY2NlcHRhbmNlL2ZpbmFuY2UvcHJldmlldy9zMTAtZmluLXJlc2VhcmNoLWZ1bmQucG5nKQoKIVvovoXliqnkvZnpop3ooahf5Liq5Lq657u05bqmXSguLi8uLi8wNi1kZWxpdmVyeS9hY2NlcHRhbmNlL2ZpbmFuY2UvcHJldmlldy9zMTAtZmluLXBlcnNvbmFsLWJhbGFuY2UucG5nKQoKIVvovoXliqnkvZnpop3ooahf5ZCI5ZCM57u05bqmXSguLi8uLi8wNi1kZWxpdmVyeS9hY2NlcHRhbmNlL2ZpbmFuY2UvcHJldmlldy9zMTAtZmluLWNvbnRyYWN0LWJhbGFuY2UucG5nKQoKIyMg5bey55+l6ZmQ5Yi2CgotICoq6Zu36L6+5Zu+6ZyA6KaB5Y2g5L2N5pWw5o2uKirvvJrpm7fovr7lm77lnKjmlbDmja7ov5Tlm57liY3nlKggMyDkuKrljaDkvY3mjIfmoIfmuLLmn5PvvIzlm6DkuLogRUNoYXJ0cyDpgYfliLDnqbrmjIfmoIfkvJrmiqXplJnjgILmuKDpgZPlsJHkuo4gMyDkuKrml7bvvIzlm77lvaLkvJrpgIDljJbjgIIKLSAqKuWAkuaVsCAxMCDpobnnm67lm77nmoQgWCDovbTmoIfnrb4qKu+8mumhueebrui+g+WkmuaXtu+8jEVDaGFydHMg5Lya6ZqU5LiA5Liq5pi+56S6IFgg6L205qCH562+77yM6YWN572u6YeM5o6n5Yi25LiN5LqG6Ze06ZqU77yM5a6M5pW05ZCN56ew55yL5oKs5rWu5o+Q56S644CCCi0gKirmlbDlrZfkvJrpmo/ml6XmnJ/lj5jljJYqKu+8muW6j+aXtui/m+W6puWSjOmhueebrumYtuauteaMieafpeivouW9k+Wkqeiuoeeul++8jOmihOiniOmHjOeahOaVsOWtl+S7pSAyMDI2LTEwLTI1IOS4uuWHhuOAggoKIyMgUzEwREMtMjA0LzIwNSDmm7TmlrAKCuWbm+W8oOWkp+Wxj+eahOafpeivouadoeS7tue7n+S4gOaUvuWFpeiTneiJsuagh+mimOagj+WPs+S4iuaWue+8jOS/neeVmeafpeivoue7keWumuS4jue7hOS7tiBJROOAguenkeeglOe7j+i0uea4oOmBk+mbt+i+vuWbvuaUueS4uuKAnOWQhOa4oOmBk+aAu+e7j+i0uSAvIOW9k+WJjeetm+mAieiMg+WbtOWFqOmDqOa4oOmBk+aAu+e7j+i0uSDDlyAxMDAl4oCd77yM5Z2Q5qCH5LiK6ZmQIDEwMO+8jOS4jeaIquaWreWJjeWFreS4qua4oOmBk++8m+epuumHkemineWQiOiuoei/lOWbniAw77yM56m657uT5p6c5LiN5Lqn55Sf6Jma5p6E5rig6YGT44CC5Zu+5L6LL+aPkOekuuS7peeZvuWIhuavlOivtOaYjuOAguacrOasoeS4jeaUueaooeWeiyBaSVAg5oiWIEV4Y2Vs44CCCgrmnKzmrrXmm7TmlrDlkI7nmoQgSlNPTiDlt7Lph43mlrDmoKHpqozliIbmlK/nmoTlr7zlhaXlpZHnuqbvvIzlubblnKjkuIDmrKHmgKcgUG9zdGdyZVNRTCAxNy40IOS4iumqjOivgeWFqOmHj+OAgeWNlemhuS/nu4TlkIjnrZvpgInjgIE3IOS4qua4oOmBk+OAgembtumHkemineWSjOepuue7k+aenOOAguWJjeaWh+mihOiniOWbvueJh+S4jiBzcWwtcmVzdWx0cy5qc29uIOaYr+atpOWJjeeJiOacrOeahOivgeaNru+8jOS4jeiDveS7o+ihqOacrOasoeabtOaWsOWQjueahOmhtemdouOAguato+W8j+aehOW7uuOAgeWuueWZqOmDqOe9suOAgeWvvOWFpeWQjuecn+WunumhtemdoumqjOaUtuWwmuacquaJp+ihjOOAggo="}</script>
+</body></html>

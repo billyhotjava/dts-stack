@@ -1,0 +1,704 @@
+{
+  "version": "v4-2026-10-14",
+  "frozenAt": "2026-05-18",
+  "freezeNote": "按独立设备/项目管理业务边界分包；指标编码、定义和计算口径保持原基线。",
+  "$schema": {
+    "metric": {
+      "code": "唯一标识(对齐 Excel 二次指标 code 或自定义)",
+      "displayName": "大屏推荐显示名(与 Excel 对齐)",
+      "legacyAliases": "大屏曾用的旧名(用于自动迁移)",
+      "domain": "业务域(进度/质量/技术状态/风险/综合)",
+      "category": "类别(基础/率/健康度/预警)",
+      "unit": "单位",
+      "direction": "UP(越高越好)/DOWN(越低越好)",
+      "definition": "业务定义,30 字内,客户能秒懂",
+      "formula": "纯中文计算公式,不出现 SQL 字段名",
+      "scope": "统计范围说明(时间筛选/科室筛选等)",
+      "sourceTable": "业务可读的来源表中文名",
+      "frequency": "数据更新频率",
+      "thresholds": {
+        "warning": "黄线阈值",
+        "critical": "红线阈值",
+        "rule": ">/<"
+      },
+      "excelRef": "Excel 中对应的指标编号(原始指标大表 #N 或 二次指标 N)",
+      "dbtField": "ADS/DWS 层对应字段(只供工程师查)"
+    }
+  },
+  "metrics": {
+    "pjm_eqp_device_cnt": {
+      "displayName": "采购任务数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "NEUTRAL",
+      "definition": "纳入跟踪的叶子任务数（设备即任务，不含设备类别、分系统汇总行）",
+      "formula": "叶子任务计数",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.task_cnt",
+      "code": "pjm_eqp_device_cnt"
+    },
+    "pjm_eqp_contract_signed_cnt": {
+      "displayName": "已签合同任务数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "UP",
+      "definition": "\"合同签署\"节点已有实际完成时间的叶子任务数",
+      "formula": "合同签署实际完成时间非空的叶子任务计数",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.contract_signed_cnt",
+      "code": "pjm_eqp_contract_signed_cnt"
+    },
+    "pjm_eqp_contract_sign_rate": {
+      "displayName": "合同签署率",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已签合同任务占采购任务的比例",
+      "formula": "已签合同任务数 ÷ 采购任务数 × 100%",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.contract_sign_rate",
+      "code": "pjm_eqp_contract_sign_rate"
+    },
+    "pjm_eqp_arrived_cnt": {
+      "displayName": "已到货任务数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "UP",
+      "definition": "\"设备到货\"节点已完成的叶子任务数",
+      "formula": "设备到货实际完成时间非空的叶子任务计数",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.arrived_cnt",
+      "code": "pjm_eqp_arrived_cnt"
+    },
+    "pjm_eqp_accepted_cnt": {
+      "displayName": "已验收任务数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "UP",
+      "definition": "\"设备验收\"节点已完成的叶子任务数",
+      "formula": "设备验收实际完成时间非空的叶子任务计数",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.accepted_cnt",
+      "code": "pjm_eqp_accepted_cnt"
+    },
+    "pjm_eqp_milestone_progress_rate": {
+      "displayName": "节点完成率",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已完成节点占需要节点的比例（有计划完成时间的节点才需要；上级任务自己的节点与下级合并统计）",
+      "formula": "已完成节点数 ÷ 需要的节点数 × 100%",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.milestone_progress_rate",
+      "code": "pjm_eqp_milestone_progress_rate"
+    },
+    "pjm_eqp_on_time_rate": {
+      "displayName": "节点按期完成率",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已完成节点中按期（实际完成 ≤ 计划完成）完成的比例",
+      "formula": "(已完成节点数 − 逾期完成节点数) ÷ 已完成节点数 × 100%",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": {
+        "warning": 90.0,
+        "critical": 80.0,
+        "rule": "<"
+      },
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.on_time_completion_rate",
+      "code": "pjm_eqp_on_time_rate"
+    },
+    "pjm_eqp_overdue_milestone_cnt": {
+      "displayName": "逾期未完成节点数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "预警",
+      "unit": "个",
+      "direction": "DOWN",
+      "definition": "需要的节点中，计划完成时间已过、仍无实际完成时间的节点数",
+      "formula": "计划完成时间 < 基准日 且 实际完成时间为空 的节点计数",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": {
+        "warning": 1,
+        "critical": 3,
+        "rule": ">="
+      },
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.overdue_milestone_cnt",
+      "code": "pjm_eqp_overdue_milestone_cnt"
+    },
+    "pjm_eqp_due_soon_cnt": {
+      "displayName": "临期节点数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "预警",
+      "unit": "个",
+      "direction": "DOWN",
+      "definition": "需要的节点中，30 天内到期、尚未完成的节点数",
+      "formula": "0 ≤ 计划完成时间 − 基准日 ≤ 30 且未完成的节点计数",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.due_soon_milestone_cnt",
+      "code": "pjm_eqp_due_soon_cnt"
+    },
+    "pjm_eqp_lagging_device_cnt": {
+      "displayName": "滞后任务数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "预警",
+      "unit": "台",
+      "direction": "DOWN",
+      "definition": "存在逾期未完成节点，或已过后墙时间仍未验收的叶子任务数",
+      "formula": "健康状态 = 滞后 的叶子任务计数",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": {
+        "warning": 1,
+        "critical": 3,
+        "rule": ">="
+      },
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.lagging_task_cnt",
+      "code": "pjm_eqp_lagging_device_cnt"
+    },
+    "pjm_eqp_approved_amount": {
+      "displayName": "批复金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "批复金额逐级汇总值",
+      "formula": "Σ 批复金额，逐级汇总：从最小节点开始累加到上级（下级有值取下级之和，下级都没值取本节点填报值）；全部 = 各一级任务汇总之和",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.approved_amount",
+      "code": "pjm_eqp_approved_amount"
+    },
+    "pjm_eqp_contract_amount": {
+      "displayName": "合同金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "合同金额逐级汇总值",
+      "formula": "Σ 合同金额，逐级汇总：从最小节点开始累加到上级（下级有值取下级之和，下级都没值取本节点填报值）；全部 = 各一级任务汇总之和",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.contract_amount",
+      "code": "pjm_eqp_contract_amount"
+    },
+    "pjm_eqp_paid_amount": {
+      "displayName": "已付款金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "已付款金额逐级汇总值",
+      "formula": "Σ 已付款金额，逐级汇总：从最小节点开始累加到上级（下级有值取下级之和，下级都没值取本节点填报值）；全部 = 各一级任务汇总之和",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.paid_amount",
+      "code": "pjm_eqp_paid_amount"
+    },
+    "pjm_eqp_unpaid_amount": {
+      "displayName": "未付款金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "合同金额中尚未支付的部分（逐级汇总值）",
+      "formula": "Σ 未付款金额，逐级汇总：从最小节点开始累加到上级（下级有值取下级之和，下级都没值取本节点填报值）；全部 = 各一级任务汇总之和；任务未填未付款但有合同金额时按 合同金额 − 已付款金额 补算（扣款不冲减）",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.unpaid_amount",
+      "code": "pjm_eqp_unpaid_amount"
+    },
+    "pjm_eqp_deduction_amount": {
+      "displayName": "扣款金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "DOWN",
+      "definition": "合同执行中发生的扣款（逐级汇总值）",
+      "formula": "Σ 扣款金额，逐级汇总：从最小节点开始累加到上级（下级有值取下级之和，下级都没值取本节点填报值）；全部 = 各一级任务汇总之和",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.deduction_amount",
+      "code": "pjm_eqp_deduction_amount"
+    },
+    "pjm_eqp_payment_rate": {
+      "displayName": "付款进度",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已付款占合同金额的比例（两者均为逐级汇总值）",
+      "formula": "已付款金额 ÷ 合同金额 × 100%",
+      "scope": "不受时间筛选；受一级任务/责任单位筛选控制；任务数只计叶子任务（设备即任务）",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.payment_rate",
+      "code": "pjm_eqp_payment_rate"
+    }
+  },
+  "fieldDictionary": {
+    "completion_status": {
+      "displayName": "完成情况",
+      "definition": "节点在统计时点的完成状态。'已变更'表示已走过变更流程并获批。",
+      "sourceTable": "进度信息汇总表",
+      "enumValues": [
+        {
+          "code": "正常待完成",
+          "label": "正常待完成",
+          "description": "节点未到计划时间,状态正常,还能正常完成"
+        },
+        {
+          "code": "按时完成",
+          "label": "按时完成",
+          "description": "节点已在计划时间内完成"
+        },
+        {
+          "code": "超期已完成已变更",
+          "label": "超期已完成已变更",
+          "description": "超过计划时间但已完成,且已走过变更流程"
+        },
+        {
+          "code": "超期已完成未变更",
+          "label": "超期已完成未变更",
+          "description": "超过计划时间但已完成,未走变更流程"
+        },
+        {
+          "code": "不正常待变更",
+          "label": "不正常待变更",
+          "description": "已到计划时间但未完成,需走变更流程(异常状态)"
+        },
+        {
+          "code": "超期未完成未变更",
+          "label": "超期未完成未变更",
+          "description": "已超过计划时间且未完成,未走变更流程(严重异常)"
+        },
+        {
+          "code": "超期未完成已变更",
+          "label": "超期未完成已变更",
+          "description": "已超过计划时间且未完成,已走过变更流程"
+        }
+      ],
+      "note": "排序权重: 正常待完成=1 < 按时完成=2 < 超期完成=3-4 < 不正常/超期未完成=5-7"
+    },
+    "node_type": {
+      "displayName": "节点类型",
+      "definition": "节点在项目中的重要等级,影响考核权重与异常判定。",
+      "sourceTable": "进度信息汇总表",
+      "enumValues": [
+        {
+          "code": "里程碑节点",
+          "label": "里程碑节点",
+          "description": "项目对外承诺的关键交付点,权重最高,单独考核完成率"
+        },
+        {
+          "code": "重大节点",
+          "label": "重大节点",
+          "description": "影响项目交付的关键节点"
+        },
+        {
+          "code": "重要节点",
+          "label": "重要节点",
+          "description": "重要技术或管理节点"
+        },
+        {
+          "code": "一般节点",
+          "label": "一般节点",
+          "description": "常规工作节点,通常不参与超期/不正常率统计"
+        }
+      ],
+      "note": "重要程度: 里程碑 > 重大 > 重要 > 一般"
+    },
+    "risk_level": {
+      "displayName": "风险等级",
+      "definition": "风险按业务影响程度的分级。",
+      "sourceTable": "风险信息汇总表 / 进度信息汇总表(节点风险)",
+      "enumValues": [
+        {
+          "code": "高",
+          "label": "高风险",
+          "description": "影响项目目标的重大风险,需重点关注与即时响应"
+        },
+        {
+          "code": "中",
+          "label": "中风险",
+          "description": "影响范围有限的中等风险,定期跟进"
+        },
+        {
+          "code": "低",
+          "label": "低风险",
+          "description": "潜在风险,持续观察"
+        }
+      ]
+    },
+    "risk_status": {
+      "displayName": "风险状态",
+      "definition": "风险的当前生命周期状态。",
+      "sourceTable": "风险信息汇总表",
+      "enumValues": [
+        {
+          "code": "已释放",
+          "label": "已释放",
+          "description": "风险已闭环,不再影响项目"
+        },
+        {
+          "code": "未释放",
+          "label": "未释放",
+          "description": "风险仍在跟踪中(默认状态)"
+        }
+      ],
+      "note": "数据规范化: 仅'已释放'是显式标识,其余值统一归为'未释放'"
+    },
+    "risk_category": {
+      "displayName": "风险类别",
+      "definition": "风险按业务领域的分类。",
+      "sourceTable": "风险信息汇总表",
+      "enumValues": [
+        {
+          "code": "技术",
+          "label": "技术风险",
+          "description": "技术方案/技术难题/技术指标相关"
+        },
+        {
+          "code": "进度",
+          "label": "进度风险",
+          "description": "节点延期/计划偏差相关"
+        },
+        {
+          "code": "成本",
+          "label": "成本风险",
+          "description": "预算超支/成本上升相关"
+        },
+        {
+          "code": "设计",
+          "label": "设计风险",
+          "description": "设计变更/方案返工相关"
+        },
+        {
+          "code": "质量",
+          "label": "质量风险",
+          "description": "产品/工艺质量相关"
+        },
+        {
+          "code": "其他",
+          "label": "其他风险",
+          "description": "未归入以上分类的风险"
+        }
+      ]
+    },
+    "quality_status": {
+      "displayName": "质量问题状态",
+      "definition": "质量问题的归零状态。'归零'指问题完全闭环。",
+      "sourceTable": "质量信息汇总表",
+      "enumValues": [
+        {
+          "code": "未完成归零",
+          "label": "未完成归零",
+          "description": "问题未闭环,仍在处理中"
+        },
+        {
+          "code": "已完成技术归零",
+          "label": "已完成技术归零",
+          "description": "通过技术手段完成归零"
+        },
+        {
+          "code": "已完成管理归零",
+          "label": "已完成管理归零",
+          "description": "通过管理手段完成归零"
+        },
+        {
+          "code": "已完成技术和管理归零",
+          "label": "已完成技术和管理归零",
+          "description": "同时完成技术与管理双归零"
+        }
+      ],
+      "note": "数据规范化: '处理中'/'进行中'/'未闭环'等统一归为'未完成归零'"
+    },
+    "quality_category": {
+      "displayName": "质量问题分类",
+      "definition": "质量问题按发生原因的分类。",
+      "sourceTable": "质量信息汇总表",
+      "enumValues": [
+        {
+          "code": "设计",
+          "label": "设计",
+          "description": "设计阶段引入的问题"
+        },
+        {
+          "code": "工艺",
+          "label": "工艺",
+          "description": "工艺设计或执行偏差"
+        },
+        {
+          "code": "管理",
+          "label": "管理",
+          "description": "流程/制度执行不到位"
+        },
+        {
+          "code": "元器件",
+          "label": "元器件",
+          "description": "元器件本体质量"
+        },
+        {
+          "code": "操作",
+          "label": "操作",
+          "description": "人员操作失误"
+        },
+        {
+          "code": "外协",
+          "label": "外协外购",
+          "description": "外协外购件质量"
+        },
+        {
+          "code": "软件",
+          "label": "软件",
+          "description": "软件缺陷"
+        },
+        {
+          "code": "环境",
+          "label": "环境",
+          "description": "环境因素引起"
+        },
+        {
+          "code": "其他",
+          "label": "其他",
+          "description": "未归入以上分类"
+        }
+      ]
+    },
+    "change_category": {
+      "displayName": "更改类别",
+      "definition": "技术状态更改的影响等级分类。",
+      "sourceTable": "技术状态信息汇总表",
+      "enumValues": [
+        {
+          "code": "I",
+          "label": "Ⅰ类更改",
+          "description": "影响最大的更改,需走完整评估评审签署流程"
+        },
+        {
+          "code": "II",
+          "label": "Ⅱ类更改",
+          "description": "影响中等的更改,需评审签署"
+        },
+        {
+          "code": "III",
+          "label": "Ⅲ类更改",
+          "description": "影响最小的更改,简化流程,不涉及整改要求"
+        }
+      ],
+      "note": "数据规范化: 罗马数字/阿拉伯数字/汉字一/二/三都归一化为 I/II/III"
+    },
+    "signature_status": {
+      "displayName": "文件签署状态",
+      "definition": "技术状态变更文件的签署流程节点。I/II 类与 III 类流程不同。",
+      "sourceTable": "技术状态信息汇总表",
+      "enumValues": [
+        {
+          "code": "已提出需求,未评估评审",
+          "label": "已提出需求,未评估评审",
+          "description": "I/II 类: 已发起更改但未完成评估评审"
+        },
+        {
+          "code": "已评估评审,未签署",
+          "label": "已评估评审,未签署",
+          "description": "I/II 类: 已完成评估评审但未签署"
+        },
+        {
+          "code": "已评估评审,已签署",
+          "label": "已评估评审,已签署",
+          "description": "I/II 类: 评审与签署均完成(已闭环)"
+        },
+        {
+          "code": "已提出需求,未签署",
+          "label": "已提出需求,未签署",
+          "description": "III 类: 已发起但未签署"
+        },
+        {
+          "code": "已提出需求,已签署",
+          "label": "已提出需求,已签署",
+          "description": "III 类: 已签署(已闭环)"
+        }
+      ]
+    },
+    "reform_status": {
+      "displayName": "整改状态",
+      "definition": "I/II 类技术状态变更单的整改落实状态。III 类不涉及整改。",
+      "sourceTable": "技术状态信息汇总表",
+      "enumValues": [
+        {
+          "code": "已落实整改",
+          "label": "已落实整改",
+          "description": "I/II 类: 已完成整改落实"
+        },
+        {
+          "code": "未落实整改",
+          "label": "未落实整改",
+          "description": "I/II 类: 整改尚未落实"
+        },
+        {
+          "code": "不涉及",
+          "label": "不涉及",
+          "description": "III 类变更单,不涉及整改要求"
+        }
+      ],
+      "note": "数据规范化: '已完成'/'完成' 归为'已落实整改';'无' 归为'不涉及'"
+    },
+    "boolean_yesno": {
+      "displayName": "是/否(布尔)",
+      "definition": "通用布尔字段,如'是否完成签署'。",
+      "sourceTable": "通用",
+      "enumValues": [
+        {
+          "code": "是",
+          "label": "是",
+          "description": "肯定/已完成/已签署"
+        },
+        {
+          "code": "否",
+          "label": "否",
+          "description": "否定/未完成/未签署"
+        }
+      ],
+      "note": "数据规范化: Y/YES/TRUE/已*/是 → 是; N/NO/FALSE/未*/否 → 否"
+    },
+    "eqp_milestone_status": {
+      "displayName": "设备采购节点状态",
+      "definition": "按计划/实际完成时间与当日基准判定的节点执行状态；每个任务固定 7 个节点，没有计划完成时间即不需要该节点。",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "enumValues": [
+        {
+          "code": "按期完成",
+          "label": "按期完成",
+          "description": "实际完成时间不晚于计划完成时间"
+        },
+        {
+          "code": "逾期完成",
+          "label": "逾期完成",
+          "description": "已完成，但晚于计划完成时间"
+        },
+        {
+          "code": "逾期未完成",
+          "label": "逾期未完成",
+          "description": "计划完成时间已过，仍未完成（红色预警）"
+        },
+        {
+          "code": "临期未完成",
+          "label": "临期未完成",
+          "description": "30 天内到期且尚未完成（黄色关注）"
+        },
+        {
+          "code": "未到期",
+          "label": "未到期",
+          "description": "距计划完成时间超过 30 天"
+        },
+        {
+          "code": "不需要",
+          "label": "不需要",
+          "description": "没有计划完成时间：该任务不需要此节点，不参与统计和甘特"
+        },
+        {
+          "code": "数据异常",
+          "label": "数据异常",
+          "description": "没有计划完成时间却有实际完成时间：客户 Excel 数据有误，需核对"
+        }
+      ]
+    },
+    "eqp_health": {
+      "displayName": "任务健康状态",
+      "definition": "设备采购任务（设备即任务）执行的整体健康判断，按任务及其全部下级的节点判定。",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "enumValues": [
+        {
+          "code": "滞后",
+          "label": "滞后",
+          "description": "存在逾期未完成节点，或已过后墙时间仍未验收"
+        },
+        {
+          "code": "关注",
+          "label": "关注",
+          "description": "存在临期节点或逾期完成的节点"
+        },
+        {
+          "code": "正常",
+          "label": "正常",
+          "description": "各节点均按计划推进"
+        }
+      ]
+    }
+  }
+}

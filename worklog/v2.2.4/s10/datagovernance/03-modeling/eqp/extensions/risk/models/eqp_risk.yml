@@ -1,0 +1,641 @@
+version: 2
+models:
+- name: stg_eqp__risk
+  description: 设备风险台账 STG：类型转换 + 占位符收敛 + 分类/级别规范（项目编号即设备编号）
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: source_row_num
+    description: 源 Excel 行号
+    data_type: integer
+  - name: seq_no
+    description: 序号
+    data_type: text
+  - name: device_no
+    description: 项目编号（即设备编号）
+    data_type: text
+  - name: project_name
+    description: 项目名称
+    data_type: text
+  - name: risk_name
+    description: 风险名称
+    data_type: text
+  - name: risk_desc
+    description: 风险描述
+    data_type: text
+  - name: risk_category_raw
+    description: 风险分类（原值）
+    data_type: text
+  - name: risk_category
+    description: 风险分类（技术/进度/成本/设计/质量/其他）
+    data_type: text
+  - name: control_finish_date
+    description: 管控完成时间（计划完成时间）
+    data_type: date
+  - name: actual_finish_date
+    description: 实际完成时间
+    data_type: date
+  - name: lead_leader
+    description: 牵头领导
+    data_type: text
+  - name: lead_dept
+    description: 牵头部门
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: risk_level_raw
+    description: 风险级别（原值）
+    data_type: text
+  - name: risk_level
+    description: 风险级别（高/中/低）
+    data_type: text
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10 / S10DC-191
+      technicalOnly: true
+      modelType: STG
+      layer: STG
+- name: dim_eqp_risk_status
+  description: 设备风险完成状态维度（按期完成/逾期完成/已完成无管控时间/未到期/未定管控时间/临期/逾期未完成）
+  columns:
+  - name: status_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 状态标识
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: STATUS_ID
+  - name: code
+    description: 标准编码
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: CODE
+  - name: label
+    description: 标准名称
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: LABEL
+  - name: status_group
+    description: 完成情况（已完成/未完成）
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: STATUS_GROUP
+  - name: is_completed
+    description: 是否已完成
+    data_type: boolean
+    meta:
+      dts:
+        dimensionAttributeCode: IS_COMPLETED
+  - name: is_overdue
+    description: 是否逾期
+    data_type: boolean
+    meta:
+      dts:
+        dimensionAttributeCode: IS_OVERDUE
+  - name: status_rank
+    description: 关注程度序号（越大越需要关注）
+    data_type: integer
+    meta:
+      dts:
+        dimensionAttributeCode: STATUS_RANK
+  - name: color_hint
+    description: 展示色
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: COLOR_HINT
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10 / S10DC-191
+      technicalOnly: false
+      modelType: DIMENSION
+      layer: DWD
+      grain:
+        statement: 每行一个设备风险完成状态
+        keys:
+        - status_id
+      consumptionScenarios:
+      - 设备风险完成状态判定与大屏配色
+      fieldRoles:
+        status_id: KEY
+        code: ATTRIBUTE
+        label: ATTRIBUTE
+        status_group: ATTRIBUTE
+        is_completed: ATTRIBUTE
+        is_overdue: ATTRIBUTE
+        status_rank: ATTRIBUTE
+        color_hint: ATTRIBUTE
+      dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+      dimensionDefinitionCode: dim_1211d724a58e9ad7d3e07fc9886e9661
+      dimensionDefinition:
+        name: 设备风险完成状态维度（按期完成/逾期完成/已完成无管控时间/未到期/未定管控时间/临期/逾期未完成）
+        abbreviation: dim_eqp_risk_status
+        definition: 每行一个设备风险完成状态
+        attributes:
+        - code: STATUS_ID
+          name: 状态标识
+          definition: 状态标识
+          primaryKey: true
+          order: 1
+        - code: CODE
+          name: 标准编码
+          definition: 标准编码
+          primaryKey: false
+          order: 2
+        - code: LABEL
+          name: 标准名称
+          definition: 标准名称
+          primaryKey: false
+          order: 3
+        - code: STATUS_GROUP
+          name: 完成情况（已完成/未完成）
+          definition: 完成情况（已完成/未完成）
+          primaryKey: false
+          order: 4
+        - code: IS_COMPLETED
+          name: 是否已完成
+          definition: 是否已完成
+          primaryKey: false
+          order: 5
+        - code: IS_OVERDUE
+          name: 是否逾期
+          definition: 是否逾期
+          primaryKey: false
+          order: 6
+        - code: STATUS_RANK
+          name: 关注程度序号（越大越需要关注）
+          definition: 关注程度序号（越大越需要关注）
+          primaryKey: false
+          order: 7
+        - code: COLOR_HINT
+          name: 展示色
+          definition: 展示色
+          primaryKey: false
+          order: 8
+- name: biz_dwd_eqp_risk
+  description: 设备风险事实表 — 每条风险的分类、级别、管控/实际完成时间、完成状态与逾期天数，按项目编号挂到设备层级
+  columns:
+  - name: risk_record_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 风险记录标识
+    data_type: text
+  - name: seq_no
+    description: 序号
+    data_type: text
+  - name: device_no
+    description: 项目编号（即设备编号）
+    data_type: text
+  - name: project_name
+    description: 项目名称（风险台账填报）
+    data_type: text
+  - name: device_name
+    description: 设备名称（设备台账）
+    data_type: text
+  - name: is_device_matched
+    tests:
+    - accepted_values:
+        values:
+        - true
+        quote: false
+        config:
+          severity: warn
+    description: 项目编号能否在设备台账中找到
+    data_type: boolean
+  - name: level_no
+    description: 设备层级
+    data_type: integer
+  - name: is_leaf
+    description: 是否叶子设备
+    data_type: boolean
+  - name: task_path
+    description: 设备层级路径（编号）
+    data_type: text
+  - name: root_task_no
+    description: 一级设备编号
+    data_type: text
+  - name: root_task_name
+    description: 一级设备名称
+    data_type: text
+  - name: subsystem_name
+    description: 分系统名称
+    data_type: text
+  - name: device_resp_unit
+    description: 设备责任单位
+    data_type: text
+  - name: device_display_order
+    description: 设备原表显示顺序
+    data_type: integer
+  - name: risk_name
+    description: 风险名称
+    data_type: text
+  - name: risk_desc
+    description: 风险描述
+    data_type: text
+  - name: risk_category
+    description: 风险分类（技术/进度/成本/设计/质量/其他）
+    data_type: text
+  - name: risk_category_raw
+    description: 风险分类（原值）
+    data_type: text
+  - name: risk_level
+    tests:
+    - accepted_values:
+        values:
+        - 高
+        - 中
+        - 低
+        config:
+          severity: warn
+    description: 风险级别（高/中/低）
+    data_type: text
+  - name: risk_level_raw
+    description: 风险级别（原值）
+    data_type: text
+  - name: risk_level_rank
+    description: 风险级别序号（高 3 / 中 2 / 低 1）
+    data_type: integer
+  - name: control_finish_date
+    description: 管控完成时间（计划完成时间）
+    data_type: date
+  - name: actual_finish_date
+    description: 实际完成时间
+    data_type: date
+  - name: control_month
+    description: 管控完成月份
+    data_type: text
+  - name: actual_month
+    description: 实际完成月份
+    data_type: text
+  - name: as_of_date
+    description: 统计基准日
+    data_type: date
+  - name: status_code
+    description: 完成状态编码
+    data_type: text
+  - name: status_id
+    description: 完成状态标识
+    data_type: text
+  - name: status_label
+    description: 完成状态
+    data_type: text
+  - name: status_group
+    description: 完成情况（已完成/未完成）
+    data_type: text
+  - name: status_rank
+    description: 关注程度序号
+    data_type: integer
+  - name: is_completed
+    description: 是否已完成
+    data_type: boolean
+  - name: is_overdue
+    description: 是否逾期（含逾期完成）
+    data_type: boolean
+  - name: is_overdue_open
+    description: 是否逾期未完成
+    data_type: boolean
+  - name: is_overdue_completed
+    description: 是否逾期完成
+    data_type: boolean
+  - name: overdue_days
+    description: 逾期天数
+    data_type: integer
+  - name: days_to_control
+    description: 距管控完成时间天数（未完成时）
+    data_type: integer
+  - name: lead_leader
+    description: 牵头领导
+    data_type: text
+  - name: lead_dept
+    description: 牵头部门
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: source_row_id
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_row_num
+    description: 源 Excel 行号
+    data_type: integer
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: source_imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10 / S10DC-191
+      technicalOnly: false
+      modelType: FACT
+      layer: DWD
+      grain:
+        statement: 每行代表风险台账中的一条风险
+        keys:
+        - risk_record_id
+      factShape: ACCUMULATING_SNAPSHOT
+      timeSemantics:
+        type: MILESTONE_DATES
+        fields:
+        - control_finish_date
+        - actual_finish_date
+      sourceRefs:
+      - kind: DBT_MODEL
+        ref: model.eqp_analytics_v1.ods_eqp_risk
+        layer: ODS
+      - kind: DBT_MODEL
+        ref: model.eqp_analytics_v1.ods_eqp_project_info
+        layer: ODS
+      fieldRoles:
+        risk_record_id: KEY
+        seq_no: ATTRIBUTE
+        device_no: ATTRIBUTE
+        project_name: ATTRIBUTE
+        device_name: ATTRIBUTE
+        is_device_matched: ATTRIBUTE
+        level_no: ATTRIBUTE
+        is_leaf: ATTRIBUTE
+        task_path: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        subsystem_name: ATTRIBUTE
+        device_resp_unit: ATTRIBUTE
+        device_display_order: ATTRIBUTE
+        risk_name: ATTRIBUTE
+        risk_desc: ATTRIBUTE
+        risk_category: ATTRIBUTE
+        risk_category_raw: ATTRIBUTE
+        risk_level: ATTRIBUTE
+        risk_level_raw: ATTRIBUTE
+        risk_level_rank: ATTRIBUTE
+        control_finish_date: TIME
+        actual_finish_date: TIME
+        control_month: ATTRIBUTE
+        actual_month: ATTRIBUTE
+        as_of_date: ATTRIBUTE
+        status_code: ATTRIBUTE
+        status_id: ATTRIBUTE
+        status_label: ATTRIBUTE
+        status_group: ATTRIBUTE
+        status_rank: ATTRIBUTE
+        is_completed: ATTRIBUTE
+        is_overdue: ATTRIBUTE
+        is_overdue_open: ATTRIBUTE
+        is_overdue_completed: ATTRIBUTE
+        overdue_days: MEASURE
+        days_to_control: MEASURE
+        lead_leader: ATTRIBUTE
+        lead_dept: ATTRIBUTE
+        resp_person: ATTRIBUTE
+        source_row_id: ATTRIBUTE
+        source_row_num: ATTRIBUTE
+        source_table: ATTRIBUTE
+        source_system: ATTRIBUTE
+        source_imported_at: ATTRIBUTE
+        etl_time: ATTRIBUTE
+- name: biz_dws_eqp_risk_monthly
+  description: 设备风险月度汇总 — 按月、一级设备、牵头部门、风险级别统计管控到期与实际完成的风险数
+  columns:
+  - name: risk_month_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 月度汇总标识
+    data_type: text
+  - name: stat_month
+    description: 统计月份
+    data_type: text
+  - name: root_task_no
+    description: 一级设备编号
+    data_type: text
+  - name: lead_dept
+    description: 牵头部门
+    data_type: text
+  - name: risk_level
+    description: 风险级别
+    data_type: text
+  - name: due_cnt
+    description: 当月管控到期风险数
+    data_type: integer
+  - name: done_cnt
+    description: 当月实际完成风险数
+    data_type: integer
+  - name: done_on_time_cnt
+    description: 当月按期完成风险数
+    data_type: integer
+  - name: done_late_cnt
+    description: 当月逾期完成风险数
+    data_type: integer
+  - name: overdue_open_cnt
+    description: 当月到期但逾期未完成的风险数
+    data_type: integer
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10 / S10DC-191
+      technicalOnly: false
+      modelType: SUMMARY
+      layer: DWS
+      grain:
+        statement: 每行代表一个月份、一级设备、牵头部门、风险级别组合的风险到期与完成汇总
+        keys:
+        - risk_month_id
+      fieldRoles:
+        risk_month_id: KEY
+        stat_month: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        lead_dept: ATTRIBUTE
+        risk_level: ATTRIBUTE
+        due_cnt: MEASURE
+        done_cnt: MEASURE
+        done_on_time_cnt: MEASURE
+        done_late_cnt: MEASURE
+        overdue_open_cnt: MEASURE
+- name: biz_ads_eqp_risk_board
+  description: 设备风险管控台账（应用表）— 每条风险的设备、分类、级别、完成状态、逾期天数与关注顺序
+  columns:
+  - name: risk_record_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 风险记录标识
+    data_type: text
+  - name: seq_no
+    description: 序号
+    data_type: text
+  - name: device_no
+    description: 项目编号（即设备编号）
+    data_type: text
+  - name: device_name
+    description: 设备名称
+    data_type: text
+  - name: is_device_matched
+    description: 项目编号能否在设备台账中找到
+    data_type: boolean
+  - name: root_task_no
+    description: 一级设备编号
+    data_type: text
+  - name: root_task_name
+    description: 一级设备名称
+    data_type: text
+  - name: risk_name
+    description: 风险名称
+    data_type: text
+  - name: risk_desc
+    description: 风险描述
+    data_type: text
+  - name: risk_category
+    description: 风险分类
+    data_type: text
+  - name: risk_level
+    description: 风险级别
+    data_type: text
+  - name: risk_level_rank
+    description: 风险级别序号
+    data_type: integer
+  - name: control_finish_date
+    description: 管控完成时间
+    data_type: date
+  - name: actual_finish_date
+    description: 实际完成时间
+    data_type: date
+  - name: control_month
+    description: 管控完成月份
+    data_type: text
+  - name: status_code
+    description: 完成状态编码
+    data_type: text
+  - name: status_label
+    description: 完成状态
+    data_type: text
+  - name: status_group
+    description: 完成情况（已完成/未完成）
+    data_type: text
+  - name: status_rank
+    description: 关注程度序号
+    data_type: integer
+  - name: is_completed
+    description: 是否已完成
+    data_type: boolean
+  - name: is_overdue_open
+    description: 是否逾期未完成
+    data_type: boolean
+  - name: overdue_days
+    description: 逾期天数
+    data_type: integer
+  - name: days_to_control
+    description: 距管控完成时间天数（未完成时）
+    data_type: integer
+  - name: lead_leader
+    description: 牵头领导
+    data_type: text
+  - name: lead_dept
+    description: 牵头部门
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: attention_order
+    description: 关注顺序
+    data_type: integer
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10 / S10DC-191
+      technicalOnly: false
+      modelType: APPLICATION
+      layer: ADS
+      grain:
+        statement: risk_record_id 唯一确定一行输出
+        keys:
+        - risk_record_id
+      consumptionScenarios:
+      - 设备风险管控大屏 — 指标卡、分布图与风险明细
+      fieldRoles:
+        risk_record_id: KEY
+        seq_no: ATTRIBUTE
+        device_no: ATTRIBUTE
+        device_name: ATTRIBUTE
+        is_device_matched: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        risk_name: ATTRIBUTE
+        risk_desc: ATTRIBUTE
+        risk_category: ATTRIBUTE
+        risk_level: ATTRIBUTE
+        risk_level_rank: ATTRIBUTE
+        control_finish_date: TIME
+        actual_finish_date: TIME
+        control_month: ATTRIBUTE
+        status_code: ATTRIBUTE
+        status_label: ATTRIBUTE
+        status_group: ATTRIBUTE
+        status_rank: ATTRIBUTE
+        is_completed: ATTRIBUTE
+        is_overdue_open: ATTRIBUTE
+        overdue_days: MEASURE
+        days_to_control: MEASURE
+        lead_leader: ATTRIBUTE
+        lead_dept: ATTRIBUTE
+        resp_person: ATTRIBUTE
+        attention_order: ATTRIBUTE

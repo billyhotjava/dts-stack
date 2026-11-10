@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>专利数据画像与统计口径 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>专利管理</span><span>/</span><span>专利数据画像与统计口径</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="专利数据画像与统计口径">专利数据画像与统计口径</h1>
+<p>勘察日期：2026-11-01。唯一业务输入：正式离线 Excel 的 Sheet1。类型四类分别统计由用户确认。Sheet2 不接入；没有访问或修改部署数据库。</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>实测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>记录数 / 唯一专利号</td>
+<td>100 / 100</td>
+</tr>
+<tr>
+<td>部门</td>
+<td>7 个</td>
+</tr>
+<tr>
+<td>类型</td>
+<td>发明 26；实用类型 47；新型 20；其他 7</td>
+</tr>
+<tr>
+<td>当前状态</td>
+<td>已授权 77；已受理 23</td>
+</tr>
+<tr>
+<td>申请日</td>
+<td>100 条，2023-01-05 至 2025-07-23；年度 2023:42、2024:35、2025:23</td>
+</tr>
+<tr>
+<td>授权日</td>
+<td>77 条，2023-07-30 至 2025-11-24；年度 2023:13、2024:32、2025:32</td>
+</tr>
+<tr>
+<td>首次公开日</td>
+<td>61 条，2024-02-14 至 2025-12-31；缺失 39 条</td>
+</tr>
+<tr>
+<td>日期格式</td>
+<td>文本 YYYY-MM-DD，部分有前导空格；清洗后可解析</td>
+</tr>
+<tr>
+<td>数据待核对</td>
+<td>首次公开日晚于授权日 61 条；无授权早于申请、无状态和授权日矛盾</td>
+</tr>
+<tr>
+<td>发明人</td>
+<td>多人逗号分隔，名单整体保留；本次不统计发明人人次</td>
+</tr>
+</tbody>
+</table>
+<p>原始文本保存在 ODS，清洗不改原工作簿。专利明细以专利号为业务标识，取接入时间最新、ID 最大的记录，重复接入不重复计数；缺号行用独立技术键保留并提示。类型和生命周期均使用稳定 ASCII 编码，中文用于显示；未知值不会被静默归入已有类型。</p>
+<p>“已授权数量”按有效授权日非空统计，不推断受理日期；“已受理未授权”表示当前原始状态为已受理且无授权日；授权占比 = 已授权数量 / 当前筛选范围台账数 × 100，保留 1 位小数，空范围返回空值。“有首次公开日”只表示有效日期已填写，不据此认定日期已核实。</p>
+<p>筛选年度是申请年度；当前状态不能回推历史某年的状态。月度趋势按申请日和授权日分别归属月份，同一部门、类型、申请年度范围内与明细对账。近期授权表为按授权日倒序的最新 100 条，不伪称当前半年数据。缺少受理日、期限规则、快照历史，因此不计算超期和同比。</p>
+<p>PATENT_REGISTER、PATENT_MART、PATENT_OVERVIEW 仅是包外规划建议，不是现场记录 ID。密级、数据域及发布权限由现场操作者确认；本次没有替客户确定密级或改变权限策略。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "04-quality/patent/domain-profile.md", "sha256": "dc584eae4f5664137d9bebfc8ff9846e3d4c1f7a538bae0074d1e847f241a778", "base64": "IyDkuJPliKnmlbDmja7nlLvlg4/kuI7nu5/orqHlj6PlvoQKCuWLmOWvn+aXpeacn++8mjIwMjYtMTEtMDHjgILllK/kuIDkuJrliqHovpPlhaXvvJrmraPlvI/nprvnur8gRXhjZWwg55qEIFNoZWV0MeOAguexu+Wei+Wbm+exu+WIhuWIq+e7n+iuoeeUseeUqOaIt+ehruiupOOAglNoZWV0MiDkuI3mjqXlhaXvvJvmsqHmnInorr/pl67miJbkv67mlLnpg6jnvbLmlbDmja7lupPjgIIKCnwg6aG555uuIHwg5a6e5rWLIHwKfC0tLXwtLS18Cnwg6K6w5b2V5pWwIC8g5ZSv5LiA5LiT5Yip5Y+3IHwgMTAwIC8gMTAwIHwKfCDpg6jpl6ggfCA3IOS4qiB8Cnwg57G75Z6LIHwg5Y+R5piOIDI277yb5a6e55So57G75Z6LIDQ377yb5paw5Z6LIDIw77yb5YW25LuWIDcgfAp8IOW9k+WJjeeKtuaAgSB8IOW3suaOiOadgyA3N++8m+W3suWPl+eQhiAyMyB8Cnwg55Sz6K+35pelIHwgMTAwIOadoe+8jDIwMjMtMDEtMDUg6IezIDIwMjUtMDctMjPvvJvlubTluqYgMjAyMzo0MuOAgTIwMjQ6MzXjgIEyMDI1OjIzIHwKfCDmjojmnYPml6UgfCA3NyDmnaHvvIwyMDIzLTA3LTMwIOiHsyAyMDI1LTExLTI077yb5bm05bqmIDIwMjM6MTPjgIEyMDI0OjMy44CBMjAyNTozMiB8Cnwg6aaW5qyh5YWs5byA5pelIHwgNjEg5p2h77yMMjAyNC0wMi0xNCDoh7MgMjAyNS0xMi0zMe+8m+e8uuWksSAzOSDmnaEgfAp8IOaXpeacn+agvOW8jyB8IOaWh+acrCBZWVlZLU1NLURE77yM6YOo5YiG5pyJ5YmN5a+856m65qC877yb5riF5rSX5ZCO5Y+v6Kej5p6QIHwKfCDmlbDmja7lvoXmoLjlr7kgfCDpppbmrKHlhazlvIDml6XmmZrkuo7mjojmnYPml6UgNjEg5p2h77yb5peg5o6I5p2D5pep5LqO55Sz6K+344CB5peg54q25oCB5ZKM5o6I5p2D5pel55+b55u+IHwKfCDlj5HmmI7kurogfCDlpJrkurrpgJflj7fliIbpmpTvvIzlkI3ljZXmlbTkvZPkv53nlZnvvJvmnKzmrKHkuI3nu5/orqHlj5HmmI7kurrkurrmrKEgfAoK5Y6f5aeL5paH5pys5L+d5a2Y5ZyoIE9EU++8jOa4hea0l+S4jeaUueWOn+W3peS9nOewv+OAguS4k+WIqeaYjue7huS7peS4k+WIqeWPt+S4uuS4muWKoeagh+ivhu+8jOWPluaOpeWFpeaXtumXtOacgOaWsOOAgUlEIOacgOWkp+eahOiusOW9le+8jOmHjeWkjeaOpeWFpeS4jemHjeWkjeiuoeaVsO+8m+e8uuWPt+ihjOeUqOeLrOeri+aKgOacr+mUruS/neeVmeW5tuaPkOekuuOAguexu+Wei+WSjOeUn+WRveWRqOacn+Wdh+S9v+eUqOeos+WumiBBU0NJSSDnvJbnoIHvvIzkuK3mlofnlKjkuo7mmL7npLrvvJvmnKrnn6XlgLzkuI3kvJrooqvpnZnpu5jlvZLlhaXlt7LmnInnsbvlnovjgIIKCuKAnOW3suaOiOadg+aVsOmHj+KAneaMieacieaViOaOiOadg+aXpemdnuepuue7n+iuoe+8jOS4jeaOqOaWreWPl+eQhuaXpeacn++8m+KAnOW3suWPl+eQhuacquaOiOadg+KAneihqOekuuW9k+WJjeWOn+Wni+eKtuaAgeS4uuW3suWPl+eQhuS4lOaXoOaOiOadg+aXpe+8m+aOiOadg+WNoOavlCA9IOW3suaOiOadg+aVsOmHjyAvIOW9k+WJjeetm+mAieiMg+WbtOWPsOi0puaVsCDDlyAxMDDvvIzkv53nlZkgMSDkvY3lsI/mlbDvvIznqbrojIPlm7Tov5Tlm57nqbrlgLzjgILigJzmnInpppbmrKHlhazlvIDml6XigJ3lj6rooajnpLrmnInmlYjml6XmnJ/lt7LloavlhpnvvIzkuI3mja7mraTorqTlrprml6XmnJ/lt7LmoLjlrp7jgIIKCuetm+mAieW5tOW6puaYr+eUs+ivt+W5tOW6pu+8m+W9k+WJjeeKtuaAgeS4jeiDveWbnuaOqOWOhuWPsuafkOW5tOeahOeKtuaAgeOAguaciOW6pui2i+WKv+aMieeUs+ivt+aXpeWSjOaOiOadg+aXpeWIhuWIq+W9kuWxnuaciOS7ve+8jOWQjOS4gOmDqOmXqOOAgeexu+Wei+OAgeeUs+ivt+W5tOW6puiMg+WbtOWGheS4juaYjue7huWvuei0puOAgui/keacn+aOiOadg+ihqOS4uuaMieaOiOadg+aXpeWAkuW6j+eahOacgOaWsCAxMDAg5p2h77yM5LiN5Lyq56ew5b2T5YmN5Y2K5bm05pWw5o2u44CC57y65bCR5Y+X55CG5pel44CB5pyf6ZmQ6KeE5YiZ44CB5b+r54Wn5Y6G5Y+y77yM5Zug5q2k5LiN6K6h566X6LaF5pyf5ZKM5ZCM5q+U44CCCgpQQVRFTlRfUkVHSVNURVLjgIFQQVRFTlRfTUFSVOOAgVBBVEVOVF9PVkVSVklFVyDku4XmmK/ljIXlpJbop4TliJLlu7rorq7vvIzkuI3mmK/njrDlnLrorrDlvZUgSUTjgILlr4bnuqfjgIHmlbDmja7ln5/lj4rlj5HluIPmnYPpmZDnlLHnjrDlnLrmk43kvZzogIXnoa7orqTvvJvmnKzmrKHmsqHmnInmm7/lrqLmiLfnoa7lrprlr4bnuqfmiJbmlLnlj5jmnYPpmZDnrZbnlaXjgIIK"}</script>
+</body></html>

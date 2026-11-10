@@ -1,0 +1,25 @@
+name: patent_reverse_model
+version: 2.0.0
+config-version: 2
+profile: dts
+model-paths:
+- models
+macro-paths:
+- macros
+test-paths:
+- tests
+clean-targets:
+- target
+- dbt_packages
+on-run-start:
+- '{{ ensure_date_helpers() }}'
+models:
+  patent_reverse_model:
+    +tags:
+    - domain:PATENT
+    - patent
+    +materialized: table
+    stg:
+      +materialized: view
+    ads:
+      +materialized: view

@@ -1,0 +1,460 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-fin-contract-balance",
+  "name": "辅助余额表_合同维度",
+  "description": "S10DC-198：各科室预付（科目 1 开头）与应付（科目 2 开头）余额；辅助余额明细。金额元。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "components": [
+    {
+      "id": "fc-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "fc-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 26,
+      "width": 620,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "辅助余额表_合同维度",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fc-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 70,
+      "width": 620,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Auxiliary balance dashboard · contract dimension",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fc-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1700,
+      "y": 62,
+      "width": 180,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fc-filter-filterDept",
+      "type": "filter-select",
+      "name": "部门筛选",
+      "x": 932,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "部门",
+        "variableKey": "filterDept",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.dept_name AS label, d.dept_name AS value FROM public.biz_dwd_contract_balance d WHERE d.dept_name IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fc-filter-filterCategory",
+      "type": "filter-select",
+      "name": "费用类别筛选",
+      "x": 1188,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "费用类别",
+        "variableKey": "filterCategory",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.expense_category AS label, d.expense_category AS value FROM public.biz_dwd_contract_balance d WHERE d.expense_category IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fc-filter-filterStatus",
+      "type": "filter-select",
+      "name": "合同状态筛选",
+      "x": 1444,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "合同状态",
+        "variableKey": "filterStatus",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.contract_status AS label, d.contract_status AS value FROM public.biz_dwd_contract_balance d ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fc-dept-panel",
+      "type": "shape",
+      "name": "科室余额汇总（元）背景",
+      "x": 20,
+      "y": 120,
+      "width": 1880,
+      "height": 463,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fc-dept-title",
+      "type": "title",
+      "name": "科室余额汇总（元）标题",
+      "x": 40,
+      "y": 134,
+      "width": 1840,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "科室余额汇总（元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fc-chart-dept",
+      "type": "bar-chart",
+      "name": "科室余额汇总",
+      "x": 36,
+      "y": 172,
+      "width": 1848,
+      "height": 399,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "dept_name",
+        "series": [
+          {
+            "name": "预付",
+            "field": "prepaid_balance"
+          },
+          {
+            "name": "应付",
+            "field": "payable_balance"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#2FAE5E"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(d.dept_name, '未分配') AS dept_name, COALESCE(SUM(d.balance) FILTER (WHERE d.balance_type_code = 'PREPAID'), 0) AS prepaid_balance, COALESCE(SUM(d.balance) FILTER (WHERE d.balance_type_code = 'PAYABLE'), 0) AS payable_balance FROM public.biz_dwd_contract_balance d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.expense_category = {{filterCategory}} ]] [[ AND d.contract_status = {{filterStatus}} ]] AND d.balance_type_code IN ('PREPAID', 'PAYABLE') GROUP BY COALESCE(d.dept_name, '未分配') ORDER BY dept_name",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterCategory",
+              "variableKey": "filterCategory"
+            },
+            {
+              "name": "filterStatus",
+              "variableKey": "filterStatus"
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fc-detail-panel",
+      "type": "shape",
+      "name": "辅助余额明细背景",
+      "x": 20,
+      "y": 601,
+      "width": 1880,
+      "height": 463,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fc-detail-title",
+      "type": "title",
+      "name": "辅助余额明细标题",
+      "x": 40,
+      "y": 615,
+      "width": 1840,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "辅助余额明细",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fc-detail-table",
+      "type": "table",
+      "name": "辅助余额明细",
+      "x": 36,
+      "y": 653,
+      "width": 1848,
+      "height": 399,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "科目编号",
+            "alias": "科目编号",
+            "align": "center"
+          },
+          {
+            "source": "科目名称",
+            "alias": "科目名称",
+            "align": "center"
+          },
+          {
+            "source": "部门名称",
+            "alias": "部门名称",
+            "align": "center"
+          },
+          {
+            "source": "合同名称",
+            "alias": "合同名称",
+            "align": "center"
+          },
+          {
+            "source": "合同状态",
+            "alias": "合同状态",
+            "align": "center"
+          },
+          {
+            "source": "余额(元)",
+            "alias": "余额(元)",
+            "align": "right"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.subject_code AS \"科目编号\", d.subject_name AS \"科目名称\", d.dept_name AS \"部门名称\", COALESCE(d.contract_name, '—') AS \"合同名称\", d.contract_status AS \"合同状态\", TO_CHAR(d.balance, 'FM999,999,999,990.00') AS \"余额(元)\" FROM public.biz_dwd_contract_balance d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.expense_category = {{filterCategory}} ]] [[ AND d.contract_status = {{filterStatus}} ]] ORDER BY d.subject_code, d.balance DESC, d.dept_name",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterCategory",
+              "variableKey": "filterCategory"
+            },
+            {
+              "name": "filterStatus",
+              "variableKey": "filterStatus"
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "filterDept",
+      "label": "部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterCategory",
+      "label": "费用类别",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterStatus",
+      "label": "合同状态",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ]
+}

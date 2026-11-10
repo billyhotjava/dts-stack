@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>财务模型 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>财务管理</span><span>/</span><span>财务模型</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="财务模型">财务模型</h1>
+<p><strong>当前交付（S10DC-195/196/197/198，以及科研采购合同执行情况）</strong>：<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip">finance-dbt-model-20261109-r2-integrated.zip</a>（<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip.sha256">SHA256</a>、<a href="../../06-delivery/packages/finance/finance-integrated-build-evidence-20261109-r2.json">正式构建证据</a>、<a href="dbt/index.html">源码快照</a>），源提交 <code>9bf448bcc</code>。29 个 SQL 节点：5 张 ODS 结构、5 个技术 STG、6 个维度、5 个事实、6 个汇总、2 个应用，其中 24 个可导入；87 个数据测试全部为 WARN。</p>
+<p>正式构建在一次性 PostgreSQL 17.6 上先执行接入程序（JDBC/Addax）导出的建表 SQL、接入 92 行，再用 dbt-core 1.10.22 构建两次（各 87 pass、30 success）、重跑 ODS、生成 docs/catalog，独立业务对账 231 项一致，ODS 数据保留；再把科研采购合同测试数据作为后一批次重复导入一次（其中一个金额改过），明细仍是 14 行、取后一批次的值，各年度金额不重复累加。平台离线包检查（含构建前读表核验）24 个模型、0 错误、0 告警；编写约束见 <a href="../../../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/README.md">dbt_model/README.md</a>。</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/README.md">dbt_model/</a></td>
+<td><strong>模型源码</strong>，口径、目录结构和导入说明（<a href="../../../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/reverse-modeling-import-guide.md">reverse-modeling-import-guide.md</a>）都在里面</td>
+</tr>
+<tr>
+<td><code>build-deploy.sh</code></td>
+<td>把 <code>dbt_model/</code> 打成 <code>finance-dbt-model-reverse-import.zip</code>，排除 target/logs/dbt_packages，并校验 21 个 SQL 模型</td>
+</tr>
+<tr>
+<td><code>finance-dbt-model-reverse-import.zip</code></td>
+<td>上面脚本的产物，是一体化包构建的输入，不要直接上传逆向建模（宏无法在只有源码时验证，会被阻断）；<code>../../manage.py check</code> 会核对它和 <code>dbt_model/</code> 逐文件一致</td>
+</tr>
+<tr>
+<td><code>ods/</code></td>
+<td>4 张 ODS 结构模型及 <code>finance-ods-model.zip</code>（源提交 <code>132307647</code>），由 <code>../../ods_package.py</code> 生成</td>
+</tr>
+<tr>
+<td><code>integrated-model-semantics.json</code></td>
+<td>19 个业务模型的导入语义</td>
+</tr>
+<tr>
+<td><code>extensions/research-contract/</code></td>
+<td>科研采购合同执行情况：<code>ods/</code> 是 ODS 结构，<code>models/</code> 是 STG、DWD、DWS 模型；构建一体化包时在原 ODS 包之后并入。ODS 按批次追加，DWD 对同一年度同一合同只保留最近一次导入的行</td>
+</tr>
+<tr>
+<td><code>source-patches/</code></td>
+<td>对原模型源码的修改（S10DC-211/212），构建一体化包时覆盖同名文件</td>
+</tr>
+<tr>
+<td><code>finance-dbt-model-v4.zip</code></td>
+<td>重构前的源码 zip（原 <code>s10/v4/finance</code>），是平台 Java 测试 <code>DbtModelArchiveInspectServiceTest</code> 的固定输入，不要删除或导入</td>
+</tr>
+<tr>
+<td><code>finance-dbt-model-20261020-r2-*</code></td>
+<td>重构前的一体化包和构建证据，配旧数据，不再使用；<code>ModelArchiveDeliveredPackagesTest</code> 按哈希引用，保留</td>
+</tr>
+</tbody>
+</table>
+<p>改模型后的步骤：</p>
+<ol>
+<li>改 <code>dbt_model/</code>，运行 <code>./build-deploy.sh</code> 重打 zip。</li>
+<li>运行 <code>../../manage.py sync</code>：从 <code>../testdata/*.xlsx</code> 生成 CSV，重算 <code>manifest.json</code>，并重新生成规划映射和 ODS 结构。</li>
+<li>ODS 结构变了才需要：提交后运行 <code>../../ods_package.py build --package finance --dbt &lt;dbt 1.10.22&gt;</code>（PJM 的 ODS 包被 PJM 构建按哈希固定，不要一起重打），提交新 ZIP 并更新 <code>../../build_other_domain_packages.py</code> 里的哈希。</li>
+<li>在源码目录用 Maven 跑 <code>FileOdsContractTest</code>，导出与 HEAD 一致的接入契约；再运行 <code>../../build_other_domain_packages.py --domain finance --evidence-dir &lt;输出目录&gt; --package-date YYYYMMDD</code>，在隔离 PostgreSQL 上构建一体化包并做业务对账。</li>
+<li>用平台测试 <code>ModelPackageOfflineCheckProbe</code>（<code>-Dcheck.archives=&lt;ZIP&gt;</code>）做离线包检查，确认 0 错误。</li>
+<li>用 <code>../../deliver_model_packages.py --domain finance --source-dir &lt;输出目录&gt; --package-date YYYYMMDD</code> 登记到本目录，替换 <code>current/</code>，再更新 <code>../../content-index.json</code>。</li>
+</ol>
+<p>一体化包自带 ODS 结构模型，没有外部 source()，不携带数据域、集市、过程、主题和数据库 ID。ODS 原始业务字段为 varchar(500)，金额、日期和布尔由模型转换。全部 dbt 数据质量测试为 WARN（对齐 06patch）。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "03-modeling/finance/README.md", "sha256": "e91cc6c0f2e9bbe945ca418920bfa67044b9d76d6407c1b6d9b6539186ff05a3", "base64": "IyDotKLliqHmqKHlnosKCioq5b2T5YmN5Lqk5LuY77yIUzEwREMtMTk1LzE5Ni8xOTcvMTk477yJKirvvJpbZmluYW5jZS1kYnQtbW9kZWwtMjAyNjEwMjYtaW50ZWdyYXRlZC56aXBdKC4uLy4uLzA2LWRlbGl2ZXJ5L3BhY2thZ2VzL2ZpbmFuY2UvZmluYW5jZS1kYnQtbW9kZWwtMjAyNjEwMjYtaW50ZWdyYXRlZC56aXAp77yIW1NIQTI1Nl0oLi4vLi4vMDYtZGVsaXZlcnkvcGFja2FnZXMvZmluYW5jZS9maW5hbmNlLWRidC1tb2RlbC0yMDI2MTAyNi1pbnRlZ3JhdGVkLnppcC5zaGEyNTYp44CBW+ato+W8j+aehOW7uuivgeaNrl0oLi4vLi4vMDYtZGVsaXZlcnkvcGFja2FnZXMvZmluYW5jZS9maW5hbmNlLWludGVncmF0ZWQtYnVpbGQtZXZpZGVuY2UtMjAyNjEwMjYuanNvbinjgIFb5rqQ56CB5b+r54WnXShkYnQvUkVBRE1FLm1kKe+8ie+8jOa6kOaPkOS6pCBgODIwZDNmZjUzYOOAgjI1IOS4qiBTUUwg6IqC54K577yaNCDlvKAgT0RTIOe7k+aehOOAgTQg5Liq5oqA5pyvIFNUR+OAgTYg5Liq57u05bqm44CBNCDkuKrkuovlrp7jgIE1IOS4quaxh+aAu+OAgTIg5Liq5bqU55So77yM5YW25LitIDIxIOS4quWPr+WvvOWFpe+8mzczIOS4quaVsOaNrua1i+ivleWFqOmDqOS4uiBXQVJO44CCCgrmraPlvI/mnoTlu7rlnKjkuIDmrKHmgKcgUG9zdGdyZVNRTCAxNy42IOS4iuWFiOaJp+ihjOaOpeWFpeeoi+W6j++8iEpEQkMvQWRkYXjvvInlr7zlh7rnmoTlu7rooaggU1FM44CB5o6l5YWlIDc4IOihjO+8jOWGjeeUqCBkYnQtY29yZSAxLjEwLjIyIOaehOW7uuS4pOasoe+8iOWQhCA3MyBwYXNz44CBMjYgc3VjY2Vzc++8ieOAgemHjei3kSBPRFPjgIHnlJ/miJAgZG9jcy9jYXRhbG9n77yM54us56uL5Lia5Yqh5a+56LSmIDE2MSDpobnkuIDoh7TvvIxPRFMg5pWw5o2u5L+d55WZ44CC5bmz5Y+w56a757q/5YyF5qOA5p+l77yI5ZCr5p6E5bu65YmN6K+76KGo5qC46aqM77yJMjEg5Liq5qih5Z6L44CBMCDplJnor6/jgIEwIOWRiuitpu+8m+e8luWGmee6puadn+ingSBbZGJ0X21vZGVsL1JFQURNRS5tZF0oLi4vLi4vLi4vX3Rvb2xzL2RhdGFnb3Zlcm5hbmNlL2xlZ2FjeS1pbnB1dHMvZmluYW5jZS9tb2RlbHMvZGJ0X21vZGVsL1JFQURNRS5tZCnjgIIKCnwg5paH5Lu2IHwg6K+05piOIHwKfC0tLXwtLS18CnwgW2RidF9tb2RlbC9dKC4uLy4uLy4uL190b29scy9kYXRhZ292ZXJuYW5jZS9sZWdhY3ktaW5wdXRzL2ZpbmFuY2UvbW9kZWxzL2RidF9tb2RlbC9SRUFETUUubWQpIHwgKirmqKHlnovmupDnoIEqKu+8jOWPo+W+hOOAgeebruW9lee7k+aehOWSjOWvvOWFpeivtOaYju+8iFtyZXZlcnNlLW1vZGVsaW5nLWltcG9ydC1ndWlkZS5tZF0oLi4vLi4vLi4vX3Rvb2xzL2RhdGFnb3Zlcm5hbmNlL2xlZ2FjeS1pbnB1dHMvZmluYW5jZS9tb2RlbHMvZGJ0X21vZGVsL3JldmVyc2UtbW9kZWxpbmctaW1wb3J0LWd1aWRlLm1kKe+8iemDveWcqOmHjOmdoiB8CnwgYGJ1aWxkLWRlcGxveS5zaGAgfCDmioogYGRidF9tb2RlbC9gIOaJk+aIkCBgZmluYW5jZS1kYnQtbW9kZWwtcmV2ZXJzZS1pbXBvcnQuemlwYO+8jOaOkumZpCB0YXJnZXQvbG9ncy9kYnRfcGFja2FnZXPvvIzlubbmoKHpqowgMjEg5LiqIFNRTCDmqKHlnosgfAp8IGBmaW5hbmNlLWRidC1tb2RlbC1yZXZlcnNlLWltcG9ydC56aXBgIHwg5LiK6Z2i6ISa5pys55qE5Lqn54mp77yM5piv5LiA5L2T5YyW5YyF5p6E5bu655qE6L6T5YWl77yM5LiN6KaB55u05o6l5LiK5Lyg6YCG5ZCR5bu65qih77yI5a6P5peg5rOV5Zyo5Y+q5pyJ5rqQ56CB5pe26aqM6K+B77yM5Lya6KKr6Zi75pat77yJ77ybYC4uLy4uL21hbmFnZS5weSBjaGVja2Ag5Lya5qC45a+55a6D5ZKMIGBkYnRfbW9kZWwvYCDpgJDmlofku7bkuIDoh7QgfAp8IGBvZHMvYCB8IDQg5bygIE9EUyDnu5PmnoTmqKHlnovlj4ogYGZpbmFuY2Utb2RzLW1vZGVsLnppcGDvvIjmupDmj5DkuqQgYDEzMjMwNzY0N2DvvInvvIznlLEgYC4uLy4uL29kc19wYWNrYWdlLnB5YCDnlJ/miJAgfAp8IGBpbnRlZ3JhdGVkLW1vZGVsLXNlbWFudGljcy5qc29uYCB8IDE3IOS4quS4muWKoeaooeWei+eahOWvvOWFpeivreS5iSB8CnwgYGZpbmFuY2UtZGJ0LW1vZGVsLXY0LnppcGAgfCDph43mnoTliY3nmoTmupDnoIEgemlw77yI5Y6fIGBzMTAvdjQvZmluYW5jZWDvvInvvIzmmK/lubPlj7AgSmF2YSDmtYvor5UgYERidE1vZGVsQXJjaGl2ZUluc3BlY3RTZXJ2aWNlVGVzdGAg55qE5Zu65a6a6L6T5YWl77yM5LiN6KaB5Yig6Zmk5oiW5a+85YWlIHwKfCBgZmluYW5jZS1kYnQtbW9kZWwtMjAyNjEwMjAtcjItKmAgfCDph43mnoTliY3nmoTkuIDkvZPljJbljIXlkozmnoTlu7ror4Hmja7vvIzphY3ml6fmlbDmja7vvIzkuI3lho3kvb/nlKjvvJtgTW9kZWxBcmNoaXZlRGVsaXZlcmVkUGFja2FnZXNUZXN0YCDmjInlk4jluIzlvJXnlKjvvIzkv53nlZkgfAoK5pS55qih5Z6L5ZCO55qE5q2l6aqk77yaCgoxLiDmlLkgYGRidF9tb2RlbC9g77yM6L+Q6KGMIGAuL2J1aWxkLWRlcGxveS5zaGAg6YeN5omTIHppcOOAggoyLiDov5DooYwgYC4uLy4uL21hbmFnZS5weSBzeW5jYO+8muS7jiBgLi4vdGVzdGRhdGEvKi54bHN4YCDnlJ/miJAgQ1NW77yM6YeN566XIGBtYW5pZmVzdC5qc29uYO+8jOW5tumHjeaWsOeUn+aIkOinhOWIkuaYoOWwhOWSjCBPRFMg57uT5p6E44CCCjMuIE9EUyDnu5PmnoTlj5jkuobmiY3pnIDopoHvvJrmj5DkuqTlkI7ov5DooYwgYC4uLy4uL29kc19wYWNrYWdlLnB5IGJ1aWxkIC0tcGFja2FnZSBmaW5hbmNlIC0tZGJ0IDxkYnQgMS4xMC4yMj5g77yIUEpNIOeahCBPRFMg5YyF6KKrIFBKTSDmnoTlu7rmjInlk4jluIzlm7rlrprvvIzkuI3opoHkuIDotbfph43miZPvvInvvIzmj5DkuqTmlrAgWklQIOW5tuabtOaWsCBgLi4vLi4vYnVpbGRfb3RoZXJfZG9tYWluX3BhY2thZ2VzLnB5YCDph4znmoTlk4jluIzjgIIKNC4g5Zyo5rqQ56CB55uu5b2V55SoIE1hdmVuIOi3kSBgRmlsZU9kc0NvbnRyYWN0VGVzdGDvvIzlr7zlh7rkuI4gSEVBRCDkuIDoh7TnmoTmjqXlhaXlpZHnuqbvvJvlho3ov5DooYwgYC4uLy4uL2J1aWxkX290aGVyX2RvbWFpbl9wYWNrYWdlcy5weSAtLWRvbWFpbiBmaW5hbmNlIC0tZXZpZGVuY2UtZGlyIDzovpPlh7rnm67lvZU+IC0tcGFja2FnZS1kYXRlIFlZWVlNTUREYO+8jOWcqOmalOemuyBQb3N0Z3JlU1FMIOS4iuaehOW7uuS4gOS9k+WMluWMheW5tuWBmuS4muWKoeWvuei0puOAggo1LiDnlKjlubPlj7DmtYvor5UgYE1vZGVsUGFja2FnZU9mZmxpbmVDaGVja1Byb2JlYO+8iGAtRGNoZWNrLmFyY2hpdmVzPTxaSVA+YO+8ieWBmuemu+e6v+WMheajgOafpe+8jOehruiupCAwIOmUmeivr+OAggo2LiDnlKggYC4uLy4uL2RlbGl2ZXJfbW9kZWxfcGFja2FnZXMucHkgLS1kb21haW4gZmluYW5jZSAtLXNvdXJjZS1kaXIgPOi+k+WHuuebruW9lT4gLS1wYWNrYWdlLWRhdGUgWVlZWU1NRERgIOeZu+iusOWIsOacrOebruW9le+8jOabv+aNoiBgY3VycmVudC9g77yM5YaN5pu05pawIGAuLi8uLi9jb250ZW50LWluZGV4Lmpzb25g44CCCgrkuIDkvZPljJbljIXoh6rluKYgT0RTIOe7k+aehOaooeWei++8jOayoeacieWklumDqCBzb3VyY2UoKe+8jOS4jeaQuuW4puaVsOaNruWfn+OAgembhuW4guOAgei/h+eoi+OAgeS4u+mimOWSjOaVsOaNruW6kyBJROOAgk9EUyDljp/lp4vkuJrliqHlrZfmrrXkuLogdmFyY2hhcig1MDAp77yM6YeR6aKd44CB5pel5pyf5ZKM5biD5bCU55Sx5qih5Z6L6L2s5o2i44CC5YWo6YOoIGRidCDmlbDmja7otKjph4/mtYvor5XkuLogV0FSTu+8iOWvuem9kCAwNnBhdGNo77yJ44CCCg=="}</script>
+</body></html>

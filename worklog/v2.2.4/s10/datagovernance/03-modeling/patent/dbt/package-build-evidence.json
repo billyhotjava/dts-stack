@@ -1,0 +1,223 @@
+{
+  "sourceCommit": "5f61a71550933ff109f0814897a5b2652ced191a",
+  "domain": "patent",
+  "domainPackage": "patent",
+  "qaOnly": false,
+  "images": {
+    "IMAGE_DBT": {
+      "tag": "dts-dbt:1.10.0",
+      "id": "sha256:7cfbc3e1b190e11a8897ee7e8bfbca0bba78cf0c252ae806e917c08fa60dc546",
+      "sourceCommit": "8a454ab024dcc1616aee24c8a4228aedb788b845"
+    },
+    "IMAGE_POSTGRES": {
+      "tag": "postgres:17.6",
+      "id": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "sourceCommit": null
+    }
+  },
+  "imgversionSha256": "927b9f71ea24e9fa1058c91fc4967fd572b37bf15ff1c49122dea4fe7c2886e2",
+  "dbtImageId": "sha256:7cfbc3e1b190e11a8897ee7e8bfbca0bba78cf0c252ae806e917c08fa60dc546",
+  "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+  "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection",
+  "inputSources": {
+    "worklog/v2.2.3/s10/it/patent/models/current/README.md": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37",
+    "worklog/v2.2.3/s10/it/patent/models/current/dbt_project.yml": "71149eeed101407d5c26cbcc450eba198acf9884d796facd740249080c04abba",
+    "worklog/v2.2.3/s10/it/patent/models/current/file-ods-contract.json": "0bbcb8bfcdf9e903a2a674c2cced7a7f1e09d5e9388a69603edd2f6b10d9f722",
+    "worklog/v2.2.3/s10/it/patent/models/current/macros/dts_schema_only.sql": "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b",
+    "worklog/v2.2.3/s10/it/patent/models/current/macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/ads/biz_ads_patent_board.sql": "3255545ade29ea45068cac31e7bedd827cc646b32361a86de749ae2c49474fba",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/dim/dim_patent_lifecycle_status.sql": "337244a4daaf4667d8b3309bea685af4cf89656ef67be36dc431680477d6485f",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/dim/dim_patent_type.sql": "1e7e22ffeaa6e37079211cfc8e64aae279d49cccbfd52e4e93bfc9bd04e4e2d5",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/dwd/biz_dwd_patent_register.sql": "6aeb8f6a56b962f034a6f31cfc546d71b4eabdaf995e12b0f1af98e532655eff",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/dws/biz_dws_patent_monthly.sql": "a36f4a4f3d16f069126e087eb10dd91a4bf44dd8730053969b3876c846075a4f",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/ods/ods_patent_register.sql": "33c92e7e82c7f5df051c5691b7eae06f2b3b5be9b67d6728284ee07876595034",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/schema.yml": "c8ceaab885bc1782ad9184ff1b21100c7908236d92b2f7306ca0140d7012f35e",
+    "worklog/v2.2.3/s10/it/patent/models/current/models/stg/stg_patent__register.sql": "f140460061be0c7403444591d877b5a4c80ed1bbc06252430ffe02b74dec51e0",
+    "worklog/v2.2.3/s10/it/patent/models/current/ods-tables.json": "fc96310f8c73ab89cfa5fff5b77a10c48569137de9ac60d675350b3d5e8e2c3c",
+    "worklog/v2.2.3/s10/it/patent/models/current/package-build-evidence.json": "1e5627ebc7b9960a6060727fa255251e3a3caddd456a4839d3a502cd1909d16f",
+    "worklog/v2.2.3/s10/it/patent/models/current/package-contract.yml": "e66679d01277bb4690f0a35daf6d6e89d8cf6771209273c3cebb71ae738993c2",
+    "worklog/v2.2.3/s10/it/patent/models/current/tests/test_patent_date_and_status.sql": "6276072560da809f351a25bf8e26e061ca03d840fc428b6f9ed5e3c1e15598aa",
+    "worklog/v2.2.3/s10/it/patent/models/current/tests/test_patent_monthly_totals.sql": "362538665d844e7b1a76519eb9b01cca9a63d7c8e263870e1bb061488e8c858b",
+    "worklog/v2.2.3/s10/it/patent/testdata/9259_专利测试数据_20260204.xlsx": "c08778ba818f074620d3f2ed782bb5ff0f214885236406807b28b80752bafce4",
+    "worklog/v2.2.3/s10/it/patent/testdata/README.md": "e0f357d2fd1a3d5e6eaddb8f43ba7e8e60f88f056da21fbd13066af81d8b337c",
+    "worklog/v2.2.3/s10/it/patent/testdata/excel-mapping.json": "e1fd5f1c157779e3f2fa8a8fb1f3db1f994815174007c49f287e6a62ce0c2e06",
+    "worklog/v2.2.3/s10/it/patent/testdata/ods_patent_register.csv": "c3bf829d193a3c1bc29f1fe1c2966c28f6792bad46542cd25118bb6a0822835b",
+    "worklog/v2.2.3/s10/it/patent/testdata/ods_patent_register.xlsx": "c08778ba818f074620d3f2ed782bb5ff0f214885236406807b28b80752bafce4",
+    "worklog/v2.2.3/s10/it/patent/screens/current/SHA256SUMS": "080eb5bfb59f20524aa94a63a19942377f6ef73c33a3f3fa55c948f41bc927b2",
+    "worklog/v2.2.3/s10/it/patent/screens/current/s10-patent-overview.json": "c09190e6c3124349553ab9802d4dd1e6ae2e2dd16805d688aa6b2b848c98e16c"
+  },
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 18,
+        "success": 8,
+        "warn": 1
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 18,
+        "success": 8,
+        "warn": 1
+      }
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0,
+      "statuses": {
+        "success": 2
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 18,
+        "success": 8,
+        "warn": 1
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 19,
+        "success": 8
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 18,
+        "success": 8,
+        "warn": 1
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 18,
+        "success": 8,
+        "warn": 1
+      }
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "platformMacroCopies": {
+    "macros/dts_schema_only.sql": "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b",
+    "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69"
+  },
+  "dbtPackageDependencies": [],
+  "testSeverity": {
+    "policy": "ALL_DATA_TESTS_WARN",
+    "downgraded": 0,
+    "alreadyWarn": 19,
+    "singularTests": 2
+  },
+  "businessChecks": {
+    "baseline": {
+      "status": "PASS",
+      "sourceRows": 100,
+      "odsRows": 100,
+      "filterCases": 101,
+      "sqlExecutions": 1515,
+      "sourceTypeCounts": {
+        "发明": 26,
+        "实用类型": 47,
+        "新型": 20,
+        "其他": 7
+      },
+      "metrics": {
+        "total": 100,
+        "authorized": 77,
+        "acceptedPending": 23,
+        "publicationDates": 61,
+        "dateOrderToReview": 61
+      }
+    },
+    "reimport": {
+      "status": "PASS",
+      "sourceRows": 100,
+      "odsRows": 200,
+      "filterCases": 101,
+      "sqlExecutions": 1515,
+      "sourceTypeCounts": {
+        "发明": 26,
+        "实用类型": 47,
+        "新型": 20,
+        "其他": 7
+      },
+      "metrics": {
+        "total": 100,
+        "authorized": 77,
+        "acceptedPending": 23,
+        "publicationDates": 61,
+        "dateOrderToReview": 61
+      }
+    },
+    "empty": {
+      "status": "PASS",
+      "sourceRows": 0,
+      "odsRows": 0,
+      "filterCases": 1,
+      "sqlExecutions": 15,
+      "sourceTypeCounts": {},
+      "metrics": {
+        "total": 0,
+        "authorized": 0,
+        "acceptedPending": 0,
+        "publicationDates": 0,
+        "dateOrderToReview": 0
+      }
+    },
+    "final": {
+      "status": "PASS",
+      "sourceRows": 100,
+      "odsRows": 100,
+      "filterCases": 101,
+      "sqlExecutions": 1515,
+      "sourceTypeCounts": {
+        "发明": 26,
+        "实用类型": 47,
+        "新型": 20,
+        "其他": 7
+      },
+      "metrics": {
+        "total": 100,
+        "authorized": 77,
+        "acceptedPending": 23,
+        "publicationDates": 61,
+        "dateOrderToReview": 61
+      }
+    },
+    "invalidDateAndUnknownEnums": "PASS",
+    "odsRebuildPreservedRawRows": true
+  },
+  "models": 7,
+  "canonicalModels": 6,
+  "technicalModels": 1,
+  "externalSources": 0,
+  "catalogModels": 7,
+  "tests": 19,
+  "dbtVersion": "1.10.22",
+  "modelTypes": {
+    "SOURCE": 1,
+    "DIMENSION": 2,
+    "FACT": 1,
+    "SUMMARY": 1,
+    "APPLICATION": 1
+  }
+}

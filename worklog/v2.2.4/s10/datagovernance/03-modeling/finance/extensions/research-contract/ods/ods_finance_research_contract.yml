@@ -1,0 +1,157 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "name": "ods_finance_research_contract",
+      "description": "科研采购合同执行情况",
+      "meta": {
+        "dts": {
+          "modelType": "SOURCE",
+          "layer": "ODS",
+          "domainCode": "FINANCE",
+          "grain": {
+            "statement": "每行一条原始接入记录，按批次保留",
+            "keys": [
+              "id"
+            ]
+          },
+          "fieldRoles": {
+            "id": "KEY",
+            "contract_year": "ATTRIBUTE",
+            "contract_no": "ATTRIBUTE",
+            "contract_name": "ATTRIBUTE",
+            "research_party": "ATTRIBUTE",
+            "contract_amount": "ATTRIBUTE",
+            "labor_cost": "ATTRIBUTE",
+            "prepaid_amount": "ATTRIBUTE",
+            "payable_amount": "ATTRIBUTE",
+            "resp_person": "ATTRIBUTE",
+            "resp_unit": "ATTRIBUTE",
+            "_dts_source_system": "ATTRIBUTE",
+            "_dts_source_table": "ATTRIBUTE",
+            "_dts_import_time": "ATTRIBUTE",
+            "_dts_batch_id": "ATTRIBUTE",
+            "_dts_execution_id": "ATTRIBUTE",
+            "_dts_task_id": "ATTRIBUTE",
+            "_dts_source_file": "ATTRIBUTE",
+            "_dts_source_sheet": "ATTRIBUTE",
+            "_dts_file_hash": "ATTRIBUTE",
+            "_dts_row_number": "ATTRIBUTE"
+          },
+          "technicalOnly": false
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "description": "id",
+          "data_type": "bigint",
+          "tests": [
+            "not_null",
+            "unique"
+          ]
+        },
+        {
+          "name": "contract_year",
+          "description": "contract_year",
+          "data_type": "text"
+        },
+        {
+          "name": "contract_no",
+          "description": "contract_no",
+          "data_type": "text"
+        },
+        {
+          "name": "contract_name",
+          "description": "contract_name",
+          "data_type": "text"
+        },
+        {
+          "name": "research_party",
+          "description": "research_party",
+          "data_type": "text"
+        },
+        {
+          "name": "contract_amount",
+          "description": "contract_amount",
+          "data_type": "text"
+        },
+        {
+          "name": "labor_cost",
+          "description": "labor_cost",
+          "data_type": "text"
+        },
+        {
+          "name": "prepaid_amount",
+          "description": "prepaid_amount",
+          "data_type": "text"
+        },
+        {
+          "name": "payable_amount",
+          "description": "payable_amount",
+          "data_type": "text"
+        },
+        {
+          "name": "resp_person",
+          "description": "resp_person",
+          "data_type": "text"
+        },
+        {
+          "name": "resp_unit",
+          "description": "resp_unit",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_system",
+          "description": "_dts_source_system",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_table",
+          "description": "_dts_source_table",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_import_time",
+          "description": "_dts_import_time",
+          "data_type": "timestamp"
+        },
+        {
+          "name": "_dts_batch_id",
+          "description": "_dts_batch_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_execution_id",
+          "description": "_dts_execution_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_task_id",
+          "description": "_dts_task_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_file",
+          "description": "_dts_source_file",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "description": "_dts_source_sheet",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_file_hash",
+          "description": "_dts_file_hash",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_row_number",
+          "description": "_dts_row_number",
+          "data_type": "integer"
+        }
+      ]
+    }
+  ]
+}

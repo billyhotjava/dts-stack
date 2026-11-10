@@ -1,0 +1,29 @@
+{
+  "browser": "95.0.4638.0",
+  "fileProtocol": true,
+  "offline": true,
+  "externalRequests": 0,
+  "consoleAndPageErrors": 0,
+  "tasks": 20,
+  "records": 83,
+  "warnings": 1,
+  "checks": [
+    "file selection",
+    "83-row download",
+    "actual-only archive",
+    "pure values",
+    "mobile layout",
+    "invalid extension resets results",
+    "invalid date blocks download",
+    "HTML text is escaped",
+    "month-end date",
+    "clear selection resets results"
+  ],
+  "engine": "Chromium",
+  "platform": "Linux x64",
+  "verifiedAt": "2026-10-15T11:18:59.127143+08:00",
+  "testedCommit": "e78f9c2458614625dd6daee7b9c2c848b2e79a0f",
+  "htmlSha256": "45ce5aaf23291e9fb0f8af0492b89be9fbee6e5ec1c4b8e6d2b90c5035d3ad50",
+  "browserArchive": "https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/920005/chrome-linux.zip",
+  "browserArchiveSha256": "380b8759a71e75193f77ade1ea22ef45e7c20bfa2b7e05396a37a0b5d9ce382e"
+}

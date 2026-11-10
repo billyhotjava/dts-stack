@@ -1,0 +1,572 @@
+version: 2
+models:
+- name: dim_balance_direction
+  description: 个人往来借贷方向维度。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 个人往来借贷方向维度。
+          keys:
+          - balance_direction_id
+        fieldRoles:
+          balance_direction_id: KEY
+          code: ATTRIBUTE
+          label: ATTRIBUTE
+          sort_order: ATTRIBUTE
+        consumptionScenarios:
+        - 个人往来借贷方向维度。
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_3d067db3109a147799b631a892542f12
+        dimensionDefinition:
+          name: 个人往来借贷方向维度。
+          abbreviation: dim_balance_direction
+          definition: 个人往来借贷方向维度。
+          attributes:
+          - code: BALANCE_DIRECTION_ID
+            name: 借贷方向维度键
+            definition: 借贷方向维度键
+            primaryKey: true
+            order: 1
+          - code: CODE
+            name: 稳定借贷方向编码
+            definition: 稳定借贷方向编码
+            primaryKey: false
+            order: 2
+          - code: LABEL
+            name: 借贷方向中文名称
+            definition: 借贷方向中文名称
+            primaryKey: false
+            order: 3
+          - code: SORT_ORDER
+            name: 展示顺序
+            definition: 展示顺序
+            primaryKey: false
+            order: 4
+  columns:
+  - name: balance_direction_id
+    description: 借贷方向维度键
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: BALANCE_DIRECTION_ID
+  - name: code
+    description: 稳定借贷方向编码
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CODE
+  - name: label
+    description: 借贷方向中文名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: LABEL
+  - name: sort_order
+    description: 展示顺序
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SORT_ORDER
+- name: dim_personal_subject_code_prefix
+  description: 个人往来科目前缀到科目类别的映射。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 个人往来科目前缀到科目类别的映射。
+          keys:
+          - prefix
+        fieldRoles:
+          prefix: KEY
+          subject_category_code: ATTRIBUTE
+        consumptionScenarios:
+        - 个人往来科目前缀到科目类别的映射。
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_5960893ea823644c96d7a2de515afb24
+        dimensionDefinition:
+          name: 个人往来科目前缀到科目类别的映射。
+          abbreviation: dim_personal_subject_code_prefix
+          definition: 个人往来科目前缀到科目类别的映射。
+          attributes:
+          - code: PREFIX
+            name: 科目编号前 4 位
+            definition: 科目编号前 4 位
+            primaryKey: true
+            order: 1
+          - code: SUBJECT_CATEGORY_CODE
+            name: 科目类别编码
+            definition: 科目类别编码
+            primaryKey: false
+            order: 2
+  columns:
+  - name: prefix
+    description: 科目编号前 4 位
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PREFIX
+  - name: subject_category_code
+    description: 科目类别编码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SUBJECT_CATEGORY_CODE
+- name: dim_personal_subject_category
+  description: 个人往来科目类别维度。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 个人往来科目类别维度。
+          keys:
+          - subject_category_id
+        fieldRoles:
+          subject_category_id: KEY
+          code: ATTRIBUTE
+          label: ATTRIBUTE
+          short_label: ATTRIBUTE
+          sort_order: ATTRIBUTE
+        consumptionScenarios:
+        - 个人往来科目类别维度。
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_ee4f35c281b9794e9054264adb115188
+        dimensionDefinition:
+          name: 个人往来科目类别维度。
+          abbreviation: dim_personal_subject_category
+          definition: 个人往来科目类别维度。
+          attributes:
+          - code: SUBJECT_CATEGORY_ID
+            name: 科目类别维度键
+            definition: 科目类别维度键
+            primaryKey: true
+            order: 1
+          - code: CODE
+            name: 稳定科目类别编码
+            definition: 稳定科目类别编码
+            primaryKey: false
+            order: 2
+          - code: LABEL
+            name: 科目类别中文名称
+            definition: 科目类别中文名称
+            primaryKey: false
+            order: 3
+          - code: SHORT_LABEL
+            name: 大屏筛选用简称
+            definition: 大屏筛选用简称
+            primaryKey: false
+            order: 4
+          - code: SORT_ORDER
+            name: 展示顺序
+            definition: 展示顺序
+            primaryKey: false
+            order: 5
+  columns:
+  - name: subject_category_id
+    description: 科目类别维度键
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SUBJECT_CATEGORY_ID
+  - name: code
+    description: 稳定科目类别编码
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CODE
+  - name: label
+    description: 科目类别中文名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: LABEL
+  - name: short_label
+    description: 大屏筛选用简称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SHORT_LABEL
+  - name: sort_order
+    description: 展示顺序
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SORT_ORDER
+- name: dim_personal_attention_level
+  description: 个人往来财务关注规则维度，含大额借款阈值。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 个人往来财务关注规则维度，含大额借款阈值。
+          keys:
+          - attention_level_id
+        fieldRoles:
+          attention_level_id: KEY
+          code: ATTRIBUTE
+          label: ATTRIBUTE
+          threshold_amount: ATTRIBUTE
+          sort_order: ATTRIBUTE
+        consumptionScenarios:
+        - 个人往来财务关注规则维度，含大额借款阈值。
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_b1f86571732a080e4ced9a6e1b46edc1
+        dimensionDefinition:
+          name: 个人往来财务关注规则维度，含大额借款阈值。
+          abbreviation: dim_personal_attention_level
+          definition: 个人往来财务关注规则维度，含大额借款阈值。
+          attributes:
+          - code: ATTENTION_LEVEL_ID
+            name: 财务关注维度键
+            definition: 财务关注维度键
+            primaryKey: true
+            order: 1
+          - code: CODE
+            name: 稳定财务关注编码
+            definition: 稳定财务关注编码
+            primaryKey: false
+            order: 2
+          - code: LABEL
+            name: 财务关注说明
+            definition: 财务关注说明
+            primaryKey: false
+            order: 3
+          - code: THRESHOLD_AMOUNT
+            name: 判定阈值（元），仅大额借款使用
+            definition: 判定阈值（元），仅大额借款使用
+            primaryKey: false
+            order: 4
+          - code: SORT_ORDER
+            name: 展示顺序
+            definition: 展示顺序
+            primaryKey: false
+            order: 5
+  columns:
+  - name: attention_level_id
+    description: 财务关注维度键
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: ATTENTION_LEVEL_ID
+  - name: code
+    description: 稳定财务关注编码
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CODE
+  - name: label
+    description: 财务关注说明
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: LABEL
+  - name: threshold_amount
+    description: 判定阈值（元），仅大额借款使用
+    data_type: numeric
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: THRESHOLD_AMOUNT
+  - name: sort_order
+    description: 展示顺序
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SORT_ORDER
+- name: dim_contract_balance_type
+  description: 合同余额款项类型维度：科目首位 1 预付、2 应付。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 合同余额款项类型维度：科目首位 1 预付、2 应付。
+          keys:
+          - balance_type_id
+        fieldRoles:
+          balance_type_id: KEY
+          code: ATTRIBUTE
+          subject_first_digit: ATTRIBUTE
+          label: ATTRIBUTE
+          sort_order: ATTRIBUTE
+        consumptionScenarios:
+        - 合同余额款项类型维度：科目首位 1 预付、2 应付。
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_0c5e29203d0530eb35ae0799987f97b9
+        dimensionDefinition:
+          name: 合同余额款项类型维度：科目首位 1 预付、2 应付。
+          abbreviation: dim_contract_balance_type
+          definition: 合同余额款项类型维度：科目首位 1 预付、2 应付。
+          attributes:
+          - code: BALANCE_TYPE_ID
+            name: 款项类型维度键
+            definition: 款项类型维度键
+            primaryKey: true
+            order: 1
+          - code: CODE
+            name: 稳定款项类型编码
+            definition: 稳定款项类型编码
+            primaryKey: false
+            order: 2
+          - code: SUBJECT_FIRST_DIGIT
+            name: 对应科目编号首位
+            definition: 对应科目编号首位
+            primaryKey: false
+            order: 3
+          - code: LABEL
+            name: 款项类型中文名称
+            definition: 款项类型中文名称
+            primaryKey: false
+            order: 4
+          - code: SORT_ORDER
+            name: 展示顺序
+            definition: 展示顺序
+            primaryKey: false
+            order: 5
+  columns:
+  - name: balance_type_id
+    description: 款项类型维度键
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: BALANCE_TYPE_ID
+  - name: code
+    description: 稳定款项类型编码
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CODE
+  - name: subject_first_digit
+    description: 对应科目编号首位
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SUBJECT_FIRST_DIGIT
+  - name: label
+    description: 款项类型中文名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: LABEL
+  - name: sort_order
+    description: 展示顺序
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SORT_ORDER
+- name: dim_research_project_phase
+  description: 科研项目阶段维度，按研制周期推算。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 科研项目阶段维度，按研制周期推算。
+          keys:
+          - project_phase_id
+        fieldRoles:
+          project_phase_id: KEY
+          code: ATTRIBUTE
+          label: ATTRIBUTE
+          sort_order: ATTRIBUTE
+        consumptionScenarios:
+        - 科研项目阶段维度，按研制周期推算。
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_c1f001be0ead0b75b17cc0fa72f02156
+        dimensionDefinition:
+          name: 科研项目阶段维度，按研制周期推算。
+          abbreviation: dim_research_project_phase
+          definition: 科研项目阶段维度，按研制周期推算。
+          attributes:
+          - code: PROJECT_PHASE_ID
+            name: 项目阶段维度键
+            definition: 项目阶段维度键
+            primaryKey: true
+            order: 1
+          - code: CODE
+            name: 稳定项目阶段编码
+            definition: 稳定项目阶段编码
+            primaryKey: false
+            order: 2
+          - code: LABEL
+            name: 项目阶段中文名称
+            definition: 项目阶段中文名称
+            primaryKey: false
+            order: 3
+          - code: SORT_ORDER
+            name: 展示顺序
+            definition: 展示顺序
+            primaryKey: false
+            order: 4
+  columns:
+  - name: project_phase_id
+    description: 项目阶段维度键
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PROJECT_PHASE_ID
+  - name: code
+    description: 稳定项目阶段编码
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CODE
+  - name: label
+    description: 项目阶段中文名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: LABEL
+  - name: sort_order
+    description: 展示顺序
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SORT_ORDER

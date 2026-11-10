@@ -1,0 +1,1580 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-patent-overview",
+  "name": "专利数据中心",
+  "description": "基于正式专利离线 Excel；类型按原表四类，按专利号取最新记录。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [
+    {
+      "key": "department",
+      "label": "部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "patentType",
+      "label": "专利类型",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "reportYear",
+      "label": "申请年度",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "pat-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "pat-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 26,
+      "width": 620,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专利数据中心",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 70,
+      "width": 620,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专利台账 · 申请、授权与数据核对",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1700,
+      "y": 62,
+      "width": 180,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pat-filter-department",
+      "type": "filter-select",
+      "name": "部门筛选",
+      "x": 1012,
+      "y": 24,
+      "width": 220,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "部门",
+        "variableKey": "department",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT department_name AS label, department_name AS value FROM public.biz_ads_patent_board ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "pat-filter-patentType",
+      "type": "filter-select",
+      "name": "专利类型筛选",
+      "x": 1248,
+      "y": 24,
+      "width": 220,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "专利类型",
+        "variableKey": "patentType",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT patent_type_name AS label, patent_type_code AS value FROM public.dim_patent_type WHERE patent_type_code IN (SELECT patent_type_code FROM public.biz_ads_patent_board) ORDER BY type_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "pat-filter-reportYear",
+      "type": "filter-select",
+      "name": "申请年度筛选",
+      "x": 1484,
+      "y": 24,
+      "width": 200,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "申请年度",
+        "variableKey": "reportYear",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT application_year::text AS label, application_year::text AS value FROM public.biz_ads_patent_board WHERE application_year IS NOT NULL ORDER BY 1 DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "pat-scope-note",
+      "type": "title",
+      "name": "统计口径说明",
+      "x": 40,
+      "y": 112,
+      "width": 1840,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计当前台账；年度筛选按申请日。趋势按申请 / 授权各自发生月份统计，状态不作历史回推。",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#5A6878",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-kpi-total-bg",
+      "type": "shape",
+      "name": "申请总量卡片",
+      "x": 30,
+      "y": 152,
+      "width": 295,
+      "height": 122,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-kpi-total-dot",
+      "type": "title",
+      "name": "申请总量标记",
+      "x": 185,
+      "y": 162,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pat-kpi-total",
+      "type": "number-card",
+      "name": "申请总量",
+      "x": 38,
+      "y": 160,
+      "width": 279,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "申请总量",
+        "value": 0,
+        "suffix": "件",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "申请总量",
+          "definition": "筛选范围内的专利台账数量",
+          "unit": "件",
+          "sourceTable": "biz_ads_patent_board",
+          "frequency": "随专利台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) AS value FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-kpi-total-caption",
+      "type": "title",
+      "name": "申请总量说明",
+      "x": 50,
+      "y": 240,
+      "width": 255,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按专利号取最新接入记录",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-kpi-granted-bg",
+      "type": "shape",
+      "name": "已授权数量卡片",
+      "x": 345,
+      "y": 152,
+      "width": 295,
+      "height": 122,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-kpi-granted-dot",
+      "type": "title",
+      "name": "已授权数量标记",
+      "x": 500,
+      "y": 162,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pat-kpi-granted",
+      "type": "number-card",
+      "name": "已授权数量",
+      "x": 353,
+      "y": 160,
+      "width": 279,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已授权数量",
+        "value": 0,
+        "suffix": "件",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "已授权数量",
+          "definition": "有有效授权日的专利数量",
+          "unit": "件",
+          "sourceTable": "biz_ads_patent_board",
+          "frequency": "随专利台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) filter (where is_authorized) AS value FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-kpi-granted-caption",
+      "type": "title",
+      "name": "已授权数量说明",
+      "x": 365,
+      "y": 240,
+      "width": 255,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "授权日有效且非空",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-kpi-pending-bg",
+      "type": "shape",
+      "name": "已受理未授权卡片",
+      "x": 660,
+      "y": 152,
+      "width": 295,
+      "height": 122,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-kpi-pending-dot",
+      "type": "title",
+      "name": "已受理未授权标记",
+      "x": 815,
+      "y": 162,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pat-kpi-pending",
+      "type": "number-card",
+      "name": "已受理未授权",
+      "x": 668,
+      "y": 160,
+      "width": 279,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已受理未授权",
+        "value": 0,
+        "suffix": "件",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "已受理未授权",
+          "definition": "当前状态已受理且无授权日的专利数量",
+          "unit": "件",
+          "sourceTable": "biz_ads_patent_board",
+          "frequency": "随专利台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) filter (where is_accepted_pending) AS value FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-kpi-pending-caption",
+      "type": "title",
+      "name": "已受理未授权说明",
+      "x": 680,
+      "y": 240,
+      "width": 255,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "当前已受理，且未填授权日",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-kpi-rate-bg",
+      "type": "shape",
+      "name": "授权占比卡片",
+      "x": 975,
+      "y": 152,
+      "width": 295,
+      "height": 122,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-kpi-rate-dot",
+      "type": "title",
+      "name": "授权占比标记",
+      "x": 1130,
+      "y": 162,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#2A9D8F",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pat-kpi-rate",
+      "type": "number-card",
+      "name": "授权占比",
+      "x": 983,
+      "y": 160,
+      "width": 279,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "授权占比",
+        "value": 0,
+        "suffix": "%",
+        "precision": 1,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "授权占比",
+          "definition": "同一申请年度范围的授权占比；空范围不返回百分比",
+          "unit": "%",
+          "sourceTable": "biz_ads_patent_board",
+          "frequency": "随专利台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT round(100.0 * count(*) filter (where is_authorized) / nullif(count(*), 0), 1) AS value FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-kpi-rate-caption",
+      "type": "title",
+      "name": "授权占比说明",
+      "x": 995,
+      "y": 240,
+      "width": 255,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已授权数量 ÷ 申请总量",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2A9D8F",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-kpi-published-bg",
+      "type": "shape",
+      "name": "有首次公开日卡片",
+      "x": 1290,
+      "y": 152,
+      "width": 295,
+      "height": 122,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-kpi-published-dot",
+      "type": "title",
+      "name": "有首次公开日标记",
+      "x": 1445,
+      "y": 162,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pat-kpi-published",
+      "type": "number-card",
+      "name": "有首次公开日",
+      "x": 1298,
+      "y": 160,
+      "width": 279,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "有首次公开日",
+        "value": 0,
+        "suffix": "件",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "有首次公开日",
+          "definition": "填写了有效首次公开日期的专利数量",
+          "unit": "件",
+          "sourceTable": "biz_ads_patent_board",
+          "frequency": "随专利台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(first_publication_date) AS value FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-kpi-published-caption",
+      "type": "title",
+      "name": "有首次公开日说明",
+      "x": 1310,
+      "y": 240,
+      "width": 255,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按首次公开日已填写统计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-kpi-quality-bg",
+      "type": "shape",
+      "name": "待核对记录卡片",
+      "x": 1605,
+      "y": 152,
+      "width": 295,
+      "height": 122,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-kpi-quality-dot",
+      "type": "title",
+      "name": "待核对记录标记",
+      "x": 1760,
+      "y": 162,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#D84B4B",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "pat-kpi-quality",
+      "type": "number-card",
+      "name": "待核对记录",
+      "x": 1613,
+      "y": 160,
+      "width": 279,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "待核对记录",
+        "value": 0,
+        "suffix": "条",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "待核对记录",
+          "definition": "存在待核对事项的专利记录数，非问题项合计",
+          "unit": "条",
+          "sourceTable": "biz_ads_patent_board",
+          "frequency": "随专利台账接入及模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) filter (where is_quality_issue) AS value FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-kpi-quality-caption",
+      "type": "title",
+      "name": "待核对记录说明",
+      "x": 1625,
+      "y": 240,
+      "width": 255,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "保留原值，提示日期等疑点",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#D84B4B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-type-panel",
+      "type": "shape",
+      "name": "专利类型分布背景",
+      "x": 30,
+      "y": 294,
+      "width": 590,
+      "height": 310,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-type-title",
+      "type": "title",
+      "name": "专利类型分布标题",
+      "x": 50,
+      "y": 308,
+      "width": 550,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专利类型分布",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-trend-panel",
+      "type": "shape",
+      "name": "申请 / 授权月度趋势背景",
+      "x": 640,
+      "y": 294,
+      "width": 640,
+      "height": 310,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-trend-title",
+      "type": "title",
+      "name": "申请 / 授权月度趋势标题",
+      "x": 660,
+      "y": 308,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "申请 / 授权月度趋势",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-department-panel",
+      "type": "shape",
+      "name": "部门申请与授权排行背景",
+      "x": 1300,
+      "y": 294,
+      "width": 590,
+      "height": 310,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-department-title",
+      "type": "title",
+      "name": "部门申请与授权排行标题",
+      "x": 1320,
+      "y": 308,
+      "width": 550,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "部门申请与授权排行",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-grant-list-panel",
+      "type": "shape",
+      "name": "近期授权记录背景",
+      "x": 30,
+      "y": 624,
+      "width": 590,
+      "height": 392,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-grant-list-title",
+      "type": "title",
+      "name": "近期授权记录标题",
+      "x": 50,
+      "y": 638,
+      "width": 550,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "近期授权记录",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-application-list-panel",
+      "type": "shape",
+      "name": "专利申请明细背景",
+      "x": 640,
+      "y": 624,
+      "width": 640,
+      "height": 392,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-application-list-title",
+      "type": "title",
+      "name": "专利申请明细标题",
+      "x": 660,
+      "y": 638,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专利申请明细",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-quality-list-panel",
+      "type": "shape",
+      "name": "待核对记录背景",
+      "x": 1300,
+      "y": 624,
+      "width": 590,
+      "height": 392,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "pat-quality-list-title",
+      "type": "title",
+      "name": "待核对记录标题",
+      "x": 1320,
+      "y": 638,
+      "width": 550,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "待核对记录",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "pat-type-pie",
+      "type": "pie-chart",
+      "name": "专利类型分布",
+      "x": 46,
+      "y": 346,
+      "width": 558,
+      "height": 246,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "data": [],
+        "_fieldMapping": {
+          "dimension": "类型",
+          "measures": [
+            "数量"
+          ]
+        },
+        "seriesColors": [
+          "#3A7BDB",
+          "#2A9D8F",
+          "#E39A2D",
+          "#9AAAC0"
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT patent_type_name AS 类型, count(*) AS 数量 FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]] GROUP BY 1 ORDER BY 2 DESC, 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-monthly-trend",
+      "type": "line-chart",
+      "name": "申请授权趋势",
+      "x": 656,
+      "y": 346,
+      "width": 608,
+      "height": 246,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "xAxisField": "月份",
+        "series": [
+          {
+            "name": "申请",
+            "field": "申请"
+          },
+          {
+            "name": "授权",
+            "field": "授权"
+          }
+        ],
+        "xAxisData": [],
+        "smooth": false,
+        "seriesColors": [
+          "#3A7BDB",
+          "#2FAE5E"
+        ],
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 17,
+        "legendFontSize": 13,
+        "chartPaddingBottom": 30
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH totals AS (SELECT event_month, sum(application_count) AS applications, sum(authorization_count) AS authorizations FROM public.biz_dws_patent_monthly d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]] GROUP BY 1), bounds AS (SELECT min(event_month) AS start_month, max(event_month) AS end_month FROM totals), months AS (SELECT generate_series(start_month, end_month, interval '1 month')::date AS month FROM bounds) SELECT to_char(m.month, 'YYYY-MM') AS 月份, coalesce(t.applications, 0) AS 申请, coalesce(t.authorizations, 0) AS 授权 FROM months m LEFT JOIN totals t ON m.month = t.event_month ORDER BY m.month",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-department-ranking",
+      "type": "bar-chart",
+      "name": "部门排行",
+      "x": 1316,
+      "y": 346,
+      "width": 558,
+      "height": 246,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "部门",
+        "series": [
+          {
+            "name": "申请",
+            "field": "申请"
+          },
+          {
+            "name": "授权",
+            "field": "授权"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#2FAE5E"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": true,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT department_name AS 部门, count(*) AS 申请, count(*) filter (where is_authorized) AS 授权 FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]] GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 20",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-grant-table",
+      "type": "table",
+      "name": "近期授权记录",
+      "x": 46,
+      "y": 676,
+      "width": 558,
+      "height": 328,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "授权日",
+            "alias": "授权日",
+            "align": "center",
+            "width": 96
+          },
+          {
+            "source": "专利号",
+            "alias": "专利号",
+            "align": "left",
+            "width": 90
+          },
+          {
+            "source": "专利名称",
+            "alias": "专利名称",
+            "align": "left",
+            "width": 240
+          },
+          {
+            "source": "部门",
+            "alias": "部门",
+            "align": "left",
+            "width": 100
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT to_char(authorization_date, 'YYYY-MM-DD') AS 授权日, patent_no AS 专利号, patent_name AS 专利名称, department_name AS 部门 FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]] AND is_authorized ORDER BY authorization_date DESC, patent_no LIMIT 100",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-application-table",
+      "type": "table",
+      "name": "专利申请明细",
+      "x": 656,
+      "y": 676,
+      "width": 608,
+      "height": 328,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "申请日",
+            "alias": "申请日",
+            "align": "center",
+            "width": 96
+          },
+          {
+            "source": "专利号",
+            "alias": "专利号",
+            "align": "left",
+            "width": 90
+          },
+          {
+            "source": "专利名称",
+            "alias": "专利名称",
+            "align": "left",
+            "width": 230
+          },
+          {
+            "source": "类型",
+            "alias": "类型",
+            "align": "left",
+            "width": 80
+          },
+          {
+            "source": "状态",
+            "alias": "状态",
+            "align": "left",
+            "width": 80
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT to_char(application_date, 'YYYY-MM-DD') AS 申请日, patent_no AS 专利号, patent_name AS 专利名称, patent_type_name AS 类型, patent_status_raw AS 状态 FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]] ORDER BY application_date DESC NULLS LAST, patent_no LIMIT 100",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-quality-table",
+      "type": "table",
+      "name": "待核对记录",
+      "x": 1316,
+      "y": 676,
+      "width": 558,
+      "height": 328,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "专利号",
+            "alias": "专利号",
+            "align": "left",
+            "width": 90
+          },
+          {
+            "source": "专利名称",
+            "alias": "专利名称",
+            "align": "left",
+            "width": 200
+          },
+          {
+            "source": "待核对事项",
+            "alias": "待核对事项",
+            "align": "left",
+            "width": 240
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT patent_no AS 专利号, patent_name AS 专利名称, quality_issue AS 待核对事项 FROM public.biz_ads_patent_board d WHERE 1=1 [[ AND d.department_name = {{department}} ]] [[ AND d.patent_type_code = {{patentType}} ]] [[ AND d.application_year::text = {{reportYear}} ]] AND is_quality_issue ORDER BY patent_no NULLS LAST, patent_key LIMIT 100",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "department",
+              "variableKey": "department"
+            },
+            {
+              "name": "patentType",
+              "variableKey": "patentType"
+            },
+            {
+              "name": "reportYear",
+              "variableKey": "reportYear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pat-footer-note",
+      "type": "title",
+      "name": "数据核对说明",
+      "x": 40,
+      "y": 1030,
+      "width": 1840,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专利类型按原表四类保留。“待核对”提示不修正原始数据；未提供受理日和期限规则，暂不计算受理超期。",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#5A6878",
+        "textAlign": "flex-start"
+      }
+    }
+  ],
+  "pages": []
+}

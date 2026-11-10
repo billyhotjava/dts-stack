@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "businessCategoryCode": "S10_PRJ",
+  "menu": "业务分类与数据域",
+  "businessCategories": [
+    {
+      "code": "S10_PRJ",
+      "name": "研究所业务",
+      "parentCode": null
+    }
+  ],
+  "dataDomains": [
+    {
+      "code": "Domain_Prj",
+      "name": "项目管理域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "QUALITY",
+      "name": "质量管理域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "PRODUCT_TECH",
+      "name": "技术状态域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "MATERIAL_SUPPLY",
+      "name": "物料供应域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "FINANCE",
+      "name": "财务管理域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "PATENT",
+      "name": "专利域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "EQP",
+      "name": "设备领域",
+      "businessCategoryCode": "S10_PRJ"
+    }
+  ],
+  "domainPackages": [
+    {
+      "code": "pjm",
+      "name": "项目管理",
+      "dataDomainCodes": [
+        "Domain_Prj",
+        "QUALITY",
+        "PRODUCT_TECH",
+        "MATERIAL_SUPPLY",
+        "FINANCE"
+      ]
+    },
+    {
+      "code": "eqp",
+      "name": "设备管理",
+      "dataDomainCodes": [
+        "EQP"
+      ]
+    },
+    {
+      "code": "finance",
+      "name": "财务管理",
+      "dataDomainCodes": [
+        "FINANCE"
+      ]
+    },
+    {
+      "code": "patent",
+      "name": "专利台账",
+      "dataDomainCodes": [
+        "PATENT"
+      ]
+    }
+  ],
+  "note": "EQP 与项目管理并列，设备采购、付款和设备风险均归设备领域；项目预算可归 FINANCE，同时服务 PJM 集市。包目录、数据域与部门公共层不是同一个概念。PJM/EQP 当前包不带 domainCode；财务/专利当前包含 FINANCE/PATENT 语义键，须映射现场记录，均不包含现场记录 ID。本清单尚未应用到环境，不改变已有记录。"
+}

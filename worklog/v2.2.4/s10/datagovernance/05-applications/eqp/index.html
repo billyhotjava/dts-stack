@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQP 设备大屏 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>设备管理</span><span>/</span><span>EQP 设备大屏</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="eqp-设备大屏">EQP 设备大屏</h1>
+<table>
+<thead>
+<tr>
+<th>大屏</th>
+<th>导入文件</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>设备采购项目跟踪驾驶舱</td>
+<td><a href="current/gpmc-eqp-tracking-20261026-r3.json">gpmc-eqp-tracking-20261026-r3.json</a></td>
+<td>下文</td>
+</tr>
+<tr>
+<td>设备采购风险管控驾驶舱</td>
+<td><a href="current/gpmc-eqp-risk-20261026.json">gpmc-eqp-risk-20261026.json</a></td>
+<td>S10DC-191 第一版，见文末“设备风险大屏”</td>
+</tr>
+</tbody>
+</table>
+<h2 id="设备跟踪大屏">设备跟踪大屏</h2>
+<p>导入文件：<a href="current/gpmc-eqp-tracking-20261026-r3.json">gpmc-eqp-tracking-20261026-r3.json</a>，<a href="current/gpmc-eqp-tracking-20261026-r3.json.sha256">SHA256</a>。内容与历史兼容路径 <code>../../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json</code> 逐字节一致，哈希见 <code>../../delivery-manifest.json</code>；两份不手改。</p>
+<ul>
+<li>38 个组件、15 个 SQL 数据源，数据库为 <code>{{DATABASE_ID}}</code>，导入时选择设备数据源；查询表由 EQP 包提供。</li>
+<li>中部是横跨全宽的设备层级甘特，底部一行是逾期任务、资金计划、节点执行（2026-10-26 按客户草图调整）；采购明细不放主屏（S10DC-188），设备合同金额的明细在弹窗里看。</li>
+<li>甘特按 <code>parent_device_no → device_no</code> 建树，可多级展开/收起，点击设备查看标准节点计划和实际进度；保留“一、（一）、1、4.1、4.1.1”等客户序号，无节点计划的父级设备也显示，筛选时保留命中设备的祖先。</li>
+<li>风险颜色：蓝色正常、黄色关注、红色滞后，父设备取本级及下级中的最高风险。</li>
+<li>设备层级模式（<code>hierarchyMode: equipment</code>）、字体放大和风险图例依赖 v2.2.3 前端；2026-10-18 版最近一次已验收的前端提交为 <code>9b3474bb8</code>（Chromium 95 真实页面验收通过）。</li>
+</ul>
+<h2 id="2026-10-26-调整s10dc-190">2026-10-26 调整（S10DC-190）</h2>
+<table>
+<thead>
+<tr>
+<th>需求</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 合同金额改名，增加总合同金额、基建合同金额</td>
+<td>“合同金额”改为“设备合同金额”，口径不变；指标卡由 6 张变 8 张。基建合同金额来自单独的基建合同 Excel，尚未接入，是否与设备 Excel 合并待定，所以“总合同金额”“基建合同金额”两张卡暂时查询空值，显示“暂无数据”</td>
+</tr>
+<tr>
+<td>3 甘特默认全部折叠</td>
+<td>甘特配置 <code>ganttDefaultCollapsed: true</code>，打开时只显示一级设备；“全部展开 / 全部收起”和逐级展开照常可用</td>
+</tr>
+<tr>
+<td>4 图例“逾期 / 高风险”改“滞后”</td>
+<td>前端图例文字，与健康状态筛选一致</td>
+</tr>
+<tr>
+<td>5 甘特加宽，左侧固定列调窄</td>
+<td>按客户草图，甘特横跨中部全宽（1816 像素），原右侧三块面板移到底部一行；左侧表格宽度由 720 调到 600（<code>ganttLeftWidth</code>），责任单位、完成率、后墙时间三列收窄，名称列约 232 像素</td>
+</tr>
+<tr>
+<td>6 弹窗左侧去掉里程碑指标</td>
+<td>设备弹窗不再显示“里程碑”指标</td>
+</tr>
+<tr>
+<td>7 累计延期改延期时间</td>
+<td>叶子设备取当前节点（第一个未完成的节点）的延期天数，即“基准日 − 计划完成日期”，未到期为 0、全部完成为 0；父设备取下级叶子设备的最大值，不计父设备自己的节点。原来是该设备所有节点延期天数之和</td>
+</tr>
+<tr>
+<td>8 逾期天数更醒目</td>
+<td>逾期天数居中，红底白字、加粗、17 号字（条件样式新增 <code>fontWeight</code>、<code>fontSize</code>）</td>
+</tr>
+<tr>
+<td>9 节点执行情况不做筛选</td>
+<td>去掉一级设备、责任单位两个筛选条件，标题改为“节点执行情况（全部设备）”</td>
+</tr>
+</tbody>
+</table>
+<p>需求 2 见下文“合同金额明细弹窗”。第 3、4、6、7、8 条依赖前端提交 <code>3a8c2bd21</code>；旧前端导入本屏不会报错，但甘特仍默认展开，图例仍是“逾期 / 高风险”，逾期天数只有颜色和底色，弹窗仍显示累计延期。</p>
+<p>06patch 分支同步了本次调整，见该分支 <code>worklog/06patch/it/eqp/screens/</code>。2026-10-18 版留在 <code>../../demo/eqp/source/</code>，只作为配色示例的生成输入。</p>
+<h2 id="设备风险大屏s10dc-191第一版">设备风险大屏（S10DC-191，第一版）</h2>
+<p>导入文件：<a href="current/gpmc-eqp-risk-20261026.json">gpmc-eqp-risk-20261026.json</a>，<a href="current/gpmc-eqp-risk-20261026.json.sha256">SHA256</a>。由 <a href="../../../_tools/datagovernance/generators/eqp/build_risk_screen.py">build_risk_screen.py</a> 生成，不手改。</p>
+<ul>
+<li>31 个组件、13 个 SQL 数据源，只读设备包 20261026 里的 <code>biz_ads_eqp_risk_board</code> 和 <code>biz_dws_eqp_risk_monthly</code>。</li>
+<li>这是和客户讨论用的第一版，布局和设备跟踪大屏一致。</li>
+</ul>
+<p><strong>内容：</strong></p>
+<ul>
+<li><strong>筛选</strong>：一级设备、牵头部门、风险级别、完成情况（未完成/已完成）。</li>
+<li><strong>指标卡</strong>：风险总数、未完成、高风险未完成、逾期未完成、30 天内到期、按期完成率。按期完成率 = 按期完成 ÷（按期完成 + 逾期完成）。</li>
+<li><strong>三张分布图</strong>：按风险分类、按风险级别、按牵头部门（只看未完成）。都按逾期未完成、临期未完成、其他未完成、已完成分段，颜色固定。</li>
+<li><strong>风险明细</strong>：
+<ul>
+<li>逾期未完成排最前，同一状态内高风险、逾期天数长的在前；</li>
+<li>逾期天数红底白字；逾期未完成、临期未完成和高风险用醒目颜色。</li>
+</ul>
+</li>
+<li><strong>按月管控到期与实际完成</strong>：管控到期按管控完成时间所在月统计，实际完成按实际完成时间所在月统计；这张图不受“完成情况”筛选影响。</li>
+</ul>
+<p>客户没有“释放”的说法，状态按“完成”表述，以当天为基准，口径见 <a href="../../03-modeling/eqp/extensions/risk/index.html">../models/risk/README.md</a>。</p>
+<p>按 2026-10-26 用测试数据计算：风险总数 36、未完成 22、高风险未完成 10、逾期未完成 6、30 天内到期 5、按期完成率 69.2%。</p>
+<p>明细表的加粗需要前端 <code>3a8c2bd21</code> 及以后；旧前端只显示颜色。</p>
+<h2 id="合同金额明细弹窗s10dc-190-需求-2r3">合同金额明细弹窗（S10DC-190 需求 2，r3）</h2>
+<p><code>gpmc-eqp-tracking-20261026-r3.json</code> 在同日 20261026 版上改了两处。r2 在卡片下方加过“点击查看明细 ›”提示，r3 去掉了提示，只点卡片就能打开；20261026、r2 两版已删除（git 历史可查）。</p>
+<p><strong>1. 按客户草图重排布局</strong></p>
+<ul>
+<li>甘特横跨中部全宽；</li>
+<li>逾期任务详情、资金计划与执行、节点执行情况移到底部一行；</li>
+<li>节点执行图顶部留出 32 像素，图例不再压住“档案归档”。</li>
+</ul>
+<p><strong>2. 点“设备合同金额”卡片，弹出合同金额明细</strong></p>
+<ul>
+<li>按设备层级缩进，保留“一 / （一）/ 1 / 4.1”序号，上级行是下级合计；</li>
+<li>列为责任单位、责任人、批复金额、合同金额、已付款、未付款、付款进度、合同签署；</li>
+<li>随一级设备、责任单位、健康状态筛选，命中设备的上级一并列出；</li>
+<li>点“关闭 ✕”或弹窗外的遮罩即可关闭。</li>
+</ul>
+<p><strong>怎么实现的</strong>：弹窗是一个透明容器 <code>eqp-contract-popup</code>，里面有遮罩、面板、标题、说明、关闭按钮和明细表。它们只在页面变量 <code>contractDetail</code> 等于“设备合同金额”时显示：</p>
+<ul>
+<li>卡片的点击动作是“写入变量”，把变量设成“设备合同金额”；</li>
+<li>关闭按钮和遮罩把变量设成“0”（平台不能把变量设成空值）。</li>
+</ul>
+<p>全部用现有的“设置变量”动作和“按变量显示”规则实现，不依赖新前端，06patch 同样适用。</p>
+<p><strong>在编辑器里调布局时</strong>：编辑器不按变量隐藏组件，弹窗会盖住整张画布。先在图层面板把容器“合同金额明细弹窗”设为隐藏，调完、保存前再设回显示。</p>
+<p><strong>还没做的</strong>：树形只做到缩进显示、全部展开，不能逐级折叠。基建合同金额和总合同金额接入数据后，可以按同样方式各加一个弹窗。</p>
+<h2 id="s10dc-201202-更新">S10DC-201/202 更新</h2>
+<p>S10DC-201/202：逾期明细新增“责任人”，两段 UNION ALL 均返回 resp_person。逾期天数在查询时按数据库 CURRENT_DATE 减计划完成/后墙日期计算，排除已完成、当天到期和未来节点；后墙事项使用实时 NOT EXISTS 检查，避免与逾期节点重复。可在已导入大屏的“逾期任务详情”组件中用 overdue-tasks.sql 替换完整查询，不要只在 UNION 的一侧加列。</p>
+<p>布局：甘特图仍占满中间区域；底部依次为逾期任务详情、节点执行、资金执行；合同金额弹窗保留。甘特图右上不显示设备数量。弹窗延期及风险按计划/实际完成日期和浏览器当天日期计算，已完成延期按实际日期固定；跨天自动刷新。查询表中的“健康状态”筛选仍使用现有模型健康标签，本次未更改该筛选口径。</p>
+<p>本次仅更新前端程序和大屏实例，dbt ZIP、Excel 和部署库未修改。需在对应分支前端镜像升级后重新导入此 JSON，或对现有大屏应用同样的布局与 SQL。源码和一次性测试库验证见上层 verify_jira201205_assets.py；正式镜像构建、部署和真实页面验收待安排。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "05-applications/eqp/README.md", "sha256": "54f90aa62113cb573626062ca5c7d72ea490d16fbfa2a21209a452a784f8c83d", "base64": "IyBFUVAg6K6+5aSH5aSn5bGPCgp8IOWkp+WxjyB8IOWvvOWFpeaWh+S7tiB8IOivtOaYjiB8CnwtLS18LS0tfC0tLXwKfCDorr7lpIfph4fotK3pobnnm67ot5/ouKrpqb7pqbboiLEgfCBbZ3BtYy1lcXAtdHJhY2tpbmctMjAyNjEwMjYtcjMuanNvbl0oY3VycmVudC9ncG1jLWVxcC10cmFja2luZy0yMDI2MTAyNi1yMy5qc29uKSB8IOS4i+aWhyB8Cnwg6K6+5aSH6YeH6LSt6aOO6Zmp566h5o6n6am+6am26IixIHwgW2dwbWMtZXFwLXJpc2stMjAyNjEwMjYuanNvbl0oY3VycmVudC9ncG1jLWVxcC1yaXNrLTIwMjYxMDI2Lmpzb24pIHwgUzEwREMtMTkxIOesrOS4gOeJiO+8jOingeaWh+acq+KAnOiuvuWkh+mjjumZqeWkp+Wxj+KAnSB8CgojIyDorr7lpIfot5/ouKrlpKflsY8KCuWvvOWFpeaWh+S7tu+8mltncG1jLWVxcC10cmFja2luZy0yMDI2MTAyNi1yMy5qc29uXShjdXJyZW50L2dwbWMtZXFwLXRyYWNraW5nLTIwMjYxMDI2LXIzLmpzb24p77yMW1NIQTI1Nl0oY3VycmVudC9ncG1jLWVxcC10cmFja2luZy0yMDI2MTAyNi1yMy5qc29uLnNoYTI1NinjgILlhoXlrrnkuI7ljoblj7Llhbzlrrnot6/lvoQgYC4uLy4uL3BqbS9zY3JlZW5zL2N1cnJlbnQvZXFwL2dwbWMtZXFwLXRyYWNraW5nLTEwMTQuanNvbmAg6YCQ5a2X6IqC5LiA6Ie077yM5ZOI5biM6KeBIGAuLi8uLi9kZWxpdmVyeS1tYW5pZmVzdC5qc29uYO+8m+S4pOS7veS4jeaJi+aUueOAggoKLSAzOCDkuKrnu4Tku7bjgIExNSDkuKogU1FMIOaVsOaNrua6kO+8jOaVsOaNruW6k+S4uiBge3tEQVRBQkFTRV9JRH19YO+8jOWvvOWFpeaXtumAieaLqeiuvuWkh+aVsOaNrua6kO+8m+afpeivouihqOeUsSBFUVAg5YyF5o+Q5L6b44CCCi0g5Lit6YOo5piv5qiq6Leo5YWo5a6955qE6K6+5aSH5bGC57qn55SY54m577yM5bqV6YOo5LiA6KGM5piv6YC+5pyf5Lu75Yqh44CB6LWE6YeR6K6h5YiS44CB6IqC54K55omn6KGM77yIMjAyNi0xMC0yNiDmjInlrqLmiLfojYnlm77osIPmlbTvvInvvJvph4fotK3mmI7nu4bkuI3mlL7kuLvlsY/vvIhTMTBEQy0xODjvvInvvIzorr7lpIflkIjlkIzph5Hpop3nmoTmmI7nu4blnKjlvLnnqpfph4znnIvjgIIKLSDnlJjnibnmjIkgYHBhcmVudF9kZXZpY2Vfbm8g4oaSIGRldmljZV9ub2Ag5bu65qCR77yM5Y+v5aSa57qn5bGV5byAL+aUtui1t++8jOeCueWHu+iuvuWkh+afpeeci+agh+WHhuiKgueCueiuoeWIkuWSjOWunumZhei/m+W6pu+8m+S/neeVmeKAnOS4gOOAge+8iOS4gO+8ieOAgTHjgIE0LjHjgIE0LjEuMeKAneetieWuouaIt+W6j+WPt++8jOaXoOiKgueCueiuoeWIkueahOeItue6p+iuvuWkh+S5n+aYvuekuu+8jOetm+mAieaXtuS/neeVmeWRveS4reiuvuWkh+eahOelluWFiOOAggotIOmjjumZqeminOiJsu+8muiTneiJsuato+W4uOOAgem7hOiJsuWFs+azqOOAgee6ouiJsua7nuWQju+8jOeItuiuvuWkh+WPluacrOe6p+WPiuS4i+e6p+S4reeahOacgOmrmOmjjumZqeOAggotIOiuvuWkh+Wxgue6p+aooeW8j++8iGBoaWVyYXJjaHlNb2RlOiBlcXVpcG1lbnRg77yJ44CB5a2X5L2T5pS+5aSn5ZKM6aOO6Zmp5Zu+5L6L5L6d6LWWIHYyLjIuMyDliY3nq6/vvJsyMDI2LTEwLTE4IOeJiOacgOi/keS4gOasoeW3sumqjOaUtueahOWJjeerr+aPkOS6pOS4uiBgOWIzNDc0YmI4YO+8iENocm9taXVtIDk1IOecn+WunumhtemdoumqjOaUtumAmui/h++8ieOAggoKIyMgMjAyNi0xMC0yNiDosIPmlbTvvIhTMTBEQy0xOTDvvIkKCnwg6ZyA5rGCIHwg5aSE55CGIHwKfC0tLXwtLS18CnwgMSDlkIjlkIzph5Hpop3mlLnlkI3vvIzlop7liqDmgLvlkIjlkIzph5Hpop3jgIHln7rlu7rlkIjlkIzph5Hpop0gfCDigJzlkIjlkIzph5Hpop3igJ3mlLnkuLrigJzorr7lpIflkIjlkIzph5Hpop3igJ3vvIzlj6PlvoTkuI3lj5jvvJvmjIfmoIfljaHnlLEgNiDlvKDlj5ggOCDlvKDjgILln7rlu7rlkIjlkIzph5Hpop3mnaXoh6rljZXni6znmoTln7rlu7rlkIjlkIwgRXhjZWzvvIzlsJrmnKrmjqXlhaXvvIzmmK/lkKbkuI7orr7lpIcgRXhjZWwg5ZCI5bm25b6F5a6a77yM5omA5Lul4oCc5oC75ZCI5ZCM6YeR6aKd4oCd4oCc5Z+65bu65ZCI5ZCM6YeR6aKd4oCd5Lik5byg5Y2h5pqC5pe25p+l6K+i56m65YC877yM5pi+56S64oCc5pqC5peg5pWw5o2u4oCdIHwKfCAzIOeUmOeJuem7mOiupOWFqOmDqOaKmOWPoCB8IOeUmOeJuemFjee9riBgZ2FudHREZWZhdWx0Q29sbGFwc2VkOiB0cnVlYO+8jOaJk+W8gOaXtuWPquaYvuekuuS4gOe6p+iuvuWkh++8m+KAnOWFqOmDqOWxleW8gCAvIOWFqOmDqOaUtui1t+KAneWSjOmAkOe6p+WxleW8gOeFp+W4uOWPr+eUqCB8CnwgNCDlm77kvovigJzpgL7mnJ8gLyDpq5jpo47pmanigJ3mlLnigJzmu57lkI7igJ0gfCDliY3nq6/lm77kvovmloflrZfvvIzkuI7lgaXlurfnirbmgIHnrZvpgInkuIDoh7QgfAp8IDUg55SY54m55Yqg5a6977yM5bem5L6n5Zu65a6a5YiX6LCD56qEIHwg5oyJ5a6i5oi36I2J5Zu+77yM55SY54m55qiq6Leo5Lit6YOo5YWo5a6977yIMTgxNiDlg4/ntKDvvInvvIzljp/lj7PkvqfkuInlnZfpnaLmnb/np7vliLDlupXpg6jkuIDooYzvvJvlt6bkvqfooajmoLzlrr3luqbnlLEgNzIwIOiwg+WIsCA2MDDvvIhgZ2FudHRMZWZ0V2lkdGhg77yJ77yM6LSj5Lu75Y2V5L2N44CB5a6M5oiQ546H44CB5ZCO5aKZ5pe26Ze05LiJ5YiX5pS256qE77yM5ZCN56ew5YiX57qmIDIzMiDlg4/ntKAgfAp8IDYg5by556qX5bem5L6n5Y675o6J6YeM56iL56KR5oyH5qCHIHwg6K6+5aSH5by556qX5LiN5YaN5pi+56S64oCc6YeM56iL56KR4oCd5oyH5qCHIHwKfCA3IOe0r+iuoeW7tuacn+aUueW7tuacn+aXtumXtCB8IOWPtuWtkOiuvuWkh+WPluW9k+WJjeiKgueCue+8iOesrOS4gOS4quacquWujOaIkOeahOiKgueCue+8ieeahOW7tuacn+WkqeaVsO+8jOWNs+KAnOWfuuWHhuaXpSDiiJIg6K6h5YiS5a6M5oiQ5pel5pyf4oCd77yM5pyq5Yiw5pyf5Li6IDDjgIHlhajpg6jlrozmiJDkuLogMO+8m+eItuiuvuWkh+WPluS4i+e6p+WPtuWtkOiuvuWkh+eahOacgOWkp+WAvO+8jOS4jeiuoeeItuiuvuWkh+iHquW3seeahOiKgueCueOAguWOn+adpeaYr+ivpeiuvuWkh+aJgOacieiKgueCueW7tuacn+WkqeaVsOS5i+WSjCB8CnwgOCDpgL7mnJ/lpKnmlbDmm7TphpLnm64gfCDpgL7mnJ/lpKnmlbDlsYXkuK3vvIznuqLlupXnmb3lrZfjgIHliqDnspfjgIExNyDlj7flrZfvvIjmnaHku7bmoLflvI/mlrDlop4gYGZvbnRXZWlnaHRg44CBYGZvbnRTaXplYO+8iSB8CnwgOSDoioLngrnmiafooYzmg4XlhrXkuI3lgZrnrZvpgIkgfCDljrvmjonkuIDnuqforr7lpIfjgIHotKPku7vljZXkvY3kuKTkuKrnrZvpgInmnaHku7bvvIzmoIfpopjmlLnkuLrigJzoioLngrnmiafooYzmg4XlhrXvvIjlhajpg6jorr7lpIfvvInigJ0gfAoK6ZyA5rGCIDIg6KeB5LiL5paH4oCc5ZCI5ZCM6YeR6aKd5piO57uG5by556qX4oCd44CC56ysIDPjgIE044CBNuOAgTfjgIE4IOadoeS+nei1luWJjeerr+aPkOS6pCBgM2E4YzJiZDIxYO+8m+aXp+WJjeerr+WvvOWFpeacrOWxj+S4jeS8muaKpemUme+8jOS9hueUmOeJueS7jem7mOiupOWxleW8gO+8jOWbvuS+i+S7jeaYr+KAnOmAvuacnyAvIOmrmOmjjumZqeKAne+8jOmAvuacn+WkqeaVsOWPquacieminOiJsuWSjOW6leiJsu+8jOW8ueeql+S7jeaYvuekuue0r+iuoeW7tuacn+OAggoKMDZwYXRjaCDliIbmlK/lkIzmraXkuobmnKzmrKHosIPmlbTvvIzop4Hor6XliIbmlK8gYHdvcmtsb2cvMDZwYXRjaC9pdC9lcXAvc2NyZWVucy9g44CCMjAyNi0xMC0xOCDniYjnlZnlnKggYC4uLy4uL2RlbW8vZXFwL3NvdXJjZS9g77yM5Y+q5L2c5Li66YWN6Imy56S65L6L55qE55Sf5oiQ6L6T5YWl44CCCgojIyDorr7lpIfpo47pmanlpKflsY/vvIhTMTBEQy0xOTHvvIznrKzkuIDniYjvvIkKCuWvvOWFpeaWh+S7tu+8mltncG1jLWVxcC1yaXNrLTIwMjYxMDI2Lmpzb25dKGN1cnJlbnQvZ3BtYy1lcXAtcmlzay0yMDI2MTAyNi5qc29uKe+8jFtTSEEyNTZdKGN1cnJlbnQvZ3BtYy1lcXAtcmlzay0yMDI2MTAyNi5qc29uLnNoYTI1NinjgILnlLEgW2J1aWxkX3Jpc2tfc2NyZWVuLnB5XSguLi8uLi8uLi9fdG9vbHMvZGF0YWdvdmVybmFuY2UvZ2VuZXJhdG9ycy9lcXAvYnVpbGRfcmlza19zY3JlZW4ucHkpIOeUn+aIkO+8jOS4jeaJi+aUueOAggoKLSAzMSDkuKrnu4Tku7bjgIExMyDkuKogU1FMIOaVsOaNrua6kO+8jOWPquivu+iuvuWkh+WMhSAyMDI2MTAyNiDph4znmoQgYGJpel9hZHNfZXFwX3Jpc2tfYm9hcmRgIOWSjCBgYml6X2R3c19lcXBfcmlza19tb250aGx5YOOAggotIOi/meaYr+WSjOWuouaIt+iuqOiuuueUqOeahOesrOS4gOeJiO+8jOW4g+WxgOWSjOiuvuWkh+i3n+i4quWkp+Wxj+S4gOiHtOOAggoKKirlhoXlrrnvvJoqKgotICoq562b6YCJKirvvJrkuIDnuqforr7lpIfjgIHnibXlpLTpg6jpl6jjgIHpo47pmannuqfliKvjgIHlrozmiJDmg4XlhrXvvIjmnKrlrozmiJAv5bey5a6M5oiQ77yJ44CCCi0gKirmjIfmoIfljaEqKu+8mumjjumZqeaAu+aVsOOAgeacquWujOaIkOOAgemrmOmjjumZqeacquWujOaIkOOAgemAvuacn+acquWujOaIkOOAgTMwIOWkqeWGheWIsOacn+OAgeaMieacn+WujOaIkOeOh+OAguaMieacn+WujOaIkOeOhyA9IOaMieacn+WujOaIkCDDt++8iOaMieacn+WujOaIkCArIOmAvuacn+WujOaIkO+8ieOAggotICoq5LiJ5byg5YiG5biD5Zu+KirvvJrmjInpo47pmanliIbnsbvjgIHmjInpo47pmannuqfliKvjgIHmjInnibXlpLTpg6jpl6jvvIjlj6rnnIvmnKrlrozmiJDvvInjgILpg73mjInpgL7mnJ/mnKrlrozmiJDjgIHkuLTmnJ/mnKrlrozmiJDjgIHlhbbku5bmnKrlrozmiJDjgIHlt7LlrozmiJDliIbmrrXvvIzpopzoibLlm7rlrprjgIIKLSAqKumjjumZqeaYjue7hioq77yaCiAgLSDpgL7mnJ/mnKrlrozmiJDmjpLmnIDliY3vvIzlkIzkuIDnirbmgIHlhoXpq5jpo47pmanjgIHpgL7mnJ/lpKnmlbDplb/nmoTlnKjliY3vvJsKICAtIOmAvuacn+WkqeaVsOe6ouW6leeZveWtl++8m+mAvuacn+acquWujOaIkOOAgeS4tOacn+acquWujOaIkOWSjOmrmOmjjumZqeeUqOmGkuebruminOiJsuOAggotICoq5oyJ5pyI566h5o6n5Yiw5pyf5LiO5a6e6ZmF5a6M5oiQKirvvJrnrqHmjqfliLDmnJ/mjInnrqHmjqflrozmiJDml7bpl7TmiYDlnKjmnIjnu5/orqHvvIzlrp7pmYXlrozmiJDmjInlrp7pmYXlrozmiJDml7bpl7TmiYDlnKjmnIjnu5/orqHvvJvov5nlvKDlm77kuI3lj5figJzlrozmiJDmg4XlhrXigJ3nrZvpgInlvbHlk43jgIIKCuWuouaIt+ayoeacieKAnOmHiuaUvuKAneeahOivtOazle+8jOeKtuaAgeaMieKAnOWujOaIkOKAneihqOi/sO+8jOS7peW9k+WkqeS4uuWfuuWHhu+8jOWPo+W+hOingSBbLi4vbW9kZWxzL3Jpc2svUkVBRE1FLm1kXSguLi8uLi8wMy1tb2RlbGluZy9lcXAvZXh0ZW5zaW9ucy9yaXNrL1JFQURNRS5tZCnjgIIKCuaMiSAyMDI2LTEwLTI2IOeUqOa1i+ivleaVsOaNruiuoeeul++8mumjjumZqeaAu+aVsCAzNuOAgeacquWujOaIkCAyMuOAgemrmOmjjumZqeacquWujOaIkCAxMOOAgemAvuacn+acquWujOaIkCA244CBMzAg5aSp5YaF5Yiw5pyfIDXjgIHmjInmnJ/lrozmiJDnjocgNjkuMiXjgIIKCuaYjue7huihqOeahOWKoOeyl+mcgOimgeWJjeerryBgM2E4YzJiZDIxYCDlj4rku6XlkI7vvJvml6fliY3nq6/lj6rmmL7npLrpopzoibLjgIIKCiMjIOWQiOWQjOmHkemineaYjue7huW8ueeql++8iFMxMERDLTE5MCDpnIDmsYIgMu+8jHIz77yJCgpgZ3BtYy1lcXAtdHJhY2tpbmctMjAyNjEwMjYtcjMuanNvbmAg5Zyo5ZCM5pelIDIwMjYxMDI2IOeJiOS4iuaUueS6huS4pOWkhOOAgnIyIOWcqOWNoeeJh+S4i+aWueWKoOi/h+KAnOeCueWHu+afpeeci+aYjue7hiDigLrigJ3mj5DnpLrvvIxyMyDljrvmjonkuobmj5DnpLrvvIzlj6rngrnljaHniYflsLHog73miZPlvIDvvJsyMDI2MTAyNuOAgXIyIOS4pOeJiOW3suWIoOmZpO+8iGdpdCDljoblj7Llj6/mn6XvvInjgIIKCioqMS4g5oyJ5a6i5oi36I2J5Zu+6YeN5o6S5biD5bGAKioKLSDnlJjnibnmqKrot6jkuK3pg6jlhajlrr3vvJsKLSDpgL7mnJ/ku7vliqHor6bmg4XjgIHotYTph5HorqHliJLkuI7miafooYzjgIHoioLngrnmiafooYzmg4XlhrXnp7vliLDlupXpg6jkuIDooYzvvJsKLSDoioLngrnmiafooYzlm77pobbpg6jnlZnlh7ogMzIg5YOP57Sg77yM5Zu+5L6L5LiN5YaN5Y6L5L2P4oCc5qGj5qGI5b2S5qGj4oCd44CCCgoqKjIuIOeCueKAnOiuvuWkh+WQiOWQjOmHkemineKAneWNoeeJh++8jOW8ueWHuuWQiOWQjOmHkemineaYjue7hioqCi0g5oyJ6K6+5aSH5bGC57qn57yp6L+b77yM5L+d55WZ4oCc5LiAIC8g77yI5LiA77yJLyAxIC8gNC4x4oCd5bqP5Y+377yM5LiK57qn6KGM5piv5LiL57qn5ZCI6K6h77ybCi0g5YiX5Li66LSj5Lu75Y2V5L2N44CB6LSj5Lu75Lq644CB5om55aSN6YeR6aKd44CB5ZCI5ZCM6YeR6aKd44CB5bey5LuY5qy+44CB5pyq5LuY5qy+44CB5LuY5qy+6L+b5bqm44CB5ZCI5ZCM562+572y77ybCi0g6ZqP5LiA57qn6K6+5aSH44CB6LSj5Lu75Y2V5L2N44CB5YGl5bq354q25oCB562b6YCJ77yM5ZG95Lit6K6+5aSH55qE5LiK57qn5LiA5bm25YiX5Ye677ybCi0g54K54oCc5YWz6ZetIOKcleKAneaIluW8ueeql+WklueahOmBrue9qeWNs+WPr+WFs+mXreOAggoKKirmgI7kuYjlrp7njrDnmoQqKu+8muW8ueeql+aYr+S4gOS4qumAj+aYjuWuueWZqCBgZXFwLWNvbnRyYWN0LXBvcHVwYO+8jOmHjOmdouaciemBrue9qeOAgemdouadv+OAgeagh+mimOOAgeivtOaYjuOAgeWFs+mXreaMiemSruWSjOaYjue7huihqOOAguWug+S7rOWPquWcqOmhtemdouWPmOmHjyBgY29udHJhY3REZXRhaWxgIOetieS6juKAnOiuvuWkh+WQiOWQjOmHkemineKAneaXtuaYvuekuu+8mgotIOWNoeeJh+eahOeCueWHu+WKqOS9nOaYr+KAnOWGmeWFpeWPmOmHj+KAne+8jOaKiuWPmOmHj+iuvuaIkOKAnOiuvuWkh+WQiOWQjOmHkemineKAne+8mwotIOWFs+mXreaMiemSruWSjOmBrue9qeaKiuWPmOmHj+iuvuaIkOKAnDDigJ3vvIjlubPlj7DkuI3og73miorlj5jph4/orr7miJDnqbrlgLzvvInjgIIKCuWFqOmDqOeUqOeOsOacieeahOKAnOiuvue9ruWPmOmHj+KAneWKqOS9nOWSjOKAnOaMieWPmOmHj+aYvuekuuKAneinhOWImeWunueOsO+8jOS4jeS+nei1luaWsOWJjeerr++8jDA2cGF0Y2gg5ZCM5qC36YCC55So44CCCgoqKuWcqOe8lui+keWZqOmHjOiwg+W4g+WxgOaXtioq77ya57yW6L6R5Zmo5LiN5oyJ5Y+Y6YeP6ZqQ6JeP57uE5Lu277yM5by556qX5Lya55uW5L2P5pW05byg55S75biD44CC5YWI5Zyo5Zu+5bGC6Z2i5p2/5oqK5a655Zmo4oCc5ZCI5ZCM6YeR6aKd5piO57uG5by556qX4oCd6K6+5Li66ZqQ6JeP77yM6LCD5a6M44CB5L+d5a2Y5YmN5YaN6K6+5Zue5pi+56S644CCCgoqKui/mOayoeWBmueahCoq77ya5qCR5b2i5Y+q5YGa5Yiw57yp6L+b5pi+56S644CB5YWo6YOo5bGV5byA77yM5LiN6IO96YCQ57qn5oqY5Y+g44CC5Z+65bu65ZCI5ZCM6YeR6aKd5ZKM5oC75ZCI5ZCM6YeR6aKd5o6l5YWl5pWw5o2u5ZCO77yM5Y+v5Lul5oyJ5ZCM5qC35pa55byP5ZCE5Yqg5LiA5Liq5by556qX44CCCgojIyBTMTBEQy0yMDEvMjAyIOabtOaWsAoKUzEwREMtMjAxLzIwMu+8mumAvuacn+aYjue7huaWsOWinuKAnOi0o+S7u+S6uuKAne+8jOS4pOautSBVTklPTiBBTEwg5Z2H6L+U5ZueIHJlc3BfcGVyc29u44CC6YC+5pyf5aSp5pWw5Zyo5p+l6K+i5pe25oyJ5pWw5o2u5bqTIENVUlJFTlRfREFURSDlh4/orqHliJLlrozmiJAv5ZCO5aKZ5pel5pyf6K6h566X77yM5o6S6Zmk5bey5a6M5oiQ44CB5b2T5aSp5Yiw5pyf5ZKM5pyq5p2l6IqC54K577yb5ZCO5aKZ5LqL6aG55L2/55So5a6e5pe2IE5PVCBFWElTVFMg5qOA5p+l77yM6YG/5YWN5LiO6YC+5pyf6IqC54K56YeN5aSN44CC5Y+v5Zyo5bey5a+85YWl5aSn5bGP55qE4oCc6YC+5pyf5Lu75Yqh6K+m5oOF4oCd57uE5Lu25Lit55SoIG92ZXJkdWUtdGFza3Muc3FsIOabv+aNouWujOaVtOafpeivou+8jOS4jeimgeWPquWcqCBVTklPTiDnmoTkuIDkvqfliqDliJfjgIIKCuW4g+WxgO+8mueUmOeJueWbvuS7jeWNoOa7oeS4remXtOWMuuWfn++8m+W6lemDqOS+neasoeS4uumAvuacn+S7u+WKoeivpuaDheOAgeiKgueCueaJp+ihjOOAgei1hOmHkeaJp+ihjO+8m+WQiOWQjOmHkemineW8ueeql+S/neeVmeOAgueUmOeJueWbvuWPs+S4iuS4jeaYvuekuuiuvuWkh+aVsOmHj+OAguW8ueeql+W7tuacn+WPiumjjumZqeaMieiuoeWIki/lrp7pmYXlrozmiJDml6XmnJ/lkozmtY/op4jlmajlvZPlpKnml6XmnJ/orqHnrpfvvIzlt7LlrozmiJDlu7bmnJ/mjInlrp7pmYXml6XmnJ/lm7rlrprvvJvot6jlpKnoh6rliqjliLfmlrDjgILmn6Xor6LooajkuK3nmoTigJzlgaXlurfnirbmgIHigJ3nrZvpgInku43kvb/nlKjnjrDmnInmqKHlnovlgaXlurfmoIfnrb7vvIzmnKzmrKHmnKrmm7TmlLnor6XnrZvpgInlj6PlvoTjgIIKCuacrOasoeS7heabtOaWsOWJjeerr+eoi+W6j+WSjOWkp+Wxj+WunuS+i++8jGRidCBaSVDjgIFFeGNlbCDlkozpg6jnvbLlupPmnKrkv67mlLnjgILpnIDlnKjlr7nlupTliIbmlK/liY3nq6/plZzlg4/ljYfnuqflkI7ph43mlrDlr7zlhaXmraQgSlNPTu+8jOaIluWvueeOsOacieWkp+Wxj+W6lOeUqOWQjOagt+eahOW4g+WxgOS4jiBTUUzjgILmupDnoIHlkozkuIDmrKHmgKfmtYvor5XlupPpqozor4Hop4HkuIrlsYIgdmVyaWZ5X2ppcmEyMDEyMDVfYXNzZXRzLnB577yb5q2j5byP6ZWc5YOP5p6E5bu644CB6YOo572y5ZKM55yf5a6e6aG16Z2i6aqM5pS25b6F5a6J5o6S44CCCg=="}</script>
+</body></html>

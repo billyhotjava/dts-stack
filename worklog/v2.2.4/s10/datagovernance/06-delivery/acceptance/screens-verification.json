@@ -1,0 +1,350 @@
+{
+  "status": "PASS",
+  "schemaVersion": 1,
+  "validator": "/opt/prod/s10/v2.2.3/source/dts-platform-webapp/src/analytics/pages/screens/screenSpec.ts",
+  "validatorSha256": "b613bdda60c0d04030ab1ca67dba2eb8e6e896f43a69032d9d01b7ec74b3a564",
+  "screens": [
+    {
+      "path": "05-applications/pjm/current/gpmc-budget-board-v4.json",
+      "components": 39,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-drill-budget-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
+      "components": 25,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-drill-quality-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-drill-risk-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-drill-tech-state-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-execution-board-v4.json",
+      "components": 38,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-overview-v4.json",
+      "components": 66,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-quality-board-v4.json",
+      "components": 38,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-risk-board-v4.json",
+      "components": 40,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-strategic-overview-v4.json",
+      "components": 45,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/current/gpmc-tech-state-board-v4.json",
+      "components": 42,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/drafts/gpmc-strategic-overview-v5-dark.json",
+      "components": 57,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].config.endVariableKey",
+          "added $.components[].config.smooth",
+          "added $.components[].config.startVariableKey",
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/pjm/drafts/gpmc-strategic-overview-v5-light.json",
+      "components": 57,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].config.endVariableKey",
+          "added $.components[].config.smooth",
+          "added $.components[].config.startVariableKey",
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
+      "components": 38,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
+      "components": 31,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/finance/current/s10-fin-budget-execution.json",
+      "components": 31,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/finance/current/s10-fin-research-fund.json",
+      "components": 43,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/finance/current/s10-fin-personal-balance.json",
+      "components": 13,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/finance/current/s10-fin-contract-balance.json",
+      "components": 13,
+      "errors": [],
+      "inputSchemaVersion": 1,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/finance/current/s10-fin-research-contract.json",
+      "components": 36,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/patent/current/s10-patent-overview.json",
+      "components": 51,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
+    }
+  ]
+}
