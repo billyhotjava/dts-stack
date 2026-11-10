@@ -1,6 +1,9 @@
 {
   "navigation_audit": "PASS",
   "navigation_pages": 37,
+  "planning_views": 5,
+  "business_views": 41,
+  "full_ui_coverage": "GAP",
   "sprint": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review",
   "business_pages": 37,
   "html_pages": 39,

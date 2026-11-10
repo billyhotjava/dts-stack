@@ -50,10 +50,10 @@ for x in items:
     for key in x['pages']:assert (demo/(key+'.html')).exists()
 script='\n'.join(x.read_text() for x in (demo/'assets').glob('*.js') if x.name!='data.js')
 assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|EventSource)\s*\(',script),'Unexpected network client'
-allcode=script+(demo/'assets/style.css').read_text()
+allcode=script+'\n'.join(path.read_text() for path in (demo/'assets').glob('*.css'))
 for token in [':has(', 'color-mix(', '100dvh','structuredClone(','.toSorted(','.toReversed(','Object.groupBy(']:assert token not in allcode,token
 subprocess.run([sys.executable,str(sprint/'it/navigation-verify.py'),str(root)],check=True,capture_output=True)
-report=dict(navigation_audit='PASS',navigation_pages=37,sprint=str(sprint.relative_to(root)),business_pages=37,html_pages=39,stories=13,task_documents=147,jira_items=144,ui_items=95,non_ui_items=49,
+report=dict(navigation_audit='PASS',navigation_pages=37,planning_views=5,business_views=41,full_ui_coverage='GAP',sprint=str(sprint.relative_to(root)),business_pages=37,html_pages=39,stories=13,task_documents=147,jira_items=144,ui_items=95,non_ui_items=49,
             links_resolve=True,original_requirements_preserved=True,unique_task_mapping=True,no_backend_network_client=True,modern_api_scan='PASS',
             chrome95_runtime='NOT_RUN',production_source_modified=False)
 if '--write-report' in sys.argv[2:]:

@@ -5,7 +5,7 @@
 | 业务视图 | 真实菜单/入口 | 原型放置方式 | 现有路由 | 源码依据 |
 |---|---|---|---|---|
 | [待办事项](../demo/workbench.html) | 工作台 → 待办事项 | 现有菜单 | /workbench/todo | source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx |
-| [数仓规划](../demo/planning.html) | 数仓规划 → 主题域 | 现有菜单 | /data-architecture?view=subjects | source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx |
+| [数仓规划](../demo/planning.html) | 数仓规划 → 业务分类与数据域（另含业务过程、数仓分层、数据集市、主题域） | 现有五个菜单 | /data-architecture?view=business-domains | source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx |
 | [数据标准](../demo/standards.html) | 数据建模 → 数据标准 → 字段标准 | 现有菜单 | /data-modeling/standards/fields | source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx |
 | [接入概览](../demo/sources.html) | 数据集成 → 接入概览 | 现有菜单 | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx |
 | [连接管理](../demo/connections.html) | 数据集成 → 连接器与运行时 → 连接管理 | 现有菜单 | /foundation/connections | source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx |
@@ -53,3 +53,5 @@
 回退仅需恢复本次静态原型及文档提交；没有生产路由迁移或运行环境变更。
 
 机器可读记录及源码校验和见[入口复核清单](page-navigation-audit.json)。
+
+数仓规划已按现有源码恢复完整五个入口及各自表单和操作，见[模块复核记录](planning-baseline.md)。其余模块仍按完整界面约束继续补齐；本表的37个页面来源不代表全量UI完成。

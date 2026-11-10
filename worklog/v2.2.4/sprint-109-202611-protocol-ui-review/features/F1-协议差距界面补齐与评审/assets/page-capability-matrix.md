@@ -5,7 +5,7 @@
 | 原型页面 | 原有入口/拟挂靠入口 | 现有组件 | 补充方式 | 主要控件 | 关联事项 |
 |---|---|---|---|---|---|
 | [待办事项](../demo/workbench.html) | /workbench/todo | source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx | 既有待办页新增需求与通知页签提案 | 业务概览、待办来源筛选、处理待办、提交需求、消息通知 | PG-137、PG-138、PG-139 |
-| [数仓规划](../demo/planning.html) | /data-architecture?view=subjects | source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx | 扩展现有页面 | 业务域树、主题层级、新建主题、编辑归属、查看关联模型 | PG-001、PG-121 |
+| [数仓规划](../demo/planning.html) | /data-architecture?view=business-domains | source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx | 扩展现有页面 | 业务分类与数据域、业务过程、数仓分层、数据集市、主题域；各自完整列表、维护表单及状态；详见数仓规划复核记录 | PG-001、PG-121 |
 | [数据标准](../demo/standards.html) | /data-modeling/standards/fields | source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx | 扩展现有页面 | 字段标准、标准代码、制度文件页签、分组筛选、DOC/DOCX/PDF文件选择、维护送审、版本对比、文件样例下载 | PG-002、PG-003、PG-004、PG-098、PG-123 |
 | [接入概览](../demo/sources.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 扩展现有页面 | 来源类型、采集模式、新建接入、查看运行、接入字段检查 | PG-029、PG-031 |
 | [连接管理](../demo/connections.html) | /foundation/connections | source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx | 扩展现有页面 | 数据库类型、连接编辑、测试反馈、联调范围、字段清单 | PG-074、PG-107、PG-108、PG-109、PG-111 |
@@ -43,3 +43,5 @@
 | [帮助与使用指南](../demo/help.html) | /settings/help | source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx | 扩展现有页面 | 业务指南、操作步骤、文档版本、问题检索、查看说明 | PG-077 |
 
 完整菜单层级、宿主页面、页内提案及路由证据见[37页入口复核](page-navigation-audit.md)。图形算子位于模型工作台的加工配置步骤；生命周期从资产概览的资产详情进入。
+
+[数仓规划完整五视图复核及检查边界](planning-baseline.md)。PG-001、PG-121的原验收要求未变；客户模型和业务样本取证待安排。

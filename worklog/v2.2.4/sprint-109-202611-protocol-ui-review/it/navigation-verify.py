@@ -55,12 +55,24 @@ for page in audit['pages']:
     assert set(parser.links)==set(expected),('Incomplete sidebar',page['key'])
     for key,link in parser.links.items():
         item=expected[key];attrs=link['attrs']
-        assert attrs['href']==item['prototype'],key
+        assert attrs['href']==item['prototype']+('?view=business-domains' if key=='planning' else ''),key
         assert attrs['data-host-route']==item['host_menu_route'],key
         assert attrs['data-nav-kind']==item['navigation_kind'],key
         assert attrs['data-menu-trail']==' → '.join(item['menu_path']),key
         if item['navigation_kind'] in ['proposed_subview','admin_proposal']:assert '提案' in link['text'],key
         if item['navigation_kind']=='existing_route_without_menu':assert '无菜单' in link['text'],key
+# All five existing planning entries must be retained in every business sidebar.
+planning_menus={route:trail for route,trail in menus.items() if route.startswith('/data-architecture?view=')}
+assert len(planning_menus)==5
+assert {v['route'] for v in audit['planning_views']}==set(planning_menus)
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    sidebar=source.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    for view in audit['planning_views']:
+        assert 'href="'+view['url']+'"' in sidebar,(path,view['key'])
+        assert 'data-host-route="'+view['route']+'"' in sidebar,(path,view['key'])
+        assert 'data-menu-trail="'+' → '.join(planning_menus[view['route']])+'"' in sidebar,(path,view['key'])
 model=(feature/'demo/model-editor.html').read_text()
 for step in audit['model_steps']:
     assert 'data-tab="wb-'+step['key']+'"' in model

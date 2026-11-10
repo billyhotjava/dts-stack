@@ -38,7 +38,16 @@
     "source/dts-admin-webapp/src/admin/views/audit-center.tsx": "5860c21b312fce2e4626146875c07c2314ad01a91c864dd2b7e36c1be8e06a5c",
     "source/dts-admin-webapp/src/admin/views/user-management.tsx": "0ce3bc0cb586cb34081e8364343d7815fb0da7befbb41dca52928d6455dea538",
     "source/dts-platform-webapp/src/pages/sys/login/login-form.tsx": "9825dd7614cff603eb64b17cddd0ee6461e955d6ac9c80b4cbe18ba56d1d8434",
-    "source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx": "09ecc5629d3ad367228d391c2219a8921a8264650b89ed614cc89d8cb4f4d793"
+    "source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx": "09ecc5629d3ad367228d391c2219a8921a8264650b89ed614cc89d8cb4f4d793",
+    "source/dts-platform-webapp/src/pages/data-architecture/navigation.ts": "974d280366fad8663b2bd175d40b6fc4f91aa7f4bf7ac76386d570809eefba86",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx": "13a96dad85f36a61d69e0c86b550bd4fb28e3503a7897fe3e593fa6e1678db2c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningScopeNavigation.tsx": "101d432fa21617e9a7ee94f9cf92bbee265174557610ab02928c392464868cec",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningCatalogEditors.tsx": "a28e8e15ce68bdafb8d04d9725a8cacc1b12fe0420db6d6d97d65f4c6d754037",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx": "b20e160cf7e645c470b2b1e00c8fc2c2f23927dac71c6d661b385a08d25d175f",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/MartSubjectList.tsx": "c1d261c5828bf0c5bf8864e7210745c4266a1fc72d6fd27c9f55d01cb2c5c8b4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts": "1a5e8879c5b0ac256cb810fb2b56d71e6029079894a59674db4d29e44ee847a9",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/planningScope.css": "c110d9d3994f9ad81a974e59aeb0c108570b1a75f0ab15cf47dbbcc0c294e2a2",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/sprint64/Sprint64GovernanceContract.java": "f5e7a1a77add65af3956b07837e10a154215231b53a3648693f6bdce2863a266"
   },
   "pages": [
     {
@@ -76,16 +85,16 @@
       "key": "planning",
       "title": "数仓规划",
       "prototype": "planning.html",
-      "canonical_route": "/data-architecture?view=subjects",
-      "host_menu_route": "/data-architecture?view=subjects",
+      "canonical_route": "/data-architecture?view=business-domains",
+      "host_menu_route": "/data-architecture?view=business-domains",
       "menu_path": [
         "数仓规划",
-        "主题域"
+        "业务分类与数据域"
       ],
       "navigation_kind": "existing_menu",
       "entry_steps": [
         "数仓规划",
-        "主题域"
+        "业务分类与数据域"
       ],
       "layout_proposal": false,
       "component": "source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx",
@@ -1631,5 +1640,37 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "入口子集一致不能证明完整界面已保留；数仓规划当前只展示主题域，另外4个既有入口未呈现。"
+  "coverage_reason": "数仓规划已恢复五个现有视图及表单、状态和关联关系；其他模块尚未完成全量页面基线。完整界面仍为GAP，不能用37页或检查组数替代覆盖率。",
+  "planning_views": [
+    {
+      "key": "business-domains",
+      "title": "业务分类与数据域",
+      "route": "/data-architecture?view=business-domains",
+      "url": "planning.html?view=business-domains"
+    },
+    {
+      "key": "processes",
+      "title": "业务过程",
+      "route": "/data-architecture?view=processes",
+      "url": "planning.html?view=processes"
+    },
+    {
+      "key": "layers",
+      "title": "数仓分层",
+      "route": "/data-architecture?view=layers",
+      "url": "planning.html?view=layers"
+    },
+    {
+      "key": "marts",
+      "title": "数据集市",
+      "route": "/data-architecture?view=marts",
+      "url": "planning.html?view=marts"
+    },
+    {
+      "key": "subjects",
+      "title": "主题域",
+      "route": "/data-architecture?view=subjects",
+      "url": "planning.html?view=subjects"
+    }
+  ]
 }

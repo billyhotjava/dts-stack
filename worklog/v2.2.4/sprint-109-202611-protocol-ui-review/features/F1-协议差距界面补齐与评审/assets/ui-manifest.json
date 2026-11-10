@@ -22,16 +22,22 @@
       "key": "planning",
       "title": "数仓规划",
       "group": "数仓规划",
-      "route": "/data-architecture?view=subjects",
+      "route": "/data-architecture?view=business-domains",
       "source": "source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx",
       "controls": [
-        "业务域树",
-        "主题层级",
-        "新建主题",
-        "编辑归属",
-        "查看关联模型"
+        "业务分类与数据域",
+        "业务过程",
+        "数仓分层",
+        "数据集市",
+        "主题域",
+        "分类范围筛选",
+        "搜索与排序",
+        "分页",
+        "各类维护表单",
+        "确认发布与退役",
+        "内置分层只读"
       ],
-      "mode": "扩展现有页面",
+      "mode": "按现有完整数仓规划五个视图复现；原协议验收要求保留，真实业务取证待安排",
       "tabs": []
     },
     "standards": {
