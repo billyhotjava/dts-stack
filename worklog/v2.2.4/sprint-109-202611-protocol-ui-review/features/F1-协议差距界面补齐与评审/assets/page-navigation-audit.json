@@ -1611,7 +1611,7 @@
     }
   ],
   "page_count": 37,
-  "menu_scope": "本期涉及入口的子集；页签、抽屉、登录/顶栏和新增提案单独标记，不是新增生产菜单。",
+  "menu_scope": "当前仅有部分入口映射，属于待补齐缺口；最终必须保留现有完整菜单和页面，并在原页面中补齐缺失内容。",
   "model_steps": [
     {
       "key": "definition",
@@ -1629,5 +1629,7 @@
   "model_flow_evidence": [
     "source/dts-platform-webapp/src/api/modelDeliveryStatusApi.ts:4",
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
-  ]
+  ],
+  "full_ui_coverage": "GAP",
+  "coverage_reason": "入口子集一致不能证明完整界面已保留；数仓规划当前只展示主题域，另外4个既有入口未呈现。"
 }
