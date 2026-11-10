@@ -148,7 +148,7 @@ SELECT
   d.state_as_of_date,
   to_char(d.state_as_of_date, 'YYYY-MM') AS state_as_of_month,
 
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM derived d
 LEFT JOIN {{ ref('dim_change_category_v2') }} cc
   ON cc.code = d.change_category

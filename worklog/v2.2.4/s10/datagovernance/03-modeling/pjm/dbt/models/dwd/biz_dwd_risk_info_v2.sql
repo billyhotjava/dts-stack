@@ -126,7 +126,7 @@ SELECT
     ELSE 0
   END AS pending_days,
 
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM derived d
 LEFT JOIN {{ ref('dim_risk_level_v2') }} rl
   ON rl.code = d.risk_level

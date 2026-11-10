@@ -12,8 +12,10 @@ from asset_paths import ASSETS, TOOLS, LEGACY, DELIVERY, REPO as _ASSET_REPO
 
 import ast
 import hashlib
+import importlib.util
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -28,13 +30,16 @@ from file_ods_contract import normalize_ods_project, require_contract
 import platform_macros
 import quality_warn
 from refresh_integrated_inventory import refresh_contract
+_image_spec = importlib.util.spec_from_file_location("model_package_images", TOOLS / "generators/patent/build_integrated_package.py")
+_image_module = importlib.util.module_from_spec(_image_spec)
+_image_spec.loader.exec_module(_image_module)
+image_config = _image_module.image_config
 
 INPUTS = {
     "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
     "ods/pjm-ods-model.zip": "a8c926f3d33798d92521e6a910faa670d37a8b958b58de7b7ca1dc46493b4558",
 }
-# Formally built ARM64 dts-dbt:1.10.0 (dbt 1.10.22) deployed on the Kunpeng environment on 2026-10-19; the earlier
-# pinned image 75f1a4cd1f4d was replaced by that rebuild.
+# Historical exports consumed by the other domain builders; PJM build resolves imgversion.conf below.
 DBT_IMAGE = "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22"
 PG_IMAGE = "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608"
 SOURCE_CALL = re.compile(r"\{\{\s*source\(\s*(['\"])([^'\"]+)\1\s*,\s*(['\"])([^'\"]+)\3\s*\)\s*\}\}")
@@ -74,9 +79,20 @@ def rewrite_refs(value, source_map, project_name="pm_analytics_v3"):
     return value
 
 
-def prepare_project(base: Path, project: Path, scope: str):
+def prepare_project(base: Path, project: Path, scope: str, source_project: Path | None = None):
     """Split the verified manifest graph; never include an inferred cross-domain dependency."""
     project_name = PROJECTS[scope]
+    if source_project is not None:
+        shutil.copytree(source_project, project,
+                        ignore=shutil.ignore_patterns("target", "logs", "dbt_packages", "index.html",
+                                                    "package-build-evidence.json"))
+        if yaml.safe_load((project / "dbt_project.yml").read_text())["name"] != project_name:
+            raise ValueError("Current project identity differs from the requested domain")
+        original = {"nodes": {p.stem: {"name": p.stem, "resource_type": "model"}
+                              for p in (project / "models").rglob("*.sql")}}
+        contract = yaml.safe_load((project / "package-contract.yml").read_text())
+        normalize_ods_project(project)
+        return original, contract, [], []
     with zipfile.ZipFile(base / "pjm-dbt-model-20261014.zip") as business, zipfile.ZipFile(base / "ods/pjm-ods-model.zip") as ods:
         original = json.loads(business.read("target/manifest.json"))
         original_models = {key: node for key, node in original["nodes"].items() if node["resource_type"] == "model"}
@@ -195,8 +211,7 @@ def extension_files(base: Path, scope: str) -> dict:
     return {str(p.relative_to(root)): sha(p.read_bytes()) for p in sorted((root / EXTENSIONS[scope]).rglob("*")) if p.is_file()}
 
 
-def fixture_qa(pg_name, project, work, scope, verify=False):
-    root = ASSETS
+def fixture_qa(pg_name, project, work, scope, dbt_image, root, verify=False):
     program = """import csv,json,sys
 from pathlib import Path
 import psycopg2
@@ -236,32 +251,40 @@ Path('/qa/business-checks.json').write_text(json.dumps(result,ensure_ascii=False
 """
     program += "connection.close()\n"
     run("docker", "run", "--rm", "--interactive", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined",
-        "-v", str(TOOLS) + ":/asset-tools:ro", "-v", str(TOOLS) + ":/asset-tools:ro", "-v", str(root) + ":/fixtures:ro", "-v", str(work) + ":/qa", "--entrypoint", "python", DBT_IMAGE, "-", input=program, text=True)
+        "-v", str(TOOLS) + ":/asset-tools:ro", "-v", str(root) + ":/fixtures:ro", "-v", str(work) + ":/qa", "--entrypoint", "python", dbt_image, "-", input=program, text=True)
 
 
-def build(scope="pjm", output_dir=None, package_date=None):
+def build(scope="pjm", output_dir=None, package_date=None, asset_version="v2.2.3"):
     if not package_date or not PACKAGE_DATE.match(package_date):
         raise ValueError("--package-date must be the YYYYMMDD of this formal build, optionally with -rN")
     base = LEGACY / "pjm/models"
     expected_models, expected_canonical, expected_ods = MODEL_COUNTS[scope]
     project_name = PROJECTS[scope]
     repo = next(path for path in base.parents if (path / ".git").exists())
-    if repo != Path("/opt/prod/s10/v2.2.3") and Path("/opt/prod/s10/v2.2.3") not in repo.parents:
+    authorized = Path("/opt/prod/s10") / asset_version
+    if repo != authorized and authorized not in repo.parents:
         raise RuntimeError("Build inside the authorized development directory")
-    if subprocess.check_output(["git", "branch", "--show-current"], cwd=repo, text=True).strip() != "v2.2.3":
-        raise RuntimeError("Build branch must be v2.2.3")
+    branch = subprocess.check_output(["git", "branch", "--show-current"], cwd=repo, text=True).strip()
+    if branch not in (asset_version, ""):
+        raise RuntimeError("Build branch must match --asset-version")
+    if not branch:
+        run("git", "merge-base", "--is-ancestor", "HEAD", asset_version, cwd=repo)
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True).strip():
         raise RuntimeError("Build inputs must be committed and worktree clean")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     require_contract(commit)
-    for name, expected in INPUTS.items():
-        if sha((base / name).read_bytes()) != expected:
-            raise RuntimeError("Base ZIP checksum changed: " + name)
+    assets = repo / "worklog" / asset_version / "s10/datagovernance"
+    source_project = assets / "03-modeling/pjm/dbt" if asset_version == "v2.2.4" and scope == "pjm" else None
+    images = image_config(repo)
+    dbt_image, pg_image = images["IMAGE_DBT"]["id"], images["IMAGE_POSTGRES"]["id"]
+    if source_project is None:
+        for name, expected in INPUTS.items():
+            if sha((base / name).read_bytes()) != expected:
+                raise RuntimeError("Base ZIP checksum changed: " + name)
     with tempfile.TemporaryDirectory(prefix="pjm-integrated-", dir=repo / "builds/offline") as tmp:
         work = Path(tmp)
         project = work / "project"
-        project.mkdir()
-        original, contract, changed_sql, renamed_macro_files = prepare_project(base, project, scope)
+        original, contract, changed_sql, renamed_macro_files = prepare_project(base, project, scope, source_project)
         platform_copies = platform_macros.check(project)
         severity = quality_warn.downgrade(project)
         profiles = work / "profiles"
@@ -269,14 +292,18 @@ def build(scope="pjm", output_dir=None, package_date=None):
         (profiles / "profiles.yml").write_text("dts:\n  target: qa\n  outputs:\n    qa:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: postgres\n      password: isolated_package_qa\n      dbname: biadmin\n      schema: public\n      threads: 4\n")
         pg_name = "s10-" + scope + "-package-qa-" + str(time.time_ns())
         commands = []
-        evidence = {"sourceCommit": commit, "domainPackage": scope, "projectName": project_name, "inputs": INPUTS, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
+        evidence = {"sourceCommit": commit, "domainPackage": scope, "projectName": project_name, "inputs": INPUTS, "dbtImageId": dbt_image, "postgresImageId": pg_image,
+                    "images": images, "imgversionSha256": sha((repo / "imgversion.conf").read_bytes()),
+                    "inputSources": {str(p.relative_to(repo)): sha(p.read_bytes()) for p in sorted(source_project.rglob("*")) if p.is_file()} if source_project else {},
                     "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
                     "renamedBusinessMacros": RENAMED_MACROS[scope], "renamedMacroFiles": renamed_macro_files,
                     "platformMacroCopies": platform_copies, "dbtPackageDependencies": [],
                     "extensionSources": extension_files(base, scope),
                     "testSeverity": dict(policy="ALL_DATA_TESTS_WARN", **severity)}
+        if source_project:
+            evidence["inputs"] = contract["package"]["inputPackages"]
         try:
-            run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE, stdout=subprocess.DEVNULL)
+            run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", pg_image, stdout=subprocess.DEVNULL)
             for attempt in range(30):
                 ready = subprocess.run(["docker", "exec", pg_name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "biadmin"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 if ready.returncode == 0:
@@ -284,12 +311,12 @@ def build(scope="pjm", output_dir=None, package_date=None):
                 time.sleep(1)
             else:
                 raise RuntimeError("Isolated QA database not ready")
-            fixture_qa(pg_name, project, work, scope)
+            fixture_qa(pg_name, project, work, scope, dbt_image, assets)
             for args in [("parse", "--no-partial-parse"), ("build",), ("build",), ("run", "--select", "path:models/ods"), ("docs", "generate")]:
                 label = "-".join(args).replace(":", "-").replace("/", "-")
                 log = work / (label + ".log")
                 with log.open("w") as stream:
-                    result = subprocess.run(["docker", "run", "--rm", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined", "-e", "DBT_SEND_ANONYMOUS_USAGE_STATS=false", "-v", str(project) + ":/workspace", "-v", str(profiles) + ":/profiles:ro", "-w", "/workspace", "--entrypoint", "dbt", DBT_IMAGE, *args, "--project-dir", "/workspace", "--profiles-dir", "/profiles", "--no-use-colors"], stdout=stream, stderr=subprocess.STDOUT)
+                    result = subprocess.run(["docker", "run", "--rm", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined", "-e", "DBT_SEND_ANONYMOUS_USAGE_STATS=false", "-v", str(project) + ":/workspace", "-v", str(profiles) + ":/profiles:ro", "-w", "/workspace", "--entrypoint", "dbt", dbt_image, *args, "--project-dir", "/workspace", "--profiles-dir", "/profiles", "--no-use-colors"], stdout=stream, stderr=subprocess.STDOUT)
                 commands.append({"command": "dbt " + " ".join(args), "exitCode": result.returncode})
                 print(log.read_text()[-3500:], flush=True)
                 if args[0] == "build" and (project / "target/run_results.json").exists():
@@ -297,7 +324,7 @@ def build(scope="pjm", output_dir=None, package_date=None):
                     evidence["buildResults"] = {status: sum(item["status"] == status for item in results) for status in sorted({item["status"] for item in results})}
                 if result.returncode:
                     raise RuntimeError("QA command failed: " + " ".join(args))
-            fixture_qa(pg_name, project, work, scope, verify=True)
+            fixture_qa(pg_name, project, work, scope, dbt_image, assets, verify=True)
             evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
             evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
             manifest = json.loads((project / "target/manifest.json").read_text())
@@ -315,8 +342,16 @@ def build(scope="pjm", output_dir=None, package_date=None):
             assert all(not node["config"].get("schema") and not node["config"].get("database") for node in models.values())
             assert all(dep in models for node in models.values() for dep in node["depends_on"]["nodes"])
             assert not any(SOURCE_CALL.search(path.read_text()) for path in project.rglob("*.sql") if "target" not in path.parts)
+            if source_project:
+                dwd = [node for node in models.values() if node["name"].startswith("biz_dwd_")]
+                assert len(dwd) == 10
+                for node in dwd:
+                    assert node["columns"]["etl_time"]["data_type"] == "timestamp", node["name"]
+                    assert catalog["nodes"][node["unique_id"]]["columns"]["etl_time"]["type"] == "timestamp without time zone", node["name"]
+                evidence["etlTimeTypeValidation"] = {"models": 10, "declaredType": "timestamp", "physicalType": "timestamp without time zone"}
+            assert image_config(repo) == images, "Configured images changed during build"
             evidence.update(models=expected_models, canonicalModels=expected_canonical, technicalModels=expected_models - expected_canonical, externalSources=0, catalogModels=len(catalog["nodes"]), commands=commands)
-            contract["package"].update(name=scope + "-dbt-model-integrated", sourceCommit=commit, purpose="DOMAIN_SEPARATED_INTEGRATED_IMPORT", inputPackages=INPUTS)
+            contract["package"].update(name=scope + "-dbt-model-integrated", sourceCommit=commit, purpose="DOMAIN_SEPARATED_INTEGRATED_IMPORT", inputPackages=evidence["inputs"])
             contract["inventory"].update(sources=0, sourceColumns=0, models=expected_models, modelColumns=sum(len(node["columns"]) for node in models.values()), dbtTests=sum(node["resource_type"] == "test" for node in manifest["nodes"].values()), odsModels=expected_ods)
             contract["reverseModeling"].update(modelSpecs=expected_canonical, domainCodePolicy="OMITTED_OPTIONAL_RUNTIME_BINDING", planningBindingPolicy="OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY")
             contract["reverseModeling"].pop("requiresTargetPlanningMapping", None)
@@ -354,6 +389,7 @@ if __name__ == "__main__":
     parser.add_argument("--domain", choices=["all", "pjm", "eqp"], default="all")
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--package-date", required=True, help="YYYYMMDD used in the delivered file names")
+    parser.add_argument("--asset-version", choices=["v2.2.3", "v2.2.4"], default="v2.2.3")
     args = parser.parse_args()
     for scope in (["pjm", "eqp"] if args.domain == "all" else [args.domain]):
-        build(scope, args.output_dir, args.package_date)
+        build(scope, args.output_dir, args.package_date, args.asset_version)

@@ -120,7 +120,7 @@ SELECT
     ELSE GREATEST(0, d.state_as_of_date - d.issue_date)
   END AS aging_days,
 
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM derived d
 LEFT JOIN {{ ref('dim_quality_status_v2') }} qs
   ON qs.code = d.status

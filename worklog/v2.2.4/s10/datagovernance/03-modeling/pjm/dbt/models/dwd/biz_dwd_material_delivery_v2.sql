@@ -75,7 +75,7 @@ SELECT
     WHEN n.contract_delivery_date < n.state_as_of_date THEN n.state_as_of_date - n.contract_delivery_date
     ELSE 0
   END AS delivery_delay_days,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM normalized n
 LEFT JOIN {{ ref('dim_risk_level_v2') }} rl
   ON rl.code = n.risk_level

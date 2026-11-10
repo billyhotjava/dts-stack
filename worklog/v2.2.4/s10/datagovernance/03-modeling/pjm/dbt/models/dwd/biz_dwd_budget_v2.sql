@@ -48,6 +48,6 @@ SELECT
        ELSE ROUND(d.executed_amount / d.budget_amount_f * 100, 2)
   END AS execution_rate_line,
 
-  now() AS etl_time,
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time,
   d.snapshot_date
 FROM derived d

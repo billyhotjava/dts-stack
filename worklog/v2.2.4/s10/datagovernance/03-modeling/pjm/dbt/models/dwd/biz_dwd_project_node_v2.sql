@@ -128,7 +128,7 @@ SELECT
   d.delay_days,
   d.is_due,
 
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM derived d
 LEFT JOIN {{ ref('dim_completion_status_v2') }} cs
   ON cs.code = d.completion_status

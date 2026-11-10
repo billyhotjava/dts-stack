@@ -70,5 +70,5 @@ SELECT
   d.is_closed,
   CASE WHEN d.final_closure_date IS NOT NULL THEN GREATEST(0, d.final_closure_date - d.follow_up_date) END AS closure_days,
   CASE WHEN NOT d.is_closed THEN GREATEST(0, d.state_as_of_date - d.follow_up_date) ELSE 0 END AS pending_days,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM derived d

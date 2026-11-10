@@ -16,6 +16,7 @@ from asset_paths import ASSETS, TOOLS, LEGACY, DELIVERY, REPO as _ASSET_REPO
 
 
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -24,6 +25,7 @@ import zipfile
 from pathlib import Path
 
 import yaml
+from check_documentation import Page
 
 IT = ASSETS
 DOMAINS = ("pjm", "eqp", "finance", "patent")
@@ -94,16 +96,41 @@ def deliver(domain: str, date: str, source: Path, manifest: dict) -> dict:
 
 
 def main() -> None:
+    global IT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-date", required=True)
     parser.add_argument("--source-dir", type=Path, required=True, help="directory holding every domain's formal output")
     parser.add_argument("--domain", choices=DOMAINS, action="append", help="register only these domains (default: all, from one commit)")
+    parser.add_argument("--asset-version", choices=["v2.2.3", "v2.2.4"], default="v2.2.3")
     args = parser.parse_args()
+    IT = _ASSET_REPO / "worklog" / args.asset_version / "s10/datagovernance"
     if not re.fullmatch(r"20[0-9]{6}(-r[0-9]+)?", args.package_date):
         raise ValueError("--package-date must be YYYYMMDD, optionally with -rN")
     manifest_path = IT / '06-delivery/delivery-manifest.json'
     manifest = json.loads(manifest_path.read_text())
+    presentations = {}
+    for domain in (args.domain or DOMAINS):
+        for entry in manifest["modelPackages"].get(domain, {}).get("documentationPresentation", []):
+            page = (IT / entry["html"]).read_bytes()
+            metadata = json.loads(Page(page.decode()).source)
+            original = base64.b64decode(metadata["base64"], validate=True)
+            if sha(original) != entry["sha256"]:
+                raise ValueError("Documentation original checksum differs: " + entry["html"])
+            with zipfile.ZipFile(args.source_dir / f"{domain}-dbt-model-{args.package_date}-integrated.zip") as archive:
+                relative = Path(entry["source"]).relative_to(f"03-modeling/{domain}/dbt").as_posix()
+                if archive.read(relative) != original:
+                    raise ValueError("Re-render changed documentation before delivery: " + entry["source"])
+            presentations.setdefault(domain, []).append((entry, page, original))
     delivered = {domain: deliver(domain, args.package_date, args.source_dir, manifest) for domain in (args.domain or DOMAINS)}
+    for domain, entries in presentations.items():
+        for entry, page, original in entries:
+            source = IT / entry["source"]
+            source.unlink()
+            (IT / entry["html"]).write_bytes(page)
+            record = next(f for f in manifest["files"] if f["file"] == entry["source"])
+            record.update(file=entry["html"], sha256=sha(page))
+        manifest["modelPackages"][domain]["documentationPresentation"] = [e for e, _, _ in entries]
+        manifest["modelPackages"][domain]["sourceSnapshot"] = "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP"
     commits = {package["sourceCommit"] for package in delivered.values()}
     if len(commits) != 1:
         raise ValueError("One delivery round must come from one source commit: " + ", ".join(sorted(commits)))

@@ -1767,8 +1767,8 @@ models:
     description: 是否DUE
     data_type: boolean
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
   config:
     contract:
       enforced: true
@@ -2092,8 +2092,8 @@ models:
     description: 质量问题滞留天数
     data_type: integer
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
   config:
     contract:
       enforced: true
@@ -2407,8 +2407,8 @@ models:
     description: 状态ASOF月份
     data_type: text
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
   config:
     contract:
       enforced: true
@@ -2739,8 +2739,8 @@ models:
     description: 待完成天数
     data_type: integer
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
   config:
     contract:
       enforced: true
@@ -2906,8 +2906,8 @@ models:
     description: EXECUTION比率LINE
     data_type: numeric
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
   - name: snapshot_date
     description: 业务快照日期
     tests:
@@ -4954,8 +4954,8 @@ models:
     description: DELIVERYDELAY天数
     data_type: integer
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
 - name: biz_dwd_project_follow_up_v2
   description: 项目跟进措施明细事实表
   config:
@@ -5138,8 +5138,8 @@ models:
     description: 待完成天数
     data_type: integer
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
 - name: biz_dwd_quality_measure_v2
   description: 质量措施明细事实表
   config:
@@ -5362,8 +5362,8 @@ models:
     description: 待完成天数
     data_type: integer
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
 - name: biz_dwd_risk_measure_v2
   description: 风险措施明细事实表
   config:
@@ -5622,8 +5622,8 @@ models:
     description: 待完成天数
     data_type: integer
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
 - name: biz_dwd_tech_state_measure_v2
   description: 技术状态措施明细事实表
   config:
@@ -5878,8 +5878,8 @@ models:
     description: 待完成天数
     data_type: integer
   - name: etl_time
-    description: 加工时间
-    data_type: timestamp with time zone
+    description: 加工时间（上海时区，不带时区类型）
+    data_type: timestamp
 - name: biz_dws_material_delivery_monthly_v2
   description: 重要物料交付月度汇总表
   config:
