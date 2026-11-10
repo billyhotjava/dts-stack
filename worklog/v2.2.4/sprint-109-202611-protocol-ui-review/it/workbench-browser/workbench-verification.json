@@ -1,0 +1,105 @@
+{
+  "result": "PASS",
+  "groups": 23,
+  "checks": [
+    {
+      "name": "工作台恢复我的概览和待办两个菜单，旧补充稿不新增菜单",
+      "result": "PASS"
+    },
+    {
+      "name": "默认首页保留四类概览组件和八个业务入口，条数来自固定样例",
+      "result": "PASS"
+    },
+    {
+      "name": "三类角色概览不同，非所领导部门范围锁定",
+      "result": "PASS"
+    },
+    {
+      "name": "业务域目录为空或失败时隐藏筛选并清除旧范围",
+      "result": "PASS"
+    },
+    {
+      "name": "概览加载空失败分开，失败不显示虚构零指标",
+      "result": "PASS"
+    },
+    {
+      "name": "已发布大屏条独立加载空失败且不影响其他概览",
+      "result": "PASS"
+    },
+    {
+      "name": "自定义完整12项组件、勾选计数与上下移动可观察，取消不保存",
+      "result": "PASS"
+    },
+    {
+      "name": "组件保存改变入口顺序与可见性，账号配置独立",
+      "result": "PASS"
+    },
+    {
+      "name": "全关组件保留空态入口，恢复默认与保存失败不伪造成功",
+      "result": "PASS"
+    },
+    {
+      "name": "customize深链自动打开，Escape清理查询参数且不保存",
+      "result": "PASS"
+    },
+    {
+      "name": "偏好接口模式与失败转本地示例都有明确反馈，不写真实偏好",
+      "result": "PASS"
+    },
+    {
+      "name": "目标页面无权入口不能跳转，待办行操作隐藏",
+      "result": "PASS"
+    },
+    {
+      "name": "待办四统计三类型筛选排序和真实宿主跳转",
+      "result": "PASS"
+    },
+    {
+      "name": "待办空加载失败分开，失败不能显示正常暂无待办",
+      "result": "PASS"
+    },
+    {
+      "name": "消费发布和首单内页保留八阶段、六分层、十组证据与五步入口",
+      "result": "PASS"
+    },
+    {
+      "name": "上下文与旧参数归一化，编号存在不代表证据已验证",
+      "result": "PASS"
+    },
+    {
+      "name": "依赖缺口与无效对象分开，清理模型同时移除版本和旧别名",
+      "result": "PASS"
+    },
+    {
+      "name": "客户验收包JSON只记录待验证上下文，复制及打印视图不伪造签认",
+      "result": "PASS"
+    },
+    {
+      "name": "现场主题默认不编造业务场景，固定主题和失败加载有区别",
+      "result": "PASS"
+    },
+    {
+      "name": "旧数据管理入口重定向现有建模概览且保留模型版本",
+      "result": "PASS"
+    },
+    {
+      "name": "服务旅程返回和产品消费连接完整工作台，参数正确保留",
+      "result": "PASS"
+    },
+    {
+      "name": "锁定状态禁用组件勾选和保存，恢复后可继续，通用状态反馈可恢复",
+      "result": "PASS"
+    },
+    {
+      "name": "三宽度布局、组件抽屉及验收打印预览无横向溢出且可键盘关闭",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "console_errors": [],
+  "backend_requests": [],
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

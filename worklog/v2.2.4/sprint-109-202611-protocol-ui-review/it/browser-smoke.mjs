@@ -295,7 +295,7 @@ try{
    assert.equal(await active.count(),1,item.key);
    assert.equal(await active.getAttribute('data-host-route'),item.host_menu_route,item.key);
    assert.equal(await active.getAttribute('data-menu-trail'),item.menu_path.join(' → '),item.key);
-   if(['proposed_subview','admin_proposal'].includes(item.navigation_kind)){const proposal=await active.innerText()+(await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview]').count()?await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview]').innerText():'');assert.ok(proposal.includes('提案'),item.key);}
+   if(['proposed_subview','admin_proposal'].includes(item.navigation_kind)){const proposal=await active.innerText()+(await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview],[data-workbench-subview]').count()?await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview],[data-workbench-subview]').innerText():'');assert.ok(proposal.includes('提案'),item.key);}
    if(item.navigation_kind==='existing_route_without_menu')assert.ok(((await active.innerText())+(item.key==='reports'?await page.locator('[data-portal-subview]').innerText():'')).includes('无菜单'),item.key);
   }
  });

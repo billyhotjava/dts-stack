@@ -354,7 +354,29 @@
     "source/dts-platform-webapp/src/analytics/pages/dashboard/InteractionSettingsPopover.tsx": "aa9fc5d6b42c41a3101de71675165125308e10f3b54071f527af4dd24e68f729",
     "source/dts-platform-webapp/src/analytics/pages/dashboard/useDashboardCardQueries.ts": "4c64c96bce2051f41d76e6b5377b85cf1f840a60258a3d8334ddb40e1f593995",
     "source/dts-platform-webapp/src/analytics/hooks/useDashboardCrossFilter.ts": "50444c4bb5492ec1c378c4360725a5ec30ca39ebc66f465a848a25c99d152d29",
-    "source/dts-platform-webapp/src/analytics/api/analyticsApi.ts": "7516e1cd799a0effb40e579838f8ad79f8837dfc2c0e6ee3e4a529167f0a6fde"
+    "source/dts-platform-webapp/src/analytics/api/analyticsApi.ts": "7516e1cd799a0effb40e579838f8ad79f8837dfc2c0e6ee3e4a529167f0a6fde",
+    "source/dts-platform-webapp/src/pages/workbench/index.tsx": "6705a0f8b30bf17326a7371bd83eaeaefa27cce3eca9a583c4a1ada5e64693b5",
+    "source/dts-platform-webapp/src/pages/workbench/LeaderOverviewPage.tsx": "428db43d29cfbd3d65ea6c0f7685a663bcee11a10628ed98239855d4ad28d9ac",
+    "source/dts-platform-webapp/src/pages/workbench/DataManagementWorkbenchPage.tsx": "d553e0820deda1cde63db1aa764e52645acfe3234df1be7f9ca96e76a40d90a5",
+    "source/dts-platform-webapp/src/pages/workbench/workbenchComponentRegistry.tsx": "4a0e35dd00607bc3eb1a51325b402373fd1244a643c361607b8c3363729515dd",
+    "source/dts-platform-webapp/src/pages/workbench/workbenchPersonalizationModel.ts": "c02bcfed57b5f0eca8f4dd45ec91d81fee810dfc8c12f12f56c7d7840ccbfe88",
+    "source/dts-platform-webapp/src/pages/workbench/workbenchLocalPreferences.ts": "cff2621a7a60537e5ed058be0ae779eafd5baf20778c54b46c5768be2f9743c8",
+    "source/dts-platform-webapp/src/pages/workbench/dataManagementThemeModel.ts": "b64b52b0736828f7666f26927d274829049b187eb821f6d3cb86663a634391c0",
+    "source/dts-platform-webapp/src/pages/workbench/hooks/useWorkbenchRole.ts": "1933bafd21b05d4cbbd12437d9414884de0475f06ab2845a8456d95f50f1dab9",
+    "source/dts-platform-webapp/src/pages/workbench/components/WorkbenchCustomizeDrawer.tsx": "cacfce7bf820b651aa5c0dd8a897875da1a64d718e0c80d659af24db6e86394c",
+    "source/dts-platform-webapp/src/pages/workbench/components/WorkbenchFilterBar.tsx": "58ee5cf8affd23276a66285bb52cab0acec3b8e26cd37b332168b40594c12f7a",
+    "source/dts-platform-webapp/src/pages/workbench/components/DeptSelect.tsx": "c8a5c4c541c3b61d883528ba88c53bd69efa316baa211d9282098ead0469f49b",
+    "source/dts-platform-webapp/src/pages/workbench/components/BizDomainSelect.tsx": "f2f6eb016119a47b093b0ee2027218b8a1c705c6523eb91ab722e017992c24bf",
+    "source/dts-platform-webapp/src/pages/workbench/components/TimeRangeSelect.tsx": "92e273953d29953424ddd84641dbb870eae4b8c4bb7ba5b8e6c0857791840e7d",
+    "source/dts-platform-webapp/src/pages/workbench/components/KpiRow.tsx": "215234ee3f4081969c4b566e17017b8b53f7361679479d9f142c8c4f0eda7643",
+    "source/dts-platform-webapp/src/pages/workbench/components/TopReportsBlock.tsx": "c3a5585cfad500f60489fcb9c6f38b054da039b744a60ea994cabb68a3740ab1",
+    "source/dts-platform-webapp/src/pages/workbench/components/CoreAssetsBlock.tsx": "f2fa6e96474e0c9b1ec62d80a35290430c0b3f2ea7d1511dd0f272a527c6e074",
+    "source/dts-platform-webapp/src/pages/workbench/components/ScreenStrip.tsx": "cfd59a8443652d09701b05ac768ea15573b42103d79394f9ca1d50ecd8df6597",
+    "source/dts-platform-webapp/src/components/journey/journeyStageState.ts": "067b8470abcd86e407b2fc9e5f2a65d311287bd6179d7c94121837d5a56dc48a",
+    "source/dts-platform-webapp/src/components/journey/journeyArtifactValidation.ts": "690b1135e16130668871d18ef5195265c889ace47fe8c7981c28c0223f31a4eb",
+    "source/dts-platform-webapp/src/components/journey/journeySnapshot.ts": "6535f900929a8a322034b9148a77d77953ffd7d76dd5a73b697dd9216942e010",
+    "source/dts-platform-webapp/src/components/journey/dataProductAcceptancePackage.ts": "14083d99df9dd38a46d6d5ce53e67ebcd0be9fad62018a4dc79642a8a891f1d4",
+    "source/dts-platform-webapp/src/components/journey/gateEvidence.ts": "47a40c42f72fb2630a3a41d7a750aea673b35f0a35e16de7858a6b1df7506504"
   },
   "pages": [
     {
@@ -1959,7 +1981,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单静态基线59/62；剩余工作台2、大屏1，以及其他BI内页、管理端、公共页和关联流程。",
+  "coverage_reason": "平台正式菜单静态基线61/62；剩余大屏1，以及其他BI内页、管理端、公共页和共享流程。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -3295,6 +3317,70 @@
       "requirement_pages": [
         "reports"
       ]
+    }
+  ],
+  "workbench_views": [
+    {
+      "key": "workbench-home",
+      "title": "我的概览",
+      "route": "/workbench",
+      "host_menu_route": "/workbench",
+      "url": "governance-native.html?view=workbench-home",
+      "menu_path": [
+        "工作台",
+        "我的概览"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/workbench/index.tsx",
+      "kind": "existing_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "workbench-todo",
+      "title": "待办事项",
+      "route": "/workbench/todo",
+      "host_menu_route": "/workbench/todo",
+      "url": "governance-native.html?view=workbench-todo",
+      "menu_path": [
+        "工作台",
+        "待办事项"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx",
+      "kind": "existing_menu",
+      "requirement_pages": [
+        "workbench"
+      ]
+    }
+  ],
+  "workbench_subviews": [
+    {
+      "key": "workbench-consumption",
+      "title": "消费发布工作台",
+      "route": "/workbench?section=consumption",
+      "host_menu_route": "/workbench",
+      "url": "governance-native.html?view=workbench-consumption&section=consumption",
+      "menu_path": [
+        "工作台",
+        "我的概览",
+        "消费发布工作台"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/workbench/DataManagementWorkbenchPage.tsx",
+      "kind": "existing_subview",
+      "requirement_pages": []
+    },
+    {
+      "key": "workbench-first-report",
+      "title": "首张报表流程",
+      "route": "/workbench?section=data-management&journey=first-report",
+      "host_menu_route": "/workbench",
+      "url": "governance-native.html?view=workbench-first-report&section=data-management&journey=first-report",
+      "menu_path": [
+        "工作台",
+        "我的概览",
+        "首张报表流程"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/workbench/DataManagementWorkbenchPage.tsx",
+      "kind": "existing_subview",
+      "requirement_pages": []
     }
   ]
 }

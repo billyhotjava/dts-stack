@@ -18,7 +18,7 @@
  G.actions['s-token-copy']=function(){var input=document.querySelector('#s-one-time-token');navigator.clipboard.writeText(input.value).then(function(){ui.toast('已复制无效令牌占位值');},function(){input.focus();input.select();ui.toast('复制失败，请手动复制占位值',true);});};
  G.actions['s-token-revoke']=function(id){var r=P.data.tokens.find(function(x){return x.id===id;});r.revoked=true;G.render();ui.toast('仅撤销本地示例；未修改真实令牌');};
  P.journeyParams=function(){var q=new URLSearchParams();['journey','sourceId','planId','domainId','standardDraftId','modelSpecId','revision','modelType','metricId','serviceId','runId','auditId'].forEach(function(k){if(G.params.get(k))q.set(k,G.params.get(k));});if(!q.get('modelSpecId')&&G.params.get('modelId'))q.set('modelSpecId',G.params.get('modelId'));if(!q.get('planId')&&G.params.get('planningId'))q.set('planId',G.params.get('planningId'));return q;};
- G.actions['s-journey-return']=function(){location.href='workbench.html?'+P.journeyParams().toString();};
+ G.actions['s-journey-return']=function(){var q=P.journeyParams();q.set('view','workbench-home');location.href='governance-native.html?'+q.toString();};
  G.actions['s-journey-evidence']=function(){G.params.set('view','service-api');G.view='service-api';G.render();G.url();ui.toast('沿用现有数据服务证据入口；本地稿没有校验服务与调用记录');};
  G.actions['s-journey-next']=function(){var q=P.journeyParams();q.set('view','instances');location.href='development-native.html?'+q.toString();};
  document.addEventListener('change',function(event){if(event.target.id==='s-test-state')P.testState=event.target.value;});

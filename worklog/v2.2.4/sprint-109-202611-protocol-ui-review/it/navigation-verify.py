@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup','quality-rules','quality-tasks','quality-report','apis','portal','reports'}}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup','quality-rules','quality-tasks','quality-report','apis','portal','reports','workbench'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -182,3 +182,14 @@ for path in (feature/'demo').glob('*.html'):
     assert sidebar.count('data-dashboard-menu=')==2,path
     assert 'data-review-page="portal"' not in sidebar and 'data-review-page="reports"' not in sidebar
     for view in audit['dashboard_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['workbench_views'])==2 and len(audit['workbench_subviews'])==2
+for view in audit['workbench_views']:assert menus[view['route']]==view['menu_path']
+for view in audit['workbench_views']+audit['workbench_subviews']:assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-workbench-menu=')==2,path
+    assert 'data-review-page="workbench"' not in sidebar
+    for view in audit['workbench_views']:assert 'href="'+view['url']+'"' in sidebar

@@ -1,0 +1,85 @@
+{
+  "title": "客户验收包 · 静态评审资料",
+  "result": "STATIC_REVIEW_ONLY",
+  "customer_acceptance": "NOT_RUN",
+  "scope": "仅记录当前上下文和待补证据，不含真实业务证据或签认",
+  "context": {
+    "serviceId": "service-1",
+    "runId": "run-1"
+  },
+  "groups": [
+    {
+      "key": "sourceId-来源",
+      "title": "来源",
+      "context": null,
+      "status": "MISSING",
+      "url": "sources.html?journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "standardDraftId-标准",
+      "title": "标准",
+      "context": null,
+      "status": "MISSING",
+      "url": "modeling-native.html?view=standards-fields&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "modelSpecId-模型",
+      "title": "模型",
+      "context": null,
+      "status": "MISSING",
+      "url": "modeling-native.html?view=dimensions-workbench&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "metricId-指标",
+      "title": "指标",
+      "context": null,
+      "status": "MISSING",
+      "url": "modeling-native.html?view=metrics-atomic&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "serviceId-服务",
+      "title": "服务",
+      "context": "service-1",
+      "status": "UNVERIFIED",
+      "url": "governance-native.html?view=service-api&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "runId-质量",
+      "title": "质量",
+      "context": "run-1",
+      "status": "UNVERIFIED",
+      "url": "governance-native.html?view=quality-run-records&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "serviceId-权限",
+      "title": "权限",
+      "context": "service-1",
+      "status": "UNVERIFIED",
+      "url": "governance-native.html?view=grant-management&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "runId-运行",
+      "title": "运行",
+      "context": "run-1",
+      "status": "UNVERIFIED",
+      "url": "development-native.html?view=instances&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "auditId-审计",
+      "title": "审计",
+      "context": null,
+      "status": "MISSING",
+      "url": "development-native.html?view=evidence&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    },
+    {
+      "key": "gate",
+      "title": "发布检查",
+      "status": "NOT_RUN",
+      "context": null,
+      "url": "modeling-native.html?view=dimensions-workbench&journey=e2e-data-product&serviceId=service-1&runId=run-1"
+    }
+  ],
+  "missingCount": 5,
+  "verifiedCount": 0,
+  "generatedAt": "2026-11-10T23:18:14.569Z"
+}

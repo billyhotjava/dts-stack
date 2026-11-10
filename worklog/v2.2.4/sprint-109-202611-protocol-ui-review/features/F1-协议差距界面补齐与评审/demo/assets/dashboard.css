@@ -5,3 +5,5 @@
 label[for="g-portal-binding-dir"]{display:none}
 
 .dash-date-range{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dash-date-range input{min-width:0;max-width:145px}
+
+.g-view .m-form>.portal-layout{grid-column:1/-1}
