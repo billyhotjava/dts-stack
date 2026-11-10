@@ -1201,10 +1201,6 @@
           "maxRows": 2000,
           "parameterBindings": [
             {
-              "name": "dateFrom",
-              "variableKey": "dateFrom"
-            },
-            {
               "name": "dateTo",
               "variableKey": "dateTo"
             },
