@@ -17,11 +17,11 @@
 | [数据填报](../demo/fill-entry.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 填报入口内的新增视图提案 | 字段填写、必填校验、暂存、提交、导入示例 | PG-013 |
 | [填报汇总](../demo/fill-summary.html) | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx | 填报入口内的新增视图提案 | 任务筛选、部门完成率、统计查询、明细查看、模板下载、导入文件选择、校验预览与错误行、有效行草稿、导出CSV示例 | PG-014、PG-015 |
 | [模型工作台](../demo/modeling.html) | /data-modeling/dimensions/workbench | source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx | 扩展现有页面 | 模型筛选、选择模型、新建模型、逆向导入、构建发布单、查看关联 | PG-122 |
-| [图形化数据加工](../demo/model-editor.html) | /data-modeling/dimensions/workbench | source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx | 既有模型加工配置内补齐算子 | 12类加工算子、各算子专用字段、节点配置保存与切换、配置预览、结果状态示例 | PG-016、PG-017、PG-018、PG-019、PG-020、PG-021、PG-022、PG-023、PG-024、PG-025、PG-026、PG-027、PG-030、PG-078、PG-104、PG-120 |
+| [图形化数据加工](../demo/model-editor.html) | /data-modeling/dimensions/workbench | source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx | 既有模型工作台加工配置步骤内的图形算子提案 | 12类加工算子、各算子专用字段、节点配置保存与切换、配置预览、结果状态示例 | PG-016、PG-017、PG-018、PG-019、PG-020、PG-021、PG-022、PG-023、PG-024、PG-025、PG-026、PG-027、PG-030、PG-078、PG-104、PG-120 |
 | [脚本开发](../demo/scripts.html) | /explore/etl/scripts | source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx | 扩展现有页面 | 脚本类型、版本选择、编辑内容、运行示例、执行日志、失败定位 | PG-028 |
 | [数据资产目录](../demo/assets.html) | /catalog/search | source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.tsx | 扩展现有页面 | 目录树、标签检索、资产详情、字段信息、生命周期入口、权限入口 | PG-124、PG-125 |
 | [元数据管理](../demo/metadata.html) | /catalog/metadata-management | source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.tsx | 扩展现有页面 | 采集结果、待审批版本、字段差异、送审、审批发布 | PG-032 |
-| [资产生命周期](../demo/lifecycle.html) | /catalog/assets | source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx | 资产详情既有抽屉的评审放大视图 | 六阶段、审批记录、在用共享归档销毁数据量、回收站、还原、永久销毁确认 | PG-033、PG-034、PG-035、PG-036、PG-037 |
+| [资产生命周期](../demo/lifecycle.html) | /catalog/assets | source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx | 资产概览→资产详情→生命周期抽屉的放大评审视图 | 六阶段、审批记录、在用共享归档销毁数据量、回收站、还原、永久销毁确认 | PG-033、PG-034、PG-035、PG-036、PG-037 |
 | [数据权限](../demo/permissions.html) | /security/data-security | source/dts-platform-webapp/src/pages/security/AssetActionMatrixPanel.tsx | 扩展现有页面 | 角色选择、目录表行列范围、八类动作、授权预览、拒绝反馈 | PG-038 |
 | [敏感识别](../demo/sensitive.html) | /security/data-security | source/dts-platform-webapp/src/pages/security/SensitiveFieldDetectionPanel.tsx | 扩展现有页面 | 识别规则、扫描任务、命中字段、候选确认、扫描结果 | PG-039 |
 | [脱敏任务](../demo/masking.html) | /security/data-security | source/dts-platform-webapp/src/pages/security/data-security.tsx | 既有分级分类中增设任务页签 | 脱敏规则、批量任务、字段配置、效果预览、执行记录 | PG-040 |
@@ -41,3 +41,5 @@
 | [身份与安全配置](../demo/identity.html) | /admin/users | source/dts-admin-webapp/src/admin/views/user-management.tsx | 管理端用户页/集成设置的候选区块，具体归属待评审 | 口令策略提案、失败保护提案、身份源、证书信息、授权回调 | PG-061、PG-062、PG-136 |
 | [USBKey 认证](../demo/login.html) | /login | source/dts-platform-webapp/src/pages/sys/login/login-form.tsx | 扩展现有页面 | 认证方式、证书选择、Key状态、PIN输入、认证反馈 | PG-066、PG-136 |
 | [帮助与使用指南](../demo/help.html) | /settings/help | source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx | 扩展现有页面 | 业务指南、操作步骤、文档版本、问题检索、查看说明 | PG-077 |
+
+完整菜单层级、宿主页面、页内提案及路由证据见[37页入口复核](page-navigation-audit.md)。图形算子位于模型工作台的加工配置步骤；生命周期从资产概览的资产详情进入。

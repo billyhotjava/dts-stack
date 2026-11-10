@@ -5,6 +5,7 @@ import csv
 import json
 import re
 import sys
+import subprocess
 
 root=Path(sys.argv[1])
 sprint=root/'worklog/v2.2.4/sprint-109-202611-protocol-ui-review'
@@ -51,8 +52,10 @@ script='\n'.join(x.read_text() for x in (demo/'assets').glob('*.js') if x.name!=
 assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|EventSource)\s*\(',script),'Unexpected network client'
 allcode=script+(demo/'assets/style.css').read_text()
 for token in [':has(', 'color-mix(', '100dvh','structuredClone(','.toSorted(','.toReversed(','Object.groupBy(']:assert token not in allcode,token
-report=dict(sprint=str(sprint),business_pages=37,html_pages=39,stories=13,task_documents=147,jira_items=144,ui_items=95,non_ui_items=49,
+subprocess.run([sys.executable,str(sprint/'it/navigation-verify.py'),str(root)],check=True,capture_output=True)
+report=dict(navigation_audit='PASS',navigation_pages=37,sprint=str(sprint.relative_to(root)),business_pages=37,html_pages=39,stories=13,task_documents=147,jira_items=144,ui_items=95,non_ui_items=49,
             links_resolve=True,original_requirements_preserved=True,unique_task_mapping=True,no_backend_network_client=True,modern_api_scan='PASS',
             chrome95_runtime='NOT_RUN',production_source_modified=False)
-(sprint/'it/static-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+if '--write-report' in sys.argv[2:]:
+    (sprint/'it/static-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print(json.dumps(report,ensure_ascii=False))

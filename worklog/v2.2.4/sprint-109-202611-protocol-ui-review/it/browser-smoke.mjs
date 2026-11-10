@@ -245,6 +245,60 @@ try{
   await page.getByRole('button',{name:'预览示例结果',exact:true}).click();
   assert.ok((await page.getByRole('dialog').innerText()).includes('不提交加工任务'));
  });
+ await check('侧栏按生产菜单分层，页内视图与提案有标识；加工配置预览与表单一致',async()=>{
+  await go('model-editor');
+  const sidebar=page.locator('.sidebar');
+  assert.equal(await page.locator('.breadcrumbs').innerText(),'数据建模　›　维度建模　›　模型工作台　›　加工配置（图形化算子）');
+  for(const sub of ['数据标准','维度建模','数据指标'])assert.ok(await sidebar.locator('.nav-sub',{hasText:sub}).isVisible(),sub);
+  const active=sidebar.locator('a.active');
+  assert.equal(await active.count(),1);assert.ok((await active.getAttribute('class')).includes('nav-child'));
+  assert.ok((await active.innerText()).includes('页签'));
+  assert.ok(!(await sidebar.innerText()).includes('图形化数据加工'));
+  const preview=JSON.parse(await page.locator('#operator-preview code').innerText());
+  assert.equal(preview.状态,'未应用，右侧为默认示例值');
+  assert.equal(preview.配置.处理表达式,await page.getByLabel('处理表达式',{exact:true}).inputValue());
+  await page.getByRole('button',{name:'应用到节点',exact:true}).click();
+  assert.equal(JSON.parse(await page.locator('#operator-preview code').innerText()).状态,'已应用到节点');
+  for(const [key,tag] of [['fill-forms','提案'],['reports','无菜单'],['masking','提案'],['screen-editor','页签']]){
+   await go(key);assert.ok((await page.locator('.sidebar a.active').innerText()).includes(tag),key);
+  }
+ });
+
+
+ await check('模型列表进入同一模型三步，加工配置在步骤切换后保留',async()=>{
+  await go('modeling');
+  await page.locator('[data-panel=models] tbody tr').first().getByRole('link',{name:'加工配置',exact:true}).click();
+  assert.ok(page.url().includes('model-editor.html?step=implementation'));
+  const steps=page.getByRole('tablist',{name:'建模步骤'});
+  assert.deepEqual(await steps.getByRole('tab').allTextContents(),['模型设计','加工配置','构建']);
+  await page.getByLabel('处理表达式',{exact:true}).fill('amount * 3');
+  await page.getByRole('button',{name:'应用到节点',exact:true}).click();
+  await steps.getByRole('tab',{name:'模型设计',exact:true}).click();
+  assert.ok(await page.locator('[data-panel=wb-definition]').isVisible());
+  assert.ok(await page.locator('#operator-canvas').isHidden());
+  await steps.getByRole('tab',{name:'构建',exact:true}).click();
+  assert.ok((await page.locator('[data-panel=wb-verification]').innerText()).includes('尚未执行构建'));
+  await steps.getByRole('tab',{name:'加工配置',exact:true}).click();
+  assert.equal(await page.getByLabel('处理表达式',{exact:true}).inputValue(),'amount * 3');
+  assert.ok((await page.locator('#operator-preview').innerText()).includes('amount * 3'));
+  await page.goto(base+'/model-editor.html?step=definition',{waitUntil:'load'});
+  assert.ok(await page.locator('[data-panel=wb-definition]').isVisible());
+  await page.goto(base+'/model-editor.html?step=verification',{waitUntil:'load'});
+  assert.ok(await page.locator('[data-panel=wb-verification]').isVisible());
+ });
+ await check('37个业务视图的宿主菜单和提案标记与入口复核清单一致',async()=>{
+  const audit=JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../features/F1-协议差距界面补齐与评审/assets/page-navigation-audit.json'),'utf8'));
+  assert.equal(audit.pages.length,37);
+  for(const item of audit.pages){
+   await go(item.key);
+   const active=page.locator('.sidebar a.active');
+   assert.equal(await active.count(),1,item.key);
+   assert.equal(await active.getAttribute('data-host-route'),item.host_menu_route,item.key);
+   assert.equal(await active.getAttribute('data-menu-trail'),item.menu_path.join(' → '),item.key);
+   if(['proposed_subview','admin_proposal'].includes(item.navigation_kind))assert.ok((await active.innerText()).includes('提案'),item.key);
+   if(item.navigation_kind==='existing_route_without_menu')assert.ok((await active.innerText()).includes('无菜单'),item.key);
+  }
+ });
 
  for(const key of ['index','file-import','fill-forms','model-editor','lifecycle','screen-editor','reports','standards','fill-summary']){
   await go(key);await page.screenshot({path:path.join(evidence,key+'-1366.png'),fullPage:key!=='index'});

@@ -316,7 +316,10 @@
       input.required = true; input.disabled = ui.isLocked();
       if (input.name === '批次大小') { input.min = '1'; input.step = '1'; }
     });
-    document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: name, 配置: saved}, null, 2);
+    var applied = Boolean(node.dataset.configuration);
+    var current = {};
+    document.querySelectorAll('.operator-config [name]').forEach(function (input) { current[input.name] = input.value; });
+    document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: name, 状态: applied ? '已应用到节点' : '未应用，右侧为默认示例值', 配置: applied ? saved : current}, null, 2);
   }
   function changeScreenPage(name) {
     var canvas = document.querySelector('#screen-canvas');
@@ -421,7 +424,7 @@
       inputs.forEach(function (input) { configuration[input.name] = input.value; });
       selectedNode.dataset.configuration = JSON.stringify(configuration);
       selectedNode.querySelector('small').textContent = Object.values(configuration).join(' · ');
-      document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: selectedNode.dataset.node, 配置: configuration}, null, 2);
+      document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: selectedNode.dataset.node, 状态: '已应用到节点', 配置: configuration}, null, 2);
       ui.toast('当前画布节点的示例配置已更新。');
     }
     if (button.hasAttribute('data-run')) runSample(button.dataset.run);
@@ -503,6 +506,8 @@
     login.querySelector('input[type=password]').value = '';
   });
   if (document.querySelector('.flow-node.selected')) showOperator(document.querySelector('.flow-node.selected'));
+  var workbenchStep = new URLSearchParams(location.search).get('step');
+  if (window.DTS_DEMO.page === 'model-editor' && ['definition','implementation','verification'].includes(workbenchStep)) ui.switchTab(document.querySelector('[data-tab="wb-' + workbenchStep + '"]'));
   var pg = new URLSearchParams(location.search).get('pg');
   if (pg && window.DTS_DEMO.page === 'screen-editor' && /PG-05[0-5]/.test(pg)) ui.switchTab(document.querySelector('[data-tab="interaction"]'));
   if (pg && window.DTS_DEMO.page === 'model-editor') {

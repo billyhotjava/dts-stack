@@ -13,6 +13,7 @@
 
 - [直接打开静态评审入口](demo/index.html)
 - [37个业务视图与页面来源](assets/page-capability-matrix.md)
+- [37页入口与模型步骤复核](assets/page-navigation-audit.md)
 - [144项任务与Jira、页面的完整映射](assets/task-ui-matrix.csv)
 - [界面设计与评审说明](assets/界面设计与评审说明.md)
 - [共同评审记录](assets/共同评审记录.md)

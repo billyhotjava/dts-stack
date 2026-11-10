@@ -1,0 +1,69 @@
+from pathlib import Path
+from html.parser import HTMLParser
+import hashlib
+import json
+import sys
+
+root=Path(sys.argv[1]).resolve()
+feature=root/'worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审'
+audit=json.loads((feature/'assets/page-navigation-audit.json').read_text())
+manifest=json.loads((feature/'assets/ui-manifest.json').read_text())
+assert len(audit['pages'])==len(manifest['pages'])==37
+assert {p['key'] for p in audit['pages']}==set(manifest['pages'])
+for name,expected in audit['source_files_sha256'].items():
+    assert hashlib.sha256((root/name).read_bytes()).hexdigest()==expected,('Source changed; re-audit navigation',name)
+
+seed=json.loads((root/'source/dts-admin/src/main/resources/config/data/portal-menu-seed.json').read_text())
+menus={}
+def collect(nodes,trail=()):
+    for node in nodes:
+        path=trail+(node['title'],)
+        route=node.get('externalLink') or node.get('path','')
+        if route.startswith('/'):menus[route]=list(path)
+        collect(node.get('children',[]),path)
+collect(seed['portalNavSections'])
+
+class Navigation(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.inside=False
+        self.links={}
+        self.current=None
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs)
+        if tag=='aside' and attrs.get('class')=='sidebar':self.inside=True
+        if tag=='a' and self.inside and 'data-review-page' in attrs:
+            key=attrs['data-review-page']
+            assert key not in self.links,('Duplicate navigation',key)
+            self.links[key]={'attrs':attrs,'text':''}
+            self.current=key
+    def handle_data(self,text):
+        if self.current:self.links[self.current]['text']+=text
+    def handle_endtag(self,tag):
+        if tag=='a':self.current=None
+        if tag=='aside':self.inside=False
+
+expected={p['key']:p for p in audit['pages']}
+for page in audit['pages']:
+    if page['host_menu_route'] in menus:
+        assert menus[page['host_menu_route']]==page['menu_path'],page['key']
+    assert (root/page['component']).is_file(),page['key']
+    for evidence in page['route_evidence']:
+        lines=(root/evidence['path']).read_text().splitlines()
+        assert lines[evidence['line']-1].strip()==evidence['excerpt'],page['key']
+    parser=Navigation();parser.feed((feature/'demo'/page['prototype']).read_text())
+    assert set(parser.links)==set(expected),('Incomplete sidebar',page['key'])
+    for key,link in parser.links.items():
+        item=expected[key];attrs=link['attrs']
+        assert attrs['href']==item['prototype'],key
+        assert attrs['data-host-route']==item['host_menu_route'],key
+        assert attrs['data-nav-kind']==item['navigation_kind'],key
+        assert attrs['data-menu-trail']==' → '.join(item['menu_path']),key
+        if item['navigation_kind'] in ['proposed_subview','admin_proposal']:assert '提案' in link['text'],key
+        if item['navigation_kind']=='existing_route_without_menu':assert '无菜单' in link['text'],key
+model=(feature/'demo/model-editor.html').read_text()
+for step in audit['model_steps']:
+    assert 'data-tab="wb-'+step['key']+'"' in model
+    assert step['label'] in model
+assert '尚未执行构建' in model
+print(json.dumps({'navigation_pages':37,'source_evidence':'PASS','host_menus':'PASS','sidebars_checked':37,'model_steps':'PASS'},ensure_ascii=False))

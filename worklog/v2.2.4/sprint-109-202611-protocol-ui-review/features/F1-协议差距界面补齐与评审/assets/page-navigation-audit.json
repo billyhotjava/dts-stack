@@ -1,0 +1,1633 @@
+{
+  "source_commit": "ba210835dff15d4de9593339f329eda8f9aebac0",
+  "source_files_sha256": {
+    "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json": "71e5d4e22ab5c89892aa12cbf4242bf5e00185be80263f2830bc5a7bf5c7c00e",
+    "source/dts-admin/src/main/resources/config/data/role-menu-defaults.json": "1a798f9fe622c90497a7089aa74a76195694155b726d30588ce87f7e176022bb",
+    "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx": "9d1e4e1a590a3dbd9b87af19670823b24214045822fa7508a176e97c3421cd11",
+    "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx": "5bdc77ee1286d2c17ef166e97da4390e511da9e4ba0b2939ece1d0f2f1e42e9b",
+    "source/dts-admin-webapp/src/routes/admin-routes.tsx": "6472f96f70fe35bdc96e990195d444cf28040fe9a758e8ffa34c0170a32e2ea7",
+    "source/dts-admin-webapp/src/layouts/dashboard/nav/nav-data/nav-data-frontend.tsx": "c5d0ea0874ecc1a222151d7d26ba7f4ae726e1b575c11ad07fee028840919fa1",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx": "743e429327796b96e35e283fa1f716c09f5f1f43d8fd12b21437b45c35e936e7",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx": "046282dfbb61d82498f544d99f9b08f4b6fe72736bf84e849cd3c0ae2342e173",
+    "source/dts-platform-webapp/src/api/modelDeliveryStatusApi.ts": "d4c769c15d07182c930a6c01960e1058c63f9af5227858ae1d0b6db59b22187e",
+    "source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx": "359d6da277eb4236d361335b4a692b5721c9147f2d0b75635625dc50e5f08810",
+    "source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx": "6ed5953151b2225e6245637612577150ae7e3ce12698ef2af54e687137bb5b0f",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx": "19f5a98ada88d238b7d302cd2b2eeacaed21c8132c5b60cab7a7f3f80d414d99",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx": "fb346b9f7837bdfefe826c6d18023611924c07c8cd172c6554e21460513e5287",
+    "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx": "516dd737f92ba27c8ebc5340b31f8cd1093b005a06c82274090e5dc1c13a5421",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx": "a015bc22d4da2f5354259f8b5d896e8cee967f2bf8ddf881dabc2f94264de1ba",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx": "c8298809b67ef2b334c25994c490988c5968f0fc0b80a1e4230e5b994acfa27d",
+    "source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx": "e87287220a0ec2013896671fc442d72c91ecd826483792ae27ec4782d2347c48",
+    "source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.tsx": "b103ba1c57c9ebd4c31ddf1902dd3864bb887383c62c5a87dd31b1d11d99b392",
+    "source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.tsx": "6ff91bb176ab725c078731b49d281eba2d45a0b8b96f55b442c91cb1a7d6574a",
+    "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx": "81321c9cbd85ff7579dea0eb9c4c41dc1f110e862c9f2728556f86f7cd632f4b",
+    "source/dts-platform-webapp/src/pages/security/AssetActionMatrixPanel.tsx": "3aba5fc8e48fd73c339ed79f2943a371501563cfe07d2676eb17f915900c5b99",
+    "source/dts-platform-webapp/src/pages/security/SensitiveFieldDetectionPanel.tsx": "9c596daef5511532fb085a99ce9afcb884647e9f6c1f8bd72ebe107dd94748a1",
+    "source/dts-platform-webapp/src/pages/security/data-security.tsx": "ce6fedc294045543ec415c3ea6d6ba9504c7ac4a9092b3cb5c28d84d8731734c",
+    "source/dts-platform-webapp/src/features/data-quality/RulesPages.tsx": "b5d6b0c2205abacdc1b770b627af10b7787fe0816afb58cbe8dfe8cf316087a5",
+    "source/dts-platform-webapp/src/features/data-quality/MonitorPages.tsx": "7d248ec70648b0f2f6cc6ad1c28eb0fe630ee1664018e70a1c7a888c9f6f3a03",
+    "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx": "71fb613f4b57dd2e0ae7b874361ff889863e42b37c97de1b7b1e3185071df40e",
+    "source/dts-platform-webapp/src/pages/services/ApiServicesPage.tsx": "4fd47cc5a794b44a6a45d631b5d791604329063a048203be771d5ffa194f5c70",
+    "source/dts-platform-webapp/src/pages/explore/QueryWorkbenchPage.tsx": "d5fabd093e5ecf878d51a6735f2935679992ce1d6182834ff663a53a4dd6f926",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx": "ca828f545c190089d26b1f61d47e7920bed6faccb00bb5bbfc00e4d343ae7b45",
+    "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.tsx": "1ab39244e0f0d27fd8aac528ce10cf4dcff4831596bcc0dac85c5552a30e646f",
+    "source/dts-platform-webapp/src/analytics/pages/screens/ScreenDesignerPage.tsx": "0ca05fca9c8fb89563cdf51c830c823524fc46ea2048062b1549e0f0c2a94d2e",
+    "source/dts-platform-webapp/src/analytics/pages/ReportFactoryPage.tsx": "3dc7c779d37c913dfbcb12f411e4cbddaba700efcf81a1ea58f049767768108e",
+    "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.tsx": "71572f6f1ca3095aa2304232ba2687d7d9310b09d47ad5bc10fa0b437d9083c2",
+    "source/dts-platform-webapp/src/pages/ops/OpsAlertLogPage.tsx": "a56be9587f7a3ba77204f7662dba75a6c593620c075b3e67fe9ab67d5b761cdf",
+    "source/dts-admin-webapp/src/admin/views/audit-center.tsx": "5860c21b312fce2e4626146875c07c2314ad01a91c864dd2b7e36c1be8e06a5c",
+    "source/dts-admin-webapp/src/admin/views/user-management.tsx": "0ce3bc0cb586cb34081e8364343d7815fb0da7befbb41dca52928d6455dea538",
+    "source/dts-platform-webapp/src/pages/sys/login/login-form.tsx": "9825dd7614cff603eb64b17cddd0ee6461e955d6ac9c80b4cbe18ba56d1d8434",
+    "source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx": "09ecc5629d3ad367228d391c2219a8921a8264650b89ed614cc89d8cb4f4d793"
+  },
+  "pages": [
+    {
+      "key": "workbench",
+      "title": "待办事项",
+      "prototype": "workbench.html",
+      "canonical_route": "/workbench/todo",
+      "host_menu_route": "/workbench/todo",
+      "menu_path": [
+        "工作台",
+        "待办事项"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "工作台",
+        "待办事项"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 462,
+          "excerpt": "path: \"workbench/todo\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 88,
+          "excerpt": "\"/workbench/todo\": \"/pages/workbench/WorkflowCenterPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "planning",
+      "title": "数仓规划",
+      "prototype": "planning.html",
+      "canonical_route": "/data-architecture?view=subjects",
+      "host_menu_route": "/data-architecture?view=subjects",
+      "menu_path": [
+        "数仓规划",
+        "主题域"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数仓规划",
+        "主题域"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 35,
+          "excerpt": "const DataArchitecturePage = lazy(() => import(\"@/pages/data-architecture/DataArchitecturePage\"));"
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 250,
+          "excerpt": "path: \"data-architecture\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 67,
+          "excerpt": "\"/data-architecture\": \"/pages/data-architecture/DataArchitecturePage\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 97,
+          "excerpt": "\"/governance/subjects\": \"/pages/data-architecture/LegacySubjectAreasRedirect\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 148,
+          "excerpt": "if (normalized === \"/data-architecture\") return \"/pages/data-architecture/DataArchitecturePage\";"
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "standards",
+      "title": "数据标准",
+      "prototype": "standards.html",
+      "canonical_route": "/data-modeling/standards/fields",
+      "host_menu_route": "/data-modeling/standards/fields",
+      "menu_path": [
+        "数据建模",
+        "数据标准",
+        "字段标准"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据建模",
+        "数据标准",
+        "字段标准"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "route_evidence": [],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "sources",
+      "title": "接入概览",
+      "prototype": "sources.html",
+      "canonical_route": "/foundation/data-sources",
+      "host_menu_route": "/foundation/data-sources",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据集成",
+        "接入概览"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "excerpt": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "excerpt": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "excerpt": "path: \"foundation/data-sources/api\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 210,
+          "excerpt": "path: \"foundation/data-sources/defaults\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "excerpt": "path: \"foundation/data-sources/access/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 226,
+          "excerpt": "path: \"foundation/data-sources/access/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 234,
+          "excerpt": "path: \"foundation/data-sources/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 85,
+          "excerpt": "\"/foundation/data-sources\": \"/pages/foundation/access/AccessWorkspacePage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "connections",
+      "title": "连接管理",
+      "prototype": "connections.html",
+      "canonical_route": "/foundation/connections",
+      "host_menu_route": "/foundation/connections",
+      "menu_path": [
+        "数据集成",
+        "连接器与运行时",
+        "连接管理"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据集成",
+        "连接器与运行时",
+        "连接管理"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 162,
+          "excerpt": "path: \"foundation/connections\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 170,
+          "excerpt": "path: \"foundation/connections/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 84,
+          "excerpt": "\"/foundation/connections\": \"/pages/foundation/access/ConnectionProfilesPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "file-import",
+      "title": "离线文件接入",
+      "prototype": "file-import.html",
+      "canonical_route": "/foundation/data-sources/files",
+      "host_menu_route": "/foundation/data-sources/files",
+      "menu_path": [
+        "数据集成",
+        "离线文件接入"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据集成",
+        "离线文件接入"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "queue-source",
+      "title": "消息队列接入",
+      "prototype": "queue-source.html",
+      "canonical_route": "/foundation/data-sources/access/new",
+      "host_menu_route": "/foundation/data-sources",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ],
+      "navigation_kind": "proposed_subview",
+      "entry_steps": [
+        "数据集成",
+        "接入概览",
+        "新建接入",
+        "消息队列来源（提案）"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "excerpt": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "excerpt": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "excerpt": "path: \"foundation/data-sources/api\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 210,
+          "excerpt": "path: \"foundation/data-sources/defaults\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "excerpt": "path: \"foundation/data-sources/access/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 226,
+          "excerpt": "path: \"foundation/data-sources/access/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 234,
+          "excerpt": "path: \"foundation/data-sources/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 85,
+          "excerpt": "\"/foundation/data-sources\": \"/pages/foundation/access/AccessWorkspacePage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "sync-plan",
+      "title": "采集与同步策略",
+      "prototype": "sync-plan.html",
+      "canonical_route": "/foundation/data-sources/access/new",
+      "host_menu_route": "/foundation/data-sources",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据集成",
+        "接入概览",
+        "新建接入",
+        "落地策略"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "excerpt": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "excerpt": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "excerpt": "path: \"foundation/data-sources/api\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 210,
+          "excerpt": "path: \"foundation/data-sources/defaults\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "excerpt": "path: \"foundation/data-sources/access/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 226,
+          "excerpt": "path: \"foundation/data-sources/access/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 234,
+          "excerpt": "path: \"foundation/data-sources/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 85,
+          "excerpt": "\"/foundation/data-sources\": \"/pages/foundation/access/AccessWorkspacePage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "fill-forms",
+      "title": "填报表单",
+      "prototype": "fill-forms.html",
+      "canonical_route": "/foundation/data-sources",
+      "host_menu_route": "/foundation/data-sources",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ],
+      "navigation_kind": "proposed_subview",
+      "entry_steps": [
+        "数据集成",
+        "接入概览",
+        "填报入口（提案）",
+        "表单设计"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "excerpt": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "excerpt": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "excerpt": "path: \"foundation/data-sources/api\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 210,
+          "excerpt": "path: \"foundation/data-sources/defaults\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "excerpt": "path: \"foundation/data-sources/access/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 226,
+          "excerpt": "path: \"foundation/data-sources/access/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 234,
+          "excerpt": "path: \"foundation/data-sources/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 85,
+          "excerpt": "\"/foundation/data-sources\": \"/pages/foundation/access/AccessWorkspacePage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "fill-tasks",
+      "title": "填报任务",
+      "prototype": "fill-tasks.html",
+      "canonical_route": "/foundation/data-sources",
+      "host_menu_route": "/foundation/data-sources",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ],
+      "navigation_kind": "proposed_subview",
+      "entry_steps": [
+        "数据集成",
+        "接入概览",
+        "填报入口（提案）",
+        "任务下发"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "excerpt": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "excerpt": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "excerpt": "path: \"foundation/data-sources/api\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 210,
+          "excerpt": "path: \"foundation/data-sources/defaults\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "excerpt": "path: \"foundation/data-sources/access/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 226,
+          "excerpt": "path: \"foundation/data-sources/access/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 234,
+          "excerpt": "path: \"foundation/data-sources/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 85,
+          "excerpt": "\"/foundation/data-sources\": \"/pages/foundation/access/AccessWorkspacePage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "fill-entry",
+      "title": "数据填报",
+      "prototype": "fill-entry.html",
+      "canonical_route": "/foundation/data-sources",
+      "host_menu_route": "/foundation/data-sources",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ],
+      "navigation_kind": "proposed_subview",
+      "entry_steps": [
+        "数据集成",
+        "接入概览",
+        "填报入口（提案）",
+        "填写数据"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "excerpt": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "excerpt": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "excerpt": "path: \"foundation/data-sources/api\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 210,
+          "excerpt": "path: \"foundation/data-sources/defaults\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "excerpt": "path: \"foundation/data-sources/access/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 226,
+          "excerpt": "path: \"foundation/data-sources/access/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 234,
+          "excerpt": "path: \"foundation/data-sources/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 85,
+          "excerpt": "\"/foundation/data-sources\": \"/pages/foundation/access/AccessWorkspacePage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "fill-summary",
+      "title": "填报汇总",
+      "prototype": "fill-summary.html",
+      "canonical_route": "/foundation/data-sources",
+      "host_menu_route": "/foundation/data-sources",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ],
+      "navigation_kind": "proposed_subview",
+      "entry_steps": [
+        "数据集成",
+        "接入概览",
+        "填报入口（提案）",
+        "汇总与导入导出"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 178,
+          "excerpt": "path: \"foundation/data-sources\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 186,
+          "excerpt": "path: \"foundation/data-sources/database\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 194,
+          "excerpt": "path: \"foundation/data-sources/api\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 202,
+          "excerpt": "path: \"foundation/data-sources/files\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 210,
+          "excerpt": "path: \"foundation/data-sources/defaults\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 218,
+          "excerpt": "path: \"foundation/data-sources/access/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 226,
+          "excerpt": "path: \"foundation/data-sources/access/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 234,
+          "excerpt": "path: \"foundation/data-sources/:id\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 85,
+          "excerpt": "\"/foundation/data-sources\": \"/pages/foundation/access/AccessWorkspacePage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "modeling",
+      "title": "模型工作台",
+      "prototype": "modeling.html",
+      "canonical_route": "/data-modeling/dimensions/workbench",
+      "host_menu_route": "/data-modeling/dimensions/workbench",
+      "menu_path": [
+        "数据建模",
+        "维度建模",
+        "模型工作台"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据建模",
+        "维度建模",
+        "模型工作台"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+      "route_evidence": [],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "model-editor",
+      "title": "图形化数据加工",
+      "prototype": "model-editor.html",
+      "canonical_route": "/data-modeling/dimensions/workbench",
+      "host_menu_route": "/data-modeling/dimensions/workbench",
+      "menu_path": [
+        "数据建模",
+        "维度建模",
+        "模型工作台"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据建模",
+        "维度建模",
+        "模型工作台",
+        "加工配置（图形化算子）"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+      "route_evidence": [],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "scripts",
+      "title": "脚本开发",
+      "prototype": "scripts.html",
+      "canonical_route": "/explore/etl/scripts",
+      "host_menu_route": "/explore/etl/scripts",
+      "menu_path": [
+        "数据开发与运维",
+        "Data Studio",
+        "脚本开发（Python/Spark）"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据开发与运维",
+        "Data Studio",
+        "脚本开发（Python/Spark）"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 91,
+          "excerpt": "\"/explore/etl/scripts\": \"/pages/explore/etl/ScriptStudioPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "assets",
+      "title": "数据资产目录",
+      "prototype": "assets.html",
+      "canonical_route": "/catalog/search",
+      "host_menu_route": "/catalog/search",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "数据资产目录"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据治理",
+        "数据地图与资产",
+        "数据资产目录"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 71,
+          "excerpt": "\"/catalog/search\": \"/pages/catalog/DataSearchPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "metadata",
+      "title": "元数据管理",
+      "prototype": "metadata.html",
+      "canonical_route": "/catalog/metadata-management",
+      "host_menu_route": "/catalog/metadata-management",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "元数据管理"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据治理",
+        "数据地图与资产",
+        "元数据管理"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 274,
+          "excerpt": "path: \"catalog/metadata-management\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 72,
+          "excerpt": "\"/catalog/metadata-management\": \"/pages/catalog/MetadataManagementPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "lifecycle",
+      "title": "资产生命周期",
+      "prototype": "lifecycle.html",
+      "canonical_route": "/catalog/assets",
+      "host_menu_route": "/catalog/assets",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "资产概览"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据治理",
+        "数据地图与资产",
+        "资产概览",
+        "资产详情",
+        "生命周期（抽屉放大评审）"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 258,
+          "excerpt": "path: \"catalog/assets\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 266,
+          "excerpt": "path: \"catalog/assets/ledger\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 68,
+          "excerpt": "\"/catalog/assets\": \"/pages/catalog/AssetOverviewPage\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 69,
+          "excerpt": "\"/catalog/assets/ledger\": \"/pages/catalog/LegacyAssetLedgerRedirect\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 180,
+          "excerpt": "if (pathname.startsWith(\"/catalog/datasets/\")) return \"/catalog/assets\";"
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "permissions",
+      "title": "数据权限",
+      "prototype": "permissions.html",
+      "canonical_route": "/security/data-security",
+      "host_menu_route": "/security/data-security",
+      "menu_path": [
+        "数据治理",
+        "分级分类"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据治理",
+        "分级分类",
+        "数据权限"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/security/AssetActionMatrixPanel.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "excerpt": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "sensitive",
+      "title": "敏感识别",
+      "prototype": "sensitive.html",
+      "canonical_route": "/security/data-security",
+      "host_menu_route": "/security/data-security",
+      "menu_path": [
+        "数据治理",
+        "分级分类"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据治理",
+        "分级分类",
+        "敏感识别"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/security/SensitiveFieldDetectionPanel.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "excerpt": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "masking",
+      "title": "脱敏任务",
+      "prototype": "masking.html",
+      "canonical_route": "/security/data-security",
+      "host_menu_route": "/security/data-security",
+      "menu_path": [
+        "数据治理",
+        "分级分类"
+      ],
+      "navigation_kind": "proposed_subview",
+      "entry_steps": [
+        "数据治理",
+        "分级分类",
+        "脱敏任务（提案）"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/security/data-security.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "excerpt": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "backup",
+      "title": "备份与恢复",
+      "prototype": "backup.html",
+      "canonical_route": "/security/data-security",
+      "host_menu_route": "/security/data-security",
+      "menu_path": [
+        "数据治理",
+        "分级分类"
+      ],
+      "navigation_kind": "proposed_subview",
+      "entry_steps": [
+        "数据治理",
+        "分级分类",
+        "备份与恢复（提案）"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/pages/security/data-security.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 113,
+          "excerpt": "\"/security/data-security\": \"/pages/security/data-security\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "quality-rules",
+      "title": "质量规则",
+      "prototype": "quality-rules.html",
+      "canonical_route": "/governance/rules/catalog",
+      "host_menu_route": "/governance/rules",
+      "menu_path": [
+        "数据治理",
+        "质量管控"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据治理",
+        "质量管控",
+        "质量规则"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/features/data-quality/RulesPages.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 957,
+          "excerpt": "path: \"governance/rules/catalog\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 965,
+          "excerpt": "path: \"governance/rules/catalog/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 973,
+          "excerpt": "path: \"governance/rules/catalog/:ruleId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 981,
+          "excerpt": "path: \"governance/rules/catalog/:ruleId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 989,
+          "excerpt": "path: \"governance/rules/templates\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 997,
+          "excerpt": "path: \"governance/rules/templates/:templateId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1005,
+          "excerpt": "path: \"governance/rules/config/tables\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1013,
+          "excerpt": "path: \"governance/rules/config/tables/:datasetId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1021,
+          "excerpt": "path: \"governance/rules/config/templates\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1029,
+          "excerpt": "path: \"governance/rules/config/batch\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1037,
+          "excerpt": "path: \"governance/rules/monitors\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1045,
+          "excerpt": "path: \"governance/rules/monitors/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1053,
+          "excerpt": "path: \"governance/rules/monitors/:taskId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1061,
+          "excerpt": "path: \"governance/rules/monitors/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1069,
+          "excerpt": "path: \"governance/rules/runs\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1077,
+          "excerpt": "path: \"governance/rules/runs/:runId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1085,
+          "excerpt": "path: \"governance/rules/noise\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 104,
+          "excerpt": "\"/governance/rules\": \"/pages/governance/QualityRulesPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "quality-tasks",
+      "title": "质量监控",
+      "prototype": "quality-tasks.html",
+      "canonical_route": "/governance/rules/monitors",
+      "host_menu_route": "/governance/rules",
+      "menu_path": [
+        "数据治理",
+        "质量管控"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据治理",
+        "质量管控",
+        "质量监控"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/features/data-quality/MonitorPages.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 957,
+          "excerpt": "path: \"governance/rules/catalog\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 965,
+          "excerpt": "path: \"governance/rules/catalog/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 973,
+          "excerpt": "path: \"governance/rules/catalog/:ruleId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 981,
+          "excerpt": "path: \"governance/rules/catalog/:ruleId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 989,
+          "excerpt": "path: \"governance/rules/templates\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 997,
+          "excerpt": "path: \"governance/rules/templates/:templateId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1005,
+          "excerpt": "path: \"governance/rules/config/tables\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1013,
+          "excerpt": "path: \"governance/rules/config/tables/:datasetId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1021,
+          "excerpt": "path: \"governance/rules/config/templates\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1029,
+          "excerpt": "path: \"governance/rules/config/batch\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1037,
+          "excerpt": "path: \"governance/rules/monitors\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1045,
+          "excerpt": "path: \"governance/rules/monitors/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1053,
+          "excerpt": "path: \"governance/rules/monitors/:taskId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1061,
+          "excerpt": "path: \"governance/rules/monitors/:taskId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1069,
+          "excerpt": "path: \"governance/rules/runs\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1077,
+          "excerpt": "path: \"governance/rules/runs/:runId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1085,
+          "excerpt": "path: \"governance/rules/noise\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 104,
+          "excerpt": "\"/governance/rules\": \"/pages/governance/QualityRulesPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "quality-report",
+      "title": "质量报告",
+      "prototype": "quality-report.html",
+      "canonical_route": "/governance/quality",
+      "host_menu_route": "/governance/quality",
+      "menu_path": [
+        "数据治理",
+        "质量报告"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据治理",
+        "质量报告"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1093,
+          "excerpt": "path: \"governance/quality/reports/new\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1101,
+          "excerpt": "path: \"governance/quality/reports/:reportId/edit\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 1109,
+          "excerpt": "path: \"governance/quality/preview\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 105,
+          "excerpt": "\"/governance/quality\": \"/pages/governance/QualityReportPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "apis",
+      "title": "数据 API 管理",
+      "prototype": "apis.html",
+      "canonical_route": "/services/apis",
+      "host_menu_route": "/services/apis",
+      "menu_path": [
+        "数据分析与服务",
+        "数据服务中心",
+        "数据 API 管理"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据分析与服务",
+        "数据服务中心",
+        "数据 API 管理"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/services/ApiServicesPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 115,
+          "excerpt": "\"/services/apis\": \"/pages/services/ApiServicesPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "query",
+      "title": "即席查询",
+      "prototype": "query.html",
+      "canonical_route": "/explore/workbench",
+      "host_menu_route": "/explore/workbench",
+      "menu_path": [
+        "数据开发与运维",
+        "Data Studio",
+        "即席查询"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据开发与运维",
+        "Data Studio",
+        "即席查询"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/explore/QueryWorkbenchPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 93,
+          "excerpt": "\"/explore/workbench\": workbenchComponentPath,"
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "metrics",
+      "title": "指标管理",
+      "prototype": "metrics.html",
+      "canonical_route": "/data-modeling/metrics/atomic",
+      "host_menu_route": "/data-modeling/metrics/atomic",
+      "menu_path": [
+        "数据建模",
+        "数据指标",
+        "原子指标"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据建模",
+        "数据指标",
+        "原子指标"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 182,
+          "excerpt": "if (pathname === \"/governance/indicators/dictionary\") return \"/data-modeling/metrics/atomic\";"
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "screens",
+      "title": "数据大屏",
+      "prototype": "screens.html",
+      "canonical_route": "/bi/screens",
+      "host_menu_route": "/bi/screens",
+      "menu_path": [
+        "数据大屏"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据大屏"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 683,
+          "excerpt": "path: \"bi/screens\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 30,
+          "excerpt": "\"/consumption/screens\": \"/bi/screens\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "screen-editor",
+      "title": "大屏设计",
+      "prototype": "screen-editor.html",
+      "canonical_route": "/bi/screens",
+      "host_menu_route": "/bi/screens",
+      "menu_path": [
+        "数据大屏"
+      ],
+      "navigation_kind": "existing_subview",
+      "entry_steps": [
+        "数据大屏",
+        "大屏设计"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenDesignerPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 683,
+          "excerpt": "path: \"bi/screens\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 30,
+          "excerpt": "\"/consumption/screens\": \"/bi/screens\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "reports",
+      "title": "报表工厂",
+      "prototype": "reports.html",
+      "canonical_route": "/bi/report-factory",
+      "host_menu_route": "/bi/portal",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户"
+      ],
+      "navigation_kind": "existing_route_without_menu",
+      "entry_steps": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户",
+        "报表工厂（已有路由，无菜单项）"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-platform-webapp/src/analytics/pages/ReportFactoryPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 691,
+          "excerpt": "path: \"bi/portal\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 699,
+          "excerpt": "path: \"bi/portal/item/:bindingId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 707,
+          "excerpt": "path: \"bi/portal/:contentType/:contentId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 715,
+          "excerpt": "path: \"bi/portal/:screenId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 932,
+          "excerpt": "path: \"bi/report-factory\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "portal",
+      "title": "数据门户",
+      "prototype": "portal.html",
+      "canonical_route": "/bi/portal",
+      "host_menu_route": "/bi/portal",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 691,
+          "excerpt": "path: \"bi/portal\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 699,
+          "excerpt": "path: \"bi/portal/item/:bindingId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 707,
+          "excerpt": "path: \"bi/portal/:contentType/:contentId\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 715,
+          "excerpt": "path: \"bi/portal/:screenId\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "alerts",
+      "title": "告警记录与规则",
+      "prototype": "alerts.html",
+      "canonical_route": "/ops/alerts",
+      "host_menu_route": "/ops/alerts",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "告警记录"
+      ],
+      "navigation_kind": "existing_menu",
+      "entry_steps": [
+        "数据开发与运维",
+        "运维中心",
+        "告警记录"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/ops/OpsAlertLogPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 446,
+          "excerpt": "path: \"ops/alerts\","
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 139,
+          "excerpt": "\"/ops/alerts\": \"/pages/ops/OpsAlertLogPage\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "audit",
+      "title": "审计日志",
+      "prototype": "audit.html",
+      "canonical_route": "/admin/audit",
+      "host_menu_route": "/admin/audit",
+      "menu_path": [
+        "管理端",
+        "基础管理",
+        "日志审计"
+      ],
+      "navigation_kind": "admin",
+      "entry_steps": [
+        "管理端",
+        "基础管理",
+        "日志审计"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-admin-webapp/src/admin/views/audit-center.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-admin-webapp/src/layouts/dashboard/nav/nav-data/nav-data-frontend.tsx",
+          "line": 99,
+          "excerpt": "path: \"/admin/audit\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "identity",
+      "title": "身份与安全配置",
+      "prototype": "identity.html",
+      "canonical_route": "/admin/users",
+      "host_menu_route": "/admin/users",
+      "menu_path": [
+        "管理端",
+        "三元管理",
+        "用户管理"
+      ],
+      "navigation_kind": "admin_proposal",
+      "entry_steps": [
+        "管理端",
+        "三元管理",
+        "用户管理",
+        "安全配置（提案）"
+      ],
+      "layout_proposal": true,
+      "component": "source/dts-admin-webapp/src/admin/views/user-management.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-admin-webapp/src/layouts/dashboard/nav/nav-data/nav-data-frontend.tsx",
+          "line": 21,
+          "excerpt": "path: \"/admin/users\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "login",
+      "title": "USBKey 认证",
+      "prototype": "login.html",
+      "canonical_route": "/login",
+      "host_menu_route": "/login",
+      "menu_path": [
+        "登录页"
+      ],
+      "navigation_kind": "outside_menu",
+      "entry_steps": [
+        "登录页",
+        "USBKey认证"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/pages/sys/login/login-form.tsx",
+      "route_evidence": [],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    },
+    {
+      "key": "help",
+      "title": "帮助与使用指南",
+      "prototype": "help.html",
+      "canonical_route": "/settings/help",
+      "host_menu_route": "/settings/help",
+      "menu_path": [
+        "顶栏",
+        "帮助与使用指南"
+      ],
+      "navigation_kind": "outside_menu",
+      "entry_steps": [
+        "顶栏",
+        "帮助与使用指南"
+      ],
+      "layout_proposal": false,
+      "component": "source/dts-platform-webapp/src/features/help-center/HelpCenterPage.tsx",
+      "route_evidence": [
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+          "line": 290,
+          "excerpt": "path: \"settings/help\","
+        }
+      ],
+      "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
+    }
+  ],
+  "page_count": 37,
+  "menu_scope": "本期涉及入口的子集；页签、抽屉、登录/顶栏和新增提案单独标记，不是新增生产菜单。",
+  "model_steps": [
+    {
+      "key": "definition",
+      "label": "模型设计"
+    },
+    {
+      "key": "implementation",
+      "label": "加工配置"
+    },
+    {
+      "key": "verification",
+      "label": "构建"
+    }
+  ],
+  "model_flow_evidence": [
+    "source/dts-platform-webapp/src/api/modelDeliveryStatusApi.ts:4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
+  ]
+}

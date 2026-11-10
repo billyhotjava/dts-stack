@@ -1,5 +1,7 @@
 {
-  "sprint": "/opt/prod/s10/v2.2.3/worklog/v2.2.4/sprint-109-202611-protocol-ui-review",
+  "navigation_audit": "PASS",
+  "navigation_pages": 37,
+  "sprint": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review",
   "business_pages": 37,
   "html_pages": 39,
   "stories": 13,
