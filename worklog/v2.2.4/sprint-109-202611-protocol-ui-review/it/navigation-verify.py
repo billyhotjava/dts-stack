@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts'}}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -119,6 +119,19 @@ for path in (feature/'demo').glob('*.html'):
 for view in audit['development_subviews']:
     assert (root/view['component']).is_file()
     assert view['route'] not in development_menus
+# Asset governance retains three existing menus; child views have no new sidebar entries.
+for view in audit['governance_views']:
+    assert menus[view['route']]==view['menu_path']
+    assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    sidebar=source.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-governance-menu=')==9,path
+    for view in audit['governance_views']:assert 'href="'+view['url']+'"' in sidebar,(path,view['key'])
+for view in audit['governance_subviews']:
+    assert (root/view['component']).is_file()
+    assert view['route'] not in menus
 model=(feature/'demo/model-editor.html').read_text()
 for step in audit['model_steps']:
     assert 'data-tab="wb-'+step['key']+'"' in model

@@ -259,7 +259,30 @@
     "source/dts-platform-webapp/src/pages/ops/PlanExecutionSchedulePanel.tsx": "8c29eb124804d0a2bc2d17ee43c333d3ca038617e2de4c3ac899d072ad1323d5",
     "source/dts-platform-webapp/src/pages/ops/PlanExecutionPublicationPicker.tsx": "afa929ecf4f48305f939f70109d068d855ed3e7048ce75cdd76ba1e68731c6c7",
     "source/dts-platform-webapp/src/pages/ops/opsRunPresentation.ts": "739c08d1874ffdf67f1ff61a6fe838de7640c3a5eebecc5db6bd78651ed22471",
-    "source/dts-platform-webapp/src/pages/governance/StandardPackageActions.tsx": "004903f147b5d3b8d6a5fb81b5b1536369dfcb1cb2711ab0b07f2f260a384828"
+    "source/dts-platform-webapp/src/pages/governance/StandardPackageActions.tsx": "004903f147b5d3b8d6a5fb81b5b1536369dfcb1cb2711ab0b07f2f260a384828",
+    "source/dts-platform-webapp/src/pages/catalog/DataSearchPage.tsx": "36c1990db1f53efffc4bd01421ff844d5e1e031b415b74e356a5c67648b10c31",
+    "source/dts-platform-webapp/src/pages/catalog/MetadataPage.tsx": "a63774d5d9bd924eba7a041ae5165f4cc045438787ebe872c01c34be337b6407",
+    "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx": "84fc0408906c934004668d7a53fb5d89600f0113913bb9eb18674e8c0d92d438",
+    "source/dts-platform-webapp/src/pages/catalog/DatasetDetailSupportTabs.tsx": "2d49eeb857a5e0ce16beeeb1bbc7f7b3199725f28541dc852e57cd425be7a1b9",
+    "source/dts-platform-webapp/src/pages/catalog/DatasetSchemaContractTab.tsx": "2f05d44d9606348c120757aad80f20da5749ce4fbf72bba19654b1010c05047b",
+    "source/dts-platform-webapp/src/pages/catalog/OpenMetadataGovernanceTab.tsx": "da20d6e7872f351534bfba2693fe037e9a927228de339370553ca67eef69f7da",
+    "source/dts-platform-webapp/src/pages/catalog/CatalogDatasetGovernanceSummaryEditor.tsx": "ccb6eeb23481c0876c077a9f2a764a5e270f332236328c2c823482c02678cb17",
+    "source/dts-platform-webapp/src/pages/catalog/assets/AssetLedgerView.tsx": "55f9cbe19bedf71d53572ef51ae6bd39c65300b116620717434580f9b8e3527f",
+    "source/dts-platform-webapp/src/pages/catalog/assets/AssetTagsWorkspace.tsx": "5886b4af8bba24cfee69182f0cf843c2bf9f4c7f2fd40875deb8ee8ecb25c0bf",
+    "source/dts-platform-webapp/src/pages/catalog/assets/AssetClassificationFactPanel.tsx": "011a82c70f55b7948eff08ac87a7c7538c7a1984314d222145bdf6e35d2b7c53",
+    "source/dts-platform-webapp/src/pages/catalog/assets/ModelRegistrationInbox.tsx": "1caf0cd51473299c4687f00f18983722b7f2327973b74584483e9cef75d4888c",
+    "source/dts-platform-webapp/src/pages/catalog/assets/ModelDataOperationsPanel.tsx": "0941fc4b79905bde8e143e03d48d9ffac140fa1caba34a9741b5b71aff5547c9",
+    "source/dts-platform-webapp/src/pages/governance/standardOwnerNavigation.ts": "b621d3893dd5f27708890d29392024636bceb651fb106657dca5d0b164020835",
+    "source/dts-platform-webapp/src/pages/foundation/StandardPackagePage.tsx": "1abb08f5cfcaa57df38ebf74aededd21be5c726565aac2061a181c45bcec05ac",
+    "source/dts-platform-webapp/src/components/catalog/tags/TagManagementTab.tsx": "71557f2acb0cfa5e4174cd602c41d7625178db333d74a289d116e3456d7adfd6",
+    "source/dts-platform-webapp/src/pages/catalog/LineagePage.tsx": "9d14b078fe900b6da0766bdc5bae38e5f49a61a74ac958d8a792353626f5aa96",
+    "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx": "8f4722aca377f62bff854cdcff2c91c57fe16841fd3a715ef8f6d3b193108951",
+    "source/dts-platform-webapp/src/pages/catalog/LineageGraphPage.tsx": "ce4e8e08dbc1149c2941541cdc07b291dd1b73511bad839e1c076fc36c793efc",
+    "source/dts-platform-webapp/src/pages/catalog/LineageColumnsPage.tsx": "fc65aa0167549ce07a74463d760c60140ee7122207b5a4a83a8336327879ac91",
+    "source/dts-platform-webapp/src/pages/catalog/LineageImportPage.tsx": "fa2e1e2752d1c559ecfc8ffca50058a07d992859404d97dfd8ab8b763a9c1a67",
+    "source/dts-platform-webapp/src/pages/catalog/LineageDiffPage.tsx": "a93852c7a197f6afdafb719895e9bb90064caad7ae7b695ac6367afb9cdf141e",
+    "source/dts-platform-webapp/src/pages/catalog/lineageShared.tsx": "afabcb48b4abc7d99b80c70be3ad92e40f827646877a288b0e8e797a625928e9",
+    "source/dts-platform-webapp/src/features/catalog/lineageContracts.ts": "28b1d97d6e505f2771ddc6783948c201fc4aaf939f63e77d723c6b6e0cf79027"
   },
   "pages": [
     {
@@ -1864,7 +1887,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "规划5、集成8、建模19、开发运维6个正式菜单及5个关联现有内页已补齐静态基线；其余24个平台正式菜单、管理端及其关联流程继续完善。",
+  "coverage_reason": "规划5、集成8、建模19、开发运维6、资产治理与血缘9，共47/62个正式菜单静态基线；剩余15个正式菜单及管理端、公共页继续处理。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -2390,11 +2413,183 @@
       "entry_reason": "运行概览/事件观测内的现有页面跳转，不增加独立菜单"
     }
   ],
-  "pending_shared_ui_baselines": [
+  "pending_shared_ui_baselines": [],
+  "governance_views": [
+    {
+      "key": "assets",
+      "title": "资产概览",
+      "route": "/catalog/assets",
+      "host_menu_route": "/catalog/assets",
+      "url": "governance-native.html?view=assets",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "资产概览"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "search",
+      "title": "数据资产目录",
+      "route": "/catalog/search",
+      "host_menu_route": "/catalog/search",
+      "url": "governance-native.html?view=search",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "数据资产目录"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/DataSearchPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "metadata",
+      "title": "元数据管理",
+      "route": "/catalog/metadata-management",
+      "host_menu_route": "/catalog/metadata-management",
+      "url": "governance-native.html?view=metadata",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "元数据管理"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "lineage",
+      "title": "血缘与影响分析",
+      "route": "/catalog/lineage",
+      "host_menu_route": "/catalog/lineage",
+      "url": "governance-native.html?view=lineage",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "血缘与影响分析"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/LineagePage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "lineage-impact",
+      "title": "影响分析",
+      "route": "/catalog/lineage/impact",
+      "host_menu_route": "/catalog/lineage/impact",
+      "url": "governance-native.html?view=lineage-impact",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "血缘与影响分析",
+        "影响分析"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "lineage-graph",
+      "title": "血缘图谱",
+      "route": "/catalog/lineage/graph",
+      "host_menu_route": "/catalog/lineage/graph",
+      "url": "governance-native.html?view=lineage-graph",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "血缘与影响分析",
+        "血缘图谱"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/LineageGraphPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "lineage-columns",
+      "title": "字段血缘",
+      "route": "/catalog/lineage/columns",
+      "host_menu_route": "/catalog/lineage/columns",
+      "url": "governance-native.html?view=lineage-columns",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "血缘与影响分析",
+        "字段血缘"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/LineageColumnsPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "lineage-import",
+      "title": "血缘导入",
+      "route": "/catalog/lineage/import",
+      "host_menu_route": "/catalog/lineage/import",
+      "url": "governance-native.html?view=lineage-import",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "血缘与影响分析",
+        "血缘导入"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/LineageImportPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "lineage-diff",
+      "title": "快照对比",
+      "route": "/catalog/lineage/diff",
+      "host_menu_route": "/catalog/lineage/diff",
+      "url": "governance-native.html?view=lineage-diff",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "血缘与影响分析",
+        "快照对比"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/LineageDiffPage.tsx",
+      "kind": "existing_menu"
+    }
+  ],
+  "governance_subviews": [
+    {
+      "key": "dataset",
+      "title": "数据资产详情",
+      "route": "/catalog/datasets/:id",
+      "host_menu_route": "/catalog/search",
+      "url": "governance-native.html?view=dataset",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "数据资产详情"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "collection",
+      "title": "数据源结构采集",
+      "route": "/catalog/metadata",
+      "host_menu_route": "/catalog/metadata-management",
+      "url": "governance-native.html?view=collection",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "数据源结构采集"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/MetadataPage.tsx",
+      "kind": "existing_route_without_menu"
+    },
     {
       "key": "standard-package",
-      "source": "source/dts-platform-webapp/src/pages/governance/StandardPackageActions.tsx",
-      "reason": "外层批量维护及统一预检/应用/整包回滚需随治理模块补齐"
+      "title": "标准包导入",
+      "route": "/foundation/standard-package",
+      "host_menu_route": "/data-modeling/standards/fields",
+      "url": "governance-native.html?view=standard-package",
+      "menu_path": [
+        "数据建模",
+        "数据标准",
+        "字段标准",
+        "标准包导入"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/foundation/StandardPackagePage.tsx",
+      "kind": "existing_route_without_menu"
     }
   ]
 }

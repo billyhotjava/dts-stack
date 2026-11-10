@@ -16,6 +16,7 @@
     }))+M.pager(rows.length);
     if(kind==='dictionary')body='<p class="notice">命名词典的归档入口尚未开放，保留已有记录。</p>'+body;
     if(kind==='mappings')body='<p class="notice">只有草稿模型可以维护映射；已发布模型的映射只读。</p>'+body;
+    if(kind==='fields')body=M.panel('标准包批量维护','<p>统一向导提供业务术语、数据元、码表和计量单位的预检、应用及整包回滚。</p>'+M.btn('下载标准包模板（评审示例）','standard-package-template','',false,true)+M.btn('导入标准包','standard-package-native','',false,true)+'')+body;
     var supplement=kind==='fields'?M.panel('制度文件（本轮新增内容提案）','<p>沿用标准目录补充制度文件送审、版本比较与下载。文件内容及审批规则待共同评审。</p><details><summary class="button">展开制度文件评审区</summary>'+M.embed('standards.html?pg=PG-002','制度文件送审、版本与下载补充')+'</details>'):'';
     M.setPage(kind==='fields'?'数据治理中心 · 标准管理 / 数据元':title,actions,M.panel(title,body)+supplement+M.note);
   };
@@ -52,6 +53,8 @@
     });
     if(kind==='mappings'&&!r){var modelSelect=document.querySelector('#m-modelId');modelSelect.addEventListener('change',function(){var model=d.models.find(function(x){return x.id===modelSelect.value;});document.querySelector('#m-code').innerHTML='<option value="">请选择字段</option>'+((model&&model.fields)||[]).map(function(x){return '<option value="'+e(x.name)+'">'+e(x.label)+'（'+e(x.name)+'）</option>';}).join('');});}
   };
+  M.actions['standard-package-native']=function(){var q=new URLSearchParams(location.search);q.set('view','standard-package');q.set('from','elements');location.href='governance-native.html?'+q.toString();};
+  M.actions['standard-package-template']=function(){var link=document.createElement('a');link.href='assets/standard-package-review-template.zip';link.download='standard-package-review-template.zip';link.click();};
   M.actions['standard-create']=function(){M.standardEditor();};M.actions['standard-edit']=M.standardEditor;
   M.actions['standard-detail']=function(id){var r=d.standards.fields.find(function(x){return x.id===id;});ui.drawer('数据元详情与引用',M.kv([['名称',r.name],['标准字段名',r.code],['数据类型',r.dataType],['业务定义',r.definition],['来源系统',r.source],['数据域',r.domain],['密级',r.security],['引用数量',r.references]])+M.panel('引用关系',r.references?M.table(['类型','名称','原因'],[['模型字段','示例明细表.record_id','引用当前数据元']]):'<p>暂无引用（示例）</p>')+M.note);};
   M.actions['standard-delete']=function(id){var r=d.standards.fields.find(function(x){return x.id===id;});if(r.references)return ui.drawer('数据元仍被引用','<p>删除被阻止：当前数据元被示例明细表字段引用。请先解除引用。</p>'+M.note);if(!window.confirm('确认删除无引用的数据元“'+r.name+'”？'))return;d.standards.fields=d.standards.fields.filter(function(x){return x.id!==id;});M.render();ui.toast('已删除本地示例数据元');};

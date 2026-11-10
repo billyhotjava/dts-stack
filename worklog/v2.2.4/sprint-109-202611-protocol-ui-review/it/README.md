@@ -141,3 +141,14 @@ GitNexus 提交前检查：索引更新后，显式指定 `--branch v2.2.4` 的 
 - [总报告与全部受测输入校验和](development-verification.json)，[Chrome156专项报告](development-browser/development-verification.json)，[Chromium95专项报告](development-browser/chromium95/development-verification.json)；截图和其他模块回归报告在同目录。
 - Chromium95使用此前官方快照与独立playwright-core 1.40.1，不向产品加入兼容补丁。客户现场特定Chrome95构建仍未实测，完整UI其余模块仍为GAP，共同评审和真实业务验收仍未完成。
 - 本次总报告接替旧建模总报告作为最新静态内容校验记录，历史记录保留当时受测文件哈希。构建、交付包、部署均未执行。
+
+## 资产治理与血缘完整静态基线（2026-11-11）
+
+- 本批9个正式菜单和3个已有内页；累计47/62个平台正式菜单，42个HTML文件、40个业务HTML、89个主评审URL。原37个补充页、95个界面事项及49个非界面事项不变，Feature保持IN_PROGRESS。
+- 资产概览、目录、元数据治理、数据表七页签、生命周期、业务标签、结构采集和标准包三步导入/整包回滚均有具体走查；8个Task补充各自步骤，原验收文字保留。
+- 血缘父入口和5个子页保留影响统计、分层、节点/关系、图谱、字段关系、来源同步及快照对比。当前样例缺少ODS证据，明确提示，不补造关系；时间筛选与快照不作为真实历史结果。
+- 修复工具箱、资产详情及运维观测中不存在的lineage.html链接；静态验证增加脚本生成的字面量页面链接文件检查。元数据嵌入区保留送审动作，并传递只读状态；文件上传在390宽度内收敛。
+- Chrome156.0.8078.79与Chromium95.0.4638.0：治理30、建模20、开发运维21、接入18、规划13、原回归20组，各122组全部通过；没有后台请求或控制台异常。
+- [最新总报告及受测文件校验和](governance-verification.json)、[Chrome156专项报告](governance-browser/governance-verification.json)、[Chromium95专项报告](governance-browser/chromium95/governance-verification.json)。截图与各模块回归JSON在同目录。
+- ZIP/CSV为明确标记的静态评审样例，未解析用户文件。未进行真实采集、定密、授权、审批、销毁、迁移、标准导入、后台测试、正式构建、交付包或部署；客户现场特定Chrome95和共同评审仍NOT_RUN。
+- GitNexus通用名check曾返回CRITICAL（1个直接引用、12个流程、206个上游项）。本批保留建模测试helper与产品代码，通过治理专项添加跨模块入口用例；提交前另记录detect-changes真实运行结果，不将工具崩溃作为通过。
