@@ -152,3 +152,13 @@ GitNexus 提交前检查：索引更新后，显式指定 `--branch v2.2.4` 的 
 - [最新总报告及受测文件校验和](governance-verification.json)、[Chrome156专项报告](governance-browser/governance-verification.json)、[Chromium95专项报告](governance-browser/chromium95/governance-verification.json)。截图与各模块回归JSON在同目录。
 - ZIP/CSV为明确标记的静态评审样例，未解析用户文件。未进行真实采集、定密、授权、审批、销毁、迁移、标准导入、后台测试、正式构建、交付包或部署；客户现场特定Chrome95和共同评审仍NOT_RUN。
 - GitNexus通用名check曾返回CRITICAL（1个直接引用、12个流程、206个上游项）。本批保留建模测试helper与产品代码，通过治理专项添加跨模块入口用例；提交前另记录detect-changes真实运行结果，不将工具崩溃作为通过。
+
+## 权限与分级分类完整静态基线（2026-11-11）
+
+- 两个正式菜单与三个已有内页；平台正式菜单累计49/62，40个业务HTML、2个评审HTML、94个主评审URL。完整UI仍GAP，剩余13个正式菜单、管理端、公共页面和已记录关联流程继续。
+- 严格策略由数据管理员代申请，普通员工不能自助申请；有效期1～180天，关闭深链申请清理参数。宽松策略、读取失败与加载中分别呈现。
+- 八类操作矩阵审批前不生效，不能自批；他人申请批准后配置与申请调整值同步，待审批记录按当前范围更新。脱敏候选跳过已有规则，映射冲突阻止保存。没有执行真实权限、扫描、脱敏、备份或恢复。
+- 授权查询输入框name由id改为assetId，避免遮蔽HTMLFormElement.id导致提交未被识别。提案标记放在补充内容区，原回归按宿主菜单核对，不把提案挂成生产侧栏菜单。
+- Chrome156.0.8078.79及Chromium95.0.4638.0：权限21、治理30、建模20、开发运维21、接入18、规划13、原回归20组，各143组全部通过。三个宽度及代申请、映射、脱敏、授权四类390宽度抽屉布局和关闭均通过，CSV头部已核对，无后台请求或控制台异常。
+- [最新总报告与受测文件校验和](security-verification.json)、[Chrome156专项报告](security-browser/security-verification.json)、[Chromium95专项报告](security-browser/chromium95/security-verification.json)。截图、CSV下载样例及六个模块的回归JSON在同目录。
+- 6个Task已补具体走查步骤，原验收文字保留，原Jira与Feature没有关闭。客户现场特定Chrome95、共同评审、后台测试、正式构建、交付包、部署及真实业务验收仍未执行。

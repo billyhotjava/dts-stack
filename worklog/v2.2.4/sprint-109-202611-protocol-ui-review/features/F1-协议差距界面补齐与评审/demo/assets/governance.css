@@ -6,3 +6,5 @@
 .g-layer{display:inline-flex;align-items:center;gap:5px;margin:8px}.g-lineage-canvas{overflow:auto;border:1px solid #dbe5f4;background:#fcfdff;min-height:390px}.g-lineage-canvas svg{width:100%;min-width:700px;display:block}.g-lineage-canvas g[role=button]{cursor:pointer}.g-view [role=tablist]{margin-bottom:18px}
 
 .g-view label.button{display:block;max-width:100%;white-space:normal}.g-view input[type=file]{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin-top:8px}
+
+.g-view label.g-filter input[type=checkbox],.g-view .g-layer input{width:auto}.g-review-tools select{max-width:100%}.g-view .m-form .m-kv{grid-column:1/-1}.g-view fieldset{min-width:0}.g-view .m-form input[type=checkbox]{width:20px;height:20px;justify-self:start}

@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle'}}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -127,7 +127,7 @@ for path in (feature/'demo').glob('*.html'):
     source=path.read_text()
     if '<aside class="sidebar">' not in source:continue
     sidebar=source.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
-    assert sidebar.count('data-governance-menu=')==9,path
+    assert sidebar.count('data-governance-menu=')==11,path
     for view in audit['governance_views']:assert 'href="'+view['url']+'"' in sidebar,(path,view['key'])
 for view in audit['governance_subviews']:
     assert (root/view['component']).is_file()

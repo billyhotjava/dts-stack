@@ -282,7 +282,13 @@
     "source/dts-platform-webapp/src/pages/catalog/LineageImportPage.tsx": "fa2e1e2752d1c559ecfc8ffca50058a07d992859404d97dfd8ab8b763a9c1a67",
     "source/dts-platform-webapp/src/pages/catalog/LineageDiffPage.tsx": "a93852c7a197f6afdafb719895e9bb90064caad7ae7b695ac6367afb9cdf141e",
     "source/dts-platform-webapp/src/pages/catalog/lineageShared.tsx": "afabcb48b4abc7d99b80c70be3ad92e40f827646877a288b0e8e797a625928e9",
-    "source/dts-platform-webapp/src/features/catalog/lineageContracts.ts": "28b1d97d6e505f2771ddc6783948c201fc4aaf939f63e77d723c6b6e0cf79027"
+    "source/dts-platform-webapp/src/features/catalog/lineageContracts.ts": "28b1d97d6e505f2771ddc6783948c201fc4aaf939f63e77d723c6b6e0cf79027",
+    "source/dts-platform-webapp/src/pages/security/DatasetAccessApprovalPage.tsx": "b61a720a63329b55a5eebc93912753cc342152481710e789cb52c785b01c9781",
+    "source/dts-platform-webapp/src/pages/governance/MyGrantsPage.tsx": "b47df057b177442c28b83ac2ff90b12d046c141af943938ab1b0a136fc90d14f",
+    "source/dts-platform-webapp/src/pages/governance/AssetGrantPage.tsx": "9427fe542c73d15217d1d36de4c8ccb97a966d6233dea8b5935ddeaace6b2727",
+    "source/dts-platform-webapp/src/pages/governance/PermissionAuditPage.tsx": "90931750abeda1465ad56172da07ff5acb0a89d6de8e1c47f5c440ba811546c1",
+    "source/dts-platform-webapp/src/components/security/DatasetAccessRequestDialog.tsx": "ff0d19bb8210d1db8a4b1377f6d20d94d782bab122d35c7fa696cd4ebae21dc1",
+    "source/dts-platform-webapp/src/pages/security/sensitiveFieldDetection.ts": "1cd57fb6f85c680746523f67529f87306e888c0644cf58f7e0e9dd3b79a2ddfa"
   },
   "pages": [
     {
@@ -1887,7 +1893,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "规划5、集成8、建模19、开发运维6、资产治理与血缘9，共47/62个正式菜单静态基线；剩余15个正式菜单及管理端、公共页继续处理。",
+  "coverage_reason": "平台正式菜单静态基线49/62；剩余质量管控/质量报告2、服务分析8、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -2545,6 +2551,33 @@
       ],
       "component": "source/dts-platform-webapp/src/pages/catalog/LineageDiffPage.tsx",
       "kind": "existing_menu"
+    },
+    {
+      "key": "access",
+      "title": "权限申请",
+      "route": "/security/dataset-access-approval",
+      "host_menu_route": "/security/dataset-access-approval",
+      "url": "governance-native.html?view=access",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "权限申请"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/security/DatasetAccessApprovalPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "security",
+      "title": "分级分类",
+      "route": "/security/data-security",
+      "host_menu_route": "/security/data-security",
+      "url": "governance-native.html?view=security",
+      "menu_path": [
+        "数据治理",
+        "分级分类"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/security/data-security.tsx",
+      "kind": "existing_menu"
     }
   ],
   "governance_subviews": [
@@ -2589,6 +2622,51 @@
         "标准包导入"
       ],
       "component": "source/dts-platform-webapp/src/pages/foundation/StandardPackagePage.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "my-grants",
+      "title": "我的授权",
+      "route": "/my/asset-grants",
+      "host_menu_route": "/security/dataset-access-approval",
+      "url": "governance-native.html?view=my-grants",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "权限申请",
+        "我的授权"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/governance/MyGrantsPage.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "grant-management",
+      "title": "授权管理",
+      "route": "/governance/asset-grants",
+      "host_menu_route": "/security/dataset-access-approval",
+      "url": "governance-native.html?view=grant-management",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "权限申请",
+        "授权管理"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/governance/AssetGrantPage.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "permission-audit",
+      "title": "权限审计",
+      "route": "/governance/permission-audit",
+      "host_menu_route": "/security/dataset-access-approval",
+      "url": "governance-native.html?view=permission-audit",
+      "menu_path": [
+        "数据治理",
+        "数据地图与资产",
+        "权限申请",
+        "权限审计"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/governance/PermissionAuditPage.tsx",
       "kind": "existing_route_without_menu"
     }
   ]
