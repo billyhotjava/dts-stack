@@ -1,0 +1,66 @@
+# 项目管理：53 个目标表，ODS 10 / DIM 8 / DWD 10 / DWS 10 / ADS 15。
+# 本清单同时用于历史接入任务和旧表清理；不写任务 ID，脚本按目标库和目标表匹配。
+# 清理任务（保留模型和物理表）：
+#   bash drop-legacy-tables.sh check --tasks-only -f tables-pm-v2.txt
+#   bash drop-legacy-tables.sh apply --tasks-only -f tables-pm-v2.txt
+# 清理旧表及旧 stg_ 视图：
+#   bash drop-legacy-tables.sh check -f tables-pm-v2.txt
+#   bash drop-legacy-tables.sh apply -f tables-pm-v2.txt
+# 从头演练：先在平台撤下当前导入模型，再依次清理任务和表，最后重新导入新包。
+# 只检查当前模型的已管理表会被保护；不要为绕过保护而直接改平台登记。
+# 每行格式为 库.schema.表；以 # 开头的行跳过。其他业务可复制后替换表清单。
+# 所有备份和日志放在 /var/tmp，本目录不生成额外文件。
+
+biadmin.public.ods_budget_v2                             # ODS SOURCE
+biadmin.public.ods_material_info_v2                      # ODS SOURCE
+biadmin.public.ods_progress_measure_v2                   # ODS SOURCE
+biadmin.public.ods_project_subject_domain_v2             # ODS SOURCE
+biadmin.public.ods_quality_issue_v2                      # ODS SOURCE
+biadmin.public.ods_quality_measure_v2                    # ODS SOURCE
+biadmin.public.ods_risk_info_v2                          # ODS SOURCE
+biadmin.public.ods_risk_measure_v2                       # ODS SOURCE
+biadmin.public.ods_tech_state_measure_v2                 # ODS SOURCE
+biadmin.public.ods_tech_state_v2                         # ODS SOURCE
+biadmin.public.biz_dwd_budget_v2                         # DWD FACT
+biadmin.public.biz_dwd_material_delivery_v2              # DWD FACT
+biadmin.public.biz_dwd_project_follow_up_v2              # DWD FACT
+biadmin.public.biz_dwd_project_node_v2                   # DWD FACT
+biadmin.public.biz_dwd_quality_issue_v2                  # DWD FACT
+biadmin.public.biz_dwd_quality_measure_v2                # DWD FACT
+biadmin.public.biz_dwd_risk_info_v2                      # DWD FACT
+biadmin.public.biz_dwd_risk_measure_v2                   # DWD FACT
+biadmin.public.biz_dwd_tech_state_measure_v2             # DWD FACT
+biadmin.public.biz_dwd_tech_state_v2                     # DWD FACT
+biadmin.public.dim_change_category_v2                    # DWD DIMENSION
+biadmin.public.dim_completion_status_v2                  # DWD DIMENSION
+biadmin.public.dim_node_type_v2                          # DWD DIMENSION
+biadmin.public.dim_quality_category_v2                   # DWD DIMENSION
+biadmin.public.dim_quality_status_v2                     # DWD DIMENSION
+biadmin.public.dim_risk_category_v2                      # DWD DIMENSION
+biadmin.public.dim_risk_level_v2                         # DWD DIMENSION
+biadmin.public.dim_signature_status_v2                   # DWD DIMENSION
+biadmin.public.biz_dws_budget_v2                         # DWS SUMMARY
+biadmin.public.biz_dws_material_delivery_monthly_v2      # DWS SUMMARY
+biadmin.public.biz_dws_progress_monthly_v2               # DWS SUMMARY
+biadmin.public.biz_dws_project_follow_up_monthly_v2      # DWS SUMMARY
+biadmin.public.biz_dws_quality_measure_monthly_v2        # DWS SUMMARY
+biadmin.public.biz_dws_quality_monthly_v2                # DWS SUMMARY
+biadmin.public.biz_dws_risk_measure_monthly_v2           # DWS SUMMARY
+biadmin.public.biz_dws_risk_monthly_v2                   # DWS SUMMARY
+biadmin.public.biz_dws_tech_state_measure_monthly_v2     # DWS SUMMARY
+biadmin.public.biz_dws_tech_state_monthly_v2             # DWS SUMMARY
+biadmin.public.biz_ads_budget_derived_v2                 # ADS APPLICATION
+biadmin.public.biz_ads_budget_kpi_v2                     # ADS APPLICATION
+biadmin.public.biz_ads_composite_derived_v2              # ADS APPLICATION
+biadmin.public.biz_ads_material_delivery_kpi_v2          # ADS APPLICATION
+biadmin.public.biz_ads_progress_derived_v2               # ADS APPLICATION
+biadmin.public.biz_ads_progress_kpi_v2                   # ADS APPLICATION
+biadmin.public.biz_ads_project_follow_up_kpi_v2          # ADS APPLICATION
+biadmin.public.biz_ads_quality_derived_v2                # ADS APPLICATION
+biadmin.public.biz_ads_quality_kpi_v2                    # ADS APPLICATION
+biadmin.public.biz_ads_quality_measure_kpi_v2            # ADS APPLICATION
+biadmin.public.biz_ads_risk_kpi_v2                       # ADS APPLICATION
+biadmin.public.biz_ads_risk_measure_kpi_v2               # ADS APPLICATION
+biadmin.public.biz_ads_tech_state_derived_v2             # ADS APPLICATION
+biadmin.public.biz_ads_tech_state_kpi_v2                 # ADS APPLICATION
+biadmin.public.biz_ads_tech_state_measure_kpi_v2         # ADS APPLICATION
