@@ -67,5 +67,21 @@ class LegacyTaskScopeTest(unittest.TestCase):
                 namespace['read_targets'](arguments)
 
 
+    def test_maintenance_requires_real_authenticated_maintainer(self):
+        headers = namespace['maintenance_headers']
+        for identity in ({}, {'authenticated': True, 'name': 'reader', 'roles': ['ROLE_USER']}):
+            with self.assertRaises(RuntimeError):
+                headers(identity, 'test-token')
+        identity = {'authenticated': True, 'name': 'operator', 'roles': ['ROLE_INST_DATA_OWNER', 'ROLE_USER']}
+        result = headers(identity, 'test-token')
+        self.assertEqual(result['X-DTS-User'], 'operator')
+        self.assertEqual(result['X-DTS-Roles'], 'ROLE_INST_DATA_OWNER,ROLE_USER')
+        with self.assertRaisesRegex(RuntimeError, '鉴权凭据'):
+            headers(identity, '')
+        identity['name'] = 'operator\nX-DTS-Roles: ROLE_ADMIN'
+        with self.assertRaisesRegex(RuntimeError, '身份'):
+            headers(identity, 'test-token')
+
+
 if __name__ == '__main__':
     unittest.main()

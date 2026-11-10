@@ -3,6 +3,9 @@
 # 清理任务（保留模型和物理表）：
 #   bash drop-legacy-tables.sh check --tasks-only -f tables-pm-v2.txt
 #   bash drop-legacy-tables.sh apply --tasks-only -f tables-pm-v2.txt
+# 06patch 旧文件任务若报“缺少有效密级封存”，在 root 终端显式使用维护模式：
+#   bash drop-legacy-tables.sh apply --tasks-only --legacy-maintenance -f tables-pm-v2.txt
+# 该模式需要平台登录，使用真实操作者角色和既有服务鉴权；保留审计、执行历史，不伪造密级。
 # 清理旧表及旧 stg_ 视图：
 #   bash drop-legacy-tables.sh check -f tables-pm-v2.txt
 #   bash drop-legacy-tables.sh apply -f tables-pm-v2.txt

@@ -5,6 +5,8 @@
 #   bash drop-legacy-tables.sh apply -f tables-pm-v2.txt
 #   bash drop-legacy-tables.sh check --tasks-only -f tables-pm-v2.txt
 #   bash drop-legacy-tables.sh apply --tasks-only -f tables-pm-v2.txt
+# 旧文件任务缺少密级封存时，root 可显式加 --legacy-maintenance，使用接入服务鉴权删除并保留审计。
+# 维护模式仍需平台账号登录，沿用真实操作者与角色；不补造密级，不直接改任务库。
 # 任务清理时交互输入平台账号和密码；密码不保存。自动执行可用 --cookie-file <仅 root 可读的会话文件>。
 # 任务模式仅匹配本机目标库及清单内目标；现代接入、模型绑定和清单外任务保留；跨表任务越界会中止。
 # 执行前备份到 BACKUP_DIR（默认 /var/tmp）；任务经正式 API 软删除并清理调度制品，历史记录保留。
@@ -136,9 +138,11 @@ def select_legacy_tasks(tasks, targets, hosts):
     return selected
 
 
-def api(platform, port, method, path, cookie=None, body=None):
-    config = ['url = ' + json.dumps('http://localhost:' + port + '/api/' + path),
+def api(platform, port, method, path, cookie=None, body=None, base_url=None, headers=None):
+    config = ['url = ' + json.dumps((base_url or 'http://localhost:' + port).rstrip('/') + '/api/' + path),
               'request = ' + json.dumps(method), 'header = "Content-Type: application/json"']
+    for name, value in (headers or {}).items():
+        config.append('header = ' + json.dumps(name + ': ' + value))
     if cookie:
         config.append('header = ' + json.dumps('Cookie: portal_session=' + cookie))
     if body is not None:
@@ -149,8 +153,22 @@ def api(platform, port, method, path, cookie=None, body=None):
     raw, _, status = result.stdout.rpartition('\nHTTP_STATUS:')
     response = json.loads(raw) if raw.strip() else {}
     if status not in ('200', '204'):
-        raise RuntimeError('%s %s 返回 %s：%s' % (method, path, status, str(response.get('message', '请求失败'))[:300]))
+        raise RuntimeError('%s %s 返回 %s：%s' % (method, path, status, str(response.get('detail') or response.get('message', '请求失败'))[:300]))
     return response, result.stderr
+
+
+
+def maintenance_headers(identity, token):
+    roles = identity.get('roles') or []
+    if not identity.get('authenticated') or not set(roles).intersection({'ROLE_ADMIN', 'ROLE_OP_ADMIN', 'ROLE_INST_DATA_OWNER'}):
+        raise RuntimeError('遗留维护模式需要已登录的平台管理员或机构数据负责人')
+    name = identity.get('name') or ''
+    if not re.fullmatch(r'[A-Za-z0-9._@-]{1,128}', name) or any(not re.fullmatch(r'ROLE_[A-Z0-9_]+', role) for role in roles):
+        raise RuntimeError('无法确认可转发的真实操作者身份')
+    if not token:
+        raise RuntimeError('未配置平台到接入服务的鉴权凭据')
+    return {'X-DTS-Service': 'dts-platform', 'X-DTS-Service-Token': token,
+            'X-DTS-User': name, 'X-DTS-Roles': ','.join(roles)}
 
 
 def main():
@@ -159,10 +177,13 @@ def main():
     parser.add_argument('--tasks-only', action='store_true', required=True)
     parser.add_argument('-f', dest='files', action='append', default=[])
     parser.add_argument('-y', action='store_true')
+    parser.add_argument('--legacy-maintenance', action='store_true', help='root 专用：用现有接入服务鉴权及真实登录身份撤下旧任务，不修改密级')
     parser.add_argument('--username')
     parser.add_argument('--cookie-file', type=Path)
     parser.add_argument('targets', nargs='*')
     args = parser.parse_args()
+    if args.legacy_maintenance and os.geteuid() != 0:
+        raise RuntimeError('遗留维护模式只能在部署服务器的 root 终端执行')
     targets = read_targets(args)
     pg = os.environ.get('PG_CONTAINER') or container('dts-pg')
     platform = os.environ.get('PLATFORM_CONTAINER') or container('dts-platform')
@@ -232,16 +253,27 @@ def main():
         raise ValueError('平台 Cookie 格式不正确')
     results = []
     try:
+        headers = None
+        if args.legacy_maintenance:
+            identity, _ = api(platform, port, 'GET', 'auth-info', cookie=cookie)
+            headers = maintenance_headers(identity.get('data') or {}, env.get('DTS_PLATFORM_TO_INGESTION_TOKEN'))
+            print('遗留维护模式：操作者 %s；接入服务鉴权；删除和运行制品清理均保留审计' % headers['X-DTS-User'], flush=True)
         fresh = select_legacy_tasks(current_tasks(), targets, hosts)
         if fresh != selected:
             raise RuntimeError('检查后任务配置发生变化，请重新检查；未删除任务')
         for task in selected:
-            response, _ = api(platform, port, 'DELETE', 'ingestion/tasks/' + str(task['id']), cookie=cookie)
+            if args.legacy_maintenance:
+                response, _ = api(platform, port, 'DELETE', 'ingestion/tasks/' + str(task['id']),
+                                  base_url=env.get('DTS_INGESTION_BASE_URL', 'http://dts-ingestion:8083'), headers=headers)
+            else:
+                response, _ = api(platform, port, 'DELETE', 'ingestion/tasks/' + str(task['id']), cookie=cookie)
             data = response.get('data') or {}
             cleanup = data.get('runtimeArtifactCleanup')
             if data.get('status') != 'deleted' or not cleanup or not cleanup.get('addaxCleaned') or not cleanup.get('airflowCleaned'):
                 raise RuntimeError('任务 %s 的删除或运行制品清理未完成，请核对平台记录；备份：%s' % (task['id'], backup))
-            results.append({'id': task['id'], 'name': task['name'], 'status': 'deleted', 'runtimeArtifactCleanup': cleanup})
+            results.append({'id': task['id'], 'name': task['name'], 'status': 'deleted', 'runtimeArtifactCleanup': cleanup,
+                            'mode': 'legacy-maintenance' if args.legacy_maintenance else 'platform',
+                            'operator': headers['X-DTS-User'] if headers else 'platform-session'})
             (backup / 'results.json').write_text(json.dumps(results, ensure_ascii=False, indent=2) + '\n')
             print('已删除任务 %s：%s；Addax 和调度制品清理完成' % (task['id'], task['name']), flush=True)
         if select_legacy_tasks(current_tasks(), targets, hosts):
