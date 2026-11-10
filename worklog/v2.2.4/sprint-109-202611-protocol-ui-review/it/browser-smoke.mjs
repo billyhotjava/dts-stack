@@ -260,7 +260,7 @@ try{
   await page.getByRole('button',{name:'应用到节点',exact:true}).click();
   assert.equal(JSON.parse(await page.locator('#operator-preview code').innerText()).状态,'已应用到节点');
   for(const [key,tag] of [['fill-forms','提案'],['reports','无菜单'],['masking','提案'],['screen-editor','页签']]){
-   await go(key);if(key==='fill-forms'){assert.equal(await page.locator('.sidebar a.active').getAttribute('data-host-route'),'/foundation/data-sources');assert.ok((await page.locator('[data-integration-subview]').innerText()).includes('提案'));}else if(['masking','backup'].includes(key))assert.ok((await page.locator('[data-security-subview]').innerText()).includes(tag),key);else assert.ok((await page.locator('.sidebar a.active').innerText()).includes(tag),key);
+   await go(key);if(key==='fill-forms'){assert.equal(await page.locator('.sidebar a.active').getAttribute('data-host-route'),'/foundation/data-sources');assert.ok((await page.locator('[data-integration-subview]').innerText()).includes('提案'));}else if(key==='reports')assert.ok((await page.locator('[data-portal-subview]').innerText()).includes('无菜单'));else if(['masking','backup'].includes(key))assert.ok((await page.locator('[data-security-subview]').innerText()).includes(tag),key);else assert.ok((await page.locator('.sidebar a.active').innerText()).includes(tag),key);
   }
  });
 
@@ -295,8 +295,8 @@ try{
    assert.equal(await active.count(),1,item.key);
    assert.equal(await active.getAttribute('data-host-route'),item.host_menu_route,item.key);
    assert.equal(await active.getAttribute('data-menu-trail'),item.menu_path.join(' → '),item.key);
-   if(['proposed_subview','admin_proposal'].includes(item.navigation_kind)){const proposal=await active.innerText()+(await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview]').count()?await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview]').innerText():'');assert.ok(proposal.includes('提案'),item.key);}
-   if(item.navigation_kind==='existing_route_without_menu')assert.ok((await active.innerText()).includes('无菜单'),item.key);
+   if(['proposed_subview','admin_proposal'].includes(item.navigation_kind)){const proposal=await active.innerText()+(await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview]').count()?await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview]').innerText():'');assert.ok(proposal.includes('提案'),item.key);}
+   if(item.navigation_kind==='existing_route_without_menu')assert.ok(((await active.innerText())+(item.key==='reports'?await page.locator('[data-portal-subview]').innerText():'')).includes('无菜单'),item.key);
   }
  });
 

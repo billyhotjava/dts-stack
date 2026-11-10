@@ -339,7 +339,22 @@
     "source/dts-platform-webapp/src/analytics/pages/semantic/semanticAccess.ts": "0d2232971a7a36335708c827e15b04ffa9ff5c8c04f59fd071a2b9566439fe7e",
     "source/dts-platform-webapp/src/api/sql-workbench.ts": "707c75a6232158ee3123ba5eadabfb1fc18053a4a3eeb15fc3d15f75c8e3cb48",
     "source/dts-platform-webapp/src/analytics/api/analysisApi.ts": "b319cbb18011b6af4b4f8f8b97a215e9828e04e294555fb0aaf475e8754651f8",
-    "source/dts-platform-webapp/src/constants/governance.ts": "f881689e5c63113c52e26ac961dce00c1513eb541060b376e596310deea12c8b"
+    "source/dts-platform-webapp/src/constants/governance.ts": "f881689e5c63113c52e26ac961dce00c1513eb541060b376e596310deea12c8b",
+    "source/dts-platform-webapp/src/analytics/pages/DashboardsPage.tsx": "5316aeb8022d4121b88754db52d977643ae26861e2d26708c13cfdb3d7de8a06",
+    "source/dts-platform-webapp/src/analytics/pages/DashboardEditorPage.tsx": "7c709b40e823afdb47bf2496ae9cec48a979caadce458649d53a73d00c42389c",
+    "source/dts-platform-webapp/src/analytics/pages/DashboardDetailPage.tsx": "89b8cebb78175fbe985f5d641f8a52c8b3c149f76a6ec93a8723df34056459eb",
+    "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalEditorDrawer.tsx": "bc63832efd8d99bb5ab7582c864810ce7601eacf2170e56b643b1353928443e5",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/dashboardEditorModel.ts": "0871eef85af2e50973df5d2e3f39b68747df3e8e3ce64b01c90902b7562829c1",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/DashboardEditorGrid.tsx": "c8efd458f872ace8ad624d311b2efe9afedbed5533b9f3c55831ea88b2fa8df1",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/DashboardEditorCard.tsx": "f2d3c51b55d0152227fdd4d25d06dd1c83d1c1d6deba394329cb41b69427a30e",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/DashboardAnalysisLibrary.tsx": "0f63885fcc6b93cd9df99421907a86344a6619ffe631250c8a259c116f9419a6",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/DashboardComponentInspector.tsx": "a7d40a3fbd4fad29f57d558054b489640886b67fcb54110701f8347fb0489e8b",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/DashboardFilterBar.tsx": "1c22aec9673eb53b0e542ee7e3635b4f504c7d011bdc277700f6fc052d4a9581",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/ParameterMappingPopover.tsx": "982c8cdf6f4ae3854f0049efe5a16ba6d453ffe61f52559d078be1065a4b50e1",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/InteractionSettingsPopover.tsx": "aa9fc5d6b42c41a3101de71675165125308e10f3b54071f527af4dd24e68f729",
+    "source/dts-platform-webapp/src/analytics/pages/dashboard/useDashboardCardQueries.ts": "4c64c96bce2051f41d76e6b5377b85cf1f840a60258a3d8334ddb40e1f593995",
+    "source/dts-platform-webapp/src/analytics/hooks/useDashboardCrossFilter.ts": "50444c4bb5492ec1c378c4360725a5ec30ca39ebc66f465a848a25c99d152d29",
+    "source/dts-platform-webapp/src/analytics/api/analyticsApi.ts": "7516e1cd799a0effb40e579838f8ad79f8837dfc2c0e6ee3e4a529167f0a6fde"
   },
   "pages": [
     {
@@ -1944,7 +1959,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单静态基线57/62；剩余看板与门户2、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
+  "coverage_reason": "平台正式菜单静态基线59/62；剩余工作台2、大屏1，以及其他BI内页、管理端、公共页和关联流程。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -3115,6 +3130,171 @@
       "component": "source/dts-platform-webapp/src/analytics/pages/AnalysisEditorPage.tsx",
       "kind": "existing_route_without_menu",
       "requirement_pages": []
+    }
+  ],
+  "dashboard_views": [
+    {
+      "key": "bi-dashboards",
+      "title": "分析看板",
+      "route": "/bi/dashboards",
+      "host_menu_route": "/bi/dashboards",
+      "url": "governance-native.html?view=bi-dashboards",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "分析看板"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/DashboardsPage.tsx",
+      "kind": "existing_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-portal",
+      "title": "数据门户",
+      "route": "/bi/portal",
+      "host_menu_route": "/bi/portal",
+      "url": "governance-native.html?view=bi-portal",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.tsx",
+      "kind": "existing_menu",
+      "requirement_pages": [
+        "portal"
+      ]
+    }
+  ],
+  "dashboard_subviews": [
+    {
+      "key": "bi-dashboard-detail",
+      "title": "看板详情",
+      "route": "/bi/dashboards/:id",
+      "host_menu_route": "/bi/dashboards",
+      "url": "governance-native.html?view=bi-dashboard-detail&dashboardId=dashboard-1",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "分析看板",
+        "看板详情"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/DashboardDetailPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-dashboard-editor",
+      "title": "看板编辑器",
+      "route": "/bi/dashboards/:id/edit",
+      "host_menu_route": "/bi/dashboards",
+      "url": "governance-native.html?view=bi-dashboard-editor&dashboardId=dashboard-2",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "分析看板",
+        "看板编辑器"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/DashboardEditorPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-dashboard-new",
+      "title": "新建看板",
+      "route": "/bi/dashboards/new",
+      "host_menu_route": "/bi/dashboards",
+      "url": "governance-native.html?view=bi-dashboard-new",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "分析看板",
+        "新建看板"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/DashboardEditorPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-portal-item",
+      "title": "门户内容",
+      "route": "/bi/portal/item/:bindingId",
+      "host_menu_route": "/bi/portal",
+      "url": "governance-native.html?view=bi-portal-item&bindingId=binding-1",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户",
+        "门户内容"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": [
+        "portal"
+      ]
+    },
+    {
+      "key": "bi-portal-content",
+      "title": "按内容打开门户",
+      "route": "/bi/portal/:contentType/:contentId",
+      "host_menu_route": "/bi/portal",
+      "url": "governance-native.html?view=bi-portal-content&contentType=SCREEN&contentId=screen-1",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户",
+        "按内容打开门户"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": [
+        "portal"
+      ]
+    },
+    {
+      "key": "bi-portal-legacy",
+      "title": "门户大屏兼容入口",
+      "route": "/bi/portal/:screenId",
+      "host_menu_route": "/bi/portal",
+      "url": "governance-native.html?view=bi-portal-legacy&screenId=screen-1",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户",
+        "门户大屏兼容入口"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/DataPortalPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": [
+        "portal"
+      ]
+    },
+    {
+      "key": "bi-report-factory",
+      "title": "报表工厂",
+      "route": "/bi/report-factory",
+      "host_menu_route": "/bi/portal",
+      "url": "governance-native.html?view=bi-report-factory",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "数据门户",
+        "报表工厂"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/ReportFactoryPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": [
+        "reports"
+      ]
     }
   ]
 }

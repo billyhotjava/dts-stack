@@ -1,0 +1,76 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 58 files, 35 symbols
+Affected processes: 53
+Risk level: critical
+
+Changed symbols:
+  Section 分析看板、门户与报表工厂静态基线（2026-11-11） → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/dashboard-portal-baseline.md
+  Property classification → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property deptCodes → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property expiresAt → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property roleCodes → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property analysis → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property component → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property component → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property datasetVersion → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property parameterMappings → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property revision → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Property status → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/dashboard-publication.js
+  Variable B → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/portal.js
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/portal.js
+  Variable f → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/portal.js
+... and 20 more
+
+Affected execution flows:
+  • PropertyPanel → ParseDateLike (10 steps) — changed: require
+  • PropertyPanel → ReadPositiveNumber (10 steps) — changed: require
+  • HandleImportIntakeSubmit → Scan (6 steps) — changed: require
+  • HandleImportIntakeSubmit → IsRecord (6 steps) — changed: require
+  • HandleImportIntakeSubmit → AsString (5 steps) — changed: require
+  • HandleImportIntakeSubmit → ContentTypeFromFileName (5 steps) — changed: require
+  • HandleImportIntakeSubmit → LoadZip (5 steps) — changed: require
+  • HandleImportIntakeSubmit → SanitizePackageFileName (5 steps) — changed: require
+  • ScreenExportPage → EscapeCssString (4 steps) — changed: require, require, require
+  • ScreenExportPage → ResolveFontFormat (4 steps) — changed: require, require, require
+... and 43 more
+
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "name": "require",
+    "type": "",
+    "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/dashboard-smoke.mjs"
+  },
+  "direction": "upstream",
+  "impactedCount": 914,
+  "risk": "CRITICAL",
+  "riskSharedAxes": "CRITICAL",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 204,
+    "processes_affected": 0,
+    "modules_affected": 0
+  },
+  "byDepthCounts": {
+    "1": 204,
+    "2": 427,
+    "3": 283
+  },
+  "affected_processes": [],
+  "affected_modules": []
+}
+
+人工复核范围（2026-11-11）：
+- 原始detect-changes为CRITICAL、53条流程；文件限定require影响分析同为CRITICAL，914项/204 direct，但processes_affected=0。两项都未改写为LOW或PASS。
+- 变更符号及全部暂存路径仅位于Sprint 109；无产品源码变更。
+- 关联变量require是dashboard-smoke.mjs中的const require=createRequire(import.meta.url)，仅加载Playwright。测试没有导出该变量、导入产品源码或调用PropertyPanel/ScreenExport等产品函数。
+- source树JS/JSX/TS/TSX/Java/HTML/JSON核对DTS_DASHBOARD、DTS_REPORT_FACTORY、window.DTS_PORTAL、assets/dashboard.js、dashboard-smoke.mjs均无引用；新增脚本仅由静态HTML加载。
+- 因而工具把测试模块局部require关联到产品流程，不作为真实产品调用证据。保留告警，按人工确认的静态范围提交；没有为压低风险改写正常命名或修改工具。
+- 144条原验收文字、95/49映射、147Task状态与静态检查通过；两种浏览器各239组，截图和下载证据见dashboard-verification.json，无后台请求或控制台异常。
+- 产品测试、真实发布/注册/分享/报告生成分发、正式构建/交付包、部署及客户验收NOT_RUN。完整UI仍GAP。
