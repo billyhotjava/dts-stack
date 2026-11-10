@@ -68,7 +68,127 @@
     "source/dts-platform-webapp/src/pages/foundation/access/shared/fileTargetSchemaMapping.ts": "8f97442119a17bb57b7bfd9c1631700e07766dccbaf0d973dd66a5c01eaa34a6",
     "source/dts-platform-webapp/src/pages/foundation/access/DataIntegrationMenu.source-contract.test.ts": "60b65e5910327efdd157af2ca8016d3c73dac94d1bbc214aa051f53ef007782a",
     "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfiles.source-contract.test.ts": "dd4723a63c6a66869d5659ad6ceed2bc43051b158b95970afd091b1c60a7351a",
-    "source/dts-platform-webapp/src/components/table/RowActions.tsx": "9476a8efe309de1f1d31c367b8fc220347589c3f4a360ea0f361b9bbe7d6fc83"
+    "source/dts-platform-webapp/src/components/table/RowActions.tsx": "9476a8efe309de1f1d31c367b8fc220347589c3f4a360ea0f361b9bbe7d6fc83",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportCompleteStep.tsx": "f66addd5a0d9d0f67987df3077ac7b8e6097d3082d552481342c6efe6a08e83b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabScope.tsx": "f1da85ce85d4d813ad8d5ac1b47e5ae0bab0e0da14da070f7bdf25a12357478c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx": "2b1cddce4c45fe0b525d0577dc5f7b4d3f0d4303c8690e720f7c3784424f2afe",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx": "a0f2d607039fd8244758e3aebb4935a8455f7bec59af36885baea4363d7fe147",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelAnalysisPreparationAction.tsx": "22aa60ff1db87455eaf0b564e1f7527374371f0ba13661cfa26e55140532a622",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceRegistration.tsx": "f29c31cd76e6226d425a440ce99131f490967b2c8d06965a29e6209d4c8446fb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldEditorTable.tsx": "60c33aec3be0bb50a2bec5bbc1d4eb456779249044552d45cb2671958ed7a116",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/AdvancedDbtWorkspace.tsx": "e6c270c3e2a9a73945d9d5528ce82c3cf92a585cc51d0037eb28805ceb2673a3",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelSourceFields.tsx": "99625a779ac3913973a8514f1b614e9a22b85942c1cda8e14545e27283b75f57",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataExportPicker.tsx": "8c56f7b696dcb91706a44bc4869c63e15570cd3d6744f322423a5bd8756ab580",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx": "4dce8466236afa3879e2774032980d0c6c555b93985a7c5f20d0b0682e2f17ac",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDeliveryReview.tsx": "4a7d6e1090ebf8c2682e60d415a627cd57e844ea91b92ac0619e0bf8c3950494",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKitFreshness.tsx": "c36747815155933d278a1b9bfaf12ee3fa9594b1dc85ca3ae8a6879e6165ed94",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelAccessDrawer.tsx": "862aaaf363cc3a7ce2d7189858f38036416dd65e4efd3fec66dd1c1476f4934e",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportModelContent.tsx": "ff38b11020a5501e041654d7c0ca6efb1395d6bdc38877564b6d9b076079f25b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.tsx": "0f3864146754df6566a5856d23fdd8b0d50d63e1c0e5cfe0f47881929d196ee0",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceCandidates.tsx": "e9a3c2b8738c59ea7c3a3778b4977301f98c03a6b431d2004f85f612c55314fd",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx": "12878ffd70682e59abb062dd0b9f0d32493792304cf114506a657eaca17817db",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx": "853554eaeb6bf28b7be2b4d43641492f9d4fe52c7cec8656c708be5723acafcb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.tsx": "982cbfd02b96d3bde453a87a0e42b0216f51176da9db455b870e45d7c9679a50",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx": "fbbd4789be027b4ac18590fb6c8f2cae7678c2f845db662d6efdf01b97cacb87",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportCheckerDownload.tsx": "a0ba7a1a3cd8541e30eeefb636582390c5e546d5a3f589acb4ccd6dbc47c3e1b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportBatchSettings.tsx": "db44cc4df6342c3cd2663d64fdd0a9bc727481c40acaff2c3885380200b97295",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataImportDialog.tsx": "59992f446d130f3f46c8772dfad8222ead071d791eca780c1281b0943559fa57",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx": "7de6e8ebc2d68fae7893fe3b79d186f145865986e17c6e235c1d4838807ece8d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportLargeList.tsx": "e00fd8ce1cff908474718a8909af5bae8374f65b501be586c8d1fb05ab284aa2",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/IndicatorAnalysisFields.tsx": "940dfd1bca74b84d32ffb898d8f3f9ee1813c9646dbdfcca57f28454e284667b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx": "a3b45d86fd46eabf27e70e9caa60ef1d002d0ccda58b73a4d5df78c7f82110ea",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/DeliveryContainer.tsx": "9a5e56c0518fab7324e833c51ce622ccf2323efb9b8bd2479793a3ce91944734",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportRetirements.tsx": "8fe03699650aff4d83f528bbd300b1c404002571f67204cd397146f4329181dc",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDimensionHistoryFields.tsx": "7adec1afed5b79d3c10caf78b11bda3a930550e8bb8eee9596839b1d2e392f65",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCatalogDeliveryPanel.tsx": "577014b7cd42348786f9c19d60ee7f9996fe2b8602a9f30dd21447465b996394",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/OfflineMaintenanceNotice.tsx": "e219df58650fb2a43be1f84a02478e0afd17d7e769118ad91aab25a9f2f0191a",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipReferenceDialog.tsx": "4da583f9c4bf0a4c9865db06d03a838838010a38d2bc7b6523f1fdd73f528c05",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx": "d9d5a8312e50ed3beff1d2c67282dc6d7a2eed4479022c78c88e0fd0d51ae8e8",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTargetQualityPanel.tsx": "10e1a370597103b74b00d7dc17fe86f6286115fe15ae10beaae2a15cbcdd1bc9",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationExecutionFields.tsx": "92c4cce4950b636df71df1e4d1ec7c6ef3a8abbd8504a437fcff7a16a1e91032",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportGenerateStep.tsx": "04582ced8d95b8c5ffca586eec99150ffeaa09be29c5016201580c24f9a45434",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseScopeSummary.tsx": "0c150704f1de316e96665134d6162b32fdd51f29666bf3cc7b52998d413f50de",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSection.tsx": "0a7a1cc0c3be8be25597ee33c760e99ab750785315b3879ee5bfd1306c59cd84",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/DbtCodeEditor.tsx": "3f713d27a5718bcdc6ca3d1780f4563453df86626ecc0ee877ed7e423a398d33",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchNavigationGuard.tsx": "5679123210f69250e4486f3c321cf09b4fb8cdd59794ee9dd5e90890dfe17be1",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportOfflineKit.tsx": "dd9d1a1985fed7b3aa9149cc271fe98d02fdb637f8542ae5ff3f58154d995f2b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMaterializationActions.tsx": "391e72c3d16acb783ab4f0a563f96bf334a05df3bf9f79ab6f282ee04f56b20f",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseWorkflowPanel.tsx": "fda719a302e328daa57c4c78ca19d32990f28fd22c2138cf0b16edc239251c15",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelQualityConstraintPanel.tsx": "1fcc2bfa003ec9f6933e22678072a51596eb42830ed88517796c0763a1890282",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelBuildPlanPreview.tsx": "62f062c86b841130e95dc88984b70301b669d932d133f426ad901b677ad02332",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDeliveryDialog.tsx": "eb923c3218fa0302c9e140730b49ca3165586a39b2ec57034acdfb532f061d84",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx": "ddd7eaf94d4d8c6c53c7d04dc3c1e357dba579900e5668fbbb558d97165d8d75",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ConceptDimensionRecordDialog.tsx": "b298c54518f17e8dede65d873b609297e828074096c3e404177eb9ddeea45aa4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSqlComparison.tsx": "1f7657df0791584b455d210622645071521ca8a59ab4067dd249f15df8c7617b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx": "9f6c9c3f2a5d4a3b08e99989c5006b5484d320243906bb73e5e7d5424c065958",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ConceptDimensionForm.tsx": "d74c00fcdc1346a29e780a56b44612a646e007bf3c2cb19c20085f3457caa845",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardMappingSuggestionModal.tsx": "2fed3f7e33590fdf2e3df7c59c018605fcb3960a4e513cd1f17ea4a7d590a975",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelAssetDeliveryResult.tsx": "0b80384fa19c20c1aca23e90330ae9bd89100e3a8b1517460ecab589b89241d9",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.tsx": "e894c7fb01e562b0f1c41a3ca3185799352ab3f43bd6f24dd16c81719140b047",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelAuthoringDiagnostics.tsx": "aae445fead5654b559cebdd5a68eaf80525d06aeb0f38a48c81abd15a6bcfeda",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelServingSyncStatus.tsx": "d246990ccf0db6f031104ebc32d5f4b5f17a0a37566cd2f5c56cd0c07a80572d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkflowToolbar.tsx": "e3589533a6de3c18990057157fa1815686a1d576475670964c0c7ea840fa7f2e",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCreateMenu.tsx": "ad31f86814d927bbf9c7e8494c6f463a9396d7b20501eed4c43b4b6de43649fb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetadataFieldEditor.tsx": "2df4e73f1249408fedec66a384ab02ddf139d22272fa35d0098b327476046fd4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricEditor.tsx": "a0377eb7f49a0a163529388cdc63eb2f79f8c87a61a1108a55404249bf591f35",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx": "7d1a5ab7e8c52830b5d351cf06475673f9445ee951202f29b123765c0168d83d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx": "55f21c0c380c3f8bfb365acb90ead3411c9a4ea8fdcfc2e77d1bf0753327bc8c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelMaterializationColumns.tsx": "6efd04da58ec8926bb8b5359538c0478bb30f7695f32458df2fb10603bf7bbb7",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCheckSummary.tsx": "50c97ac29a13289f27db73ed2a847dbea649755fe88706f8e900f1e63c82eb1c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportPreviewItemsTable.tsx": "83a36f774844c624a34fafb02686043a0af6c54cc71961efd81631d5ebd4e6ea",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/IndicatorAnalysisPanel.tsx": "0b99035b1cfc0d4113df8acb1a34148636f32ba7a9d116cc82c1dd729906cde1",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLogicalDependencies.tsx": "a7d3368e935d9a39dc6f64c9123b8f0d4eb7cfd506162b218b7081d4b6571a24",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/OdsPreparationPanel.tsx": "4aa56008b4a7b81bc75420ac5fe50863a8a06cb575e6bdb22189b4972403725c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPlanInitializer.tsx": "82a9ed1ff25383863d82ae78de10a204af37448f3d1004840fe8e686d9792842",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportWorksheetPanel.tsx": "a5977a271c1d1e00524ab93ed0c9d3629e2f69624a4c9d39516b536891d2a956",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataActions.tsx": "9bb1503cdc9125028d51b233dbbece824bf0d47cdd5538ef9ff7ef1ff9d27a4a",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/OverviewPage.tsx": "61a78c43fb3cb79cfe648dfcc9d3cf22d397f8dbd57d3b9be3b56f4c33b0f25e",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardEditorActions.tsx": "7b77273159347ac7890a67306047f59325c8191ac6d24e1740278920e9dba0b9",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx": "e1cd85a0d34786f845139315b8870b4b8c6ef25e9571271b2de7b9fbc5ed1f80",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx": "fc4692e0434e7ed801a7e1c947360123a28f8995912ca457c8be53b35c5d3d2f",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricDefinitionBindingFields.tsx": "b915097140dedf732806d261e6775e33c2cd09ed2fa2703aa1f083657822cfa4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx": "d6ae2ab8ea43b4c64b71d3ea4854e4ebb35279998ddd6c812db39e4bff0d943a",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportRecoveryPanel.tsx": "a83e5f8e53347cd512e54cc98ed3676ecf63eb10b4ee48325ce193b56e9234ae",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportBulkSettings.tsx": "7b10aa8e69f643f1c0bfcda0aabb4fa40ae236debe2ca99d9fb66f36c46baf4f",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx": "ee7df54515156c486c24761150bc5c043d4a51535b59e3d0168ce2124cc7a7e8",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/OdsRebuildDialog.tsx": "7a758568162219d20affb8ead8a24820a4377e04707580a49c56081e56eb11bc",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCodeEditorActions.tsx": "03cbcb0f2fedab784257dfadd65b3f993332dd0fd99a56a7b59e0a6720bcc3ed",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/confirmSimilarModel.tsx": "b630b5d7e344bf71ca9983d8a8c2b8d3339b703085d28dcc31b52a587b8f53fa",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/OdsColumnComparison.tsx": "03410c766f7b1a5c4a3281b025d27a4bcbeb49737f82c5fb20683fb081b5ff76",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx": "a76d7f5a2f40d38ef0a040b12700b0c9aaebb8d1b6f893e84395ff54e256d4a8",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeliveryStatusCell.tsx": "e999fad210e157bc085b22cc4ec96449691e78b6b1ca07de11f3528007975b83",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelBuildProgressNotice.tsx": "877cd2ea2b9f94443b8f61cea83b99740718c9fdd0b471b4da52e313870cd522",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx": "9d7436370dd69574390d2dfd12a5242574245282a9d6c468cb3709c8c125bfea",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDeliveryHistory.tsx": "3694567731ecbc6b9c0724a7cdb539c719474d6fa84d74b85d4b499b5defb903",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelStageGatePanel.tsx": "be1fc4acd973ba496e48c2ec9bf0cd0fd50a89db71677332168c9fb3a308259d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModifierDefinitionEditor.tsx": "1769da83339d2dc60312e51734e00063157dacdb7ff21e31db734786476b0957",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCompactEditorActions.tsx": "bee0d0cf305ffa5aafe191296aacb03bfe1d828d31bfb7762f831bde284f2606",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelUpstreamSelector.tsx": "181b95b05037302a29d2782f01eb6f61796934b19b6b052e1b628e50d7c951c7",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceMappingSheet.tsx": "d9974db2f02c76862138ccec20c9b6bc921c2ecb4c726520ed7ffdea3b0854f4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchSummaryCells.tsx": "85868812ad6bf2a58f78487bd347423ed8f87348fac83db3ff3a3139a4a8c8ea",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchObjectDirectory.tsx": "d1c73afdc12cd978c3c4ac4a942f9d7d881d8150b37f4067ecc0692fdcc38653",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLifecycleArtifactsTable.tsx": "2ead975d88e5b17a755875be2bb46a46754f08666e2c446bd5745927dec23a8c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricOwnershipSelect.tsx": "38446bd05b565f159e4e4f946db380969cc0c046797033c1ed2c04d3440a8592",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportWorksheets.tsx": "96e174fc0cf78868ea62730920f9ced4247fc0f698af96bf66c7b5b0e85d1760",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricWorkspaceLayout.tsx": "29bb2626422052ff98dc0c45bcae78f3301ca4c331b94e8a8ba2b2d0c8284673",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx": "8d0a6b30ad1559be55135df1349a26aeacf337e1bc5602508e067c6f0b58cf54",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelUnsavedChangesDialog.tsx": "7918b124fc2d3972ba875811cc06be043f9ae1bf4816814bbe9f029acff42347",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMaterializationStatus.tsx": "579fcf9bb23d2e5ac302819dda49bec6d015c0b9c0a1ea6be2f58eec4d87cf7c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSheetPanel.tsx": "ab5903101b05364f9d1684d98ec9538c099c00e042ac8e779930b11c39123ecb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldDisplayPreferences.tsx": "bf231a9ae86a2972fdc6f68d05460ef2796035dc30338f4043a56e5b1518e7a2",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx": "5fdab875afdac7245e507e92963b113bad03ff0c2e6533e5dd021dc1d318f814",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportFieldConfirmation.tsx": "85ac3759baae136e2bd7b076c726f5222598d88a5eb1c2509c5d8a1a36b681b7",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPartitionFieldSelector.tsx": "c07de1def1f9d40c9d45ef49362bbcb984d279a46246f888f002a90f37d0a0dc",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingDiagnostics.tsx": "2101c47008b14d0c4ee3931a16fe9fb6591c8378bd5c048971f29aca58e540b5",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportInspectionProgress.tsx": "46acc04d76d1d3822f76d6c5b1ce8fb61f13cae5a26c38498ec61e03581e9298",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningContextPolicyService.ts": "4f9fab62174d6d0d1a406f4b71219e2b7f8a2ac94c808b4776306b0cd5362e48",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts": "861378ebd7b585049a080237822e9c0dd00554a6efef97cca3552ebb66dee668",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/indicatorProjectionService.ts": "025200cfdd864d279ba23b0b53018ee074797fa44e1b9bcd50be78acedce7802",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts": "616964858b9d5fad09427824441dd3890172e19e8e0c797aa797e15c6261e31d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningCatalogDomainService.ts": "4774011e9dff7358f61302788e5680e72b0906c549b736ddbc1e91bab6518b95",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/indicatorDefinitionBindingService.ts": "f821603ec2b1ef26686bb070422d4bed1afb3e048cf0156d8d6c2351a977bf2e",
+    "source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx": "5ae0d032b9dd1aab507cf9358c07dea4b1aca2ea1008739d4902432796c87b52",
+    "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx": "309370eac1ea32767dd094a6939a255403621975f7201c72ca48a5c998b418aa"
   },
   "pages": [
     {
@@ -162,11 +282,11 @@
       "navigation_kind": "existing_menu",
       "entry_steps": [
         "数据建模",
-        "数据标准",
-        "字段标准"
+        "字段标准",
+        "制度文件补充评审区"
       ],
       "layout_proposal": false,
-      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "component": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
       "route_evidence": [],
       "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
     },
@@ -1663,7 +1783,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "数仓规划五视图、数据集成八个现有菜单及列表/维护流程已按源码补齐；其他模块全量界面与真实页面对照仍为GAP。",
+  "coverage_reason": "已补齐数仓规划5、数据集成8、数据建模19个正式菜单的静态基线；其余模块仍有GAP，未完成真实页面验收。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -1771,6 +1891,254 @@
         "连接器与运行时",
         "驱动管理"
       ]
+    }
+  ],
+  "modeling_views": [
+    {
+      "key": "standards-fields",
+      "title": "字段标准",
+      "route": "/data-modeling/standards/fields",
+      "url": "modeling-native.html?view=standards-fields",
+      "menu_path": [
+        "数据建模",
+        "数据标准",
+        "字段标准"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
+      "canonical_route": "/governance/standards/elements"
+    },
+    {
+      "key": "standards-codes",
+      "title": "标准代码",
+      "route": "/data-modeling/standards/codes",
+      "url": "modeling-native.html?view=standards-codes",
+      "menu_path": [
+        "数据建模",
+        "数据标准",
+        "标准代码"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "canonical_route": "/data-modeling/standards/codes"
+    },
+    {
+      "key": "standards-roots",
+      "title": "词根",
+      "route": "/data-modeling/standards/roots",
+      "url": "modeling-native.html?view=standards-roots",
+      "menu_path": [
+        "数据建模",
+        "数据标准",
+        "词根"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "canonical_route": "/data-modeling/standards/roots"
+    },
+    {
+      "key": "standards-dictionary",
+      "title": "命名词典",
+      "route": "/data-modeling/standards/dictionary",
+      "url": "modeling-native.html?view=standards-dictionary",
+      "menu_path": [
+        "数据建模",
+        "数据标准",
+        "命名词典"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "canonical_route": "/data-modeling/standards/dictionary"
+    },
+    {
+      "key": "standards-mappings",
+      "title": "标准映射",
+      "route": "/data-modeling/standards/mappings",
+      "url": "modeling-native.html?view=standards-mappings",
+      "menu_path": [
+        "数据建模",
+        "数据标准",
+        "标准映射"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "canonical_route": "/data-modeling/standards/mappings"
+    },
+    {
+      "key": "dimensions-workbench",
+      "title": "模型工作台",
+      "route": "/data-modeling/dimensions/workbench",
+      "url": "modeling-native.html?view=dimensions-workbench",
+      "menu_path": [
+        "数据建模",
+        "维度建模",
+        "模型工作台"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+      "canonical_route": "/data-modeling/dimensions/workbench"
+    },
+    {
+      "key": "dimensions-reverse",
+      "title": "逆向建模",
+      "route": "/data-modeling/dimensions/reverse",
+      "url": "modeling-native.html?view=dimensions-reverse",
+      "menu_path": [
+        "数据建模",
+        "维度建模",
+        "逆向建模"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx",
+      "canonical_route": "/data-modeling/dimensions/reverse"
+    },
+    {
+      "key": "metrics-atomic",
+      "title": "原子指标",
+      "route": "/data-modeling/metrics/atomic",
+      "url": "modeling-native.html?view=metrics-atomic",
+      "menu_path": [
+        "数据建模",
+        "数据指标",
+        "原子指标"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "canonical_route": "/data-modeling/metrics/atomic"
+    },
+    {
+      "key": "metrics-derived",
+      "title": "派生指标",
+      "route": "/data-modeling/metrics/derived",
+      "url": "modeling-native.html?view=metrics-derived",
+      "menu_path": [
+        "数据建模",
+        "数据指标",
+        "派生指标"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "canonical_route": "/data-modeling/metrics/derived"
+    },
+    {
+      "key": "metrics-composite",
+      "title": "复合指标",
+      "route": "/data-modeling/metrics/composite",
+      "url": "modeling-native.html?view=metrics-composite",
+      "menu_path": [
+        "数据建模",
+        "数据指标",
+        "复合指标"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "canonical_route": "/data-modeling/metrics/composite"
+    },
+    {
+      "key": "metrics-modifiers",
+      "title": "修饰词",
+      "route": "/data-modeling/metrics/modifiers",
+      "url": "modeling-native.html?view=metrics-modifiers",
+      "menu_path": [
+        "数据建模",
+        "数据指标",
+        "修饰词"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "canonical_route": "/data-modeling/metrics/modifiers"
+    },
+    {
+      "key": "metrics-periods",
+      "title": "时间周期",
+      "route": "/data-modeling/metrics/periods",
+      "url": "modeling-native.html?view=metrics-periods",
+      "menu_path": [
+        "数据建模",
+        "数据指标",
+        "时间周期"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "canonical_route": "/data-modeling/metrics/periods"
+    },
+    {
+      "key": "graphs-models",
+      "title": "模型关系",
+      "route": "/data-modeling/graphs/models",
+      "url": "modeling-native.html?view=graphs-models",
+      "menu_path": [
+        "数据建模",
+        "关系图",
+        "模型关系"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx",
+      "canonical_route": "/data-modeling/graphs/models"
+    },
+    {
+      "key": "graphs-standards",
+      "title": "标准关系",
+      "route": "/data-modeling/graphs/standards",
+      "url": "modeling-native.html?view=graphs-standards",
+      "menu_path": [
+        "数据建模",
+        "关系图",
+        "标准关系"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx",
+      "canonical_route": "/data-modeling/graphs/standards"
+    },
+    {
+      "key": "graphs-metrics",
+      "title": "指标血缘",
+      "route": "/data-modeling/graphs/metrics",
+      "url": "modeling-native.html?view=graphs-metrics",
+      "menu_path": [
+        "数据建模",
+        "关系图",
+        "指标血缘"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx",
+      "canonical_route": "/data-modeling/graphs/metrics"
+    },
+    {
+      "key": "home-workspace",
+      "title": "建模概览",
+      "route": "/data-modeling/home/workspace",
+      "url": "modeling-native.html?view=home-workspace",
+      "menu_path": [
+        "数据建模",
+        "建模概览"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/OverviewPage.tsx",
+      "canonical_route": "/data-modeling/home/workspace"
+    },
+    {
+      "key": "tools-toolbox",
+      "title": "工具箱",
+      "route": "/data-modeling/tools/toolbox",
+      "url": "modeling-native.html?view=tools-toolbox",
+      "menu_path": [
+        "数据建模",
+        "通用工具",
+        "工具箱"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx",
+      "canonical_route": "/data-modeling/tools/toolbox"
+    },
+    {
+      "key": "tools-imports",
+      "title": "导入记录",
+      "route": "/data-modeling/tools/imports",
+      "url": "modeling-native.html?view=tools-imports",
+      "menu_path": [
+        "数据建模",
+        "通用工具",
+        "导入记录"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx",
+      "canonical_route": "/data-modeling/tools/imports"
+    },
+    {
+      "key": "tools-exports",
+      "title": "导出记录",
+      "route": "/data-modeling/tools/exports",
+      "url": "modeling-native.html?view=tools-exports",
+      "menu_path": [
+        "数据建模",
+        "通用工具",
+        "导出记录"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx",
+      "canonical_route": "/data-modeling/tools/exports"
     }
   ]
 }

@@ -252,7 +252,7 @@ try{
   for(const sub of ['数据标准','维度建模','数据指标'])assert.ok(await sidebar.locator('.nav-sub',{hasText:sub}).isVisible(),sub);
   const active=sidebar.locator('a.active');
   assert.equal(await active.count(),1);assert.ok((await active.getAttribute('class')).includes('nav-child'));
-  assert.ok((await active.innerText()).includes('页签'));
+  assert.equal(await active.getAttribute('data-host-route'),'/data-modeling/dimensions/workbench');assert.ok((await page.locator('[data-modeling-subview]').innerText()).includes('宿主页面'));
   assert.ok(!(await sidebar.innerText()).includes('图形化数据加工'));
   const preview=JSON.parse(await page.locator('#operator-preview code').innerText());
   assert.equal(preview.状态,'未应用，右侧为默认示例值');

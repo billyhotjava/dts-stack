@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -90,6 +90,21 @@ for path in (feature/'demo').glob('*.html'):
         assert view['menu_path']==integration_menus[view['route']]
 for key in embedded_integration:
     assert 'data-integration-subview' in (feature/'demo'/(key+'.html')).read_text()
+# Existing modeling menus are preserved exactly; supplemental pages stay inside host views.
+modeling_menus={route:trail for route,trail in menus.items() if route.startswith('/data-modeling/')}
+assert len(modeling_menus)==19
+assert {v['route'] for v in audit['modeling_views']}==set(modeling_menus)
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    group=re.search(r'<details class="nav-group"[^>]*><summary>(?:(?!</summary>).)*数据建模</summary>.*?</details>',source,re.S).group(0)
+    assert group.count('data-modeling-menu=')==19,path
+    assert '图形化数据加工' not in group
+    for view in audit['modeling_views']:
+        assert 'href="'+view['url']+'"' in group,(path,view['key'])
+        assert 'data-host-route="'+view['route']+'"' in group,(path,view['key'])
+        assert view['menu_path']==modeling_menus[view['route']]
+        assert (root/view['component']).is_file()
 model=(feature/'demo/model-editor.html').read_text()
 for step in audit['model_steps']:
     assert 'data-tab="wb-'+step['key']+'"' in model
