@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup','quality-rules','quality-tasks','quality-report'}}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup','quality-rules','quality-tasks','quality-report','apis'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -149,3 +149,14 @@ for path in (feature/'demo').glob('*.html'):
     assert sidebar.count('data-quality-menu=')==2,path
     for view in audit['quality_views']:assert 'href="'+view['url']+'"' in sidebar
 for view in audit['quality_views']+audit['quality_subviews']:assert (root/view['component']).is_file()
+
+assert len(audit['services_views'])==4
+for view in audit['services_views']:
+    assert menus[view['route']]==view['menu_path']
+    assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-services-menu=')==4,path
+    for view in audit['services_views']:assert 'href="'+view['url']+'"' in sidebar

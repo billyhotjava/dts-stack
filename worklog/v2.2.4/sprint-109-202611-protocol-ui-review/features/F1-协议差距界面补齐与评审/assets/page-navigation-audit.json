@@ -320,7 +320,15 @@
     "source/dts-platform-webapp/src/features/data-quality/dataQualityCustomerLabels.source-contract.test.ts": "7cdef029ebc500cf75f62a741b208708eb0ba136180d80d2da9081e23d2a95c6",
     "source/dts-platform-webapp/src/features/data-quality/qualityAccess.ts": "73c9888be812120c79f3101cf0fb2cb1755821cef8c42171ef1e9dfda20e6ba0",
     "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts": "d6d26c43819263a315ec64e05b96f2235cc750fc77c6f3254a9773388d075430",
-    "source/dts-platform-webapp/src/features/data-quality/datasetDomains.test.ts": "bce7c92f1e7eb582edafd2d4d7150cc50d4ad67cc74695957652c6483e012d9a"
+    "source/dts-platform-webapp/src/features/data-quality/datasetDomains.test.ts": "bce7c92f1e7eb582edafd2d4d7150cc50d4ad67cc74695957652c6483e012d9a",
+    "source/dts-platform-webapp/src/pages/catalog/DataProductsPage.tsx": "fb6cf112a03f0d53e95ea2cb1c83ed3c2ef9ad7216fa5b88108e15349a2111f4",
+    "source/dts-platform-webapp/src/pages/services/DataProductsPage.tsx": "7f1a9fb71ef099f11b9f1a485212dbbfe910bd653b6f5a9556c6e5e5188e17d2",
+    "source/dts-platform-webapp/src/pages/services/TokensPage.tsx": "025b3dc00a9379328ad267598f46262e588decd0009e696cfb7fb2c68f4a1669",
+    "source/dts-platform-webapp/src/components/journey/JourneyContextBar.tsx": "36bc54af589351c7682817fd60f68ea4506ea1cabbfbafc8648a8560ec429483",
+    "source/dts-platform-webapp/src/components/journey/journeyContext.ts": "a926bfe51c5d240ef370609424f29070a8f5992a5f6d2470c2b81a42daa5c49f",
+    "source/dts-platform-webapp/src/components/journey/useDataProductJourneyContext.ts": "2eab61e5be3ca2d2d06ecdd49a79194934d123fb4eb3fc7abed9af92c5a6f5c9",
+    "source/dts-platform-webapp/src/api/services/apiServicesService.ts": "06e84cbe91d875d406b9505350529bf443fbec36ec567b67a320ae92779b16e2",
+    "source/dts-platform-webapp/src/api/services/dataProductsService.ts": "00e3fb360b9217bbe4ced80953ace1fe5920bb251064fe457b0710e80f54939e"
   },
   "pages": [
     {
@@ -1925,7 +1933,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单静态基线51/62；剩余服务分析8、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
+  "coverage_reason": "平台正式菜单静态基线55/62；剩余BI分析4、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -2968,6 +2976,64 @@
       ],
       "component": "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx",
       "kind": "existing_route_without_menu"
+    }
+  ],
+  "services_views": [
+    {
+      "key": "service-api",
+      "title": "数据 API 管理",
+      "route": "/services/apis",
+      "host_menu_route": "/services/apis",
+      "url": "governance-native.html?view=service-api",
+      "menu_path": [
+        "数据分析与服务",
+        "数据服务中心",
+        "数据 API 管理"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/services/ApiServicesPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "service-catalog-products",
+      "title": "数据产品",
+      "route": "/catalog/data-products",
+      "host_menu_route": "/catalog/data-products",
+      "url": "governance-native.html?view=service-catalog-products",
+      "menu_path": [
+        "数据分析与服务",
+        "数据服务中心",
+        "数据产品"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/catalog/DataProductsPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "service-products",
+      "title": "数据推送",
+      "route": "/services/products",
+      "host_menu_route": "/services/products",
+      "url": "governance-native.html?view=service-products",
+      "menu_path": [
+        "数据分析与服务",
+        "数据服务中心",
+        "数据推送"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/services/DataProductsPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "service-tokens",
+      "title": "共享交换",
+      "route": "/services/tokens",
+      "host_menu_route": "/services/tokens",
+      "url": "governance-native.html?view=service-tokens",
+      "menu_path": [
+        "数据分析与服务",
+        "数据服务中心",
+        "共享交换"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/services/TokensPage.tsx",
+      "kind": "existing_menu"
     }
   ]
 }
