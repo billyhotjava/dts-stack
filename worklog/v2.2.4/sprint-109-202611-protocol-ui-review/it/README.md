@@ -107,3 +107,15 @@ node worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-smoke.mjs
 ```
 
 浏览器依赖沿用前述环境变量和已有安装。截图检查发现并修正了分类表按钮换行及窄屏分层分组标题位置；宽表仍在表格区域内滚动，不造成页面横向溢出。
+
+## 本批数据集成完善验证
+
+远程鲲鹏v2.2.4产出静态文件，本地一致副本用Chrome156通过file://验证。[数据集成专项](integration-smoke.mjs)18组、数仓规划13组和原回归20组通过；全部8个菜单页面在1366、768、390宽度检查，主页面截图16张，另有2张窄屏表单/映射截图。静态检查继续保留144项唯一映射和原验收条件。源码RowActions固定操作列，驱动校验/启用/禁用保持源码中的禁用原因；文件任务样例已校正为全量方式。
+
+证据：[本轮受测文件哈希与范围](integration-verification.json)、[18组专项结果](integration-browser/integration-verification.json)、[本轮20组回归](integration-browser/regression-verification.json)、[本轮数仓规划回归](integration-browser/planning-regression.json)。此前 `browser/`、`planning-browser/` 和对应修订JSON继续作为历史快照；不能将旧哈希当作当前全站验收证据。
+
+```sh
+node worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-smoke.mjs
+```
+
+专项覆盖列表筛选排序分页、三类入口和三步向导、返回保留输入、API相对路径与预览失效、文件重选与映射、重建确认、模型归档、任务等待及删除只读、动态连接表单、JSON失败反馈、凭据不回显、默认数据湖保护、连接器缺驱动限制、未开放驱动动作以及只读状态。全量UI覆盖仍为GAP；真实页面对照、Chrome95实测、产品测试、正式构建、部署和客户验收未执行，共同设计评审PENDING。

@@ -9,7 +9,7 @@
 | [数据标准](../demo/standards.html) | 数据建模 → 数据标准 → 字段标准 | 现有菜单 | /data-modeling/standards/fields | source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx |
 | [接入概览](../demo/sources.html) | 数据集成 → 接入概览 | 现有菜单 | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx |
 | [连接管理](../demo/connections.html) | 数据集成 → 连接器与运行时 → 连接管理 | 现有菜单 | /foundation/connections | source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx |
-| [离线文件接入](../demo/file-import.html) | 数据集成 → 离线文件接入 | 现有菜单 | /foundation/data-sources/files | source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx |
+| [文件格式与字段映射补充](../demo/file-import.html) | 数据集成 → 离线文件接入 → 新建接入 → 资源定义 | 页内格式补充评审 | /foundation/data-sources/access/new?kind=file | source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx |
 | [消息队列接入](../demo/queue-source.html) | 数据集成 → 接入概览 → 新建接入 → 消息队列来源（提案） | 页内新增提案；布局待评审 | /foundation/data-sources/access/new | source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx |
 | [采集与同步策略](../demo/sync-plan.html) | 数据集成 → 接入概览 → 新建接入 → 落地策略 | 现有页面内视图 | /foundation/data-sources/access/new | source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx |
 | [填报表单](../demo/fill-forms.html) | 数据集成 → 接入概览 → 填报入口（提案） → 表单设计 | 页内新增提案；布局待评审 | /foundation/data-sources | source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx |
@@ -55,3 +55,5 @@
 机器可读记录及源码校验和见[入口复核清单](page-navigation-audit.json)。
 
 数仓规划已按现有源码恢复完整五个入口及各自表单和操作，见[模块复核记录](planning-baseline.md)。其余模块仍按完整界面约束继续补齐；本表的37个页面来源不代表全量UI完成。
+
+数据集成八个现有菜单及三步接入、连接维护和详情见[模块复核记录](integration-baseline.md)。填报、消息队列和同步补充视图不再占用侧栏菜单；原37页映射和现有完整菜单分开核对，其他模块仍有覆盖GAP。

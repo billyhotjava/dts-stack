@@ -47,7 +47,28 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/MartSubjectList.tsx": "c1d261c5828bf0c5bf8864e7210745c4266a1fc72d6fd27c9f55d01cb2c5c8b4",
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts": "1a5e8879c5b0ac256cb810fb2b56d71e6029079894a59674db4d29e44ee847a9",
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/planningScope.css": "c110d9d3994f9ad81a974e59aeb0c108570b1a75f0ab15cf47dbbcc0c294e2a2",
-    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/sprint64/Sprint64GovernanceContract.java": "f5e7a1a77add65af3956b07837e10a154215231b53a3648693f6bdce2863a266"
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/sprint64/Sprint64GovernanceContract.java": "f5e7a1a77add65af3956b07837e10a154215231b53a3648693f6bdce2863a266",
+    "source/dts-platform-webapp/src/pages/foundation/ConnectorRegistryPage.tsx": "9ba7b9d34935ec3fa8b35d6efc28523fcb2e81d4e44168605b9df32c363a0a1a",
+    "source/dts-platform-webapp/src/pages/foundation/JdbcDriversPage.tsx": "a0c44171788618c7b91e47e09f9b0ac5a89529ab485d4ccb7f11366d20c22d8e",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspace.tsx": "599bc2e12625e9d8b1899f0205684426338aa2028169747be6d578c0ba6cc8d1",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspace.module.css": "8ebe7b2a2045f34d888d3084c2e34152e175173c800ddae6af81f924e2e74214",
+    "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfileFormModal.tsx": "3ded6869948943cde9a5842cc90e54fa0e1d1a89589e7cde56c92470e743774f",
+    "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfileDetailPage.tsx": "661390546c9ab4dee4d64305a4adca5de3a44c594df5caefadb463c3c362e27f",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessDefaultsPage.tsx": "815fa9ada7bd9097d288bbca0a14822d00478b42df4e8d1dfc63df2d3838e666",
+    "source/dts-platform-webapp/src/pages/foundation/access/DatabaseAccessStep.tsx": "9e887f3766918fe0c47db32dc34e529ae821045e692455fc46d27384ff053552",
+    "source/dts-platform-webapp/src/pages/foundation/access/ApiAccessStep.tsx": "102a658e234e2714f30ea25951c9da034050a923a0b27eb63e5b0353c6aec583",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx": "d0035d0f4a1a9da4e5df9fc050152d4a9823161798090cca2941a89bf2b16d57",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileFieldMappingEditor.tsx": "b59bda3198532c1970b4c1e5763a8f8eb33fe391cf21bc7282a9dba5e0a03577",
+    "source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx": "a333c222f981c55a7901f33b919beb767804d53a5f8c2255525c493d6d070839",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanReviewStep.tsx": "f603c8805947741692731f187b2dba94121d38159d0e109752006445862d4984",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanDetailPage.tsx": "e2317909c125fb6a9e9aa8329a9b6dc4b018880daf88ed8fe48ca3f29ccf2cd5",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessGovernancePanels.tsx": "4759ae3b1d7055aa61a75219e59c2858696413452879373af421a243c1f64fec",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx": "2a1543e5e0ad110302b5d3ff91ea4f31b6aa9f77cc6c7d909e011adc1a0ace92",
+    "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts": "8eb877134188d1191ac1839f1a120d58d6b2445e612238168c6c73993acbce65",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/fileTargetSchemaMapping.ts": "8f97442119a17bb57b7bfd9c1631700e07766dccbaf0d973dd66a5c01eaa34a6",
+    "source/dts-platform-webapp/src/pages/foundation/access/DataIntegrationMenu.source-contract.test.ts": "60b65e5910327efdd157af2ca8016d3c73dac94d1bbc214aa051f53ef007782a",
+    "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfiles.source-contract.test.ts": "dd4723a63c6a66869d5659ad6ceed2bc43051b158b95970afd091b1c60a7351a",
+    "source/dts-platform-webapp/src/components/table/RowActions.tsx": "9476a8efe309de1f1d31c367b8fc220347589c3f4a360ea0f361b9bbe7d6fc83"
   },
   "pages": [
     {
@@ -255,20 +276,22 @@
     },
     {
       "key": "file-import",
-      "title": "离线文件接入",
+      "title": "文件格式与字段映射补充",
       "prototype": "file-import.html",
-      "canonical_route": "/foundation/data-sources/files",
+      "canonical_route": "/foundation/data-sources/access/new?kind=file",
       "host_menu_route": "/foundation/data-sources/files",
       "menu_path": [
         "数据集成",
         "离线文件接入"
       ],
-      "navigation_kind": "existing_menu",
+      "navigation_kind": "existing_subview",
       "entry_steps": [
         "数据集成",
-        "离线文件接入"
+        "离线文件接入",
+        "新建文件接入",
+        "资源定义（格式补充）"
       ],
-      "layout_proposal": false,
+      "layout_proposal": true,
       "component": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
       "route_evidence": [
         {
@@ -1640,7 +1663,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "数仓规划已恢复五个现有视图及表单、状态和关联关系；其他模块尚未完成全量页面基线。完整界面仍为GAP，不能用37页或检查组数替代覆盖率。",
+  "coverage_reason": "数仓规划五视图、数据集成八个现有菜单及列表/维护流程已按源码补齐；其他模块全量界面与真实页面对照仍为GAP。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -1671,6 +1694,83 @@
       "title": "主题域",
       "route": "/data-architecture?view=subjects",
       "url": "planning.html?view=subjects"
+    }
+  ],
+  "integration_views": [
+    {
+      "title": "接入概览",
+      "route": "/foundation/data-sources",
+      "url": "sources.html",
+      "menu_path": [
+        "数据集成",
+        "接入概览"
+      ]
+    },
+    {
+      "title": "数据库接入",
+      "route": "/foundation/data-sources/database",
+      "url": "sources.html?view=database",
+      "menu_path": [
+        "数据集成",
+        "数据库接入"
+      ]
+    },
+    {
+      "title": "API 接入",
+      "route": "/foundation/data-sources/api",
+      "url": "sources.html?view=api",
+      "menu_path": [
+        "数据集成",
+        "API 接入"
+      ]
+    },
+    {
+      "title": "离线文件接入",
+      "route": "/foundation/data-sources/files",
+      "url": "sources.html?view=file",
+      "menu_path": [
+        "数据集成",
+        "离线文件接入"
+      ]
+    },
+    {
+      "title": "默认策略",
+      "route": "/foundation/data-sources/defaults",
+      "url": "sources.html?view=defaults",
+      "menu_path": [
+        "数据集成",
+        "默认策略"
+      ]
+    },
+    {
+      "title": "连接管理",
+      "route": "/foundation/connections",
+      "url": "connections.html",
+      "menu_path": [
+        "数据集成",
+        "连接器与运行时",
+        "连接管理"
+      ]
+    },
+    {
+      "title": "连接器目录",
+      "route": "/foundation/connectors",
+      "url": "sources.html?view=connectors",
+      "menu_path": [
+        "数据集成",
+        "连接器与运行时",
+        "连接器目录"
+      ]
+    },
+    {
+      "title": "驱动管理",
+      "route": "/foundation/jdbc-drivers",
+      "url": "sources.html?view=drivers",
+      "menu_path": [
+        "数据集成",
+        "连接器与运行时",
+        "驱动管理"
+      ]
     }
   ]
 }

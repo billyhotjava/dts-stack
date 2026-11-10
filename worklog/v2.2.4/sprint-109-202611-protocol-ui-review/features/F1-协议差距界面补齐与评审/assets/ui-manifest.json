@@ -66,13 +66,16 @@
       "route": "/foundation/data-sources",
       "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
       "controls": [
-        "来源类型",
-        "采集模式",
-        "新建接入",
-        "查看运行",
-        "接入字段检查"
+        "接入概览、数据库、API及文件任务列表",
+        "生命周期和健康状态筛选",
+        "搜索、排序和分页",
+        "三类新建接入与三步向导",
+        "任务详情及运行历史",
+        "默认策略",
+        "连接器目录及驱动管理",
+        "概览内的同步、队列和填报补充入口"
       ],
-      "mode": "扩展现有页面",
+      "mode": "恢复现有完整数据集成入口及页面，在宿主页面内放置补充内容",
       "tabs": []
     },
     "connections": {
@@ -82,20 +85,23 @@
       "route": "/foundation/connections",
       "source": "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfilesPage.tsx",
       "controls": [
-        "数据库类型",
-        "连接编辑",
-        "测试反馈",
-        "联调范围",
-        "字段清单"
+        "数据库、API、文件连接",
+        "名称、类型、连接器、地址、部门、状态、最近验证",
+        "连接类型筛选",
+        "新建编辑与详情",
+        "系统默认数据湖保护",
+        "连接器与驱动联动",
+        "API认证与JSON配置",
+        "测试反馈与本地删除确认"
       ],
-      "mode": "扩展现有页面",
+      "mode": "恢复现有连接管理、动态维护表单及详情；不执行实际测试",
       "tabs": []
     },
     "file-import": {
       "key": "file-import",
-      "title": "离线文件接入",
+      "title": "文件格式与字段映射补充",
       "group": "数据集成",
-      "route": "/foundation/data-sources/files",
+      "route": "/foundation/data-sources/access/new?kind=file",
       "source": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
       "controls": [
         "文件类型",
@@ -105,7 +111,7 @@
         "错误行",
         "下一步落地"
       ],
-      "mode": "扩展现有页面",
+      "mode": "离线文件接入向导资源定义步骤的格式与字段映射补充评审视图",
       "tabs": []
     },
     "queue-source": {

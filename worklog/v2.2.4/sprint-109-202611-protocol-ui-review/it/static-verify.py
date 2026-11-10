@@ -53,7 +53,7 @@ assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|EventSource)\s*\(',scri
 allcode=script+'\n'.join(path.read_text() for path in (demo/'assets').glob('*.css'))
 for token in [':has(', 'color-mix(', '100dvh','structuredClone(','.toSorted(','.toReversed(','Object.groupBy(']:assert token not in allcode,token
 subprocess.run([sys.executable,str(sprint/'it/navigation-verify.py'),str(root)],check=True,capture_output=True)
-report=dict(navigation_audit='PASS',navigation_pages=37,planning_views=5,business_views=41,full_ui_coverage='GAP',sprint=str(sprint.relative_to(root)),business_pages=37,html_pages=39,stories=13,task_documents=147,jira_items=144,ui_items=95,non_ui_items=49,
+report=dict(navigation_audit='PASS',navigation_pages=37,planning_views=5,integration_menu_views=8,business_views=47,full_ui_coverage='GAP',sprint=str(sprint.relative_to(root)),business_pages=37,html_pages=39,stories=13,task_documents=147,jira_items=144,ui_items=95,non_ui_items=49,
             links_resolve=True,original_requirements_preserved=True,unique_task_mapping=True,no_backend_network_client=True,modern_api_scan='PASS',
             chrome95_runtime='NOT_RUN',production_source_modified=False)
 if '--write-report' in sys.argv[2:]:

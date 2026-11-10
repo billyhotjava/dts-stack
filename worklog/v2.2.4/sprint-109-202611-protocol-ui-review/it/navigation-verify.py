@@ -2,6 +2,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 import hashlib
 import json
+import re
 import sys
 
 root=Path(sys.argv[1]).resolve()
@@ -43,7 +44,8 @@ class Navigation(HTMLParser):
         if tag=='a':self.current=None
         if tag=='aside':self.inside=False
 
-expected={p['key']:p for p in audit['pages']}
+embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -73,6 +75,21 @@ for path in (feature/'demo').glob('*.html'):
         assert 'href="'+view['url']+'"' in sidebar,(path,view['key'])
         assert 'data-host-route="'+view['route']+'"' in sidebar,(path,view['key'])
         assert 'data-menu-trail="'+' → '.join(planning_menus[view['route']])+'"' in sidebar,(path,view['key'])
+integration_menus={route:trail for route,trail in menus.items() if route.startswith('/foundation/')}
+assert len(integration_menus)==8
+assert {v['route'] for v in audit['integration_views']}==set(integration_menus)
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    group=re.search(r'<details class="nav-group"[^>]*><summary>(?:(?!</summary>).)*数据集成</summary>.*?</details>',source,re.S).group(0)
+    assert len(re.findall('data-integration-menu=',group))==8
+    assert '提案' not in group and '填报' not in group and '消息队列' not in group
+    for view in audit['integration_views']:
+        assert 'href="'+view['url']+'"' in group,(path,view['route'])
+        assert 'data-host-route="'+view['route']+'"' in group,(path,view['route'])
+        assert view['menu_path']==integration_menus[view['route']]
+for key in embedded_integration:
+    assert 'data-integration-subview' in (feature/'demo'/(key+'.html')).read_text()
 model=(feature/'demo/model-editor.html').read_text()
 for step in audit['model_steps']:
     assert 'data-tab="wb-'+step['key']+'"' in model
