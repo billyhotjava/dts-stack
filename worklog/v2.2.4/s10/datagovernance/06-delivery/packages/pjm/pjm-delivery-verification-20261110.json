@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "sourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f",
+  "branch": "v2.2.4",
+  "package": "pjm-dbt-model-20261110-integrated.zip",
+  "sha256": "d370a3757964be0952c090c05fe81b94258569680369d2afeae20d65bb10d05a",
+  "fileOdsContractTests": 5,
+  "currentSourceRegressionTests": 3,
+  "dbtBuildRuns": 2,
+  "dbtDataTests": 155,
+  "businessAssertions": 11,
+  "odsRowsPreserved": true,
+  "etlTimeTypeValidationModels": 10,
+  "screenSqlComparisonGroups": 63,
+  "platform1107": {
+    "imageId": "sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+    "sourceCommit": "643b9e5b4e0acac22ffcc3bbfe8456a172fd17ae",
+    "models": 53,
+    "errors": 0,
+    "warnings": 0
+  },
+  "deploymentPerformed": false,
+  "livePageAcceptancePerformed": false,
+  "unrelatedKnownFailure": "test_platform_macros patent snapshot differs from services/dts-dbt/macros/dts_schema_only.sql"
+}

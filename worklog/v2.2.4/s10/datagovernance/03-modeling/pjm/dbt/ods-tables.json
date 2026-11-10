@@ -2524,12 +2524,12 @@
     }
   ],
   "fileLandingContract": {
-    "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
+    "sourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f",
     "generatedBy": "FileOdsContractTest",
     "sourceHashes": {
-      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "3eda9bec601b48270d7e844cad50f65c5f8dec7bc1dddee616a598a08af7c8fc",
       "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
-      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "91755721eec30e02570d4e39d39d252d494cb17d238f2ff5005a76c74f0b7a6a"
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "369f468b1395c96af5d86a0595e8d44957682551fe89233637d9c127f55022f0"
     },
     "dynamicSourceDefaults": true
   }

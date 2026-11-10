@@ -76,7 +76,7 @@
           "status": "candidate"
         }
       ],
-      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip"
+      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip"
     },
     "eqp": {
       "sqlModels": 23,
@@ -1087,24 +1087,16 @@
       "originalDocumentationSha256": "dc584eae4f5664137d9bebfc8ff9846e3d4c1f7a538bae0074d1e847f241a778"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip",
       "kind": "model",
-      "sha256": "6870a52309ebd5f43a4cf050b60652610d891cdcd218f9988ca26f7019811395",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261020-r2-integrated.zip",
-        "sha256": "6870a52309ebd5f43a4cf050b60652610d891cdcd218f9988ca26f7019811395"
-      }
+      "sha256": "d370a3757964be0952c090c05fe81b94258569680369d2afeae20d65bb10d05a",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip.sha256",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "f3f65ffae50eef8d1f0e0b9b5030548efc227b7f1b53d6c376789a06b15013fc",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261020-r2-integrated.zip.sha256",
-        "sha256": "f3f65ffae50eef8d1f0e0b9b5030548efc227b7f1b53d6c376789a06b15013fc"
-      }
+      "sha256": "8cd3fa5fc118c0e4d638402a44fd55f688d5ac5600ad72941203c3d5aa358eb2",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
     },
     {
       "path": "05-applications/pjm/drafts/gpmc-strategic-overview-v5-dark.json",
@@ -1169,12 +1161,11 @@
     {
       "path": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
       "kind": "screen",
-      "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2",
+      "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c",
       "origin": {
-        "branch": "06patch",
-        "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
-        "path": "worklog/06patch/it/pjm/screens/gpmc-drill-execution-v4.json",
-        "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36"
+        "commit": "41195d221bb0ffa1858479bbbf316714ef319557",
+        "path": "worklog/v2.2.4/s10/datagovernance/05-applications/pjm/current/gpmc-drill-execution-v4.json",
+        "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c"
       },
       "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
       "patch": {
@@ -1569,7 +1560,7 @@
     {
       "path": "06-delivery/provenance/screens-from-06patch.json",
       "kind": "support",
-      "sha256": "b0702ec685eb5dc32c1b637ab50c3f0c46bd2b5ee7d7a70e31de2f6b10cfb6cd"
+      "sha256": "a1e5553c4484282e8105341a11d89fadb5762223ec2a05de6105b50059f3a82f"
     },
     {
       "path": "03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql",
@@ -1727,7 +1718,47 @@
       "sha256": "eb6eed12fea44028e6ef9107167f18fff1b34572b0edac1db4feb65a53d1b47c",
       "sourceBranch": "v2.2.3",
       "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "06-delivery/packages/pjm/PJM-20261110.md",
+      "sha256": "d4b346b5b2c06c912b0c53f7a28246d04ace91d8ee92fc5b702c90a87253199b",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
+    },
+    {
+      "path": "06-delivery/packages/pjm/patch-drill-execution-20261110/README.md",
+      "sha256": "bf6ed49117e8383c0627be5a54dae9b8e61d690ac3e005da9182b04a047813be",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
+    },
+    {
+      "path": "06-delivery/packages/pjm/patch-drill-execution-20261110/drill-exec-kpi-1-整体完成率.sql",
+      "sha256": "514426bb6fcff06ab4421b20500e925a81c51e13ae4460b58117eb07e341742f",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
+    },
+    {
+      "path": "06-delivery/packages/pjm/patch-drill-execution-20261110/drill-exec-kpi-2-里程碑达成率.sql",
+      "sha256": "e98d5c0ece343e59e1ddb965d042620d2dcc9a9d51b235e90a7c606e99b73f73",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
+    },
+    {
+      "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261110.json",
+      "sha256": "6a5e182ce7c5f6222295f3cb3c7787e4a46fc6b9c447cb74dae42cb9e822a47f",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
+    },
+    {
+      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261110.json",
+      "sha256": "14550f7801ba1ad66ae3a9f0b50a95860cb7eebe756e0542a2c18d99c1d9038a",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
+    },
+    {
+      "path": "06-delivery/packages/pjm/platform-1107-offline-check-20261110.json",
+      "sha256": "5431fe4ff8b6d7676fecb5cb481505c5ece34f060921d592bb419df0287a14d4",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
+    },
+    {
+      "path": "06-delivery/packages/pjm/screen-kpi-regression-20261110.log",
+      "sha256": "63dd5d18a1bd2c38ccc49c27440ed65793f1da04f91a70ecc40e98f8784b229f",
+      "buildSourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
     }
   ],
-  "scope": "Current import files; finance formal model build and research-contract screen are from 9bf448bccc89ca3e15d9439091ce5d232e9dc7e4 (research-contract test data from 29a5ea646e0b55a87e0069567337b226fdb1f460); patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment."
+  "scope": "Current import files; finance formal model build and research-contract screen are from 9bf448bccc89ca3e15d9439091ce5d232e9dc7e4 (research-contract test data from 29a5ea646e0b55a87e0069567337b226fdb1f460); patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment. PJM current package rebuilt from f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f; drill-execution changes only two SQL queries."
 }

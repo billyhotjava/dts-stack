@@ -162,25 +162,6 @@
         "sha256": "2ee638aef4803e58abccb3808e48e0adad2f9dcf028dd8769e695a382e3a4277"
       }
     },
-    "05-applications/pjm/current/gpmc-drill-execution-v4.json": {
-      "source": "worklog/06patch/it/pjm/screens/gpmc-drill-execution-v4.json",
-      "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2",
-      "schemaVersion": 1,
-      "base": {
-        "branch": "06patch",
-        "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
-        "path": "worklog/06patch/it/pjm/screens/gpmc-drill-execution-v4.json",
-        "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36"
-      },
-      "patch": {
-        "branch": "v2.2.3",
-        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
-        "issues": [
-          "S10DC-216"
-        ],
-        "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2"
-      }
-    },
     "05-applications/pjm/current/gpmc-drill-quality-v4.json": {
       "source": "worklog/06patch/it/pjm/screens/gpmc-drill-quality-v4.json",
       "sha256": "6892bd610878ece1503a8c250b2891aa8e6fa5159b9f3cd1a89cb1ef619370c2",
@@ -351,6 +332,44 @@
         ],
         "sha256": "f9fc7f7057e436981489138fcbfa73bfc8163aae9c5fc2e084d96ad1a26db6f6"
       }
+    },
+    "05-applications/pjm/current/gpmc-drill-execution-v4.json": {
+      "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c",
+      "schemaVersion": 1,
+      "sourceCommit": "41195d221bb0ffa1858479bbbf316714ef319557",
+      "sourcePath": "worklog/v2.2.4/s10/datagovernance/05-applications/pjm/current/gpmc-drill-execution-v4.json",
+      "kind": "SQL_ONLY_PATCH_FROM_06PATCH",
+      "baseRecord": "sqlPatches.05-applications/pjm/current/gpmc-drill-execution-v4.json.base"
+    }
+  },
+  "sqlPatches": {
+    "05-applications/pjm/current/gpmc-drill-execution-v4.json": {
+      "base": {
+        "source": "worklog/06patch/it/pjm/screens/gpmc-drill-execution-v4.json",
+        "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2",
+        "schemaVersion": 1,
+        "base": {
+          "branch": "06patch",
+          "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
+          "path": "worklog/06patch/it/pjm/screens/gpmc-drill-execution-v4.json",
+          "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36"
+        },
+        "patch": {
+          "branch": "v2.2.3",
+          "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+          "issues": [
+            "S10DC-216"
+          ],
+          "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2"
+        }
+      },
+      "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c",
+      "sourceCommit": "41195d221bb0ffa1858479bbbf316714ef319557",
+      "changedComponents": [
+        "drill-exec-kpi-1",
+        "drill-exec-kpi-2"
+      ],
+      "scope": "query SQL only; UI unchanged"
     }
   }
 }
