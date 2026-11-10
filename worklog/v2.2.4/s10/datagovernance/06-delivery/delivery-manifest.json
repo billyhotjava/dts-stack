@@ -612,10 +612,10 @@
     },
     {
       "file": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
-      "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c",
-      "origin": "v2.2.4 SQL-only correction",
+      "sha256": "c967928ff38dad60cd22351134d89164ea21b6946cd645b0b17edbdd33745884",
+      "origin": "v2.2.4 component parameter-binding correction",
       "provenance": "06-delivery/provenance/screens-from-06patch.json",
-      "sourceCommit": "41195d221bb0ffa1858479bbbf316714ef319557"
+      "sourceCommit": "f8ee8920c59c1527cd7a5af2236df2dca2eb4970"
     },
     {
       "file": "05-applications/pjm/current/gpmc-drill-quality-v4.json",

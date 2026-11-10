@@ -1149,13 +1149,13 @@
     {
       "path": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
       "kind": "screen",
-      "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c",
+      "sha256": "c967928ff38dad60cd22351134d89164ea21b6946cd645b0b17edbdd33745884",
       "origin": {
-        "commit": "41195d221bb0ffa1858479bbbf316714ef319557",
+        "commit": "f8ee8920c59c1527cd7a5af2236df2dca2eb4970",
         "path": "worklog/v2.2.4/s10/datagovernance/05-applications/pjm/current/gpmc-drill-execution-v4.json",
-        "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c"
+        "sha256": "c967928ff38dad60cd22351134d89164ea21b6946cd645b0b17edbdd33745884"
       },
-      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "transform": "Removed the unused dateFrom binding from drill-exec-plan-table; saved screen instances require updating the current screen configuration.",
       "patch": {
         "branch": "v2.2.3",
         "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
