@@ -188,7 +188,78 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningCatalogDomainService.ts": "4774011e9dff7358f61302788e5680e72b0906c549b736ddbc1e91bab6518b95",
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/indicatorDefinitionBindingService.ts": "f821603ec2b1ef26686bb070422d4bed1afb3e048cf0156d8d6c2351a977bf2e",
     "source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx": "5ae0d032b9dd1aab507cf9358c07dea4b1aca2ea1008739d4902432796c87b52",
-    "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx": "309370eac1ea32767dd094a6939a255403621975f7201c72ca48a5c998b418aa"
+    "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx": "309370eac1ea32767dd094a6939a255403621975f7201c72ca48a5c998b418aa",
+    "source/dts-platform-webapp/src/pages/explore/SqlIdePage.tsx": "3b3d43bdec7b3128137fe4a09debed3044612da5d9f6ea1c3a6c1c63a2d6da50",
+    "source/dts-platform-webapp/src/pages/ops/OpsOverviewPage.tsx": "23d763cf3259353202cd364fbe446a79bc4f74f186d1bbf2c7a2fbe34458eed7",
+    "source/dts-platform-webapp/src/pages/ops/OpsInstancesPage.tsx": "72bd6a328b8152bf4c1607c6b4f855b1708ec906229b4bd7485c9d34cad276ff",
+    "source/dts-platform-webapp/src/pages/ops/OpsBackfillPage.tsx": "da5f1cf2e5efef780ef2436056891317b02a878a6bb4a31edbdbe44cb6cc96c8",
+    "source/dts-platform-webapp/src/pages/ops/OpsLogCenterPage.tsx": "6db9fa10d05af2c772512c0cc6b5e72b95191153984677ff5be371d8bc868ab3",
+    "source/dts-platform-webapp/src/pages/ops/PlatformEventObservabilityPage.tsx": "9dd67b3f6b660475fd0b00c62140eff83493885c6bf2b947c726cb78a9159881",
+    "source/dts-platform-webapp/src/pages/ops/AuditEvidencePage.tsx": "5b20a686c4fef75bf69fac5eb27604d59eebe4311902b145665cd68824690075",
+    "source/dts-platform-webapp/src/pages/ops/ReleaseGovernancePage.tsx": "cea76ebe8a9875345cc5a3becc568abd6c6ad3de64d051d100c323e42bf4d631",
+    "source/dts-platform-webapp/src/pages/explore/etl/EltConsolePage.tsx": "93ccb481dd4daced0b0804224048e522ad18053ee36e3eda2c4442102f3bf39c",
+    "source/dts-platform-webapp/src/global-config.ts": "0209c4466d133c3a06d69af1ff3731c1bc784915d29df18cc722ba7847ef7cdb",
+    "source/dts-platform-webapp/src/components/sql-ide/ModeSwitcher.tsx": "a211ae1e398a310cbad06085ed6c0fe78e044eef54b8e403e5d4146a18514af4",
+    "source/dts-platform-webapp/src/components/sql-ide/SqlIde.tsx": "7ef76c20b6f7f852f3781a1eb206ea66097348a8c205dc106badeae4095198a7",
+    "source/dts-platform-webapp/src/components/sql-ide/ShortcutsHelp.tsx": "8048f003eb2b74d3183e0ea3310b21a7298dee56b5fa5da9e560940076710cfc",
+    "source/dts-platform-webapp/src/components/sql-ide/schema/SchemaContextMenu.tsx": "9ceaadd358b313f40fdc95678ea68ca1a58a458984c056ac9fd122f30324726c",
+    "source/dts-platform-webapp/src/components/sql-ide/schema/SchemaTree.tsx": "cdbc30b28fb3b4599731a33dc3fd868421fcde056dd68c8f84e524845de98c38",
+    "source/dts-platform-webapp/src/components/sql-ide/schema/TableDetailPopover.tsx": "04faa9dcae4376b7aa3b1544eb5a5ec80e1eac987fdb6d401be50ef02fc5ee15",
+    "source/dts-platform-webapp/src/components/sql-ide/saved/SavedPanel.tsx": "1743dcb9c7d44fb4d1181e062bb7e2a1d5ae19852f9968b53671ed9b013405e1",
+    "source/dts-platform-webapp/src/components/sql-ide/saved/SaveQueryDialog.tsx": "a03125da57babdaf6b8d6bfafd7e328258406fd2afb45e2ad7dbeed8d17458e8",
+    "source/dts-platform-webapp/src/components/sql-ide/layout/SidePanel.tsx": "5c8f91f5a84132971c982d870d2be67698ae85f2924e01a58ce5888a1d4d7d17",
+    "source/dts-platform-webapp/src/components/sql-ide/layout/ActivityBar.tsx": "414d8cd472cc2aef1e822656faddd0fc52398d562dc2644acb21a4a1ea426b7c",
+    "source/dts-platform-webapp/src/components/sql-ide/layout/BottomPanel.tsx": "5b707cd3aa3812971aaf82612dc0f4a01a8d9da695abfb09f3a60dc34e5a4704",
+    "source/dts-platform-webapp/src/components/sql-ide/copilot/CopilotSlot.tsx": "e94864bcdecce2987c2ce11f10bd5b7fed52701776eb0f508a8ae96f41ac63d0",
+    "source/dts-platform-webapp/src/components/sql-ide/history/HistoryPanel.tsx": "0c751809f91429324553663fd18402589abce2732e777f9feea598229613df48",
+    "source/dts-platform-webapp/src/components/sql-ide/tabs/TabItem.tsx": "dfacc67f84fba60d843628d854940182b331271b657b37d0f0656d0f5d102ac8",
+    "source/dts-platform-webapp/src/components/sql-ide/tabs/TabBar.tsx": "0674bbaf13bd190a76162ee554d6811d000d8c5b73587a1c3d26f9fbcb0d3c1d",
+    "source/dts-platform-webapp/src/components/sql-ide/tabs/ConfirmCloseDialog.tsx": "3df96fda24cbfe801012426a8d20b498f3041839205655a13e531ac8567bb29f",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/SqlEditor.tsx": "2266312dac5d1a45c6e37a358865aef2a27b3d493602390e6fe55bbe9644c979",
+    "source/dts-platform-webapp/src/components/sql-ide/result/SubQueryButton.tsx": "3480f23fab9fce5166b271fbea7ee927b5708fa2dd76b874c790f7a72028b898",
+    "source/dts-platform-webapp/src/components/sql-ide/result/ResultChart.tsx": "57d3aec7b7587e3f4bff324114a32c297ab2f9774f1526e06287d6537e4046e0",
+    "source/dts-platform-webapp/src/components/sql-ide/result/ResultPivot.tsx": "24038e9f94396eefc4c8a6f31c52c301fae844ac9391871a3ec2129b09ca9c84",
+    "source/dts-platform-webapp/src/components/sql-ide/result/ResultGrid.tsx": "1d2b3b185e87a0fada8ed1c1b238e20550372c2bf557916ff46a8132170ed145",
+    "source/dts-platform-webapp/src/components/sql-ide/result/ExportMenu.tsx": "e842a8cc440d4cef2b3006c42f2f241eb144b3987cbbae56f06262cc6435f027",
+    "source/dts-platform-webapp/src/components/sql-ide/result/BottomTabs.tsx": "66bf22de7ba3ba86070228d2cfc63adf68e743a55d7aceb1586084e3a08e1605",
+    "source/dts-platform-webapp/src/components/sql-ide/result/QueryPlanView.tsx": "8fcfcbf04dcacdd0e617462b40c6cc889b1c57c6438f4112633d58726b15dcff",
+    "source/dts-platform-webapp/src/components/sql-ide/result/LogPanel.tsx": "c2bd3e7f160c66db604d779ac92671b0b7a4a3ff9b929ce67070e5344c075c88",
+    "source/dts-platform-webapp/src/components/sql-ide/store/useUiModeStore.ts": "59f429741fb514ad4df00822761ede9f661d6b032af30ab03f6be0af3560cca6",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeTabs.ts": "8ed98ec465b84a48d9913e3e2a30f8bf1f581cbf31ab3b0920846803c30c230b",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeSaved.ts": "74208587f9f1106973a3d7da658d9f74646cdd34b7bc93979593b202b8f05c34",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeExecution.ts": "445f50d11430c507e4d08d41f7ea76a3bb0e5633fce90cff772fa12c55bb2e00",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeLog.ts": "42cffb3132fa463c666ac22a0d05101cef50affecfcf7b8e5850c18e1f98ed72",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeBackend.ts": "652ae6d28544e2cc316da2ca13204fcf6f1726f0f247ef8c37484ba6d84979de",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeSubquery.ts": "58f7ff33afc7a443e7a868f2bc2ccb078873a97ab203417031caccad61362de6",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeHistory.ts": "f2fc8902f6be654bbdb75986634952aafb65fd055411adcd95f23f290e13719e",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdeCatalog.ts": "326911ec2a981a0bb5ec610dc076632ce4fe5be3970dd4c19a5005aa1351d4ff",
+    "source/dts-platform-webapp/src/components/sql-ide/api/sqlIdePlan.ts": "0088dbbd30d916e92279da1a2f8a2cdd561d3761d879fd446fb2a3cdac6d8345",
+    "source/dts-platform-webapp/src/components/sql-ide/schema/useSchemaTreeData.ts": "548a95147454a2e05766c2b7e77e185dbf47fc9d560d70a554bb655b22ed775b",
+    "source/dts-platform-webapp/src/components/sql-ide/schema/sqlGenerators.ts": "d27e6ccba75e36cce6cb05901bdb2332a3dda1baa80b944e2b97c05470a4da44",
+    "source/dts-platform-webapp/src/components/sql-ide/hooks/useSqlExecution.ts": "d88b8f99cfaefc974bf1f2da7622699a787aa219cbd0abab563cd0aa559e3c0d",
+    "source/dts-platform-webapp/src/components/sql-ide/layout/useLayoutStore.ts": "8dc6cd9960acaccfaf13aa3dd3da4e2b57e66cb045aa268783571be2ed060835",
+    "source/dts-platform-webapp/src/components/sql-ide/copilot/types.ts": "a8933e9571f91fb7930c443b2ce1386e8fff52fa4357081285682b450c014ab7",
+    "source/dts-platform-webapp/src/components/sql-ide/history/useHistoryQuery.ts": "5581e4321aa8bda88fd96bddcc28e6937427501242609b3151025d2ebfedc443",
+    "source/dts-platform-webapp/src/components/sql-ide/tabs/useTabStore.ts": "30ab41cc7f4e4f46b4c63e3f0e8fab5fb7f7988bd6f218dd31b19c0733a121f9",
+    "source/dts-platform-webapp/src/components/sql-ide/tabs/types.ts": "36fc47e298e1223733b768f2671dca3a45d4315756abd5be94e84b56de185ff2",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/statementSplitter.ts": "425f22ab0e32957aa922fc4221abb1ec39d4f1e0e1e9ba04da035608ca6e6570",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/formatter.ts": "8fa43d5f4745b1c994c4e531bb944e5af8289f363c6746e7acd79793f7c0f8b6",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/themes.ts": "0b06ef65cab5948a238cf3c395a4400498afa70cb20d086e3e8665c35dd82839",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/completion/contextParser.ts": "2016fc14971be53b92302f1363504af2d23f688ec046d2c20508741f12eea545",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/completion/keywordProvider.ts": "036129995647b1298741fed97f26926ac6bbf23fe918947587d4459ec9df112d",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/completion/sqlIdeCatalogSource.ts": "84788a13c25fa1520dc95b28fb3d457ddd2f22a12e025c27adff4cc4d3c5e6cc",
+    "source/dts-platform-webapp/src/components/sql-ide/editor/completion/catalogProvider.ts": "c366b4e14897177514063d426b19e42dfe492af7533af3d4973fbf1aab7a7bc8",
+    "source/dts-platform-webapp/src/components/sql-ide/result/columnState.ts": "c9b7a0cfc69588c4514a1004d080d51f1d8ec3083d30bac461d7166655a41d80",
+    "source/dts-platform-webapp/src/components/sql-ide/result/chartConfig.ts": "3b19426ded3231fd767e8cb4fde5475f1a7f875d885eb93e9efdb3698f50262e",
+    "source/dts-platform-webapp/src/components/sql-ide/result/planLayout.ts": "7ccf38610c3d6944d5db2cd084530ddfcb8869838ee49495e5713f04f8b564d0",
+    "source/dts-platform-webapp/src/components/sql-ide/result/cellCopy.ts": "e000f1c2f7e68bd92c3cb992d7c7fa25ca69a670ea52d44247d9aed8705758b6",
+    "source/dts-platform-webapp/src/components/sql/SqlWorkbenchExperimental.tsx": "7520d6d45c978833b985fcc6b18f5b1943525a077b2f811dbb90b120abb18b45",
+    "source/dts-platform-webapp/src/components/sql/SqlTableAutocomplete.tsx": "5165bd924e41178823d154a1b6a316a9a49ff158a18beacce07c2bfd09e1ac5a",
+    "source/dts-platform-webapp/src/components/sql/QueryDatasetManager.tsx": "6481b1029b671142e148c59d496e5effa186a08e5c3059c9d562ecab98b37d39",
+    "source/dts-platform-webapp/src/pages/ops/PlanExecutionSchedulePanel.tsx": "8c29eb124804d0a2bc2d17ee43c333d3ca038617e2de4c3ac899d072ad1323d5",
+    "source/dts-platform-webapp/src/pages/ops/PlanExecutionPublicationPicker.tsx": "afa929ecf4f48305f939f70109d068d855ed3e7048ce75cdd76ba1e68731c6c7",
+    "source/dts-platform-webapp/src/pages/ops/opsRunPresentation.ts": "739c08d1874ffdf67f1ff61a6fe838de7640c3a5eebecc5db6bd78651ed22471",
+    "source/dts-platform-webapp/src/pages/governance/StandardPackageActions.tsx": "004903f147b5d3b8d6a5fb81b5b1536369dfcb1cb2711ab0b07f2f260a384828"
   },
   "pages": [
     {
@@ -1433,12 +1504,22 @@
         "即席查询"
       ],
       "layout_proposal": false,
-      "component": "source/dts-platform-webapp/src/pages/explore/QueryWorkbenchPage.tsx",
+      "component": "source/dts-platform-webapp/src/pages/explore/SqlIdePage.tsx",
       "route_evidence": [
         {
           "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
           "line": 93,
           "excerpt": "\"/explore/workbench\": workbenchComponentPath,"
+        },
+        {
+          "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+          "line": 93,
+          "excerpt": "\"/explore/workbench\": workbenchComponentPath,"
+        },
+        {
+          "path": "source/dts-platform-webapp/src/global-config.ts",
+          "line": 177,
+          "excerpt": "return String(import.meta.env.VITE_ENABLE_SQL_IDE_V2 || \"true\").toLowerCase() === \"true\";"
         }
       ],
       "role_boundary": "沿用宿主页面和原操作权限；本原型不变更菜单、角色默认值或授权。"
@@ -1783,7 +1864,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "已补齐数仓规划5、数据集成8、数据建模19个正式菜单的静态基线；其余模块仍有GAP，未完成真实页面验收。",
+  "coverage_reason": "规划5、集成8、建模19、开发运维6个正式菜单及5个关联现有内页已补齐静态基线；其余24个平台正式菜单、管理端及其关联流程继续完善。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -2139,6 +2220,181 @@
       ],
       "component": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx",
       "canonical_route": "/data-modeling/tools/exports"
+    }
+  ],
+  "development_views": [
+    {
+      "key": "scripts",
+      "title": "脚本开发（Python/Spark）",
+      "route": "/explore/etl/scripts",
+      "host_menu_route": "/explore/etl/scripts",
+      "url": "development-native.html?view=scripts",
+      "menu_path": [
+        "数据开发与运维",
+        "Data Studio",
+        "脚本开发（Python/Spark）"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "query",
+      "title": "即席查询",
+      "route": "/explore/workbench",
+      "host_menu_route": "/explore/workbench",
+      "url": "development-native.html?view=query",
+      "menu_path": [
+        "数据开发与运维",
+        "Data Studio",
+        "即席查询"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/explore/SqlIdePage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "overview",
+      "title": "运行概览",
+      "route": "/ops/overview",
+      "host_menu_route": "/ops/overview",
+      "url": "development-native.html?view=overview",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "运行概览"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/OpsOverviewPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "instances",
+      "title": "任务实例监控",
+      "route": "/ops/instances",
+      "host_menu_route": "/ops/instances",
+      "url": "development-native.html?view=instances",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "任务实例监控"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/OpsInstancesPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "alerts",
+      "title": "告警记录",
+      "route": "/ops/alerts",
+      "host_menu_route": "/ops/alerts",
+      "url": "development-native.html?view=alerts",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "告警记录"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/OpsAlertLogPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "backfill",
+      "title": "补数管理",
+      "route": "/ops/backfill",
+      "host_menu_route": "/ops/backfill",
+      "url": "development-native.html?view=backfill",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "补数管理"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/OpsBackfillPage.tsx",
+      "kind": "existing_menu"
+    }
+  ],
+  "development_subviews": [
+    {
+      "key": "logs",
+      "title": "日志查看",
+      "route": "/ops/logs",
+      "host_menu_route": "/ops/overview",
+      "url": "development-native.html?view=logs",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "运行概览",
+        "日志查看"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/OpsLogCenterPage.tsx",
+      "kind": "existing_route_without_menu",
+      "entry_reason": "运行概览/事件观测内的现有页面跳转，不增加独立菜单"
+    },
+    {
+      "key": "events",
+      "title": "事件观测",
+      "route": "/ops/events",
+      "host_menu_route": "/ops/overview",
+      "url": "development-native.html?view=events",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "运行概览",
+        "事件观测"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/PlatformEventObservabilityPage.tsx",
+      "kind": "existing_route_without_menu",
+      "entry_reason": "运行概览/事件观测内的现有页面跳转，不增加独立菜单"
+    },
+    {
+      "key": "evidence",
+      "title": "审计证据链",
+      "route": "/ops/audit-evidence",
+      "host_menu_route": "/ops/overview",
+      "url": "development-native.html?view=evidence",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "运行概览",
+        "审计证据链"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/AuditEvidencePage.tsx",
+      "kind": "existing_route_without_menu",
+      "entry_reason": "运行概览/事件观测内的现有页面跳转，不增加独立菜单"
+    },
+    {
+      "key": "release",
+      "title": "发布治理",
+      "route": "/ops/release-governance",
+      "host_menu_route": "/ops/overview",
+      "url": "development-native.html?view=release",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "运行概览",
+        "发布治理"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/ops/ReleaseGovernancePage.tsx",
+      "kind": "existing_route_without_menu",
+      "entry_reason": "运行概览/事件观测内的现有页面跳转，不增加独立菜单"
+    },
+    {
+      "key": "elt",
+      "title": "ELT 控制台",
+      "route": "/explore/etl",
+      "host_menu_route": "/ops/overview",
+      "url": "development-native.html?view=elt",
+      "menu_path": [
+        "数据开发与运维",
+        "运维中心",
+        "运行概览",
+        "ELT 控制台"
+      ],
+      "component": "source/dts-platform-webapp/src/pages/explore/etl/EltConsolePage.tsx",
+      "kind": "existing_route_without_menu",
+      "entry_reason": "运行概览/事件观测内的现有页面跳转，不增加独立菜单"
+    }
+  ],
+  "pending_shared_ui_baselines": [
+    {
+      "key": "standard-package",
+      "source": "source/dts-platform-webapp/src/pages/governance/StandardPackageActions.tsx",
+      "reason": "外层批量维护及统一预检/应用/整包回滚需随治理模块补齐"
     }
   ]
 }

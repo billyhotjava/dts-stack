@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics'}}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -105,6 +105,20 @@ for path in (feature/'demo').glob('*.html'):
         assert 'data-host-route="'+view['route']+'"' in group,(path,view['key'])
         assert view['menu_path']==modeling_menus[view['route']]
         assert (root/view['component']).is_file()
+development_menus={route:trail for route,trail in menus.items() if route.startswith('/ops/') or route in {'/explore/etl/scripts','/explore/workbench'}}
+assert len(development_menus)==6
+assert {v['route'] for v in audit['development_views']}==set(development_menus)
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    group=re.search(r'<details class="nav-group"[^>]*><summary>(?:(?!</summary>).)*数据开发与运维</summary>.*?</details>',source,re.S).group(0)
+    assert group.count('data-development-menu=')==6,path
+    for view in audit['development_views']:
+        assert 'href="'+view['url']+'"' in group,(path,view['key'])
+        assert view['menu_path']==development_menus[view['route']]
+for view in audit['development_subviews']:
+    assert (root/view['component']).is_file()
+    assert view['route'] not in development_menus
 model=(feature/'demo/model-editor.html').read_text()
 for step in audit['model_steps']:
     assert 'data-tab="wb-'+step['key']+'"' in model
