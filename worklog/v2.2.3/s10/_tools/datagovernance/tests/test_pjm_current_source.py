@@ -28,19 +28,22 @@ class PjmCurrentSourceTest(unittest.TestCase):
             (source / 'models/dwd/biz_dwd_budget_v2.sql').write_text(sql)
             (source / 'dbt_project.yml').write_text('name: pm_analytics_v3\n')
             (source / 'package-contract.yml').write_text('version: 1\n')
+            (source / 'ods-tables.json').write_text(json.dumps({'tables': [], 'fileLandingContract': {}}))
             (source / 'target/manifest.json').write_text('stale manifest')
             (source / 'logs/dbt.log').write_text('stale log')
             (source / 'index.html').write_text('documentation wrapper')
             (source / 'package-build-evidence.json').write_text('stale evidence')
             project = root / 'prepared'
-            with patch.object(builder, 'normalize_ods_project') as normalize:
+            landing = {'sourceCommit': 'build-sha', 'sourceHashes': {}, 'landingSql': {}}
+            with patch.object(builder, 'require_contract', return_value=landing) as require:
                 original, contract, _, _ = builder.prepare_project(root / 'missing-legacy', project, 'pjm', source)
             self.assertEqual((project / 'models/dwd/biz_dwd_budget_v2.sql').read_text(), sql)
             self.assertEqual(contract, {'version': 1})
             self.assertEqual({n['name'] for n in original['nodes'].values()}, {'biz_dwd_budget_v2'})
             for name in ['target', 'logs', 'index.html', 'package-build-evidence.json']:
                 self.assertFalse((project / name).exists(), name)
-            normalize.assert_called_once_with(project)
+            require.assert_called_once_with()
+            self.assertEqual(json.loads((project / 'file-ods-contract.json').read_text())['sourceCommit'], 'build-sha')
 
     def test_current_project_rejects_other_domain_identity(self):
         with tempfile.TemporaryDirectory() as temporary:

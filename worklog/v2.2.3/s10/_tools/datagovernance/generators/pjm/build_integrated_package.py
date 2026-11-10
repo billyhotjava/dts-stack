@@ -91,7 +91,14 @@ def prepare_project(base: Path, project: Path, scope: str, source_project: Path 
         original = {"nodes": {p.stem: {"name": p.stem, "resource_type": "model"}
                               for p in (project / "models").rglob("*.sql")}}
         contract = yaml.safe_load((project / "package-contract.yml").read_text())
-        normalize_ods_project(project)
+        # Current sources already contain normalized ODS SQL. Refresh build evidence without re-normalizing SQL.
+        landing = dict(require_contract())
+        definitions = json.loads((project / "ods-tables.json").read_text())
+        landing["landingSql"] = {table["name"]: landing["landingSql"][table["name"]] for table in definitions["tables"]}
+        (project / "file-ods-contract.json").write_text(json.dumps(landing, ensure_ascii=False, indent=2) + "\n")
+        definitions["fileLandingContract"].update(sourceCommit=landing["sourceCommit"], sourceHashes=landing["sourceHashes"])
+        (project / "ods-tables.json").write_text(json.dumps(definitions, ensure_ascii=False, indent=2) + "\n")
+        (project / "macros/dts_schema_only.sql").write_bytes((_ASSET_REPO / "services/dts-dbt/macros/dts_schema_only.sql").read_bytes())
         return original, contract, [], []
     with zipfile.ZipFile(base / "pjm-dbt-model-20261014.zip") as business, zipfile.ZipFile(base / "ods/pjm-ods-model.zip") as ods:
         original = json.loads(business.read("target/manifest.json"))
