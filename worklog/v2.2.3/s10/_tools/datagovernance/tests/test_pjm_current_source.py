@@ -1,4 +1,5 @@
 """Regressions for packaging the edited PJM source instead of the legacy ZIP."""
+import base64
 import importlib.util
 import io
 import json
@@ -31,7 +32,9 @@ class PjmCurrentSourceTest(unittest.TestCase):
             (source / 'ods-tables.json').write_text(json.dumps({'tables': [], 'fileLandingContract': {}}))
             (source / 'target/manifest.json').write_text('stale manifest')
             (source / 'logs/dbt.log').write_text('stale log')
-            (source / 'index.html').write_text('documentation wrapper')
+            original_readme = b'Original current PJM documentation\n'
+            metadata = json.dumps({'base64': base64.b64encode(original_readme).decode()})
+            (source / 'index.html').write_text('<script id="document-source">' + metadata + '</script>')
             (source / 'package-build-evidence.json').write_text('stale evidence')
             project = root / 'prepared'
             landing = {'sourceCommit': 'build-sha', 'sourceHashes': {}, 'landingSql': {}}
@@ -42,6 +45,7 @@ class PjmCurrentSourceTest(unittest.TestCase):
             self.assertEqual({n['name'] for n in original['nodes'].values()}, {'biz_dwd_budget_v2'})
             for name in ['target', 'logs', 'index.html', 'package-build-evidence.json']:
                 self.assertFalse((project / name).exists(), name)
+            self.assertEqual((project / 'README.md').read_bytes(), original_readme)
             require.assert_called_once_with()
             self.assertEqual(json.loads((project / 'file-ods-contract.json').read_text())['sourceCommit'], 'build-sha')
 
