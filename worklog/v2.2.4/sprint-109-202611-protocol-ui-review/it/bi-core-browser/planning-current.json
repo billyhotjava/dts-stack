@@ -1,0 +1,62 @@
+{
+  "browser": "156.0.8078.79",
+  "checks": [
+    {
+      "name": "五个现有入口、默认入口和协议直达视图正确",
+      "result": "PASS"
+    },
+    {
+      "name": "分类表、数据域表、范围筛选、搜索、排序与重置",
+      "result": "PASS"
+    },
+    {
+      "name": "分类与数据域新建、必填、稳定编码、关联引用与删除约束",
+      "result": "PASS"
+    },
+    {
+      "name": "业务过程归属数据域，编辑锁定编码和归属，停用保留历史",
+      "result": "PASS"
+    },
+    {
+      "name": "内置分层只读，自定义分层派生类型、命名校验、删除和编码不复用",
+      "result": "PASS"
+    },
+    {
+      "name": "数据集市完整表单、用途必填、草稿确认发布和退役",
+      "result": "PASS"
+    },
+    {
+      "name": "集市内新建和维护分析主题，保留所属集市上下文",
+      "result": "PASS"
+    },
+    {
+      "name": "主题域归属集市，筛选、编码校验和退役只读",
+      "result": "PASS"
+    },
+    {
+      "name": "未保存退出确认、只读和无权限状态不改变记录",
+      "result": "PASS"
+    },
+    {
+      "name": "新增记录跨页显示，每页条数和筛选后的页码保持一致",
+      "result": "PASS"
+    },
+    {
+      "name": "390宽度表格操作可达，退役集市内的主题保持只读",
+      "result": "PASS"
+    },
+    {
+      "name": "五个视图在1366、768和390宽度无页面横向溢出",
+      "result": "PASS"
+    },
+    {
+      "name": "浏览器无异常和后台请求",
+      "result": "PASS"
+    }
+  ],
+  "console_errors": [],
+  "external_requests": [],
+  "chrome95_runtime": "NOT_RUN",
+  "product_backend_tests": "NOT_RUN",
+  "user_design_review": "PENDING"
+}

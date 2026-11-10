@@ -1,0 +1,270 @@
+{
+  "result": "PASS",
+  "remote_branch": "v2.2.4",
+  "remote_validation_arch": "aarch64",
+  "source_baseline_commit": "9faedbba16466130f2c794f1b843c4e7e9176c96",
+  "static_content_identity": "files_sha256; tested static inputs and report committed together",
+  "scope": "static Demo, Task documents and validation only",
+  "portal_menu_baselines": 57,
+  "portal_menu_total": 62,
+  "portal_menu_remaining": 5,
+  "bi_menu_views": 2,
+  "bi_existing_subviews": 2,
+  "business_html": 40,
+  "html_pages": 42,
+  "main_review_urls": 121,
+  "checks_per_browser": 206,
+  "browser_reports": {
+    "current": {
+      "bi-core": {
+        "groups": 22,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/bi-core-verification.json"
+      },
+      "services": {
+        "groups": 15,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/services-current.json"
+      },
+      "quality": {
+        "groups": 26,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/quality-current.json"
+      },
+      "security": {
+        "groups": 21,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/security-current.json"
+      },
+      "governance": {
+        "groups": 30,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/governance-current.json"
+      },
+      "modeling": {
+        "groups": 20,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/modeling-current.json"
+      },
+      "development": {
+        "groups": 21,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/development-current.json"
+      },
+      "integration": {
+        "groups": 18,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/integration-current.json"
+      },
+      "planning": {
+        "groups": 13,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/planning-current.json"
+      },
+      "regression": {
+        "groups": 20,
+        "browser": "156.0.8078.79",
+        "report": "it/bi-core-browser/regression-current.json"
+      }
+    },
+    "chromium95": {
+      "bi-core": {
+        "groups": 22,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/chromium95/bi-core-verification.json"
+      },
+      "services": {
+        "groups": 15,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/services-chromium95.json"
+      },
+      "quality": {
+        "groups": 26,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/quality-chromium95.json"
+      },
+      "security": {
+        "groups": 21,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/security-chromium95.json"
+      },
+      "governance": {
+        "groups": 30,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/governance-chromium95.json"
+      },
+      "modeling": {
+        "groups": 20,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/modeling-chromium95.json"
+      },
+      "development": {
+        "groups": 21,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/development-chromium95.json"
+      },
+      "integration": {
+        "groups": 18,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/integration-chromium95.json"
+      },
+      "planning": {
+        "groups": 13,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/planning-chromium95.json"
+      },
+      "regression": {
+        "groups": 20,
+        "browser": "95.0.4638.0",
+        "report": "it/bi-core-browser/regression-chromium95.json"
+      }
+    }
+  },
+  "chrome95_customer_runtime": "NOT_RUN",
+  "backend_requests": [],
+  "console_errors": [],
+  "production_source_tests": "NOT_RUN",
+  "formal_build": "NOT_RUN",
+  "delivery_package": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "customer_acceptance": "NOT_RUN",
+  "admin_full_baseline": "GAP",
+  "remaining_ui": "dashboards/portal 2, workbench 2, screens 1, other existing BI subviews, admin, public pages and recorded shared workflows",
+  "files_sha256": {
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/page-navigation-audit.json": "df79e66c6c8ba8fc0895d873a720120740990ed11b61a21d5c8c6d4e11085fc1",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/ui-manifest.json": "c01348da894b3a03c91587bc8dddf4588d2cb68388f248914dd633e92bf982db",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/alerts.html": "bb80b7317b2782b98c741d301ec87d497c636ae0979cb933382a85c5451a589c",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/apis.html": "baad31e2063db7fcd77569256ee902c4e801dad529a7402972e1b3f22066a431",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/analysis-result-sample.xlsx": "ae14002e1786f145bade00c54fce2d574fdbcbd4d182e88117dbf234e3782ff5",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/baseline-api.png": "ea4ceed4b1a51d3fd5105c60f10476752392ce6c8cbd0ec6ed8d426dcc2776c1",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/baseline-model.png": "c05cdac735fde07a4e83f8a42925be956fbccc0122b1d8a9c6e1a01fe1fdd03a",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/baseline-workbench.png": "b2a01cbd7198f26270e1c1194a61ce82273a7d92ddd11e7a3785f77fe4972030",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js": "b4d7f6c1aa42869100420a6af45398bfe6153763275ef19aa52f55327bf307a6",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-chart.js": "df8a1cd79e249d9baab370efdabdf7c1921a22b49cd9a6f5862b5966190f4e28",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-data.js": "2f5c7ef75ec155b47608158f30bfddf16bad24b89ae22d42d3c8a7fa66b0ddf2",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-publication.js": "b353b78904a4f567f4700de4bd29e9ce394199c46935b6976b7e5d166248da21",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi.css": "39d89d367139535ea58615070270afb2cdfe9af135a1c89bf12569e741a84f69",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi.js": "f6482fe4076e6c6abfa0c47b6fd5668cf332f98f05f4d7749ffe1a540a56a8ca",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/data.js": "46ac1603795b991524740153d77b624a5bcb453fc5d9ca75f412dd7b0d55e494",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/demo.js": "a2aae126fd8710e6e2249a7bfe336edd8b8cd6a05b9f64ca12818b8058048927",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/development-data.js": "3496a19e43b4a14f03d218d5bab05c2ede59b761526bd5f286ed53db79a7d103",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/development-datasets.js": "ce13580c708e318b598a1e7aced4210c8b313c45694593ffd24ddb24bac4f30d",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/development-observability.js": "0ef8d7f9cb731f2b6671abb6762756fb47209f8451770a6adcce931e6fcc7a13",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/development-ops.js": "11655175bb25347a436053ba825c2f81e481b8ff74dc48a5caa24ca38e22f891",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/development-sql.js": "ba8096e1dd4e76d54ba78f8791b44d56275f08af5d2ecf661fa4a9957f56e77d",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/development.css": "46651484fba9bd20860c7dfd11acc5a0d0188b0c85f763e885f7763096baaae5",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/development.js": "7833b73e7fa13dad44ef1906fd6f6176e4e17b11c439b8eda8354e9b0647d90f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/editors.js": "e1c215e34a573cdc525c3364b5c3d90abf688de07892837d91a38eb488c532ed",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/favicon.svg": "cd7fabd2c9ff593c1a2fe909aebd6c80f77f57ae8bcf2489416ed36cb423cf85",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js": "10a2f71d89d17e47feb8da96727157bf5497419fb511e2c8b62d04630e6db4a7",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-collection.js": "561a44ab6e46a1aa36ece3c9587fe4becb365679521025406691ecf8b8e1948e",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-data.js": "d870ef3e49710e11bfddad1cb2d9d770865b0493a65eacf717fe4eb0278c9eea",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-detail.js": "21f2f4828d8fe617c0000a2a04f0702bee4d07975fa0cc693da155f53f0ad55a",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-embedded.js": "933a3332ab050ded4f691ace5954fb0d27030a9e09da7b626b681c59a5f839fc",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-lineage.js": "1327174fba80027b8845325d8433503ec15fd68a02cec3914ca7cb568b75d6db",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-package.js": "90d5f4ff97ccdee60699b4d0e79a7a606470cb606b1c6c523b00a133e5973c04",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-review-info.js": "ec9ca26606f81bc486ab1d0b9b05ee9b5e4fedcdc14818a993562b5e9c97c22a",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-tags.js": "4f88f6f66645eefc752580953d4a274b4bd99dcad2500f07a878209014a64481",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance.css": "dc8b4d38f8c74f578d1ed420d6c5f15aa1099cf7deb66139e7ba4a8eb7e7ba0e",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance.js": "629984437b97d1ed874e64086eb29d12b48b1ad9cc44af9dd1a0e3fe51a89fa6",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-connections.js": "c4bce4bcc53ae89127ab5ea64d8171f1a23d6a507f3858a780ef2b1910f2509c",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-data.js": "6ce4ad69eb2b2035bbea119028215b001c4bf032fb502c518fe3e0537752f4db",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js": "27a1a403c97d2ea6fccdd1f344f26cb2eb01b5a9648328a7063e3d28dc48cf3f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration.css": "286e202e83916bfc34270257e4088cd712f74a630456a62f8ae67e369e758ebf",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration.js": "d28fedf4e5c8adcba0d5beb6690b0cfaf00746f44e7533572779b6eb4c708bb5",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-data.js": "711613c448e91aad9f6ad862e12548213767998457ed2c535d33307f4da610dc",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-embedded.js": "a66ebd93138bc75fd4d8e71ced638e22eff33bddb119a8a99f1989f45382ecbd",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-flows.js": "d3fe0c851a628a621ff6665b89eaac729aef2e68adab9f77455f551e9609fafd",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-metrics.js": "3c8d605bace0953ea1504dec1100851c114a11bad355fe476db80a7e95787650",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-review-info.js": "cfe1685580f4f2f2c9eaa045964c13953a8e0494843e0abc28b284e83d56b4b3",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-standards.js": "65c3b06bf7866d18511f4c71c72b1f2cf49a4990e2310a67bc53874d990eaf76",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-workbench.js": "feb923d80f03c3a69e35d8b414441b35405d5a77db394b81929b3d7e878123b1",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling.css": "24cf2d200ce97b795b27d3615bf486e871e324147501518bcd1ebb052afa33ba",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling.js": "171d1b1e3e936aa4bcb2d6f79c208df76a30b887d96a2aa62a95d50f230e9fee",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/planning.css": "728b879841409473e90dd42d8cad2ac108ee50bcea6dc266538818200302df7b",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/planning.js": "861aefb5f3f8dcf793ce214ac09a6712e36cb2cb3d4f97d9bd7b6a92435a53a6",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-config.js": "561a512d1af9bbc3db01cdfed37e697a6ae6045c7bb8c18fb3d482762891aee8",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-data.js": "54037059e77fd191ccc838f161d8bf473ebd31a5b6ac4ca4b9d285ad5e6429bb",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-report-sample.xlsx": "5c39c38503943dd985786e4b0a2e7a5db1ac250852c43eea1732c3fa91f3c235",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-reports.js": "616b3864fce9c8e5fe13cf01e1b3ca4a945efdf825583175be9710e87df15b45",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-rules.js": "0163811bee8f40f02a3b771d8c99afc3add322e610aa94f40c957badf21705bf",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-runs.js": "27247fca0ed57e4d446ebb414a66176c4aa52c73729761c00db52318c8bceec6",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality.css": "b9196ed0d55dd0d1ecfff34657cfb09e0469a21ab965e2373d9a6cb14a182e67",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality.js": "e04227fecae243d78dfb87b4f0062308c1a46935a5c5fd9976613ec4ad5b640c",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/query-result-sample.xlsx": "0d72aa44c4f4011924383d73ea39613d862390a58adfac04aa089d7b7d1cee1e",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/report-sample.doc": "84974f221a590ff07eca5258638eed3d5a880e1acea79008a9edef38e4fcb8b9",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/report-sample.docx": "2ca2431262985933075fec0cd54ce0a341de0757551b57e2e335d2b289d2f87f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/report-sample.pdf": "839234d22e1dac9537a10c3b92099728999e996ac08b817c13526499b5cc98b4",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/report-sample.xlsx": "631eda6c2b84179aec6551edbd7bb38571202ad9b8423f58f2e0969f0f67d904",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/review.js": "abed0ebe92ee88c57c501b5da543fe84b04e1cc9be175368d4e608eddff079a0",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/samples.js": "e0fbfaf896dd2b229623bec8a39864e93a56ed6e3c115394167b97ec76d4048a",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js": "5bfcd625db9dccb638af8f4bd8878c21f1fd3249e69a2c855d24a94c674e1db7",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js": "2e11c9b43cdf84555793aee7aa70815dda7ddbe550df941599b422be4ff7d885",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-data.js": "21f3f9432f6e52fc149e6eb182616ebed5826d69da3f1e213fa8690d3b42abf5",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-grants.js": "3a607491ab8cf1ba0c329d8cf82ceef49fd130340d0d26c455de827d6dabb177",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-matrix.js": "fe12b4f1764fa5917f14f7682785abb847029f0889b7144b356bd49003e77d16",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-data.js": "20d3de3731c5874625c372bf7956d790660f0b74b3dc39bd951e2b6720053351",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js": "d4acc0b5e30a7f69625cd48602f69fc0d618b78c50533e8be6a1224f8503229b",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services.js": "46370942a4dd3080ede1a4c9423d5ae034ae102a67eec31a82f53452b66c12c4",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/standard-package-review-template.zip": "dc40974554504fe0170d5a690ad7583eff7f75a6be256331595453a254512320",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/style.css": "069b1329114e5a142935221b6a4d76033e6492470e7a16b793668a265bc9eede",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets.html": "2e211e6ec9d6bdf01f76739e51739910fbe09570f775762447e78ada23fd40a4",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/audit.html": "1f2f1dfe83a18bd43ea7268cddb041f3236e7a06b0e56b68a084b08c21d05955",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/backup.html": "e1b999253748c26ee4b25bcec713f214c6c8552712ffdfe534c60e2369dc13f8",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/connections.html": "ff44005e235cac1510abf80deb694fcfd33094cb08be34d631fa5fde9ec003e4",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/development-native.html": "5f73569aa2c415e3d37f7160b45908d811892e62200e1a73765e03894e2f6d04",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/file-import.html": "8adc2ccabfde7f431db4cf03762688fcc457c6787ea938eeb111fbef18f43f27",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/fill-entry.html": "1265c3b1eb0cdb744d991ded98afdce34f4c3c924ac268d5857c9e4a6e14989f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/fill-forms.html": "0222041cb5666f7fc2a017bc4a160775e697f06e629a185ed385f7b45fc74101",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/fill-summary.html": "3dbba48cb102349768f2a57410f2fe2a94167cb19bb6e34ed3cc77c2db0c2954",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/fill-tasks.html": "8a88576c128fd00ce61c6be9c93de6ee0d15cb99c2df1f781a78f2351b533e55",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/governance-native.html": "ac06fc1022c06369a1aea0d496531a413c0f98df9ba3cdc4080c754d8f7eb99e",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/help.html": "4156b6d3d506cb50032b8675422638f107202674526b2fed61a0907777084f7f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/identity.html": "ec8596e30cdee867e2a1640edf6c46f8dcfc96144adf73b062ab995a6e911d52",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/index.html": "6fecc54cce8f994f2a95432c9d544483f28a45b72922302763e8d30436a57028",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/lifecycle.html": "bc019b932249e3de37543fb060c9014c6499181056eeda04527dc38c6b390671",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/login.html": "a6dd90052101bd22dbcf92e8de6c25ebbd999f6cb1b52e781a78c3d556b4cdc1",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/masking.html": "4c263206cf8a67a8f0d00ac9bf5c47d8202713f4d5a193d89378ed9362d31b1c",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/metadata.html": "18ee7a6f84c83e67da10cebd9280aca91876eff934bd0d0667db18fd07a83576",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/metrics.html": "9efd37d59b67bd272f698196897ecf4af32fbded162f88b9434ca2e4401bf31c",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/model-editor.html": "d5aded572e9b3d0fe34ab02d70bcccb03f51f7b7a17e7319f67af6b90ed46028",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/modeling-native.html": "d0a631103f2b173dbcec059a8bb4894952a10629466a78ebab284459fe17202c",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/modeling.html": "82e26f26d01601c924f3ef3f1f715168f7568fbd47c9decc622ffea0de8fba18",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/permissions.html": "be4b09f993f849c50d777d2f772b32c6dfc0eaf0174264efdffd6278ba4de4b6",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/planning.html": "33a5f656934ab0fcc39202b98fc93b9c299154a7e8520e327cb589694ba3e1e1",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/portal.html": "13d0051cb82038aef0e2498ecb7a3c7e79fc01c6552edea38e866b68dce831e8",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/quality-report.html": "2eca188b4e7de86d4058b8280a2af40d4390e544a86b9c9b26291fa6035c7c23",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/quality-rules.html": "eea32ff935e0ee1d84c8226a2476e47cf48e1b42f03188e5f1f511b793b25257",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/quality-tasks.html": "9107d56a33f38994355a5dd759b73e468060951e57f6318b23c0838b8e7d6bfd",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/query.html": "8ae5add54c08f887fcbcddd9ccaf4632d6412ad99034ff815a55742f05a03b25",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/queue-source.html": "60942fd0acab3989c19ef147d0d41618b40c785a82fa0f297814a1990da40614",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/reports.html": "13fb22b695c126d9c10639532c5cc7b4509b0a31272131f37a7f040760c93b6a",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/review.html": "8cf00eb6f8eeb4cabea46f5f51833ac967eb31ab788335a9764ebfd930995cf7",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/screen-editor.html": "ed99e98776be6bbf8b540434e5a0b9fbd43f214dfd40a8fd9c4ffda8b2288cb6",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/screens.html": "6c2ce9cd592ae00b73ae4a7b01264862a3c07e67a71bb37efc91b4ca2a0df205",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/scripts.html": "ac76284b24e6f8cf77811772ed169096574f288113fb9407148a2ed5a9a8fb59",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/sensitive.html": "e72ff9a62407b5e94172d5e8566bbfbe1d4311f4e4151ba4bf2eeea5ee54c86f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/sources.html": "55948b91cc9e3fdec2c56a1f17e83d56f0527bd8f4051d76a2c5d48e710b081f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/standards.html": "a591fd86dd8ac0a407f611087b2d52c3b1af1a6c5f2d31b45cc76508b5daf059",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/sync-plan.html": "477b34506c3b14e93a873a2f3f7c492d7aaf5fcc3c933632fb3dc568df443c4b",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/workbench.html": "ab9a7954fa79bb7e34d45cf3d708b7136a0de695ded87bdf8840692b55fffc40",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-core-smoke.mjs": "b8bdf4137e76af71182291156b0af724ff4cd83970a621230583b5bb5f97452f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/browser-smoke.mjs": "879143fb1a12f1bad5a052ed58aeefc31364900c6b9188005a40a154e354d654",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/development-smoke.mjs": "acb582bf9cb49d32f02be717f1b8827377ed6d5a1bc089dacc0083826525d6b7",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/governance-smoke.mjs": "9f6190283430dd7b41f56ce8fbe2ed91d93d17206cf940128e21d0bd06f0e50b",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-smoke.mjs": "6e6da5469daf132f5d099e52a9fc00e25893763077c15857d52e31a53e82efdd",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/modeling-smoke.mjs": "f114ae989d1da173e2aae61ad3924f645b988060b5c3fca9a7eca4a120aa49ad",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/navigation-verify.py": "23854089492657e72227c22e297fde40079abe6ccf4897b83c6c283dd03c5e7d",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-smoke.mjs": "f6899208b8122e0ed859a9c4cac3396be207df488407e7b778a6bd7613aa750f",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs": "e24e9f115ef20cd7f8d93399dc818d5ff1ee3d9432c5e960599b4f9ed4cb13ad",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/security-smoke.mjs": "969879113d29d6510205ab1b95087513f57b3ead9717cf218a3a343ea0cc6891",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/services-smoke.mjs": "0fc702c8a72c831267d107ecc986225975a7783f8c9e12844a0e39c44eb4916a",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/static-verify.py": "725ef81996287aa2c5faf55698d46f6368ca56b05ca588ecee8dc72c1d98f093"
+  },
+  "automated_impact_check": {
+    "result": "CRITICAL",
+    "affected_processes": 53,
+    "report": "it/bi-core-impact-check.txt",
+    "manual_review": "STATIC_SCOPE_CONFIRMED; tool cross-file base associations conflict with test-local URL source; no product-source references or changes"
+  }
+}

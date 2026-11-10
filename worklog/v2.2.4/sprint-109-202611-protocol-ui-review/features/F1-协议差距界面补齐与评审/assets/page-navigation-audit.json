@@ -328,7 +328,18 @@
     "source/dts-platform-webapp/src/components/journey/journeyContext.ts": "a926bfe51c5d240ef370609424f29070a8f5992a5f6d2470c2b81a42daa5c49f",
     "source/dts-platform-webapp/src/components/journey/useDataProductJourneyContext.ts": "2eab61e5be3ca2d2d06ecdd49a79194934d123fb4eb3fc7abed9af92c5a6f5c9",
     "source/dts-platform-webapp/src/api/services/apiServicesService.ts": "06e84cbe91d875d406b9505350529bf443fbec36ec567b67a320ae92779b16e2",
-    "source/dts-platform-webapp/src/api/services/dataProductsService.ts": "00e3fb360b9217bbe4ced80953ace1fe5920bb251064fe457b0710e80f54939e"
+    "source/dts-platform-webapp/src/api/services/dataProductsService.ts": "00e3fb360b9217bbe4ced80953ace1fe5920bb251064fe457b0710e80f54939e",
+    "source/dts-platform-webapp/src/analytics/pages/DataPage.tsx": "515068efd6548a1c2631dafc42d51060b8b4fd83ea874a87167e03954faca30a",
+    "source/dts-platform-webapp/src/analytics/pages/CardsPage.tsx": "169f25dc742b627a99c17a79eb9c913f7ecf85f3033b5400f1045e2bafa17319",
+    "source/dts-platform-webapp/src/analytics/pages/AnalysisEditorPage.tsx": "7619e669746428a0d3d2ad912736198b4a90db5247f5c64da68dbef10a2b8c48",
+    "source/dts-platform-webapp/src/analytics/pages/analysisWorkspaceModel.ts": "d14094f4f6dd5affc8b1df9f7a3e519ea787617d5264da38a8e4122bb376f642",
+    "source/dts-platform-webapp/src/analytics/pages/analysis/AnalysisWorkspace.tsx": "38aecda3984ca08bd1df2a820a917067f87ba2972c1c2496d90e99e022f8fce0",
+    "source/dts-platform-webapp/src/analytics/pages/analysis/AnalysisWorkspace.css": "9867a3b2d4346adec3f3bc0e92ba753c791ec4b4145a16ad3c8460006c522308",
+    "source/dts-platform-webapp/src/analytics/pages/analysis/analysisPublicationModel.ts": "1f7bb0c9e46f46461b1acd2955f0826920ef96d1b7691abb01ee4b55429d1287",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/semanticAccess.ts": "0d2232971a7a36335708c827e15b04ffa9ff5c8c04f59fd071a2b9566439fe7e",
+    "source/dts-platform-webapp/src/api/sql-workbench.ts": "707c75a6232158ee3123ba5eadabfb1fc18053a4a3eeb15fc3d15f75c8e3cb48",
+    "source/dts-platform-webapp/src/analytics/api/analysisApi.ts": "b319cbb18011b6af4b4f8f8b97a215e9828e04e294555fb0aaf475e8754651f8",
+    "source/dts-platform-webapp/src/constants/governance.ts": "f881689e5c63113c52e26ac961dce00c1513eb541060b376e596310deea12c8b"
   },
   "pages": [
     {
@@ -1933,7 +1944,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单静态基线55/62；剩余BI分析4、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
+  "coverage_reason": "平台正式菜单静态基线57/62；剩余看板与门户2、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -3034,6 +3045,76 @@
       ],
       "component": "source/dts-platform-webapp/src/pages/services/TokensPage.tsx",
       "kind": "existing_menu"
+    }
+  ],
+  "bi_views": [
+    {
+      "key": "bi-data",
+      "title": "BI 数据集",
+      "route": "/bi/data",
+      "host_menu_route": "/bi/data",
+      "url": "governance-native.html?view=bi-data",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "BI 数据集"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/DataPage.tsx",
+      "kind": "existing_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-questions",
+      "title": "分析卡片",
+      "route": "/bi/questions",
+      "host_menu_route": "/bi/questions",
+      "url": "governance-native.html?view=bi-questions",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "分析卡片"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/CardsPage.tsx",
+      "kind": "existing_menu",
+      "requirement_pages": []
+    }
+  ],
+  "bi_subviews": [
+    {
+      "key": "bi-analysis",
+      "title": "治理分析编辑器",
+      "route": "/bi/questions/:id",
+      "host_menu_route": "/bi/questions",
+      "url": "governance-native.html?view=bi-analysis&analysisId=analysis-1",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "分析卡片",
+        "治理分析编辑器"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/AnalysisEditorPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-analysis-new",
+      "title": "新建治理分析",
+      "route": "/bi/questions/new",
+      "host_menu_route": "/bi/questions",
+      "url": "governance-native.html?view=bi-analysis-new&datasetId=bi-summary&version=1&checksum=7d8e12d1f3a47c6e02b9283104af06dcd8a55f90271e3a9648e0b193c24d7f15",
+      "menu_path": [
+        "数据分析与服务",
+        "商业智能应用",
+        "BI 分析",
+        "分析卡片",
+        "新建治理分析"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/AnalysisEditorPage.tsx",
+      "kind": "existing_route_without_menu",
+      "requirement_pages": []
     }
   ]
 }

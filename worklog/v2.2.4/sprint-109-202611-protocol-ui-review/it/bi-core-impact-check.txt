@@ -1,0 +1,79 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 101 files, 55 symbols
+Affected processes: 53
+Risk level: critical
+
+Changed symbols:
+  Property apiVersion → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property dataset → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property derivedMetrics → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property dimensions → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property filters → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property limit → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property metrics → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property orderBy → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property timeRange → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property visualization → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property disabled → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Property disabled → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-analysis.js
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-chart.js
+  Variable codes → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-chart.js
+  Variable selected → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-chart.js
+... and 40 more
+
+Affected execution flows:
+  • PropertyPanel → ParseDateLike (10 steps) — changed: base
+  • PropertyPanel → ReadPositiveNumber (10 steps) — changed: base
+  • HandleImportIntakeSubmit → Scan (6 steps) — changed: base
+  • HandleImportIntakeSubmit → IsRecord (6 steps) — changed: base
+  • HandleImportIntakeSubmit → AsString (5 steps) — changed: base
+  • HandleImportIntakeSubmit → ContentTypeFromFileName (5 steps) — changed: base
+  • HandleImportIntakeSubmit → LoadZip (5 steps) — changed: base
+  • HandleImportIntakeSubmit → SanitizePackageFileName (5 steps) — changed: base
+  • ScreenExportPage → EscapeCssString (4 steps) — changed: base, base, base
+  • ScreenExportPage → ResolveFontFormat (4 steps) — changed: base, base, base
+... and 43 more
+
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "name": "base",
+    "type": "",
+    "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-core-smoke.mjs"
+  },
+  "direction": "upstream",
+  "impactedCount": 853,
+  "risk": "CRITICAL",
+  "riskSharedAxes": "CRITICAL",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 200,
+    "processes_affected": 0,
+    "modules_affected": 0
+  },
+  "byDepthCounts": {
+    "1": 200,
+    "2": 301,
+    "3": 352
+  },
+  "affected_processes": [],
+  "affected_modules": []
+}
+
+人工复核范围（2026-11-11）：
+- 原始detect-changes结果为CRITICAL、53条流程，未改写为LOW或PASS。
+- 所有101个暂存路径均位于Sprint 109；没有产品源码改动。
+- 报告把测试脚本模块局部base关联到产品PropertyPanel、导入和ScreenExport流程。该base仅为DTS_REVIEW_BASE或当前测试相对目录经pathToFileURL得到的地址，同一测试用于page.goto；未被导出，也没有调用产品函数。
+- 文件限定impact base也返回CRITICAL，853项/200 direct，但processes_affected为0；保留原始结果，不以工具的同名跨文件关联作为真实调用证据。
+- source树逐文件核对governance-review-info.js、DTS_BI_DATA、bi-core-smoke.mjs以及window.DTS_BI均无引用。对DTS_BI本身的扫描命中既有引擎名称字符串，逐行核对均不是对Demo全局对象的引用。
+- 按人工确认的静态边界提交；不为压低告警改写正常代码或修改索引工具。
+- 静态检查、144条原验收文本和95/49映射通过；Chrome156与Chromium95各206组通过，未发生后台请求或控制台错误。
+- 产品测试、正式构建/交付包、部署、真实查询/发布/授权和客户验收NOT_RUN。
+
+工具执行说明：一次detect-changes仅打印标题后原生退出，未计为通过；随后独立重跑exit=0，仍为CRITICAL/53，原始报告按以上人工边界复核。

@@ -160,3 +160,14 @@ for path in (feature/'demo').glob('*.html'):
     sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
     assert sidebar.count('data-services-menu=')==4,path
     for view in audit['services_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['bi_views'])==2 and len(audit['bi_subviews'])==2
+for view in audit['bi_views']:
+    assert menus[view['route']]==view['menu_path']
+for view in audit['bi_views']+audit['bi_subviews']:assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-bi-menu=')==2,path
+    for view in audit['bi_views']:assert 'href="'+view['url']+'"' in sidebar
