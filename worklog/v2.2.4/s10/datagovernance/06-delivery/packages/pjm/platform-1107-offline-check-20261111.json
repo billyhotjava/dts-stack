@@ -1,9 +1,9 @@
 {
   "rules" : "dts-model-import-rules/v1",
-  "archive" : "/tmp/dts-model-check13616538342340432545/stdin.zip",
-  "packageChecksum" : "a2dde657f3014100831cbf324b1ecaaa4321e20d2c252299da302c649fc42e32",
+  "archive" : "/qa/packages/pjm-dbt-model-20261111-integrated.zip",
+  "packageChecksum" : "6922b64ecc043d387154160f4cab04b129a70ac41f048bf31de03ec9fbaca0b1",
   "models" : 53,
-  "technicalNodes" : 194,
+  "technicalNodes" : 191,
   "errors" : 0,
   "warnings" : 0,
   "findings" : [ {

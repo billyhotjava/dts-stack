@@ -161,21 +161,6 @@
       "origin": "delivery-checksum"
     },
     {
-      "file": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip",
-      "sha256": "6870a52309ebd5f43a4cf050b60652610d891cdcd218f9988ca26f7019811395",
-      "origin": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip"
-    },
-    {
-      "file": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip.sha256",
-      "sha256": "f3f65ffae50eef8d1f0e0b9b5030548efc227b7f1b53d6c376789a06b15013fc",
-      "origin": "delivery-checksum"
-    },
-    {
-      "file": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261020-r2.json",
-      "sha256": "7b10b5ef7d32e591cdd5ce17917c86acc0aa2dbbc497c2b3ed2a00e316086a80",
-      "origin": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
-    },
-    {
       "file": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
       "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
       "origin": "../_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip"
@@ -953,12 +938,6 @@
       "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip#package-build-evidence.json"
     },
     {
-      "file": "06-delivery/packages/pjm/PJM-20261110.md",
-      "sha256": "d4b346b5b2c06c912b0c53f7a28246d04ace91d8ee92fc5b702c90a87253199b",
-      "origin": "PJM formal delivery",
-      "sourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
-    },
-    {
       "file": "06-delivery/packages/pjm/patch-drill-execution-20261110/README.md",
       "sha256": "bf6ed49117e8383c0627be5a54dae9b8e61d690ac3e005da9182b04a047813be",
       "origin": "PJM formal delivery",
@@ -973,33 +952,6 @@
     {
       "file": "06-delivery/packages/pjm/patch-drill-execution-20261110/drill-exec-kpi-2-里程碑达成率.sql",
       "sha256": "e98d5c0ece343e59e1ddb965d042620d2dcc9a9d51b235e90a7c606e99b73f73",
-      "origin": "PJM formal delivery",
-      "sourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
-    },
-    {
-      "file": "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip",
-      "sha256": "d370a3757964be0952c090c05fe81b94258569680369d2afeae20d65bb10d05a",
-      "origin": "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip"
-    },
-    {
-      "file": "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip.sha256",
-      "sha256": "8cd3fa5fc118c0e4d638402a44fd55f688d5ac5600ad72941203c3d5aa358eb2",
-      "origin": "delivery-checksum"
-    },
-    {
-      "file": "06-delivery/packages/pjm/pjm-delivery-verification-20261110.json",
-      "sha256": "6a5e182ce7c5f6222295f3cb3c7787e4a46fc6b9c447cb74dae42cb9e822a47f",
-      "origin": "PJM formal delivery",
-      "sourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
-    },
-    {
-      "file": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261110.json",
-      "sha256": "14550f7801ba1ad66ae3a9f0b50a95860cb7eebe756e0542a2c18d99c1d9038a",
-      "origin": "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip#package-build-evidence.json"
-    },
-    {
-      "file": "06-delivery/packages/pjm/platform-1107-offline-check-20261110.json",
-      "sha256": "5431fe4ff8b6d7676fecb5cb481505c5ece34f060921d592bb419df0287a14d4",
       "origin": "PJM formal delivery",
       "sourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f"
     },
@@ -1478,6 +1430,24 @@
       "file": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261111.json",
       "sha256": "b382e5114b1b0efecc5d2a09dd5c78e12a91716e1ce59b3b34a39c2988cf311f",
       "origin": "06-delivery/packages/pjm/pjm-dbt-model-20261111-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "06-delivery/packages/pjm/PJM-20261111.md",
+      "sha256": "e947af0de888b753187a10faffb6a074e944f3e32638328bd8fdf59c841de798",
+      "origin": "PJM current delivery",
+      "sourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+    },
+    {
+      "file": "06-delivery/packages/pjm/pjm-delivery-verification-20261111.json",
+      "sha256": "3c7cfdfc7d1014c45c82c27816c862e02e3ae261e2c02d8343d2b84d6bdcf610",
+      "origin": "PJM current delivery",
+      "sourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+    },
+    {
+      "file": "06-delivery/packages/pjm/platform-1107-offline-check-20261111.json",
+      "sha256": "84bf4606d9e05f8f7d74ee8d908e2d41b8881fbe9eb22d118f6bdb2f6423d564",
+      "origin": "PJM current delivery",
+      "sourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
     }
   ],
   "equipmentRiskScreen": {

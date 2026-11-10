@@ -1,5 +1,7 @@
 """PJM staging views must build independently of another model's shared macro artifacts."""
 from pathlib import Path
+import io
+import subprocess
 import re
 import unittest
 import zipfile
@@ -8,7 +10,10 @@ from jinja2 import Environment, StrictUndefined
 
 ASSETS = Path(__file__).resolve().parents[2] / "datagovernance"
 PROJECT = ASSETS / "03-modeling/pjm/dbt"
-BASELINE = ASSETS / "06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip"
+BASELINE = io.BytesIO(subprocess.check_output([
+    "git", "-C", str(ASSETS), "show",
+    "7e74cb1c6:worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261110-integrated.zip",
+]))
 NAMES = ("nullif_placeholder", "parse_numeric_safe", "pjm_parse_date")
 
 

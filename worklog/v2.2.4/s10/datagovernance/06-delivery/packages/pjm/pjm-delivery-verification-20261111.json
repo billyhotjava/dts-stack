@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "sourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf",
+  "package": "pjm-dbt-model-20261111-integrated.zip",
+  "sha256": "90d81ae1f36be8fc2bce233b4e6f0369c0136945e41f97a0c0dc1429f80b1f9b",
+  "changedSql": [
+    "models/stg/stg_pm__budget_v2.sql",
+    "models/stg/stg_pm__material_info_v2.sql",
+    "models/stg/stg_pm__progress_measure_v2.sql",
+    "models/stg/stg_pm__project_subject_domain_v2.sql",
+    "models/stg/stg_pm__quality_issue_v2.sql",
+    "models/stg/stg_pm__quality_measure_v2.sql",
+    "models/stg/stg_pm__risk_info_v2.sql",
+    "models/stg/stg_pm__risk_measure_v2.sql",
+    "models/stg/stg_pm__tech_state_measure_v2.sql",
+    "models/stg/stg_pm__tech_state_v2.sql"
+  ],
+  "unchangedOdsSql": 10,
+  "stagingSqlRenderEquality": 10,
+  "originalSqlGuardRejectedWithoutSharedMacros": 10,
+  "correctedSqlGuardAcceptedWithoutSharedMacros": 10,
+  "sqlGuardRuntimeImageId": "sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+  "sqlGuardRuntimeJarSha256": "816fac1e81ca5bfa39745c7a48870b6503d954583ebbd586bc2118d321ec81e6",
+  "offlineCheck": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "buildResults": {
+    "pass": 155,
+    "success": 74
+  },
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "businessAssertions": 11,
+  "odsFixtureRowsPreserved": true,
+  "liveModelImportApplied": false,
+  "applicationImagesDeployed": false
+}
