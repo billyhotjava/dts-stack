@@ -1,0 +1,39 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 113 files, 10 symbols
+Affected processes: 53
+Risk level: critical
+
+Changed symbols:
+  Variable aliases → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-review-info.js
+  Const base → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const require → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const browser → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const checks → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const context → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const errors → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const out → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const page → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+  Const requests → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-smoke.mjs
+
+Affected execution flows:
+  • PropertyPanel → ParseDateLike (10 steps) — changed: aliases
+  • PropertyPanel → ReadPositiveNumber (10 steps) — changed: aliases
+  • HandleImportIntakeSubmit → Scan (6 steps) — changed: aliases
+  • HandleImportIntakeSubmit → IsRecord (6 steps) — changed: aliases
+  • HandleImportIntakeSubmit → AsString (5 steps) — changed: aliases
+  • HandleImportIntakeSubmit → ContentTypeFromFileName (5 steps) — changed: aliases
+  • HandleImportIntakeSubmit → LoadZip (5 steps) — changed: aliases
+  • HandleImportIntakeSubmit → SanitizePackageFileName (5 steps) — changed: aliases
+  • ScreenExportPage → EscapeCssString (4 steps) — changed: aliases, aliases, aliases
+  • ScreenExportPage → ResolveFontFormat (4 steps) — changed: aliases, aliases, aliases
+... and 43 more
+
+人工复核范围（2026-11-11）：
+- 原始工具结果为CRITICAL、53条流程，未改写为LOW或PASS。
+- 变更符号仅为静态评审说明的aliases变量与quality-smoke.mjs模块局部常量；所有暂存路径均位于Sprint 109。
+- 文件限定impact aliases结果为UNKNOWN、0 direct / 0 process，不以缺失边证明无影响。context将该数组关联到certificate/source访问及产品导入流程，和文件内容不符：该变量只包含本页关联需求的页面key字符串，并在同一闭包过滤需求映射。
+- 对远程source树的JS/TS/TSX/Java/HTML/JSON逐文件查询governance-review-info.js、DTS_QUALITY_DATA、quality-smoke.mjs均无引用；产品源码没有改动。静态脚本仅由本目录HTML加载。
+- 因此工具的同名关联不作为真实产品调用证据；保留告警，按人工确认的静态范围提交，不为压低告警改写正常代码或修改索引工具。
+- 静态检查、144条原验收文本和95/49映射通过；Chrome156与Chromium95各169组通过，未发生后台请求或控制台错误。
+- 未执行产品测试、正式构建/交付包、部署、真实质量查询、派单通知或客户验收。

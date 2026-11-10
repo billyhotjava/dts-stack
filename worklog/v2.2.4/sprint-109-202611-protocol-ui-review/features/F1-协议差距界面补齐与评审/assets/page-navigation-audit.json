@@ -288,7 +288,39 @@
     "source/dts-platform-webapp/src/pages/governance/AssetGrantPage.tsx": "9427fe542c73d15217d1d36de4c8ccb97a966d6233dea8b5935ddeaace6b2727",
     "source/dts-platform-webapp/src/pages/governance/PermissionAuditPage.tsx": "90931750abeda1465ad56172da07ff5acb0a89d6de8e1c47f5c440ba811546c1",
     "source/dts-platform-webapp/src/components/security/DatasetAccessRequestDialog.tsx": "ff0d19bb8210d1db8a4b1377f6d20d94d782bab122d35c7fa696cd4ebae21dc1",
-    "source/dts-platform-webapp/src/pages/security/sensitiveFieldDetection.ts": "1cd57fb6f85c680746523f67529f87306e888c0644cf58f7e0e9dd3b79a2ddfa"
+    "source/dts-platform-webapp/src/pages/security/sensitiveFieldDetection.ts": "1cd57fb6f85c680746523f67529f87306e888c0644cf58f7e0e9dd3b79a2ddfa",
+    "source/dts-platform-webapp/src/features/data-quality/useQualityAccess.ts": "6333075654bae0eba598208a8edc351ab28f00eef283ef5c44a1de127c19934d",
+    "source/dts-platform-webapp/src/features/data-quality/QualitySqlPreflight.test.tsx": "56780b2e7ce6415c7520339426978b9072ca1ccdbce701225ac5c18915cfbb07",
+    "source/dts-platform-webapp/src/features/data-quality/runIssueDisposition.ts": "2625d453e781944677277878b6d4aabf09d76226c385817ab47d9ef709de9cc2",
+    "source/dts-platform-webapp/src/features/data-quality/useDefaultLakeDatasets.ts": "e9c7c0d2dff84c9cb49641e03bcb831cdafa1902642dbc13e541d49b3e83fcf9",
+    "source/dts-platform-webapp/src/features/data-quality/QualityShared.tsx": "ddbf1cbe83932ef8f3d675cd35147862784b9b05a6f2c9fff8a1bcd237cc92c7",
+    "source/dts-platform-webapp/src/features/data-quality/qualityTypes.ts": "73acb7f2f382813179ef29e533c8bae1fd442d9adcde13ed9674e80ecf06aa3a",
+    "source/dts-platform-webapp/src/features/data-quality/RunPages.tsx": "5512d86fd54a565695e4b2d981b8c3e66b18517e3af4c80b505b27ee844e4c15",
+    "source/dts-platform-webapp/src/features/data-quality/RuleEditorPage.tsx": "ab6de8e5ef50b57d9b7bca52e622b8b50924299e5e21ac71c87ecf1a0b6a24c1",
+    "source/dts-platform-webapp/src/features/data-quality/qualityDataSemantics.test.ts": "af9aa5a14a1a585dab4a5048c38ce84e2f52a8bf00a90cf1dfdedc3cc2cb9529",
+    "source/dts-platform-webapp/src/features/data-quality/templateBindings.ts": "d0b754aa77fe6da54691186e5f882f0fd47cf37653aaa199a3652aeff4ea5806",
+    "source/dts-platform-webapp/src/features/data-quality/datasetDomains.ts": "d63505a673d6a08bf98c36afadda909ea6857b84175a24febf63e92f4511365a",
+    "source/dts-platform-webapp/src/features/data-quality/QualityWorkflowEvidenceDrawer.tsx": "143ea5da88e1b68009bc8a972f297b2748115357b3102c5b66d8b82c3d284e0c",
+    "source/dts-platform-webapp/src/features/data-quality/ConfigurationPages.tsx": "99c725e375bfa2e8be4aa38fc1fa41ccde26c354a3d174dad2e426f4a3d554f9",
+    "source/dts-platform-webapp/src/features/data-quality/issuePaging.test.ts": "1d8ee3c2f63da178200aa3b55211cf179494cf408ef190dbefd44c0cc4d782c9",
+    "source/dts-platform-webapp/src/features/data-quality/QualityRoutePage.tsx": "e198f50d806803a15fd96001dfc79d48bb66e388e0ee98f745c12f7cb58ab3d4",
+    "source/dts-platform-webapp/src/features/data-quality/qualityExecutionContract.ts": "c9a3efece4069020689d6e9103ce3809bc58fd71a92d28329494202baa9906a1",
+    "source/dts-platform-webapp/src/features/data-quality/RuleEditorPage.test.tsx": "e2bd4249be795fb84645a544cc9df1ebd5fb62e652f3840fcd19dae1cd73cc50",
+    "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.test.ts": "2f9a9af42b50cbea9e7b2fdc44ea0454860808c64e81289b85aa2741329d9e6f",
+    "source/dts-platform-webapp/src/features/data-quality/runIssueDisposition.test.ts": "2d1c21bb4f19199fbac0fc1a5d0153be689347acacd87929b30bfc38a015f91e",
+    "source/dts-platform-webapp/src/features/data-quality/quality-workspace.css": "381857f199e9249f2e062dc2ece9abdf549b79131a1a6f4b6cc3c5d7da4c6a00",
+    "source/dts-platform-webapp/src/features/data-quality/qualityAccess.test.ts": "e5565052fc9b4442abebf6af0ec36c9be6f0abd6a575547dfa5ea4e7b5d6bd56",
+    "source/dts-platform-webapp/src/features/data-quality/templateBindings.test.ts": "fde2a6ec78ba95ee06b4daa9a0e62dd5f25b398c9f84abe16aebb6ed1c578384",
+    "source/dts-platform-webapp/src/features/data-quality/QualityWorkspace.tsx": "e3df3e6d7f6543b3b52d8b934d487a59a7bfddfdb9b3c841492c4689f3006969",
+    "source/dts-platform-webapp/src/features/data-quality/TemplatePages.tsx": "8c043bbe595bc1aa5ca9efbdd8db79cf36579d967117bc7ba52c737f04853b26",
+    "source/dts-platform-webapp/src/features/data-quality/OverviewPage.tsx": "2cc44ebf884fc903d4c8e5ca1a9972b215eb568eff42068c0d91c4dc34ffc0d0",
+    "source/dts-platform-webapp/src/features/data-quality/QualitySqlPreflight.tsx": "4ddde4229ccd7b32dd01733319fe93e686be805607601934ae0226e54a555321",
+    "source/dts-platform-webapp/src/features/data-quality/dataQualityIntegration.source-contract.test.ts": "a8e5b8f2cff3b20d83c6d2a817d6cbf7102d9f8681aec34d65887f8ddfeb4f46",
+    "source/dts-platform-webapp/src/features/data-quality/RunIssueDisposition.tsx": "3edacb9ac0ba88561d6128153227a7576e7703a8fd08fcb472d352621a6a5762",
+    "source/dts-platform-webapp/src/features/data-quality/dataQualityCustomerLabels.source-contract.test.ts": "7cdef029ebc500cf75f62a741b208708eb0ba136180d80d2da9081e23d2a95c6",
+    "source/dts-platform-webapp/src/features/data-quality/qualityAccess.ts": "73c9888be812120c79f3101cf0fb2cb1755821cef8c42171ef1e9dfda20e6ba0",
+    "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts": "d6d26c43819263a315ec64e05b96f2235cc750fc77c6f3254a9773388d075430",
+    "source/dts-platform-webapp/src/features/data-quality/datasetDomains.test.ts": "bce7c92f1e7eb582edafd2d4d7150cc50d4ad67cc74695957652c6483e012d9a"
   },
   "pages": [
     {
@@ -1893,7 +1925,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单静态基线49/62；剩余质量管控/质量报告2、服务分析8、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
+  "coverage_reason": "平台正式菜单静态基线51/62；剩余服务分析8、工作台2、大屏1，以及管理端、公共页和已记录关联流程。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -2667,6 +2699,274 @@
         "权限审计"
       ],
       "component": "source/dts-platform-webapp/src/pages/governance/PermissionAuditPage.tsx",
+      "kind": "existing_route_without_menu"
+    }
+  ],
+  "quality_views": [
+    {
+      "key": "quality-overview",
+      "title": "质量大盘",
+      "route": "/governance/rules",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-overview",
+      "menu_path": [
+        "数据治理",
+        "质量管控"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/OverviewPage.tsx",
+      "kind": "existing_menu"
+    },
+    {
+      "key": "quality-report",
+      "title": "质量报告",
+      "route": "/governance/quality",
+      "host_menu_route": "/governance/quality",
+      "url": "governance-native.html?view=quality-report",
+      "menu_path": [
+        "数据治理",
+        "质量报告"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx",
+      "kind": "existing_menu"
+    }
+  ],
+  "quality_subviews": [
+    {
+      "key": "quality-rule-list",
+      "title": "规则列表",
+      "route": "/governance/rules/catalog",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-rule-list",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "规则列表"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/RulesPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-rule-template",
+      "title": "规则模板库",
+      "route": "/governance/rules/templates",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-rule-template",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "规则模板库"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/TemplatePages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-rule-by-table",
+      "title": "按表配置",
+      "route": "/governance/rules/config/tables",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-rule-by-table",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "按表配置"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/ConfigurationPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-rule-by-template",
+      "title": "按模板配置",
+      "route": "/governance/rules/config/templates",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-rule-by-template",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "按模板配置"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/ConfigurationPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-monitor",
+      "title": "运行策略",
+      "route": "/governance/rules/monitors",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-monitor",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "运行策略"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/MonitorPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-run-records",
+      "title": "运行记录",
+      "route": "/governance/rules/runs",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-run-records",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "运行记录"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/RunPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-rule-detail",
+      "title": "规则详情",
+      "route": "/governance/rules/catalog/:ruleId",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-rule-detail",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "规则详情"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/RulesPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-rule-editor",
+      "title": "新建质量规则",
+      "route": "/governance/rules/catalog/new",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-rule-editor",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "新建质量规则"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/RuleEditorPage.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-template-detail",
+      "title": "模板详情",
+      "route": "/governance/rules/templates/:templateId",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-template-detail",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "模板详情"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/TemplatePages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-table-detail",
+      "title": "表质量详情",
+      "route": "/governance/rules/config/tables/:datasetId",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-table-detail",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "表质量详情"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/ConfigurationPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-batch-wizard",
+      "title": "批量配置规则",
+      "route": "/governance/rules/config/batch",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-batch-wizard",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "批量配置规则"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/ConfigurationPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-monitor-detail",
+      "title": "运行策略详情",
+      "route": "/governance/rules/monitors/:taskId",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-monitor-detail",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "运行策略详情"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/MonitorPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-monitor-editor",
+      "title": "配置运行策略",
+      "route": "/governance/rules/monitors/new",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-monitor-editor",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "配置运行策略"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/MonitorPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-run-detail",
+      "title": "运行详情",
+      "route": "/governance/rules/runs/:runId",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-run-detail",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "运行详情"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/RunPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-noise",
+      "title": "去噪管理",
+      "route": "/governance/rules/noise",
+      "host_menu_route": "/governance/rules",
+      "url": "governance-native.html?view=quality-noise",
+      "menu_path": [
+        "数据治理",
+        "质量管控",
+        "去噪管理"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/RunPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-report-editor",
+      "title": "报告模板编辑",
+      "route": "/governance/quality/reports/new",
+      "host_menu_route": "/governance/quality",
+      "url": "governance-native.html?view=quality-report-editor",
+      "menu_path": [
+        "数据治理",
+        "质量报告",
+        "报告模板编辑"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx",
+      "kind": "existing_route_without_menu"
+    },
+    {
+      "key": "quality-report-preview",
+      "title": "质量报告预览",
+      "route": "/governance/quality/preview",
+      "host_menu_route": "/governance/quality",
+      "url": "governance-native.html?view=quality-report-preview",
+      "menu_path": [
+        "数据治理",
+        "质量报告",
+        "质量报告预览"
+      ],
+      "component": "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx",
       "kind": "existing_route_without_menu"
     }
   ]

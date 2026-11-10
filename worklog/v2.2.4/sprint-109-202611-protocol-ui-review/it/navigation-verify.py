@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup'}}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup','quality-rules','quality-tasks','quality-report'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -138,3 +138,14 @@ for step in audit['model_steps']:
     assert step['label'] in model
 assert '尚未执行构建' in model
 print(json.dumps({'navigation_pages':37,'source_evidence':'PASS','host_menus':'PASS','sidebars_checked':37,'model_steps':'PASS'},ensure_ascii=False))
+
+assert len(audit['quality_views'])==2 and len(audit['quality_subviews'])==17
+for view in audit['quality_views']:
+    assert menus[view['route']]==view['menu_path']
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-quality-menu=')==2,path
+    for view in audit['quality_views']:assert 'href="'+view['url']+'"' in sidebar
+for view in audit['quality_views']+audit['quality_subviews']:assert (root/view['component']).is_file()
