@@ -2524,7 +2524,7 @@
     }
   ],
   "fileLandingContract": {
-    "sourceCommit": "f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f",
+    "sourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf",
     "generatedBy": "FileOdsContractTest",
     "sourceHashes": {
       "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "3eda9bec601b48270d7e844cad50f65c5f8dec7bc1dddee616a598a08af7c8fc",
