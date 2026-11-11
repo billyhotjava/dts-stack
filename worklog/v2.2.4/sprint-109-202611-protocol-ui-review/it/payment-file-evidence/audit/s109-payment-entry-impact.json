@@ -1,0 +1,9 @@
+{
+  "error": "Target 'DOMContentLoaded' not found",
+  "target": {
+    "name": "DOMContentLoaded"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

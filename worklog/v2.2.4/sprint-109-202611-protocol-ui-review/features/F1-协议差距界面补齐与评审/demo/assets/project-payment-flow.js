@@ -1,6 +1,6 @@
 (function () {
  'use strict';
- var ui=window.DTS_UI,e=ui.escape,P=window.DTS_PAYMENT_FLOW={},state={sample:'baseline',trim:true,dates:true,currency:true,amountMapping:'amount',preview:null,confirmed:null,batches:[]};
+ var ui=window.DTS_UI,e=ui.escape,P=window.DTS_PAYMENT_FLOW={},state={sample:'baseline',trim:true,dates:true,currency:true,amountMapping:'amount',preview:null,confirmed:null,batches:[],files:[],fileRuns:[]};
  window.DTS_SESSION.attach('projectPaymentFlow',state);P.state=state;
  P.schema=['record_id','project_code','contract_code','record_date','amount','currency','status'];
  P.raw=function(){
@@ -17,35 +17,36 @@
  P.signature=function(){var standards=P.standards();return JSON.stringify({standards:standards,recipe:{trim:state.trim,dates:state.dates,currency:state.currency,amountMapping:state.amountMapping,sample:state.sample}});};
  P.batchKey=function(){return state.sample==='mixed'?'PROJECT-PAYMENT-EXCEPTIONS':'PROJECT-PAYMENT-20261111';};
  P.ready=function(){return Boolean(state.confirmed&&state.confirmed.signature===P.signature());};
- P.date=function(value){
+ P.date=function(value,convert){if(convert===undefined)convert=state.dates;
   var text=String(value),parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  if(!parts&&state.dates){parts=/^(\d{4})[\/年](\d{1,2})[\/月](\d{1,2})日?$/.exec(text);}
+  if(!parts&&convert){parts=/^(\d{4})[\/年](\d{1,2})[\/月](\d{1,2})日?$/.exec(text);}
   if(!parts)return null;var year=Number(parts[1]),month=Number(parts[2]),day=Number(parts[3]),date=new Date(Date.UTC(year,month-1,day));
   if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return null;
   return year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
  };
- P.preview=function(){
-  var raw=P.raw(),standards=P.standards(),sourceColumns=Object.keys(raw[0]),missing=P.schema.filter(function(key){return sourceColumns.indexOf(key)<0&&!(key==='amount'&&state.amountMapping==='paid_amount'&&sourceColumns.indexOf('paid_amount')>=0);});
-  if(missing.length){state.preview={error:'来源字段发生变化：缺少 '+missing.join('、')+'。请确认映射后重新预览。',rows:[],signature:P.signature(),inputCount:raw.length};return;}
-  var ids={};raw.forEach(function(row){var id=String(row.record_id);ids[id]=(ids[id]||0)+1;});
+ P.paymentId=function(value,trim){var text=String(value==null?'':value);if(trim!==false)text=text.trim();return text.replace(/^0+(?=\d)/,'');};
+ P.evaluate=function(raw,recipe,standards,lines,headers){var map=recipe.mapping||{amount:recipe.amountMapping||'amount'},columns=headers||(raw[0]?Object.keys(raw[0]):[]),missing=P.schema.filter(function(key){return recipe.mapping&&!map[key]||columns.indexOf(map[key]||key)<0;});if(missing.length)return {error:'来源字段发生变化：缺少 '+missing.join('、')+'。请确认映射后重新预览。',rows:[],inputCount:raw.length};if(!raw.length)return {error:'所选来源没有数据行，不能当作成功接入。',rows:[],inputCount:0};if(!standards.amount||!standards.codes||standards.codes.state!=='已发布')return {error:'金额数据元或已发布币种码表不可用，请先核对标准。',rows:[],inputCount:raw.length};
+  var ids=Object.create(null);raw.forEach(function(row){var id=P.paymentId(row[map.record_id||'record_id'],recipe.trim);ids[id]=(ids[id]||0)+1;});
   var rows=raw.map(function(original,index){
-   var normalized={};P.schema.forEach(function(key){var value=original[key==='amount'?state.amountMapping:key];normalized[key]=typeof value==='string'&&state.trim?value.trim():value;});
-   var issues=[],changes=[];if(ids[String(normalized.record_id)]>1)issues.push('付款流水号重复，需确认业务规则；未自动去重');
+   var normalized={};P.schema.forEach(function(key){var value=original[map[key]||key];normalized[key]=typeof value==='string'&&recipe.trim?value.trim():value;});
+   normalized.record_id=P.paymentId(normalized.record_id,recipe.trim);var issues=[],changes=[];if(ids[String(normalized.record_id)]>1)issues.push('付款流水号重复，需确认业务规则；未自动去重');
    if(!/^\d+$/.test(String(normalized.record_id)))issues.push('付款流水号不符合整数格式');
    if(!window.DTS_PROJECT_BUDGET.projects.some(function(project){return project.code===normalized.project_code;}))issues.push('项目编码缺失或不在项目主档中');
    if(!window.DTS_PROJECT_BUDGET.contracts.some(function(contract){return contract.contract_code===normalized.contract_code&&contract.project_code===normalized.project_code;}))issues.push('合同与项目对应关系需核对');
-   var date=P.date(normalized.record_date);if(date)normalized.record_date=date;else issues.push('付款日期无法识别或不是有效日期');
-   var amountText=String(normalized.amount);if(state.trim&&/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(amountText))amountText=amountText.replace(/,/g,'');
+   var date=P.date(normalized.record_date,recipe.dates);if(date)normalized.record_date=date;else issues.push('付款日期无法识别或不是有效日期');
+   var amountText=String(normalized.amount);if(recipe.trim&&/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(amountText))amountText=amountText.replace(/,/g,'');
    if(!/^-?\d+(\.\d{1,2})?$/.test(amountText)||!Number.isFinite(Number(amountText)))issues.push('付款金额不是有效的两位小数金额；未改成零');
-   else{normalized.amount=Number(amountText).toFixed(2);var min=standards.amount.minimum,max=standards.amount.maximum;if(min!=null&&min!==''&&Number(amountText)<Number(min)||max!=null&&max!==''&&Number(amountText)>Number(max))issues.push('付款金额超出数据元约定范围');}
-   if(state.currency&&['人民币','RMB','cny'].indexOf(normalized.currency)>=0)normalized.currency='CNY';
+   else if(Math.abs(Number(amountText))>1000000000000)issues.push('金额超过本地精确预览上限，未近似计算');else{normalized.amount=Number(amountText).toFixed(2);var min=standards.amount.minimum,max=standards.amount.maximum;if(min!=null&&min!==''&&Number(amountText)<Number(min)||max!=null&&max!==''&&Number(amountText)>Number(max))issues.push('付款金额超出数据元约定范围');}
+   if(recipe.currency&&['人民币','RMB','cny'].indexOf(normalized.currency)>=0)normalized.currency='CNY';
    if(!standards.codes.values.some(function(value){return value[0]===normalized.currency;}))issues.push('币种不在 CURRENCY 码表中；未换算金额');
-   P.schema.forEach(function(key){var before=original[key==='amount'?state.amountMapping:key];if(String(before)!==String(normalized[key]))changes.push(key+': '+before+' → '+normalized[key]);});
-   return {line:index+1,original:original,normalized:normalized,issues:issues,changes:changes};
+   if(normalized.currency!=='CNY')issues.push('当前项目付款分析仅使用人民币；其他币种需另行确认换算，未折算金额');if(normalized.status!=='PAID')issues.push('付款状态不是已支付（PAID），未计入实际付款');
+   P.schema.forEach(function(key){var before=original[map[key]||key];if(String(before)!==String(normalized[key]))changes.push(key+': '+before+' → '+normalized[key]);});
+   return {line:lines?lines[index]:index+1,original:original,normalized:normalized,issues:issues,changes:changes};
   });
-  state.preview={rows:rows,inputCount:raw.length,signature:P.signature(),batch:P.batchKey(),error:''};
+  return {rows:rows,inputCount:raw.length,error:''};
  };
- P.modelInput=function(){if(!P.ready())return {rows:[],error:'标准化示例尚未确认，或所依据的标准已变化；请返回接入任务重新预览并确认。'};return {rows:JSON.parse(JSON.stringify(state.confirmed.rows)),error:''};};
+ P.preview=function(){state.preview=Object.assign(P.evaluate(P.raw(),state,P.standards()),{signature:P.signature(),batch:P.batchKey()});};
+ P.modelInput=function(fileId){if(fileId)return P.fileInput(fileId);if(!P.ready())return {rows:[],error:'标准化示例尚未确认，或所依据的标准已变化；请返回接入任务重新预览并确认。'};return {rows:JSON.parse(JSON.stringify(state.confirmed.rows)),error:''};};
  function table(headers,rows){return '<div class="table-wrap"><table class="m-table"><thead><tr>'+headers.map(function(value){return '<th>'+e(value)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr>'+row.map(function(value){return '<td>'+e(value==null?'—':value)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
  function button(label,action,disabled){return '<button type="button" data-payment-action="'+action+'" data-payment-write'+(disabled||ui.isLocked()?' disabled':'')+'>'+e(label)+'</button>';}
  function choice(key,label){return '<label><input type="checkbox" data-payment-option="'+key+'"'+(state[key]?' checked':'')+(ui.isLocked()?' disabled':'')+'> '+e(label)+'</label>';}

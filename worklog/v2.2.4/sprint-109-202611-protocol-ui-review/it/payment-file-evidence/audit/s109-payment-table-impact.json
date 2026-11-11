@@ -1,0 +1,9 @@
+{
+  "error": "Target 'table' not found",
+  "target": {
+    "name": "table"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
