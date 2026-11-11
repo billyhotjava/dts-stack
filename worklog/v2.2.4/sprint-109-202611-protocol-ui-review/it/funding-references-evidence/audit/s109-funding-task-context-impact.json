@@ -1,0 +1,9 @@
+{
+  "error": "Target 'change' not found",
+  "target": {
+    "name": "change"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "file": "standard-chain.js",
+    "target": "impact",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'impact' not found\",\n  \"target\": {\n    \"name\": \"impact\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "standard-chain.js",
+    "target": "rollbackPackage",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'rollbackPackage' not found\",\n  \"target\": {\n    \"name\": \"rollbackPackage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standard-chain-ui.js",
+    "target": "elementDetail",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'elementDetail' not found\",\n  \"target\": {\n    \"name\": \"elementDetail\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standard-chain-ui.js",
+    "target": "standardVersionDialog",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standardVersionDialog' not found\",\n  \"target\": {\n    \"name\": \"standardVersionDialog\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standard-chain-ui.js",
+    "target": "codeDetail",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'codeDetail' not found\",\n  \"target\": {\n    \"name\": \"codeDetail\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standardEditor",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standardEditor' not found\",\n  \"target\": {\n    \"name\": \"standardEditor\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standard-delete",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-delete' not found\",\n  \"target\": {\n    \"name\": \"standard-delete\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standard-archive",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-archive' not found\",\n  \"target\": {\n    \"name\": \"standard-archive\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "funding-plan-ui.js",
+    "target": "render",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'render' not found\",\n  \"target\": {\n    \"name\": \"render\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

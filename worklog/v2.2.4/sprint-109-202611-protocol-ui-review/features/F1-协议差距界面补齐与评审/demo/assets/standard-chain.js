@@ -5,7 +5,8 @@
  C.documentStandards=function(id){return C.data().standards.fields.filter(function(field){return (field.basisDocuments||[]).some(function(ref){return ref.id===id;});});};
  C.documentCodeSets=function(id){return C.data().standards.codes.filter(function(code){return (code.basisDocuments||[]).some(function(ref){return ref.id===id;});});};
  C.codeReferences=function(code){return C.data().standards.fields.filter(function(field){return field.codeSet===code;});};
- C.impact=function(id){return {bindings:window.DTS_MODEL_FLOW.references(id),rules:window.DTS_QUALITY_DATA.rules.filter(function(rule){return rule.standardElementId===id&&rule.enabled&&rule.status==='已发布';})};};
+ C.impact=function(id){return {bindings:window.DTS_MODEL_FLOW.references(id),rules:window.DTS_QUALITY_DATA.rules.filter(function(rule){return rule.standardElementId===id&&rule.enabled&&rule.status==='已发布';}),forms:window.DTS_FUNDING_PLAN.references(id)};};
+ C.codeImpact=function(code){var standards=C.codeReferences(code),ids=standards.map(function(row){return row.id;});return {standards:standards,bindings:window.DTS_MODEL_FLOW.bindingRows().filter(function(row){return ids.indexOf(row.standardId)>=0;}),rules:window.DTS_QUALITY_DATA.rules.filter(function(rule){return rule.enabled&&rule.status==='已发布'&&(rule.referenceCode===code||ids.indexOf(rule.standardElementId)>=0);}),forms:window.DTS_FUNDING_PLAN.references('',code)};};
  C.publish=function(id,reason,changes){
   var field=C.data().standards.fields.find(function(row){return row.id===id;});if(!field)return '数据元已不存在。';if(!reason.trim())return '请填写版本变更说明。';
   var next=changes||field.pendingEdit||{},version=Number(field.version)+1;
@@ -30,6 +31,7 @@
  C.rollbackPackage=function(run){
   if(!run||run.state!=='已应用'||!run.newObjects)return '该记录没有可回滚的对象快照。';
   var fieldIds=run.newObjects.filter(function(row){return row.kind==='fields';}).map(function(row){return row.id;}),codeNames=run.newObjects.filter(function(row){return row.kind==='codes';}).map(function(row){return row.code;});
+  if(fieldIds.some(function(id){return window.DTS_FUNDING_PLAN.references(id).length>0;})||codeNames.some(function(code){return window.DTS_FUNDING_PLAN.references('',code).length>0;}))return '回滚被阻止：本批新增标准仍被资金计划表单、任务、记录或固定快照引用；历史引用继续保留。';
   if(fieldIds.some(function(id){return window.DTS_MODEL_FLOW.references(id).length>0;}))return '回滚被阻止：新增数据元已被模型字段引用，请先解除引用。';
   if(window.DTS_QUALITY_DATA.rules.some(function(rule){return fieldIds.indexOf(rule.standardElementId)>=0;}))return '回滚被阻止：新增数据元已被质量规则引用，请先解除引用。';
   if(C.data().standards.fields.some(function(field){return fieldIds.indexOf(field.id)<0&&codeNames.indexOf(field.codeSet)>=0;}))return '回滚被阻止：新增码表被其他数据元引用。';

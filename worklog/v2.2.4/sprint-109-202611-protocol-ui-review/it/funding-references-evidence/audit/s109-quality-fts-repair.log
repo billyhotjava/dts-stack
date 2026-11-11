@@ -1,0 +1,13 @@
+
+  GitNexus Analyzer (1.6.12)
+
+  GitNexus Analyzer (1.6.12)
+
+  Analysis failed: FTS repair failed - missing indexes after rebuild: File.file_fts. Run `gitnexus analyze --force` to perform a full graph+FTS rebuild; if that also fails, verify FTS extension availability via `gitnexus doctor`.
+Error: FTS repair failed - missing indexes after rebuild: File.file_fts. Run `gitnexus analyze --force` to perform a full graph+FTS rebuild; if that also fails, verify FTS extension availability via `gitnexus doctor`.
+    at runFullAnalysisInner (file:///opt/agent-tools/gitnexus-1.6.12/node_modules/gitnexus/dist/core/run-analyze.js:836:23)
+    at async runFullAnalysis (file:///opt/agent-tools/gitnexus-1.6.12/node_modules/gitnexus/dist/core/run-analyze.js:654:16)
+    at async analyzeCommandImpl (file:///opt/agent-tools/gitnexus-1.6.12/node_modules/gitnexus/dist/cli/analyze.js:1155:24)
+    at async analyzeCommand (file:///opt/agent-tools/gitnexus-1.6.12/node_modules/gitnexus/dist/cli/analyze.js:585:9)
+    at async analyzeOrWatchCommandWithRunnerIdentity (file:///opt/agent-tools/gitnexus-1.6.12/node_modules/gitnexus/dist/cli/analyze.js:610:5)
+    at async Command.<anonymous> (file:///opt/agent-tools/gitnexus-1.6.12/node_modules/gitnexus/dist/cli/lazy-action.js:60:9)
