@@ -1,0 +1,9 @@
+{
+  "error": "Target 'pipelineStatus' not found",
+  "target": {
+    "name": "pipelineStatus"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

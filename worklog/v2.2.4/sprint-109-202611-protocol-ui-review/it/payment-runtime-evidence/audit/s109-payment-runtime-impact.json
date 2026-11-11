@@ -1,0 +1,312 @@
+[
+  {
+    "file": "model-delivery-data.js",
+    "target": "build",
+    "exit": 1,
+    "result": {
+      "error": "Target 'build' not found",
+      "target": {
+        "name": "build"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "sourceInput",
+    "exit": 1,
+    "result": {
+      "error": "Target 'sourceInput' not found",
+      "target": {
+        "name": "sourceInput"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "syncAsset",
+    "exit": 1,
+    "result": {
+      "error": "Target 'syncAsset' not found",
+      "target": {
+        "name": "syncAsset"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "prepare",
+    "exit": 1,
+    "result": {
+      "error": "Target 'prepare' not found",
+      "target": {
+        "name": "prepare"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "payment-file-data.js",
+    "target": "fileInput",
+    "exit": 1,
+    "result": {
+      "error": "Target 'fileInput' not found",
+      "target": {
+        "name": "fileInput"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "quality-binding.js",
+    "target": "record",
+    "exit": 1,
+    "result": {
+      "error": "Target 'record' not found",
+      "target": {
+        "name": "record"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "quality-binding.js",
+    "target": "binding",
+    "exit": 0,
+    "result": {
+      "status": "ambiguous",
+      "message": "Found 2 symbols matching 'binding'. Blast radius differs per candidate (max 0 impacted at risk UNKNOWN). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.",
+      "target": {
+        "name": "binding"
+      },
+      "direction": "upstream",
+      "totalCandidates": 2,
+      "impactedCount": null,
+      "risk": "UNKNOWN",
+      "maxImpactedCount": 0,
+      "maxRisk": "UNKNOWN",
+      "candidates": [
+        {
+          "uid": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-binding.js:fn@0:1.fn@19:11.binding@21:66",
+          "name": "binding",
+          "kind": "",
+          "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-binding.js",
+          "line": 22,
+          "score": 0.9,
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": false,
+            "unusedAxes": [
+              {
+                "axis": "processes",
+                "reason": "enrichment-skipped"
+              },
+              {
+                "axis": "modules",
+                "reason": "enrichment-skipped"
+              }
+            ]
+          },
+          "direct": 0,
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+        },
+        {
+          "uid": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-binding.js:fn@0:1.fn@10:15.binding@10:39",
+          "name": "binding",
+          "kind": "Variable",
+          "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-binding.js",
+          "line": 11,
+          "score": 0.9,
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": false,
+            "unusedAxes": [
+              {
+                "axis": "processes",
+                "reason": "enrichment-skipped"
+              },
+              {
+                "axis": "modules",
+                "reason": "enrichment-skipped"
+              }
+            ]
+          },
+          "direct": 0,
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+        }
+      ]
+    }
+  },
+  {
+    "file": "model-delivery-workbench.js",
+    "target": "stage",
+    "exit": 1,
+    "result": {
+      "error": "Target 'stage' not found",
+      "target": {
+        "name": "stage"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-workbench.js",
+    "target": "dialog",
+    "exit": 1,
+    "result": {
+      "error": "Target 'dialog' not found",
+      "target": {
+        "name": "dialog"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "bi-finance.js",
+    "target": "dataset",
+    "exit": 1,
+    "result": {
+      "error": "Target 'dataset' not found",
+      "target": {
+        "name": "dataset"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "bi-finance.js",
+    "target": "note",
+    "exit": 1,
+    "result": {
+      "error": "Target 'note' not found",
+      "target": {
+        "name": "note"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "bi-finance.js",
+    "target": "query",
+    "exit": 1,
+    "result": {
+      "error": "Target 'query' not found",
+      "target": {
+        "name": "query"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-execution-data.js",
+    "target": "captureExecution",
+    "exit": 1,
+    "result": {
+      "error": "Target 'captureExecution' not found",
+      "target": {
+        "name": "captureExecution"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-execution-data.js",
+    "target": "rematerialize",
+    "exit": 1,
+    "result": {
+      "error": "Target 'rematerialize' not found",
+      "target": {
+        "name": "rematerialize"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-execution-data.js",
+    "target": "materialized",
+    "exit": 1,
+    "result": {
+      "error": "Target 'materialized' not found",
+      "target": {
+        "name": "materialized"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-execution-data.js",
+    "target": "executionHistory",
+    "exit": 1,
+    "result": {
+      "error": "Target 'executionHistory' not found",
+      "target": {
+        "name": "executionHistory"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-execution-workbench.js",
+    "target": "executionPanel",
+    "exit": 1,
+    "result": {
+      "error": "Target 'executionPanel' not found",
+      "target": {
+        "name": "executionPanel"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-execution-finance.js",
+    "target": "paymentExecutionNote",
+    "exit": 1,
+    "result": {
+      "error": "Target 'paymentExecutionNote' not found",
+      "target": {
+        "name": "paymentExecutionNote"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  }
+]

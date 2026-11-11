@@ -1,0 +1,9 @@
+{
+  "error": "Target 'dashboard' not found",
+  "target": {
+    "name": "dashboard"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
