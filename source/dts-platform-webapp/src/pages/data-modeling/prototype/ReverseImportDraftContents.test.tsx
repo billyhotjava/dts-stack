@@ -117,7 +117,7 @@ it("keeps the proposed model content inspectable after an apply transaction fail
 	);
 	await openContent();
 	expect(advanced).not.toHaveBeenCalled();
-	expect(host.textContent).toContain("尚未");
+	expect(host.textContent).toContain("导入模型内容：");
 });
 it("allows inspecting blocked preview candidates before an apply result exists", async () => {
 	const blocked = { ...preview, items: [{ ...preview.items[0], action: "BLOCKED" as const }] };

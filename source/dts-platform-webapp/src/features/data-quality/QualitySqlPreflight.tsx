@@ -32,14 +32,13 @@ export function QualitySqlPreflight({ datasetId, sql, disabled }: { datasetId?: 
   } finally { if (current.current === key && sequence.current === request) setBusy(""); }
  };
  return <Space direction="vertical" style={{ width: "100%" }}>
-  <p>SQL 返回违规记录；仅允许只读查询和绑定资产的完整表名，不要求 id 列。试跑执行当前输入，不保存规则、不作为正式发布证据。</p>
   <Space wrap>
    <Button disabled={disabled || !datasetId || !sql?.trim() || Boolean(busy)} loading={busy === "validate"} onClick={() => void run("validate")}>校验 SQL</Button>
    <Button disabled={disabled || !datasetId || !sql?.trim() || Boolean(busy)} loading={busy === "preview"} onClick={() => void run("preview")}>试跑当前 SQL</Button>
   </Space>
   {disabled ? <p>当前无维护权限或编辑器尚未就绪。</p> : null}
   {validation ? <Alert showIcon type={validation.valid ? "success" : "error"} message={validation.valid ? "SQL 静态校验通过" : "SQL 校验未通过"}
-   description={<div>{validation.diagnostics.map((item, index) => <p key={index}>{qualityDiagnosticText(item)}</p>)}<p>允许函数：{validation.allowedFunctions}</p><p>静态校验不检查目标表的实时列结构，实际执行以试跑结果为准。</p></div>} /> : null}
+   description={<div>{validation.diagnostics.map((item, index) => <p key={index}>{qualityDiagnosticText(item)}</p>)}<p>允许函数：{validation.allowedFunctions}</p></div>} /> : null}
   {preview ? <Alert showIcon type={preview.outcome.qualityOutcome === "PASSED" && preview.outcome.executionOutcome === "OK" ? "success" : "warning"}
    message={`试跑：${preview.outcome.qualityOutcome === "PASSED" ? "检查通过" : preview.outcome.qualityOutcome === "VIOLATION" ? "发现违规" : "暂无业务结论"}；${preview.outcome.executionOutcome === "OK" ? "执行完成" : "执行未完成"}`}
    description={<div>{preview.outcome.violationOccurrences != null ? <p>违规记录次数：{preview.outcome.violationOccurrences}（多语句可能重复）</p> : null}{preview.outcome.diagnostics.map((item, index) => <p key={index}>{qualityDiagnosticText(item)}</p>)}</div>} /> : null}

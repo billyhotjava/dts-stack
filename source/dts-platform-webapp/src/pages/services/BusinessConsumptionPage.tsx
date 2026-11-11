@@ -187,16 +187,18 @@ export default function Page() {
 				}
 			/>
 
-			<Alert
-				type={blockedCount > 0 ? "warning" : "info"}
-				showIcon
-				message={blockedCount > 0 ? "存在待处理的黄金链路阻断" : "从数据入湖到业务消费的一站式视图"}
-				description={
-					selectedChain
-						? `${selectedChain.displayName} 当前处于「${selectedChain.currentStageLabel}」，负责人：${selectedChain.owner || "-"}。`
-						: "当前还没有可展示的黄金链路实例。"
-				}
-			/>
+			{blockedCount > 0 ? (
+				<Alert
+					type="warning"
+					showIcon
+					message="存在待处理的黄金链路阻断"
+					description={
+						selectedChain
+							? `${selectedChain.displayName} 当前处于「${selectedChain.currentStageLabel}」，负责人：${selectedChain.owner || "-"}。`
+							: undefined
+					}
+				/>
+			) : null}
 
 			<div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(360px,0.8fr)]">
 				<Card title="交付链路状态">
@@ -253,11 +255,7 @@ export default function Page() {
 								}))}
 							/>
 						) : (
-							<EmptyState
-								compact
-								title={loading ? "正在加载黄金链路" : "暂无阶段快照"}
-								description="黄金链路实例创建后，这里会展示每个阶段的状态、证据和下一步动作。"
-							/>
+							<EmptyState compact title={loading ? "正在加载黄金链路" : "暂无阶段快照"} />
 						)}
 					</Spin>
 				</Card>
@@ -273,12 +271,11 @@ export default function Page() {
 											{completionPercent >= 80 ? "可展示" : "待补齐"}
 										</Tag>
 									</div>
-									<Text type="secondary">{item.value}</Text>
 								</div>
 							))}
 						</div>
 					) : (
-						<EmptyState compact title="暂无验收包" description="选择黄金链路后展示客户验收材料状态。" />
+						<EmptyState compact title="暂无验收包" />
 					)}
 				</Card>
 			</div>
@@ -286,12 +283,9 @@ export default function Page() {
 			<div className="grid gap-4 lg:grid-cols-4 md:grid-cols-2">
 				{consumptionEntries.map((item) => (
 					<Card key={item.title} title={item.title} extra={renderStatusTag(statusForStage(item.stage))}>
-						<div className="flex min-h-[172px] flex-col justify-between gap-4">
-							<Text type="secondary">{item.desc}</Text>
-							<Button block onClick={() => router.push(item.route)}>
-								{item.action}
-							</Button>
-						</div>
+						<Button block onClick={() => router.push(item.route)}>
+							{item.action}
+						</Button>
 					</Card>
 				))}
 			</div>
@@ -304,7 +298,6 @@ export default function Page() {
 								<span className="font-medium">{item.target}</span>
 								{renderStatusTag(statusForStage("RELEASE_READY"))}
 							</div>
-							<Text type="secondary">{item.scope}</Text>
 						</div>
 					))}
 				</div>

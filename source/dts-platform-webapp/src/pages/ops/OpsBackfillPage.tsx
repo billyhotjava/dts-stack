@@ -204,13 +204,6 @@ export default function OpsBackfillPage() {
 						style={{ marginBottom: 12 }}
 					/>
 				) : null}
-				<Alert
-					className="mb-4"
-					type="info"
-					showIcon
-					message="影响说明"
-					description="补数将提交所选任务和日期范围；具体处理范围以任务配置及运行结果为准。请确认下游资产和报表可接受重新加工。"
-				/>
 				<CompactTable<OpsBackfill>
 					rowKey={(record) => record.id}
 					columns={columns}

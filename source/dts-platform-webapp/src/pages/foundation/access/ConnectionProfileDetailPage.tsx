@@ -186,7 +186,7 @@ function BasicInfoPanel({ source }: { source: InfraDataSource }) {
 		if (status === "DEGRADED" || status === "WARNING") return <Tag color="gold">降级</Tag>;
 		if (status === "FAILED" || status === "ERROR" || status === "OFFLINE") return <Tag color="red">故障</Tag>;
 		if (status) return <Tag title={status}>{statusLabel(status, "其他状态")}</Tag>;
-		return <Text type="secondary">未监测（平台连接以“测试连接”结果为准）</Text>;
+		return <Text type="secondary">未监测</Text>;
 	})();
 	const connectionStatus = String(source.status || "").trim();
 

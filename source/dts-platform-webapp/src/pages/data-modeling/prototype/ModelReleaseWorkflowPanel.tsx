@@ -127,10 +127,7 @@ export function ModelReleaseWorkflowPanel({
 	return (
 		<div className="dmx-release-workflow">
 			<div className="dmx-release-workflow__heading">
-				<div>
-					<strong>发布流程</strong>
-					<span>数据管理员按职责范围自助发布；报表和数据服务访问仍单独授权。</span>
-				</div>
+				<strong>发布流程</strong>
 				<Status
 					tone={candidate?.status === "PUBLISHED" ? "success" : candidate?.status === "PARTIAL" ? "danger" : "info"}
 				>

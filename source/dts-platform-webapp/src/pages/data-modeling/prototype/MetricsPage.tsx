@@ -499,13 +499,12 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 						</>
 					) : undefined
 				}
-				description={route.description}
 				title={route.title}
 				trail="数据建模 / 数据指标"
 			/>
 			<MetricWorkspaceLayout view={route.view} rows={visible} selectedId={selected?.id||""} query={query} onQuery={setQuery} onChoose={choose} busy={Boolean(busy)||loading}>
 			{loading ? (
-				<RequestState description="正在读取指标目录与版本事实。" kind="loading" title="正在加载指标" />
+				<RequestState kind="loading" title="正在加载指标" />
 			) : failure?.kind === "permission" ? (
 				<RequestState description={failure.message} kind="permission" title="无权访问指标" />
 			) : failure?.kind === "request" && !selected && !catalog.length ? (
@@ -631,8 +630,6 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 									rowKey={(row) => row.id}
 								/>
 							</section>
-						) : canCalculate && String(selected.status || "").toUpperCase() === "PUBLISHED" ? (
-							<div className="dmx-capability-note">该指标尚无计算记录，可点击“提交计算”生成首条运行事实。</div>
 						) : null}
 					</section>
 				</div>

@@ -547,7 +547,6 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         setDialogState({
             kind: 'industry-export',
             title: '导出行业包',
-            description: '为当前模板生成可交付的行业包，包含部署模式与连接器预置。',
             submitText: '导出 JSON',
             fields: [
                 { key: 'industry', label: '行业标识', value: defaultIndustry, placeholder: '例如 discrete-manufacturing' },
@@ -579,7 +578,6 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         setDialogState({
             kind: 'connector-plan',
             title: '生成采集任务草案',
-            description: '按连接器模板生成可导出的采集任务计划。',
             submitText: '生成并导出',
             fields: [
                 { key: 'connectorIds', label: '连接器 ID', value: defaultIds || 'plc,mqtt,opcua,postgresql', placeholder: '逗号分隔' },
@@ -592,7 +590,6 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         setDialogState({
             kind: 'ops-health',
             title: '运行运维巡检',
-            description: '按部署模式生成模板资产的运维健康报告。',
             submitText: '开始巡检',
             fields: [
                 {
@@ -615,7 +612,6 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         setDialogState({
             kind: 'runtime-probe',
             title: '运行时探测',
-            description: '检测模板交付依赖的运行时端点，支持按行输入自定义探测目标。',
             submitText: '开始探测',
             fields: [
                 { key: 'timeoutMs', label: '超时毫秒', value: '1500', placeholder: '300-5000' },
@@ -644,7 +640,6 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         setDialogState({
             kind: 'connector-probe',
             title: '连接器探测',
-            description: '按连接器模板执行连接性探测，并输出结构化诊断结果。',
             submitText: '开始探测',
             fields: [
                 { key: 'connectorIds', label: '连接器 ID', value: defaultIds || 'plc,mqtt,opcua,postgresql', placeholder: '逗号分隔' },
@@ -699,7 +694,6 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
             setDialogState({
                 kind: 'restore-version',
                 title: '恢复模板版本',
-                description: '选择一个历史版本，恢复到当前模板草稿。',
                 submitText: '恢复版本',
                 fields: [
                     {

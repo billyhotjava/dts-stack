@@ -44,7 +44,6 @@ test("metadata management is asset semantic governance, not collection console",
 	assert.match(PAGE_SOURCE, /updateCatalogAssetV2Governance/);
 	assert.match(PAGE_SOURCE, /补齐密级/);
 	assert.match(PAGE_SOURCE, /保存密级/);
-	assert.match(PAGE_SOURCE, /密级只允许升高、不能降级/);
 	assert.match(PAGE_SOURCE, /disabled: currentRank !== undefined/);
 	assert.match(PAGE_SOURCE, /loadAssetsImmediately/);
 	assert.match(PAGE_SOURCE, /clearTimeout/);

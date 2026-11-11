@@ -677,11 +677,6 @@ export default function Page() {
 				destroyOnClose
 			>
 				<Space direction="vertical" className="w-full">
-					<Alert
-						type="info"
-						showIcon
-						message="支持 CSV 表头：source,sourceLevel,platformLevel；也兼容 来源系统,来源级别,平台级别。"
-					/>
 					<Input.TextArea
 						rows={8}
 						value={mappingBatchRaw}

@@ -44,8 +44,9 @@ test("subject areas separate modeling scope, domain details and governance overv
 });
 
 test("dimensional-only helpers are on demand and bus matrix is not in the primary UI", () => {
+	const assistSource = readFileSync(new URL("./DimensionalModelingAssist.tsx", import.meta.url), "utf8");
 	assert.match(source, /DimensionalModelingAssist/);
-	assert.match(source, /维度建模辅助/);
+	assert.match(assistSource, /维度建模辅助/);
 	assert.doesNotMatch(source, /saveBusMatrixLinkApi/);
 	assert.doesNotMatch(source, /title="总线矩阵"/);
 });

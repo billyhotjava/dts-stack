@@ -7,23 +7,23 @@ export type DataArchitectureView = (typeof DATA_ARCHITECTURE_VIEWS)[number];
 const VIEW_ROUTES: Record<DataArchitectureView, Pick<DataModelingRoute, "title" | "description">> = {
 	"business-domains": {
 		title: "业务分类与数据域",
-		description: "维护平台全局业务分类和数据域，供建模、资产、指标与质量统一引用。",
+		description: "",
 	},
 	processes: {
 		title: "业务过程",
-		description: "维护已归属数据域的业务活动与分析过程。",
+		description: "",
 	},
 	layers: {
 		title: "数仓分层",
-		description: "查看平台统一的贴源层、公共层和应用层分层规范。",
+		description: "",
 	},
 	marts: {
 		title: "数据集市",
-		description: "维护面向消费场景的数据集市及其业务分类归属。",
+		description: "",
 	},
 	subjects: {
 		title: "主题域",
-		description: "维护数据集市下的主题域与用途说明。",
+		description: "",
 	},
 };
 

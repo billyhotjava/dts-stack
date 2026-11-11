@@ -898,7 +898,7 @@ export const SqlWorkbenchExperimental = () => {
 							{activeTab === "results" ? (
 								!result ? (
 									<div className="h-full flex items-center justify-center text-muted-foreground text-sm p-8">
-										选择数据源，输入 SQL 语句，点击"运行"
+										暂无查询结果
 									</div>
 								) : preview?.headers?.length ? (
 									<table className="text-xs text-left border-collapse">
@@ -970,7 +970,7 @@ export const SqlWorkbenchExperimental = () => {
 				<DialogContent className="sm:max-w-md">
 					<DialogHeader>
 						<DialogTitle>保存查询</DialogTitle>
-						<DialogDescription>为当前 SQL 语句命名并保存，方便下次使用</DialogDescription>
+						<DialogDescription className="sr-only">保存查询</DialogDescription>
 					</DialogHeader>
 					<div className="space-y-3 py-3">
 						<div>

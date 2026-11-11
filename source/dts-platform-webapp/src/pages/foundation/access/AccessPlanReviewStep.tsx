@@ -40,14 +40,9 @@ export function AccessPlanReviewStep({
 
 	return (
 		<div className="space-y-5">
-			<div>
-				<Typography.Title level={4}>确认接入计划</Typography.Title>
-				<Typography.Text type="secondary">
-					{kind === "file"
-						? "保存后立即生效，可按调度策略运行；质量检测为可选项，可在计划详情中按需执行。"
-						: "保存后立即生效，可按调度策略运行，但不会立即执行；运行结果和异常数据将在任务运行记录中呈现。"}
-				</Typography.Text>
-			</div>
+			<Typography.Title level={4} className="!mb-0">
+				确认接入计划
+			</Typography.Title>
 			<Descriptions bordered size="small" column={{ xs: 1, sm: 1, md: 2 }}>
 				<Descriptions.Item label="任务">{values.name}</Descriptions.Item>
 				<Descriptions.Item label="方式">
@@ -81,11 +76,7 @@ export function AccessPlanReviewStep({
 							{level ? <Tag>{CLASSIFICATION_LABELS_ZH[level]}</Tag> : null}
 						</Space>
 					}
-					description={
-						fileUploadResult?.classificationSeal
-							? "数据密级已记录；质量检测可按需执行，不影响计划生效和数据接入。"
-							: "尚未完成数据密级确认。"
-					}
+					description={fileUploadResult?.classificationSeal ? undefined : "尚未完成数据密级确认。"}
 				/>
 			) : null}
 			{kind === "api" && apiPreview ? (
@@ -93,7 +84,7 @@ export function AccessPlanReviewStep({
 					type={apiPreview.connected ? "success" : "warning"}
 					showIcon
 					message={apiPreview.connected ? "API 小样本验证通过" : "API 小样本验证未通过"}
-					description={apiPreview.connected ? "已完成受限小样本验证。" : "请检查托管连接与资源定义后重试。"}
+					description={apiPreview.connected ? undefined : "请检查托管连接与资源定义后重试。"}
 				/>
 			) : null}
 		</div>

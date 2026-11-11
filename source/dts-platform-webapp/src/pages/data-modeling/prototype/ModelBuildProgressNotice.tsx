@@ -37,9 +37,7 @@ export function ModelBuildProgressNotice({
 					? `Airflow 派发结果待确认（错误码 ${unconfirmedCode}），系统正在按退避间隔自动重试；约 20 分钟仍无法确认时将判定为构建失败。`
 					: "构建进行中，状态每 5 秒自动刷新。"}
 			</p>
-			{!canAbandon ? (
-				<p>构建持续 10 分钟没有进展时，可以在这里放弃本次构建。</p>
-			) : confirming ? (
+			{!canAbandon ? null : confirming ? (
 				<>
 					<p>放弃后本次构建记为失败，可重试构建或关闭发布单；Airflow 中迟到的本次运行结果将被拒收，不会写入发布单。</p>
 					<div className="dmx-dialog-actions">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Space, Tag, Timeline, Typography } from "antd";
+import { Button, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { CompactTable, RecordDetailDrawer, appendDetailAction } from "@/components/table";
 import { CheckCircle2, FileSearch, ShieldCheck, Sigma } from "lucide-react";
@@ -120,14 +120,13 @@ export default function AuditEvidencePage() {
 		{
 			label: "证据事件",
 			value: events.length,
-			note: "最近 100 条 outbox 事件",
 			icon: <FileSearch className="h-5 w-5" />,
 			tone: "info" as const,
 		},
 		{
 			label: "审计绑定",
 			value: auditBound,
-			note: `${events.length ? Math.round((auditBound / events.length) * 100) : 0}% 已绑定 auditActionCode`,
+			note: `${events.length ? Math.round((auditBound / events.length) * 100) : 0}% 已绑定`,
 			icon: <ShieldCheck className="h-5 w-5" />,
 			tone: "success" as const,
 		},
@@ -140,7 +139,6 @@ export default function AuditEvidencePage() {
 		{
 			label: "异常事件",
 			value: failed,
-			note: "失败、阻断或错误状态",
 			icon: <CheckCircle2 className="h-5 w-5" />,
 			tone: failed ? "warning" as const : "success" as const,
 		},
@@ -195,23 +193,11 @@ export default function AuditEvidencePage() {
 				</Space>
 			</PlatformSectionCard>
 
-			<div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
-				<PlatformSectionCard title="证据链口径">
-					<Timeline
-						items={[
-							{ color: "green", children: "业务动作先记录审计动作，形成可追溯操作证据。" },
-							{ color: "blue", children: "关键动作同步写入 outbox，保留 eventId、domain、aggregate、status 和 auditActionCode。" },
-							{ color: failed ? "red" : "green", children: failed ? `当前有 ${failed} 条异常事件需要核查。` : "当前最近事件未发现失败或阻断状态。" },
-						]}
-					/>
-				</PlatformSectionCard>
-
-				<PlatformSectionCard title="覆盖域">
-					<Space wrap>
-						{domains.length ? domains.map((domain) => <Tag key={domain}>{domain}</Tag>) : <Typography.Text type="secondary">暂无事件域</Typography.Text>}
-					</Space>
-				</PlatformSectionCard>
-			</div>
+			<PlatformSectionCard title="覆盖域">
+				<Space wrap>
+					{domains.length ? domains.map((domain) => <Tag key={domain}>{domain}</Tag>) : <Typography.Text type="secondary">暂无事件域</Typography.Text>}
+				</Space>
+			</PlatformSectionCard>
 
 			<PlatformSectionCard title={`审计动作覆盖${journeyModelId ? ` · 模型 ${journeyModelId}` : ""}`} bodyClassName="pt-0">
 				<CompactTable<EvidenceRow>

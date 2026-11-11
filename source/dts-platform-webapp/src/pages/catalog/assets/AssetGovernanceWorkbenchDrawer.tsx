@@ -57,7 +57,7 @@ export function resolveAssetGovernanceTask(
 	) {
 		return {
 			title: "核验密级与生命周期",
-			description: "确认有效密级、上游最高密级和生命周期状态；密级只能保持或提高。",
+			description: "",
 			actionLabel: "继续治理",
 			target: "LIFECYCLE",
 		};
@@ -74,14 +74,14 @@ export function resolveAssetGovernanceTask(
 	if (!asset.assetTags?.length) {
 		return {
 			title: "完善业务数据标签",
-			description: "当前资产尚未设置业务数据标签，补充标签后更容易被检索和复用。",
+			description: "",
 			actionLabel: "添加数据标签",
 			target: "TAGS",
 		};
 	}
 	return {
 		title: "核验访问条件",
-		description: "治理前置条件已满足，可继续核验访问权限或查看完整资产档案。",
+		description: "",
 		actionLabel: "查看权限申请",
 		target: "DETAIL",
 		detailTab: "access",

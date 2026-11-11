@@ -25,10 +25,10 @@ export function ModelReferenceMaintenanceProvider({children,title,revision,activ
  };
  return <Context.Provider value={open}>{children}
   {request&&active?<Modal wide title={request.area==="planning"?"维护数仓规划":"维护字段标准"} onClose={()=>void close()} footer={<Button disabled={working} primary onClick={()=>void close()}>{working?"正在刷新候选…":"返回模型并刷新候选"}</Button>}>
-   <p>返回位置：{title||"新建模型"}{revision?" · r"+revision:""}{request.fieldName?" · 字段 "+request.fieldName:""}。模型草稿保持打开，已固定的引用不会自动替换。</p>
+   <p>返回位置：{title||"新建模型"}{revision?" · r"+revision:""}{request.fieldName?" · 字段 "+request.fieldName:""}</p>
    <nav aria-label="维护目录">{(request.area==="planning"?PLANNING:STANDARDS).map(([view,label])=><Button key={view} disabled={working} onClick={()=>change(view)}>{label}</Button>)}</nav>
    {error?<p role="alert">{error}</p>:null}
-   <div onChange={()=>setDirty(true)}><Suspense fallback={<RequestState kind="loading" title="正在打开维护页面" description="读取当前账号有权访问的目录"/>}>
+   <div onChange={()=>setDirty(true)}><Suspense fallback={<RequestState kind="loading" title="正在打开维护页面"/>}>
     {request.area==="planning"?<Planning key={request.view} surface="architecture" route={dataArchitectureRoute(resolveDataArchitectureView(request.view))}/>:<Standards key={request.view} route={resolveDataModelingRoute("/data-modeling/standards/"+request.view)} authorizationPath={"/data-modeling/standards/"+request.view}/>}
    </Suspense></div>
   </Modal>:null}

@@ -444,12 +444,11 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 							) : null}
 						</>
 					}
-					description={route.description}
 					title={route.title}
 					trail={surface === "architecture" ? "数仓规划 / 平台规划" : "数据建模"}
 				/>
 				{loading ? (
-					<RequestState description={`正在读取${route.title}权威数据。`} kind="loading" title="正在加载" />
+					<RequestState kind="loading" title="正在加载" />
 				) : failure ? (
 					<RequestState
 						description={failure.message}

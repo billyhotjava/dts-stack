@@ -419,12 +419,7 @@ export default function Page() {
 					type="info"
 					showIcon
 					message="同部门符合角色、密级及分层权限即可直接访问，无需逐人申请"
-					description={
-						<div className="space-y-2">
-							<p>下方保留历史申请及处理记录，历史状态不作为当前同部门访问的审批前置。跨部门引用与共享暂未开放。</p>
-							<Button disabled>跨部门共享申请（暂未开放）</Button>
-						</div>
-					}
+					action={<Button disabled>跨部门共享申请（暂未开放）</Button>}
 				/>
 			) : !policy ? (
 				<Alert type="info" message="正在读取访问策略，暂不可提交或处理申请" />

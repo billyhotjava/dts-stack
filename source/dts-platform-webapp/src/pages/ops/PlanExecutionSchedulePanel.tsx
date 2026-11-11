@@ -274,12 +274,6 @@ export function PlanExecutionSchedulePanel({
 
 	return (
 		<section aria-label="调度计划">
-			<Alert
-				showIcon
-				type="info"
-				message="已发布模型的运行在这里办理。运行失败只影响本次运行，不会改变模型的发布版本或构建结果。"
-				style={{ marginBottom: 12 }}
-			/>
 			{failure ? (
 				<Alert
 					showIcon

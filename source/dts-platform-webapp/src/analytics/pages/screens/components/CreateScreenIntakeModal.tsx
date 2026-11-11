@@ -165,9 +165,6 @@ export function CreateScreenIntakeModal({
 						style={{ width: "100%" }}
 						options={domainSelectOptions}
 					/>
-					<div style={{ fontSize: 12, color: "var(--color-text-tertiary, #6b7280)", marginTop: 6 }}>
-						数据域来自主题域管理；不选择时归入未归类。
-					</div>
 				</div>
 				{mode === "import" && (
 					<div>
@@ -208,9 +205,6 @@ export function CreateScreenIntakeModal({
 						options={LEVEL_OPTIONS}
 						status={classification ? undefined : "warning"}
 					/>
-					<div style={{ fontSize: 12, color: "var(--color-text-tertiary, #6b7280)", marginTop: 6 }}>
-						密级不会自动授予查看权限。未共享的大屏仅创建人和系统管理员可查看。
-					</div>
 				</div>
 			</div>
 		</Modal>

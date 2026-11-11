@@ -140,7 +140,7 @@ const progressFor = (themeChains: GoldenChainSummary[], detailsByChainKey: Recor
 const themeDefinitionFromChain = (chain: GoldenChainSummary): DataManagementThemeDefinition => ({
 	key: chain.chainKey,
 	title: chain.displayName || chain.chainKey,
-	description: "来自现场已配置的黄金链路；业务主题名称和口径以客户现场确认为准。",
+	description: "",
 });
 
 const buildThemeState = (

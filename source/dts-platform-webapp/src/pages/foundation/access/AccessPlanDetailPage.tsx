@@ -480,28 +480,18 @@ export default function AccessPlanDetailPage() {
 
 	const overview = (
 		<div className={styles.tabStack}>
-			{latestError ? (
-				<Alert
-					type="error"
-					showIcon
-					message="最新运行状态加载失败"
-					description="本页不会沿用旧状态或推断任务健康度，请稍后刷新。"
-				/>
-			) : null}
+			{latestError ? <Alert type="error" showIcon message="最新运行状态加载失败" description="请稍后刷新重试。" /> : null}
 			{revisionsError ? (
 				<Alert
 					type="error"
 					showIcon
 					message="有效配置状态加载失败"
-					description="无法确认当前生效版本，执行入口已关闭；刷新成功前不会根据任务状态猜测执行能力。"
+					description="无法确认当前生效版本，请刷新后重试。"
 				/>
 			) : null}
 			<section className={styles.section}>
 				<div className={styles.sectionHeading}>
-					<div>
-						<h2>接入配置摘要</h2>
-						<p>仅展示可审计的业务字段，不展示连接凭据和底层配置原文。</p>
-					</div>
+					<h2>接入配置摘要</h2>
 				</div>
 				<Descriptions size="small" column={{ xs: 1, sm: 2, xl: 3 }}>
 					<Descriptions.Item label="任务编号">#{task.id || taskId}</Descriptions.Item>
@@ -523,10 +513,7 @@ export default function AccessPlanDetailPage() {
 
 			<section className={styles.section}>
 				<div className={styles.sectionHeading}>
-					<div>
-						<h2>最近运行</h2>
-						<p>用于快速判断任务是否完成；完整诊断请进入“运行历史”。</p>
-					</div>
+					<h2>最近运行</h2>
 				</div>
 				{latestExecution ? (
 					<>
@@ -545,15 +532,11 @@ export default function AccessPlanDetailPage() {
 							</div>
 							<div>
 								<span>写入行数</span>
-								<strong title="仅展示执行器回传的写入统计，不以任务成功或源文件行数推算。">
-									{formatExecutorCount(latestExecution.rowsWritten)}
-								</strong>
+								<strong>{formatExecutorCount(latestExecution.rowsWritten)}</strong>
 							</div>
 							<div>
 								<span>错误行数</span>
-								<strong title="执行器拒绝写入的脏数据行数；大于 0 时本次运行不会标记为成功。">
-									{formatExecutorCount(latestExecution.rowsFailed)}
-								</strong>
+								<strong>{formatExecutorCount(latestExecution.rowsFailed)}</strong>
 							</div>
 						</div>
 						{rejectedRowsNotice(latestExecution) ? (
@@ -567,10 +550,7 @@ export default function AccessPlanDetailPage() {
 
 			<section className={styles.section}>
 				<div className={styles.sectionHeading}>
-					<div>
-						<h2>同步范围</h2>
-						<p>展示任务已保存的源到目标映射，不读取或回显连接参数。</p>
-					</div>
+					<h2>同步范围</h2>
 				</div>
 				<CompactTable<TableMappingRow>
 					rowKey="key"
@@ -585,20 +565,10 @@ export default function AccessPlanDetailPage() {
 
 	const changeLog = (
 		<div className={styles.tabStack}>
-			{changesError ? (
-				<Alert
-					type="error"
-					showIcon
-					message="变更记录加载失败"
-					description="为避免误判，失败时不展示缓存记录；请刷新后重试。"
-				/>
-			) : null}
+			{changesError ? <Alert type="error" showIcon message="变更记录加载失败" description="请刷新后重试。" /> : null}
 			<section className={styles.section}>
 				<div className={styles.sectionHeading}>
-					<div>
-						<h2>接入变更记录</h2>
-						<p>仅展示配置变更登记，不影响当前任务保存生效和执行。</p>
-					</div>
+					<h2>接入变更记录</h2>
 					<Button disabled={changesLoading} onClick={() => void loadChanges(1, changesPagination.pageSize)}>
 						刷新
 					</Button>
@@ -667,7 +637,7 @@ export default function AccessPlanDetailPage() {
 			<section className={styles.identityBar}>
 				<div className={styles.identityMain}>
 					<span className={styles.eyebrow}>接入任务 #{task.id || taskId}</span>
-					<p>{task.description || "统一管理接入配置、运行结果、密级信息与变更留痕。"}</p>
+					{task.description ? <p>{task.description}</p> : null}
 				</div>
 				<div className={styles.identityTags}>
 					{statusTag(task.status)}

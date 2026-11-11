@@ -113,20 +113,17 @@ export default function PlatformEventObservabilityPage() {
 		{
 			label: "待分发",
 			value: summary?.pending ?? 0,
-			note: "outbox pending",
 			icon: <TimerReset className="h-5 w-5" />,
 		},
 		{
 			label: "已发送",
 			value: summary?.sent ?? 0,
-			note: "Kafka dispatch sent",
 			icon: <Send className="h-5 w-5" />,
 			tone: "success" as const,
 		},
 		{
 			label: "失败",
 			value: summary?.failed ?? 0,
-			note: "dispatch failed",
 			icon: (summary?.failed ?? 0) > 0 ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />,
 			tone: (summary?.failed ?? 0) > 0 ? "warning" as const : "success" as const,
 		},

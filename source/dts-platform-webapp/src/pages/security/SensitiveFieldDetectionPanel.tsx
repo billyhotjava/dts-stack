@@ -89,9 +89,6 @@ export function SensitiveFieldDetectionPanel({
 	};
 	return (
 		<Card size="small" title="敏感字段自动识别" className="mb-3">
-			<p className="mb-3">
-				根据字段名称和注释识别证件、联系方式、银行账号、姓名和认证凭据。未匹配不代表不含敏感信息；请结合业务含义核对，现有规则不会被覆盖。
-			</p>
 			<Space wrap className="mb-3">
 				<Select
 					aria-label="识别数据集"

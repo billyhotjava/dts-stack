@@ -214,7 +214,6 @@ describe("AssetTagPanel", () => {
 		const select = container.querySelector("select[aria-label='添加业务数据标签']") as HTMLSelectElement;
 		expect(select.disabled).toBe(true);
 		expect(container.querySelector("button[aria-label='移除业务标签 财务']")).toBeNull();
-		expect(container.textContent).toContain("您可以查看业务数据标签，但不能修改当前资产");
 		unmount();
 	});
 

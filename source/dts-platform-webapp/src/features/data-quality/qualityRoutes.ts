@@ -260,12 +260,12 @@ export const buildQualityRulePayload = (draft: QualityRuleDraft, existing: Prese
 };
 
 export const UNAVAILABLE_CAPABILITIES = [
-	{ key: "atomic-batch", label: "暂未开放", reason: "后端尚无批量规则原子创建与发布合同。" },
-	{ key: "noise-management", label: "暂未开放", reason: "后端尚无质量去噪策略的持久化合同。" },
-	{ key: "quality-subscription", label: "暂未开放", reason: "后端尚无质量告警订阅和通知渠道合同。" },
+	{ key: "atomic-batch", label: "暂未开放", reason: "批量提交暂未开放" },
+	{ key: "noise-management", label: "暂未开放", reason: "去噪管理暂未开放" },
+	{ key: "quality-subscription", label: "暂未开放", reason: "结果通知暂未开放" },
 	{
 		key: "report-template",
 		label: "暂未开放",
-		reason: "当前仅支持即时质量报告与 Excel 导出，尚无报告模板和定时发送合同。",
+		reason: "报告模板与定时发送暂未开放",
 	},
 ] as const;

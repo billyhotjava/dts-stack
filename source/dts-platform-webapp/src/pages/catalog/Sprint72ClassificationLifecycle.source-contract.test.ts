@@ -29,7 +29,6 @@ test("Sprint-72 keeps immutable classification facts in asset detail instead of 
 	for (const label of ["来源声明", "识别结果", "人工下限", "字段有效密级", "继承来源"]) {
 		assert.match(FACTS, new RegExp(label));
 	}
-	assert.match(FACTS, /数据标签与合规密级相互独立/);
 	assert.doesNotMatch(FACTS, /降低密级|降密原因/);
 	assert.match(DATASET_DETAIL, /AssetClassificationFactPanel/);
 	assert.match(DATASET_DETAIL, /AssetLifecycleWorkbenchDrawer/);

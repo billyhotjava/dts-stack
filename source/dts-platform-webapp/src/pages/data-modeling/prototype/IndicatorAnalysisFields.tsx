@@ -130,7 +130,6 @@ export function IndicatorAnalysisFields({
 	return (
 		<section className="dmx-metric-section dmx-analysis-config" aria-label="指标分析配置">
 			<h3>{qualifier ? "限定规则" : "分析维度与结果粒度"}</h3>
-			<p>公共维度编码应在上游指标间保持相同业务含义；模型字段按固定版本配置。</p>
 			{entries.map(([key, field], index) => (
 				<div key={index} className="dmx-metric-field dmx-analysis-dimension">
 					<input

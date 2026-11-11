@@ -15,7 +15,7 @@ export function importResultPresentation(result: ModelSpecImportApplyResult) {
 					: "模型导入未完成，请处理失败或阻断项";
 	return {
 		title,
-		description: unchanged ? "本次保留已有模型，不会重新构建或写入数据。若模型已删除，请检查下方重新导入条件。" : "",
+		description: "",
 		canOpenWorkbench: items.some((item) => item.modelSpecId && ["CREATED", "UPDATED", "SKIPPED"].includes(item.status)),
 	};
 }

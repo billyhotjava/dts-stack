@@ -1235,7 +1235,6 @@ export default function ScreensPage() {
 					open={importIntakeOpen}
 					mode={"import"}
 					title="导入大屏"
-					description="请选择大屏包（.zip）或旧版 JSON 文件，并为本次导入补齐大屏名称、密级和数据域。"
 				defaultName={importPreview?.templateMeta?.name || importPreview?.parsedSpec.name || "导入大屏"}
 				defaultDomainId={selectedDomain && selectedDomain !== UNASSIGNED_DOMAIN_KEY ? selectedDomain : undefined}
 				domainOptions={domainOptions}
@@ -1267,9 +1266,6 @@ export default function ScreensPage() {
 							options={domainEditorOptions}
 							style={{ width: "100%" }}
 						/>
-					</div>
-					<div className="text-xs leading-5 text-text-tertiary">
-						数据域来自主题域管理；不选择时归入未归类。
 					</div>
 				</div>
 			</Modal>
@@ -1304,9 +1300,6 @@ export default function ScreensPage() {
 							</button>
 						</div>
 						<div className="px-5 py-[18px] grid gap-3">
-							<div className="text-[13px] text-[#94a3b8]">
-								描述业务场景、核心指标、时间粒度，系统将生成可编辑大屏草稿（可再绑定真实数据源）。
-							</div>
 							<textarea
 								className="w-full min-h-[120px] border border-white/20 rounded-lg px-3 py-2.5 text-sm leading-relaxed resize-y bg-[#0b1222] text-[#e2e8f0]"
 								value={aiPrompt}

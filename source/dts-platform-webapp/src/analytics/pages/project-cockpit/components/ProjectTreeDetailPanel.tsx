@@ -12,9 +12,11 @@ export function ProjectTreeDetailPanel({ node, breadcrumb, onBreadcrumbClick }: 
 	const cardTitle = (
 		<span>
 			{node?.name ?? "请选择节点"}
-			<span style={{ fontSize: "0.85em", fontWeight: "normal", color: "var(--color-text-secondary)", marginLeft: 8 }}>
-				{node ? `${node.level ?? "node"} 详情` : "树状看板会显示当前选中节点的细节"}
-			</span>
+			{node ? (
+				<span style={{ fontSize: "0.85em", fontWeight: "normal", color: "var(--color-text-secondary)", marginLeft: 8 }}>
+					{node.level ?? "node"} 详情
+				</span>
+			) : null}
 		</span>
 	);
 	const cardExtra = node?.riskLevel ? (
@@ -84,7 +86,7 @@ export function ProjectTreeDetailPanel({ node, breadcrumb, onBreadcrumbClick }: 
 					</div>
 				</div>
 			) : (
-				<div className="project-cockpit__empty-block">点击左侧项目树节点后，这里会展示详细说明。</div>
+				<div className="project-cockpit__empty-block">未选择节点</div>
 			)}
 		</Card>
 	);

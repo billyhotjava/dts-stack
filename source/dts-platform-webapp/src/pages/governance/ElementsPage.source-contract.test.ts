@@ -28,7 +28,7 @@ test("elements page preserves a safe model or plan return chain", () => {
 });
 
 test("field standards are bound by ModelSpec instead of a page-wide draft", () => {
-	assert.match(source, /模型字段.*稳定 ID.*版本|稳定 ID.*版本.*模型字段/);
+	assert.match(source, /ownerModelSpecId/);
 	assert.doesNotMatch(source, /createStandardBindingDraft|createStandardBindingDraftSnapshot/);
 	assert.doesNotMatch(source, /standardDraftId|生成字段落标草稿|bindingDraft/);
 	assert.match(source, /searchParams\.get\("applied"\) === "1"/);

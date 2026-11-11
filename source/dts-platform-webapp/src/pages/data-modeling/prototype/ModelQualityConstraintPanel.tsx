@@ -19,10 +19,6 @@ export function ModelQualityConstraintPanel({ gates, modelName }: { gates: Model
 	const testState = modelTestState(gates);
 	return (
 		<section className="dmx-quality-constraint">
-			<p className="dmx-quality-constraint__intro">
-				当前模型只维护与修订关联的工程测试；治理质量规则唯一在数据治理中维护，构建后关联目录中的物理数据资产，
-				发布时再核验已发布规则版本及最新运行记录。
-			</p>
 			<div className="dmx-quality-constraint__lanes">
 				<article className="dmx-quality-constraint__lane">
 					<header className="dmx-quality-constraint__header">
@@ -35,9 +31,6 @@ export function ModelQualityConstraintPanel({ gates, modelName }: { gates: Model
 						</div>
 						<Status tone={testState.tone}>{testState.label}</Status>
 					</header>
-					<p className="dmx-quality-constraint__description">
-						用于校验字段定义、依赖关系和 dbt tests，随构建执行并形成当前版本的 TEST 记录。
-					</p>
 				</article>
 				<article className="dmx-quality-constraint__lane">
 					<header className="dmx-quality-constraint__header">
@@ -50,9 +43,6 @@ export function ModelQualityConstraintPanel({ gates, modelName }: { gates: Model
 						</div>
 						<Status tone="info">构建后核验</Status>
 					</header>
-					<p className="dmx-quality-constraint__description">
-						用于完整性、唯一性、及时性和业务阈值检查；规则版本、资产关联、运行记录与问题处置集中管理。
-					</p>
 					<div className="dmx-quality-constraint__actions">
 						<a className="dmx-quality-constraint__action" href="#/governance/rules">
 							进入数据质量中心
@@ -65,9 +55,6 @@ export function ModelQualityConstraintPanel({ gates, modelName }: { gates: Model
 			</div>
 			<div className="dmx-quality-constraint__gate">
 				<h3 className="dmx-quality-constraint__gate-title">当前模型交付检查</h3>
-				<p className="dmx-quality-constraint__gate-description">
-					这里只展示模型版本的工程交付记录；治理数据质量记录在发布流程中单独展示。
-				</p>
 				<ModelStageGatePanel gates={gates} targetStage="RELEASE_READY" />
 			</div>
 		</section>

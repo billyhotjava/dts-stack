@@ -211,8 +211,7 @@ export default function Page() {
 						className="mb-4"
 						type="info"
 						showIcon
-						message="来自模型与指标旅程"
-						description={`来源模型：${journeyModelId || "待绑定"} · 来源指标：${journeyMetricId || "待绑定"}；数据产品会优先带入当前数据集。`}
+						message={`来源模型：${journeyModelId || "待绑定"} · 来源指标：${journeyMetricId || "待绑定"}`}
 					/>
 				) : null}
 				<CompactTable rowKey={(record) => record.id} columns={columns} dataSource={products} loading={loading} />

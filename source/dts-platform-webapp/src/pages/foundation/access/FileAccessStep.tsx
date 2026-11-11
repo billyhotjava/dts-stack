@@ -237,14 +237,9 @@ export function FileAccessStep({
 		);
 		return (
 			<div className="space-y-5">
-				<div>
-					<Typography.Title level={4}>定义文件落地资源</Typography.Title>
-					<Typography.Text type="secondary">
-						{modelTarget
-							? "匹配来源字段到已绑定模型表，目标结构由模型管理。"
-							: "可直接编辑字段，也可以引用目标数据库已有表的结构模板。"}
-					</Typography.Text>
-				</div>
+				<Typography.Title level={4} className="!mb-0">
+					定义文件落地资源
+				</Typography.Title>
 				<Alert
 					showIcon
 					type={destinationAvailable ? "success" : "warning"}
@@ -312,7 +307,6 @@ export function FileAccessStep({
 								name="fileReferenceTable"
 								label="结构模板表"
 								rules={[{ required: true, message: "请选择已有表结构" }]}
-								extra="输入表名或字段关键字，平台仅搜索元数据，不扫描表数据。"
 							>
 								<Select
 									showSearch
@@ -386,7 +380,6 @@ export function FileAccessStep({
 							]
 								.filter(Boolean)
 								.join(" · ")}
-							description="字段结构来自平台加密上传后的解析结果；字段密级统一继承所选数据密级，已有更高密级保持不变。"
 						/>
 						{modelIssues.length ? (
 							<Alert
@@ -418,10 +411,9 @@ export function FileAccessStep({
 
 	return (
 		<div className="space-y-5">
-			<div>
-				<Typography.Title level={4}>上传离线文件</Typography.Title>
-				<Typography.Text type="secondary">先选择数据密级，再交由平台完成加密上传、解析和密级确认。</Typography.Text>
-			</div>
+			<Typography.Title level={4} className="!mb-0">
+				上传离线文件
+			</Typography.Title>
 			<div className="grid gap-4 md:grid-cols-2">
 				<Form.Item name="name" label="任务名称" rules={[{ required: true, message: "请输入任务名称" }]}>
 					<Input placeholder="例如：客户清单导入" />
@@ -429,7 +421,6 @@ export function FileAccessStep({
 				<Form.Item
 					name="fileClassification"
 					label="数据密级"
-					extra="本次导入的数据及其表、字段元数据自动继承所选密级；已有更高密级保持不变。"
 					rules={[
 						{ required: true, message: "请选择数据密级" },
 						{
@@ -486,9 +477,7 @@ export function FileAccessStep({
 						选择并上传文件
 					</Button>
 				</SecureUpload>
-				<Typography.Text type="secondary">
-					支持 CSV/XLSX，最大 50MB；服务端将再次校验内容并生成密级封存。
-				</Typography.Text>
+				<Typography.Text type="secondary">支持 CSV/XLSX，最大 50MB</Typography.Text>
 			</Space>
 			{fileUploadResult ? (
 				<Alert
@@ -506,11 +495,7 @@ export function FileAccessStep({
 			{fileUploadResult && Array.isArray(fileUploadResult.sheets) && fileUploadResult.sheets.length > 1 ? (
 				<Form.Item
 					label="工作表"
-					extra={
-						canSwitchSheet
-							? "切换后将按所选工作表重新解析字段、行数和预览，任务运行时读取该工作表。"
-							: "如需切换工作表，请重新选择并上传文件。"
-					}
+					extra={!canSwitchSheet ? "如需切换工作表，请重新选择并上传文件。" : undefined}
 				>
 					<Select
 						aria-label="选择工作表"

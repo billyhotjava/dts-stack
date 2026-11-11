@@ -1,4 +1,4 @@
-import { Alert, Button, Progress, Space, Tag, Timeline, Typography } from "antd";
+import { Alert, Button, Progress, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ClipboardCheck, DatabaseZap, RadioTower, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -256,10 +256,10 @@ export default function ReleaseGovernancePage() {
 						<Button onClick={() => navigate("/ops/audit-evidence")}>审计证据链</Button>
 						<Button onClick={() => navigate("/ops/events")}>事件观测</Button>
 						<Button onClick={() => navigate("/catalog/lineage/impact")}>查看关联链路</Button>
-						<Button type="primary" disabled title="后端发布复核提交接口未接入，当前仅展示门禁检查结果">
+						<Button type="primary" disabled title="后端发布复核提交接口暂未开放">
 							发起发布复核
 						</Button>
-						<Button danger disabled title="后端撤回发布接口未接入，不能在前端伪造撤回">
+						<Button danger disabled title="后端撤回发布接口暂未开放">
 							撤回发布
 						</Button>
 						<Button loading={loading} onClick={() => void loadData()}>
@@ -293,39 +293,19 @@ export default function ReleaseGovernancePage() {
 					type={readyForRelease ? "success" : "warning"}
 					showIcon
 					message={readyForRelease ? "当前快照满足发布条件" : "当前快照存在待处理项"}
-					description="发布治理只做检查和提示，不固化客户审批、端到端权限或脱敏策略。"
 				/>
 				<div className="mt-4">
 					<Progress percent={checkRows.length ? Math.round((passedCount / checkRows.length) * 100) : 0} />
 				</div>
 			</PlatformSectionCard>
 
-			<div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
-				<PlatformSectionCard title="发布路径">
-					<Timeline
-						items={[
-							{ color: ingestionFailed ? "red" : "green", children: "ELT 执行和质量结果可观测。" },
-							{ color: indicatorFailed ? "red" : "green", children: "指标定义、语义模型和校验结果可追溯。" },
-							{ color: blockerFailed ? "red" : "green", children: "治理门禁提供质量、问题单和码表检查。" },
-							{ color: eventFailed ? "red" : "green", children: "统一事件 outbox 提供发布证据链。" },
-						]}
-					/>
-				</PlatformSectionCard>
-
-				<PlatformSectionCard title="证据入口">
-					<Space direction="vertical" size={12} className="w-full">
-						<Button block onClick={() => navigate("/explore/etl")}>
-							ELT 控制台
-						</Button>
-						<Button block onClick={() => navigate("/ops/instances")}>
-							指标运营台
-						</Button>
-						<Button block onClick={() => navigate("/ops/events")}>
-							事件观测
-						</Button>
-					</Space>
-				</PlatformSectionCard>
-			</div>
+			<PlatformSectionCard title="证据入口">
+				<Space wrap size={12}>
+					<Button onClick={() => navigate("/explore/etl")}>ELT 控制台</Button>
+					<Button onClick={() => navigate("/ops/instances")}>指标运营台</Button>
+					<Button onClick={() => navigate("/ops/events")}>事件观测</Button>
+				</Space>
+			</PlatformSectionCard>
 
 			<PlatformSectionCard title="发布检查清单" bodyClassName="pt-0">
 				<CompactTable<CheckRow>

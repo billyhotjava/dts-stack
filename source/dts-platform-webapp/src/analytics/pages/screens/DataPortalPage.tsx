@@ -180,11 +180,8 @@ export default function DataPortalPage() {
 	return (
 		<PageContainer padding="md">
 			<div data-testid="data-portal-page" className="flex min-h-[680px] min-w-0 flex-col gap-4">
-				<header className="flex flex-wrap items-start justify-between gap-3">
-					<div>
-						<h1 className="m-0 text-2xl font-semibold text-text-primary">数据门户</h1>
-						<p className="mb-0 mt-1 text-sm text-text-secondary">用自定义多级菜单统一浏览已发布的大屏与看板。</p>
-					</div>
+				<header className="flex flex-wrap items-center justify-between gap-3">
+					<h1 className="m-0 text-2xl font-semibold text-text-primary">数据门户</h1>
 					<div className="flex flex-wrap items-center gap-2">
 						<Button onClick={() => void loadPortal()}>刷新</Button>
 						{portal.can_write ? <Button type="primary" onClick={() => setEditorOpen(true)}>门户编排</Button> : null}
@@ -210,7 +207,6 @@ export default function DataPortalPage() {
 				) : portal.directories.length === 0 ? (
 					<div data-testid="data-portal-empty" className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-bg-container p-8 text-center">
 						<h2 className="m-0 text-lg font-semibold text-text-primary">门户尚未编排</h2>
-						<p className="m-0 max-w-xl text-sm text-text-secondary">请先建立月份、业务主题等目录，再把已发布的大屏或看板加入相应目录。</p>
 						{portal.can_write ? <Button type="primary" onClick={() => setEditorOpen(true)}>开始编排门户</Button> : <span className="text-sm text-text-secondary">请联系数据管理员完成门户编排。</span>}
 					</div>
 				) : (
@@ -283,7 +279,7 @@ export default function DataPortalPage() {
 								) : (
 									<div data-testid={selectionRequested ? "data-portal-error" : "data-portal-selection-empty"} className="flex min-h-[520px] flex-col items-center justify-center gap-2 p-8 text-center">
 										<h2 className="m-0 text-lg font-semibold text-text-primary">{selectionRequested ? "该门户内容当前不可用" : "从左侧选择大屏或看板"}</h2>
-										<p className="m-0 text-sm text-text-secondary">{selectionRequested ? "内容可能已下线、尚未发布，或当前账号没有访问权限。" : "点击最末级内容菜单后，右侧将直接显示对应内容。"}</p>
+										{selectionRequested ? <p className="m-0 text-sm text-text-secondary">内容可能已下线、尚未发布，或当前账号没有访问权限。</p> : null}
 									</div>
 								)}
 							</PortalPreviewFrame>

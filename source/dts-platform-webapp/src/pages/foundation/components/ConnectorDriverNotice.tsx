@@ -35,7 +35,6 @@ export function ConnectorDriverNotice({ driver, onManageDrivers }: ConnectorDriv
 				showIcon
 				className="mb-4"
 				message="请选择通用 JDBC 驱动"
-				description="通用 JDBC 是扩展入口，需要从管理员已安装的驱动中明确选择；标准连接器无需此步骤。"
 				action={
 					<Button size="small" onClick={onManageDrivers}>
 						驱动管理

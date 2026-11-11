@@ -34,7 +34,6 @@ export class PluginRenderBoundary extends Component<PluginRenderBoundaryProps, P
             <div style={wrapperStyle}>
                 <div style={titleStyle}>{this.props.title || '插件渲染失败'}</div>
                 <div style={messageStyle}>{this.state.message || '未知错误'}</div>
-                <div style={hintStyle}>已降级为组件级错误卡片，不影响其他组件。</div>
             </div>
         );
     }
@@ -64,10 +63,5 @@ const messageStyle: CSSProperties = {
     fontSize: 11,
     opacity: 0.95,
     wordBreak: 'break-word',
-};
-
-const hintStyle: CSSProperties = {
-    fontSize: 10,
-    opacity: 0.8,
 };
 

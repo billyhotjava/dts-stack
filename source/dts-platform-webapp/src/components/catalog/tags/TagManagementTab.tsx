@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Form, Input, Modal, Space, Spin, Switch, Tag, Tooltip, Tree, TreeSelect } from "antd";
+import { Button, Card, Form, Input, Modal, Space, Spin, Switch, Tag, Tooltip, Tree, TreeSelect } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -495,14 +495,6 @@ export function TagManagementTab({ canManage, onViewAssets, onAssociateAssets }:
 
 	return (
 		<div className="space-y-4">
-			{!canManage ? (
-				<Alert
-					type="info"
-					showIcon
-					message="标签目录为只读状态"
-					description="您可以查看标签目录、标签状态和使用情况；维护分类、标签及预置包需要标签治理权限。"
-				/>
-			) : null}
 			<div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
 				<Card
 					title="标签分类"
@@ -623,7 +615,7 @@ export function TagManagementTab({ canManage, onViewAssets, onAssociateAssets }:
 					<Form.Item name="code" label="分类编码" rules={[{ required: true, message: "请输入分类编码" }]}>
 						<Input placeholder="例如：BUSINESS_DOMAIN" disabled={Boolean(editingCategory?.builtin)} />
 					</Form.Item>
-					<Form.Item name="parentId" label="上级分类" extra="不选择表示一级分类；编辑时不能选择当前分类或其子分类。">
+					<Form.Item name="parentId" label="上级分类">
 						<TreeSelect
 							allowClear
 							showSearch

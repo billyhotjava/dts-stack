@@ -361,7 +361,6 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					data-testid="standard-owner-context"
 					type="info"
 					message={ownerModelSpecId ? "正在维护模型字段引用的数据元" : "正在维护建设规划引用的数据元"}
-					description="数据元是全局标准正文，不归属于单个建设规划。完成维护后返回原模型字段，由模型保存稳定 ID 和版本引用。"
 					action={
 						<Button size="small" onClick={() => navigate(returnTarget.href)}>
 							{returnTarget.label}
@@ -382,14 +381,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					}
 				/>
 			) : null}
-			{standardPackageApplied ? (
-				<Alert
-					type="success"
-					showIcon
-					message="标准包已应用"
-					description="数据元目录已刷新。若从模型字段进入，请核对标准正文后返回模型完成稳定 ID 和版本绑定。"
-				/>
-			) : null}
+			{standardPackageApplied ? <Alert type="success" showIcon message="标准包已应用" /> : null}
 
 			<Card>
 				<Space wrap className="mb-4">

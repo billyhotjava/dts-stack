@@ -239,7 +239,7 @@ export const HELP_TOPICS: HelpTopic[] = [
 		id: "sql-modeling",
 		title: "数据加工与上线",
 		section: "数据建设",
-		summary: "数据加工、编译、测试和上线能力将在界面评审通过后的后台重构阶段接入。",
+		summary: "完成 SQL 模型编写、编译校验、数据测试与受控上线。",
 		keywords: ["SQL", "dbt", "编译", "测试", "上线", "Airflow", "DAG", "selector", "full-refresh", "重建"],
 		routePrefixes: [],
 		prerequisites: ["ODS 或其他来源表已准备完成", "dbt 工作区、Profile 和目标数据源配置可用"],

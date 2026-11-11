@@ -843,13 +843,6 @@ export default function ConnectionProfileFormModal({
 					</Form.Item>
 					{apiSource && (
 						<>
-							<Alert
-								type="info"
-								showIcon
-								className="mb-4"
-								message="API 数据源配置"
-								description="鉴权机制仍可扩展；敏感值只会写入 secrets，props 中保存运行时可读取的 provider 与 Ref 字段，连接测试会复用 API 入湖运行时。"
-							/>
 							<Form.Item
 								name="apiBaseUrl"
 								label="API Base URL"
@@ -873,13 +866,7 @@ export default function ConnectionProfileFormModal({
 							>
 								<Input placeholder="https://api.example.com" />
 							</Form.Item>
-							<Form.Item
-								name="apiAllowHttp"
-								label="允许明文 HTTP"
-								valuePropName="checked"
-								initialValue={false}
-								extra="仅建议测试环境开启；编辑已有数据源请先保存，再测试连接；生产环境请优先使用 HTTPS。"
-							>
+							<Form.Item name="apiAllowHttp" label="允许明文 HTTP" valuePropName="checked" initialValue={false}>
 								<Switch checkedChildren="允许" unCheckedChildren="禁止" />
 							</Form.Item>
 							<div className="grid gap-4 md:grid-cols-2">
@@ -903,11 +890,6 @@ export default function ConnectionProfileFormModal({
 									/>
 								</Form.Item>
 							</div>
-							{selectedApiAuthProvider?.description ? (
-								<Text type="secondary" className="block -mt-2 mb-3">
-									{selectedApiAuthProvider.description}
-								</Text>
-							) : null}
 							{selectedApiAuthProvider?.fields?.length ? (
 								<div className="grid gap-4 md:grid-cols-2">
 									{selectedApiAuthProvider.fields.map((field) => {
@@ -918,7 +900,7 @@ export default function ConnectionProfileFormModal({
 												key={field.name}
 												name={secretField ? ["apiAuthSecrets", field.name] : ["apiAuthConfig", field.name]}
 												label={field.label || field.name}
-												extra={secretField && editing ? "留空保持已有密钥不变" : field.description || undefined}
+												extra={secretField && editing ? "留空保持已有密钥不变" : undefined}
 												rules={[
 													{
 														required: Boolean(field.required) && (!secretField || !editing),
@@ -982,7 +964,6 @@ export default function ConnectionProfileFormModal({
 											}
 										/>
 									) : null}
-									{!editing?.id ? <Text type="secondary">保存后可在编辑页面测试托管连接。</Text> : null}
 								</Space>
 							</Form.Item>
 						</>

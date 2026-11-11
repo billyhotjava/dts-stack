@@ -230,7 +230,6 @@ export function MonitorListPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="运行策略"
-				description="配置周期自动验证，并查看每次验证从启动、规则执行到最终结果的完整过程。"
 				actions={[
 					<ManagePermissionHint key="permission" canManage={canManage} />,
 					<Button key="reload" onClick={() => void load()}>
@@ -376,7 +375,6 @@ export function MonitorEditorPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={taskId ? "编辑运行策略" : "新建运行策略"}
-				description="指定规则须已启用、已发布并绑定所选资产；留空时由后端匹配该资产全部可执行规则。"
 				actions={<ManagePermissionHint canManage={canManage} />}
 			/>
 			{message ? <Alert showIcon type="warning" message={message} /> : null}
@@ -399,18 +397,14 @@ export function MonitorEditorPage() {
 							onChange={() => form.setFieldValue("ruleId", undefined)}
 						/>
 					</Form.Item>
-					<Form.Item
-						name="ruleId"
-						label="关联规则"
-						extra="仅列出已启用、已发布且绑定该资产的规则；留空时自动匹配全部符合条件的规则"
-					>
-						<Select allowClear disabled={!selectedDataset} options={ruleOptions} />
+					<Form.Item name="ruleId" label="关联规则">
+						<Select allowClear disabled={!selectedDataset} placeholder="留空匹配全部可执行规则" options={ruleOptions} />
 					</Form.Item>
 					<Space align="start" size={16} wrap>
 						<Form.Item name="intervalMinutes" label="自动验证周期（分钟）" rules={[{ required: true }]}>
 							<InputNumber min={5} max={43200} style={{ width: 220 }} />
 						</Form.Item>
-						<Form.Item name="maxRetryAttempts" label="最多重试次数" extra="仅对未通过或被阻断的验证生效">
+						<Form.Item name="maxRetryAttempts" label="最多重试次数">
 							<InputNumber min={0} max={5} style={{ width: 180 }} />
 						</Form.Item>
 						<Form.Item name="retryBackoffSeconds" label="重试等待（秒）">
@@ -595,7 +589,6 @@ export function MonitorDetailPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={visibleTask?.name || "运行策略详情"}
-				description="查看周期和人工验证的完整执行记录；每次重新验证都会保留独立证据。"
 				actions={[
 					<Button key="back" onClick={() => navigate(qualityPath("monitor"))}>
 						返回运行策略

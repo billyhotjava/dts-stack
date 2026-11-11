@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Alert, Button, Card, Modal, Tag, Typography } from "antd";
+import { Button, Card, Modal, Tag, Typography } from "antd";
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import {} from "@ant-design/icons";
@@ -130,12 +130,6 @@ export default function Page() {
 				}
 			/>
 			<Card>
-				<Alert
-					className="mb-4"
-					type="warning"
-					showIcon
-					message="令牌按作用域和有效期进行安全共享；新令牌只展示一次，请生成后立即复制并妥善保存。"
-				/>
 				<CompactTable rowKey={(record) => record.id} columns={columns} dataSource={tokens} loading={loading} />
 			</Card>
 

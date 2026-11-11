@@ -5,7 +5,7 @@ import {
 	SafetyCertificateOutlined,
 	TeamOutlined,
 } from "@ant-design/icons";
-import { Alert, App, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tag, Tooltip } from "antd";
+import { Alert, App, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tag } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -392,18 +392,10 @@ export default function MetadataManagementPage() {
 				actions={canManage ? <Button onClick={() => router.push("/catalog/metadata")}>数据源结构采集</Button> : null}
 			/>
 			<div className="flex items-center gap-2 text-xs text-slate-500">
-				<Tooltip title="缺口统计仅覆盖当前筛选结果中的当前页数据；翻页或调整筛选后数字会随之变化。全量治理缺口请查看资产概览。">
-					统计范围：第 {pageState.page} 页 / 共 {pageState.total} 条（当前筛选）
-				</Tooltip>
+				<span>
+					统计范围：第 {pageState.page} 页 / 共 {pageState.total} 条
+				</span>
 			</div>
-			{canManage ? (
-				<Alert
-					type="info"
-					showIcon
-					message="元数据管理与数据资产目录的显示范围不同"
-					description="元数据管理是治理视图，包含刚采集、尚未定级或缺少归属部门的资产（标记“缺密级”）；数据资产目录只展示已定级且当前账号可读的资产。补齐密级和归属部门后，资产会同时出现在数据资产目录中。"
-				/>
-			) : null}
 			<div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
 				<MetricTile
 					icon={<DatabaseOutlined />}
@@ -530,9 +522,6 @@ export default function MetadataManagementPage() {
 				}}
 			>
 				<Space direction="vertical" size={12} className="w-full">
-					<div className="text-sm text-slate-500">
-						密级保存后将立即参与资产访问控制；部门维护者只能维护本部门资产，密级只允许升高、不能降级。
-					</div>
 					<Select
 						className="w-full"
 						placeholder="请选择资产密级"

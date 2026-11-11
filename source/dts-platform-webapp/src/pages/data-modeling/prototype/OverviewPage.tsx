@@ -15,7 +15,7 @@ import {
 
 const summaryIcons = [Database, GitBranch, Ruler, BarChart3];
 
-export function OverviewPage({ route }: { route: DataModelingRoute }) {
+export function OverviewPage({ route: _route }: { route: DataModelingRoute }) {
 	const navigate = useNavigate();
 	const [projection, setProjection] = useState<ModelingOverviewProjection | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -40,12 +40,11 @@ export function OverviewPage({ route }: { route: DataModelingRoute }) {
 		<main className="dmx-page dmx-overview">
 			<PageHeader
 				actions={<Button onClick={() => navigate(dataModelingPath("graphs", "models"))}>查看全景关系</Button>}
-				description={route.description}
 				title="建模概览"
 				trail="数据建模"
 			/>
 			{loading ? (
-				<RequestState description="正在并发读取规划、模型、标准和指标事实。" kind="loading" title="正在加载建模概览" />
+				<RequestState kind="loading" title="正在加载建模概览" />
 			) : failure ? (
 				<RequestState
 					description={failure.message}
@@ -56,7 +55,7 @@ export function OverviewPage({ route }: { route: DataModelingRoute }) {
 			) : projection ? (
 				<OverviewContent navigate={navigate} projection={projection} />
 			) : (
-				<RequestState description="服务端未返回可展示的建模事实。" kind="empty" title="暂无建模数据" />
+				<RequestState kind="empty" title="暂无建模数据" />
 			)}
 		</main>
 	);
@@ -99,8 +98,7 @@ function OverviewContent({
 	);
 	return (
 		<>
-			{projection.scopeNote?<p>{projection.scopeNote}</p>:null}
-            <section className="dmx-summary-strip" aria-label="建模资产摘要">
+			<section className="dmx-summary-strip" aria-label="建模资产摘要">
 				{projection.stats.map((item, index) => {
 					const Icon = summaryIcons[index] || Boxes;
 					return (
@@ -133,7 +131,7 @@ function OverviewContent({
 							rowKey="id"
 						/>
 					) : (
-						<RequestState description="当前租户尚无 ModelSpec。" kind="empty" title="暂无模型" />
+						<RequestState kind="empty" title="暂无模型" />
 					)}
 				</section>
 				<section className="dmx-panel">

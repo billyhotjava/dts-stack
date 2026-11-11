@@ -359,13 +359,8 @@ it("describes shared business definitions and their automatic default without su
 		),
 	);
 	const definitions = host.querySelector('[aria-label="维度定义引用"]');
-	expect(definitions?.textContent).toContain("业务定义");
-	expect(definitions?.textContent).toContain("自动匹配或按包内定义创建");
-	expect(definitions?.textContent).toContain("已有绑定保持");
-	expect(definitions?.textContent).toContain("与模型所属数据域一致");
+	expect(definitions?.textContent).toContain("维度业务定义");
 	expect(definitions?.textContent).not.toContain("稍后完善");
-	expect(definitions?.textContent).toContain("选择数据域且包内提供定义时");
-	expect(definitions?.textContent).toContain("未选数据域可先保存未绑定草稿");
 });
 
 it("prioritizes a package import block over otherwise eligible model counts", async () => {

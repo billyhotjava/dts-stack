@@ -47,16 +47,11 @@ export default function HelpCenterPage() {
 	return (
 		<div className="mx-auto w-full max-w-[1280px] space-y-6 p-4 md:p-6" data-testid="help-center-page">
 			<header className="rounded-[22px] border border-border/70 bg-card px-5 py-5 md:px-7">
-				<div className="flex items-start gap-3">
-					<div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+				<div className="flex items-center gap-3">
+					<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
 						<BookOpen aria-hidden="true" className="h-5 w-5" />
 					</div>
-					<div>
-						<h1 className="text-2xl font-semibold text-text-primary">DTS 帮助中心</h1>
-						<p className="mt-1 text-sm leading-6 text-text-secondary">
-							按业务任务查找操作步骤、前置条件和常见阻塞。
-						</p>
-					</div>
+					<h1 className="text-2xl font-semibold text-text-primary">DTS 帮助中心</h1>
 				</div>
 			</header>
 

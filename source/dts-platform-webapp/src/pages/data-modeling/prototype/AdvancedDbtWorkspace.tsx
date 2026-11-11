@@ -161,14 +161,11 @@ export function AdvancedDbtWorkspace({
 				</div>
 			) : null}
 			{busy === "load" && !context ? (
-				<RequestState description="正在读取模型定义、加工配置和已有草稿。" kind="loading" title="正在打开代码视图" />
+				<RequestState kind="loading" title="正在打开代码视图" />
 			) : !context ? (
 				<RequestState description={failure || "服务端未返回模型编辑环境。"} kind="error" title="代码视图读取失败" />
 			) : !draft ? (
 				<div className="dmx-advanced-dbt-intro">
-					<p className="dmx-capability-note">
-						可视化与代码使用同一个模型草稿。来源为“{provenanceLabel(context)}”，来源只用于追溯，不限制编辑方式。
-					</p>
 					{firstImplementation ? (
 						<label className="dmx-form-field--wide">
 							<span className="required">目标物理表名</span>

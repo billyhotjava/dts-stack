@@ -295,10 +295,7 @@ export default function DataProductsPage() {
 				loading={loading}
 			>
 				{products.length === 0 ? (
-					<EmptyState
-						title="暂无数据产品"
-						description="将一组数据集和指标打包为数据产品，支持跨部门共享。"
-					/>
+					<EmptyState title="暂无数据产品" />
 				) : (
 					<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 						{products.map((product) => {
@@ -453,11 +450,7 @@ export default function DataProductsPage() {
 							<Input placeholder="BI 看板、API 或数据集链接" />
 						</Form.Item>
 					</div>
-					<Form.Item
-						name="datasetIds"
-						label="成员资产"
-						tooltip="候选项来自 assets-v2；也可以手工粘贴资产 ID / assetKey。"
-					>
+					<Form.Item name="datasetIds" label="成员资产">
 						<Select
 							mode="tags"
 							allowClear
@@ -467,11 +460,7 @@ export default function DataProductsPage() {
 							placeholder="选择或输入要打包的数据集、模型、BI 数据集"
 						/>
 					</Form.Item>
-					<Form.Item
-						name="indicatorCodes"
-						label="核心指标"
-						tooltip="候选项来自治理指标中心；也可以手工输入 metric code。"
-					>
+					<Form.Item name="indicatorCodes" label="核心指标">
 						<Select
 							mode="tags"
 							allowClear
@@ -520,7 +509,7 @@ function DataProductContractModal({
 					type={readiness.ready ? "success" : "warning"}
 					showIcon
 					message={readiness.ready ? "产品合同已具备发布前置条件" : "产品合同仍有缺口"}
-					description={readiness.ready ? "成员资产、核心指标、密级、负责人和 SLA 已配置。" : readiness.blockers.join("；")}
+					description={readiness.ready ? undefined : readiness.blockers.join("；")}
 				/>
 				<div className="grid gap-3 md:grid-cols-3">
 					<div className="rounded-lg border border-slate-200 bg-white px-3 py-2">

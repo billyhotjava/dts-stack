@@ -304,7 +304,6 @@ const createNavItem = (
 		title: getMenuTitle(node, meta),
 		path,
 		icon: <Icon icon={explicitOrMappedIcon} size="24" />,
-		caption: meta?.caption ?? node.caption,
 		info: meta?.info ?? node.info,
 		auth: normalizeAuth(meta?.auth ?? node.auth),
 		hidden: Boolean(node.hidden),

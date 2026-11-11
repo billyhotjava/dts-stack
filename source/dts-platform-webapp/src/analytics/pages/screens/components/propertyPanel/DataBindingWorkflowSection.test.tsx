@@ -78,7 +78,6 @@ describe("DataBindingWorkflowSection", () => {
 		expect(container?.textContent).toContain("华东");
 		expect(container?.textContent).toContain("128");
 		expect(container?.textContent).toContain("已映射 2 个展示字段");
-		expect(container?.textContent).toContain("样例数据仅用于当前编辑会话，不写入大屏配置");
 	});
 
 	it("counts only mappings that exist in the latest source fields", async () => {
@@ -112,17 +111,12 @@ describe("DataBindingWorkflowSection", () => {
 		const stepLabel = Array.from(container?.querySelectorAll("div") ?? []).find(
 			(element) => element.textContent === "1 数据来源",
 		) as HTMLDivElement | undefined;
-		const sessionNote = Array.from(container?.querySelectorAll("div") ?? []).find(
-			(element) => element.textContent === "样例数据仅用于当前编辑会话，不写入大屏配置。",
-		) as HTMLDivElement | undefined;
 		const mappingStatus = Array.from(container?.querySelectorAll("div") ?? []).find(
 			(element) => element.textContent === "2 项",
 		) as HTMLDivElement | undefined;
 
 		expect(stepLabel?.className).toContain("text-text-secondary");
 		expect(stepLabel?.style.fontSize).toBe("11px");
-		expect(sessionNote?.className).toContain("text-text-secondary");
-		expect(sessionNote?.style.fontSize).toBe("11px");
 		expect(mappingStatus?.className).not.toContain("truncate");
 	});
 

@@ -21,7 +21,7 @@ const PERIOD_OPTIONS = [
 function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
-	const { datasets, loading: datasetsLoading, message, lakeName } = useDefaultLakeDatasets();
+	const { datasets, loading: datasetsLoading, message } = useDefaultLakeDatasets();
 	const [datasetId, setDatasetId] = useState(searchParams.get("datasetId") || "");
 	const [periodDays, setPeriodDays] = useState(Number(searchParams.get("periodDays") || 30));
 	const [score, setScore] = useState<QualityScoreResult>();
@@ -152,11 +152,6 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={preview ? "即时质量报告预览" : "质量报告"}
-				description={
-					preview
-						? "使用当前真实评分数据预览即时报告，不创建持久化报告模板。"
-						: "按默认数据湖资产生成即时质量评分，并导出当前 Excel 报告。"
-				}
 				actions={
 					preview ? (
 						<Button
@@ -179,11 +174,7 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 					)
 				}
 			/>
-			{message ? (
-				<Alert showIcon type="warning" message="默认数据湖资产不可用" description={message} />
-			) : (
-				<Alert showIcon type="info" message={`当前数据来源：${lakeName}`} />
-			)}
+			{message ? <Alert showIcon type="warning" message="默认数据湖资产不可用" description={message} /> : null}
 			<Card size="small">
 				<Space wrap>
 					<Select
@@ -276,7 +267,6 @@ export function ReportEditorPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="报告模板编辑"
-				description="报告模板、持久化布局和定时发送尚无后端合同。"
 				actions={<UnavailableCapability capability="report-template" compact />}
 			/>
 			<UnavailableCapability capability="report-template" title="报告模板编辑暂未开放" />

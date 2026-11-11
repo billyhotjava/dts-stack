@@ -132,7 +132,6 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
 						刷新数据
 					</Button></>
 				}
-				description={route.description}
 				title={route.title}
 				trail="数据建模 / 关系图"
 			/>
@@ -185,7 +184,7 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
             {graph?.nextCursor?<Button disabled={loading||graph.nodes.length>=2000} onClick={()=>void load(planId,query,graph.nextCursor||undefined)}>继续加载关系</Button>:null}
             {graph?.truncated?<p>当前为已加载范围，可继续加载或缩小对象范围；未加载的关系不计入当前结果。</p>:null}
 			{loading ? (
-				<RequestState description="正在读取模型关系数据。" kind="loading" title="正在加载关系图" />
+				<RequestState kind="loading" title="正在加载关系图" />
 			) : failure ? (
 				<RequestState
 					description={failure.message}

@@ -44,17 +44,7 @@ export function ConceptDimensionRecordDialog({
 					<Status tone={definition.status === "CURRENT" ? "success" : "warning"}>{statusLabel(definition.status)}</Status>
 				</p>
 			</div>
-			{dialog === "versions" ? (
-				<p>
-					{definition.status === "DRAFT" ? "确认后，该定义将成为维度表可关联的当前定义。" : "当前定义可供维度表关联。"}
-				</p>
-			) : (
-				<RequestState
-					description="当前维度定义接口未提供独立发布记录；这里不展示模拟数据。"
-					kind="empty"
-					title="暂无发布记录"
-				/>
-			)}
+			{dialog === "versions" ? null : <RequestState kind="empty" title="暂无发布记录" />}
 		</Modal>
 	);
 }

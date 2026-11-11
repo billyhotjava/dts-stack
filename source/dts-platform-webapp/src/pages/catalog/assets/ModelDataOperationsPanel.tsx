@@ -73,17 +73,21 @@ export function ModelDataOperationsPanel({ modelSpecId, environment, candidateId
 				<strong>资产登记失败</strong>
 				<p>{registrationTask?.errorMessage || "登记未完成"}（{registrationTask?.errorCode || "未提供错误码"}），已尝试 {registrationTask?.attempts ?? 0} 次。构建结果不受影响。</p>
 			</div> : null}
-			{awaitingRegistration ? <>
-				<p className="dmx-capability-note">登记只处理资产身份，不会重新执行构建。</p>
-				<Button disabled={!canCommand || (!registrationFailed && !action?.enabled)} onClick={() => void register()}>{registrationFailed ? "重试登记" : "登记数据资产"}</Button>
-			</> : null}
+			{awaitingRegistration ? (
+				<Button disabled={!canCommand || (!registrationFailed && !action?.enabled)} onClick={() => void register()}>
+					{registrationFailed ? "重试登记" : "登记数据资产"}
+				</Button>
+			) : null}
 			{registeredDatasetId ? (
 				<p>
-					质量规则在质量管控中配置和验证：
 					<Link to={`/governance/rules/config/tables/${encodeURIComponent(registeredDatasetId)}`}>按表配置质量规则</Link>
 				</p>
 			) : focus === "quality" ? <p className="dmx-capability-note">资产登记完成后，才能在质量管控中为它配置规则。</p> : null}
-			{value.model.modelType === "SOURCE" && value.delivery.modelingResult?.state === "SUCCEEDED" ? <p><Link to="/foundation/data-sources/access/new">配置数据接入</Link>：在目标步骤选择此模型表，也可编辑已有接入任务绑定。</p> : null}
+			{value.model.modelType === "SOURCE" && value.delivery.modelingResult?.state === "SUCCEEDED" ? (
+				<p>
+					<Link to="/foundation/data-sources/access/new">配置数据接入</Link>
+				</p>
+			) : null}
 			<ModelAnalysisPreparationAction delivery={value.delivery} canMaintain={canCommand} onChanged={() => void load()} />
 			<ModelCatalogDeliveryPanel delivery={value.delivery} modelName={value.model.name} canMaintain={!busy && !failure} onSaved={() => void load()} onNavigationGuardChange={setCatalogGuard} />
 		</> : null}

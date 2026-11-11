@@ -500,15 +500,11 @@ export function DataMartForm({
 					<span className="required">英文缩写</span>
 					<input
 						disabled={Boolean(editing) || !editable || busy}
+						placeholder="例如 RISK_MART_V1_0"
 						ref={codeInputRef}
 						onChange={(event) => setCode(event.target.value)}
 						value={code}
 					/>
-					{!editing ? (
-						<small className="dmx-capability-note">
-							2-64 位，以字母开头，仅使用字母、数字和下划线，例如 RISK_MART_V1_0；小写字母保存时转为大写。
-						</small>
-					) : null}
 				</label>
 				<label>
 					<span className="required">中文名称</span>

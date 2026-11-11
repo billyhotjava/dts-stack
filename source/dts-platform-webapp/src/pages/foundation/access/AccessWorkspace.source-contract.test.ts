@@ -42,7 +42,6 @@ test("access wizard uses one three-step shell for database, API and file plans",
 		assert.match(WIZARD_SOURCE, new RegExp(step));
 	}
 	assert.match(WIZARD_SOURCE, /requireSafeApiResourcePath/);
-	assert.match(WIZARD_SOURCE, /连接凭据由平台托管/);
 	assert.match(WIZARD_SOURCE, /"保存修改并生效"/);
 	assert.match(WIZARD_SOURCE, /"保存并生效"/);
 	assert.doesNotMatch(WIZARD_SOURCE, /保存修改为草稿|保存草稿/);

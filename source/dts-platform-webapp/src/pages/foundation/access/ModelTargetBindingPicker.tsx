@@ -191,8 +191,8 @@ export function ModelTargetBindingPicker({
 					message={`写入 ${binding.databaseName}.${binding.schemaName}.${binding.tableName}（r${binding.modelRevision}）`}
 					description={
 						compact
-							? "采集结果仅追加到已有模型表，不清空、重建或补列；主键和平台技术字段由平台填写。"
-							: `采集结果仅追加到已有模型表，不清空、重建或补列。绑定版本 r${binding.modelRevision}；字段：${binding.columns.map((column) => `${column.name} ${column.dataType}`).join("，")}。字段不匹配时执行会停止，请返回模型修订。`
+							? undefined
+							: `字段：${binding.columns.map((column) => `${column.name} ${column.dataType}`).join("，")}`
 					}
 				/>
 			) : null}

@@ -366,18 +366,9 @@ export function AssetActionMatrixPanel({
 						提交审批
 					</Button>
 				</Space>
-				<Text type="secondary" className="mt-2 block">
-					只提交发生变化的动作；“未配置”表示删除该动作的显式规则。
-				</Text>
 			</Card>
 
 			<Card size="small" title="待审批变更">
-				<Alert
-					className="mb-3"
-					type="warning"
-					showIcon
-					message="仅机构级管理员可以审批，且申请人不能审批自己的申请。"
-				/>
 				<CompactTable
 					rowKey="id"
 					pagination={{ pageSize: 10 }}

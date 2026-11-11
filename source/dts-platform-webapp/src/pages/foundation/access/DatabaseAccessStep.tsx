@@ -36,12 +36,11 @@ export function DatabaseAccessStep({
 	if (phase === "source") {
 		return (
 			<div className="space-y-5">
-				<div>
-					<Typography.Title level={4}>选择数据库连接</Typography.Title>
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					<Typography.Title level={4} className="!mb-0">
+						选择数据库连接
+					</Typography.Title>
 					<Space wrap>
-						<Typography.Text type="secondary">
-							仅使用平台已托管并验证的连接，不在任务内重复填写账号或 JDBC 地址。
-						</Typography.Text>
 						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections")}>管理连接</Button>
 						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections?create=1")}>新建连接</Button>
 					</Space>
@@ -69,10 +68,9 @@ export function DatabaseAccessStep({
 
 	return (
 		<div className="space-y-5">
-			<div>
-				<Typography.Title level={4}>定义入湖资源</Typography.Title>
-				<Typography.Text type="secondary">表发现只读取结构清单，不扫描全表数据。</Typography.Text>
-			</div>
+			<Typography.Title level={4} className="!mb-0">
+				定义入湖资源
+			</Typography.Title>
 			<div className="grid gap-4 md:grid-cols-3">
 				<Form.Item name="sourceSystem" label="来源系统标识">
 					<Input placeholder="例如：CRM" />
@@ -84,12 +82,11 @@ export function DatabaseAccessStep({
 					<Input placeholder="可选，例如：customer%" onChange={onDiscoveryInputChange} />
 				</Form.Item>
 			</div>
-			<Space wrap>
+			<div>
 				<Button type="primary" ghost loading={discovering} onClick={onDiscover}>
 					发现源表
 				</Button>
-				<Typography.Text type="secondary">结果仅用于配置任务，数据质量检查在任务运行后执行。</Typography.Text>
-			</Space>
+			</div>
 			{discoverError ? <Alert type="warning" showIcon message={discoverError} /> : null}
 			<Form.Item name="tableSelectionMode" label="资源范围">
 				<Radio.Group>
@@ -138,7 +135,7 @@ export function DatabaseAccessStep({
 			) : (
 				<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未发现源表" />
 			)}
-			<Form.Item name="syncPrefix" label="ODS 表前缀" extra="平台将按前缀和源表名生成目标表名。">
+			<Form.Item name="syncPrefix" label="ODS 表前缀">
 				<Input placeholder="例如：ods_crm_" />
 			</Form.Item>
 		</div>

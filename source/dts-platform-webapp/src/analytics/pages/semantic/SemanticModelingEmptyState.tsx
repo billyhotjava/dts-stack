@@ -1,4 +1,4 @@
-import { Button, Card, Empty, Space, Typography } from "antd";
+import { Button, Card, Empty, Space } from "antd";
 import { Link, useNavigate } from "react-router";
 
 const MODEL_WORKBENCH_PATH = "/data-modeling/dimensions/workbench";
@@ -17,18 +17,7 @@ export default function SemanticModelingEmptyState({
 	return (
 		<Card title={title}>
 			<div className="space-y-4">
-				<Empty description="当前页依赖已发布到 Analytics 且 exposed_to_modeler=true 的语义模型；现在返回结果是 0 个模型。" />
-
-				<div className="space-y-2">
-					<Typography.Text strong>如何开始</Typography.Text>
-					<div className="text-sm text-secondary">1. 进入数据建模工作台，打开需要交付到分析侧的模型。</div>
-					<div className="text-sm text-secondary">2. 当前界面重构阶段只提供交付预览；发布能力将在后台重构后接入。</div>
-					<div className="text-sm text-secondary">3. 接入后确认模型对分析师开放，且模型密级没有高于当前账号可见级别。</div>
-					<div className="text-sm text-secondary">
-						4. 回到这里后，先选择基础模型，再从左侧指标树和维度树开始组装卡片。
-					</div>
-				</div>
-
+				<Empty description="暂无可用的已发布语义模型" />
 				<Space wrap>
 					<Button type="primary" onClick={() => navigate(MODEL_WORKBENCH_PATH, { flushSync: true })}>
 						去模型工作台
@@ -39,10 +28,6 @@ export default function SemanticModelingEmptyState({
 						</Link>
 					)}
 				</Space>
-
-				<Typography.Text type="secondary">
-					如果明明已经发布过仍然为空，优先检查 `exposed_to_modeler`、模型密级和当前账号的数据分级。
-				</Typography.Text>
 			</div>
 		</Card>
 	);

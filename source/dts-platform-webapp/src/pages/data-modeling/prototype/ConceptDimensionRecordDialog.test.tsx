@@ -111,7 +111,7 @@ describe("ConceptDimensionRecordDialog", () => {
 			),
 		);
 
-		expect(container.textContent).toContain("当前维度定义接口未提供独立发布记录");
+		expect(container.textContent).toContain("暂无发布记录");
 		expect(container.textContent).not.toContain("确认定义");
 	});
 });

@@ -655,7 +655,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 												type="success"
 												showIcon
 												message={`已保留 ${destructionProofs.length} 份不可变销毁证明`}
-												description="证明仅保留对象清单摘要、校验和、审批人与执行结果，不保留已销毁业务数据。"
 											/>
 											<CompactTable
 												rowKey="id"
@@ -721,12 +720,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 									) : null}
 								</div>
 							) : (
-								<Alert
-									type="info"
-									showIcon
-									message="当前资产尚未映射到 DTS 生命周期主体"
-									description="完成资产映射后，审批、回收站、恢复和销毁证明将在这里统一处理。"
-								/>
+								<Alert type="info" showIcon message="当前资产尚未映射到 DTS 生命周期主体" />
 							),
 					},
 					{

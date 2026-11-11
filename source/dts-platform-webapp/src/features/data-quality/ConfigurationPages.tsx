@@ -35,7 +35,7 @@ import { useQualityMaintainerAccess } from "./useQualityAccess";
 
 export function RulesByTablePage() {
 	const navigate = useNavigate();
-	const { datasets, loading, message, lakeName } = useDefaultLakeDatasets();
+	const { datasets, loading, message } = useDefaultLakeDatasets();
 	const [rules, setRules] = useState<QualityRule[]>([]);
 	const [keyword, setKeyword] = useState("");
 	const [domainId, setDomainId] = useState<string>();
@@ -74,7 +74,6 @@ export function RulesByTablePage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="按表配置"
-				description={`按 ${lakeName} 中的数据资产查看规则覆盖与异常情况，避免跨来源误绑定。`}
 				actions={
 					<Button type="primary" onClick={() => navigate(qualityPath("batch-wizard"))}>
 						批量配置
@@ -203,7 +202,6 @@ export function TableQualityDetailPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={dataset?.name || "表质量详情"}
-				description="查看单个默认数据湖资产的质量得分、维度得分与规则覆盖。"
 				actions={[
 					<Button key="back" onClick={() => navigate(qualityPath("rule-by-table"))}>
 						返回资产列表
@@ -284,11 +282,7 @@ export function RulesByTemplatePage() {
 
 	return (
 		<div className="dq-page">
-			<QualityPageHeading
-				title="按模板配置"
-				description="选择已登记模板，先验证模板 SQL，再进入单规则配置或批量配置预览。"
-				actions={<ManagePermissionHint canManage={canManage} />}
-			/>
+			<QualityPageHeading title="按模板配置" actions={<ManagePermissionHint canManage={canManage} />} />
 			<Row gutter={[16, 16]}>
 				{templates.map((template) => (
 					<Col key={template.id} xs={24} md={12} xl={8}>
@@ -391,7 +385,6 @@ export function BatchConfigurationPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="批量配置规则"
-				description="当前可验证模板与目标资产；批量原子创建和发布尚无后端合同。"
 				actions={[
 					<ManagePermissionHint key="permission" canManage={canManage} />,
 					<Button key="back" onClick={() => navigate(qualityPath("rule-by-table"))}>

@@ -1,12 +1,10 @@
-import { Button, Card, Space, Typography } from "antd";
+import { Button, Card, Space } from "antd";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { downloadDataStandardPackageTemplate } from "@/api/platformApi";
 import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
 import { buildStandardPackageImportRoute, type StandardPackageSource } from "./standardOwnerNavigation";
-
-const { Text } = Typography;
 
 export function StandardPackageActions({ source }: { source: StandardPackageSource }) {
 	const navigate = useNavigate();
@@ -40,10 +38,9 @@ export function StandardPackageActions({ source }: { source: StandardPackageSour
 
 	return (
 		<div className="px-4 pt-4" data-testid={`governance-${source}-standard-package-actions`}>
-			<Card
-				size="small"
-				title="标准包批量维护"
-				extra={
+			<Card size="small">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<span className="font-medium">标准包批量维护</span>
 					<Space wrap>
 						<Button
 							onClick={() => void downloadTemplate()}
@@ -62,9 +59,7 @@ export function StandardPackageActions({ source }: { source: StandardPackageSour
 							导入标准包
 						</Button>
 					</Space>
-				}
-			>
-				<Text type="secondary">线下组织编写或由工具生成 ZIP 后，在统一向导中完成预检、应用和整包回滚。</Text>
+				</div>
 			</Card>
 		</div>
 	);

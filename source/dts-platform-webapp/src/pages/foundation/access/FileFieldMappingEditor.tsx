@@ -164,16 +164,7 @@ export function FileFieldMappingEditor({
 	return (
 		<div className="space-y-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div>
-					<Typography.Text strong>字段映射与数据预览</Typography.Text>
-					<div>
-						<Typography.Text type="secondary">
-							{lockToTargetColumns
-								? "每个文件列选择一个模型字段，类型跟随模型；系统已按字段名和中文名自动匹配。"
-								: "每个文件列横向展示字段配置和样例数据；系统仅按名称自动匹配。"}
-						</Typography.Text>
-					</div>
-				</div>
+				<Typography.Text strong>字段映射与数据预览</Typography.Text>
 				<Space wrap>
 					<Button disabled={!targetColumns.length || columns.every(mapped)} onClick={fillByPosition}>
 						按顺序填充未匹配字段

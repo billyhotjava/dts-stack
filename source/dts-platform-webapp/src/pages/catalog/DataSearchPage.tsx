@@ -480,14 +480,7 @@ function DataAssetDirectoryPage() {
 				size="small"
 				className="min-w-0"
 				title="数据资产"
-				extra={
-					<span
-						className="text-xs font-normal text-slate-500"
-						title="数据资产目录只展示已定级且当前账号可读的资产；刚采集、尚未定级的资产请在“元数据管理”中补齐密级与归属部门。"
-					>
-						共 {pageState.total} 条 · 仅含已定级且可读的资产
-					</span>
-				}
+				extra={<span className="text-xs font-normal text-slate-500">共 {pageState.total} 条</span>}
 				styles={{ body: { padding: 12 } }}
 			>
 				<AssetLedgerView

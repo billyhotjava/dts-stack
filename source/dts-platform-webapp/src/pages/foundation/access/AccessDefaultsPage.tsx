@@ -282,7 +282,7 @@ export default function AccessDefaultsPage() {
 						type="error"
 						showIcon
 						message="配置快照加载失败"
-						description="为避免展示不完整或过期配置，本页已停止呈现部分结果。请检查接入服务后重试。"
+						description="请检查接入服务后重试。"
 						action={<Button onClick={() => void load()}>重试</Button>}
 					/>
 				</div>
@@ -290,10 +290,7 @@ export default function AccessDefaultsPage() {
 				<>
 					<section className={styles.section}>
 						<div className={styles.sectionHeader}>
-							<div>
-								<h2 className={styles.sectionTitle}>当前默认策略</h2>
-								<p className={styles.sectionDescription}>统一默认值按版本发布；任务运行不会动态漂移到新版本。</p>
-							</div>
+							<h2 className={styles.sectionTitle}>当前默认策略</h2>
 							<Tag color={snapshot.policy.status === "ACTIVE" ? "success" : "warning"}>{snapshot.policy.status}</Tag>
 						</div>
 						<Descriptions size="small" column={{ xs: 1, md: 2, xl: 4 }}>
@@ -309,10 +306,7 @@ export default function AccessDefaultsPage() {
 
 					<section className={styles.section}>
 						<div className={styles.sectionHeader}>
-							<div>
-								<h2 className={styles.sectionTitle}>默认数据湖</h2>
-								<p className={styles.sectionDescription}>任务未单独指定目标时使用的当前运行目标。</p>
-							</div>
+							<h2 className={styles.sectionTitle}>默认数据湖</h2>
 							<ReadinessTag ready={destinationReady} readyText="可运行" blockedText="需配置" />
 						</div>
 						<Descriptions size="small" column={{ xs: 1, md: 2, xl: 4 }}>
@@ -335,10 +329,7 @@ export default function AccessDefaultsPage() {
 
 					<section className={styles.section}>
 						<div className={styles.sectionHeader}>
-							<div>
-								<h2 className={styles.sectionTitle}>连接器能力</h2>
-								<p className={styles.sectionDescription}>展示当前运行时声明的能力和约束，不代表外部数据源连接健康。</p>
-							</div>
+							<h2 className={styles.sectionTitle}>连接器能力</h2>
 							<Tag>{snapshot.capabilities.length} 个连接器</Tag>
 						</div>
 						<CompactTable<IngestionConnectorCapabilityDTO>
@@ -352,10 +343,7 @@ export default function AccessDefaultsPage() {
 
 					<section className={styles.section}>
 						<div className={styles.sectionHeader}>
-							<div>
-								<h2 className={styles.sectionTitle}>API 接入契约</h2>
-								<p className={styles.sectionDescription}>只展示协议与认证字段定义，不读取或呈现任何凭据值。</p>
-							</div>
+							<h2 className={styles.sectionTitle}>API 接入契约</h2>
 							<ReadinessTag ready={Boolean(snapshot.apiContract)} readyText="已接通" blockedText="未接通" />
 						</div>
 						{snapshot.apiContract ? (
@@ -382,7 +370,7 @@ export default function AccessDefaultsPage() {
 								/>
 							</>
 						) : (
-							<Alert type="warning" showIcon message="API 接入契约暂不可用" description="未展示任何推断或兜底配置。" />
+							<Alert type="warning" showIcon message="API 接入契约暂不可用" />
 						)}
 					</section>
 				</>

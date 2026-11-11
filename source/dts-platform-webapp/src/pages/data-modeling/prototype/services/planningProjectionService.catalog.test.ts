@@ -74,7 +74,7 @@ describe("loadPlanningProjection catalog writes", () => {
 		const projection = await loadPlanningProjection("spaces");
 
 		expect(projection.rows).toEqual([]);
-		expect(projection.readOnlyReason).toContain("独立服务端 owner");
+		expect(projection.readOnlyReason).toContain("暂未配置建模空间");
 	});
 
 	it("uses the stable domain id instead of the display code for business-process APIs", async () => {

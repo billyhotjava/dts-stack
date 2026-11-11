@@ -79,9 +79,6 @@ export function ProjectCockpitLayout({
 				<div className="grid grid-cols-[minmax(220px,1.1fr)_minmax(280px,1.4fr)_minmax(180px,0.8fr)] gap-4 items-end max-[1200px]:grid-cols-1">
 					<div className="flex flex-col gap-2">
 						<div className="text-xl font-bold tracking-tight">统一统计周期</div>
-						<div className="text-[13px] leading-relaxed text-text-secondary">
-							项目看板按 t1/t2 统一口径计算，保存后所有人看到同一版报表。
-						</div>
 						<div className="text-[13px] leading-relaxed text-text-secondary">{publishedLabel}</div>
 					</div>
 					<div className="grid grid-cols-2 gap-3 max-[768px]:grid-cols-1">
@@ -121,9 +118,9 @@ export function ProjectCockpitLayout({
 								保存统一口径
 							</Button>
 						) : null}
-						<span className="text-[13px] leading-relaxed text-text-secondary">
-							{canPublish ? "保存后刷新即可同步到所有用户。" : "当前账号可预览统一口径，但不能发布。"}
-						</span>
+						{!canPublish ? (
+							<span className="text-[13px] leading-relaxed text-text-secondary">当前账号只读</span>
+						) : null}
 					</div>
 				</div>
 			</Card>

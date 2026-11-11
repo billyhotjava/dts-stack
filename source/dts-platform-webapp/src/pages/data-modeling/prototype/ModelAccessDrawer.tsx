@@ -89,12 +89,6 @@ export function ModelAccessDrawer({
 		<Drawer title="应用层模型编辑共享" width={480} open={open} onClose={onClose}>
 			<Space direction="vertical" size="middle" style={{ width: "100%" }}>
 				<Typography.Text>负责人：{access?.ownerName || "暂无显示名称"}</Typography.Text>
-				<Alert
-					type="info"
-					showIcon
-					message="共享仅授予本部门的编辑权"
-					description="数据可见性、人员密级和发布审核职责仍分别校验。跨部门引用与共享需审批，当前暂未开放。"
-				/>
 				{failure && <Alert type="error" message={failure} />}
 				{canManage ? (
 					<>

@@ -151,7 +151,7 @@ export default function HelpCenter() {
 						当前页面帮助
 					</div>
 					<SheetTitle className="text-xl">{topic.title}</SheetTitle>
-					<SheetDescription>内容会根据当前页面自动切换。</SheetDescription>
+					<SheetDescription className="sr-only">{topic.title}</SheetDescription>
 				</SheetHeader>
 				<ScrollArea key={topic.id} className="min-h-0 flex-1">
 					<div className="px-5 py-5">

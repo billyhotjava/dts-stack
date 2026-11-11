@@ -384,11 +384,6 @@ export function RuleEditorPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={isEditing ? "编辑质量规则" : "新建质量规则"}
-				description={
-					currentTemplate
-						? "从模板生成单资产规则；保存后同步建立数据资产绑定和规则版本。"
-						: "规则只允许绑定默认数据湖资产；保存并发布当前版本后才可执行。"
-				}
 				actions={<ManagePermissionHint canManage={canManage} />}
 			/>
 			{message ? <Alert showIcon type="warning" message="默认数据湖资产不可用" description={message} /> : null}
@@ -433,11 +428,7 @@ export function RuleEditorPage() {
 						<Form.Item name="owner" label="负责人" style={{ width: 200 }}>
 							<Input />
 						</Form.Item>
-						<Form.Item
-							label="执行方式"
-							extra="按检测资产绑定的数据源执行只读检查；历史执行器标记不决定数据库类型。"
-							style={{ width: 260 }}
-						>
+						<Form.Item label="执行方式" style={{ width: 260 }}>
 							<Input value="使用检测资产的数据源" disabled />
 						</Form.Item>
 						<Form.Item name="executor" hidden>
@@ -469,12 +460,11 @@ export function RuleEditorPage() {
 							style={{ marginBottom: 16 }}
 						>
 							<Space direction="vertical" size={12} style={{ width: "100%" }}>
-								<div className="dq-muted">{currentTemplate.description || "请按参数定义填写模板参数。"}</div>
+								{currentTemplate.description ? <div className="dq-muted">{currentTemplate.description}</div> : null}
 								<Alert
 									showIcon
 									type="info"
 									message={`目标表自动绑定：${selectedDataset?.hiveTable || selectedDataset?.tableName || "请先选择数据资产"}`}
-									description="模板参数中的目标表 table 会由所选数据资产强制覆盖，不能指向其他资产。"
 								/>
 								<pre className="dq-code-block">
 									{JSON.stringify(currentTemplate.paramSchema || { params: [] }, null, 2)}
@@ -494,12 +484,7 @@ export function RuleEditorPage() {
 							</Space>
 						</Card>
 					) : (
-						<Form.Item
-							name="sql"
-							label="检测 SQL"
-							rules={[{ required: true, message: "请输入检测 SQL" }]}
-							extra="SQL 应返回不符合规则的记录；物理表必须使用 schema.table 完整限定，只允许只读检查语句和内置模板所需函数。"
-						>
+						<Form.Item name="sql" label="检测 SQL" rules={[{ required: true, message: "请输入检测 SQL" }]}>
 							<Input.TextArea
 								rows={10}
 								placeholder="SELECT * FROM public.your_table WHERE column_name IS NULL"

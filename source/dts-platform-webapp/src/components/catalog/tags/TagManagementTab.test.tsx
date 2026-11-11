@@ -497,7 +497,6 @@ describe("TagManagementTab", () => {
 		const { TagManagementTab } = await import("./TagManagementTab");
 		const { container, unmount } = await renderAndFlush(<TagManagementTab canManage={false} />);
 
-		expect(container.textContent).toContain("您可以查看标签目录");
 		expect(container.textContent).toContain("财务");
 		expect(container.querySelector("button[aria-label='新建标签']")).toBeNull();
 		expect(container.querySelector("button[aria-label='删除标签 财务']")).toBeNull();

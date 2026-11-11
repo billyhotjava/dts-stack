@@ -46,18 +46,13 @@ export default function TaskAdmissionBasis({ task }: TaskAdmissionBasisProps) {
 				: basis.status === "admitted"
 					? "success"
 					: "info";
-	const evidenceSourceDescription =
-		basis.evidenceStatus === "not_required"
-			? "当前结果未生成密级封存，不会修改源表或目标表结构。"
-			: "当前结果来自任务密级封存，不会修改源表或目标表结构。";
-
 	return (
 		<div className="space-y-3" data-testid="platform-transform-admission-basis">
 			<Alert
 				showIcon
 				type={alertType}
 				message={`准入依据：${basis.evidenceStatusLabel}`}
-				description={`${basis.evidenceReason}；流程判定：${basis.statusReason}。${evidenceSourceDescription}`}
+				description={`${basis.evidenceReason}；流程判定：${basis.statusReason}。`}
 			/>
 			<Descriptions size="small" bordered column={{ xs: 1, sm: 2, lg: 4 }}>
 				<Descriptions.Item label="准入状态">

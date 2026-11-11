@@ -13,7 +13,7 @@ describe("import result presentation", () => {
 		const view = importResultPresentation(result());
 		expect(view.title).toContain("无需重复导入");
 		expect(view.canOpenWorkbench).toBe(true);
-		expect(view.description).toContain("不会重新构建");
+		expect(view.description).toBe("");
 	});
 	it("never offers undo for skipped items", () => {
 		expect(canUndoImportItem("SKIPPED")).toBe(false);

@@ -47,10 +47,7 @@ export function DashboardAnalysisLibrary({
 	return (
 		<aside className="mb-dashboard-composer__panel mb-dashboard-analysis-library" aria-label="已发布分析">
 			<div className="mb-dashboard-composer__panel-title">
-				<div>
-					<strong>已发布分析</strong>
-					<div className="mb-dashboard-composer__panel-caption">拖入画布或点击添加</div>
-				</div>
+				<strong>已发布分析</strong>
 				<Tag color="blue">{cards.length}</Tag>
 			</div>
 			<Input

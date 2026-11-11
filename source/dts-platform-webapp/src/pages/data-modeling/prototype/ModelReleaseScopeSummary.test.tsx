@@ -57,18 +57,14 @@ const render = async (
 	);
 };
 
-it("explains the whole-release scope and that confirming it does not execute an operation", async () => {
+it("explains the whole-release scope and requires explicit confirmation", async () => {
 	await render();
 	expect(container.textContent).toContain("所属发布单包含 2 个模型");
 	expect(container.textContent).toContain("我已核对本发布单全部 2 个模型的操作范围");
-	expect(container.textContent).toContain("勾选仅确认操作范围，不会立即执行");
 	expect(container.textContent).toContain("项目明细表");
 	expect(container.textContent).toContain("预算汇总表");
 	const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
 	expect(checkbox?.checked).toBe(false);
-	const description = checkbox?.getAttribute("aria-describedby");
-	expect(description).toBeTruthy();
-	expect(description && document.getElementById(description)?.textContent).toContain("不会立即执行");
 });
 
 it("only notifies the dialog when a user confirms or clears the scope", async () => {

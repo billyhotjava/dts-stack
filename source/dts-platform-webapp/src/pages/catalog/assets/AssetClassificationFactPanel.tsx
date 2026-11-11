@@ -68,8 +68,7 @@ export function AssetClassificationFactPanel({ assetKey, columns = [] }: Props) 
 				<Alert
 					type={assetFact?.sealed ? "success" : "warning"}
 					showIcon
-					message={assetFact?.sealed ? "密级事实已封存，只能升高不能降低" : "密级事实尚未封存"}
-					description="数据标签与合规密级相互独立；本页密级来自不可变来源事实、自动识别、人工下限和血缘继承。"
+					message={assetFact?.sealed ? "密级事实已封存" : "密级事实尚未封存"}
 				/>
 				<Descriptions bordered size="small" column={2}>
 					<Descriptions.Item label="来源声明">{classificationText(assetFact?.declaredLevel)}</Descriptions.Item>

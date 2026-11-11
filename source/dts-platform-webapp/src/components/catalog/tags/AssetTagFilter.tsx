@@ -75,7 +75,6 @@ export function AssetTagFilter({ value, onChange, disabled = false, className, c
 
 	return (
 		<div className={className}>
-			{compact ? null : <div className="mb-1 block h-5 text-xs text-slate-500 leading-5">同时包含所选标签</div>}
 			<div className="flex min-w-0 items-center gap-2">
 				<Spin spinning={loading} size="small" wrapperClassName="min-w-0 flex-1">
 					<Select

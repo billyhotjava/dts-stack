@@ -72,7 +72,6 @@ export function ModelFieldDisplaySettings({ state: passed }: { state?: Preferenc
 			</Button>
 			{open ? (
 				<section aria-label="字段显示设置面板">
-					<p>仅调整当前账号和部门的显示偏好，隐藏列不会删除字段值。</p>
 					<ul>
 						{order.map((key, index) => (
 							<li key={key}>

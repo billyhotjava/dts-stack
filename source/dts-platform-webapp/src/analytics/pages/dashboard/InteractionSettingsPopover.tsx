@@ -1,8 +1,6 @@
-import { Button, Checkbox, Popover, Select, Space, Typography } from "antd";
+import { Button, Checkbox, Popover, Select, Space } from "antd";
 import { useState } from "react";
 import type { DashboardCard } from "../../api/analyticsApi";
-
-const { Text } = Typography;
 
 export const CROSS_FILTER_ENABLED = "dts.cross_filter.enabled";
 export const CROSS_FILTER_TARGETS = "dts.cross_filter.target_card_ids";
@@ -43,7 +41,6 @@ export function InteractionSettingsPopover({ currentDashcardId, dashcards, setti
 			<Checkbox checked={enabled} onChange={(event) => setEnabled(event.target.checked)}>
 				点击图表后筛选其他组件
 			</Checkbox>
-			<Text type="secondary">只有配置为目标的组件会收到联动条件，来源组件不会自筛。</Text>
 			<Select
 				mode="multiple"
 				allowClear

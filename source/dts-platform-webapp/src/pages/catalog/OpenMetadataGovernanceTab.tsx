@@ -343,7 +343,6 @@ export function OpenMetadataGovernanceTab({
 			<section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
 				<div className="mb-4">
 					<h3 className="text-base font-semibold text-slate-900">治理归属</h3>
-					<p className="mt-1 text-sm text-slate-500">维护资产在目录中的业务归属、负责人和数仓分层。</p>
 				</div>
 				{domainError ? (
 					<Alert
@@ -383,11 +382,7 @@ export function OpenMetadataGovernanceTab({
 				) : null}
 				<Form form={form} layout="vertical" onValuesChange={onOwnerFieldsChange}>
 					<div className="grid gap-x-4 md:grid-cols-2">
-						<Form.Item
-							label="业务归属数据域"
-							name="domainId"
-							extra="用于资产目录归属、检索筛选和治理统计；不等同于数据建模中的应用主题域。"
-						>
+						<Form.Item label="业务归属数据域" name="domainId">
 							<Select
 								showSearch
 								optionFilterProp="label"
@@ -398,11 +393,7 @@ export function OpenMetadataGovernanceTab({
 								notFoundContent={domainLoading ? "正在加载数据域..." : "暂无可用数据域"}
 							/>
 						</Form.Item>
-						<Form.Item
-							label="业务负责人"
-							name="businessOwner"
-							extra="未指定时默认当前登录人；已保存的负责人保持不变。选择人员会同步其所属部门。"
-						>
+						<Form.Item label="业务负责人" name="businessOwner">
 							<Select
 								allowClear
 								showSearch
@@ -415,7 +406,7 @@ export function OpenMetadataGovernanceTab({
 								notFoundContent={directoryLoading ? "正在加载人员..." : "该部门下暂无可选人员"}
 							/>
 						</Form.Item>
-						<Form.Item label="归属部门" name="ownerDept" extra="切换部门后，业务负责人只列出该部门人员。">
+						<Form.Item label="归属部门" name="ownerDept">
 							<Select
 								allowClear
 								showSearch
@@ -427,11 +418,7 @@ export function OpenMetadataGovernanceTab({
 								notFoundContent={directoryLoading ? "正在加载部门..." : "暂无可选部门"}
 							/>
 						</Form.Item>
-						<Form.Item
-							label="仓库分层"
-							name="warehouseLayer"
-							extra="资产分层与数仓规划分层的对应关系见选项括号内说明。"
-						>
+						<Form.Item label="仓库分层" name="warehouseLayer">
 							<Select allowClear placeholder="请选择数仓分层" options={ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS} />
 						</Form.Item>
 					</div>
@@ -465,7 +452,7 @@ export function OpenMetadataGovernanceTab({
 								? "生命周期变更由有权限者确认执行"
 								: "生命周期变更需要审批"
 				}
-				description={`当前状态：${resolveEnumLabel(LIFECYCLE_STATUS_DICT, dataset.lifecycleStatus, "未设置")}。归档、临时销毁、恢复和永久销毁需进入统一工作台。`}
+				description={`当前状态：${resolveEnumLabel(LIFECYCLE_STATUS_DICT, dataset.lifecycleStatus, "未设置")}`}
 				action={<Button onClick={onOpenLifecycle}>打开密级与生命周期</Button>}
 			/>
 			<Collapse
@@ -533,11 +520,9 @@ export function OpenMetadataGovernanceTab({
 					},
 				]}
 			/>
-			{dataset.__legacyDatasetId ? (
-				<Alert type="info" showIcon message="质量运行、治理健康和关联指标已移到“质量与SLA”页。" />
-			) : (
-				<Alert type="warning" showIcon message="未映射到 legacy dataset，治理健康和质量规则暂不可用。" />
-			)}
+			{!dataset.__legacyDatasetId ? (
+				<Alert type="warning" showIcon message="尚未映射治理资产，治理健康和质量规则暂不可用。" />
+			) : null}
 		</div>
 	);
 }

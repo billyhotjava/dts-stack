@@ -102,8 +102,6 @@ describe("access plan steps", () => {
 		));
 
 		expect(html.indexOf("数据密级")).toBeLessThan(html.indexOf("选择并上传文件"));
-		expect(html).toContain("先选择数据密级");
-		expect(html).toContain("本次导入的数据及其表、字段元数据自动继承所选密级；已有更高密级保持不变。");
 		expect(html).not.toContain("文件密级");
 		expect(html).toContain("支持 CSV/XLSX，最大 50MB");
 		expect(html).not.toContain("当前用户密级未下发");
@@ -183,7 +181,6 @@ describe("access plan steps", () => {
 
 		expect(html).toContain("平台默认湖");
 		expect(html).toContain("postgresqlwriter");
-		expect(html).toContain("保存后配置立即生效");
 		expect(html).not.toContain("保存后立即运行");
 		expect(html).not.toContain("private-host");
 		expect(html).not.toContain("lake_admin");
@@ -237,8 +234,7 @@ describe("access plan steps", () => {
 
 		expect(html).toContain("订单 API");
 		expect(html).toContain("/orders");
-		expect(html).toContain("不会立即执行");
-		expect(html).toContain("保存后立即生效，可按调度策略运行");
+		expect(html).toContain("保存并立即生效");
 		expect(html).not.toContain("密级准入");
 		expect(html).not.toContain("立即运行");
 		expect(html).not.toContain("审批");
@@ -276,8 +272,7 @@ describe("access plan steps", () => {
 			/>,
 		);
 
-		expect(html).toContain("保存后立即生效");
-		expect(html).toContain("质量检测为可选项");
+		expect(html).toContain("保存并立即生效");
 		expect(html).not.toContain("预检通过即自动生效");
 		// S10DC-173: the confirmation summary names the target table
 		expect(html).toContain("目标表");

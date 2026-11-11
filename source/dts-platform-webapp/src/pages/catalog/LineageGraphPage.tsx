@@ -315,7 +315,7 @@ ${svgNodes}
 				<>
 					{lineageEvidence && lineageEvidence.state !== "COMPLETE" ? (
 						<Alert
-							description={`${lineageEvidenceDescription(lineageEvidence)}。图中只呈现已有证据。`}
+							description={lineageEvidenceDescription(lineageEvidence)}
 							message="血缘证据不完整"
 							showIcon
 							type={lineageEvidence.state === "MISSING" ? "error" : "warning"}

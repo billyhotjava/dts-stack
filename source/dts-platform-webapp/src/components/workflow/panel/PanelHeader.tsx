@@ -18,7 +18,6 @@ export function PanelHeader({
 			</span>
 			<div className="workflow-panel-header__title">
 				<strong>{block.label}</strong>
-				<span>{block.description}</span>
 			</div>
 			<button
 				type="button"

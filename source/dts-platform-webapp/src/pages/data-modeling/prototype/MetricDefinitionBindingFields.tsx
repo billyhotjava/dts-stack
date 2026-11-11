@@ -164,7 +164,6 @@ export function MetricDefinitionBindingFields({
 					placeholder="例如 {{metric:BUDGET_EXECUTED}} / nullif({{metric:BUDGET_TOTAL}}, 0)"
 					value={String(values.expressionSql || "")}
 				/>
-				<small>仅允许引用所选指标编码，不在此处录入原始 SQL。</small>
 			</BindingField>
 			{values.executionMode === "PRECOMPUTED" ? (
 				<>
@@ -211,7 +210,6 @@ export function MetricDefinitionBindingFields({
 								</option>
 							))}
 						</select>
-						<small>预计算模式读取固定模型结果；当前单值计算要求所选周期只有一行结果，不对比率取最大值。</small>
 					</BindingField>
 				</>
 			) : null}

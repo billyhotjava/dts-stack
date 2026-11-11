@@ -22,7 +22,7 @@ const WORKFLOWS: readonly DataModelingToolWorkflow[] = [
 	{
 		key: "dbt-zip-import",
 		title: "dbt ZIP 建模",
-		description: "统一导入 dbt ZIP，完成安全检查、业务说明补齐和预检，并生成可在可视化与代码模式间继续编辑的模型草稿。",
+		description: "",
 		group: "import",
 		path: "/data-modeling/dimensions/reverse",
 		owner: "统一模型创作",
@@ -31,7 +31,7 @@ const WORKFLOWS: readonly DataModelingToolWorkflow[] = [
 	{
 		key: "standard-package-import",
 		title: "数据标准包导入",
-		description: "进入字段标准目录，通过真实标准包预检和应用流程维护权威标准。",
+		description: "",
 		group: "import",
 		path: "/data-modeling/standards/fields",
 		owner: "数据标准",
@@ -40,7 +40,7 @@ const WORKFLOWS: readonly DataModelingToolWorkflow[] = [
 	{
 		key: "lineage-import",
 		title: "血缘记录导入",
-		description: "由资产血缘模块导入 dbt manifest 或同步 Addax 血缘，结果留在血缘 owner。",
+		description: "",
 		group: "import",
 		path: "/catalog/lineage/import",
 		owner: "Catalog 血缘",
@@ -49,7 +49,7 @@ const WORKFLOWS: readonly DataModelingToolWorkflow[] = [
 	{
 		key: "standard-code-governance",
 		title: "标准代码维护",
-		description: "查询、维护和废弃标准代码集；权限、版本和审计由标准模块负责。",
+		description: "",
 		group: "governance",
 		path: "/data-modeling/standards/codes",
 		owner: "数据标准",
@@ -58,7 +58,7 @@ const WORKFLOWS: readonly DataModelingToolWorkflow[] = [
 	{
 		key: "model-release-gates",
 		title: "模型检查与交付",
-		description: "在模型工作台校验阶段检查，并按构建与发布流程完成受控构建和发布。",
+		description: "",
 		group: "governance",
 		path: "/data-modeling/dimensions/workbench",
 		owner: "模型发布",
@@ -67,7 +67,7 @@ const WORKFLOWS: readonly DataModelingToolWorkflow[] = [
 	{
 		key: "audit-evidence",
 		title: "平台审计记录",
-		description: "查看服务端公共审计记录；本页不复制日志，也不生成前端模拟记录。",
+		description: "",
 		group: "evidence",
 		path: "/ops/audit-evidence",
 		owner: "平台审计",

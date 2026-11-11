@@ -99,7 +99,6 @@ export function RunIssueDisposition({
 		setSaving(true);
 		Modal.confirm({
 			title: "确认创建该质量运行的问题单？",
-			content: "确认后将再次按运行来源精确查询，仅在确认不存在关联问题单时创建。",
 			okText: "确认创建",
 			onOk: async () => {
 				let createError: unknown;

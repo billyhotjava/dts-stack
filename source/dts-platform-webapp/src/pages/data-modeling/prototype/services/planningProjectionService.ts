@@ -244,9 +244,9 @@ task: (!model.domainId ? "完善数据域：" : model.modelType==="FACT"&&!model
 			{ label: "数据标准", value: standardsCount, meta: "当前有权标准目录", target: "standards/fields" },
 			{ label: "数据指标", value: indicatorsCount, meta: "当前有权指标目录", target: "metrics/atomic" },
 		],
-        scopeNote:"统计范围为当前账号和部门；目录总数优先采用服务端统计，未提供总数时仅计入当前返回记录。",
-        recentModels,
-        delivery,
+		scopeNote: "",
+		recentModels,
+		delivery,
 		tasks,
 	};
 }
@@ -296,7 +296,7 @@ const emptyProjection = (readOnlyReason: string | null = null): PlanningProjecti
 
 export async function loadPlanningProjection(view: string): Promise<PlanningProjection> {
 	if (view === "spaces") {
-		return emptyProjection("建模空间尚无独立服务端 owner；本页不会复用其他业务对象，也不提供模拟 CRUD。");
+		return emptyProjection("暂未配置建模空间。");
 	}
 	if (view === "business-domains" || view === "domains" || view === "business-categories") {
 		const domains = await listPlanningCatalogDomains();
@@ -413,5 +413,5 @@ export async function loadPlanningProjection(view: string): Promise<PlanningProj
 			})),
 		};
 	}
-	return emptyProjection("当前对象尚无统一权威台账；确认 owner 前不提供本地模拟 CRUD。");
+	return emptyProjection("当前目录暂无可展示记录。");
 }

@@ -99,7 +99,6 @@ test("dataset detail makes the missing business data domain directly actionable"
 	assert.match(GOVERNANCE_SOURCE, /label="业务归属数据域"/);
 	assert.match(GOVERNANCE_SOURCE, /name="domainId"/);
 	assert.match(GOVERNANCE_SOURCE, /updateCatalogAssetV2Governance/);
-	assert.match(GOVERNANCE_SOURCE, /不等同于数据建模中的应用主题域/);
 });
 
 test("dataset detail page remains within the repository file-size convention", () => {

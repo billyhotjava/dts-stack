@@ -1,5 +1,5 @@
 import { DatabaseOutlined, SafetyCertificateOutlined, TagOutlined, WarningOutlined } from "@ant-design/icons";
-import { Alert, Button, Layout, Tooltip } from "antd";
+import { Alert, Button, Layout } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { getCatalogAssetsOverview, getDomainTree } from "@/api/platformApi";
@@ -182,11 +182,9 @@ export default function AssetOverviewPage() {
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div className="flex items-center gap-3">
 							<span className="text-lg font-bold text-slate-900">资产概览</span>
-							<Tooltip title="范围切换请使用左侧导航">
-								<span className="text-xs text-slate-500" data-testid="scope-echo">
-									当前范围：{scopeLabel}
-								</span>
-							</Tooltip>
+							<span className="text-xs text-slate-500" data-testid="scope-echo">
+								当前范围：{scopeLabel}
+							</span>
 						</div>
 						<div className="flex items-center gap-2 text-xs text-slate-500">
 							<span>统计更新于 {lastUpdatedText}</span>

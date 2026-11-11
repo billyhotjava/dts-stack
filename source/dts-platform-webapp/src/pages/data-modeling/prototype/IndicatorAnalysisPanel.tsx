@@ -157,7 +157,6 @@ export function IndicatorAnalysisPanel({
 			{delivery?.mapping && (
 				<p>
 					资产：{delivery.mapping.assetKey}；BI 指标：{delivery.mapping.analyticsMetricRef}
-					。卡片选择此版本后保持固定，升级需在卡片编辑器重新选择并保存。
 				</p>
 			)}
 			<p>

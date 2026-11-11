@@ -25,11 +25,11 @@ import {
 
 const { Text } = Typography;
 
-const KIND_META: Record<AccessKind, { label: string; description: string }> = {
-	overview: { label: "接入概览", description: "统一查看数据库、API 与离线文件接入任务。" },
-	database: { label: "数据库接入", description: "管理数据库表抽取、增量策略与入湖运行。" },
-	api: { label: "API 接入", description: "管理 HTTP 资源、鉴权引用、分页游标与运行状态。" },
-	file: { label: "离线文件接入", description: "管理文件批次、解析结果与发布前检查。" },
+const KIND_META: Record<AccessKind, { label: string }> = {
+	overview: { label: "接入概览" },
+	database: { label: "数据库接入" },
+	api: { label: "API 接入" },
+	file: { label: "离线文件接入" },
 };
 
 const LIFECYCLE_OPTIONS = [

@@ -96,7 +96,6 @@ describe("FileAccessStep worksheet selection", () => {
 		const html = renderToStaticMarkup(<Harness onSheetChange={vi.fn()} />);
 		expect(html).toContain("工作表");
 		expect(html).toContain("项目节点计划-导入（2 行）");
-		expect(html).toContain("切换后将按所选工作表重新解析字段、行数和预览");
 	});
 
 	it("does not render a selector for single-sheet workbooks or CSV files", () => {

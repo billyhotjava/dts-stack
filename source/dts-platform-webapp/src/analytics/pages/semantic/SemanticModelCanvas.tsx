@@ -147,10 +147,7 @@ export default function SemanticModelCanvas({
 						background: "linear-gradient(180deg, rgba(248,250,252,0.9), rgba(255,255,255,0.95))",
 					}}
 				>
-					<div>
-						<Typography.Text strong>关系画布</Typography.Text>
-						<div className="text-xs text-secondary">点击候选模型加入 Join，再点已选模型可移除</div>
-					</div>
+					<Typography.Text strong>关系画布</Typography.Text>
 					<Space size={6}>
 						<Tag color="blue">Base</Tag>
 						<Tag color="green">已选</Tag>

@@ -64,12 +64,7 @@ function WorkbenchEntryCard({ definition }: WorkbenchEntryCardProps) {
 				>
 					<Icon size={18} aria-hidden="true" />
 				</span>
-				<Space direction="vertical" size={2} style={{ minWidth: 0 }}>
-					<Typography.Text strong>{definition.title}</Typography.Text>
-					<Typography.Text type="secondary" style={{ fontSize: 13 }}>
-						{definition.description}
-					</Typography.Text>
-				</Space>
+				<Typography.Text strong>{definition.title}</Typography.Text>
 			</Space>
 			<div style={{ marginTop: "auto" }}>
 				<Button

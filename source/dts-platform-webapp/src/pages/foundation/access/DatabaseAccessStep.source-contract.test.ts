@@ -53,7 +53,7 @@ test("database plan submission reads preserved values from every wizard step", (
 });
 
 test("access detail shows the saved source-to-target mapping without exposing connection configuration", () => {
-	assert.match(DETAIL_SOURCE, /展示任务已保存的源到目标映射，不读取或回显连接参数/);
+	assert.match(DETAIL_SOURCE, /<h2>同步范围<\/h2>/);
 	assert.match(DETAIL_SOURCE, /dataSource=\{tableMappings\}/);
 	assert.doesNotMatch(DETAIL_SOURCE, /task\.sourceConfig|task\.destinationConfig/);
 });

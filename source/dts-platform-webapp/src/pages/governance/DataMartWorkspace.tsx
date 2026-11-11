@@ -188,10 +188,7 @@ export function DataMartWorkspace({ domainId, domainOptions, canManage }: Props)
 	return (
 		<div className="space-y-4" data-testid="data-mart-workspace">
 			<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
-				<div>
-					<div className="font-medium text-slate-900">数据集市</div>
-					<Text type="secondary">按消费与建设边界组织多个业务分类；这里只管理规划对象，发布后才登记为数据资产。</Text>
-				</div>
+				<div className="font-medium text-slate-900">数据集市</div>
 				<Button type="primary" disabled={!canManage} onClick={openCreate}>
 					新建数据集市
 				</Button>
@@ -313,12 +310,7 @@ export function DataMartWorkspace({ domainId, domainOptions, canManage }: Props)
 					>
 						<Input.TextArea rows={4} maxLength={2000} showCount />
 					</Form.Item>
-					<Form.Item
-						name="ownerId"
-						label="责任人"
-						extra="负责人必须来自人员目录，不能手工填写账号。"
-						rules={[{ required: true, message: "请选择责任人" }]}
-					>
+					<Form.Item name="ownerId" label="责任人" rules={[{ required: true, message: "请选择责任人" }]}>
 						<Select
 							showSearch
 							filterOption={false}

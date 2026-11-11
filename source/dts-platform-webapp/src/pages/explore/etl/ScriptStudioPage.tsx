@@ -441,7 +441,7 @@ export default function ScriptStudioPage() {
 											})}
 										/>
 									) : (
-										<EmptyState title="暂无脚本" description="新建脚本后即可进行版本管理与运行。" />
+										<EmptyState title="暂无脚本" />
 									)}
 								</Card>
 
@@ -509,7 +509,7 @@ export default function ScriptStudioPage() {
 											</div>
 										</div>
 									) : (
-										<EmptyState title="请选择脚本" description="从脚本清单选择一个脚本。" compact />
+										<EmptyState title="请选择脚本" compact />
 									)}
 								</Card>
 
@@ -524,11 +524,7 @@ export default function ScriptStudioPage() {
 											rowKey="id"
 										/>
 									) : (
-										<EmptyState
-											title="暂无运行记录"
-											description="运行脚本后将在此处展示 executionId 与日志。"
-											compact
-										/>
+										<EmptyState title="暂无运行记录" compact />
 									)}
 								</Card>
 							</div>

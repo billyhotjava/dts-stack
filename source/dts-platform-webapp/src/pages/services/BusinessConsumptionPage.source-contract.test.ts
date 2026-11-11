@@ -38,7 +38,6 @@ test("data management workbench does not ship builtin demo business themes", () 
 
 	assert.match(source, /端到端数据产品工作台/);
 	assert.match(source, /待现场定义业务主题/);
-	assert.match(source, /不内置演示场景/);
 	assert.doesNotMatch(source, /经营分析/);
 	assert.doesNotMatch(source, /质量管理/);
 	assert.doesNotMatch(source, /项目交付/);

@@ -567,12 +567,7 @@ export default function Page({ embedded }: Props) {
 					<Form.Item name="title" label="名称" rules={[{ required: true, message: "请输入 BI 名称" }]}>
 						<Input placeholder="例如：经营驾驶舱 / 财务看板" />
 					</Form.Item>
-					<Form.Item
-						name="code"
-						label="标识"
-						rules={[{ required: true, message: "请输入唯一标识" }]}
-						extra="建议使用英文或数字，作为唯一标识。"
-					>
+					<Form.Item name="code" label="标识" rules={[{ required: true, message: "请输入唯一标识" }]}>
 						<Input placeholder="例如：sales-monthly-report" />
 					</Form.Item>
 					<Form.Item name="url" label="访问地址" rules={[{ required: true, message: "请输入访问地址" }]}>
@@ -628,11 +623,7 @@ export default function Page({ embedded }: Props) {
 							<InputNumber min={1} placeholder="留空表示 latest" className="w-full" />
 						</Form.Item>
 					</Space>
-					<Form.Item
-						name="expiresAt"
-						label="链接有效期"
-						extra="留空表示永久有效；填写时间按浏览器当前时区转换为 UTC 保存。"
-					>
+					<Form.Item name="expiresAt" label="链接有效期">
 						<Input type="datetime-local" />
 					</Form.Item>
 					<Form.Item name="enabled" label="启用状态" valuePropName="checked">

@@ -67,7 +67,6 @@ export function AssetLedgerDialogs({
 							? `当前筛选发现治理缺口 ${governanceGapRows.length} 条、血缘失败 ${lineageFailureRows.length} 条`
 							: "当前筛选没有需要处置的治理缺口"
 					}
-					description="点击补治理字段会进入资产详情的治理扩展页；点击同步血缘会重新拉取当前资产的上下游证据并刷新报告。"
 				/>
 				<Tabs
 					items={[
@@ -252,7 +251,6 @@ export function AssetLedgerDialogs({
 					message={
 						resolutionFailures.length ? `最近发现 ${resolutionFailures.length} 条解析失败` : "最近没有资产身份解析失败"
 					}
-					description="请核对 ref 命名、资产类型映射和历史兼容配置。"
 				/>
 				<CompactTable<ResolutionFailureRow>
 					rowKey={(row) => row.id || `${row.ref || "ref"}-${row.requestedAt || "time"}`}

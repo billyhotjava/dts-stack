@@ -16,11 +16,7 @@ import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
 import { ModelTargetColumnsError, modelTargetColumnIssues } from "./shared/modelTargetFileColumns";
 import { MODEL_TARGET_ARCHIVED_MESSAGE, safeAccessPlanErrorMessage, useAccessPlanWizard } from "./useAccessPlanWizard";
 
-const STEP_ITEMS = [
-	{ title: "来源连接", description: "引用托管连接" },
-	{ title: "资源定义", description: "确定接入范围" },
-	{ title: "落地策略", description: "确认目标与调度" },
-];
+const STEP_ITEMS = [{ title: "来源连接" }, { title: "资源定义" }, { title: "落地策略" }];
 
 const initialValues: AccessPlanFormValues = {
 	name: "",
@@ -275,11 +271,8 @@ export default function AccessPlanWizardPage() {
 				<div className={styles.contextBar}>
 					<div className={styles.contextMeta}>
 						<Tag color="blue">{ACCESS_KIND_LABELS[kind]}</Tag>
-						<Typography.Text>
-							{editId ? `任务 #${editId} · 保留原任务配置后更新` : "入口类型已固定，按三步完成配置"}
-						</Typography.Text>
+						{editId ? <Typography.Text>任务 #{editId}</Typography.Text> : null}
 					</div>
-					<Typography.Text type="secondary">连接凭据由平台托管</Typography.Text>
 				</div>
 				{wizard.error ? (
 					<Alert className="mb-4" type="error" showIcon message="接入配置加载失败" description={wizard.error} />

@@ -34,10 +34,7 @@ export function DashboardComponentInspector({
 	return (
 		<aside className="mb-dashboard-composer__panel mb-dashboard-component-inspector" aria-label="组件属性">
 			<div className="mb-dashboard-composer__panel-title">
-				<div>
-					<strong>组件属性</strong>
-					<div className="mb-dashboard-composer__panel-caption">位置、尺寸与分析入口</div>
-				</div>
+				<strong>组件属性</strong>
 			</div>
 			{!dashcard ? (
 				<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="选择画布中的组件" />

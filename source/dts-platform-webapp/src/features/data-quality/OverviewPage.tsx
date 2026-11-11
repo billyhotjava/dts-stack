@@ -66,7 +66,6 @@ export function OverviewPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="质量大盘"
-				description="以默认数据湖为边界，集中查看质量规则覆盖、运行健康度与待处理异常。"
 				actions={[
 					<Button key="reload" loading={loading} onClick={() => void load()}>
 						刷新
@@ -92,7 +91,7 @@ export function OverviewPage() {
 			) : (
 				<>
 					<div className="dq-metric-grid">
-						<QualityMetric label="质量规则" value={dashboard.ruleCount} note="已登记规则总数" />
+						<QualityMetric label="质量规则" value={dashboard.ruleCount} />
 						<QualityMetric
 							label="资产覆盖率"
 							value={`${coverage}%`}
@@ -105,12 +104,7 @@ export function OverviewPage() {
 							note={totalToday ? `${dashboard.todayPassed} 通过 / ${dashboard.todayFailed} 失败` : "当天尚无质量运行"}
 							color="#52c41a"
 						/>
-						<QualityMetric
-							label="待修复数据"
-							value={dashboard.pendingFixRows.toLocaleString()}
-							note="失败记录行数"
-							color="#ff4d4f"
-						/>
+						<QualityMetric label="待修复数据" value={dashboard.pendingFixRows.toLocaleString()} color="#ff4d4f" />
 					</div>
 
 					<Row gutter={[16, 16]}>

@@ -264,9 +264,6 @@ export default function Page({
 	const journeyRoute = (route: string) => buildJourneyUrl(route, searchParams);
 	const isConsumptionFocus = focus === "consumption";
 	const sectionTitle = isConsumptionFocus ? "消费发布" : "端到端数据产品";
-	const sectionDescription = isConsumptionFocus
-		? "从数据产品、资产授权、报表/API 发布到客户验收的消费闭环。"
-		: "从数仓规划、标准、集成、建模、指标、开发到服务发布的现场配置闭环。";
 	const headerActions = (
 		<Space wrap>
 			<Button onClick={() => router.push(withE2EJourney("/data-architecture?view=business-domains"))}>数仓规划</Button>
@@ -310,37 +307,22 @@ export default function Page({
 	return (
 		<div className="space-y-6" data-testid={isConsumptionFocus ? "data-consumption-workbench-section" : "data-management-workbench-section"}>
 			{embedded ? (
-				<div className="flex flex-wrap items-start justify-between gap-4">
-					<div>
-						<Typography.Title level={4} style={{ margin: 0 }}>
-							{sectionTitle}
-						</Typography.Title>
-						<Text type="secondary">{sectionDescription}</Text>
-					</div>
+				<div className="flex flex-wrap items-center justify-between gap-4">
+					<Typography.Title level={4} style={{ margin: 0 }}>
+						{sectionTitle}
+					</Typography.Title>
 					{headerActions}
 				</div>
 			) : (
 				<PageHeader title="端到端数据产品工作台" actions={headerActions} />
 			)}
 
-			{isConsumptionFocus && (
-				<Alert
-					type="info"
-					showIcon
-					message="消费发布入口已并入个人工作台"
-					description={
-						productId
-							? `已带入数据产品 ${productId}，请从资产、权限、报表、数据 API 和运行证据核对是否满足客户验收。`
-							: "请从资产、权限、报表、数据 API 和运行证据核对是否满足客户验收。"
-					}
-				/>
-			)}
+			{isConsumptionFocus && productId ? <Alert type="info" showIcon message={`数据产品：${productId}`} /> : null}
 
 			<Alert
 				type={blockedThemes.length > 0 ? "warning" : "info"}
 				showIcon
 				message={blockedThemes.length > 0 ? "存在需要处理的主题" : themeSummary}
-				description="业务主题需在客户现场按组织、报表和资产口径定义，产品不内置演示场景；配置完成后再展示数据可用、治理状态、消费状态和运行健康。"
 			/>
 
 			<Card
@@ -382,15 +364,10 @@ export default function Page({
 						}
 					/>
 				)}
-				<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-					<div className="max-w-3xl">
-						<Typography.Title level={5} style={{ margin: 0 }}>
-							从一张业务表到可交付数据服务
-						</Typography.Title>
-						<Text type="secondary">
-							客户不需要在菜单里猜下一步；每个阶段都给出业务目标、验收证据和下一步动作，专业页面只作为当前阶段的工作台。
-						</Text>
-					</div>
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+					<Typography.Title level={5} style={{ margin: 0 }}>
+						从一张业务表到可交付数据服务
+					</Typography.Title>
 					<Space wrap>
 						<Button
 							type="primary"
@@ -423,7 +400,6 @@ export default function Page({
 									</Space>
 								</div>
 								<div className="text-base font-medium">{stage.result}</div>
-								<Text type="secondary">{stage.desc}</Text>
 								<div className="rounded border border-dashed border-gray-200 p-2 text-sm">
 									<div className="font-medium">验收证据</div>
 									<Text type="secondary">{stage.evidence}</Text>
@@ -515,12 +491,7 @@ export default function Page({
 					</Space>
 				}
 			>
-				<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-					<div className="max-w-3xl">
-						<Text type="secondary">
-							{acceptancePackage.summary}
-						</Text>
-					</div>
+				<div className="mb-4 flex flex-wrap items-center justify-end gap-3">
 					<Space wrap>
 						<Button onClick={copyAcceptancePackage}>复制验收摘要</Button>
 						<Button onClick={downloadAcceptancePackage}>下载 JSON</Button>
@@ -540,7 +511,7 @@ export default function Page({
 					{acceptancePackage.groups.map((group) => (
 						<div
 							key={group.key}
-							className="flex min-h-[148px] flex-col justify-between rounded border border-gray-200 p-3"
+							className="flex min-h-[120px] flex-col justify-between rounded border border-gray-200 p-3"
 							data-testid={`acceptance-package-group-${group.key}`}
 						>
 							<div className="space-y-2">
@@ -550,7 +521,6 @@ export default function Page({
 										{ACCEPTANCE_STATUS_LABEL[group.status]}
 									</Tag>
 								</div>
-								<Text type="secondary">{group.description}</Text>
 								{group.missingReason ? (
 									<div className="text-sm text-orange-600">缺失项：{group.missingReason}</div>
 								) : (
@@ -604,15 +574,7 @@ export default function Page({
 				data-journey-active={firstReportActive}
 				style={firstReportActive ? { borderColor: "#1677ff" } : undefined}
 			>
-				{firstReportActive && (
-					<Alert
-						type="success"
-						showIcon
-						className="mb-3"
-						message="首单目标"
-						description="从一张业务表完成连接、同步、报表和运行证据核对。"
-					/>
-				)}
+				{firstReportActive && <Alert type="success" showIcon className="mb-3" message="首单目标" />}
 				<div className="mb-3 flex flex-wrap gap-2">
 					{firstReportAcceptanceItems.map((item) => (
 						<Tag key={item} color={firstReportActive ? "green" : "default"}>
@@ -622,11 +584,10 @@ export default function Page({
 				</div>
 				<div className="grid gap-3 xl:grid-cols-5 md:grid-cols-2">
 					{firstReportJourneySteps.map((step, index) => (
-						<div key={step.title} className="flex min-h-[176px] flex-col justify-between rounded border border-gray-200 p-3">
+						<div key={step.title} className="flex min-h-[128px] flex-col justify-between rounded border border-gray-200 p-3">
 							<div className="space-y-2">
 								<Tag color={index === 0 ? "blue" : "default"}>{index + 1}</Tag>
 								<div className="font-medium">{step.title}</div>
-								<Text type="secondary">{step.desc}</Text>
 							</div>
 							<Button block onClick={() => router.push(step.route)}>
 								{step.action}
@@ -648,8 +609,8 @@ export default function Page({
 								className={selectedTheme?.key === theme.key ? "border-primary" : undefined}
 								onClick={() => setSelectedThemeKey(theme.key)}
 							>
-								<div className="flex min-h-[248px] flex-col justify-between gap-4">
-									<Text type="secondary">{theme.description}</Text>
+								<div className="flex min-h-[208px] flex-col justify-between gap-4">
+									{theme.description ? <Text type="secondary">{theme.description}</Text> : null}
 									<Progress percent={theme.progressPercent} size="small" />
 									<div className="grid grid-cols-2 gap-2 text-sm">
 										<div>
@@ -683,7 +644,6 @@ export default function Page({
 					<EmptyState
 						compact
 						title="待现场定义业务主题"
-						description="端到端数据产品工作台不内置演示场景。请在客户现场确认主题口径，并完成数据源、资产和交付链路配置后再展示主题卡片。"
 						actions={
 							<Space wrap>
 								<Button type="primary" onClick={() => router.push("/foundation/data-sources")}>
@@ -733,7 +693,7 @@ export default function Page({
 										))}
 									</div>
 								) : (
-									<Text type="secondary">链路运行后自动汇总证据编号。</Text>
+									<Text type="secondary">暂无验收证据</Text>
 								)}
 							</div>
 							<Space wrap>
@@ -753,7 +713,6 @@ export default function Page({
 					<EmptyState
 						compact
 						title="暂无现场业务主题"
-						description="当前环境还没有客户现场确认的业务主题。完成主题口径、数据来源和交付链路配置后，这里才会展示主题状态和证据。"
 						actions={
 							<Space wrap>
 								<Button type="primary" onClick={() => router.push("/foundation/data-sources")}>

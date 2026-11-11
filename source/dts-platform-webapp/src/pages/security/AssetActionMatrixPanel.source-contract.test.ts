@@ -30,6 +30,5 @@ test("matrix changes are submitted as pending requests and never directly saved 
 	assert.match(API_SOURCE, /decideAssetActionPolicyRequest/);
 	assert.doesNotMatch(API_SOURCE, /put\(\{ url: "\/iam\/action-policies/);
 	assert.match(PANEL_SOURCE, /PENDING|待审批/);
-	assert.match(PANEL_SOURCE, /只提交发生变化的动作/);
 });
 

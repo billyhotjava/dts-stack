@@ -207,7 +207,7 @@ export default function JdbcDriversPage() {
 			/>
 			<Card title="驱动资产">
 				<div className="mb-3 text-xs text-slate-500">
-					默认驱动目录：<Text code>services/dts-platform/drivers</Text>（上传后自动同步到该目录）
+					默认驱动目录：<Text code>services/dts-platform/drivers</Text>
 				</div>
 				<CompactTable<InfraJdbcDriver> rowKey="id" columns={columns} dataSource={list} loading={loading} />
 			</Card>

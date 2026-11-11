@@ -49,28 +49,20 @@ export function DatasetSchemaContractTab({
 					message={contractError.kind === "PENDING_CLASSIFICATION" ? "字段契约待定级后开放" : "资产合同不可读取"}
 					description={contractError.message}
 				/>
-			) : (
+			) : missingFields.length || schemaNotGenerated ? (
 				<Alert
-					type={missingFields.length || schemaNotGenerated ? "warning" : "info"}
+					type="warning"
 					showIcon
-					message={
-						schemaNotGenerated
-							? "字段契约尚未生成"
-							: missingFields.length
-								? "字段契约暂不可作为生产引用"
-								: "字段契约是指标、DWS/ADS 和 BI 消费的读取边界"
-					}
+					message={schemaNotGenerated ? "字段契约尚未生成" : "字段契约暂不可作为生产引用"}
 					description={
 						contractLoading
 							? "正在读取资产合同和字段合同..."
 							: schemaNotGenerated
 								? "尚未采集到该资产的字段结构，请在“数据源结构采集”中对其数据源执行“立即采集”后刷新本页。"
-								: missingFields.length
-									? `请完善治理信息：${missingFields.map(governanceGapLabel).join("；")}。发布指标或数据产品前需要先补齐。`
-									: "下游应通过资产合同中的授权资产标识和字段清单引用该资产，避免直接依赖临时元数据 ID。"
+								: `请完善治理信息：${missingFields.map(governanceGapLabel).join("；")}。发布指标或数据产品前需要先补齐。`
 					}
 				/>
-			)}
+			) : null}
 			<Descriptions bordered size="small" column={2}>
 				<Descriptions.Item label="合同状态">{contractState}</Descriptions.Item>
 				<Descriptions.Item label="字段来源">{schemaSource}</Descriptions.Item>

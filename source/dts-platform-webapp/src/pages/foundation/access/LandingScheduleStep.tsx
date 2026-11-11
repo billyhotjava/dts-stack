@@ -34,12 +34,9 @@ export function LandingScheduleStep({
 
 	return (
 		<div className="space-y-5">
-			<div>
-				<Typography.Title level={4}>目标与调度</Typography.Title>
-				<Typography.Text type="secondary">
-					保存后配置立即生效；目标端使用平台托管配置，页面不展示数据库凭据。
-				</Typography.Text>
-			</div>
+			<Typography.Title level={4} className="!mb-0">
+				目标与调度
+			</Typography.Title>
 			<Alert
 				showIcon
 				type={available ? "success" : "warning"}
@@ -55,7 +52,6 @@ export function LandingScheduleStep({
 					type="info"
 					showIcon
 					message={`追加写入模型表 ${modelTarget.databaseName}.${modelTarget.schemaName}.${modelTarget.tableName}（r${modelTarget.modelRevision}）`}
-					description="模型表和字段对应关系在“资源定义”步骤设置。"
 					action={
 						onChangeModelTarget ? (
 							<Button size="small" type="link" onClick={onChangeModelTarget}>

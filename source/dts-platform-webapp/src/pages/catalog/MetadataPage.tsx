@@ -763,10 +763,9 @@ export default function MetadataPage() {
 										</Button>
 									</Space.Compact>
 								</Space>
-								<div className="mb-3 text-xs text-slate-500">
-									开启后，入湖成功时自动采集结构，并按 Cron 定期刷新。
-									{syncConfig?.message ? <div>{syncConfig.message}</div> : null}
-								</div>
+								{syncConfig?.message ? (
+									<div className="mb-3 text-xs text-slate-500">{syncConfig.message}</div>
+								) : null}
 								{pipelines.length ? (
 									<Form form={form} layout="vertical">
 										<Form.Item label="选择采集任务">

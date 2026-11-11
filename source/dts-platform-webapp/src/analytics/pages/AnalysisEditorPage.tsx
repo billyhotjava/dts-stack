@@ -569,12 +569,9 @@ export default function AnalysisEditorPage() {
 				}
 			>
 				<Space direction="vertical" size={16} style={{ width: "100%" }}>
-					<Alert
-						type="info"
-						showIcon
-						message="发布将钉定当前数据集版本与契约校验值"
-						description={`${contract.dataset.name} · v${contract.dataset.version} · ${contract.dataset.contractChecksum}`}
-					/>
+					<div className="text-xs text-text-secondary">
+						{contract.dataset.name} · v{contract.dataset.version} · {contract.dataset.contractChecksum}
+					</div>
 					<div>
 						<Text strong>可见部门</Text>
 						<Select

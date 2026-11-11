@@ -14,7 +14,6 @@ import {
 	Statistic,
 	Tabs,
 	Tag,
-	Typography,
 } from "antd";
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
@@ -376,9 +375,6 @@ export default function OpsOverviewPage() {
 					loading={loading}
 					locale={{ emptyText: <EmptyState title="暂无失败作业" description="当前时间窗口内无失败记录。" /> }}
 				/>
-				<Typography.Text type="secondary">
-					口径：失败率 = 失败数 / 总运行；重试率与 MTTR 基于同入口同作业（含项目空间）的连续运行记录估算。
-				</Typography.Text>
 			</Card>
 
 			<Card title="告警概览">

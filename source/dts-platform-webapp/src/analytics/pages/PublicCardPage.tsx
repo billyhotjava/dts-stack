@@ -70,12 +70,6 @@ export default function PublicCardPage() {
 			{card.state === "error" && <ErrorNotice locale={locale} error={card.error} />}
 			{query.state === "error" && <ErrorNotice locale={locale} error={query.error} />}
 
-			<Card style={{ marginBottom: "var(--spacing-lg)" }}>
-				<p className="text-secondary" style={{ margin: 0 }}>
-					{t(locale, "share.note")}
-				</p>
-			</Card>
-
 			{query.state === "loading" && (
 				<Card>
 					<div className="loading-container" style={{ padding: "var(--spacing-xl)" }}>

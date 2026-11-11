@@ -253,9 +253,6 @@ function OpenMetadataLineageTab({ assetId }: { assetId: string }) {
 					{edges.length ? `${edges.length} 条边 / ${nodes.length} 个节点` : "暂无缓存关系"}
 				</Descriptions.Item>
 			</Descriptions>
-			<div className="text-sm text-slate-500">
-				该缓存仅作为血缘同步证据；血缘语义以 DTS 本地治理影响链路为准（见下方血缘与影响）。
-			</div>
 		</div>
 	);
 }
@@ -266,34 +263,18 @@ export function DatasetLineageImpactTab({ dataset }: { dataset: Record<string, a
 	const hasLegacyDataset = Boolean(dataset.__legacyDatasetId);
 	return (
 		<div className="space-y-4 py-2">
-			<Alert
-				type={hasOpenMetadataAsset || hasLegacyDataset ? "info" : "warning"}
-				showIcon
-				message="血缘与影响用于判断资产变更会影响哪些指标、数据产品和看板"
-				description={
-					hasOpenMetadataAsset && hasLegacyDataset
-						? "当前资产同时具备 OpenMetadata 血缘缓存和 DTS 本地治理资产影响链路。"
-						: hasOpenMetadataAsset
-							? "当前仅有 OpenMetadata 血缘缓存，尚未映射到 DTS 本地治理影响链路。"
-							: hasLegacyDataset
-								? "当前使用 DTS 本地治理资产影响链路。"
-								: "当前资产没有可用血缘证据。"
-				}
-				action={
-					<Button
-						size="small"
-						onClick={() =>
-							dataset.__legacyDatasetId
-								? router.push(
-										`/catalog/lineage/graph?datasetId=${encodeURIComponent(String(dataset.__legacyDatasetId))}`,
-									)
-								: router.push("/catalog/lineage/graph")
-						}
-					>
-						血缘图 →
-					</Button>
-				}
-			/>
+			<div className="flex items-center justify-end">
+				<Button
+					size="small"
+					onClick={() =>
+						dataset.__legacyDatasetId
+							? router.push(`/catalog/lineage/graph?datasetId=${encodeURIComponent(String(dataset.__legacyDatasetId))}`)
+							: router.push("/catalog/lineage/graph")
+					}
+				>
+					血缘图 →
+				</Button>
+			</div>
 			{hasOpenMetadataAsset ? (
 				<div>
 					<div className="mb-2 text-sm font-medium text-slate-700">OpenMetadata 血缘同步证据</div>

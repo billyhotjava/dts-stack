@@ -102,11 +102,10 @@ describe("AssetTagFilter", () => {
 		document.body.innerHTML = "";
 	});
 
-	it("loads enabled catalog tags and states the AND semantics", async () => {
+	it("loads enabled catalog tags", async () => {
 		const { AssetTagFilter } = await import("./AssetTagFilter");
 		const { container, unmount } = await renderAndFlush(<AssetTagFilter value={["tag-1"]} onChange={() => {}} />);
 
-		expect(container.textContent).toContain("同时包含所选标签");
 		expect(listAllEnabledCatalogTags).toHaveBeenCalledTimes(1);
 		const options = Array.from(container.querySelectorAll("option")).map((option) => option.textContent);
 		expect(options).toContain("财务");

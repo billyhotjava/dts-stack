@@ -152,9 +152,6 @@ export default function CardDetailPage() {
 									readOnly
 									value={resolveRouteHref(`/bi/public/card/${encodeURIComponent(shareUuid)}`)}
 								/>
-								<p className="text-secondary" style={{ marginTop: "var(--spacing-sm)", fontSize: "var(--font-size-sm)" }}>
-									{t(locale, "share.note")}
-								</p>
 						</Card>
 					)}
 

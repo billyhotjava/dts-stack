@@ -673,8 +673,6 @@ export default function TemplatesPage() {
 							</div>
 						)}
 					</Form.List>
-					<Divider />
-					<Text type="secondary">字段保存后将同步为标准模板的字段清单，用于模型落标与检查。</Text>
 				</Form>
 			</Modal>
 		</div>

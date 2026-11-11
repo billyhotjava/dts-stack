@@ -44,7 +44,6 @@ export function StandardMappingSuggestionModal({
 		return suggestions.filter((item) => keys.has(item.id));
 	}, [selectedIds, suggestions]);
 	const modelCount = new Set(selected.map((item) => item.modelId)).size;
-	const publishedModelCount = new Set(selected.filter((item) => item.createsDraft).map((item) => item.modelId)).size;
 
 	const columns = useMemo<CompactColumns<StandardMappingSuggestion>>(
 		() => [
@@ -106,11 +105,10 @@ export function StandardMappingSuggestionModal({
 			wide
 		>
 			<div className="dmx-capability-note">
-				仅匹配字段编码唯一且数据类型兼容的数据元。已选择 {selected.length} 个字段，涉及 {modelCount} 个模型；其中
-				{publishedModelCount} 个已发布模型将生成新的草稿修订，原发布版本保持不变。
+				已选择 {selected.length} 个字段，涉及 {modelCount} 个模型
 			</div>
 			{loading ? (
-				<RequestState description="正在比对模型字段与数据元标准。" kind="loading" title="正在生成推荐" />
+				<RequestState kind="loading" title="正在生成推荐" />
 			) : error ? (
 				<RequestState description={error} kind="error" title="推荐处理失败" />
 			) : suggestions.length ? (

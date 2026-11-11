@@ -196,12 +196,7 @@ export function ConformedDimensionCatalogCard({
 		>
 			<Space direction="vertical" size="middle" className="w-full">
 				{candidates.length ? (
-					<Alert
-						showIcon
-						type="warning"
-						message={`待确认候选 ${candidates.length} 个`}
-						description="候选不会进入总线矩阵、推荐或后续建模。请核对业务含义后确认使用。"
-					/>
+					<Alert showIcon type="warning" message={`待确认候选 ${candidates.length} 个`} />
 				) : null}
 
 				{candidates.length ? (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Alert, Button, Card, Form, Input, List, Modal, Select, Space, Tag, Typography } from "antd";
+import { Button, Card, Form, Input, List, Modal, Select, Space, Tag, Typography } from "antd";
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import {} from "@ant-design/icons";
@@ -1231,7 +1231,6 @@ export default function ReferenceCodesPage() {
 				width={980}
 			>
 				<Space direction="vertical" className="w-full" size={12}>
-					<Alert type="info" showIcon message="支持 CSV 多行格式（含表头）。建议先“预检”，确认冲突/错误后再执行。" />
 					<Space>
 						<Select
 							value={structuredPolicy}

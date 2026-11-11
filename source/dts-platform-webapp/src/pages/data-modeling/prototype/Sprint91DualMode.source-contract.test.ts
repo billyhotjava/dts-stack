@@ -48,7 +48,7 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		const workspace = source("AdvancedDbtWorkspace.tsx");
 		const editor = source("ModelingWorkbenchEditor.tsx");
 		const workflow = source("ModelWorkflowToolbar.tsx");
-		expect(workspace).toContain("来源只用于追溯，不限制编辑方式");
+		expect(workspace).toContain("provenanceLabel(context)");
 		expect(workspace).toContain('includes("EDIT_IMPLEMENTATION")');
 		expect(workflow).toContain("创建新草稿版本");
 		expect(editor).toContain("原始代码节点");

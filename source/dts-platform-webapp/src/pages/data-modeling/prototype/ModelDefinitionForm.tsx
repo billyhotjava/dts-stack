@@ -585,7 +585,6 @@ function PlanningContextWarnings({ draft, context }: Pick<ModelSpecFormProps, "d
 	return warnings.length ? (
 		<section className="dmx-capability-note" role="status" aria-label="归属待完善">
 			<strong>归属待完善</strong>
-			<p>可先保存草稿，后续在模型中补充或调整业务归属。</p>
 			<ul>
 				{warnings.map((message) => (
 					<li key={message}>{message}</li>

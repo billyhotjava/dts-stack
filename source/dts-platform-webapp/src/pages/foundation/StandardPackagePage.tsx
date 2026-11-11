@@ -308,7 +308,7 @@ export default function StandardPackagePage() {
 				),
 				children:
 					report.present === false ? (
-						<EmptyState title="包内未提供该文件" description="标准包允许按需提供部分 CSV，未提供的对象类型将跳过。" />
+						<EmptyState title="包内未提供该文件" />
 					) : (
 						<Space direction="vertical" className="w-full" size={12}>
 							<Space size={16}>
@@ -496,7 +496,7 @@ export default function StandardPackagePage() {
 	const builtinPanel = (
 		<Card loading={builtinLoading}>
 			{builtins.length === 0 && !builtinLoading ? (
-				<EmptyState title="暂无内置标准包" description="产品内置的国标包会显示在这里。" />
+				<EmptyState title="暂无内置标准包" />
 			) : (
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					{builtins.map((pkg) => {
@@ -540,7 +540,7 @@ export default function StandardPackagePage() {
 				columns={runColumns}
 				dataSource={runs}
 				locale={{
-					emptyText: <EmptyState title="暂无导入记录" description="通过导入向导上传标准包后，历史会出现在这里。" />,
+					emptyText: <EmptyState title="暂无导入记录" />,
 				}}
 				pagination={{
 					current: pageNum,

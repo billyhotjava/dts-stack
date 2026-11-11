@@ -260,23 +260,7 @@ export function AccessQualityPanel({
 						}
 					/>
 				) : null}
-				{datasetId ? (
-					<Text type="secondary" style={{ display: "block", marginTop: 12 }}>
-						任务运行时按该数据集已发布的规则绑定触发检查，不在接入侧复制规则。
-					</Text>
-				) : (
-					<Alert
-						style={{ marginTop: 12 }}
-						type="info"
-						showIcon
-						message="质量规则未配置（可选）"
-						description={
-							kind === "file"
-								? "质量检测为可选项，不影响接入计划保存、生效和执行；如需质量证据，可为目标数据集发布规则后再执行检测。"
-								: "任务可以运行，但当前配置不会产生正式质量运行。请为目标数据集发布规则绑定后重新保存计划。"
-						}
-					/>
-				)}
+				{!datasetId ? <Alert style={{ marginTop: 12 }} type="info" showIcon message="质量规则未配置（可选）" /> : null}
 				<Space wrap style={{ marginTop: 16 }}>
 					<Button onClick={() => router.push(qualityRoute("/governance/rules", datasetId))}>配置数据质量规则</Button>
 					<Button
@@ -363,12 +347,7 @@ export function AccessQualityPanel({
 							/>
 						</>
 					) : (
-						<Alert
-							type="info"
-							showIcon
-							message="尚未生成质量检测暂存区"
-							description="质量检测为可选项；如需检测，可解析文件并调用数据质量模块中已发布的规则。"
-						/>
+						<Alert type="info" showIcon message="尚未生成质量检测暂存区" />
 					)}
 				</Card>
 			) : null}

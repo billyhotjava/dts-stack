@@ -3,107 +3,107 @@ import type { DataModelingRoute, DataModelingWorkspace } from "./types";
 const ROUTES: Record<string, Omit<DataModelingRoute, "workspace" | "view">> = {
 	"home/workspace": {
 		title: "建模概览",
-		description: "统一查看建模资产、交付状态和可执行的后续入口。",
+		description: "",
 	},
 	"planning/business-categories": {
 		title: "业务分类",
-		description: "规划企业业务板块、业务线和主题边界。",
+		description: "",
 	},
 	"planning/layers": {
 		title: "数仓分层",
-		description: "查看平台内置的贴源、公共和应用层统一分层规范。",
+		description: "",
 	},
 	"planning/domains": {
 		title: "数据域",
-		description: "维护公共层的数据域及其业务职责。",
+		description: "",
 	},
 	"planning/processes": {
 		title: "业务过程",
-		description: "抽象企业业务活动并建立分析过程目录。",
+		description: "",
 	},
 	"planning/marts": {
 		title: "数据集市",
-		description: "规划面向消费场景的应用层数据集市。",
+		description: "",
 	},
 	"planning/subjects": {
 		title: "主题域",
-		description: "维护应用层主题域及其服务对象。",
+		description: "",
 	},
 	"planning/spaces": {
 		title: "建模空间",
-		description: "管理模型所属空间、负责人和协作边界。",
+		description: "",
 	},
 	"standards/fields": {
 		title: "字段标准",
-		description: "统一字段名称、数据类型、长度和业务含义。",
+		description: "",
 	},
 	"standards/codes": {
 		title: "标准代码",
-		description: "维护可复用的代码集、代码值和版本。",
+		description: "",
 	},
 	"standards/roots": {
 		title: "词根",
-		description: "沉淀技术命名可复用的中英文词根。",
+		description: "",
 	},
 	"standards/dictionary": {
 		title: "命名词典",
-		description: "管理业务名称、技术名称和词根组合规则。",
+		description: "",
 	},
 	"standards/mappings": {
 		title: "标准映射",
-		description: "查看标准与模型字段之间的映射关系。",
+		description: "",
 	},
 	"dimensions/workbench": {
 		title: "模型工作台",
-		description: "在一个工作区内完成对象选择、字段设计和交付检查。",
+		description: "",
 	},
 	"dimensions/reverse": {
 		title: "逆向建模",
-		description: "导入外部 dbt 项目 ZIP，识别结构记录并生成可视化模型草稿。",
+		description: "",
 	},
 	"metrics/composite": {
 		title: "复合指标",
-		description: "组合多个派生指标，表达跨过程分析口径。",
+		description: "",
 	},
 	"metrics/derived": {
 		title: "派生指标",
-		description: "基于原子指标、修饰词和时间周期定义分析口径。",
+		description: "",
 	},
 	"metrics/atomic": {
 		title: "原子指标",
-		description: "定义不可继续拆分的业务度量及其计算逻辑。",
+		description: "",
 	},
 	"metrics/modifiers": {
 		title: "修饰词",
-		description: "维护限定指标统计范围的业务修饰词。",
+		description: "",
 	},
 	"metrics/periods": {
 		title: "时间周期",
-		description: "统一指标统计和比较使用的时间周期。",
+		description: "",
 	},
 	"tools/toolbox": {
 		title: "工具箱",
-		description: "使用建模导入、导出、校验及辅助生成工具。",
+		description: "",
 	},
 	"tools/imports": {
 		title: "导入记录",
-		description: "查看模型和标准导入任务的执行记录。",
+		description: "",
 	},
 	"tools/exports": {
 		title: "导出记录",
-		description: "查看模型和标准导出任务的执行记录。",
+		description: "",
 	},
 	"graphs/models": {
 		title: "模型关系",
-		description: "查看规划、维度和模型对象之间的依赖关系。",
+		description: "",
 	},
 	"graphs/standards": {
 		title: "标准关系",
-		description: "查看数据标准在模型和字段中的引用关系。",
+		description: "",
 	},
 	"graphs/metrics": {
 		title: "指标血缘",
-		description: "追踪指标、模型字段和上游业务过程之间的血缘。",
+		description: "",
 	},
 };
 

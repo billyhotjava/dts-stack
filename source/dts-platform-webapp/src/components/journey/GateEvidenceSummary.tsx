@@ -48,7 +48,7 @@ export function GateEvidenceSummary({ evidence, className, compact = false }: Ga
 					color={CHECK_STATUS_COLOR[check.status]}
 					data-testid={`gate-check-${check.key}`}
 					style={{ cursor: check.evidenceUrl ? "pointer" : undefined }}
-					title={check.apiName ? `${check.detail}（待补 ${check.apiName}）` : check.detail}
+					title={check.detail}
 					onClick={() => {
 						if (check.evidenceUrl) router.push(check.evidenceUrl);
 					}}

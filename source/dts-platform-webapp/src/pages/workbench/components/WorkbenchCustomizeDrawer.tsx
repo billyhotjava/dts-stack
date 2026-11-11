@@ -66,9 +66,7 @@ export function WorkbenchCustomizeDrawer({
 			}
 		>
 			<Space direction="vertical" size={16} style={{ width: "100%" }}>
-				<Typography.Text type="secondary">
-					已选择 {selectedCount} 个组件。每个人保存自己的工作台显示项和顺序。
-				</Typography.Text>
+				<Typography.Text type="secondary">已选择 {selectedCount} 个组件</Typography.Text>
 
 				{draftItems.length === 0 ? (
 					<Empty description="当前角色暂无可配置组件" />
@@ -107,9 +105,11 @@ export function WorkbenchCustomizeDrawer({
 									>
 										<Space direction="vertical" size={0}>
 											<Typography.Text strong>{title}</Typography.Text>
-											<Typography.Text type="secondary" style={{ fontSize: 12 }}>
-												{component?.disabledReason || component?.description || "工作台组件"}
-											</Typography.Text>
+											{component?.disabledReason ? (
+												<Typography.Text type="secondary" style={{ fontSize: 12 }}>
+													{component.disabledReason}
+												</Typography.Text>
+											) : null}
 										</Space>
 									</Checkbox>
 								</List.Item>

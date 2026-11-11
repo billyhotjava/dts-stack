@@ -186,9 +186,6 @@ export function DataPortalEditorDrawer({
 			styles={{ body: { padding: 16 }, wrapper: { maxWidth: "100vw" } }}
 			extra={<Button type="primary" onClick={() => setDirectoryDialog({ mode: "create", name: "", parentId: null })}>新建一级目录</Button>}
 		>
-			<div className="mb-4 rounded-lg bg-bg-layout px-3 py-2 text-sm text-text-secondary">
-				先建立月份、业务主题等多级目录，再把已发布的大屏或看板加入目标目录。门户编排不会改变原内容的发布与权限配置。
-			</div>
 			<div className="grid min-h-[480px] grid-cols-1 gap-4 md:grid-cols-[minmax(260px,0.9fr)_minmax(300px,1.1fr)]">
 				<section className="min-w-0 rounded-lg border border-solid border-border p-3">
 					<div className="mb-3 flex items-center justify-between">
@@ -252,17 +249,17 @@ export function DataPortalEditorDrawer({
 									<Button danger>删除目录</Button>
 								</Popconfirm>
 							</Space>
-							<p className="mt-4 text-sm text-text-secondary">下级目录和已绑定内容会按编排顺序显示在门户左侧菜单中。</p>
 						</div>
 					) : (
 						<div>
 							<div className="text-xs text-text-secondary">门户内容</div>
 							<h3 className="mb-2 mt-1 text-lg">{selected.title}</h3>
-							<Tag color={selected.availability === "UNAVAILABLE" ? "default" : selected.contentType === "SCREEN" ? "blue" : "purple"}>
-								{selected.availability === "UNAVAILABLE" ? "原内容不可用" : selected.contentType === "SCREEN" ? "已发布大屏" : "已发布看板"}
-							</Tag>
-							<p className="mt-4 text-sm text-text-secondary">移除只会取消门户中的菜单绑定，不会删除原大屏或看板。</p>
-							<Popconfirm title="确认从门户移除？" onConfirm={async () => {
+							<div className="mb-4">
+								<Tag color={selected.availability === "UNAVAILABLE" ? "default" : selected.contentType === "SCREEN" ? "blue" : "purple"}>
+									{selected.availability === "UNAVAILABLE" ? "原内容不可用" : selected.contentType === "SCREEN" ? "已发布大屏" : "已发布看板"}
+								</Tag>
+							</div>
+							<Popconfirm title="确认从门户移除？" description="仅取消门户菜单绑定，不删除原内容。" onConfirm={async () => {
 								const removed = await runMutation(() => analyticsApi.deleteDataPortalBinding(selected.bindingId as number), "内容已从门户移除");
 								if (removed) setSelectedKey("");
 							}}>

@@ -17,7 +17,6 @@ export function ExecutionKpiPanel(props: Props) {
 				label="延期任务"
 				value={String(props.overdueTaskCount)}
 				unit="个"
-				hint="当前筛选范围内已经显性延期的节点。"
 				tone={props.overdueTaskCount > 0 ? "error" : "success"}
 				onDrill={props.onDrillOverdue}
 			/>
@@ -25,13 +24,11 @@ export function ExecutionKpiPanel(props: Props) {
 				label="最大延期"
 				value={String(props.maxDelayDays)}
 				unit="天"
-				hint="拖期最长的节点，用来识别执行瓶颈。"
 				tone={props.maxDelayDays > 0 ? "warning" : "success"}
 			/>
 			<HealthScoreCard
 				label="下一里程碑"
 				value={props.nextMilestoneName || "--"}
-				hint="执行主题默认展示最近一个需要盯紧的里程碑。"
 				tone="info"
 				onDrill={props.onDrillMilestone}
 			/>

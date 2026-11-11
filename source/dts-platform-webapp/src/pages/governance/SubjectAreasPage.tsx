@@ -641,8 +641,7 @@ export default function SubjectAreasPage() {
 													继续逻辑模型
 												</Button>
 											</div>
-											<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4">
-												<Text type="secondary">需要一致性维度时再使用维度建模辅助。</Text>
+											<div className="flex flex-wrap items-center justify-end gap-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4">
 												<DimensionalModelingAssist candidateCount={candidateCount} openOnMount={focusBusinessProcesses}>
 													<div className="space-y-4">
 														<Card
@@ -726,7 +725,6 @@ export default function SubjectAreasPage() {
 															) : (
 																<EmptyState
 																	title="暂无业务过程"
-																	description="业务过程是事实建模的锚点，请先按当前主题域的实际业务边界创建。"
 																	actions={
 																		<Button onClick={() => openProcessModal()} disabled={!canManage}>
 																			新增业务过程

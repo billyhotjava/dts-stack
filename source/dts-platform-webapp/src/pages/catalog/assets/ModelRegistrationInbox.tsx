@@ -25,7 +25,6 @@ export function ModelRegistrationInbox() {
 	};
 	return <section aria-label="模型产出登记待办" style={{ marginBottom: 16 }}>
 		<h3>模型产出登记待办</h3>
-		<p>构建已完成的产出在此独立登记。登记失败不影响构建结果，重试不会重新执行构建。</p>
 		{failure ? <Alert type="error" showIcon message={failure} /> : null}
 		<CompactTable<ModelRegistrationTask> rowKey="id" dataSource={page.items} loading={loading} pagination={false} scroll={{ x: 780 }}
 			locale={{ emptyText: "当前页没有待处理登记任务" }} columns={[

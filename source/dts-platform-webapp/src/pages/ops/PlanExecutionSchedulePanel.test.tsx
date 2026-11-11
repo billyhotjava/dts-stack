@@ -117,7 +117,6 @@ it("lists each plan's bindings with its state and puts the focused plan first", 
 	expect(rows()[0].textContent).toContain("异常");
 	expect(rows()[0].textContent).toContain("DAG 未注册");
 	expect(rows()[1].textContent).toContain("仅手动运行");
-	expect(container.textContent).toContain("运行失败只影响本次运行");
 });
 
 it("runs a binding now and repairs another only through the actions the server allows", async () => {

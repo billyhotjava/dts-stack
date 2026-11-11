@@ -167,9 +167,8 @@ function DialogContent({
 		];
 		return (
 			<>
-				<p className="dmx-capability-note">关联关系来自当前模型的固定版本依赖，不在客户端推断。</p>
 				{!graph.edges.length ? (
-					<RequestState description="当前模型没有固定上游模型依赖。" kind="empty" title="暂无关联" />
+					<RequestState kind="empty" title="暂无关联" />
 				) : null}
 				<CompactTable<ModelSpecDependencyGraph["edges"][number]>
 					columns={dependencyColumns}
@@ -217,13 +216,8 @@ function DialogContent({
 		];
 		return (
 			<>
-				<p className="dmx-capability-note">
-					{dialog === "versions"
-						? "显示模型操作和加工制品记录；选择修订号可只读查看对应设计。"
-						: "记录来自模型生命周期审计事实。"}
-				</p>
 				{!events.length ? (
-					<RequestState description="当前没有符合条件的生命周期记录。" kind="empty" title="暂无记录" />
+					<RequestState kind="empty" title="暂无记录" />
 				) : null}
 				<CompactTable<ModelLifecycleTimeline["events"][number]>
 					columns={lifecycleColumns}
@@ -237,7 +231,7 @@ function DialogContent({
 			</>
 		);
 	}
-	return <RequestState description={`模型 ${model.name} 当前没有可展示的服务端事实。`} kind="empty" title="暂无数据" />;
+	return <RequestState kind="empty" title="暂无数据" />;
 }
 
 function PhysicalPreviewDialog({
@@ -326,12 +320,9 @@ function PhysicalPreviewDialog({
 			{failure ? (
 				<RequestState description={failure} kind="error" title="预览失败" />
 			) : busy && !representation ? (
-				<RequestState description="正在读取服务端签发的关系数据。" kind="loading" title="正在加载预览能力" />
+				<RequestState kind="loading" title="正在加载预览能力" />
 			) : (
 				<>
-					<p className="dmx-capability-note">
-						查询只使用服务端签发的 relation evidence，前端不接受 manifest 名称或手工 relation 标识符。
-					</p>
 					<div className="dmx-preview-toolbar">
 						<label>
 							范围

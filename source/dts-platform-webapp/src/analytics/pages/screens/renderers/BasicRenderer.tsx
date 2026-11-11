@@ -457,11 +457,8 @@ export function renderBasic(
                     color: resolveTextColor(c.titleColor as string | undefined, t.textPrimary),
                     fontFamily: resolveScreenFontFamily(fontFamily, c.fontFamily),
                 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>
                         {String(c.title || '容器')}
-                    </div>
-                    <div style={{ fontSize: 12, color: t.textSecondary }}>
-                        容器组件：可用于分组布局与内容分区
                     </div>
                 </div>
             );

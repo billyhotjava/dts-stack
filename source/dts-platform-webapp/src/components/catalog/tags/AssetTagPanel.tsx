@@ -206,9 +206,6 @@ export function AssetTagPanel({ assetType, assetKey, canEdit = false, onChanged 
 						className="w-full"
 						notFoundContent="暂无其他可用业务标签"
 					/>
-					{!canEdit ? (
-						<div className="mt-1 text-xs text-slate-500">您可以查看业务数据标签，但不能修改当前资产。</div>
-					) : null}
 				</div>
 			</Spin>
 		</Card>

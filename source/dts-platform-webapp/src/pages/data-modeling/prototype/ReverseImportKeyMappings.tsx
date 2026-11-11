@@ -313,11 +313,6 @@ export function ReverseImportKeyMappings({
 			{definitions.length ? (
 				<section className="dmx-import-batch-settings" aria-label="维度定义引用">
 					<h4>维度业务定义</h4>
-					<p className="dmx-capability-note">
-						维度定义用于复用业务含义、属性和层级，不代表选择已经建好的物理表。仅可复用与模型所属数据域一致的定义。
-						选择数据域且包内提供定义时，默认自动匹配或按包内定义创建；未选数据域可先保存未绑定草稿；已有绑定保持。
-						新建的定义会成为可共享的当前业务定义，模型仍以草稿导入。
-					</p>
 					<div className="dmx-mapping-grid">{definitions.map(field)}</div>
 				</section>
 			) : null}
@@ -328,9 +323,6 @@ export function ReverseImportKeyMappings({
 					defaultOpen={false}
 					summary={differences ? "已单独设置 " + differences + " 组" : "全部沿用整包设置"}
 				>
-					<p className="dmx-capability-note">
-						只有部分模型需要使用不同的数据域、业务过程或应用归属时才在这里设置。未单独设置的分组自动继承整包设置。
-					</p>
 					<div className="dmx-mapping-grid">{groups.map(field)}</div>
 				</ReverseImportSection>
 			) : null}

@@ -400,9 +400,6 @@ function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions
 									</Command>
 								</PopoverContent>
 							</Popover>
-							<div className="text-xs text-muted-foreground">
-								普通员工不支持自助申请；由部门/所级数据管理员代申请并走领导审批。
-							</div>
 						</div>
 					) : (
 						<div className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
@@ -422,7 +419,6 @@ function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions
 								<span>预览</span>
 							</label>
 						</div>
-						<div className="text-xs text-muted-foreground">说明：数据内容访问必须审批；元数据浏览不受影响。</div>
 					</div>
 
 					<div className="grid gap-2">

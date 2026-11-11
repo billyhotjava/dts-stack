@@ -253,16 +253,12 @@ export function StandardsPage({ route,authorizationPath }: { route: DataModeling
 						</Button>
 					</>
 				}
-				description={route.description}
 				title={route.title}
 				trail="数据建模 / 数据标准"
 			/>
 			<section className="dmx-catalog-panel dmx-catalog-panel--list">
 				{!canMaintain ? <div className="dmx-capability-note">当前账号只有标准目录查看权限。</div> : null}
 				{capability.disabledReason ? <div className="dmx-capability-note">{capability.disabledReason}</div> : null}
-				{capability.archiveDisabledReason ? (
-					<div className="dmx-capability-note">{capability.archiveDisabledReason}</div>
-				) : null}
 				<div className="dmx-list-toolbar">
 					<label>
 						<Search size={15} />
@@ -274,7 +270,7 @@ export function StandardsPage({ route,authorizationPath }: { route: DataModeling
 					<span>共 {rows.length} 条</span>
 				</div>
 				{loading ? (
-					<RequestState description="正在读取标准治理事实。" kind="loading" title="正在加载" />
+					<RequestState kind="loading" title="正在加载" />
 				) : failure ? (
 					<RequestState
 						description={failure.message}

@@ -148,7 +148,6 @@ describe("MetricEditor stable business context", () => {
 			),
 		);
 
-		expect(container.textContent).toContain("修饰词用于限定指标统计范围");
 		expect(container.textContent).toContain("修饰词基本信息");
 		expect(container.textContent).not.toContain("业务计算语义");
 		expect(container.querySelector('select[aria-label="来源模型"]')).toBeNull();

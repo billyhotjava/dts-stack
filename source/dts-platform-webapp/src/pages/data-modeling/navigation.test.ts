@@ -64,7 +64,7 @@ describe("data-modeling navigation", () => {
 			workspace: "planning",
 			view: "layers",
 			title: "数仓分层",
-			description: "查看平台内置的贴源、公共和应用层统一分层规范。",
+			description: "",
 		});
 		expect(resolveDataModelingRoute("/data-modeling/planning/system")).toMatchObject({
 			workspace: "planning",

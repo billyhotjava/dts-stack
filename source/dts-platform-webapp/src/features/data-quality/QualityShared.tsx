@@ -9,14 +9,14 @@ export function QualityPageHeading({
 	actions,
 }: {
 	title: string;
-	description: string;
+	description?: string;
 	actions?: ReactNode;
 }) {
 	return (
 		<div className="dq-page-heading">
 			<div>
 				<h2>{title}</h2>
-				<p>{description}</p>
+				{description ? <p>{description}</p> : null}
 			</div>
 			{actions ? <Space wrap>{actions}</Space> : null}
 		</div>
@@ -80,15 +80,7 @@ export function UnavailableCapability({
 			</Tooltip>
 		);
 	}
-	return (
-		<Alert
-			type="info"
-			showIcon
-			message={title || item.label}
-			description={item.reason}
-			action={<Button disabled>{item.label}</Button>}
-		/>
-	);
+	return <Alert type="info" showIcon message={title || item.label} action={<Button disabled>{item.label}</Button>} />;
 }
 
 export function QualityEmpty({ description }: { description: string }) {

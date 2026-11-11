@@ -148,7 +148,7 @@ export function RequestState({
 }: {
 	kind: "loading" | "empty" | "error" | "permission";
 	title: string;
-	description: string;
+	description?: string;
 	onRetry?: () => void;
 }) {
 	const Icon = kind === "loading" ? LoaderCircle : kind === "permission" ? LockKeyhole : AlertTriangle;
@@ -157,7 +157,7 @@ export function RequestState({
 			<Icon className={kind === "loading" ? "spin" : ""} size={24} />
 			<div>
 				<strong>{title}</strong>
-				<p>{description}</p>
+				{description ? <p>{description}</p> : null}
 			</div>
 			{onRetry ? <Button onClick={onRetry}>重新加载</Button> : null}
 		</div>

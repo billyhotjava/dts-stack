@@ -765,20 +765,11 @@ export default function DashboardEditorPage() {
 						/>
 						<section className="mb-dashboard-composer__panel mb-dashboard-composer__canvas" aria-label="看板编排画布">
 							<div className="mb-dashboard-composer__panel-title">
-								<div>
-									<strong>12 列编排画布</strong>
-									<div className="mb-dashboard-composer__panel-caption">拖动标题条移动，拖动右下角调整尺寸</div>
-								</div>
+								<strong>12 列编排画布</strong>
 								<Tag>{dashcards.length} / 50</Tag>
 							</div>
 							{dashcards.length === 0 ? (
-								<Alert
-									className="mb-3"
-									type="info"
-									showIcon
-									message="从左侧拖入已发布分析"
-									description="也可以点击分析项右侧的添加按钮，组件将进入 12 列网格。"
-								/>
+								<Alert className="mb-3" type="info" showIcon message="从左侧拖入或点击添加已发布分析" />
 							) : null}
 							<DashboardEditorGrid
 								dashcards={dashcards}
@@ -873,12 +864,9 @@ export default function DashboardEditorPage() {
 					)}
 				>
 					<Space direction="vertical" size={16} style={{ width: "100%" }}>
-						<Alert
-							type="info"
-							showIcon
-							message="发布后将钉定分析版本、参数映射与查询预算"
-							description={`当前 ${dashcards.length}/50 个分析组件，${parameters.length}/20 个筛选参数。业务入口注册成功后才会对消费者开放。`}
-						/>
+						<div className="text-xs text-text-secondary">
+							当前 {dashcards.length}/50 个分析组件，{parameters.length}/20 个筛选参数
+						</div>
 						<Text strong>发布范围（必填）</Text>
 						<div>
 							<Text strong>可见部门</Text>

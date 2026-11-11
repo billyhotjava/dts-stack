@@ -89,13 +89,11 @@ export default function GovernanceCenterPage() {
 		{
 			label: "治理分区",
 			value: sections.length,
-			note: "标准、质量两条主线",
 			icon: <BookOpen className="h-5 w-5" />,
 		},
 		{
 			label: "能力入口",
 			value: entryCount,
-			note: "全部入口已落到真实业务页",
 			icon: <Sigma className="h-5 w-5" />,
 			tone: "info" as const,
 		},
@@ -109,7 +107,7 @@ export default function GovernanceCenterPage() {
 		{
 			label: "阻断项",
 			value: releaseGate?.blockerFailed ?? 0,
-			note: "最近 7 天门禁阻断数",
+			note: "最近 7 天",
 			icon: <ShieldCheck className="h-5 w-5" />,
 			tone: "warning" as const,
 		},
@@ -179,10 +177,7 @@ export default function GovernanceCenterPage() {
 										borderBottom: idx < section.entries.length - 1 ? "1px solid #f0f0f0" : "none",
 									}}
 								>
-									<div>
-										<span style={{ fontWeight: 600 }}>{entry.title}</span>
-										<span style={{ color: "#999", marginLeft: 12 }}>{entry.description}</span>
-									</div>
+									<span style={{ fontWeight: 600 }}>{entry.title}</span>
 									<Button type="link" onClick={() => navigate(entry.path)}>
 										进入
 									</Button>

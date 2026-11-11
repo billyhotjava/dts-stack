@@ -275,9 +275,6 @@ export default function DashboardDetailPage({ dashboardId, embedded = false }: D
 									readOnly
 									value={resolveRouteHref(`/bi/public/dashboard/${encodeURIComponent(shareUuid)}`)}
 								/>
-								<p className="text-secondary" style={{ marginTop: "var(--spacing-sm)", fontSize: "var(--font-size-sm)" }}>
-									{t(locale, "share.note")}
-								</p>
 						</Card>
 					)}
 

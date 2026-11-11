@@ -8,20 +8,17 @@ type TargetStage = "DESIGNED" | "RELEASE_READY";
 const stageCopy: Record<
 	TargetStage,
 	{
-		note: string;
 		ready: string;
 		blocked: string;
 	}
 > = {
 	DESIGNED: {
-		note: "本次提交只校验当前逻辑设计。构建、模型测试、标准、权限和字段分类分级属于模型版本交付检查，不会阻断逻辑设计提交。",
 		ready: "逻辑设计提交检查已通过，可以继续配置或验证数据加工。",
 		blocked: "逻辑设计仍有阻断项，请按修复入口补齐后重新检查。",
 	},
 	RELEASE_READY: {
-		note: "模型版本交付检查校验构建、模型测试、标准、权限和字段分类分级；治理质量将在物理构建后的发布流程按资产规则运行记录核验。",
 		ready: "模型版本交付检查已通过，可以进入发布流程。",
-		blocked: "模型版本交付记录仍需处理；这些阻断项不会回溯影响已完成的逻辑设计提交。",
+		blocked: "模型版本交付记录仍需处理。",
 	},
 };
 
@@ -94,7 +91,6 @@ export function ModelStageGatePanel({ gates, targetStage }: { gates: ModelSpecSt
 	const ready = gate.status === "READY";
 	return (
 		<>
-			<p className="dmx-capability-note">{copy.note}</p>
 			<output className="dmx-capability-note">
 				<Status tone={ready ? "success" : "warning"}>{ready ? "检查通过" : "待处理"}</Status>{" "}
 				{ready ? copy.ready : copy.blocked}

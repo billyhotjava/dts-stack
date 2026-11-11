@@ -133,9 +133,8 @@ describe("prototype-owned data modeling frontend", () => {
 		for (const label of ["数仓分层", "表名规则", "表中文名", "生命周期", "负责人"])
 			expect(editor).toContain(label);
 		expect(implementationExecution).toContain("存储策略");
-        expect(read("./prototype/ModelTargetQualityPanel.tsx")).toContain("目标表质量规则");
-        // Sprint-92：可视化与代码是同一创作草稿的两个视图，不再暴露第二套“高级工作区”心智。
-		expect(read("./prototype/AdvancedDbtWorkspace.tsx")).toContain("可视化与代码使用同一个模型草稿");
+		expect(read("./prototype/ModelTargetQualityPanel.tsx")).toContain("目标表质量规则");
+		// Sprint-92：可视化与代码是同一创作草稿的两个视图，不再暴露第二套“高级工作区”心智。
 		expect(implementationBinding).not.toContain("高级 dbt 工作区");
 		expect(editor).not.toContain("<span>业务分类</span>");
 		for (const label of ["序号","字段名称","类型","字段显示名","主键","非空","维度属性编码"])
@@ -273,7 +272,7 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(modeling).toMatch(
 			/getModelAuthoringContext|authoringContext|implementationRevision|useDataModelingMenuGrant/,
 		);
-		expect(advancedDbtWorkspace).toMatch(/EDIT_IMPLEMENTATION|canMaintain|来源只用于追溯/);
+		expect(advancedDbtWorkspace).toMatch(/EDIT_IMPLEMENTATION|canMaintain/);
 		expect(`${modeling}\n${advancedDbtWorkspace}`).not.toMatch(/接管代码实现|当前由代码维护|转为可视化维护/);
 		expect(`${modelDialogs}\n${advancedDbtWorkspace}`).not.toMatch(/\/api\/etl\/dbt\/files|\/etl\/dbt\/files/);
 		expect(read("./prototype/services/compileSelectedModels.ts")).toMatch(/getModelLifecycle|compileModelLifecycle/);
@@ -319,7 +318,6 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(metrics).not.toContain("dmx-metric-tree");
 		expect(tools).toMatch(/getDataModelingToolWorkflows/);
 		expect(tools).not.toMatch(/mock|demo/i);
-		expect(tools).toContain("按操作类型查询");
 		expect(toolWorkflows).toContain('title: "dbt ZIP 建模"');
 		expect(toolWorkflows).toContain('owner: "统一模型创作"');
 		expect(relationshipPage).toMatch(/LineageGraph|projectModelingRelationshipGraph/);
@@ -339,8 +337,6 @@ describe("data mart form guidance (S10DC-125)", () => {
 	it("explains immutable retirement and the accepted code format in the planning editor", () => {
 		const editors = read("./prototype/PlanningEditors.tsx");
 		expect(editors).toContain("已退役的数据集市仅供查看");
-		expect(editors).toContain("仅使用字母、数字和下划线");
 		expect(editors).toContain("RISK_MART_V1_0");
-		expect(editors).toContain("小写字母保存时转为大写");
 	});
 });

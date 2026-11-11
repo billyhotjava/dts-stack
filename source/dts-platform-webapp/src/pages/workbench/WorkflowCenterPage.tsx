@@ -63,27 +63,23 @@ export default function Page() {
 			{
 				label: "全部待办",
 				value: todos.length,
-				note: "工作台统一待办池",
 				icon: <Workflow className="h-5 w-5" />,
 			},
 			{
 				label: "权限审批",
 				value: todos.filter((item) => item.type === "ACCESS_APPROVAL").length,
-				note: "数据访问与授权",
 				icon: <Shield className="h-5 w-5" />,
 				tone: "warning" as const,
 			},
 			{
 				label: "质量工单",
 				value: todos.filter((item) => item.type === "QUALITY").length,
-				note: "规则异常与质量核查",
 				icon: <CheckCircle2 className="h-5 w-5" />,
 				tone: "info" as const,
 			},
 			{
 				label: "结构漂移",
 				value: todos.filter((item) => item.type === "SCHEMA_DRIFT").length,
-				note: "元数据与结构变化提醒",
 				icon: <RefreshCw className="h-5 w-5" />,
 				tone: "success" as const,
 			},

@@ -233,19 +233,12 @@ export function DataBindingWorkflowSection({ component, feedback }: DataBindingW
 							) : null}
 						</div>
 					) : null}
-					<div className="text-text-secondary" style={{ fontSize: 11, marginTop: 7 }}>
-						样例数据仅用于当前编辑会话，不写入大屏配置。
-					</div>
 				</>
 			) : sourceType === "static" ? (
-				<div className="text-xs text-text-secondary">
-					当前使用组件内置数据；需要接入业务数据时，可在下方切换数据来源。
-				</div>
+				<div className="text-xs text-text-secondary">当前使用组件内置数据</div>
 			) : columns.length > 0 ? (
 				<div className="text-xs text-text-secondary">已识别 {columns.length} 个字段，等待画布返回最新样例数据。</div>
-			) : (
-				<div className="text-xs text-text-secondary">完成下方数据源配置后，画布会自动读取样例数据。</div>
-			)}
+			) : null}
 
 			{staleFieldCount > 0 ? (
 				<div
@@ -256,7 +249,7 @@ export function DataBindingWorkflowSection({ component, feedback }: DataBindingW
 				</div>
 			) : mappedFieldCount > 0 ? (
 				<div className="text-xs" style={{ color: "#7dd3fc", marginTop: 8 }}>
-					已映射 {mappedFieldCount} 个展示字段，可在下方继续调整。
+					已映射 {mappedFieldCount} 个展示字段
 				</div>
 			) : pendingFieldCount > 0 ? (
 				<div className="text-xs text-text-secondary" style={{ marginTop: 8 }}>
