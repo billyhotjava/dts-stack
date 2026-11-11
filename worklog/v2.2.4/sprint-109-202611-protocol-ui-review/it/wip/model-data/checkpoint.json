@@ -1,0 +1,26 @@
+{
+  "status": "WIP_CHECKPOINT",
+  "base_commit": "1dab3ba42e6a25017250dbd44ebcf3a429df8492",
+  "scope": "保存暂停前的模型产出、治理属性和分析准备静态交互草稿，供下一轮review；本次不接入页面。",
+  "integrated_into_demo": false,
+  "browser_verified": false,
+  "product_source_modified": false,
+  "docs_modified": false,
+  "syntax_check": "PASS",
+  "files_sha256": {
+    "extract-shared-rules.mjs": "300fcbe0ce3523b197d0732e9762a7a86b7c57eaa8779111765fac3889bb9ac6",
+    "model-data-context.js": "6c9888f3d818ee2287d91f77667dd6b65ec25e4419535198e44d8d1ddfac6a5a",
+    "model-data-fixtures.js": "88309d951672a5448ba4be04a9c9b826e648684b7e5f0cbc5a6a8c1a475f5883",
+    "model-data-ops.js": "de3e0b3daf96936051d19ecb46ed434bb399af6d05f477897b063344a2b5958b",
+    "shared-rules.js": "9bd0f01464a15302ceb51a7cd0b54397f1e2bf712ee7a8fe2428a48a5a84c3da"
+  },
+  "remaining": [
+    "草稿尚未接入静态宿主",
+    "尚未完成业务流程及浏览器验证",
+    "尚未完成标准包返回流程、公共与全局页面",
+    "先分析用户的新review，再决定修改"
+  ],
+  "backend": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

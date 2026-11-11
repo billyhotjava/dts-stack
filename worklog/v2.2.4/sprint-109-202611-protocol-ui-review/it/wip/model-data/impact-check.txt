@@ -1,0 +1,36 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 6 files, 33 symbols
+Affected processes: 53
+Risk level: critical
+
+Changed symbols:
+  Const base → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/extract-shared-rules.mjs
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Variable candidate → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Variable env → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Variable identity → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Variable revision → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Variable action → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Variable ids → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Property analysis → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Property analysis → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Property asset → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Property asset → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Property command → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Property command → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+  Property published → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/wip/model-data/model-data-ops.js
+... and 18 more
+
+Affected execution flows:
+  • PropertyPanel → ParseDateLike (10 steps) — changed: base
+  • PropertyPanel → ReadPositiveNumber (10 steps) — changed: base
+  • HandleImportIntakeSubmit → Scan (6 steps) — changed: base
+  • HandleImportIntakeSubmit → IsRecord (6 steps) — changed: base
+  • HandleImportIntakeSubmit → AsString (5 steps) — changed: base
+  • HandleImportIntakeSubmit → ContentTypeFromFileName (5 steps) — changed: base
+  • HandleImportIntakeSubmit → LoadZip (5 steps) — changed: base
+  • HandleImportIntakeSubmit → SanitizePackageFileName (5 steps) — changed: base
+  • ScreenExportPage → EscapeCssString (4 steps) — changed: base, base, base
+  • ScreenExportPage → ResolveFontFormat (4 steps) — changed: base, base, base
+... and 43 more
