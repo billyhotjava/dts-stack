@@ -1,7 +1,7 @@
 (function(){'use strict';if(window.DTS_DEMO.page!=='governance-native')return;
  var ui=window.DTS_UI,p=new URLSearchParams(location.search),G=window.DTS_G={e:ui.escape,data:window.DTS_GOVERNANCE_DATA,views:window.DTS_GOVERNANCE_VIEWS,view:p.get('view')||'assets',params:p,query:p.get('keyword')||'',page:1,size:10,tab:p.get('tab')||'',filters:{},category:'builtin',packageStep:0,packageTab:'wizard',packageFile:null,packagePreview:false,packageBlocked:false};
  ['type','domain','level','family','layer','eligible','serving','quality','governance','match','tags'].forEach(function(k){G.filters[k]=p.get(k)||'';});
- G.note='<p class="m-local">本地固定示例，刷新后恢复；没有读取或修改业务后台。评审演示结果不代表真实采集、授权、定级或业务验收。</p>';
+ G.note='<p class="m-local">静态示例；通过评审服务打开可保留当前会话修改，文件预览仅本页有效；没有读取或修改业务后台。评审演示结果不代表真实采集、授权、定级或业务验收。</p>';
  G.btn=function(text,action,id,disabled,mutate,reason){return '<button type="button" class="text-button" data-g-action="'+action+'"'+(id?' data-id="'+G.e(id)+'"':'')+(disabled?' disabled data-g-fixed="true"':'')+(mutate?' data-g-mutate':'')+(reason?' title="'+G.e(reason)+'"':'')+'>'+G.e(text)+'</button>';};
  G.field=function(name,label,value,type,options){options=options||{};type=type||'text';var e=G.e,attrs=' name="'+e(name)+'" id="g-'+e(name)+'"'+(options.required?' required':'')+(options.disabled?' disabled data-g-fixed="true"':'')+(options.readonly?'':' data-g-mutate'),c;
  if(type==='select')c='<select'+attrs+'>'+value.map(function(x){var v=Array.isArray(x)?x:[x,x];return '<option value="'+e(v[0])+'"'+(String(v[0])===String(options.value)?' selected':'')+(v[2]?' disabled':'')+'>'+e(v[1])+'</option>';}).join('')+'</select>';

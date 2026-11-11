@@ -11,3 +11,5 @@
  packageFiles:[['01-business-terms.csv','业务术语'],['02-data-elements.csv','数据元'],['03-reference-code-directories.csv','码表目录'],['04-reference-code-items.csv','码表码值'],['05-reference-code-mappings.csv','码表映射'],['06-measurement-units.csv','计量单位']],
  packageRuns:[{id:'fixed-applied',name:'固定标准包示例',source:'上传',state:'已应用',summary:'示例新增6条；非真实导入',actor:'示例维护人',time:'固定示例'}]
 };}());
+
+window.DTS_SESSION.attach('governance',window.DTS_GOVERNANCE_DATA);

@@ -40,3 +40,5 @@ window.DTS_INTEGRATION_DATA = {
     d.tasks.push({id:'DEMO_TASK_'+(i+1),name:'示例'+({database:'数据库',api:'API',file:'文件'}[kind])+'接入 '+(i+1),kind:kind,source:kind==='database'?'pg':kind,resource:kind==='api'?'/example/project-payments':kind==='file'?'project-payments.csv':'public.project_payment',sync:kind==='file'?'全量同步':i%2?'全量同步':'增量同步',lifecycle:['活跃','草稿','暂停','已删除'][i%4],health:['健康','未评估','需关注','未评估'][i%4],healthReason:'固定状态示例，未检查真实环境',last:i%4===0?'2026-11-11 09:00':'—',run:i%4===0?'成功（示例）':'尚未运行',owner:'示例负责人',classification:'内部',target:'public.ods_project_payment',schedule:'手动触发',revision:1,description:'离线评审示例；刷新页面后恢复'});
   });
 }(window.DTS_INTEGRATION_DATA));
+
+window.DTS_SESSION.attach('integration',window.DTS_INTEGRATION_DATA);
