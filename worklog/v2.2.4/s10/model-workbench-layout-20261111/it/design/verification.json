@@ -1,0 +1,48 @@
+{
+  "browser": "95.0.4638.0",
+  "result": "PASS",
+  "checks": [
+    {
+      "width": 1587,
+      "result": "PASS",
+      "basicTop": 464.1875,
+      "fieldsetMinWidth": "0px",
+      "directoryNameTruncated": false
+    },
+    {
+      "width": 1366,
+      "result": "PASS",
+      "basicTop": 464.1875,
+      "fieldsetMinWidth": "0px",
+      "directoryNameTruncated": false
+    },
+    {
+      "width": 768,
+      "result": "PASS",
+      "basicTop": 725.1875,
+      "fieldsetMinWidth": "0px",
+      "directoryNameTruncated": false
+    },
+    {
+      "width": 390,
+      "result": "PASS",
+      "basicTop": 904.375,
+      "fieldsetMinWidth": "0px",
+      "directoryNameTruncated": false
+    },
+    {
+      "name": "三个设计区共用草稿、统一保存回调；从加工返回字段设计并定位，修改保留",
+      "result": "PASS"
+    },
+    {
+      "name": "只读模型仍可调整显示偏好，业务编辑禁用",
+      "result": "PASS"
+    }
+  ],
+  "consoleErrors": [],
+  "httpErrors": [],
+  "data": "fixture; production page components, isolated preview",
+  "backendSave": "NOT_TESTED",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

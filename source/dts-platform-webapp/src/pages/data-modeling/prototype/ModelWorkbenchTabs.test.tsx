@@ -136,3 +136,11 @@ describe("workbench mounted editor isolation", () => {
 		expect(visible().querySelector<HTMLInputElement>("input")?.value).toBe("pending");
 	});
 });
+
+it("restores the host scroll styles when the workbench leaves",async()=>{
+    const host=document.createElement("main");host.dataset.slot="slash-layout-main";host.style.overflowX="hidden";host.style.overflowY="auto";
+    container.before(host);host.append(container);await mount();
+    expect(host.style.overflowX).toBe("visible");expect(host.style.overflowY).toBe("visible");
+    await act(async()=>root.render(null));
+    expect(host.style.overflowX).toBe("hidden");expect(host.style.overflowY).toBe("auto");host.remove();
+});

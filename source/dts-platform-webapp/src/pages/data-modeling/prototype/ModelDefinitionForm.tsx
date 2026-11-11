@@ -12,7 +12,9 @@ import { isDimensionTableDraft, resolveDimensionFormPresentation } from "./model
 import { MODEL_KIND_CONFIG, type ModelSpecDraft } from "./services/modelWorkbenchService";
 import { resolveBusinessProcessBinding } from "./services/planningContextPolicyService";
 
-type DraftFormProps = Pick<
+export type ModelDesignSection = "business" | "upstream" | "fields";
+
+type DraftFormProps = { section?: ModelDesignSection } & Pick<
 	ModelingWorkbenchEditorProps,
 	| "definitionOnly"
 	| "draft"
@@ -61,8 +63,8 @@ function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
 		onStandardChange,
 	} = props;
 	return (
-		<section className="dmx-editor-panel">
-			<h3>字段管理</h3>
+		<section className={props.section === "fields" ? "dmx-field-design-content" : "dmx-editor-panel"}>
+			{props.section !== "fields" ? <h3>字段设计</h3> : null}
 			<ValidationMessage message={validationErrors.fields} />
 			<ModelFieldEditorTable
                 physicalMetadata={Object.fromEntries((draft.implementationBase?.inputs || []).flatMap(input=>{
@@ -143,7 +145,7 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 	return (
 		<>
 			<section className="dmx-editor-panel">
-				<h3>基本信息</h3>
+				{!props.section ? <h3>基本信息</h3> : null}
 				<div className="dmx-workbench-editor__basic-grid">
 					<label>
 						<span>数仓分层</span>
@@ -270,7 +272,6 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 					</label>
 				</div>
 			</section>
-			<FieldsPanel {...props} dimensionMode />
 			{!props.definitionOnly ? <ModelDimensionHistoryFields draft={draft} onChange={patch} /> : null}
 			<ModelImplementationBindingFields
 				definitionOnly={props.definitionOnly}
@@ -358,7 +359,7 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 	return (
 		<>
 			<section className="dmx-editor-panel">
-				<h3>基本信息</h3>
+				{!props.section ? <h3>基本信息</h3> : null}
 				<div className="dmx-workbench-editor__basic-grid">
 					<label>
 						<span>数据域（草稿可稍后完善）</span>
@@ -527,9 +528,6 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 					) : null}
 				</div>
 			</section>
-			<FieldsPanel {...props} dimensionMode={false} />
-			{props.definitionOnly ? <ModelLogicalDependencies draft={draft} modelType={MODEL_KIND_CONFIG[draft.createKind].modelType}
-				models={context.models} readOnly={props.readOnly} onChange={onChange} /> : null}
 			<ModelImplementationBindingFields
 				definitionOnly={props.definitionOnly}
 				context={context}
@@ -598,8 +596,15 @@ function PlanningContextWarnings({ draft, context }: Pick<ModelSpecFormProps, "d
 export function ModelDefinitionForm(props: DraftFormProps & { draft: ModelSpecDraft }) {
 	return (
 		<>
-			<PlanningContextWarnings draft={props.draft} context={props.context} />
-			{isDimensionTableDraft(props.draft) ? <DimensionDraftForm {...props} /> : <CompatibilityDraftForm {...props} />}
+			{!props.section || props.section === "business" ? <>
+				<PlanningContextWarnings draft={props.draft} context={props.context} />
+				{isDimensionTableDraft(props.draft) ? <DimensionDraftForm {...props} /> : <CompatibilityDraftForm {...props} />}
+			</> : null}
+			{props.definitionOnly && (!props.section || props.section === "upstream") ? (
+				<ModelLogicalDependencies draft={props.draft} modelType={MODEL_KIND_CONFIG[props.draft.createKind].modelType}
+					models={props.context.models} readOnly={props.readOnly} onChange={props.onChange} embedded={props.section === "upstream"} />
+			) : null}
+			{!props.section || props.section === "fields" ? <FieldsPanel {...props} dimensionMode={isDimensionTableDraft(props.draft)} /> : null}
 		</>
 	);
 }

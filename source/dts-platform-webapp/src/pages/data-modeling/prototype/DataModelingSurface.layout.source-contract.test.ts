@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const styles = readFileSync(new URL("../data-modeling.css", import.meta.url), "utf8");
+const styles = ["../data-modeling.css", "./modelWorkbenchLayout.css"]
+	.map((path) => readFileSync(new URL(path, import.meta.url), "utf8"))
+	.join("\n");
 const editorSource = readFileSync(new URL("./ModelingWorkbenchEditor.tsx", import.meta.url), "utf8");
 
 const ruleBody = (selector: string) => {

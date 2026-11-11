@@ -51,3 +51,20 @@ it("excludes unpublished cross-plan designs and preserves unavailable references
 	expect(container.querySelector<HTMLButtonElement>("button")!.disabled).toBe(true);
 	expect(onChange).not.toHaveBeenCalled();
 });
+
+it("keeps field source identity when an upstream design is removed", () => {
+    const value = draft({
+        implementationInputMode: "UPSTREAM_MODEL",
+        dependsOn: [{modelSpecId:"ods-1",revision:2},{modelSpecId:"ods-2",revision:2}],
+        fieldMappings: [{targetField:"old_amount",sourceField:"src_0.amount"},{targetField:"amount",sourceField:"src_1.amount"}],
+        aggregations: [], filters: [], joins: [],
+    });
+    const onChange = vi.fn();
+    act(() => root.render(<ModelLogicalDependencies draft={value} modelType="FACT" models={[source(),source({id:"ods-2",name:"第二个上游"})]} onChange={onChange}/>));
+    act(() => container.querySelector<HTMLInputElement>("input")!.click());
+    const changed = onChange.mock.calls[0][0] as ModelSpecDraft;
+    expect(changed.dependsOn).toEqual([{modelSpecId:"ods-2",revision:2}]);
+    expect(changed.fieldMappings).toEqual([{targetField:"old_amount",sourceField:"src_2147483647.amount"},{targetField:"amount",sourceField:"src_0.amount"}]);
+    expect(changed.implementationInputMode).toBe("UPSTREAM_MODEL");
+    expect(value.fieldMappings[1].sourceField).toBe("src_1.amount");
+});

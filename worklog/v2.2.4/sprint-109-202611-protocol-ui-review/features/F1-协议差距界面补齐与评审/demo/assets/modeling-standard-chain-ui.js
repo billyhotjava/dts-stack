@@ -26,22 +26,8 @@
 }());
 (function () {
  'use strict';var M=window.DTS_M;if(!M)return;var C=window.DTS_STANDARD_CHAIN;
- M.standardGraphNodes=function(){
-  var nodes=[],add=function(records,kind,x,label){records.forEach(function(record,index){nodes.push({id:record.graphId||record.id,name:label(record),kind:kind,x:x,y:30+index*100});});};
-  add(C.data().standardDocuments.map(function(row){return Object.assign({},row,{graphId:'document:'+row.id});}),'制度文件',20,function(row){return row.name+' v'+row.version;});
-  add(C.data().standards.codes.map(function(row){return Object.assign({},row,{graphId:'code:'+row.id});}),'码表',230,function(row){return row.name+' v'+row.version;});
-  add(C.data().standards.fields,'标准',440,function(row){return row.name+' v'+row.version;});
-  var modelIds=window.DTS_MODEL_FLOW.bindingRows().map(function(row){return row.modelId;});
-  add(C.data().models.filter(function(row){return modelIds.indexOf(row.id)>=0;}),'模型',650,function(row){return row.name;});
-  add(window.DTS_QUALITY_DATA.rules.filter(function(row){return row.standardElementId;}).map(function(row){return Object.assign({},row,{graphId:'quality:'+row.id});}),'质量规则',860,function(row){return row.name+' v'+row.version;});
-  return nodes;
- };
- M.standardGraphEdges=function(){
-  var edges=[];C.data().standards.fields.forEach(function(field){(field.basisDocuments||[]).forEach(function(ref){edges.push(['document:'+ref.id,field.id]);});var code=C.data().standards.codes.find(function(row){return row.code===field.codeSet;});if(code)edges.push(['code:'+code.id,field.id]);});
-  C.data().standards.codes.forEach(function(code){(code.basisDocuments||[]).forEach(function(ref){edges.push(['document:'+ref.id,'code:'+code.id]);});});
-  window.DTS_MODEL_FLOW.bindingRows().forEach(function(row){edges.push([row.standardId,row.modelId]);});
-  window.DTS_QUALITY_DATA.rules.filter(function(rule){return rule.standardElementId;}).forEach(function(rule){edges.push([rule.standardElementId,'quality:'+rule.id]);});return edges;
- };
+ M.standardGraphNodes=function(){return window.DTS_MODEL_RELATIONSHIPS.collect('standards').nodes;};
+ M.standardGraphEdges=function(){return window.DTS_MODEL_RELATIONSHIPS.collect('standards').edges.map(function(edge){return [edge.from,edge.to];});};
 }());
 
 (function () {

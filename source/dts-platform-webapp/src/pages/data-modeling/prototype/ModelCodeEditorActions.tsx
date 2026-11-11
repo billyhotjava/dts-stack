@@ -1,3 +1,4 @@
+import { ModelWorkbenchPrimaryActions } from "./ModelWorkbenchHeader";
 import type { AdvancedDbtWorkspaceProps } from "./AdvancedDbtWorkspace";
 import { hasCurrentAuthoringValidation } from "./modelWorkflowAction";
 import { Button } from "./PrototypePrimitives";
@@ -7,7 +8,7 @@ export function ModelCodeEditorActions(p: AdvancedDbtWorkspaceProps) {
 	const canCommit =
 		!locked && !p.dirty && allowed.includes("COMMIT") && hasCurrentAuthoringValidation(p.context, p.validation);
 	return (
-		<div className="dmx-editor-toolbar" aria-label="代码编辑操作" role="toolbar">
+		<ModelWorkbenchPrimaryActions><div className="dmx-editor-toolbar" aria-label="代码编辑操作" role="toolbar">
 			{p.context?.publishedForkRequired ? (
 				<Button
 					disabled={locked || !allowed.includes("FORK_DRAFT")}
@@ -33,6 +34,6 @@ export function ModelCodeEditorActions(p: AdvancedDbtWorkspaceProps) {
 					</Button>
 				</>
 			)}
-		</div>
+		</div></ModelWorkbenchPrimaryActions>
 	);
 }

@@ -1,0 +1,469 @@
+/* Scoped to the existing workbench; other modeling pages keep their layout. */
+.dmx-tab-workspace {
+	border: 1px solid #dfe5ee;
+	border-radius: 8px;
+	background: #fff;
+	font-size: 13px;
+}
+
+.dmx-tab-workspace .dmx-workspace-tabbar {
+	gap: 4px;
+	padding: 4px 8px 0;
+	border-radius: 8px 8px 0 0;
+}
+
+.dmx-tab-workspace .dmx-workspace-tabbar > div {
+	max-width: 260px;
+	border-right: 0;
+	border-radius: 5px 5px 0 0;
+}
+
+.dmx-tab-workspace .dmx-workspace-tabbar [role="tab"] {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.dmx-tab-workspace .dmx-workspace-tabbar button[aria-label] {
+	flex-shrink: 0;
+	padding: 8px;
+}
+
+.dmx-tab-workspace .dmx-workspace-tabbar .dmx-directory-toggle {
+	flex-shrink: 0;
+	margin: 0 0 4px auto;
+	padding: 4px 10px;
+	border: 1px solid #dfe5ee;
+	background: #fff;
+}
+
+.dmx-tab-workspace .dmx-workspace-with-directory {
+	grid-template-columns: 232px minmax(0, 1fr);
+}
+
+.dmx-tab-workspace .dmx-object-directory {
+	position: sticky;
+	top: 12px;
+	min-width: 0;
+	padding: 16px 12px;
+}
+
+.dmx-tab-workspace .dmx-object-directory h3 {
+	margin: 0 0 12px;
+	color: #172033;
+	font-weight: 600;
+}
+
+.dmx-tab-workspace .dmx-object-directory input,
+.dmx-tab-workspace .dmx-object-directory select {
+	box-sizing: border-box;
+	padding: 6px 9px;
+	border: 1px solid #dfe5ee;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.dmx-tab-workspace .dmx-object-directory li button {
+	display: block;
+	width: 100%;
+	height: auto;
+	padding: 5px 8px;
+	color: #34445c;
+}
+
+.dmx-tab-workspace .dmx-object-directory li button:hover {
+	background: #eaf1ff;
+	color: #2468f2;
+}
+
+.dmx-tab-workspace .dmx-object-directory li button > span {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dmx-workbench-page.dmx-workbench-page--editing {
+	min-width: 0;
+	padding: 12px 16px 16px;
+}
+
+.dmx-workbench-utilities,
+.dmx-workbench-utilities > section[aria-label="模型Excel与数据字典"] {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.dmx-workbench-utilities {
+	margin-bottom: 12px;
+}
+
+.dmx-workbench-utilities .dmx-workbench-sharing {
+	margin-left: auto;
+	color: #687386;
+}
+
+.dmx-workbench-page--editing .dmx-editor-tab {
+	gap: 8px;
+	padding: 12px 16px;
+}
+
+.dmx-workbench-page--editing .dmx-editor-tab strong {
+	font-size: 15px;
+}
+
+.dmx-workbench-page--editing .dmx-wizard-navigation {
+	gap: 8px;
+	padding: 10px 16px;
+	background: #fafbfc;
+}
+
+.dmx-workbench-page--editing .dmx-editor-section-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 16px;
+	border-bottom: 1px solid #dfe5ee;
+	background: #fff;
+}
+
+.dmx-editor-section-heading h3 {
+	margin: 0;
+	color: #172033;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.dmx-editor-section-heading .dmx-field-display-preferences {
+	position: relative;
+	margin-left: auto;
+}
+
+.dmx-editor-section-heading .dmx-field-display-preferences > section {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 5;
+	width: min(520px, calc(100vw - 64px));
+	max-height: 320px;
+	overflow: auto;
+	padding: 16px;
+	border: 1px solid #dfe5ee;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 8px 24px #1720331a;
+}
+
+.dmx-editor-section-heading .dmx-field-display-preferences ul {
+	margin: 12px 0;
+	padding: 0;
+	list-style: none;
+}
+
+.dmx-editor-section-heading .dmx-field-display-preferences li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 0;
+}
+
+.dmx-editor-section-heading .dmx-field-display-preferences label {
+	flex: 1;
+}
+
+.dmx-workbench-page--editing .dmx-editor-section-fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.dmx-workbench-page--editing .dmx-editor-scroll {
+	padding: 16px;
+}
+
+.dmx-workbench-page--editing .dmx-editor-toolbar {
+	gap: 8px;
+}
+
+@media (max-width: 900px) {
+	.dmx-tab-workspace .dmx-workspace-with-directory {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.dmx-tab-workspace .dmx-object-directory {
+		position: static;
+		max-height: 200px;
+	}
+	.dmx-workbench-page.dmx-workbench-page--editing {
+		padding: 12px;
+	}
+	.dmx-workbench-utilities .dmx-workbench-sharing {
+		margin-left: 0;
+	}
+	.dmx-workbench-page--editing .dmx-editor-tab strong {
+		flex-basis: calc(100% - 32px);
+	}
+}
+
+.dmx-workbench-page--editing [aria-label="归属待完善"] {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 4px 12px;
+	margin: 0 0 12px;
+	padding: 10px 12px;
+}
+.dmx-workbench-page--editing [aria-label="归属待完善"] p,
+.dmx-workbench-page--editing [aria-label="归属待完善"] ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.dmx-workbench-page--editing [aria-label="归属待完善"] ul {
+	grid-column: 2;
+}
+@media (max-width: 640px) {
+	.dmx-workbench-page--editing [aria-label="归属待完善"] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.dmx-workbench-page--editing [aria-label="归属待完善"] ul {
+		grid-column: auto;
+	}
+}
+
+.dmx-workbench-page--editing .dmx-design-section {
+	margin-bottom: 16px;
+	border: 1px solid #dfe5ee;
+	border-radius: 6px;
+	background: #fff;
+}
+.dmx-workbench-page--editing .dmx-design-section > fieldset > .dmx-editor-panel {
+	margin: 0;
+	padding-top: 16px;
+	border: 0;
+}
+.dmx-design-section-title {
+	flex: 1;
+	min-width: 0;
+}
+.dmx-design-section-title p {
+	margin: 4px 0 0;
+	color: #687386;
+	font-size: 12px;
+	line-height: 1.5;
+}
+.dmx-design-editing {
+	color: #2468f2;
+	font-size: 12px;
+	white-space: nowrap;
+}
+.dmx-workbench-page--editing .dmx-design-section [aria-label="归属待完善"] {
+	margin: 12px 16px 0;
+}
+.dmx-logical-dependencies {
+	padding: 16px;
+}
+.dmx-logical-dependencies > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+.dmx-logical-dependencies label {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.dmx-workbench-page--editing .dmx-design-section > .dmx-editor-section-heading {
+	position: relative;
+}
+.dmx-design-section .dmx-field-display-preferences {
+	position: static;
+}
+.dmx-design-section .dmx-field-display-preferences > section {
+	right: 12px;
+	width: 520px;
+	max-width: calc(100% - 24px);
+}
+
+.dmx-workbench-page--editing .dmx-model-editor,
+.dmx-workbench-page--editing .dmx-model-workbench--editor-only {
+	overflow: visible;
+}
+.dmx-workbench-header {
+	position: sticky;
+	top: var(--dmx-workbench-sticky-top, 0px);
+	z-index: 10;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	border-bottom: 1px solid #dfe5ee;
+	border-radius: 6px 6px 0 0;
+	background: #fff;
+	box-shadow: 0 2px 8px #1720330a;
+}
+.dmx-workbench-page--editing .dmx-workbench-header .dmx-editor-tab {
+	flex: 1;
+	min-width: 180px;
+	padding: 0;
+	border: 0;
+}
+.dmx-workbench-header .dmx-editor-tab strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 340px;
+}
+.dmx-workbench-primary-slot {
+	min-width: 0;
+	max-width: 100%;
+}
+.dmx-workbench-header .dmx-editor-toolbar {
+	position: static;
+	min-height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+.dmx-workbench-more-actions {
+	position: relative;
+	flex: 0 0 auto;
+	font-size: 13px;
+}
+.dmx-workbench-more-actions > summary {
+	padding: 5px 10px;
+	border: 1px solid #dfe5ee;
+	border-radius: 5px;
+	cursor: pointer;
+	list-style: none;
+	white-space: nowrap;
+}
+.dmx-workbench-more-actions > summary::-webkit-details-marker {
+	display: none;
+}
+.dmx-workbench-more-actions > summary::after {
+	content: " ▾";
+	color: #687386;
+}
+.dmx-workbench-more-panel {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 12;
+	width: 300px;
+	max-width: calc(100vw - 48px);
+	max-height: min(520px, var(--dmx-menu-height, calc(100vh - 180px)));
+	overflow: auto;
+	padding: 12px;
+	border: 1px solid #dfe5ee;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 8px 24px #1720331a;
+}
+.dmx-workbench-secondary-slot,
+.dmx-workbench-more-panel .dmx-workbench-utilities,
+.dmx-workbench-more-panel section[aria-label="模型Excel与数据字典"] {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+.dmx-workbench-secondary-slot {
+	padding-bottom: 12px;
+	margin-bottom: 12px;
+	border-bottom: 1px solid #dfe5ee;
+}
+.dmx-workbench-more-panel .dmx-workbench-sharing {
+	margin-left: 0;
+}
+.dmx-design-navigation {
+	display: flex;
+	gap: 4px;
+	margin: 0 0 12px;
+	border-bottom: 1px solid #dfe5ee;
+}
+.dmx-design-navigation button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 12px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: transparent;
+	color: #687386;
+	font: inherit;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.dmx-design-navigation button[aria-selected="true"] {
+	color: #2468f2;
+	border-bottom-color: #2468f2;
+}
+.dmx-design-navigation small {
+	padding: 0 5px;
+	border-radius: 4px;
+	background: #eaf1ff;
+	font-size: 11px;
+}
+@media (max-width: 600px) {
+	.dmx-workbench-header {
+		gap: 8px;
+		padding: 10px 12px;
+	}
+	.dmx-workbench-page--editing .dmx-workbench-header .dmx-editor-tab {
+		flex-basis: 100%;
+	}
+	.dmx-workbench-header .dmx-editor-tab strong {
+		max-width: 100%;
+	}
+	.dmx-workbench-primary-slot {
+		flex: 1;
+	}
+	.dmx-workbench-header .dmx-progress-status {
+		flex-basis: 100%;
+	}
+	.dmx-design-navigation button {
+		padding: 9px 7px;
+		font-size: 12px;
+	}
+}
+
+.dmx-workbench-heading {
+	flex: 1;
+	min-width: 180px;
+}
+.dmx-workbench-status-slot {
+	margin-top: 4px;
+	font-size: 12px;
+	color: #687386;
+}
+.dmx-workbench-status-slot:empty,
+.dmx-workbench-secondary-slot:empty {
+	display: none;
+}
+.dmx-workbench-header .dmx-editor-tab__back {
+	margin-left: 0;
+}
+@media (max-width: 600px) {
+	.dmx-workbench-heading {
+		flex-basis: 100%;
+	}
+}
+
+@media (max-width: 600px) {
+	.dmx-workbench-header .ant-btn {
+		padding-right: 8px;
+		padding-left: 8px;
+	}
+}
+
+.dmx-workbench-more-actions[data-placement="up"] > .dmx-workbench-more-panel {
+	top: auto;
+	bottom: calc(100% + 8px);
+}

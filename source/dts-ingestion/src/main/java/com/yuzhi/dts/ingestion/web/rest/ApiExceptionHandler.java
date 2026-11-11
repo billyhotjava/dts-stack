@@ -26,6 +26,12 @@ public class ApiExceptionHandler {
         "目标表 (?:[A-Za-z_][A-Za-z0-9_]*\\.)?[A-Za-z_][A-Za-z0-9_]* 已存在，且不是本任务建的；"
             + "“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认"
     );
+    private static final Pattern FILE_TARGET_IN_USE_REASON = Pattern.compile(
+        "目标表 (?:[A-Za-z_][A-Za-z0-9_]*\\.)?[A-Za-z_][A-Za-z0-9_]* 已被入湖任务“[^\\r\\n]{1,200}”（ID \\d{1,19}）使用；"
+            + "一张落地表只能由一个任务写入，请换一个表名，或先删除原任务"
+    );
+    static final String FILE_TARGET_IN_USE_MESSAGE =
+        "目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。";
 
     @ExceptionHandler(ApiHttpException.class)
     public ResponseEntity<ApiResponse<Object>> handleApiHttp(ApiHttpException ex) {
@@ -53,6 +59,10 @@ public class ApiExceptionHandler {
         if (status == HttpStatus.CONFLICT.value() && ex.getReason() != null
             && FILE_TARGET_EXISTS_REASON.matcher(ex.getReason()).matches()) {
             return stableError(status, "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。", "INGESTION_FILE_TARGET_EXISTS");
+        }
+        if (status == HttpStatus.CONFLICT.value() && ex.getReason() != null
+            && FILE_TARGET_IN_USE_REASON.matcher(ex.getReason()).matches()) {
+            return stableError(status, FILE_TARGET_IN_USE_MESSAGE, "INGESTION_FILE_TARGET_IN_USE");
         }
         return stableError(status, stableStatusMessage(status), "HTTP_" + status);
     }

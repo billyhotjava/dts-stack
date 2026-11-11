@@ -1,0 +1,66 @@
+{
+  "result": "PASS",
+  "scope": "Saved-reference static relationship graphs in existing model/standard/metric pages, source-grounded controls and exact product filter reuse; not full platform UI parity",
+  "source_sha256": {
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx": "55f21c0c380c3f8bfb365acb90ead3411c9a4ea8fdcfc2e77d1bf0753327bc8c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphFilters.ts": "512c8437210bd1b96349a4befa521e98acbccb85159b2b0d85f549ec997457b5",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.ts": "0a3e83c5eae0e290461cec0a82ef50be35b29a1e040965636318b4058c58f128",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipReferenceDialog.tsx": "4da583f9c4bf0a4c9865db06d03a838838010a38d2bc7b6523f1fdd73f528c05",
+    "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts": "7bddc8a930f669dcf926c11a8cd6d1e1ca356913c78b8e8aa5e1b6cffddfad83",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx": "853554eaeb6bf28b7be2b4d43641492f9d4fe52c7cec8656c708be5723acafcb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelUpstreamSelector.tsx": "181b95b05037302a29d2782f01eb6f61796934b19b6b052e1b628e50d7c951c7",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldEditorTable.tsx": "60c33aec3be0bb50a2bec5bbc1d4eb456779249044552d45cb2671958ed7a116",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLogicalDependencies.tsx": "142a8e5bbb2bf6e1de00c8080f8fbc890ee56c00690998051318e449919b0a4d"
+  },
+  "native_object_types": {
+    "MODEL": "模型",
+    "DIMENSION": "维度",
+    "STANDARD": "标准",
+    "INDICATOR": "指标"
+  },
+  "source_limits": {
+    "visible_nodes": 80,
+    "load_page_nodes": 500,
+    "max_loaded_nodes": 2000
+  },
+  "static_probe": {
+    "kinds": {
+      "MODEL": "模型",
+      "DIMENSION": "维度",
+      "STANDARD": "标准",
+      "INDICATOR": "指标"
+    },
+    "visible": 80,
+    "loadPage": 500,
+    "maxLoaded": 2000,
+    "partial": true
+  },
+  "filter_rules": "EXTRACTED_EXACTLY_FROM_PRODUCT",
+  "direction_adapter": "Demo drawing and export use provider -> consumer. A transient consumer -> provider dependency graph is passed to the unmodified product filter. Actual relation kinds/details are retained separately.",
+  "data_ownership": "Existing modeling model/standard/metric ledgers, sourceInventory and quality/catalog records only; no separate persistent graph/model/asset registry",
+  "verified_controls": [
+    "Original four type filters retained even when a view has no nodes of that kind; source/document/code/rule additions retained",
+    "Plan/search/query/refresh/focus/direction, current-filter export, incremental local load and source limits",
+    "Exact pinned historical model/design/implementation/element/document/code references; unavailable historical data does not open current content",
+    "Direct field-code-version and quality-rule-code-version references, plus unversioned element code-set directory relation clearly distinguished",
+    "Existing read-only query/export, source/model/metric/standard object opening, viewport gestures and 1366/768/390 layouts"
+  ],
+  "static_extensions": [
+    "Source, document, code-table and quality-rule relationships supplement native model/standard/metric relations as prior review requested; custom local export is marked example with explicit arrow direction",
+    "Local default/controlled standardization and funding intake stay explicit proposals; graphs do not prove backend permission, physical ingestion, dbt or run lineage",
+    "Graph follows explicit saved metric source/upstream selections; it does not parse or compile arbitrary controlled-metric formula syntax"
+  ],
+  "remaining": [
+    "Legacy fixed-source seed configurations still need coherent versioned fixtures without treating approved ODS/STG controlled-standardization proposal as implemented backend capability",
+    "Native business-definition fields and logical/dimension references, full code workspace and separate definition/implementation controls",
+    "Native date-strategy selector exists and is preserved; inspected source has no separate date-range parameter panel, so do not invent that as a missing control; actual date generator execution remains NOT_RUN",
+    "Generic metric catalogue examples and full native metric lifecycle/analysis interface still need project-management/budget grounding",
+    "Re-audit native workbench layout after independent product changes; canonical navigation hash check currently reports source drift",
+    "Full platform page/tab/field/action/modal/flow parity audit remains GAP; menu/view/test counts are insufficient"
+  ],
+  "full_ui_coverage": "GAP",
+  "customer_chrome95": "NOT_RUN",
+  "backend": "NOT_RUN",
+  "formal_build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

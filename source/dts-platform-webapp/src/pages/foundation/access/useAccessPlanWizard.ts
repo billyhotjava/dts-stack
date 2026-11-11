@@ -87,6 +87,7 @@ export const MODEL_TARGET_ARCHIVED_MESSAGE = "当前关联的模型已归档，�
 const SAFE_ACCESS_PLAN_MESSAGES = new Set([
 	MODEL_TARGET_ARCHIVED_MESSAGE,
 	"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
+	"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
 	"接入配置不能包含明文凭据，请使用托管连接或密钥引用",
 	"缺少 API 资源路径",
 	"API 资源路径必须是站内相对路径",

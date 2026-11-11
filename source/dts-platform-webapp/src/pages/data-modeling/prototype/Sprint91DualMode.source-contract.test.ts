@@ -41,7 +41,9 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		expect(workflow).not.toContain("下一步：");
 		expect(workflow).toContain("检查与记录");
 		const editor = source("ModelingWorkbenchEditor.tsx");
-		expect(editor.indexOf("</fieldset>")).toBeLessThan(editor.indexOf("<ModelCompactEditorActions"));
+		expect(editor.indexOf("<ModelCompactEditorActions")).toBeLessThan(editor.indexOf("<fieldset"));
+        expect(source("ModelCompactEditorActions.tsx")).toContain("ModelWorkbenchPrimaryActions");
+        expect(source("ModelCodeEditorActions.tsx")).toContain("ModelWorkbenchPrimaryActions");
 	});
 
 	it("treats provenance as evidence and removes ownership takeover", () => {
