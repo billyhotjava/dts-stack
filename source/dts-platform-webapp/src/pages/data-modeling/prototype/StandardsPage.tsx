@@ -253,7 +253,6 @@ export function StandardsPage({ route,authorizationPath }: { route: DataModeling
 						</Button>
 					</>
 				}
-				description={route.description}
 				title={route.title}
 				trail="数据建模 / 数据标准"
 			/>

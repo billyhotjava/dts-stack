@@ -75,7 +75,6 @@ export function ReverseImportModelContent({
 			{!item?.proposedModelSpec ? <small>预览内容不可用，请从导入历史重新打开批次。</small> : null}
 			{open && item ? (
 				<Modal title={"导入模型内容：" + name} onClose={close} wide footer={<Button onClick={close}>关闭</Button>}>
-					<p>这里展示本次预览的模型定义；尚未成功导入的内容不会显示为已保存草稿。</p>
 					{failureIssues.length ? (
 						<p role="alert" className="dmx-table-issues">
 							{issueText(failureIssues)}

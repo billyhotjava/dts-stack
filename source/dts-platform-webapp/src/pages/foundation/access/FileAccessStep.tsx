@@ -386,7 +386,6 @@ export function FileAccessStep({
 							]
 								.filter(Boolean)
 								.join(" · ")}
-							description="字段结构来自平台加密上传后的解析结果；字段密级统一继承所选数据密级，已有更高密级保持不变。"
 						/>
 						{modelIssues.length ? (
 							<Alert

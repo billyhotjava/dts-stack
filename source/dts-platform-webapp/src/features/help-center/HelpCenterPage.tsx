@@ -53,9 +53,6 @@ export default function HelpCenterPage() {
 					</div>
 					<div>
 						<h1 className="text-2xl font-semibold text-text-primary">DTS 帮助中心</h1>
-						<p className="mt-1 text-sm leading-6 text-text-secondary">
-							按业务任务查找操作步骤、前置条件和常见阻塞。
-						</p>
 					</div>
 				</div>
 			</header>

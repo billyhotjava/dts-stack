@@ -401,7 +401,6 @@ export default function MetadataManagementPage() {
 					type="info"
 					showIcon
 					message="元数据管理与数据资产目录的显示范围不同"
-					description="元数据管理是治理视图，包含刚采集、尚未定级或缺少归属部门的资产（标记“缺密级”）；数据资产目录只展示已定级且当前账号可读的资产。补齐密级和归属部门后，资产会同时出现在数据资产目录中。"
 				/>
 			) : null}
 			<div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">

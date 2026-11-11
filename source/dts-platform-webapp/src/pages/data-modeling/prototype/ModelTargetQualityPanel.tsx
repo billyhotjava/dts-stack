@@ -104,7 +104,6 @@ export function ModelTargetQualityPanel({
 	return (
 		<section className="dmx-target-quality" id="model-target-quality" aria-label="目标表质量规则" ref={panelRef}>
 			<h3>目标表质量规则</h3>
-			<p className="dmx-target-quality__hint">为构建后的目标表配置检查规则，保存并发布后即可执行质量检查。</p>
 			{failure ? (
 				<div className="dmx-inline-error" role="alert">
 					{failure}

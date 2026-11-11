@@ -63,7 +63,7 @@ describe("ModelQualityConstraintPanel", () => {
 
 		expect(container.textContent).toContain("模型测试");
 		expect(container.textContent).toContain("治理质量规则");
-		expect(container.textContent).toContain("规则唯一在数据治理中维护");
+		expect(container.textContent).toContain("数据治理统一事实源");
 		expect(container.textContent).toContain("MODEL_SPEC_TEST_EVIDENCE_UNKNOWN");
 		expect(container.textContent).not.toContain("MODEL_SPEC_QUALITY_EVIDENCE_UNKNOWN");
 		expect(container.querySelector<HTMLAnchorElement>('a[href="#/governance/rules"]')?.textContent).toContain(

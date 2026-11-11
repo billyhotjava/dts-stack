@@ -332,7 +332,6 @@ export function ModelFieldSourceDialog({ mode, draft, context, onApply, onClose,
 				</>
 			}
 		>
-			<p>选择来源并检查字段，应用后请保存模型草稿。多来源的关联条件请在加工配置中确认。</p>
 			<label>
 				已登记来源或上游模型{" "}
 				<select

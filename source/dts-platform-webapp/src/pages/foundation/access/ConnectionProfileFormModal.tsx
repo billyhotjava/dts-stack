@@ -848,7 +848,6 @@ export default function ConnectionProfileFormModal({
 								showIcon
 								className="mb-4"
 								message="API 数据源配置"
-								description="鉴权机制仍可扩展；敏感值只会写入 secrets，props 中保存运行时可读取的 provider 与 Ref 字段，连接测试会复用 API 入湖运行时。"
 							/>
 							<Form.Item
 								name="apiBaseUrl"

@@ -199,7 +199,6 @@ export default function DatasetDetailPage() {
 					type="info"
 					showIcon
 					message="该资产暂时无法打开治理详情。"
-					description="请返回数据搜索重新选择；如仍无法打开，请联系数据管理员检查资产同步状态。"
 				/>
 				<Button type="primary" onClick={() => router.push("/catalog/search")}>
 					返回数据搜索

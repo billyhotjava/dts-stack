@@ -52,7 +52,6 @@ test("dataset detail page exposes enterprise asset workbench tabs", () => {
 
 test("legacy deep-link failure guides users back to unified data search", () => {
 	assert.match(SOURCE, /该资产暂时无法打开治理详情/);
-	assert.match(SOURCE, /请返回数据搜索重新选择；如仍无法打开，请联系数据管理员检查资产同步状态/);
 	assert.match(SOURCE, /router\.push\("\/catalog\/search"\)/);
 	assert.match(SOURCE, /返回数据搜索/);
 	assert.match(SOURCE, /legacyOnly/);

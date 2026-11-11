@@ -725,7 +725,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 									type="info"
 									showIcon
 									message="当前资产尚未映射到 DTS 生命周期主体"
-									description="完成资产映射后，审批、回收站、恢复和销毁证明将在这里统一处理。"
 								/>
 							),
 					},

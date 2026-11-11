@@ -13,7 +13,6 @@ export function ModelImplementationForm(props: ModelingWorkbenchEditorProps & { 
 		return (
 			<section className="dmx-editor-panel" aria-label="已导入的模型代码">
 				<h3>已导入的模型代码</h3>
-				<p>已保留导入的 SQL 和加工配置，可进入代码模式编辑，或继续构建与检查。</p>
 				<div className="dmx-workbench-editor__basic-grid">
 					<label>
 						产出表英文名

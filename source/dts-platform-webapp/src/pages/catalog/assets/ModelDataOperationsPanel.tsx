@@ -74,7 +74,6 @@ export function ModelDataOperationsPanel({ modelSpecId, environment, candidateId
 				<p>{registrationTask?.errorMessage || "登记未完成"}（{registrationTask?.errorCode || "未提供错误码"}），已尝试 {registrationTask?.attempts ?? 0} 次。构建结果不受影响。</p>
 			</div> : null}
 			{awaitingRegistration ? <>
-				<p className="dmx-capability-note">登记只处理资产身份，不会重新执行构建。</p>
 				<Button disabled={!canCommand || (!registrationFailed && !action?.enabled)} onClick={() => void register()}>{registrationFailed ? "重试登记" : "登记数据资产"}</Button>
 			</> : null}
 			{registeredDatasetId ? (

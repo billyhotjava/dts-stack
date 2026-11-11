@@ -183,7 +183,6 @@ export default function DataPortalPage() {
 				<header className="flex flex-wrap items-start justify-between gap-3">
 					<div>
 						<h1 className="m-0 text-2xl font-semibold text-text-primary">数据门户</h1>
-						<p className="mb-0 mt-1 text-sm text-text-secondary">用自定义多级菜单统一浏览已发布的大屏与看板。</p>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						<Button onClick={() => void loadPortal()}>刷新</Button>

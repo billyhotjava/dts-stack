@@ -499,7 +499,6 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 						</>
 					) : undefined
 				}
-				description={route.description}
 				title={route.title}
 				trail="数据建模 / 数据指标"
 			/>

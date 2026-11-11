@@ -66,7 +66,6 @@ export function OverviewPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="质量大盘"
-				description="以默认数据湖为边界，集中查看质量规则覆盖、运行健康度与待处理异常。"
 				actions={[
 					<Button key="reload" loading={loading} onClick={() => void load()}>
 						刷新

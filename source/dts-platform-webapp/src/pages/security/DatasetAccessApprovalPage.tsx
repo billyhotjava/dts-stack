@@ -421,7 +421,6 @@ export default function Page() {
 					message="同部门符合角色、密级及分层权限即可直接访问，无需逐人申请"
 					description={
 						<div className="space-y-2">
-							<p>下方保留历史申请及处理记录，历史状态不作为当前同部门访问的审批前置。跨部门引用与共享暂未开放。</p>
 							<Button disabled>跨部门共享申请（暂未开放）</Button>
 						</div>
 					}
@@ -434,7 +433,6 @@ export default function Page() {
 					type="info"
 					showIcon
 					message="未指定具体资产，无法预填申请。"
-					description="请从资产台账行级「申请权限」或资产详情页发起申请，以确保资产被自动预填。"
 				/>
 			) : null}
 			{approvalEnabled && deepLinkAction === "new" && deepLinkAssetId && deepLinkMissing && !deepLinkLoading ? (

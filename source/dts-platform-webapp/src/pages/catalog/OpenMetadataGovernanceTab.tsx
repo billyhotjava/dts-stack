@@ -343,7 +343,6 @@ export function OpenMetadataGovernanceTab({
 			<section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
 				<div className="mb-4">
 					<h3 className="text-base font-semibold text-slate-900">治理归属</h3>
-					<p className="mt-1 text-sm text-slate-500">维护资产在目录中的业务归属、负责人和数仓分层。</p>
 				</div>
 				{domainError ? (
 					<Alert
@@ -450,7 +449,6 @@ export function OpenMetadataGovernanceTab({
 					type="info"
 					showIcon
 					message="业务数据标签暂不可维护"
-					description="资产身份合同尚未就绪，请先完成资产同步或映射。"
 				/>
 			)}
 			<Alert

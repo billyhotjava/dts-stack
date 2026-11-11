@@ -144,9 +144,6 @@ export default function ScreenMarketplacePage() {
 			<div className="flex justify-between gap-6 items-start mb-5">
 				<div>
 					<h1 className="text-2xl font-bold m-0 mb-2">组件与模板市场</h1>
-					<p className="text-[13px] opacity-[0.68] m-0 max-w-[640px]">
-						市场页已经接通真实后端，可按分类浏览可安装组件与模板，并将安装结果同步回组件库和模板资产中心。
-					</p>
 				</div>
 				<div className="min-w-[280px] p-3.5 rounded-[14px] text-[#e2e8f0] shadow-[0_18px_40px_rgba(15,23,42,0.18)]" style={{ background: 'linear-gradient(135deg, rgba(15,23,42,0.88), rgba(30,41,59,0.82))' }}>
 					<div className="text-xs tracking-wide opacity-[0.72] uppercase">Market Snapshot</div>

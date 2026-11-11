@@ -139,7 +139,7 @@ export function DatasetGovernanceTab({ datasetId }: { datasetId: string }) {
 					{health?.healthLevel && <Tag>{health.healthLevel}</Tag>}
 				</div>
 			) : (
-				<Alert type="info" showIcon message="暂无治理质量证据" description="请先为该资产运行已绑定的数据质量规则。" />
+				<Alert type="info" showIcon message="暂无治理质量证据" />
 			)}
 			{health?.quality?.totalRuns != null && (
 				<div className="grid grid-cols-3 gap-3">

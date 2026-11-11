@@ -154,7 +154,6 @@ export default function FileClassificationIntake({
 				showIcon
 				className="mb-4"
 				message="上传前必须选择文件密级"
-				description="文件密级是所有字段的最低密级；解析后可逐字段升密，但不能降低。"
 			/>
 			<Form.Item name="fileClassification" label="文件密级" rules={[{ required: true, message: "请选择文件密级" }]}>
 				<Select

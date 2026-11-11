@@ -284,7 +284,6 @@ export default function HomePage() {
 						</div>
 						<div className="quick-action-card__content">
 							<h3>自建分析卡片</h3>
-							<p>创建查询或图表，快速分析数据。</p>
 						</div>
 					</Link>
 					<Link to="/bi/dashboards/new" className="quick-action-card">
@@ -293,7 +292,6 @@ export default function HomePage() {
 						</div>
 						<div className="quick-action-card__content">
 							<h3>自建分析看板</h3>
-							<p>创建分析看板，组合多个图表进行数据分析。</p>
 						</div>
 					</Link>
 					<Link to="/bi/screens/new" className="quick-action-card">
@@ -302,7 +300,6 @@ export default function HomePage() {
 						</div>
 						<div className="quick-action-card__content">
 							<h3>自建大屏</h3>
-							<p>创建自定义数据大屏，可视化展示关键指标。</p>
 						</div>
 					</Link>
 				</div>

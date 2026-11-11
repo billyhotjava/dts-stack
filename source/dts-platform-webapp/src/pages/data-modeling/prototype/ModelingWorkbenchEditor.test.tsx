@@ -1306,7 +1306,7 @@ describe("sprint-104 configuration editing", () => {
 				dimensionProfile: expect.objectContaining({ scdPolicy: { type: "TYPE2", effectiveFromField: "subject_code" } }),
 			}),
 		);
-		expect(container.textContent).toContain("不提供历史版本维护");
+		expect(container.textContent).toContain("生效开始字段");
 	});
 
 	it("shows unsupported persisted strategy and requires explicit clearing of old partitions", async () => {

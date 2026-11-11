@@ -500,7 +500,6 @@ export function TagManagementTab({ canManage, onViewAssets, onAssociateAssets }:
 					type="info"
 					showIcon
 					message="标签目录为只读状态"
-					description="您可以查看标签目录、标签状态和使用情况；维护分类、标签及预置包需要标签治理权限。"
 				/>
 			) : null}
 			<div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">

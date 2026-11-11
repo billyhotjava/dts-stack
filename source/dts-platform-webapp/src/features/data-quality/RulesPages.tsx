@@ -211,7 +211,6 @@ export function RuleListPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="质量规则"
-				description="维护规则启用状态与版本生命周期；只有已启用、当前版本已发布且存在数据集绑定的规则才能运行。"
 				actions={[
 					<ManagePermissionHint key="permission" canManage={canManage} />,
 					<Button key="reload" onClick={() => void load()}>
@@ -333,7 +332,6 @@ export function RuleDetailPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={qualityRuleNameLabel(rule?.name, "规则详情")}
-				description="查看规则当前版本、版本变更与最近执行结果。"
 				actions={[
 					<Button key="back" onClick={() => navigate(qualityPath("rule-list"))}>
 						返回列表

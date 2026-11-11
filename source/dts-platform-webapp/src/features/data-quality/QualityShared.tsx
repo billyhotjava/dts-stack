@@ -9,14 +9,14 @@ export function QualityPageHeading({
 	actions,
 }: {
 	title: string;
-	description: string;
+	description?: string;
 	actions?: ReactNode;
 }) {
 	return (
 		<div className="dq-page-heading">
 			<div>
 				<h2>{title}</h2>
-				<p>{description}</p>
+				{description ? <p>{description}</p> : null}
 			</div>
 			{actions ? <Space wrap>{actions}</Space> : null}
 		</div>

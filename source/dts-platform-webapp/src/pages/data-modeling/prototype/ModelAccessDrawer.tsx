@@ -93,7 +93,6 @@ export function ModelAccessDrawer({
 					type="info"
 					showIcon
 					message="共享仅授予本部门的编辑权"
-					description="数据可见性、人员密级和发布审核职责仍分别校验。跨部门引用与共享需审批，当前暂未开放。"
 				/>
 				{failure && <Alert type="error" message={failure} />}
 				{canManage ? (

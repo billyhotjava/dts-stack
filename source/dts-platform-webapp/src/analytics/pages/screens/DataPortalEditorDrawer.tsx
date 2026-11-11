@@ -252,7 +252,6 @@ export function DataPortalEditorDrawer({
 									<Button danger>删除目录</Button>
 								</Popconfirm>
 							</Space>
-							<p className="mt-4 text-sm text-text-secondary">下级目录和已绑定内容会按编排顺序显示在门户左侧菜单中。</p>
 						</div>
 					) : (
 						<div>
@@ -261,7 +260,6 @@ export function DataPortalEditorDrawer({
 							<Tag color={selected.availability === "UNAVAILABLE" ? "default" : selected.contentType === "SCREEN" ? "blue" : "purple"}>
 								{selected.availability === "UNAVAILABLE" ? "原内容不可用" : selected.contentType === "SCREEN" ? "已发布大屏" : "已发布看板"}
 							</Tag>
-							<p className="mt-4 text-sm text-text-secondary">移除只会取消门户中的菜单绑定，不会删除原大屏或看板。</p>
 							<Popconfirm title="确认从门户移除？" onConfirm={async () => {
 								const removed = await runMutation(() => analyticsApi.deleteDataPortalBinding(selected.bindingId as number), "内容已从门户移除");
 								if (removed) setSelectedKey("");

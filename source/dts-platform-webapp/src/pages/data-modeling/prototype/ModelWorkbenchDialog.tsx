@@ -167,7 +167,6 @@ function DialogContent({
 		];
 		return (
 			<>
-				<p className="dmx-capability-note">关联关系来自当前模型的固定版本依赖，不在客户端推断。</p>
 				{!graph.edges.length ? (
 					<RequestState description="当前模型没有固定上游模型依赖。" kind="empty" title="暂无关联" />
 				) : null}
@@ -329,9 +328,6 @@ function PhysicalPreviewDialog({
 				<RequestState description="正在读取服务端签发的关系数据。" kind="loading" title="正在加载预览能力" />
 			) : (
 				<>
-					<p className="dmx-capability-note">
-						查询只使用服务端签发的 relation evidence，前端不接受 manifest 名称或手工 relation 标识符。
-					</p>
 					<div className="dmx-preview-toolbar">
 						<label>
 							范围

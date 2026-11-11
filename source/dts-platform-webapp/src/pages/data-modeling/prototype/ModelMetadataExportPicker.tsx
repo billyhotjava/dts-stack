@@ -32,7 +32,6 @@ export function ModelMetadataExportPicker({canMaintain}:{canMaintain:boolean}){
   finally{setBusy(false);}
  };
  return <section aria-label="固定修订模型导出" className="dmx-panel"><h2>模型与数据字典导出</h2>
-  <p>选择保留跨页；导出固定的模型修订及其引用。文件包括Excel、HTML字典和校验清单，不含业务行、SQL或连接凭据。</p>
   <label>搜索模型<input aria-label="搜索待导出模型" value={query} disabled={busy} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
   {loading?<RequestState kind="loading" title="正在读取模型目录" description="按当前账号与部门分页读取"/>:error?<p role="alert">{error}</p>:null}
   {!loading&&result&&!result.content.some(row=>row.kind==="MODEL_SPEC")?<p>当前页没有可导出的模型，可调整搜索条件或翻页。</p>:null}

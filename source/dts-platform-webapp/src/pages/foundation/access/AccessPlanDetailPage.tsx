@@ -500,7 +500,6 @@ export default function AccessPlanDetailPage() {
 				<div className={styles.sectionHeading}>
 					<div>
 						<h2>接入配置摘要</h2>
-						<p>仅展示可审计的业务字段，不展示连接凭据和底层配置原文。</p>
 					</div>
 				</div>
 				<Descriptions size="small" column={{ xs: 1, sm: 2, xl: 3 }}>
@@ -525,7 +524,6 @@ export default function AccessPlanDetailPage() {
 				<div className={styles.sectionHeading}>
 					<div>
 						<h2>最近运行</h2>
-						<p>用于快速判断任务是否完成；完整诊断请进入“运行历史”。</p>
 					</div>
 				</div>
 				{latestExecution ? (
@@ -569,7 +567,6 @@ export default function AccessPlanDetailPage() {
 				<div className={styles.sectionHeading}>
 					<div>
 						<h2>同步范围</h2>
-						<p>展示任务已保存的源到目标映射，不读取或回显连接参数。</p>
 					</div>
 				</div>
 				<CompactTable<TableMappingRow>
@@ -597,7 +594,6 @@ export default function AccessPlanDetailPage() {
 				<div className={styles.sectionHeading}>
 					<div>
 						<h2>接入变更记录</h2>
-						<p>仅展示配置变更登记，不影响当前任务保存生效和执行。</p>
 					</div>
 					<Button disabled={changesLoading} onClick={() => void loadChanges(1, changesPagination.pageSize)}>
 						刷新
@@ -667,7 +663,7 @@ export default function AccessPlanDetailPage() {
 			<section className={styles.identityBar}>
 				<div className={styles.identityMain}>
 					<span className={styles.eyebrow}>接入任务 #{task.id || taskId}</span>
-					<p>{task.description || "统一管理接入配置、运行结果、密级信息与变更留痕。"}</p>
+					{task.description ? <p>{task.description}</p> : null}
 				</div>
 				<div className={styles.identityTags}>
 					{statusTag(task.status)}

@@ -68,7 +68,6 @@ export function OdsPreparationPanel({
 	return (
 		<section aria-label="贴源表结构与数据检查" className="dmx-ods-preparation">
 			<h4>贴源表结构与数据检查</h4>
-			<p>检查、保存和导入均不修改表。确认构建后仅执行已列明的创建或兼容迁移；结构完成后仍需接入或确认数据。</p><p>新表请在原接入任务中绑定该贴源表，完成已确认范围的全量接入；任务成功、统计完整且目标身份一致后自动更新就绪状态。增量接入和缺少统计的结果不冒充全量完成。</p>
 			{preparations.slice(current * 10, current * 10 + 10).map((p) => (
 				<article key={p.modelSpecId}>
 					<strong>

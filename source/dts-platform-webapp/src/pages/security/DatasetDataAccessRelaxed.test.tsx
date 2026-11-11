@@ -159,7 +159,7 @@ it("explains direct access and keeps history while removing relaxed-mode approva
 
 it("turns the request dialog into an explanation without loading users or an approval chain", async () => {
 	await render(dialog());
-	expect(container.textContent).toContain("无需逐人申请");
+	expect(container.textContent).toContain("数据访问说明");
 	expect(button("跨部门共享申请（暂未开放）")?.disabled).toBe(true);
 	expect(api.users).not.toHaveBeenCalled();
 	expect(api.workflow).not.toHaveBeenCalled();

@@ -90,7 +90,7 @@ const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 type Failure = { kind: "permission" | "request"; message: string };
 type PlanContext = ModelingImportContext;
 
-export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
+export function ReverseModelingPage({ route: _route }: { route: DataModelingRoute }) {
 	const canMaintain = useDataModelingMenuGrant();
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
@@ -549,11 +549,6 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	return (
 		<main className="dmx-page dmx-reverse-page">
 			<PageHeader
-				description={
-					advancedIntent
-						? "导入与逆向建模共用同一 dbt ZIP 检查、预览和应用链路；DBT_BACKED 结果进入模型级高级加工配置。"
-						: route.description
-				}
 				title={advancedIntent ? "高级 dbt 包导入" : "逆向建模"}
 				trail="数据建模 / 维度建模"
 			/>

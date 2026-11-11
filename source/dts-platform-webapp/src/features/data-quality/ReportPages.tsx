@@ -152,11 +152,6 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={preview ? "即时质量报告预览" : "质量报告"}
-				description={
-					preview
-						? "使用当前真实评分数据预览即时报告，不创建持久化报告模板。"
-						: "按默认数据湖资产生成即时质量评分，并导出当前 Excel 报告。"
-				}
 				actions={
 					preview ? (
 						<Button
@@ -227,7 +222,6 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 							showIcon
 							type="info"
 							message="暂无有效检测结果"
-							description="该资产在所选周期内没有可用于评分的质量运行。"
 						/>
 					) : null}
 					<div className="dq-metric-grid">
@@ -276,7 +270,6 @@ export function ReportEditorPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="报告模板编辑"
-				description="报告模板、持久化布局和定时发送尚无后端合同。"
 				actions={<UnavailableCapability capability="report-template" compact />}
 			/>
 			<UnavailableCapability capability="report-template" title="报告模板编辑暂未开放" />

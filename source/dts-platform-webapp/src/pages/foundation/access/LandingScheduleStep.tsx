@@ -55,7 +55,6 @@ export function LandingScheduleStep({
 					type="info"
 					showIcon
 					message={`追加写入模型表 ${modelTarget.databaseName}.${modelTarget.schemaName}.${modelTarget.tableName}（r${modelTarget.modelRevision}）`}
-					description="模型表和字段对应关系在“资源定义”步骤设置。"
 					action={
 						onChangeModelTarget ? (
 							<Button size="small" type="link" onClick={onChangeModelTarget}>

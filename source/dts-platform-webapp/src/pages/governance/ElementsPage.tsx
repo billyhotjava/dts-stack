@@ -361,7 +361,6 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					data-testid="standard-owner-context"
 					type="info"
 					message={ownerModelSpecId ? "正在维护模型字段引用的数据元" : "正在维护建设规划引用的数据元"}
-					description="数据元是全局标准正文，不归属于单个建设规划。完成维护后返回原模型字段，由模型保存稳定 ID 和版本引用。"
 					action={
 						<Button size="small" onClick={() => navigate(returnTarget.href)}>
 							{returnTarget.label}

@@ -292,7 +292,6 @@ export default function AccessDefaultsPage() {
 						<div className={styles.sectionHeader}>
 							<div>
 								<h2 className={styles.sectionTitle}>当前默认策略</h2>
-								<p className={styles.sectionDescription}>统一默认值按版本发布；任务运行不会动态漂移到新版本。</p>
 							</div>
 							<Tag color={snapshot.policy.status === "ACTIVE" ? "success" : "warning"}>{snapshot.policy.status}</Tag>
 						</div>
@@ -311,7 +310,6 @@ export default function AccessDefaultsPage() {
 						<div className={styles.sectionHeader}>
 							<div>
 								<h2 className={styles.sectionTitle}>默认数据湖</h2>
-								<p className={styles.sectionDescription}>任务未单独指定目标时使用的当前运行目标。</p>
 							</div>
 							<ReadinessTag ready={destinationReady} readyText="可运行" blockedText="需配置" />
 						</div>
@@ -337,7 +335,6 @@ export default function AccessDefaultsPage() {
 						<div className={styles.sectionHeader}>
 							<div>
 								<h2 className={styles.sectionTitle}>连接器能力</h2>
-								<p className={styles.sectionDescription}>展示当前运行时声明的能力和约束，不代表外部数据源连接健康。</p>
 							</div>
 							<Tag>{snapshot.capabilities.length} 个连接器</Tag>
 						</div>
@@ -354,7 +351,6 @@ export default function AccessDefaultsPage() {
 						<div className={styles.sectionHeader}>
 							<div>
 								<h2 className={styles.sectionTitle}>API 接入契约</h2>
-								<p className={styles.sectionDescription}>只展示协议与认证字段定义，不读取或呈现任何凭据值。</p>
 							</div>
 							<ReadinessTag ready={Boolean(snapshot.apiContract)} readyText="已接通" blockedText="未接通" />
 						</div>

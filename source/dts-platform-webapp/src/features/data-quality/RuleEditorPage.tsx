@@ -384,11 +384,6 @@ export function RuleEditorPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={isEditing ? "编辑质量规则" : "新建质量规则"}
-				description={
-					currentTemplate
-						? "从模板生成单资产规则；保存后同步建立数据资产绑定和规则版本。"
-						: "规则只允许绑定默认数据湖资产；保存并发布当前版本后才可执行。"
-				}
 				actions={<ManagePermissionHint canManage={canManage} />}
 			/>
 			{message ? <Alert showIcon type="warning" message="默认数据湖资产不可用" description={message} /> : null}
@@ -474,7 +469,6 @@ export function RuleEditorPage() {
 									showIcon
 									type="info"
 									message={`目标表自动绑定：${selectedDataset?.hiveTable || selectedDataset?.tableName || "请先选择数据资产"}`}
-									description="模板参数中的目标表 table 会由所选数据资产强制覆盖，不能指向其他资产。"
 								/>
 								<pre className="dq-code-block">
 									{JSON.stringify(currentTemplate.paramSchema || { params: [] }, null, 2)}

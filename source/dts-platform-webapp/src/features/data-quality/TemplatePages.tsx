@@ -147,7 +147,6 @@ export function TemplateListPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="规则模板库"
-				description="沉淀可复用 SQL 检查模板，通过参数化预览验证后再生成质量规则。"
 				actions={[
 					<ManagePermissionHint key="permission" canManage={canManage} />,
 					<Button key="reload" onClick={() => void load()}>
@@ -354,7 +353,6 @@ export function TemplateDetailPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title={visibleTemplate?.name || "模板详情"}
-				description="维护模板 SQL 与参数结构，并使用真实后端模板渲染接口进行预览。"
 				actions={[
 					<Button key="back" onClick={() => navigate(qualityPath("rule-template"))}>
 						返回模板库

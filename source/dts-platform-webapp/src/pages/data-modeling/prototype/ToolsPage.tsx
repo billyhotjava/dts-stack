@@ -24,7 +24,7 @@ export function ToolsPage({ route }: { route: DataModelingRoute }) {
 		route.view === "exports" ? [] : getDataModelingToolWorkflows(route.view === "imports" ? "import" : undefined);
 	return (
 		<main className="dmx-page dmx-tools-page">
-			<PageHeader description={route.description} title={route.title} trail="数据建模 / 通用工具" />
+			<PageHeader title={route.title} trail="数据建模 / 通用工具" />
             {route.view!=="exports"?<ModelMetadataActions mode="MODELS" canMaintain={canMaintain}/>:null}
             {route.view!=="imports"?<ModelMetadataExportPicker canMaintain={canMaintain}/>:null}
 			{workflows.length ? (
@@ -60,7 +60,6 @@ export function ToolsPage({ route }: { route: DataModelingRoute }) {
 				<header>
 					<h2>操作记录</h2>
 				</header>
-				<p>模型导入结果可在模型工作区查看；文件检查与导出可在平台操作记录中按操作类型查询。</p>
 			</section>
 		</main>
 	);

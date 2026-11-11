@@ -15,7 +15,7 @@ import {
 
 const summaryIcons = [Database, GitBranch, Ruler, BarChart3];
 
-export function OverviewPage({ route }: { route: DataModelingRoute }) {
+export function OverviewPage({ route: _route }: { route: DataModelingRoute }) {
 	const navigate = useNavigate();
 	const [projection, setProjection] = useState<ModelingOverviewProjection | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -40,7 +40,6 @@ export function OverviewPage({ route }: { route: DataModelingRoute }) {
 		<main className="dmx-page dmx-overview">
 			<PageHeader
 				actions={<Button onClick={() => navigate(dataModelingPath("graphs", "models"))}>查看全景关系</Button>}
-				description={route.description}
 				title="建模概览"
 				trail="数据建模"
 			/>

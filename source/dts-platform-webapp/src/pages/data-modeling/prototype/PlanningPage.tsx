@@ -444,7 +444,6 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 							) : null}
 						</>
 					}
-					description={route.description}
 					title={route.title}
 					trail={surface === "architecture" ? "数仓规划 / 平台规划" : "数据建模"}
 				/>

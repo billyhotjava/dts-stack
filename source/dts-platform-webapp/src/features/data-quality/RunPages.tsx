@@ -274,7 +274,6 @@ export function RunListPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="运行记录"
-				description="先查看一次完整验证，再进入规则明细核对指标、失败样本和恢复记录。"
 				actions={
 					<Button loading={loading} onClick={() => void load()}>
 						刷新
@@ -434,7 +433,6 @@ export function RunDetailPage() {
 		<div className="dq-page">
 			<QualityPageHeading
 				title="运行详情"
-				description="核对单次质量运行的执行上下文、指标、失败样本与错误信息。"
 				actions={[
 					<Button key="back" onClick={() => navigate(qualityPath("run-records"))}>
 						返回运行记录
@@ -510,7 +508,6 @@ export function RunDetailPage() {
 					showIcon
 					type="info"
 					message="SQL 修复与数据清洗暂未开放"
-					description="当前后端无法把修复或清洗写入安全绑定到本次运行的实际数据源，因此仅保留问题单处置，不发起预览或执行请求。"
 				/>
 				<Space wrap style={{ marginTop: 16 }}>
 					<Button disabled>执行 SQL 修复（暂未开放）</Button>
@@ -532,13 +529,8 @@ export function RunDetailPage() {
 export function NoiseManagementPage() {
 	return (
 		<div className="dq-page">
-			<QualityPageHeading title="去噪管理" description="管理误报抑制、静默窗口和异常合并策略。" />
+			<QualityPageHeading title="去噪管理"/>
 			<UnavailableCapability capability="noise-management" title="去噪管理暂未开放" />
-			<Card title="能力边界">
-				<p className="dq-muted">
-					当前质量后端未提供去噪策略的查询、保存、启停和生效范围合同，因此本页不提供模拟保存或假提交。
-				</p>
-			</Card>
 		</div>
 	);
 }

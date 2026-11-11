@@ -5,7 +5,7 @@ import { qualityDatasetIdFromRef, qualityRoute, resolveQualityPolicyRef } from "
 import SOURCE from "./AccessGovernancePanels.tsx?raw";
 
 test("file quality detection is optional and never activates the access plan", () => {
-	expect(SOURCE).toContain("质量检测为可选项");
+	expect(SOURCE).toContain("质量规则未配置（可选）");
 	expect(SOURCE).toContain("等待启动");
 	expect(SOURCE).toContain("等待自动重试");
 	expect(SOURCE).toContain("自动重试已用尽");

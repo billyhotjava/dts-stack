@@ -230,11 +230,9 @@ export default function DataPage() {
 		<div className="space-y-4">
 			<div>
 				<PageHeader title="BI 数据 / 选择数据集" />
-				<p className="mt-1 text-sm text-text-secondary">从平台已发布且治理就绪的数据集中创建可追溯分析。</p>
 			</div>
 			<PageSection
 				title="已发布分析数据集"
-				description="仅展示已发布且版本确定、字段指标定义完整、密级策略已生效的 DWS / ADS 数据集。"
 			>
 				<Space wrap className="mb-4" size={12}>
 					<Input.Search

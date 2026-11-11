@@ -132,7 +132,6 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
 						刷新数据
 					</Button></>
 				}
-				description={route.description}
 				title={route.title}
 				trail="数据建模 / 关系图"
 			/>
