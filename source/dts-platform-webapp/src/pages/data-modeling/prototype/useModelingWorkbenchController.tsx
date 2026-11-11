@@ -3,6 +3,7 @@ import { getDimensionDefinition, getDimensionDefinitionRevision } from "@/api/di
 import { MODEL_KIND_CONFIG } from "./services/modelWorkbenchService";
 import { getModelSpec, getModelSpecRevision } from "@/api/modelSpecApi";
 import { useWorkbenchSearchParams, useWorkbenchTabScope } from "./ModelWorkbenchTabScope";
+import { type ModelDesignSection, normalizeDesignSection } from "./modelDesignSections";
 
 import { normalizeModelWizardStep } from "@/api/modelDeliveryStatusApi";
 
@@ -141,6 +142,16 @@ export function useModelingWorkbenchController() {
 		: normalizeModelWizardStep(searchParams.get("step")) ||
 			(tabScope ? "definition" : delivery.data?.recommendedStep) ||
 			"definition";
+	// Design sections share the wizard's one tab row; the URL keeps the chosen section like the step.
+	const designSection = normalizeDesignSection(searchParams.get("section"));
+	const setDesignSection = useCallback(
+		(section: ModelDesignSection) =>
+			syncWorkbenchUrl((params) => {
+				params.set("step", "definition");
+				params.set("section", section);
+			}),
+		[syncWorkbenchUrl],
+	);
 	const conceptDraft = draft && isConceptDimensionDraft(draft) ? draft : null;
 	const draftCreateKind = draft?.createKind || null;
 	const draftDimensionDefinitionId = draft && isDimensionTableDraft(draft) ? draft.dimensionDefinitionId : "";
@@ -749,6 +760,8 @@ export function useModelingWorkbenchController() {
 		setAssetGuard,
 		unsavedChanges,
 		wizardStep,
+		designSection,
+		setDesignSection,
 		requestedView,
 		authoringBusy,
 		authoringCommit,

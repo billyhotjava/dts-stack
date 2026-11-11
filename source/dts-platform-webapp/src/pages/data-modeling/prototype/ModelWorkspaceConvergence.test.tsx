@@ -7,6 +7,7 @@ import type { AdvancedDbtWorkspaceProps } from "./AdvancedDbtWorkspace";
 import { ModelCodeEditorActions } from "./ModelCodeEditorActions";
 import { ModelingWorkbenchEditor, type ModelingWorkbenchEditorProps } from "./ModelingWorkbenchEditor";
 import { ModelWorkbenchHeader } from "./ModelWorkbenchHeader";
+import type { ModelDesignSection } from "./modelDesignSections";
 import { emptyModelDraft, type ModelSpecDraft, type ModelWorkbenchContext } from "./services/modelWorkbenchService";
 
 let root: Root, container: HTMLDivElement;
@@ -139,36 +140,64 @@ async function change(input: HTMLInputElement, value: string) {
 	});
 }
 
+// The section tabs live in the workbench tab row (ModelWizardFrame); these harness buttons stand in for it.
+const SECTION_KEYS: Record<string, ModelDesignSection> = { 字段设计: "fields", 业务定义: "business", 上游模型设计: "upstream" };
 const selectDesign = async (label: string) => {
-	const tab = Array.from(
-		container.querySelectorAll<HTMLButtonElement>('[role="tablist"][aria-label="模型设计内容"] button'),
-	).find((b) => b.textContent?.startsWith(label));
-	expect(tab).toBeDefined();
+	const tab = container.querySelector<HTMLButtonElement>(`button[data-section="${SECTION_KEYS[label]}"]`);
+	expect(tab).not.toBeNull();
 	await act(async () => tab!.click());
 };
-it("shows one design area and never stacks processing underneath it", async () => {
-	await act(async () => root.render(<ModelingWorkbenchEditor {...props()} />));
+function SectionTabs({ onSelect }: { onSelect: (section: ModelDesignSection) => void }) {
+	return (
+		<nav>
+			{Object.values(SECTION_KEYS).map((key) => (
+				<button key={key} data-section={key} onClick={() => onSelect(key)} type="button">
+					{key}
+				</button>
+			))}
+		</nav>
+	);
+}
+it("shows one design area, opens on the field list and never stacks processing underneath it", async () => {
+	function Harness() {
+		const [designSection, setDesignSection] = useState<ModelDesignSection>("fields");
+		return (
+			<>
+				<SectionTabs onSelect={setDesignSection} />
+				<ModelingWorkbenchEditor {...props({ designSection, onDesignSectionChange: setDesignSection })} />
+			</>
+		);
+	}
+	await act(async () => root.render(<Harness />));
 	expect(section("加工配置")).toBeNull();
 	expect(button("刷新模型").disabled).toBe(true);
-	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
-	await selectDesign("字段设计");
 	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
 	expect(section("业务定义").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
+	await selectDesign("业务定义");
+	expect(section("业务定义").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
+	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
+	expect(container.querySelector('[role="tablist"][aria-label="模型设计内容"]')).toBeNull();
 });
 it("preserves all edits while changing design sections and uses one save", async () => {
 	const saved = vi.fn();
 	function Harness() {
 		const [draft, setDraft] = useState(makeDraft);
+		const [designSection, setDesignSection] = useState<ModelDesignSection>("business");
 		return (
+			<>
+			<SectionTabs onSelect={setDesignSection} />
 			<ModelingWorkbenchEditor
 				{...props({
 					draft,
+					designSection,
+					onDesignSectionChange: setDesignSection,
 					onChange: setDraft,
 					onUpdateField: (i, patch) =>
 						setDraft((d) => ({ ...d, fields: d.fields.map((f, n) => (n === i ? { ...f, ...patch } : f)) })),
 					onSave: () => saved(draft),
 				})}
 			/>
+			</>
 		);
 	}
 	await act(async () => root.render(<Harness />));
@@ -195,12 +224,18 @@ it("preserves all edits while changing design sections and uses one save", async
 	);
 });
 it("opens the hidden section that contains validation errors", async () => {
-	await act(async () => root.render(<ModelingWorkbenchEditor {...props()} />));
+	const onDesignSectionChange = vi.fn();
+	const base = { designSection: "business" as const, onDesignSectionChange };
+	await act(async () => root.render(<ModelingWorkbenchEditor {...props(base)} />));
+	expect(onDesignSectionChange).not.toHaveBeenCalled();
 	await act(async () =>
-		root.render(<ModelingWorkbenchEditor {...props({ validationErrors: { fields: "请补充字段" } })} />),
+		root.render(<ModelingWorkbenchEditor {...props({ ...base, validationErrors: { fields: "请补充字段" } })} />),
 	);
-	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
-	expect(section("字段设计").textContent).toContain("请补充字段");
+	expect(onDesignSectionChange).toHaveBeenLastCalledWith("fields");
+	await act(async () =>
+		root.render(<ModelingWorkbenchEditor {...props({ ...base, validationErrors: { name: "请填写名称" } })} />),
+	);
+	expect(onDesignSectionChange).toHaveBeenLastCalledWith("business");
 });
 
 it("places visual commands and records in one header without duplicating the save", async () => {
