@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "javascript_syntax_files": 83,
+  "source_hash_checks": 24,
+  "regenerated_source_assets": 5,
+  "builtin_templates_normalized": 30,
+  "catalog_library_items": 94,
+  "config_schemas": 68,
+  "config_fields": 1027,
+  "conditional_fields": 153,
+  "fixtures_expected_classification_gap": "screen-4 only",
+  "source_merge_rules": "PASS",
+  "vendor_integrity": "PASS",
+  "scope": "Static source definitions and fixtures only; no product build, backend operation or customer acceptance"
+}

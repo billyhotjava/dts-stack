@@ -213,3 +213,13 @@ GitNexus 提交前检查：索引更新后，显式指定 `--branch v2.2.4` 的 
 - Chrome156.0.8078.79与Chromium95.0.4638.0各23组专项，加既有239组，各262组通过；1366/768/390及390组件和打印预览抽屉通过，无后台请求或控制台异常。
 - [最新报告与受测输入校验和](workbench-verification.json)、[Chrome156专项](workbench-browser/workbench-verification.json)、[Chromium95专项](workbench-browser/chromium95/workbench-verification.json)。截图、固定资料JSON及十一套旧回归JSON在同目录。
 - 平台正式菜单61/62、134个主评审URL；完整UI仍GAP。大屏、其他BI内页/兼容路由、管理端、公共页与共享流程继续；产品测试、真实偏好/身份/待办/通知/验收、正式构建/包/部署未执行。
+
+## 数据大屏完整静态基线（2026-11-11）
+
+- 种子单一“数据大屏”菜单、四个现有新建/设计/预览/导出内页；不新增“大屏管理”子菜单。完整列表、数据域、密级、三栏设计器、五属性页签、多页和版本/权限/导入流程。
+- 94组件预设、68配置定义、1027字段、153条件字段与30内置模板来自已记录的源码定义；数据、复杂效果与插件使用固定示意，未执行真实数据源或组件效果验收。
+- PG-050～056/130/131九个Task补齐具体步骤，144条原验收文字不改。门户与工作台共用当前页面的本地发布快照；发布后草稿可继续编辑，失败保留输入和旧版本。
+- Chrome156.0.8078.79与Chromium95.0.4638.0各32组专项，加既有262组，各294组通过；1366/768/390、导入/变量/条件可见/合并/回滚、ZIP/PNG/PDF文件均通过，无后台请求或控制台异常。
+- [最新报告与受测输入校验和](screens-verification.json)、[Chrome156专项](screens-browser/screens-verification.json)、[Chromium95专项](screens-browser/chromium95/screens-verification.json)、[源码定义检查](screens-source-verification.json)、[重新生成方式与许可证](screen-source-fixtures/README.md)。截图、固定下载样例及十二套既有回归JSON在同目录。
+- 自动影响告警和人工范围核对保留在[screens-impact-check.txt](screens-impact-check.txt)，不将工具的CRITICAL或UNKNOWN改写为LOW或自动通过。
+- 平台正式菜单62/62、139个主评审URL；完整UI仍GAP。其他BI内页/兼容路由、管理端、公共页与共享流程继续；产品测试、真实数据/锁/授权/发布/模板/合并/验收、正式构建/包/部署未执行。

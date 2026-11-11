@@ -376,7 +376,62 @@
     "source/dts-platform-webapp/src/components/journey/journeyArtifactValidation.ts": "690b1135e16130668871d18ef5195265c889ace47fe8c7981c28c0223f31a4eb",
     "source/dts-platform-webapp/src/components/journey/journeySnapshot.ts": "6535f900929a8a322034b9148a77d77953ffd7d76dd5a73b697dd9216942e010",
     "source/dts-platform-webapp/src/components/journey/dataProductAcceptancePackage.ts": "14083d99df9dd38a46d6d5ce53e67ebcd0be9fad62018a4dc79642a8a891f1d4",
-    "source/dts-platform-webapp/src/components/journey/gateEvidence.ts": "47a40c42f72fb2630a3a41d7a750aea673b35f0a35e16de7858a6b1df7506504"
+    "source/dts-platform-webapp/src/components/journey/gateEvidence.ts": "47a40c42f72fb2630a3a41d7a750aea673b35f0a35e16de7858a6b1df7506504",
+    "source/dts-platform-webapp/src/analytics/pages/screens/ScreenPreviewPage.tsx": "7fd89d732781747332058771dd63fff70daf1b9126a9d941ba4c41515f9f0944",
+    "source/dts-platform-webapp/src/analytics/pages/screens/ScreenExportPage.tsx": "3160a970440000d8ee8ecf9651381b42a6431ab3939d0e1412b4c55941777626",
+    "source/dts-platform-webapp/src/analytics/pages/screens/types.ts": "6e1e6feaecb970ea3ab4419db3033399efa08a5217b7fcd4933c629f9768bd6d",
+    "source/dts-platform-webapp/src/analytics/pages/screens/contracts.ts": "f15f6a78612625fc9df4a7b5c0de287c405e631199f0fed483b22a4d8aabc320",
+    "source/dts-platform-webapp/src/analytics/pages/screens/componentLibrary.ts": "eb72ae4d5f33591ab1c37ef44e5efbcdbe72ca201f8b9bc9be62a118e5c56b55",
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenSpec.ts": "b613bdda60c0d04030ab1ca67dba2eb8e6e896f43a69032d9d01b7ec74b3a564",
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenSpecBehaviorValidation.ts": "32d8fab69633338b75f92258608be77a4934aa99433809a7354396072dc93657",
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenAuthoringIssues.ts": "394409d80639b1694a10e97bfd48faccf7de8c17c67db68b9621898b829efb75",
+    "source/dts-platform-webapp/src/analytics/pages/screens/interactionGraph.ts": "aada2bdd98701b8ad9e389e3a108542619ca254aa77ef21228a2adf6d8394d2b",
+    "source/dts-platform-webapp/src/analytics/pages/screens/componentHierarchy.ts": "e934c906d1eb5ba88513c6519a1e601944ca6f06c9fc750187926f73f1676636",
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenTemplates.ts": "e31b34d68352fb99895e2af049e04430abc24f4c5f654e321fb3fbfc6d46d440",
+    "source/dts-platform-webapp/src/analytics/pages/screens/enterpriseTemplateBuilder.ts": "0dea678e21bbbdbb9ecb331e0d88509b90ed6920a29fa52a1a850cde824e2b99",
+    "source/dts-platform-webapp/src/analytics/pages/screens/projectManagementCommandCenterTemplate.ts": "d2f8a60565c2797f2849e5e6cf3da5a4967034f2910d523a92d0f16a48f8cb77",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/TemplateGallery.tsx": "80b41e60eb83d6ee4c06b37871f8385488fe3574b5555c5dd9c80a60ece48f53",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/TemplateGallery.helpers.ts": "11e691a62e4301f2ef1f6ea6bc6f7319dc0ad2eea949a1c8b354c5ba21f4d7c4",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/ScreenAclPanel.tsx": "1f3ebb647a5b0a49b0f794cdc08b0e11fb134d29b2e32f3e23b574be7efc0d20",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/ScreenGrantManager.tsx": "9bf644e116469750731cf7bb242f7ac153c83737e82b06bfc13a93d0f48c2081",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/propertyPanel/PropertyPanel.tsx": "2451aa3f94ce9cd3a57c2013047d26b32a50631741a202003d6e5fde051aead4",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/propertyPanel/OtherConfigSection.tsx": "6d389910563b3b3d192de103bb8814b4166ec0a75042c97e77d0d57dc6221bd7",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/propertyPanel/helpers.tsx": "e4dce9e39db55cb7608b1e30cafc403de006d663001d7db60ec58107062f89c6",
+    "source/dts-platform-webapp/src/analytics/pages/screens/utils/screenPackage.ts": "31dad66d818542026295419e9cd887f30e886b698be79654506b1048d82d898b",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/types.ts": "c343a5851c81ec60dfbf2107c313e11f286699adf44d0821e4d4a05da0ea2e42",
+    "source/dts-platform-webapp/src/routes/sections/analytics.tsx": "1179f35a47d61e71d811f777480ae6b4c3b6c4a07731354f3ec433ee5ecb7a79",
+    "source/dts-platform-webapp/pnpm-lock.yaml": "2409bd876c7e12fedb755c6acd35a54c13f1cabca771926a7d80952cd27a44b7",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/ColorArrayEditor.tsx": "3dd34d89f9467e5528833a79a3b3bca3f0abaa4fd6a991dfd12fd981ed574745",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/ColumnStyleEditor.tsx": "a379f4d960daed3ef2c6488557c8e6581e75857fcb67fe496bbcdfda42d89771",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/GanttFieldMapEditor.tsx": "66a51eb7e27349339548f693142b4404957c023c012aacf1119f2f706ee9aa85",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/SchemaConfigRenderer.tsx": "c947f31036b629ece96db8350eb9c89a7b38b3d95f912ea7e9527d36ec3cdfda",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/GanttDetailFieldsEditor.tsx": "0a611545baa4531da6712e6e7f2e04a0c4669721a12686e52b49498b51ec5674",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/FieldEditor.tsx": "d5bab2a22b1a32078ca7dc40b9fcfa86a189b0518ec69eefd41359e866b68d46",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/LegendConfigEditor.tsx": "97af8250f63e8b608647dcf26dc6a4501a828ac40e76adce5c227cd8440ae556",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/editors/AxisConfigEditor.tsx": "df93417f257f6af7533841345aa42a31ad6e014f03999e00a03d347aa302fa42",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/enterprise.ts": "b0bc4c34cffa261936e04aff687d65793104fc7ce3455136a8253c7dcc95e9ff",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/filters.ts": "1c9b5bddeaaf82ce32f2ae416ae848518e75aba1f5d9ff04795dfded205eac3a",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/charts.ts": "ada0ac5f3498071100806c5a9ef99d7e1a4138a6ad65d2e167cb144e840ad8e2",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/three-d.ts": "4a9f057a67f0b77309668f05245ceedbd17bcb4006fdc44f3eb4284efd130c1b",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/table.ts": "118a0d66a4eeb0e75dafc008e2a881830ca2a295e22e384d9dc02ca5e834ea8b",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/basic.ts": "ff5d1fe99f1edf300c107adcfe78ce764bf209ccf7df842b94bf003829a92c0c",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/datav.ts": "f1a56f39b2f32a2790a833fc1a942ef567e2eb223f5bec0be68391d5fb44b4a2",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/common.ts": "50d3c54e651d3fcba770bf622b0f3b7a1885e4aed96bead288ce5f4e4ca13f2f",
+    "source/dts-platform-webapp/src/analytics/pages/screens/configSchema/schemas/index.ts": "f9a0eed25f17ffaa86400608575b26f6c4dd99afe2547e5a348e2d672e7f20bd",
+    "source/dts-platform-webapp/src/utils/classification.ts": "92f3a2178ccf56a5532d3cd7d49d4f547e3f6eda99f27ba9992aaebb8bd103f3",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/ganttFields.ts": "7b21ea7ae2b3fe8820bfc916e2f793db3bff6abe7ae3a70561b667cd3a5249f9",
+    "source/dts-platform-webapp/src/analytics/pages/screens/ScreenContext.tsx": "3e3dae09c90914a29e8a0892350a94c3c63ad5fb228573632467b98fd10d8720",
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenConfigMerge.ts": "fc86fc382ffb03cbb8dbab2edc72a850f67883c91852feac097ca5a1112cc82f",
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenConfigDiff.ts": "b362ef2c5d9a322e03d81acc16ea92102e8be4700bab9db437c9180057889395",
+    "source/dts-platform-webapp/src/analytics/pages/screens/importMergeLabels.ts": "a9b7b90ce9fc3ac8b873d6e5cf1709e965773e4c3b6fb1878d7dbb50484748bd",
+    "source/dts-platform-webapp/src/analytics/pages/screens/hooks/useImportNewRevision.ts": "d5d1feda5741b765079ee25a922a6efe9d768bd68942c5c9b03153931da03e0e",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/ImportMergeDrawer.tsx": "11548119de30f64e4ce8b961b49b8a35793b6516efdbf3b149412731b7830553",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/ComponentLibraryPanel.tsx": "7ea144961c0475ab5baf76138ee9d517508e9ea27862968fc1411aba79de0d35",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/ScreenHeader.tsx": "2bd3a285a8fb5c4578e8034ac3953955d093327236532df83062fd4876cfef90",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/ScreenHeaderMenus.tsx": "84d0461a0e51ef866a5d90ed30055395ff98b4178983de96fd051e475c9bf4c4",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/ScreenHeaderPanels.tsx": "8a45ea709052cc8b52c6ad27cd3254e1e0230f8ee183c1b5f42118795d591a93",
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/useScreenExportActions.ts": "25299bfc728d170c9228118534b1d8ac6756067b1022a52fc34154f72a6cd3f3",
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenPageState.ts": "24c7848e1f5daa7412de72c97836d7ef1f9c8517381ae1e7cb41b3a310c2c38a"
   },
   "pages": [
     {
@@ -1981,7 +2036,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单静态基线61/62；剩余大屏1，以及其他BI内页、管理端、公共页和共享流程。",
+  "coverage_reason": "平台正式菜单静态基线62/62；完整UI仍GAP，待其他BI内页、管理端、公共页及共享流程补齐。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -3379,6 +3434,83 @@
         "首张报表流程"
       ],
       "component": "source/dts-platform-webapp/src/pages/workbench/DataManagementWorkbenchPage.tsx",
+      "kind": "existing_subview",
+      "requirement_pages": []
+    }
+  ],
+  "screens_views": [
+    {
+      "key": "screen-list",
+      "title": "大屏管理",
+      "route": "/bi/screens",
+      "host_menu_route": "/bi/screens",
+      "url": "governance-native.html?view=screen-list",
+      "menu_path": [
+        "数据大屏"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.tsx",
+      "kind": "existing_menu",
+      "requirement_pages": [
+        "screens"
+      ]
+    }
+  ],
+  "screens_subviews": [
+    {
+      "key": "screen-new",
+      "title": "新建大屏设计",
+      "route": "/bi/screens/new",
+      "host_menu_route": "/bi/screens",
+      "url": "governance-native.html?view=screen-new",
+      "menu_path": [
+        "数据大屏",
+        "新建大屏设计"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenDesignerPage.tsx",
+      "kind": "existing_subview",
+      "requirement_pages": []
+    },
+    {
+      "key": "screen-editor",
+      "title": "大屏设计器",
+      "route": "/bi/screens/:id/edit",
+      "host_menu_route": "/bi/screens",
+      "url": "governance-native.html?view=screen-editor&screenId=screen-2",
+      "menu_path": [
+        "数据大屏",
+        "大屏设计器"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenDesignerPage.tsx",
+      "kind": "existing_subview",
+      "requirement_pages": [
+        "screen-editor"
+      ]
+    },
+    {
+      "key": "screen-preview",
+      "title": "大屏运行预览",
+      "route": "/bi/screens/:id/preview",
+      "host_menu_route": "/bi/screens",
+      "url": "governance-native.html?view=screen-preview&screenId=screen-1&mode=published",
+      "menu_path": [
+        "数据大屏",
+        "大屏运行预览"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenPreviewPage.tsx",
+      "kind": "existing_subview",
+      "requirement_pages": []
+    },
+    {
+      "key": "screen-export",
+      "title": "大屏文件导出",
+      "route": "/bi/screens/:id/export",
+      "host_menu_route": "/bi/screens",
+      "url": "governance-native.html?view=screen-export&screenId=screen-1&format=png",
+      "menu_path": [
+        "数据大屏",
+        "大屏文件导出"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenExportPage.tsx",
       "kind": "existing_subview",
       "requirement_pages": []
     }

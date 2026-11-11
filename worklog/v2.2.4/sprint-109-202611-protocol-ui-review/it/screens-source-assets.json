@@ -1,0 +1,12 @@
+{
+  "package": "jszip",
+  "version": "3.10.1",
+  "source_url": "https://registry.npmjs.org/jszip/-/jszip-3.10.1.tgz",
+  "locked_npm_archive_integrity": "sha512-xXDvecyTpGLrqFrvkrUSoxxfJI5AH7U8zxxtVclpsUtMCq4JQ290LY8AW5c7Ggnr/Y/oK+bQMbqK2qmtk3pN4g==",
+  "locked_dependency": "source/dts-platform-webapp/pnpm-lock.yaml",
+  "vendor_files_sha256": {
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/vendor/jszip.min.js": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/vendor/JSZip-LICENSE.markdown": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4"
+  },
+  "scope": "Existing locked dependency copied for offline static file import/export. No product dependencies changed."
+}

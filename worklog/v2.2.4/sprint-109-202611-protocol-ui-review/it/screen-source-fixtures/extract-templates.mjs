@@ -1,0 +1,15 @@
+import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import {pathToFileURL} from 'node:url';import crypto from 'node:crypto';import assert from 'node:assert/strict';
+const root=path.resolve(process.argv[2]),output=process.argv[3],base='source/dts-platform-webapp/src/analytics/pages/screens/',names=['screenTemplates.ts','enterpriseTemplateBuilder.ts','projectManagementCommandCenterTemplate.ts','screenSpec.ts'];
+const versionSource=fs.readFileSync(path.join(root,base+'screenSpec.ts'),'utf8'),version=Number(versionSource.match(/export const SCREEN_SCHEMA_VERSION = (\d+)/)[1]),directory=fs.mkdtempSync(path.join(os.tmpdir(),'s109-template-definitions-'));
+fs.writeFileSync(path.join(directory,'package.json'),JSON.stringify({type:'module'}));
+for(const name of names.slice(0,3)){
+ let source=fs.readFileSync(path.join(root,base+name),'utf8');source=source.replace(/import \{ SCREEN_SCHEMA_VERSION \} from '\.\/screenSpec';/g,'const SCREEN_SCHEMA_VERSION = '+version+';').replace(/from '\.\/enterpriseTemplateBuilder'/g,"from './enterpriseTemplateBuilder.ts'").replace(/from '\.\/projectManagementCommandCenterTemplate'/g,"from './projectManagementCommandCenterTemplate.ts'");fs.writeFileSync(path.join(directory,name),source);
+}
+const fixedTime='2026-11-11T00:00:00.000Z',NativeDate=Date;globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixedTime]));}static now(){return NativeDate.parse(fixedTime);}};
+const definitions=await import(pathToFileURL(path.join(directory,'screenTemplates.ts')).href);
+const templates=definitions.screenTemplates.map(template=>({id:template.id,name:template.name,description:template.description,category:template.category,tags:template.tags||[],thumbnail:template.thumbnail,config:template.config}));
+assert.equal(templates.length,30);assert.equal(new Set(templates.map(x=>x.id)).size,templates.length);assert.ok(templates.every(x=>x.config&&Array.isArray(x.config.components)));
+const sourceFiles=Object.fromEntries(names.map(name=>[base+name,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,base+name))).digest('hex')]));
+const meta={source_files_sha256:sourceFiles,templates:templates.length,component_instances:templates.reduce((n,t)=>n+t.config.components.length,0),schema_version:version,fixed_generation_time:fixedTime,scope:'Existing builtin template resources; data are source examples, not customer data. Creating a draft must remove raw SQL bindings as createConfigFromTemplate does.'};
+fs.writeFileSync(output,'/* Generated from the existing pure template definitions. No product API client is included. */\nwindow.DTS_SCREEN_TEMPLATES='+JSON.stringify(templates)+';\nwindow.DTS_SCREEN_TEMPLATE_CATEGORIES='+JSON.stringify(definitions.TEMPLATE_CATEGORY_LABELS)+';\nwindow.DTS_SCREEN_TEMPLATE_CATEGORY_ORDER='+JSON.stringify(definitions.TEMPLATE_CATEGORY_ORDER)+';\nwindow.DTS_SCREEN_TEMPLATES_META='+JSON.stringify(meta,null,2)+';\n');
+fs.rmSync(directory,{recursive:true,force:true});console.log(JSON.stringify(meta));
