@@ -1,0 +1,23 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 78 files, 91 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Function query → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-extra-data.js
+  Function node → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-editor.js
+  Function asArray → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function readId → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function readLabel → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function buildModelMap → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function buildSemanticJoinOptions → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function buildSemanticCanvasGraph → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function asArray → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function readId → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function readLabel → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function normalizeSearchText → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function buildFieldKey → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function buildFieldNodes → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+  Function buildSemanticFieldExplorerTree → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-semantic-rules.js
+... and 76 more

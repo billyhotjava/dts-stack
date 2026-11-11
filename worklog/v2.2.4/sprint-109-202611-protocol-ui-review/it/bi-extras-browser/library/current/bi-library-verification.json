@@ -1,0 +1,65 @@
+{
+  "result": "PASS",
+  "groups": 13,
+  "checks": [
+    {
+      "name": "九个已有BI目录与元数据路由不增加正式菜单，数据详情沿用数据集入口",
+      "result": "PASS"
+    },
+    {
+      "name": "BI首页保留我的大屏六列、编辑预览和三个创建入口",
+      "result": "PASS"
+    },
+    {
+      "name": "BI模型独立目录支持网格、列表、搜索清除和名称排序",
+      "result": "PASS"
+    },
+    {
+      "name": "收藏保留两个独立搜索、排序和创建入口，任一读取失败不冒充正常列表",
+      "result": "PASS"
+    },
+    {
+      "name": "两个收藏列表分页与每页条数相互独立",
+      "result": "PASS"
+    },
+    {
+      "name": "旧卡片保留源码原目标与兼容提示，不创建虚构新分析版本",
+      "result": "PASS"
+    },
+    {
+      "name": "集合严格区分根集合、命名集合和不存在对象",
+      "result": "PASS"
+    },
+    {
+      "name": "搜索保留URL参数、空闲、正常无结果、读取失败与三种对象",
+      "result": "PASS"
+    },
+    {
+      "name": "回收站仅恢复，部分失败按项反馈，发布引用保持不变",
+      "result": "PASS"
+    },
+    {
+      "name": "数据库按模式分组、名称搜索、原始JSON与同步失败保留元数据",
+      "result": "PASS"
+    },
+    {
+      "name": "表四列字段及详情五属性、空值和更多标识，取值失败独立呈现",
+      "result": "PASS"
+    },
+    {
+      "name": "无效数据库表字段和跨对象关系不回落其他记录",
+      "result": "PASS"
+    },
+    {
+      "name": "九个页面在三种宽度无横向溢出",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "console_errors": [],
+  "backend_requests": [],
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

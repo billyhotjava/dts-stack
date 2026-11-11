@@ -431,7 +431,27 @@
     "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/ScreenHeaderMenus.tsx": "84d0461a0e51ef866a5d90ed30055395ff98b4178983de96fd051e475c9bf4c4",
     "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/ScreenHeaderPanels.tsx": "8a45ea709052cc8b52c6ad27cd3254e1e0230f8ee183c1b5f42118795d591a93",
     "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/useScreenExportActions.ts": "25299bfc728d170c9228118534b1d8ac6756067b1022a52fc34154f72a6cd3f3",
-    "source/dts-platform-webapp/src/analytics/pages/screens/screenPageState.ts": "24c7848e1f5daa7412de72c97836d7ef1f9c8517381ae1e7cb41b3a310c2c38a"
+    "source/dts-platform-webapp/src/analytics/pages/screens/screenPageState.ts": "24c7848e1f5daa7412de72c97836d7ef1f9c8517381ae1e7cb41b3a310c2c38a",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticExplorePage.tsx": "7472146996e922a3cbdafa6fa1d4c757eab603139ab953d1323211413b2777d8",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticCardEditorPage.tsx": "994aed6a2c4ec3dd0e954791a617097aea5e2189d9e7493f70d5f2df94838e52",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticVirtualDatasetsPage.tsx": "97307eb3a36d231b2e8f772d2499e279c5ff250c497988c9d22759955c328af9",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticFieldExplorer.tsx": "a8a5e0bdb3cb7928b9a7eedfd08d974f03bcb1beadf5a3ba076d1cf0e0945341",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticModelCanvas.tsx": "3b26885cfe06f023f441982e4f0910b5917e2e1102712e76675abccb9c3a29da",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticModelingEmptyState.tsx": "388856dd2a1f8dfa7dde80c9097dd7f702173ef4876ffb448268ad180433cb7a",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/semanticCanvas.helpers.ts": "440c5dc89c8ba3640b004713b0a06d9fea6b3ee59b684189c237bd81a321c7f5",
+    "source/dts-platform-webapp/src/analytics/pages/semantic/semanticFieldExplorer.helpers.ts": "07fee45ddd9bb3883e10ba24187b382c063bbead4434ec4dd502d0de9a308007",
+    "source/dts-platform-webapp/src/analytics/pages/HomePage.tsx": "79cfd40a9b46f062bdc4bb01c6775408354279f3d7c15d430eb31dfd8270b89b",
+    "source/dts-platform-webapp/src/analytics/pages/ModelsPage.tsx": "27e2707a1ab50900ff12a20db0c77f34503c7bbd7d33baa2c1da275bbf545334",
+    "source/dts-platform-webapp/src/analytics/pages/CollectionsPage.tsx": "c6f6f2dbe7b22f995bd8c75119fe4e2f3e5eeeed6c6e5747d1a1fc62062f74a7",
+    "source/dts-platform-webapp/src/analytics/pages/CollectionItemsPage.tsx": "d753ce36a78730f0805987d240df4c9ac196a5380e20cc3832854384f3828e36",
+    "source/dts-platform-webapp/src/analytics/pages/SearchPage.tsx": "0ee73b09fe18121499be06fcad7429b32670a4fa30709db4750c3d1522819ef7",
+    "source/dts-platform-webapp/src/analytics/pages/TrashPage.tsx": "b5a8b4800f9e4ad0fff70e19325b01ebaf4080a045cd77c459410bea7d318770",
+    "source/dts-platform-webapp/src/analytics/pages/DatabaseDetailPage.tsx": "acbd1a1c09f78ba7d045ce11a96b9f03a0944eed9addfefda069650c5a4d2ab4",
+    "source/dts-platform-webapp/src/analytics/pages/TableDetailPage.tsx": "48167f2a0a1838afabe69cfb88f9f4b85b8f02b6771c575bce334a36bd5128c6",
+    "source/dts-platform-webapp/src/analytics/pages/FieldDetailPage.tsx": "5db8747bd55a36c033e8050b9fa48848f546ceb4ca7f2cf4f1a50cb25c12f4af",
+    "source/dts-platform-webapp/src/analytics/pages/ExploreSessionsPage.tsx": "85ed49c02f9ffede5685dca33f1d7db442394cc5ba585956cf3b3cbdf40cedda",
+    "source/dts-platform-webapp/src/analytics/pages/MetricLensPage.tsx": "3e1c1f162a16f1a23e00e939f6d89a6771bde476ad538b2dee8242313b7c2069",
+    "source/dts-platform-webapp/src/analytics/pages/Nl2SqlEvalPage.tsx": "6b7f780c1b48d0e0063e3cd55386a2f42eb382c67387da04fda513652a2e0907"
   },
   "pages": [
     {
@@ -2036,7 +2056,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单静态基线62/62；完整UI仍GAP，待其他BI内页、管理端、公共页及共享流程补齐。",
+  "coverage_reason": "平台正式菜单62/62；恢复已有BI内页，不新增菜单。仍需逐页完成剩余平台BI工具、公共界面和共享流程；完整UI保持GAP。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -3512,6 +3532,299 @@
       ],
       "component": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenExportPage.tsx",
       "kind": "existing_subview",
+      "requirement_pages": []
+    }
+  ],
+  "bi_semantic_subviews": [
+    {
+      "key": "bi-semantic-explore",
+      "title": "语义探索",
+      "route": "/bi/explore",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-semantic-explore",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "语义探索"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticExplorePage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-semantic-card-new",
+      "title": "新建语义卡片",
+      "route": "/bi/card/new",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-semantic-card-new&base=demo_summary",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "新建语义卡片"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticCardEditorPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-semantic-card-editor",
+      "title": "编辑语义卡片",
+      "route": "/bi/card/:id/edit",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-semantic-card-editor&cardId=legacy-card-1",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "编辑语义卡片"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticCardEditorPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-virtual-datasets",
+      "title": "虚拟数据集",
+      "route": "/bi/virtual-datasets",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-virtual-datasets",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "虚拟数据集"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticVirtualDatasetsPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-virtual-dataset-new",
+      "title": "新建虚拟数据集",
+      "route": "/bi/virtual-datasets/new",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-virtual-dataset-new&base=demo_summary",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "新建虚拟数据集"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticCardEditorPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-virtual-dataset-editor",
+      "title": "编辑虚拟数据集",
+      "route": "/bi/virtual-datasets/:id",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-virtual-dataset-editor&vdsId=vds-1",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "编辑虚拟数据集"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticCardEditorPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    }
+  ],
+  "bi_library_subviews": [
+    {
+      "key": "bi-library-home",
+      "title": "BI首页",
+      "route": "/bi",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-library-home",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "BI首页"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/HomePage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-models",
+      "title": "模型",
+      "route": "/bi/models",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-library-models",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "模型"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/ModelsPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-collections",
+      "title": "收藏",
+      "route": "/bi/collections",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-library-collections",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "收藏"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/CollectionsPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-collection-items",
+      "title": "集合内容",
+      "route": "/bi/collections/:id",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-library-collection-items&collectionId=collection-1",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "集合内容"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/CollectionItemsPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-search",
+      "title": "搜索",
+      "route": "/bi/search",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-library-search&q=示例",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "搜索"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/SearchPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-trash",
+      "title": "回收站",
+      "route": "/bi/trash",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-library-trash",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "回收站"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/TrashPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-database",
+      "title": "数据库详情",
+      "route": "/bi/data/:dbId",
+      "host_menu_route": "/bi/data",
+      "url": "governance-native.html?view=bi-library-database&dbId=101",
+      "menu_path": [
+        "BI 分析",
+        "BI 数据集",
+        "数据库详情"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/DatabaseDetailPage.tsx",
+      "kind": "registered_subview",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-table",
+      "title": "表详情",
+      "route": "/bi/data/:dbId/tables/:tableId",
+      "host_menu_route": "/bi/data",
+      "url": "governance-native.html?view=bi-library-table&dbId=101&tableId=201",
+      "menu_path": [
+        "BI 分析",
+        "BI 数据集",
+        "表详情"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/TableDetailPage.tsx",
+      "kind": "registered_subview",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-library-field",
+      "title": "字段详情",
+      "route": "/bi/data/:dbId/tables/:tableId/fields/:fieldId",
+      "host_menu_route": "/bi/data",
+      "url": "governance-native.html?view=bi-library-field&dbId=101&tableId=201&fieldId=301",
+      "menu_path": [
+        "BI 分析",
+        "BI 数据集",
+        "字段详情"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/FieldDetailPage.tsx",
+      "kind": "registered_subview",
+      "requirement_pages": []
+    }
+  ],
+  "bi_compatibility_aliases": [
+    {
+      "route": "/bi/home",
+      "target": "/bi",
+      "demo": "governance-native.html?view=bi-library-home"
+    },
+    {
+      "route": "/bi/metrics",
+      "target": "/data-modeling/metrics",
+      "kind": "existing_source_redirect",
+      "demo": "modeling-native.html?view=metrics"
+    }
+  ],
+  "scope_exclusions": [
+    "dts-admin管理端（用户暂缓）",
+    "说明文档、Task文档及README（用户后续统一完善）"
+  ],
+  "bi_tools_subviews": [
+    {
+      "key": "bi-explore-sessions",
+      "title": "分析会话",
+      "route": "/bi/explore-sessions",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-explore-sessions",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "分析会话"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/ExploreSessionsPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-metric-lens",
+      "title": "指标透视",
+      "route": "/bi/metric-lens",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-metric-lens",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "指标透视"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/MetricLensPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    },
+    {
+      "key": "bi-nl2sql-eval",
+      "title": "NL2SQL评测辅助工具",
+      "route": "/bi/nl2sql-eval",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-nl2sql-eval",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "NL2SQL评测辅助工具"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/Nl2SqlEvalPage.tsx",
+      "kind": "registered_no_menu",
       "requirement_pages": []
     }
   ]

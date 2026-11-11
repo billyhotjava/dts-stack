@@ -1,0 +1,69 @@
+{
+  "result": "PASS",
+  "groups": 14,
+  "checks": [
+    {
+      "name": "三个增强分析工具恢复现有无菜单内页，完整四区和表单可用",
+      "result": "PASS"
+    },
+    {
+      "name": "会话创建保留五字段、标签清理、默认名称和创建后选择",
+      "result": "PASS"
+    },
+    {
+      "name": "会话创建失败保留输入与原列表，等待中不写记录",
+      "result": "PASS"
+    },
+    {
+      "name": "追加步骤校验JSON对象，失败不丢参数，重放不执行参数",
+      "result": "PASS"
+    },
+    {
+      "name": "会话结论更新、复制、分享路径与归档保持本地状态一致",
+      "result": "PASS"
+    },
+    {
+      "name": "会话列表与详情分别展示加载空失败，无无效对象回落",
+      "result": "PASS"
+    },
+    {
+      "name": "指标透视四区保留选择、全部详情属性与七种排序入口",
+      "result": "PASS"
+    },
+    {
+      "name": "切换指标及版本清除旧对比，单版本选择不制造另一个版本",
+      "result": "PASS"
+    },
+    {
+      "name": "冲突正常空与读取失败独立，详情失败禁用版本对比",
+      "result": "PASS"
+    },
+    {
+      "name": "评测样例管理必填和JSON校验、创建失败保留全部内容",
+      "result": "PASS"
+    },
+    {
+      "name": "执行评测保留指定编号、上限与启用开关，不生成真实评分和门禁通过",
+      "result": "PASS"
+    },
+    {
+      "name": "运行历史四列、全部排序、基准候选对比和失败清除旧结果",
+      "result": "PASS"
+    },
+    {
+      "name": "只读评审锁禁用会话与评测写入，不把角色场景当真实授权",
+      "result": "PASS"
+    },
+    {
+      "name": "三种宽度完整表单和表格可访问且无横向溢出",
+      "result": "PASS"
+    }
+  ],
+  "browser": "95.0.4638.0",
+  "console_errors": [],
+  "backend_requests": [],
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

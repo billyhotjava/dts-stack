@@ -204,3 +204,24 @@ for path in (feature/'demo').glob('*.html'):
     assert sidebar.count('data-screens-menu=')==1,path
     assert 'data-review-page="screens"' not in sidebar and 'data-review-page="screen-editor"' not in sidebar
     for view in audit['screens_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['bi_semantic_subviews'])==6
+for view in audit['bi_semantic_subviews']:
+    assert view['route'] not in menus and not view['host_menu_route']
+    assert view['kind']=='registered_no_menu' and (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' in text:
+        sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+        assert 'data-bi-semantic-menu=' not in sidebar
+
+assert len(audit['bi_library_subviews'])==9
+for view in audit['bi_library_subviews']:
+    assert (root/view['component']).is_file()
+    assert view['route'] not in menus
+    assert view['host_menu_route'] in ('','/bi/data')
+
+assert len(audit['bi_tools_subviews'])==3
+for view in audit['bi_tools_subviews']:
+    assert view['route'] not in menus and not view['host_menu_route']
+    assert (root/view['component']).is_file()
