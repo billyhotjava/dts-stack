@@ -1,4 +1,5 @@
 import api from "@/api/apiClient";
+import type { ModelCurrentProgress } from "./modelCurrentProgress";
 import type { MaterializationPlanStrategy } from "./modelMaterializationApi";
 import type { ReleaseCandidateDeliveryStatus, StructureBuildResult } from "./modelSpecApi";
 
@@ -30,6 +31,7 @@ export type ReleaseProgressAction =
 	| "RETRY_PUBLICATION";
 
 export type ReleaseProgressModel = {
+	progress?: ModelCurrentProgress | null;
 	modelSpecId: string;
 	modelName: string;
 	revision: number;

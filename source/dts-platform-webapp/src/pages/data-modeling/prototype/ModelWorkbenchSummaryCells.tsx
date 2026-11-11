@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
+import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { Status } from "./PrototypePrimitives";
 
 /**
@@ -32,52 +33,20 @@ export function ModelBuildSummaryCell({
 }) {
 	if (loading && !summary) return <span className="dmx-table-muted">读取中…</span>;
 	if (!summary) return <span className="dmx-table-muted">—</span>;
-	if (summary.readState === "FAILED") return <Status tone="danger">状态读取失败</Status>;
 	const build = summary.build;
-	if (!build || build.state === "NOT_STARTED") return <Status tone="info">未构建</Status>;
-	const mode = build.buildMode === "SCHEMA_ONLY" ? "仅结构" : "数据构建";
-	const facts = [`r${build.modelRevision}`, environmentLabel(build.environment), mode].filter(Boolean).join(" · ");
-	if (build.state === "SUCCEEDED")
-		return (
-			<Tip text={[facts, formatTime(build.observedAt), build.targetRelation].filter(Boolean).join(" · ")}>
-				<Status tone="success">{build.buildMode === "SCHEMA_ONLY" ? "结构已创建" : "构建完成"}</Status>
-			</Tip>
-		);
-	if (build.state === "RUNNING")
-		return (
-			<Tip text={facts}>
-				<Status tone="info">构建中</Status>
-			</Tip>
-		);
-	if (build.state === "WAITING_DATA") {
-		const tables = summary.waitingFor || [];
-		return (
-			<Tip
-				text={[
-					facts,
-					tables.length ? `表已建，等待 ${tables.join("、")} 接入数据后自动试算` : "表已建，即将自动试算",
-				].join(" · ")}
-			>
-				<Status tone="info">{tables.length ? "等待数据" : "等待试算"}</Status>
-			</Tip>
-		);
-	}
-	if (build.state === "STRUCTURE_READY")
-		return (
-			<Tip text={`${facts} · 表已建，还没有试算`}>
-				<Status tone="success">结构已创建</Status>
-			</Tip>
-		);
-	if (build.state === "FAILED")
-		return (
-			<Tip text={`${facts} · 打开「构建」查看原因`}>
-				<Status tone="danger">构建失败</Status>
-			</Tip>
-		);
+	const facts = build
+		? [
+				`r${build.modelRevision}`,
+				environmentLabel(build.environment),
+				build.buildMode === "SCHEMA_ONLY" ? "仅结构" : "数据构建",
+				formatTime(build.observedAt),
+				build.targetRelation,
+			]
+				.filter(Boolean)
+				.join(" · ")
+		: "";
 	return (
-		<Tip text={`${facts} · 结果尚未核验或不属于当前版本`}>
-			<Status tone="warning">待确认</Status>
-		</Tip>
+		<ModelCurrentProgressBadge progress={summary.readState === "FAILED" ? null : summary.progress} details={facts} />
 	);
 }
 

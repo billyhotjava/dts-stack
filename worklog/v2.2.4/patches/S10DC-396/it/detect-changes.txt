@@ -1,0 +1,34 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 55 files, 157 symbols
+Affected processes: 9
+Risk level: high
+
+Changed symbols:
+  Class IngestionTaskService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Property taskRepository → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Property revisionRepository → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Property executionRepository → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method validateAsyncRetryRequest → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method execute → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method execute → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method execute → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method doExecuteAirflowTriggerPhase → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Class AddaxJobService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java
+  Method createJob → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java
+  Class AirflowDagService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java
+  Method buildStagedDagSource → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java
+  Class AirflowExecutionSyncService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java
+  Property postIngestionQualityWorkflowService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java
+... and 142 more
+
+Affected execution flows:
+  • ExecuteTaskAsync → GetId (8 steps) — changed: execute, execute
+  • ExecuteTaskAsync → GetSourceType (8 steps) — changed: execute, execute
+  • ExecuteTaskAsync → Column (8 steps) — changed: execute, execute
+  • ExecuteTaskAsync → Type (8 steps) — changed: execute, execute
+  • DoExecuteAirflowTriggerPhase → GetRuntimeSnapshot (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetState (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetTask (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetId (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • Reconcile → Pending (3 steps) — changed: next

@@ -30,6 +30,7 @@ import { statusLabel } from "@/utils/customerDisplayLabels";
 import { DeliveryContainer } from "./DeliveryContainer";
 import { IN_FLIGHT_REFRESH_MS } from "./ModelBuildProgressNotice";
 import { CHECK_CATEGORY_LABELS, ModelCheckSummary } from "./ModelCheckSummary";
+import { ModelCurrentProgressBadge, ModelCurrentProgressSummary } from "./ModelCurrentProgressBadge";
 import { Button, RequestState } from "./PrototypePrimitives";
 import { RELEASE_ACTION_LABELS } from "./releaseActions";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
@@ -114,9 +115,14 @@ const dataText = (row: ReleaseProgressModel) =>
 /** How soon to read the progress again: often while something runs, slowly while models wait for data, else never. */
 export const progressRefreshDelay = (progress: Pick<ReleaseProgress, "models"> | null) => {
 	if (!progress) return 0;
-	if (progress.models.some((row) => row.structure === "BUILDING" || RUNNING_DATA.has(row.data)))
+	if (
+		progress.models.some(
+			(row) => row.structure === "BUILDING" || RUNNING_DATA.has(row.data) || row.progress?.state === "PROCESSING",
+		)
+	)
 		return IN_FLIGHT_REFRESH_MS;
-	if (progress.models.some((row) => row.data === "WAITING_DATA")) return WAITING_REFRESH_MS;
+	if (progress.models.some((row) => row.data === "WAITING_DATA" || row.progress?.state === "NOT_READY"))
+		return WAITING_REFRESH_MS;
 	return 0;
 };
 
@@ -559,7 +565,19 @@ export function ModelReleaseProgressDialog({
 										dataIndex: "structure",
 										render: (value: ReleaseProgressStructureState) => STRUCTURE_LABELS[value],
 									},
-									{ title: "数据", dataIndex: "data", render: (_: unknown, row) => dataText(row) },
+									{
+										title: "当前状态",
+										dataIndex: "data",
+										render: (_: unknown, row) => (
+											<div>
+												<ModelCurrentProgressBadge progress={row.progress} />
+												<details>
+													<summary>构建明细</summary>
+													{dataText(row)}
+												</details>
+											</div>
+										),
+									},
 									{ title: "说明", dataIndex: "note", render: (value: string | null) => value || "" },
 								]}
 								dataSource={progress.models}
@@ -631,9 +649,21 @@ export function ModelReleaseProgressDialog({
 				) : null}
 
 				<footer className="dmx-release-footer">
-					<p className="dmx-capability-note" aria-live="polite">
-						{progress?.summary || (loadState === "loading" ? "正在读取进度…" : "")}
-					</p>
+					<div className="dmx-capability-note" aria-live="polite">
+						{progress ? (
+							<>
+								<ModelCurrentProgressSummary progress={progress.models.map((row) => row.progress)} />
+								<details>
+									<summary>流程明细</summary>
+									{progress.summary}
+								</details>
+							</>
+						) : loadState === "loading" ? (
+							"正在读取进度…"
+						) : (
+							""
+						)}
+					</div>
 					{primaryBlocker || scopeProblem ? <p className="dmx-release-hint">{primaryBlocker || scopeProblem}</p> : null}
 					<div className="dmx-dialog-actions">
 						<Button onClick={onClose}>关闭</Button>

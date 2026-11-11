@@ -1,0 +1,87 @@
+package com.yuzhi.dts.platform.service.modeling;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository.Root;
+import com.yuzhi.dts.platform.service.modeling.ModelCurrentProgressQueryService.Request;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.*;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.springframework.dao.DataAccessResourceFailureException;
+class ModelCurrentProgressQueryServiceTest {
+ private final ModelProgressObservationRepository facts=mock(ModelProgressObservationRepository.class);
+ private final ModelSpecApplicationService models=mock(ModelSpecApplicationService.class);
+ private final ModelCurrentProgressQueryService service=new ModelCurrentProgressQueryService(facts,models);
+ private final UUID plan=UUID.randomUUID(),ods=UUID.randomUUID(),dwd=UUID.randomUUID(),ads=UUID.randomUUID();
+ private static final String TENANT="tenant",HASH="hash";
+ @Test void oneBatchReadForFiftyOdsModels() {
+  List<Request> requests=new ArrayList<>(); Map<UUID,Root> roots=new LinkedHashMap<>();
+  for(int n=0;n<50;n++){UUID id=UUID.randomUUID(); requests.add(request(id)); roots.put(id,root(id,true));}
+  when(facts.roots(eq(TENANT),anyList())).thenReturn(roots);
+  when(facts.observations(eq(TENANT),eq("dev"),anyList())).thenReturn(Map.of());
+  assertThat(service.current(TENANT,"dev",requests)).hasSize(50);
+  verify(facts,times(1)).roots(eq(TENANT),anyList());
+  verify(facts,times(1)).observations(eq(TENANT),eq("dev"),argThat(ids->ids.size()==50));
+  verifyNoInteractions(models);
+ }
+ @Test void waitingConsumersShareOneAuthorizedGraphReadAndNameTheFailure() {
+  when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(dwd,root(dwd,false),ads,root(ads,false)));
+  var upstream=mock(ModelSpecView.class);
+  when(upstream.id()).thenReturn(ods);when(upstream.modelType()).thenReturn(ModelType.SOURCE);
+  when(upstream.layer()).thenReturn(Layer.ODS);when(upstream.status()).thenReturn(ModelStatus.DRAFT);
+  when(models.listForRelationshipGraph(TENANT,plan,501)).thenReturn(List.of(upstream));
+  when(facts.observations(TENANT,"dev",List.of(ods))).thenReturn(Map.of(ods,rejected()));
+  var result=service.current(TENANT,"dev",List.of(waiting(dwd),waiting(ads)));
+  assertThat(result.values()).allSatisfy(value->{
+   assertThat(value.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
+   assertThat(value.message()).contains("ods_quality_issue_v2","拒绝 1 行");
+   assertThat(value.upstreams().getFirst().taskId()).isEqualTo(48);
+  });
+  verify(models,times(1)).listForRelationshipGraph(TENANT,plan,501);
+  verify(facts,times(1)).observations(TENANT,"dev",List.of(ods));
+ }
+ @Test void unreadableUpstreamDoesNotLeakTaskOrBecomeNormalWaiting() {
+  when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(dwd,root(dwd,false)));
+  when(models.listForRelationshipGraph(TENANT,plan,501)).thenReturn(List.of());
+  when(facts.observations(TENANT,"dev",List.of())).thenReturn(Map.of());
+  var result=service.current(TENANT,"dev",List.of(waiting(dwd))).get(dwd);
+  assertThat(result.reasonCode()).isEqualTo("MODEL_PROGRESS_READ_FAILED");
+  assertThat(result.upstreams()).isEmpty(); assertThat(result.taskId()).isNull();
+ }
+ @Test void databaseFailureIsExplicitAtTheQueryBoundary() {
+  when(facts.roots(eq(TENANT),anyList())).thenThrow(new DataAccessResourceFailureException("test"));
+  var result=service.current(TENANT,"dev",List.of(request(ods))).get(ods);
+  assertThat(result.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
+  assertThat(result.reasonCode()).isEqualTo("MODEL_PROGRESS_READ_FAILED");
+ }
+ @Test void unexpectedFailurePropagatesRatherThanBecomingEmpty() {
+  when(facts.roots(eq(TENANT),anyList())).thenThrow(new IllegalStateException("contract"));
+  assertThatThrownBy(()->service.current(TENANT,"dev",List.of(request(ods)))).hasMessage("contract");
+ }
+ @Test void changedRootRevisionCannotBorrowTheOldSuccess() {
+  when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(ods,new Root(ods,plan,"ods","SOURCE","ODS",2,HASH)));
+  when(facts.observations(eq(TENANT),eq("dev"),anyList())).thenReturn(Map.of());
+  assertThat(service.current(TENANT,"dev",List.of(request(ods))).get(ods).reasonCode())
+   .isEqualTo("MODEL_PROGRESS_VERSION_CHANGED");
+ }
+ @Test void readWindowIsBoundedBeforeSql() {
+  assertThatThrownBy(()->service.current(TENANT,"dev",Collections.nCopies(101,request(ods))))
+   .isInstanceOf(ModelSpecException.class);
+  verifyNoInteractions(facts,models);
+ }
+ @Test void aSucceededSchemaBuildIsNotACompletedDataBuild() {
+  var build=mock(ModelDeliveryStatusQueryService.ModelingResultView.class);
+  when(build.state()).thenReturn("SUCCEEDED");when(build.buildMode()).thenReturn("SCHEMA_ONLY");
+  var row=new ModelDeliveryStatusQueryService.WorkbenchSummaryView(dwd,1,HASH,"OK",null,build,"OK",null,List.of());
+  var request=ModelCurrentProgressQueryService.workbenchRequest(row);
+  assertThat(request.structure()).isEqualTo("READY");
+  assertThat(request.data()).isEqualTo("NONE");
+ }
+ private Root root(UUID id,boolean source){return new Root(id,plan,source?"ods_quality_issue_v2":"consumer",
+  source?"SOURCE":"DETAIL",source?"ODS":"DWD",1,HASH);}
+ private Request request(UUID id){return new Request(id,1,HASH,"dev","READY","SUCCEEDED",List.of());}
+ private Request waiting(UUID id){return new Request(id,1,HASH,"dev","READY","WAITING_DATA",List.of("ods_quality_issue_v2"));}
+ private ModelOdsIngestionObservation rejected(){return new ModelOdsIngestionObservation(ods,"ods_quality_issue_v2",
+  "WAITING_INGESTION",true,false,48L,true,71L,true,true,"full_refresh","failed",10L,9L,1L,true,null);}
+}

@@ -48,6 +48,11 @@ class OdsPreparationPostgresIT {
         }
         var ds=new DriverManagerDataSource(url+(url.contains("?")?"&":"?")+"currentSchema="+schema,user,password);
         jdbc=new JdbcTemplate(ds);
+        jdbc.execute("alter table modeling_model_spec add column revision int default 1,add column current_checksum text default 'checksum'");
+        jdbc.execute("create table modeling_model_implementation(tenant_id text,model_spec_id uuid,model_revision int,model_checksum text,status text,implementation_revision int,current_implementation_checksum text)");
+        jdbc.execute("create table ingestion_task_revision(id bigint,task_id bigint,task_snapshot jsonb,runtime_snapshot bytea,runtime_snapshot_iv bytea,effective_config_checksum text)");
+        jdbc.execute("create table ingestion_execution(id bigint,task_id bigint,task_revision_id bigint,status text,rows_read bigint,rows_written bigint,rows_failed bigint,end_time timestamptz,effective_config_checksum text)");
+        jdbc.execute("create table modeling_ods_ingestion_evidence(target_id uuid,physical_version uuid,object_id bigint,execution_id bigint,task_revision_id bigint,effective_checksum text)");
         jdbc.update("insert into modeling_model_spec(id) values (?)",model);
         jdbc.update("insert into modeling_model_release_candidate(id) values (?)",candidate);
         registry=new OdsPreparationRepository(jdbc);

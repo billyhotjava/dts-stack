@@ -66,7 +66,7 @@ class ModelReleaseOrderedPublicationTest {
 
     @BeforeEach
     void setUp() {
-        service = new ModelReleaseProgressService(candidates, models, lookups, waits, structures);
+        service = new ModelReleaseProgressService(candidates, models, lookups, waits, structures, mock(ModelCurrentProgressQueryService.class));
     }
 
     @Test

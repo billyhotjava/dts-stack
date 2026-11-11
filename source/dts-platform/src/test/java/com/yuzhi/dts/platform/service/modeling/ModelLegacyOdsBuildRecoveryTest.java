@@ -58,7 +58,7 @@ class ModelLegacyOdsBuildRecoveryTest {
         when(candidates.previewMaterializationPlan(eq(tenant), eq(actor), eq(planId), any())).thenReturn(preview);
         var started = new StructureBuildResult(null, List.of(), false, 1);
         when(structures.start(eq(tenant), eq(actor), eq(planId), anyString(), any())).thenReturn(started);
-        var service = new ModelReleaseProgressService(candidates, models, lookups, waits, structures);
+        var service = new ModelReleaseProgressService(candidates, models, lookups, waits, structures, mock(ModelCurrentProgressQueryService.class));
 
         var result = service.build(tenant, actor, planId, "legacy-ods-recovery",
             new ModelReleaseProgressService.BuildCommand("dev", List.of(modelId), null));

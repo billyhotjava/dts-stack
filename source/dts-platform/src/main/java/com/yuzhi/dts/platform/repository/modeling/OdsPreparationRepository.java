@@ -123,6 +123,30 @@ select t.*, %s as owner_archived
                                         r.getBoolean("owner_archived")));
     }
 
+
+    /** A newer unconfirmed/failed batch cannot borrow the previous batch's readiness receipt. */
+    public java.util.Set<UUID> unconfirmedIngestion(String tenant, String executionKey, List<UUID> modelIds) {
+        if(modelIds.isEmpty()) return java.util.Set.of();
+        if(modelIds.size()>500) throw new IllegalArgumentException("ODS target window exceeds 500");
+        return java.util.Set.copyOf(new NamedParameterJdbcTemplate(jdbc).query(
+            """
+            select t.model_spec_id from modeling_ods_target t
+              join modeling_model_spec s on s.id=t.model_spec_id and s.tenant_id=t.tenant_id
+              left join modeling_model_implementation i on i.model_spec_id=s.id and i.tenant_id=s.tenant_id and i.status='ACTIVE'
+              left join lateral (%s) batch on true
+             where t.tenant_id=:tenant and t.execution_target_key=:executionKey and t.model_spec_id in (:models)
+               and ((batch.id is null and t.data_state in ('READY_INGESTED','READY_EMPTY'))
+                 or (batch.id is not null and not coalesce((%s)
+                 and batch.binding->>'modelRevision'=s.revision::text
+                 and batch.binding->>'modelChecksum'=s.current_checksum
+                 and i.model_revision=s.revision and i.model_checksum=s.current_checksum
+                 and batch.binding->>'implementationRevision'=i.implementation_revision::text
+                 and batch.binding->>'implementationChecksum'=i.current_implementation_checksum,false)))
+            """.formatted(OdsCurrentBatchSql.LATEST,OdsCurrentBatchSql.RECEIPTED),
+            Map.of("tenant",tenant,"executionKey",executionKey,"models",modelIds),
+            (row,index)->row.getObject(1,UUID.class)));
+    }
+
     /**
      * The row passes to another model and is not the same table in the same scope, so it starts over: new physical
      * version and the caller's data state. Inheriting the very same table keeps its version and data state.

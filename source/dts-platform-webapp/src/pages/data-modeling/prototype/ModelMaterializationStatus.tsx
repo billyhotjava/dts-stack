@@ -1,7 +1,10 @@
 import { Database } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { ModelCurrentProgress } from "@/api/modelCurrentProgress";
+import { getModelWorkbenchSummaries } from "@/api/modelDeliveryStatusApi";
 import { getModelMaterializationStatuses, type ModelMaterializationStatus } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { Button, Status } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -60,13 +63,17 @@ export function ModelMaterializationStatusCard({
 	canMaintain: boolean;
 	onOpen?: () => void;
 }) {
+	const [progress, setProgress] = useState<ModelCurrentProgress | null>(null);
 	const [status, setStatus] = useState<ModelMaterializationStatus | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [failure, setFailure] = useState("");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Refresh evidence when either canonical revision changes.
 	useEffect(() => {
 		let active = true;
 		setLoading(true);
 		setFailure("");
+		setProgress(null);
+		setStatus(null);
 		const planId = model.planId;
 		if (!planId) {
 			setStatus(null);
@@ -75,9 +82,13 @@ export function ModelMaterializationStatusCard({
 				active = false;
 			};
 		}
-		void getModelMaterializationStatuses(planId, [model.id])
-			.then((items) => {
-				if (active) setStatus(items.find((item) => item.modelSpecId === model.id) || null);
+		void Promise.all([getModelMaterializationStatuses(planId, [model.id]), getModelWorkbenchSummaries([model.id])])
+			.then(([items, summaries]) => {
+				if (active) {
+					setStatus(items.find((item) => item.modelSpecId === model.id) || null);
+					const row = summaries.find((item) => item.modelSpecId === model.id);
+					setProgress(row?.readState === "OK" ? row.progress || null : null);
+				}
 			})
 			.catch((error) => {
 				if (active) setFailure(normalizeModelingRequestFailure(error, "构建状态读取失败。").message);
@@ -88,7 +99,7 @@ export function ModelMaterializationStatusCard({
 		return () => {
 			active = false;
 		};
-	}, [model.id, model.planId]);
+	}, [model.id, model.planId, model.revision, currentImplementationRevision]);
 	const presentation = resolveMaterializationPresentation(status, model.revision, currentImplementationRevision);
 	const evidence = status?.evidence;
 
@@ -98,7 +109,7 @@ export function ModelMaterializationStatusCard({
 				<div>
 					<Database size={17} />
 					<strong>构建状态</strong>
-					<Status tone={presentation.tone}>{loading ? "读取中" : presentation.label}</Status>
+					{loading ? <Status tone="info">读取中</Status> : <ModelCurrentProgressBadge progress={progress} />}
 				</div>
 				{onOpen ? (
 					<Button disabled={!canMaintain || loading} onClick={onOpen}>
@@ -108,6 +119,8 @@ export function ModelMaterializationStatusCard({
 			</header>
 			{failure ? <p className="dmx-materialization-card__failure">{failure}</p> : null}
 			<dl>
+				<dt>构建进度</dt>
+				<dd>{presentation.label}</dd>
 				<dt>目标关系</dt>
 				<dd>{evidence?.targetRelation || "—"}</dd>
 				<dt>执行环境</dt>

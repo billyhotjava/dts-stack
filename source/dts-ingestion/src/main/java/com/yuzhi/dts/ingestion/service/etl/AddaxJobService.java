@@ -155,7 +155,14 @@ public class AddaxJobService {
             applyFullRefreshPreSql(resolvedJob, runtimeContext);
         }
         applyReaderRuntimeOverridesToJob(resolvedJob, runtimeReaderOverrides);
-        if (ModelTargetGuard.isBound(writerConfig)) BoundTargetJobMetadata.strip(resolvedJob);
+        if (ModelTargetGuard.isBound(writerConfig)) {
+            BoundTargetJobMetadata.strip(resolvedJob);
+            if ("full_refresh".equalsIgnoreCase(syncMode)) {
+                AtomicModelRefreshPlan.configure(resolvedJob,
+                    objectMapper.convertValue(writerConfig.get("modelTarget"), new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>() {}),
+                    runtimeContext);
+            }
+        }
         String jobDir = resolveJobDir();
         String jobName = buildJobName(taskName);
         Path dir = Paths.get(jobDir);

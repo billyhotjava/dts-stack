@@ -58,6 +58,7 @@ class AirflowExecutionSyncServiceTest {
     @Mock
     private PostIngestionQualityWorkflowService postIngestionQualityWorkflowService;
 
+    @Mock private AtomicModelRefreshService atomicRefresh;
     private AirflowExecutionSyncService syncService;
 
     @BeforeEach
@@ -74,12 +75,34 @@ class AirflowExecutionSyncServiceTest {
             auditService
         );
         syncService.setPostIngestionQualityWorkflowService(postIngestionQualityWorkflowService);
+        org.springframework.test.util.ReflectionTestUtils.setField(syncService, "atomicRefresh", atomicRefresh);
         org.mockito.Mockito
             .lenient()
             .when(settingsService.getSettings(IngestionSettingsService.SERVICE_AIRFLOW))
             .thenReturn(new IngestionSettingsService.SettingsSnapshot(Map.of("executionPollEnabled", true, "executionPollBatchSize", 20)));
         when(executionRepository.save(any(IngestionExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(taskRepository.save(any(IngestionTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void aRejectedModelRefreshNeverCommitsItsAcceptedScratchRows() throws Exception {
+        var task = task(50L,"model-refresh","dag-refresh");
+        task.setSyncMode("full_refresh");task.setSourceType("csv");
+        var config=new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();config.putObject("modelTarget").put("schemaVersion",1);task.setDestinationConfig(config);
+        var execution = runningExecution(501L,"manual__refresh",task);
+        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        when(airflowClient.getDagRunLookup("dag-refresh","manual__refresh"))
+            .thenReturn(AirflowClient.DagRunLookupResult.found(200,Map.of("state","success")));
+        when(airflowClient.listTaskInstances("dag-refresh","manual__refresh"))
+            .thenReturn(Optional.of(List.of(Map.of("task_id","load","state","success","try_number",1))));
+        when(airflowClient.getTaskLog("dag-refresh","manual__refresh","load",1))
+            .thenReturn(Optional.of("Number of rec : 10\nFailed record : 1"));
+        syncService.syncRunningExecutions();
+        assertThat(execution.getStatus()).isEqualTo("failed");
+        assertThat(execution.getRowsWritten()).isZero();
+        assertThat(execution.getRowsFailed()).isEqualTo(1);
+        assertThat(execution.getErrorMessage()).contains("暂存阶段","原数据已保留");
+        verify(atomicRefresh,never()).commit(any(),any());
     }
 
     @Test

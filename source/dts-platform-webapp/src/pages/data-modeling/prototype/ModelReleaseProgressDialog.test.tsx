@@ -752,26 +752,68 @@ it("identifies releases with the same version and confirms the complete rollback
 	expect(api.rollback).toHaveBeenCalledExactlyOnceWith(PLAN, { id: second, version: 7 }, "idem-1", "从模型工作台构建");
 });
 
-it.each([true, false])("distinguishes approved from published and respects publish permission (%s)", async (canPublish) => {
-	api.progress.mockResolvedValue(progress({
-		primary: {
-			action: canPublish ? "PUBLISH" : "NONE",
-			label: "发布",
-			hint: canPublish ? "审核通过，可以发布" : "等待有发布职责的人员继续发布",
-			candidateId: RELEASE,
-			candidateVersion: 4,
-		},
-		models: [row(dwd, { structure: "READY", data: "TRIAL_PASSED", candidateId: RELEASE })],
-		candidates: [release({ status: "APPROVED", allowedActions: canPublish ? ["PUBLISH"] : [] })],
-	}));
-	await render(<ModelReleaseProgressDialog canMaintain mode="release" models={[dwd]} onClose={vi.fn()} />);
-	expect(text()).toContain("已审核，待发布");
-	expect(text()).not.toContain("· 已通过");
-	expect(button("发布")?.disabled).toBe(!canPublish);
-	if (canPublish) {
-		await click("发布");
-		expect(api.publishOrdered).toHaveBeenCalledTimes(1);
-	} else {
-		expect(api.publishOrdered).not.toHaveBeenCalled();
-	}
+it.each([true, false])(
+	"distinguishes approved from published and respects publish permission (%s)",
+	async (canPublish) => {
+		api.progress.mockResolvedValue(
+			progress({
+				primary: {
+					action: canPublish ? "PUBLISH" : "NONE",
+					label: "发布",
+					hint: canPublish ? "审核通过，可以发布" : "等待有发布职责的人员继续发布",
+					candidateId: RELEASE,
+					candidateVersion: 4,
+				},
+				models: [row(dwd, { structure: "READY", data: "TRIAL_PASSED", candidateId: RELEASE })],
+				candidates: [release({ status: "APPROVED", allowedActions: canPublish ? ["PUBLISH"] : [] })],
+			}),
+		);
+		await render(<ModelReleaseProgressDialog canMaintain mode="release" models={[dwd]} onClose={vi.fn()} />);
+		expect(text()).toContain("已审核，待发布");
+		expect(text()).not.toContain("· 已通过");
+		expect(button("发布")?.disabled).toBe(!canPublish);
+		if (canPublish) {
+			await click("发布");
+			expect(api.publishOrdered).toHaveBeenCalledTimes(1);
+		} else {
+			expect(api.publishOrdered).not.toHaveBeenCalled();
+		}
+	},
+);
+
+it("shows the backend current state and an actionable upstream failure", async () => {
+	api.progress.mockResolvedValue(
+		progress({
+			models: [
+				row(dwd, {
+					structure: "READY",
+					data: "WAITING_DATA",
+					waitingFor: ["ods_quality_issue_v2"],
+					progress: {
+						state: "NEEDS_ATTENTION",
+						reasonCode: "MODEL_UPSTREAM_INGESTION_FAILED",
+						message: "上游 ods_quality_issue_v2：字段超长，拒绝 1 行",
+						taskId: null,
+						executionId: null,
+						observedAt: null,
+						upstreams: [
+							{
+								modelSpecId: "ods",
+								tableName: "ods_quality_issue_v2",
+								state: "NEEDS_ATTENTION",
+								reasonCode: "ODS_ROWS_REJECTED",
+								message: "字段超长，拒绝 1 行",
+								taskId: 48,
+								executionId: 71,
+							},
+						],
+					},
+				}),
+			],
+		}),
+	);
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd]} onClose={vi.fn()} />);
+	expect(text()).toContain("需处理");
+	expect(text()).toContain("字段超长，拒绝 1 行");
+	expect(document.body.querySelector('a[href="#/foundation/data-sources/access/48"]')).not.toBeNull();
 });

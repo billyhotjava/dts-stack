@@ -980,14 +980,14 @@ class AddaxJobServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void boundFileKeepsExplicitWriterColumnsWithoutAnyTargetMutationSql() throws Exception {
+    void boundFullRefreshStagesRowsWithoutChangingTheModelTarget() throws Exception {
         var result = addaxJobService.createJob(
             "bound-file-columns", "txtfilereader",
             Map.of("path", java.util.List.of("/tmp/input.csv"), "_fileType", "csv",
                 "_fileColumns", java.util.List.of(Map.of("name", "record_id", "type", "string"), Map.of("name", "amount", "type", "string"))),
             "postgresqlwriter",
             Map.of("jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin", "username", "biadmin",
-                "password", "fixture-only-password", "table", "public.ods_existing", "modelTarget", Map.of("schemaVersion", 1)),
+                "password", "fixture-only-password", "table", "public.ods_existing", "modelTarget", Map.of("schemaVersion", 1,"schemaName","public","tableName","ods_existing","modelSpecId","10000000-0000-0000-0000-000000000001","physicalVersion","20000000-0000-0000-0000-000000000001")),
             null, "full_refresh", null, Map.of("executionId", "903", "batchId", "batch-903", "taskId", "11")
         );
         Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
@@ -995,8 +995,9 @@ class AddaxJobServiceTest {
         Map<String, Object> writer = (Map<String, Object>) content.get("writer");
         Map<String, Object> parameters = (Map<String, Object>) writer.get("parameter");
         assertThat((java.util.List<String>) parameters.get("column")).containsExactly("\"record_id\"", "\"amount\"");
-        assertThat(parameters).doesNotContainKeys("preSql", "postSql", "modelTarget");
-        assertThat(objectMapper.writeValueAsString(job)).doesNotContain("CREATE TABLE", "ALTER TABLE", "DELETE FROM", "TRUNCATE", "DROP TABLE");
+        assertThat(parameters).doesNotContainKeys("postSql", "modelTarget");
+        assertThat(objectMapper.writeValueAsString(job)).contains("_dts_model_refresh_903","CREATE TABLE");
+        assertThat(objectMapper.writeValueAsString(job)).doesNotContain("ALTER TABLE", "DELETE FROM", "TRUNCATE TABLE public.ods_existing", "DROP TABLE public.ods_existing");
     }
 
     @Test

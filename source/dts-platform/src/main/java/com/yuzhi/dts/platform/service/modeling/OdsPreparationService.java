@@ -164,6 +164,8 @@ public class OdsPreparationService {
         var registered =
                 registry.targets(
                         target.targetDataSourceId(), target.database(), target.schema(), names);
+        var unconfirmed = registry.unconfirmedIngestion(tenant, properties.getExecutionTargetKey(),
+                ods.stream().map(node -> node.model().id()).distinct().toList());
         var duplicates =
                 ods.stream()
                         .collect(
@@ -241,7 +243,7 @@ public class OdsPreparationService {
                             definition,
                             managed,
                             managed ? ownership.physicalVersion() : null,
-                            managed ? ownership.dataState() : plan.dataState(),
+                            managed ? (unconfirmed.contains(node.model().id()) ? "WAITING_INGESTION" : ownership.dataState()) : plan.dataState(),
                             blockers.isEmpty() ? plan.action() : OdsSchemaDiff.Action.BLOCKED,
                             expected,
                             revealActual ? observed.structure().columns() : List.of(),

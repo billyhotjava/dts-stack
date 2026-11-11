@@ -1,0 +1,25 @@
+.progress {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	max-width: 100%;
+	min-width: 0;
+	vertical-align: middle;
+}
+.message {
+	display: block;
+	width: 100%;
+	max-width: 280px;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--dmx-text-muted, #64748b);
+	font-size: 12px;
+}
+.action {
+	font-size: 12px;
+	line-height: 1.5;
+	text-decoration: underline;
+}

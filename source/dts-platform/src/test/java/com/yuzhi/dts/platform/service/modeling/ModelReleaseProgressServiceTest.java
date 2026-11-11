@@ -63,17 +63,29 @@ class ModelReleaseProgressServiceTest {
     private final ModelReleaseProgressRepository lookups = mock(ModelReleaseProgressRepository.class);
     private final ModelBuildWaitRepository waits = mock(ModelBuildWaitRepository.class);
     private final ModelStructureBuildService structures = mock(ModelStructureBuildService.class);
+    private final ModelCurrentProgressQueryService currentProgress = mock(ModelCurrentProgressQueryService.class);
     private ModelReleaseProgressService service;
 
     @BeforeEach
     void setUp() {
-        service = new ModelReleaseProgressService(candidates, models, lookups, waits, structures);
+        service = new ModelReleaseProgressService(candidates, models, lookups, waits, structures, currentProgress);
         model(DWD, "dwd_order", 3);
         model(DWS, "dws_order_day", 2);
         model(OTHER, "dwd_other", 1);
         when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of());
         when(lookups.latestStructureBuilds(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of());
         when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of());
+    }
+
+    @Test
+    void progressIncludesTheSameCurrentStatusWithoutChangingCommandStates() {
+        var failure = new ModelCurrentProgress(ModelCurrentProgress.State.NEEDS_ATTENTION, "ODS_ROWS_REJECTED",
+            "上游 ods_order：字段超长，拒绝 1 行", 48L, 71L, List.of(), null);
+        when(currentProgress.current(eq(TENANT),eq("dev"),any())).thenReturn(Map.of(DWD,failure));
+        var view = service.progress(TENANT,ACTOR,PLAN,"dev",List.of(DWD));
+        assertThat(view.models().getFirst().progress()).isEqualTo(failure);
+        assertThat(view.models().getFirst().data()).isEqualTo(DataState.NONE);
+        assertThat(view.primary().action()).isEqualTo(PrimaryAction.BUILD);
     }
 
     @Test
