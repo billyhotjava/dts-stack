@@ -1,0 +1,442 @@
+{
+  "title": "项目预算执行与付款进度分析",
+  "asOf": "2026-11-11",
+  "currency": "CNY",
+  "fictional": true,
+  "projects": [
+    {
+      "id": "project-a",
+      "code": "PRJ-2026-001",
+      "name": "示例园区建设项目",
+      "department": "工程项目部",
+      "approvedBudget": 6000000,
+      "contractAmount": 4800000,
+      "paidAmount": 2400000,
+      "paymentCount": 12,
+      "progress": 75,
+      "contractCode": "CT-2026-001",
+      "budgetVersion": 2
+    },
+    {
+      "id": "project-b",
+      "code": "PRJ-2026-002",
+      "name": "示例应用系统升级项目",
+      "department": "信息化项目部",
+      "approvedBudget": 4000000,
+      "contractAmount": 3400000,
+      "paidAmount": 2200000,
+      "paymentCount": 8,
+      "progress": 0,
+      "contractCode": "CT-2026-002",
+      "budgetVersion": 2
+    },
+    {
+      "id": "project-c",
+      "code": "PRJ-2026-003",
+      "name": "示例数据中心扩容项目",
+      "department": "基础设施项目部",
+      "approvedBudget": 3000000,
+      "contractAmount": 1600000,
+      "paidAmount": 1400000,
+      "paymentCount": 15,
+      "progress": 45,
+      "contractCode": "CT-2026-003",
+      "budgetVersion": 2
+    }
+  ],
+  "payments": [
+    {
+      "record_id": 1001,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-10-01",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1002,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-10-02",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1003,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-10-03",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1004,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-10-04",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1005,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-10-05",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1006,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-10-06",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1007,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-11-07",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1008,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-11-08",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1009,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-11-09",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1010,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-11-10",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1011,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-11-01",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 1012,
+      "project_code": "PRJ-2026-001",
+      "contract_code": "CT-2026-001",
+      "record_date": "2026-11-02",
+      "amount": "200000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2001,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-10-01",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2002,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-10-02",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2003,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-10-03",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2004,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-10-04",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2005,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-11-05",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2006,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-11-06",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2007,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-11-07",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 2008,
+      "project_code": "PRJ-2026-002",
+      "contract_code": "CT-2026-002",
+      "record_date": "2026-11-08",
+      "amount": "275000.00",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3001,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-10-01",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3002,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-10-02",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3003,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-10-03",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3004,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-10-04",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3005,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-10-05",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3006,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-10-06",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3007,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-10-07",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3008,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-08",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3009,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-09",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3010,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-10",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3011,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-01",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3012,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-02",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3013,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-03",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3014,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-04",
+      "amount": "93333.33",
+      "currency": "CNY",
+      "status": "PAID"
+    },
+    {
+      "record_id": 3015,
+      "project_code": "PRJ-2026-003",
+      "contract_code": "CT-2026-003",
+      "record_date": "2026-11-05",
+      "amount": "93333.38",
+      "currency": "CNY",
+      "status": "PAID"
+    }
+  ],
+  "budgets": [
+    {
+      "project_code": "PRJ-2026-001",
+      "fiscal_year": 2026,
+      "budget_version": 2,
+      "status": "APPROVED",
+      "approved_at": "2026-11-01",
+      "approved_budget": 6000000,
+      "currency": "CNY"
+    },
+    {
+      "project_code": "PRJ-2026-002",
+      "fiscal_year": 2026,
+      "budget_version": 2,
+      "status": "APPROVED",
+      "approved_at": "2026-11-01",
+      "approved_budget": 4000000,
+      "currency": "CNY"
+    },
+    {
+      "project_code": "PRJ-2026-003",
+      "fiscal_year": 2026,
+      "budget_version": 2,
+      "status": "APPROVED",
+      "approved_at": "2026-11-01",
+      "approved_budget": 3000000,
+      "currency": "CNY"
+    }
+  ],
+  "contracts": [
+    {
+      "contract_code": "CT-2026-001",
+      "project_code": "PRJ-2026-001",
+      "contract_name": "示例园区建设项目实施合同",
+      "contract_amount": 4800000,
+      "currency": "CNY"
+    },
+    {
+      "contract_code": "CT-2026-002",
+      "project_code": "PRJ-2026-002",
+      "contract_name": "示例应用系统升级项目实施合同",
+      "contract_amount": 3400000,
+      "currency": "CNY"
+    },
+    {
+      "contract_code": "CT-2026-003",
+      "project_code": "PRJ-2026-003",
+      "contract_name": "示例数据中心扩容项目实施合同",
+      "contract_amount": 1600000,
+      "currency": "CNY"
+    }
+  ],
+  "milestones": [
+    {
+      "project_code": "PRJ-2026-001",
+      "milestone": "施工图设计确认",
+      "node_progress": 100,
+      "as_of": "2026-11-11"
+    },
+    {
+      "project_code": "PRJ-2026-001",
+      "milestone": "工程阶段验收",
+      "node_progress": 50,
+      "as_of": "2026-11-11"
+    },
+    {
+      "project_code": "PRJ-2026-002",
+      "milestone": "系统上线验收",
+      "node_progress": 0,
+      "as_of": "2026-11-11"
+    },
+    {
+      "project_code": "PRJ-2026-003",
+      "milestone": "设备安装调试",
+      "node_progress": 45,
+      "as_of": "2026-11-11"
+    }
+  ]
+}
