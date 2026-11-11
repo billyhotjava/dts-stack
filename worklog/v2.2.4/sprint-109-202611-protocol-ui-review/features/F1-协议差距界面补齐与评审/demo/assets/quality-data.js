@@ -29,5 +29,3 @@
   issues:{}
  };
 }());
-
-window.DTS_SESSION.attach('quality',window.DTS_QUALITY_DATA);

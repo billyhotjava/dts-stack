@@ -1,0 +1,7 @@
+(function(){
+ 'use strict';if(window.DTS_DEMO.page!=='quality-rules')return;var C=window.DTS_STANDARD_CHAIN,e=window.DTS_UI.escape;
+ document.addEventListener('DOMContentLoaded',function(){
+  var rules=window.DTS_QUALITY_DATA.rules,body='<div class="notice">此补充评审页与原生质量中心共用规则和标准状态。维护、执行与同步均回到已有质量中心入口。</div><section class="card"><h2>数据标准变更与质量规则</h2><div class="page-links"><a class="button" href="modeling-native.html?view=standards-fields">从数据元发布新版本</a><a class="button" href="governance-native.html?view=quality-rule-list">维护质量规则</a><a class="button" href="governance-native.html?view=quality-rule-editor">新建规则</a></div><div class="table-wrap"><table><thead><tr><th>规则</th><th>规则版本</th><th>标准引用</th><th>状态</th><th>操作</th></tr></thead><tbody>'+rules.map(function(rule){var field=C.data().standards.fields.find(function(row){return row.id===rule.standardElementId;}),status=C.ruleStatus(rule);return '<tr><td>'+e(rule.name)+'</td><td>v'+rule.version+'</td><td>'+e(field?field.name+' v'+rule.standardElementVersion:'独立规则')+'</td><td>'+e(status==='STALE'?'待同步':status==='CURRENT'?'当前版本':'未关联标准')+'</td><td><a href="governance-native.html?view=quality-rule-detail&ruleId='+encodeURIComponent(rule.id)+'">查看规则</a>'+(status==='STALE'?' <a href="governance-native.html?view=quality-rule-list&standardId='+encodeURIComponent(field.id)+'&sync=1">同步预览</a>':'')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+  document.querySelector('.business-view').innerHTML=body;document.querySelector('.head-actions').innerHTML='';
+ });
+}());
