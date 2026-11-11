@@ -1,0 +1,17 @@
+{
+  "backupRestoreRehearsal": true,
+  "status": "PASS",
+  "realDatabaseSnapshot": true,
+  "odsTables": 10,
+  "widenedFields": 305,
+  "restoredStgViews": 8,
+  "dataFingerprintsPreserved": true,
+  "viewAclCommentAndOptionsPreserved": true,
+  "externalDependencyRollsBack": true,
+  "repeatApplyNoOp": true,
+  "longTextCharacters": 5120,
+  "productionDatabaseChanged": false,
+  "scriptSha256": "3667dde25df691a683077297ef27b45d14494cfd0f04da7f7f0705aff32a4263",
+  "baselineSourceCommit": "33397bb38",
+  "package": "pjm-dbt-model-20261111-r2-integrated.zip"
+}

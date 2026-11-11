@@ -1752,7 +1752,7 @@
     {
       "path": "06-delivery/packages/pjm/PJM-20261111-r2.md",
       "kind": "support",
-      "sha256": "218a4bb725e3303618360f21e523a5bb3505f91f3e94f2fe77061a139127f4d1",
+      "sha256": "070316ef2a44ca41d297d199dc31a66231a82ba90006f280cf5f409407c5a947",
       "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
     },
     {
@@ -1766,6 +1766,21 @@
       "kind": "verification",
       "sha256": "a51353368e5a4b4dc6c0275ca811115ce2d0809f27697ec2a1c07e3675851d91",
       "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
+    },
+    {
+      "path": "06-delivery/packages/pjm/migrate-pjm-ods-text.sh",
+      "kind": "support",
+      "sha256": "3667dde25df691a683077297ef27b45d14494cfd0f04da7f7f0705aff32a4263"
+    },
+    {
+      "path": "06-delivery/packages/pjm/MIGRATE-PJM-ODS-TEXT.md",
+      "kind": "support",
+      "sha256": "f4e08499f7edb40d01dc438c3259268e31302d1c88021f7187e50e2e97ecf4f5"
+    },
+    {
+      "path": "06-delivery/packages/pjm/pjm-ods-text-migration-verification.json",
+      "kind": "verification",
+      "sha256": "53b559d947e630608a52ca815e749311bacc3e6c17371bb974898c0cd2dd4ac6"
     }
   ],
   "scope": "Current import files; finance formal model build and research-contract screen are from 9bf448bccc89ca3e15d9439091ce5d232e9dc7e4 (research-contract test data from 29a5ea646e0b55a87e0069567337b226fdb1f460); patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment. PJM current package rebuilt from 04ba49558fc32263d72b3ca9f47b4d2ddc0fab19; all 305 ODS varchar(500) fields widened to text. Existing screen artifacts preserved."
