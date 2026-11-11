@@ -222,7 +222,7 @@ def extension_files(base: Path, scope: str) -> dict:
     return {str(p.relative_to(root)): sha(p.read_bytes()) for p in sorted((root / EXTENSIONS[scope]).rglob("*")) if p.is_file()}
 
 
-def fixture_qa(pg_name, project, work, scope, dbt_image, root, verify=False, verify_long_text=False):
+def fixture_qa(pg_name, project, work, scope, dbt_image, root, verify=False, model_owned_targets=False):
     program = """import csv,json,sys
 from pathlib import Path
 import psycopg2
@@ -238,7 +238,12 @@ for path in sorted(Path('/fixtures/""" + fixture_dir + """').glob('ods_*.csv')):
         reader=csv.DictReader(stream); fields=reader.fieldnames; rows=[[r[f] or None for f in fields] for r in reader]
     with connection.cursor() as cursor:
         contract=json.loads(Path('/qa/project/file-ods-contract.json').read_text())
-        for statement in contract['landingSql'][path.stem]['preSql']:
+        statements=contract['landingSql'][path.stem]['preSql']
+        if """ + repr(model_owned_targets) + """:
+            # Bound model targets already exist; the first exported statement provisions a new JDBC table.
+            assert statements[0].lstrip().lower().startswith('create table '),path.stem
+            statements=statements[1:]
+        for statement in statements:
             cursor.execute(statement)
         cursor.executemany(sql.SQL('insert into public.{} ({}) values ({})').format(sql.Identifier(path.stem),sql.SQL(',').join(map(sql.Identifier,fields)),sql.SQL(',').join(sql.Placeholder() for f in fields)),rows)
         for statement in contract['landingSql'][path.stem]['postSql']:
@@ -258,7 +263,7 @@ for name,value in expected.items():
         assert cursor.fetchone()[0]==value['fingerprint'],'ODS rebuild changed rows: '+name
 result=verify_business(connection,Path('/fixtures/""" + fixture_dir + """'),""" + repr("eqp" if scope == "eqp" else "pjm-separated") + """,'public')
 result['odsRowsPreserved']=True
-if """ + repr(verify_long_text) + """:
+if """ + repr(model_owned_targets) + """:
     definitions=json.loads(Path('/qa/project/ods-tables.json').read_text())['tables']
     tested_fields=0
     for table in definitions:
@@ -332,7 +337,7 @@ def build(scope="pjm", output_dir=None, package_date=None, asset_version="v2.2.3
         evidence = {"sourceCommit": commit, "domainPackage": scope, "projectName": project_name, "inputs": INPUTS, "dbtImageId": dbt_image, "postgresImageId": pg_image,
                     "images": images, "imgversionSha256": sha((repo / "imgversion.conf").read_bytes()),
                     "inputSources": {str(p.relative_to(repo)): sha(p.read_bytes()) for p in sorted(source_project.rglob("*")) if p.is_file()} if source_project else {},
-                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_AFTER_ODS_STRUCTURE" if source_project else "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
+                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_ADDAX_SQL_WITH_MODEL_OWNED_ODS_STRUCTURE" if source_project else "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
                     "renamedBusinessMacros": RENAMED_MACROS[scope], "renamedMacroFiles": renamed_macro_files,
                     "platformMacroCopies": platform_copies, "dbtPackageDependencies": [],
                     "extensionSources": extension_files(base, scope),
@@ -366,8 +371,8 @@ def build(scope="pjm", output_dir=None, package_date=None, asset_version="v2.2.3
                 if result.returncode:
                     raise RuntimeError("QA command failed: " + " ".join(args))
                 if source_project and args[0] == "parse":
-                    fixture_qa(pg_name, project, work, scope, dbt_image, assets)
-            fixture_qa(pg_name, project, work, scope, dbt_image, assets, verify=True, verify_long_text=bool(source_project))
+                    fixture_qa(pg_name, project, work, scope, dbt_image, assets, model_owned_targets=True)
+            fixture_qa(pg_name, project, work, scope, dbt_image, assets, verify=True, model_owned_targets=bool(source_project))
             evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
             evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
             manifest = json.loads((project / "target/manifest.json").read_text())
