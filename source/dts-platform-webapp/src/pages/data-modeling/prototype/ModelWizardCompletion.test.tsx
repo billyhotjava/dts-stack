@@ -7,6 +7,7 @@ import type { ModelDeliveryStatus } from "@/api/modelDeliveryStatusApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelWizardFrame } from "./ModelWizardFrame";
 vi.mock("./ModelPublishDialog", () => ({ ModelPublishDialog: () => <div>构建操作</div> }));
+vi.mock("./ModelCurrentProgressCard", () => ({ ModelCurrentProgressCard: () => <section data-current-progress /> }));
 let root: Root;
 let container: HTMLDivElement;
 beforeEach(() => {
@@ -60,4 +61,9 @@ it("offers one link to the data asset catalog with a way back to the model", () 
 it("does not link to other modules before the current version is built", () => {
 	mount("UNKNOWN", "delivery");
 	expect(container.querySelectorAll("a")).toHaveLength(0);
+});
+
+it("mounts the shared current state in the active build detail", () => {
+ mount("UNKNOWN");
+ expect(container.querySelector("[data-current-progress]")).not.toBeNull();
 });
