@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "source_hash_checks": 7,
+  "regenerated_source_assets": 1,
+  "javascript_syntax_files": 94,
+  "chrome95_adaptations": [
+    "weekly.at(-1) => weekly[weekly.length - 1]",
+    "dataSources.at(-1) => dataSources[dataSources.length - 1]"
+  ],
+  "scope": "Pure static query/tree/snapshot/layout rules only; real project data, period publication and backend permissions NOT_RUN"
+}

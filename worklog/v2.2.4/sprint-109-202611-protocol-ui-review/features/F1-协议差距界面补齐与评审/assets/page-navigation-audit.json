@@ -451,7 +451,51 @@
     "source/dts-platform-webapp/src/analytics/pages/FieldDetailPage.tsx": "5db8747bd55a36c033e8050b9fa48848f546ceb4ca7f2cf4f1a50cb25c12f4af",
     "source/dts-platform-webapp/src/analytics/pages/ExploreSessionsPage.tsx": "85ed49c02f9ffede5685dca33f1d7db442394cc5ba585956cf3b3cbdf40cedda",
     "source/dts-platform-webapp/src/analytics/pages/MetricLensPage.tsx": "3e1c1f162a16f1a23e00e939f6d89a6771bde476ad538b2dee8242313b7c2069",
-    "source/dts-platform-webapp/src/analytics/pages/Nl2SqlEvalPage.tsx": "6b7f780c1b48d0e0063e3cd55386a2f42eb382c67387da04fda513652a2e0907"
+    "source/dts-platform-webapp/src/analytics/pages/Nl2SqlEvalPage.tsx": "6b7f780c1b48d0e0063e3cd55386a2f42eb382c67387da04fda513652a2e0907",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/projectCockpit.css": "af47bd9e7bae001dc714378db2e04c76343d476dd3ce1d6d717d99723cc1da3e",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/projectCockpitQueryState.ts": "cdd7bc3da85d74d0927f13a230467441b88a605e5998d0dcfeb8d902378e2b86",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/ProjectCockpitPage.tsx": "12076254dc6dabdbbdf75098d788cc1ae2388096ebbe7e24ef62e2e87ec2000d",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/ProjectCockpitContext.tsx": "1748035083a9df71cea2808489b3a1be37dc289d98f28bcd354a77d52ad1e54d",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/useProjectCockpitQueryState.ts": "1fdf211f208351032c89488e1f17fee85aed6f7b876fa4ec247c5d3f2b7c7e8a",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/ProjectCockpitLayout.tsx": "3bcb0a452240ce2c35747e8be61f6b0fd35b39b0e5454c8a5d2d8cf95effe8d2",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/equipmentDateContext.ts": "17ff7e60f70b65524dc3edbeefd0317ef0aa6dec9f4046559638d62f77eed976",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/majorProjectAggregator.ts": "1eb067e41bf97033d2405a9d3aaf747ac7ac0836ff8522518a74d4f8a138b271",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/useEquipmentDay.ts": "4e4b2b1fa71ef350ca44219b01f6e22133837c1ea41586f10aa072c3985f7f00",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/viewHelpers.ts": "be85778e726bf87c2da2016254c80a9a8d7e2e2593f7ff32df8dffcc7a0bb03e",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/csvExport.ts": "3774fd243e306528ce35c7b335aa79cc5319b9b44484d5e5957e97ac8887cc9a",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/projectGanttRows.ts": "1f79bf215062d661df735a434fd24f2dfcdfdeddac6675f843519dd12d5297f8",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/equipmentGanttAdapter.ts": "1845e5f3af6c5626d9cce45ad0fc32aa2a1f411fc896e24d12e2b684f6cec80e",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/utils/equipmentRuntimeStatus.ts": "682de2f864a0c8261f954342c1f46977bca322136b53758295346c0424f4da83",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/riskAttributionView.helpers.ts": "621d484cf638b3ce4c1185fe2b7ee22fd57b4151224617afaf829fdc6c9c9899",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/ExecutionView.tsx": "49fc154564cf14983b28e03f8a3dfe5cd143b5ba8cbb47601917a8eda0350c8a",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/MajorProjectTreeView.tsx": "797119bf39805d217989c1cfde6dfa679f4ea7e4a45453e847e66d292a6cc922",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/DataSupportView.tsx": "6b53c0e0fddc2da20b61f2754c5deac7c24386d92760ed749f9bbfb3cb33d902",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/overviewTrendView.helpers.ts": "ef11cfeecf1acfadc156d5fb7e0963f4bc0811c333e2f294a4c1b1d215e4bc8f",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/executionView.helpers.ts": "c2db2431d3edbff94b2848b7173069c5a32816813953bd1c11b6a05cc6448c03",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/dataSupportView.helpers.ts": "25dd70598e5512788d7a6870cd80c63d995fb6d8a20babe10d57a996c4c577b2",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/majorProjectTreeView.helpers.ts": "95a669106d536831a885e44fc6d75d0460691debade0d10a41fc9ce29293bc87",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/RiskAttributionView.tsx": "56b86ca1eec032f1f44be98b417b4a40832331de5ae0102eb33b984624e0535b",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/OverviewTrendView.tsx": "94bf3863c43bfcca840a21092f2ef84fae2cd643287104549e72e5536a883b6c",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/GanttDetailFieldCells.tsx": "20dda4606db31b7795b8cde518bf7efeaa2df31430712aa47ef297fba6fc0c96",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/projectGanttBoard.helpers.ts": "5eb51bbb34049974b9960a8526d45ad3fdc6649e679528bf08978cd4bb04a1c8",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/ProjectDetailGanttModal.css": "3b1e460dbee69c3daa89b7812fd9d150ecf32e4d2421e19f8aae537a16ba74ea",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/GanttTimeline.tsx": "5ba92b170bcce56c8971680e1b31fed75db28867c37bc618672311d5ebb5227b",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/TrendPanel.tsx": "39af9fb0d9fd9f5ebf922160798ab8dc1f7c626734eef51650bb0a3c5c563919",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/DelayReasonMatrix.tsx": "60b825abb5b91f329233eaf1d2ae6bef626b6739ffd5bbda39c318b0899c05e9",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/ProjectDetailGanttModal.tsx": "b4452d78ce568d443d26f0810acc489424f01e535049a1e9fd6691c5100e606f",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/HealthScoreCard.tsx": "b9e27824e2f38531f69d6bead23aa0fada1c2779ea846b24200db85e33b64648",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/ProjectTreeProgressBoard.tsx": "b60e80cbc5d472e310815091801c2df2a2ba593926b3a1f0237b29fcc6b739ae",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/ProjectTreeDetailPanel.tsx": "6a50e598b810403e3af4dc723bdaf2cd576364d61ab927a7f9af189635627294",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/HierarchicalGantt.tsx": "5cd788bab316a53f6552d75ddbba83753921fdf38d9db9bf2636cdfdcb6251cf",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/EquipmentGanttDates.tsx": "81a2db761b0445118a6d8adbad73238a7731b55bfb7e9a9f103ff14c9cb57b26",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/ProjectGanttBoard.tsx": "b4f7b8605fdc2ec879de2fab4514af0dde288de240eabcba167b752559f2414d",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/GanttRiskLegend.tsx": "96421073481e6af57ec685c8ffdddae21e1e1057f21962aabfa80ab8ea1bfbfa",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/GanttDatabaseDay.tsx": "75300180e2b60d07d6aee200c5c307d66bc5fa4924678afe4acd8aaeaa1e8b29",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/equipmentGanttDates.helpers.ts": "3530022cccb2a1464f1abcf1300ebf44e6d6d164122ddc02cb2ae2e14f124713",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/DataSupportCard.tsx": "9b978dada36cbb20d9c8b262b6fbdd364a2afcb9893c1046735a16a9cecc0db8",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/ExecutionKpiPanel.tsx": "db4a2e10b84bb77271f902a267aaa217cde11d0791b433367a5cb36a00124d2e",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/index.ts": "0d8e4a57e129774e9ec00310a575f03f12360383242379672999dae4559b4592",
+    "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/DrillDownDrawer.tsx": "deea30e6f36114739dbd5070bcbf606de395acc5f78ca6828ce316350f75690e"
   },
   "pages": [
     {
@@ -2056,7 +2100,7 @@
     "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:17"
   ],
   "full_ui_coverage": "GAP",
-  "coverage_reason": "平台正式菜单62/62；恢复已有BI内页，不新增菜单。仍需逐页完成剩余平台BI工具、公共界面和共享流程；完整UI保持GAP。",
+  "coverage_reason": "平台正式菜单62/62；已有BI路由补齐至项目看板，正式菜单不变。公共及全局界面和模型共享流程仍待补齐，完整UI保持GAP。",
   "planning_views": [
     {
       "key": "business-domains",
@@ -3824,6 +3868,23 @@
         "NL2SQL评测辅助工具"
       ],
       "component": "source/dts-platform-webapp/src/analytics/pages/Nl2SqlEvalPage.tsx",
+      "kind": "registered_no_menu",
+      "requirement_pages": []
+    }
+  ],
+  "bi_cockpit_subviews": [
+    {
+      "key": "bi-project-cockpit",
+      "title": "项目看板",
+      "route": "/bi/project-cockpit",
+      "host_menu_route": "",
+      "url": "governance-native.html?view=bi-project-cockpit",
+      "menu_path": [
+        "BI 分析",
+        "已注册内页（无独立菜单）",
+        "项目看板"
+      ],
+      "component": "source/dts-platform-webapp/src/analytics/pages/project-cockpit/ProjectCockpitPage.tsx",
       "kind": "registered_no_menu",
       "requirement_pages": []
     }

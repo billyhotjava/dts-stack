@@ -225,3 +225,8 @@ assert len(audit['bi_tools_subviews'])==3
 for view in audit['bi_tools_subviews']:
     assert view['route'] not in menus and not view['host_menu_route']
     assert (root/view['component']).is_file()
+
+assert len(audit['bi_cockpit_subviews'])==1
+for view in audit['bi_cockpit_subviews']:
+    assert view['route'] not in menus and not view['host_menu_route']
+    assert (root/view['component']).is_file()

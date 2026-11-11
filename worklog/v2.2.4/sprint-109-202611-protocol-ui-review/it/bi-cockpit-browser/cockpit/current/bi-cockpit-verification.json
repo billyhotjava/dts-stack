@@ -1,0 +1,81 @@
+{
+  "result": "PASS",
+  "groups": 17,
+  "checks": [
+    {
+      "name": "项目看板恢复五主题、周期、筛选、摘要和重点盯防，正式菜单不变",
+      "result": "PASS"
+    },
+    {
+      "name": "总览保留四指标、趋势三序列、总览摘要、排名和重点预警",
+      "result": "PASS"
+    },
+    {
+      "name": "主题深链刷新保留，非法主题只回到源码默认主题",
+      "result": "PASS"
+    },
+    {
+      "name": "筛选改变项目部门风险，重置保留周期和主题，不重置为另一项目",
+      "result": "PASS"
+    },
+    {
+      "name": "统一周期发布入口按固定权限显示，校验和失败保留旧周期",
+      "result": "PASS"
+    },
+    {
+      "name": "周期和总览读取失败不冒充正常空记录，主题状态独立展示",
+      "result": "PASS"
+    },
+    {
+      "name": "计划执行保留四指标、甘特分组、计划实际差异、里程碑和三个明细区",
+      "result": "PASS"
+    },
+    {
+      "name": "甘特日周月季度缩放及分组折叠不改变固定任务记录",
+      "result": "PASS"
+    },
+    {
+      "name": "风险归因保留三指标、三图、原因矩阵和七列延期项目",
+      "result": "PASS"
+    },
+    {
+      "name": "项目树保留三层展开、进度、九项详情与可返回面包屑",
+      "result": "PASS"
+    },
+    {
+      "name": "重点盯防进入当前项目树并保留周期与原有筛选上下文",
+      "result": "PASS"
+    },
+    {
+      "name": "口径支撑保留六项状态、批次覆盖、待补、口径、来源和当前状态",
+      "result": "PASS"
+    },
+    {
+      "name": "六种源码深链下钻仅触发一次，移除下钻参数且保留项目周期",
+      "result": "PASS"
+    },
+    {
+      "name": "下钻按目标保留六或七列，搜索排序及无结果不等于读取失败",
+      "result": "PASS"
+    },
+    {
+      "name": "项目排名与下钻导出真实本地CSV，趋势导出PNG",
+      "result": "PASS"
+    },
+    {
+      "name": "趋势80%参考线、三个环比和原有横向图方向保留",
+      "result": "PASS"
+    },
+    {
+      "name": "五主题三种宽度可用，甘特局部滚动、下钻抽屉无页面横向溢出",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "console_errors": [],
+  "backend_requests": [],
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

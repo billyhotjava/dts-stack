@@ -1,0 +1,36 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 16 files, 168 symbols
+Affected processes: 55
+Risk level: critical
+
+Changed symbols:
+  Function parseProjectCockpitTheme → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Function parseProjectCockpitQueryState → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property theme → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property majorProjectId → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property dateFrom → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property dateTo → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property deptId → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property riskLevel → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Function resolveProjectCockpitEffectiveQueryState → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property dateFrom → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property dateTo → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Function createProjectCockpitScopeResetPatch → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property majorProjectId → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property deptId → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+  Property riskLevel → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/bi-cockpit-rules.js
+... and 153 more
+
+Affected execution flows:
+  • PropertyPanel → ParseDateLike (10 steps) — changed: base
+  • PropertyPanel → ReadPositiveNumber (10 steps) — changed: base
+  • HandleImportIntakeSubmit → Scan (6 steps) — changed: base
+  • HandleImportIntakeSubmit → IsRecord (6 steps) — changed: base
+  • HandleImportIntakeSubmit → AsString (5 steps) — changed: base
+  • HandleImportIntakeSubmit → ContentTypeFromFileName (5 steps) — changed: base
+  • HandleImportIntakeSubmit → LoadZip (5 steps) — changed: base
+  • HandleImportIntakeSubmit → SanitizePackageFileName (5 steps) — changed: base
+  • ModelingWorkbenchBody → UseUserInfo (5 steps) — changed: renderNode
+  • ScreenExportPage → EscapeCssString (4 steps) — changed: base, base, base
+... and 45 more
