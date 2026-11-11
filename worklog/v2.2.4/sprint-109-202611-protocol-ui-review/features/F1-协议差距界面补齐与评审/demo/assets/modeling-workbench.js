@@ -18,7 +18,7 @@
   M.modelCatalog=function(){
     var rows=M.filtered(d.models.filter(function(x){return x.department===M.department;}));
     var actions='<div class="m-toolbar">'+M.btn('刷新','refresh')+M.btn('新建模型','model-create','',false,true)+M.btn('逆向导入','goto','dimensions-reverse',false,true)+M.btn('批量构建','model-build-batch','',M.batch.length===0,true)+M.btn('发布版本','model-release-batch','',M.batch.length===0,true)+'</div>';
-    return M.panel('模型列表',actions+M.search('搜索模型名称或编码',[['domain','数据域',['项目资金域']],['type','对象类型',['贴源表','维度','维度表','明细表','汇总表','应用表']],['layer','数仓分层',['ODS_RAW','ODS_STANDARDIZED','STG','DWD','DWS','ADS']],['state','状态',['草稿','已发布','已归档']]])+M.table(['选择','名称','编码','类型','数据域','分层','状态','修订','构建状态','已发布版本','操作'],M.pages(rows).map(function(r){return ['<input type="checkbox" data-m-batch="'+r.id+'" aria-label="选择'+e(r.name)+'"'+(M.batch.indexOf(r.id)>=0?' checked':'')+(r.type==='维度'||r.state==='已归档'?' disabled':'')+'>',M.btn(r.name,'model-open',r.id),e(r.code),e(r.type),e(r.domain),e(r.layer),e(r.state),'r'+r.revision,e(r.build),e(r.release),M.btn('打开','model-open',r.id)+M.btn('关系','model-relations',r.id)+M.btn('版本记录','model-versions',r.id)+M.btn('归档','model-archive',r.id,r.state==='已归档',true)+M.btn('删除','model-remove',r.id,r.state!=='草稿',true)];}))+M.pager(rows.length));
+    return M.panel('模型列表',actions+M.search('搜索模型名称或编码',[['domain','数据域',['项目资金域']],['type','对象类型',['贴源表','维度','维度表','明细表','汇总表','应用表']],['layer','数仓分层',['ODS_RAW','ODS_STANDARDIZED','STG','DWD','DWS','ADS']],['state','状态',['草稿','已发布','已归档']]])+M.table(['选择','名称','编码','类型','数据域','分层','状态','修订','构建状态','已发布版本','操作'],M.pages(rows).map(function(r){return ['<input type="checkbox" data-m-batch="'+r.id+'" aria-label="选择'+e(r.name)+'"'+(M.batch.indexOf(r.id)>=0?' checked':'')+(r.type==='维度'||r.state==='已归档'?' disabled':'')+'>',M.btn(r.name,'model-open',r.id),e(r.code),e(r.type),e(r.domain),e(r.layer),e(r.state),'r'+r.revision,e(r.build),e(r.release),M.btn('打开','model-open',r.id)+M.btn('关系','model-relations',r.id)+M.btn('版本记录','model-versions',r.id)+M.btn('归档','model-archive',r.id,r.state==='已归档',true)+M.btn('删除','model-remove',r.id,r.state!=='草稿',true)];}))+M.pager(rows.length))+window.DTS_MODEL_DELIVERY_UI.catalogResults(rows);
   };
   M.modelEditor=function(){
     var r=M.model,readonly=!M.modelPermission(),f=M.field;
@@ -33,7 +33,8 @@
     }else{
       body=M.kv([['当前设计修订','r'+r.revision],['阶段检查',M.modelDrafts[r.id]&&M.modelDrafts[r.id].dirty?'有未保存修改，需先保存':'尚未完成真实检查'],['构建状态',r.build],['发布版本',r.release]])+'<div class="m-toolbar">'+M.btn('检查示例','model-check',r.id,readonly,true)+M.btn('构建模型','model-build',r.id,readonly||!r.saved||M.modelDrafts[r.id].dirty,true)+M.btn('发布版本','model-release',r.id,readonly||!r.saved||M.modelDrafts[r.id].dirty,true)+'</div><p>构建与发布是两个独立操作。本稿仅展示确认、等待与失败反馈，不生成实物表或发布版本。</p>';
     }
-    return '<section class="m-stage">'+heading+(M.historical?'<p role="status">当前为历史设计修订，只读查看；构建与发布结果从版本记录查看。</p>':'')+toolbar+steps+body+'<p id="m-error" role="alert" class="m-error"></p></section>';
+    if(M.step==='build')body+=window.DTS_MODEL_DELIVERY_UI.stage(r);
+    return '<section class="m-stage">'+heading+(M.historical?'<p role="status">当前为历史设计修订，只读查看；构建与发布结果从版本记录查看。</p>':'')+toolbar+window.DTS_MODEL_DELIVERY_UI.toolbar(r)+steps+body+'<p id="m-error" role="alert" class="m-error"></p></section>';
   };
   M.saveModel=function(){
     if(!M.modelPermission())return false;var r=M.model;
@@ -59,10 +60,7 @@
   M.actions['model-step']=function(step){if(M.historical&&step!=='design')return;M.step=step;M.codeMode=false;M.workbench();};M.actions['model-mode']=function(mode){M.codeMode=mode==='code';M.workbench();};
   M.actions['model-relations']=function(id){M.graph.selected=id;M.graph.focus=id;M.go('graphs-models');};
   M.actions['model-check']=function(){var F=window.DTS_MODEL_FLOW;ui.drawer('阶段检查 · 静态预览',M.table(['检查项','示例状态'],[['模型基本信息',M.modelDrafts[M.model.id].dirty?'有未保存修改':M.model.saved?'已保存（本地）':'未保存'],['加工编译与依赖','未执行后台检查'],['目标表和权限','未执行后台检查']])+M.panel('字段标准引用',M.table(['字段','引用版本','当前版本','静态检查结果'],M.model.fields.map(function(field){var standard=F.standard(field);return [e(field.name),field.standardElementVersion?'v'+field.standardElementVersion:'未关联',standard?'v'+standard.version:'—',e(F.bindingStatus(field))];})))+M.note);};
-  M.deliveryDialog=function(kind,ids){
-    var models=ids.map(function(id){return d.models.find(function(x){return x.id===id;});}).filter(Boolean),title=kind==='build'?'构建模型':'发布版本';
-    ui.drawer(title+' · 确认示例',M.table(['模型','固定修订','操作前检查'],models.map(function(r){return [e(r.name),'r'+r.revision,kind==='build'?'待编译、依赖、权限检查':'待核对已构建结果'];}))+'<p>此操作不触发真实构建或发布。继续后显示等待示例，可切换失败状态检查反馈。</p>'+M.note,'<button data-close-drawer>取消</button>'+M.btn('查看等待示例','delivery-wait',kind,false,true),true);M.lock();
-  };
+  M.deliveryDialog=function(kind,ids){window.DTS_MODEL_DELIVERY_UI.dialog(kind,ids);};
   M.actions['model-build']=function(id){M.deliveryDialog('build',[id]);};M.actions['model-release']=function(id){M.deliveryDialog('release',[id]);};M.actions['model-build-batch']=function(){M.deliveryDialog('build',M.batch);};M.actions['model-release-batch']=function(){M.deliveryDialog('release',M.batch);};
   M.actions['delivery-wait']=function(kind){ui.drawer((kind==='build'?'构建':'发布')+' · 等待示例','<p role="status">已进入等待状态（示例），未提交后台任务。当前设计修订和已发布版本均未变化。</p>'+M.note,'<button data-close-drawer>关闭</button>'+M.btn('查看失败反馈','delivery-failure',kind),true);};
   M.actions['delivery-failure']=function(kind){ui.drawer((kind==='build'?'构建':'发布')+'失败 · 示例','<p role="alert">示例原因：目标连接不可用。保留原模型和原发布版本，等待处理连接问题后再次提交。</p><p>当前示例未访问任何连接，也未实际重试。</p>'+M.note);};

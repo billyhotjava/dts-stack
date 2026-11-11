@@ -5,7 +5,7 @@
  D.btn=function(label,action,id,disabled,mutate,reason){return G.btn(label,'dash-'+action,id,disabled,mutate,reason);};var b=D.btn;
  D.record=function(id){return D.data.dashboards.find(function(x){return x.id===id;});};
  D.publishedAnalyses=function(){return B.data.analyses.filter(function(x){return x.status==='已发布'&&Number.isInteger(x.publishedRevision);});};
- D.analysis=function(card){return B.analysis(card.analysisId);};
+ D.analysis=function(card){var analysis=B.analysis(card.analysisId);if(!analysis||analysis.status!=='已发布')return null;var snapshot=analysis.versions.find(function(version){return version.revision===card.analysisRevision;});return snapshot?Object.assign({},analysis,{spec:B.copy(snapshot.spec),publishedRevision:snapshot.revision,version:snapshot.version}):null;};
  D.canWrite=function(){return B.canMaintain()&&D.editing&&D.editing.status==='草稿';};
  D.canLayout=function(){return D.canWrite()&&D.isEditing;};
  D.go=function(view,params){if(D.dirty&&!confirm('当前看板有未保存的配置，确认离开？'))return;D.identity='';D.editing=null;D.dirty=false;D.paramValues={};D.cross=null;D.drill=[];G.go('bi-'+view,params);};

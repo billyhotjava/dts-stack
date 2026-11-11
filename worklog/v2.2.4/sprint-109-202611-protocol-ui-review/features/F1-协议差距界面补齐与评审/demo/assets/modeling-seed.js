@@ -10,6 +10,7 @@
  data.models.forEach(function(model){model.fields.forEach(function(field){if(field.standard==='实际付款金额 v1')field.standard='实际付款金额 v2';});});
  data.standardDocuments=[{id:'doc-project-standard',name:'项目资金数据标准管理办法',version:2,state:'已发布',standardIds:['field-id','field-amount','field-project','field-currency'],codeIds:['code-currency']}];
 
+ var summary=data.models.find(function(model){return model.id==='model-published';});summary.fields.unshift({name:'project_code',label:'项目编码',type:'STRING',pk:true,nullable:false,standard:'项目编码 v1'});summary.fields.push({name:'record_count',label:'付款笔数',type:'BIGINT',pk:false,nullable:false,standard:'—'});
  data.models.forEach(function(model){
   model.fields.forEach(function(field){
    var match=data.standards.fields.find(function(standard){return field.standard===standard.name+' v'+standard.version;});
@@ -20,6 +21,7 @@
   });
   model.transform={source:model.layer==='DWS'?'public.dwd_project_payment':'public.ods_project_payment',fieldMappings:model.fields.map(function(field){return {targetField:field.name,sourceField:field.sourceFieldRef};}),casts:{},filters:[],joins:[],groupBy:[],aggregations:[],deduplicateBy:[]};
  });
+ summary.fields.find(function(field){return field.name==='record_count';}).role='MEASURE';summary.fields.find(function(field){return field.name==='record_count';}).sourceFieldRef='src_0.record_id';summary.transform.groupBy=['project_code'];summary.transform.aggregations=[{targetField:'total_amount',function:'SUM',sourceField:'src_0.amount'},{targetField:'record_count',function:'COUNT',sourceField:'src_0.record_id'}];summary.transform.fieldMappings.find(function(mapping){return mapping.targetField==='record_count';}).sourceField='src_0.record_id';data.deliveryBaselineSummary=JSON.parse(JSON.stringify(summary));data.deliveryBaselineDetail=JSON.parse(JSON.stringify(data.models.find(function(model){return model.id==='model-draft';})));
  delete data.standards.mappings;
  window.DTS_SESSION.attach('modeling',data);
 }());
