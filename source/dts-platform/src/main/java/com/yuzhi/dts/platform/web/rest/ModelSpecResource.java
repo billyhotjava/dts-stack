@@ -263,13 +263,13 @@ public class ModelSpecResource {
      */
     private void requireOfflineFieldNamesKept(UUID id, UpdateModelSpecCommand command) {
         if (maintenance == null || command == null) return;
-        if (!ModelImplementationMaintenanceService.OFFLINE_DBT.equals(maintenance.maintainedBy(serverTenantId, id))) return;
-        ModelImplementationMaintenanceService.requireSameFieldStructure(
-            id,
-            java.util.Objects.requireNonNullElse(service.get(serverTenantId, id).fields(), List.<ModelField>of()),
-            // A PUT replaces the definition: omitted fields mean no fields, not "keep".
-            java.util.Objects.requireNonNullElse(command.fields(), List.<ModelField>of())
-        );
+        boolean offline = ModelImplementationMaintenanceService.OFFLINE_DBT.equals(maintenance.maintainedBy(serverTenantId, id));
+        if (!offline && !maintenance.importedOdsStructure(serverTenantId, id)) return;
+        List<ModelField> current = java.util.Objects.requireNonNullElse(service.get(serverTenantId, id).fields(), List.<ModelField>of());
+        // A PUT replaces the definition: omitted fields mean no fields, not "keep".
+        List<ModelField> next = java.util.Objects.requireNonNullElse(command.fields(), List.<ModelField>of());
+        if (offline) ModelImplementationMaintenanceService.requireSameFieldStructure(id, current, next);
+        else ModelImplementationMaintenanceService.requireSameImportedOdsStructure(id, current, next);
     }
 
     public record StandardElementBindingsRequest(List<StandardElementBindingPatch> bindings) {}

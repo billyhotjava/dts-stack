@@ -37,6 +37,9 @@ public class ModelImplementationMaintenanceService {
     private final AuditService auditService;
     private final ModelSpecPlanWriteAccessPort writeAccess;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository lifecycle;
+
     public ModelImplementationMaintenanceService(
         JdbcTemplate jdbcTemplate,
         AuditService auditService,
@@ -60,6 +63,20 @@ public class ModelImplementationMaintenanceService {
             modelSpecId
         );
         return values.contains(OFFLINE_DBT) ? OFFLINE_DBT : PLATFORM;
+    }
+
+    /**
+     * An imported ODS structure builds its table from the column list in the package SQL, not from the platform
+     * fields, so structural field edits in the platform would not reach the table even after a transfer.
+     */
+    @Transactional(readOnly = true)
+    public boolean importedOdsStructure(String tenantId, UUID modelSpecId) {
+        if (lifecycle == null) return false;
+        return lifecycle.findImplementation(tenantId, modelSpecId)
+            .filter(ModelSchemaOnlySupport::isSchemaOnly)
+            .filter(implementation -> implementation.inputs().getFirst() instanceof ModelLifecycleContract.GeneratedInput input &&
+                "DBT".equals(input.generatorType()))
+            .isPresent();
     }
 
     /** Guards user-initiated changes of processing logic; imports do not pass through here. */
@@ -103,6 +120,31 @@ public class ModelImplementationMaintenanceService {
         List<ModelField> before = current == null ? List.of() : current.stream().filter(Objects::nonNull).toList();
         List<ModelField> after = next == null ? List.of() : next.stream().filter(Objects::nonNull).toList();
         requireSameFieldNames(modelSpecId, before.stream().map(ModelField::name).toList(), after.stream().map(ModelField::name).toList());
+        requireSameTypes(modelSpecId, before, after, "MODEL_OFFLINE_FIELDS_MAINTAINED",
+            "该模型由离线 dbt 工程维护，字段类型与可空性请在工程中修改后重新导入；业务名称与密级仍可在平台内修改。", OFFLINE_DBT);
+    }
+
+    /** Same field structure rule for an imported ODS structure, whoever maintains it; see {@link #importedOdsStructure}. */
+    public static void requireSameImportedOdsStructure(UUID modelSpecId, Collection<ModelField> current, Collection<ModelField> next) {
+        List<ModelField> before = current == null ? List.of() : current.stream().filter(Objects::nonNull).toList();
+        List<ModelField> after = next == null ? List.of() : next.stream().filter(Objects::nonNull).toList();
+        String message = "该贴源表的表结构来自导入的模型包，在这里增删字段、改名、改类型或改是否可空都不会改变实际表；"
+            + "请在模型包中修改后重新导入。字段的业务名称、说明和密级可以在这里修改。";
+        Set<String> names = fieldNames(before.stream().map(ModelField::name).toList());
+        Set<String> nextNames = fieldNames(after.stream().map(ModelField::name).toList());
+        if (!names.equals(nextNames)) {
+            Set<String> added = new TreeSet<>(nextNames);
+            added.removeAll(names);
+            Set<String> removed = new TreeSet<>(names);
+            removed.removeAll(nextNames);
+            throw new ModelSpecException("MODEL_ODS_STRUCTURE_FROM_PACKAGE", message, ModelSpecException.Kind.CONFLICT,
+                Map.of("modelSpecId", modelSpecId, "maintainedBy", PLATFORM, "addedFields", added, "removedFields", removed));
+        }
+        requireSameTypes(modelSpecId, before, after, "MODEL_ODS_STRUCTURE_FROM_PACKAGE", message, PLATFORM);
+    }
+
+    private static void requireSameTypes(
+        UUID modelSpecId, List<ModelField> before, List<ModelField> after, String code, String message, String maintainedBy) {
         Map<String, ModelField> byName = new LinkedHashMap<>();
         before.forEach(field -> byName.put(field.name(), field));
         Set<String> typeChanges = new TreeSet<>();
@@ -115,10 +157,10 @@ public class ModelImplementationMaintenanceService {
         }
         if (typeChanges.isEmpty() && nullabilityChanges.isEmpty()) return;
         throw new ModelSpecException(
-            "MODEL_OFFLINE_FIELDS_MAINTAINED",
-            "该模型由离线 dbt 工程维护，字段类型与可空性请在工程中修改后重新导入；业务名称与密级仍可在平台内修改。",
+            code,
+            message,
             ModelSpecException.Kind.CONFLICT,
-            Map.of("modelSpecId", modelSpecId, "maintainedBy", OFFLINE_DBT,
+            Map.of("modelSpecId", modelSpecId, "maintainedBy", maintainedBy,
                 "dataTypeChangedFields", typeChanges, "nullabilityChangedFields", nullabilityChanges)
         );
     }

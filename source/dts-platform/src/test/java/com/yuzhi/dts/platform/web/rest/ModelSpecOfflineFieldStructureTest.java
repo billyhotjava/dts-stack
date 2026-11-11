@@ -90,4 +90,22 @@ class ModelSpecOfflineFieldStructureTest {
         command(List.of(field("bigint", true)));
         assertThat(resource.update(id, etag, new ObjectMapper().createObjectNode()).getStatusCode().value()).isEqualTo(200);
     }
+
+    @Test void importedOdsStructureKeepsPackageColumnsAfterTransferButAllowsGovernanceEdits() {
+        when(maintenance.maintainedBy("tenant", id)).thenReturn("PLATFORM");
+        when(maintenance.importedOdsStructure("tenant", id)).thenReturn(true);
+        for (List<ModelField> next : List.of(List.of(field("varchar", true)), List.of(field("bigint", false)),
+            List.of(field("varchar", false), new ModelField("extra", "varchar", true, null, FieldRole.ATTRIBUTE, null)))) {
+            command(next);
+            assertThatThrownBy(() -> resource.update(id, etag, new ObjectMapper().createObjectNode()))
+                .isInstanceOfSatisfying(ModelSpecException.class, failure -> {
+                    assertThat(failure.code()).isEqualTo("MODEL_ODS_STRUCTURE_FROM_PACKAGE");
+                    assertThat(failure.kind()).isEqualTo(ModelSpecException.Kind.CONFLICT);
+                })
+                .hasMessageContaining("不会改变实际表");
+        }
+        verify(service, never()).update(any(), any(), any(), any(), any());
+        command(List.of(new ModelField("id", "新业务编号", "TEXT", false, null, FieldRole.KEY, "SECRET", null, null, null)));
+        assertThat(resource.update(id, etag, new ObjectMapper().createObjectNode()).getStatusCode().value()).isEqualTo(200);
+    }
 }
