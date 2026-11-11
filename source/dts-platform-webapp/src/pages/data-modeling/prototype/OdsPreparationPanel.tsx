@@ -84,12 +84,18 @@ export function OdsPreparationPanel({
 					</p>
 					{p.changes.length ? (
 						<ul>
-							{p.changes.map((c) => (
-								<li key={c.field}>
-									{c.field}：{c.kind === "ADD_NULLABLE" ? "新增可空字段" : `扩大类型容量 ${c.beforeType}`} →{" "}
-									{c.afterType}；历史数据保留
-								</li>
-							))}
+							{p.changes.map((c) =>
+								c.kind === "REBUILD_VIEW" ? (
+									<li key={`view:${c.field}`}>
+										视图 {c.field}：改字段时先删除，再按原定义、权限和注释重建
+									</li>
+								) : (
+									<li key={c.field}>
+										{c.field}：{c.kind === "ADD_NULLABLE" ? "新增可空字段" : `扩大类型容量 ${c.beforeType}`} →{" "}
+										{c.afterType}；历史数据保留
+									</li>
+								),
+							)}
 						</ul>
 					) : null}
 					{p.blockers.length ? (

@@ -42,7 +42,12 @@ class OdsTargetSchemaInspectorPostgresIT {
         when(factory.open(target)).thenAnswer(ignored -> open());
         inspector = new OdsTargetSchemaInspector(factory);
     }
-    @AfterEach void cleanup() throws Exception { if (schema != null) sql("drop schema " + schema + " cascade"); }
+    @AfterEach void cleanup() throws Exception {
+        if (schema != null) {
+            sql("drop schema if exists " + schema + "_v cascade");
+            sql("drop schema " + schema + " cascade");
+        }
+    }
     private List<OdsSchemaDiff.Column> expected() {
         return List.of(new OdsSchemaDiff.Column("id","bigint",false,true,"GENERATED",null),
             new OdsSchemaDiff.Column("name","varchar(50)",true,false,"NONE",null),
@@ -79,10 +84,46 @@ class OdsTargetSchemaInspectorPostgresIT {
         assertThat(inspector.inspect(List.of("ods_probe")).get("ods_probe").structure().columns())
             .extracting(OdsSchemaDiff.Column::name).containsExactly("id","name","external");
     }
-    @Test void dependentViewStopsCompatibilityDdlAndKeepsOldTable() throws Exception {
-        sql("create view "+schema+".consumer as select name from "+schema+".ods_probe");
+    private String query(String sql) throws Exception {
+        try (var c = open(); var s = c.createStatement(); var r = s.executeQuery(sql)) {
+            assertThat(r.next()).isTrue();
+            return r.getString(1);
+        }
+    }
+    @Test void plainViewIsRebuiltAroundTheWidenWithOptionsGrantsAndComments() throws Exception {
+        String views = schema + "_v";
+        sql("create schema " + views);
+        sql("create view " + views + ".consumer with (security_barrier=true) as select id, name from " + schema + ".ods_probe where id > 0");
+        sql("comment on view " + views + ".consumer is '消费视图'");
+        sql("comment on column " + views + ".consumer.name is '名称'");
+        sql("grant select on " + views + ".consumer to public");
         var before = inspector.inspect(List.of("ods_probe")).get("ods_probe");
-        assertThatThrownBy(() -> inspector.migrate("ods_probe",expected(),before.fingerprint())).hasMessageContaining("ODS_SCHEMA_MIGRATION_BLOCKED");
+        assertThat(before.structure().dependencies()).containsExactly("VIEW:" + views + ".consumer");
+        assertThat(OdsSchemaDiff.plan(expected(), before.structure(), true).changes()).extracting(OdsSchemaDiff.Change::kind)
+            .containsExactly("WIDEN", "ADD_NULLABLE", "REBUILD_VIEW");
+        var after = inspector.migrate("ods_probe", expected(), before.fingerprint());
+        assertThat(after.structure().dependencies()).containsExactly("VIEW:" + views + ".consumer");
+        assertThat(OdsSchemaDiff.plan(expected(), after.structure(), true).action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        String view = "'" + views + ".consumer'::regclass";
+        assertThat(query("select name from " + views + ".consumer")).isEqualTo("old-row");
+        assertThat(query("select format_type(atttypid, atttypmod) from pg_attribute where attrelid=" + view + " and attname='name'"))
+            .isEqualTo("character varying(50)");
+        assertThat(query("select obj_description(" + view + ", 'pg_class')")).isEqualTo("消费视图");
+        assertThat(query("select col_description(" + view + ", 2)")).isEqualTo("名称");
+        assertThat(query("select has_table_privilege('public', " + view + ", 'select')::text")).isEqualTo("true");
+        assertThat(query("select array_to_string(reloptions, ',') from pg_class where oid=" + view)).isEqualTo("security_barrier=true");
+    }
+    @Test void viewsInUseAndMaterializedViewsStopCompatibilityDdlAndKeepOldTable() throws Exception {
+        sql("create view " + schema + ".consumer as select name from " + schema + ".ods_probe");
+        sql("create view " + schema + ".consumer_of_consumer as select name from " + schema + ".consumer");
+        sql("create view " + schema + ".ruled as select id, name from " + schema + ".ods_probe");
+        sql("create rule ruled_insert as on insert to " + schema + ".ruled do instead nothing");
+        sql("create materialized view " + schema + ".snapshot as select name from " + schema + ".ods_probe");
+        var before = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        assertThat(before.structure().dependencies()).containsExactly(
+            "MATERIALIZED_VIEW:" + schema + ".snapshot", "VIEW_IN_USE:" + schema + ".consumer", "VIEW_IN_USE:" + schema + ".ruled");
+        assertThatThrownBy(() -> inspector.migrate("ods_probe", expected(), before.fingerprint()))
+            .hasMessageContaining("ODS_SCHEMA_MIGRATION_BLOCKED");
         assertThat(inspector.inspect(List.of("ods_probe")).get("ods_probe").fingerprint()).isEqualTo(before.fingerprint());
     }
     @Test void externalWriterForcesBoundedLockFailureAndRollsBackThisTable() throws Exception {
