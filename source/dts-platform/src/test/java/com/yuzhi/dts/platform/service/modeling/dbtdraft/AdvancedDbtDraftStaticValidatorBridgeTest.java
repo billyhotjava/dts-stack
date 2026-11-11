@@ -156,7 +156,7 @@ class AdvancedDbtDraftStaticValidatorBridgeTest {
             ),
             Arguments.of(
                 "models/orders.sql",
-                "{{ config(meta={'nested': {'value':'unsafe'}}) }}\nselect 1"
+                "{{ config(meta={'nested': {'value':env_var('DB_PASSWORD')}}) }}\nselect 1"
             ),
             Arguments.of("models/orders.sql", "{{ config({pre_hook: 'delete from audit_log'}) }}\nselect 1"),
             Arguments.of("models/orders.sql", "select {{ context['run_query']('delete from audit_log') }}"),

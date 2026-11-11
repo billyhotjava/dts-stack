@@ -250,7 +250,13 @@ final class DbtCanonicalProjectReconstructor {
             schemaModel.set("columns", schema.path("columns").deepCopy());
             schemaModel.set("tests", schema.path("tests").deepCopy());
             schemaModels.add(schemaModel);
-            dependencies.put(path, textArray(dependency));
+            List<String> expected = textArray(dependency);
+            if ("dts_schema_only".equals(config.path("materialized").asText())) {
+                // The registered materialization is supplied by the runtime, not a model/source input.
+                String materializationMacro = "macro." + implementation.projectKey() + ".materialization_dts_schema_only_postgres";
+                expected = expected.stream().filter(value -> !materializationMacro.equals(value)).toList();
+            }
+            dependencies.put(path, expected);
         }
 
         List<String> modelPaths = sql.keySet().stream().map(DbtCanonicalProjectReconstructor::topDirectory).distinct().sorted().toList();

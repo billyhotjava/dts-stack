@@ -1,0 +1,22 @@
+{
+  "changed": {
+    "tests": 43,
+    "failures": {
+      "reopeningAuthoringReturnsTheLatestSavedWorkingFiles": "error",
+      "visualSaveRejectsAChangedCurrentLegacySchemaDespiteFrozenEvidence": "failure",
+      "visualSaveRecompilesManagedFilesAndPreservesCurrentUnmanagedFiles": "error",
+      "visualSaveUpgradesUnchangedFrozenCompilerFilesWhenGeneratedContentHasEvolved": "error",
+      "visualSaveUpgradesAProvenLegacySchemaAtTheCurrentVersionPath": "error"
+    }
+  },
+  "baseline": {
+    "tests": 43,
+    "failures": {
+      "reopeningAuthoringReturnsTheLatestSavedWorkingFiles": "error",
+      "visualSaveRejectsAChangedCurrentLegacySchemaDespiteFrozenEvidence": "failure",
+      "visualSaveRecompilesManagedFilesAndPreservesCurrentUnmanagedFiles": "error",
+      "visualSaveUpgradesUnchangedFrozenCompilerFilesWhenGeneratedContentHasEvolved": "error",
+      "visualSaveUpgradesAProvenLegacySchemaAtTheCurrentVersionPath": "error"
+    }
+  }
+}

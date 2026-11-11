@@ -12,7 +12,7 @@ final class SourceOnlyJinjaGuard {
     private static final Set<String> MATERIALIZATIONS = Set.of("table", "view", "incremental", "ephemeral", "dts_schema_only");
     private static final int MAX_LITERAL_LENGTH = 256;
     private static final int MAX_TAGS = 64;
-    private static final int MAX_METADATA_ENTRIES = 32;
+    private static final int MAX_METADATA_ENTRIES = 1000;
 
     private SourceOnlyJinjaGuard() {}
 
@@ -50,7 +50,7 @@ final class SourceOnlyJinjaGuard {
                 cursor = end + 2;
                 continue;
             }
-            int end = sql.indexOf("}}", start + 2);
+            int end = expressionEnd(sql, start + 2);
             if (end < 0) {
                 dynamic = true;
                 break;
@@ -72,6 +72,34 @@ final class SourceOnlyJinjaGuard {
             cursor = end + 2;
         }
         return new Risk(dynamic, macro, dynamic || macro ? null : materialization, dynamic || macro ? List.of() : List.copyOf(tags));
+    }
+
+    /** Finds the closing delimiter outside strings and nested metadata dictionaries. */
+    static int expressionEnd(String content, int cursor) {
+        char quote = 0;
+        boolean escaped = false;
+        int braces = 0;
+        for (int index = cursor; index + 1 < content.length(); index++) {
+            char current = content.charAt(index);
+            if (quote != 0) {
+                if (escaped) escaped = false;
+                else if (current == '\\') escaped = true;
+                else if (current == quote) quote = 0;
+                continue;
+            }
+            if ((current == '\'' || current == '"')) {
+                quote = current;
+                continue;
+            }
+            if (current == '{') {
+                braces++;
+            } else if (current == '}') {
+                if (braces > 0) braces--;
+                else if (content.charAt(index + 1) == '}') return index;
+                else return -1;
+            }
+        }
+        return -1;
     }
 
     private static int earliest(int first, int second, int third) {
@@ -115,6 +143,7 @@ final class SourceOnlyJinjaGuard {
 
         private final String value;
         private int cursor;
+        private int metadataDepth;
 
         private ExpressionParser(String value) {
             this.value = value;
@@ -241,12 +270,18 @@ final class SourceOnlyJinjaGuard {
                         case "data_type" -> {
                             String type = literal(128);
                             try {
-                                if (!type.equals(com.yuzhi.dts.platform.service.modeling.OdsSchemaDiff.physicalType(type))) throw unsafe();
+                                com.yuzhi.dts.platform.service.modeling.OdsSchemaDiff.physicalType(type);
                             } catch (IllegalArgumentException invalid) { throw unsafe(); }
                         }
                         case "nullable" -> {
                             String bool = identifier(false);
                             if (!"True".equals(bool) && !"False".equals(bool)) throw unsafe();
+                        }
+                        case "identity" -> {
+                            if (!"True".equals(identifier(false))) throw unsafe();
+                        }
+                        case "default" -> {
+                            if (!Set.of("CURRENT_TIMESTAMP", "EXCEL_SOURCE").contains(literal(64))) throw unsafe();
                         }
                         default -> throw unsafe();
                     }
@@ -255,7 +290,8 @@ final class SourceOnlyJinjaGuard {
                     require(',');
                 } while (true);
                 require('}');
-                if (!keys.equals(Set.of("name", "data_type", "nullable")) || names.size() > 1000) throw unsafe();
+                if (!keys.containsAll(Set.of("name", "data_type", "nullable")) ||
+                    (keys.contains("identity") && keys.contains("default")) || names.size() > 1000) throw unsafe();
                 skipWhitespace();
                 if (peek(']')) break;
                 require(',');
@@ -290,6 +326,7 @@ final class SourceOnlyJinjaGuard {
         }
 
         private void metadataMap() {
+            if (++metadataDepth > 8) throw unsafe();
             require('{');
             skipWhitespace();
             Set<String> keys = new LinkedHashSet<>();
@@ -308,10 +345,17 @@ final class SourceOnlyJinjaGuard {
                 if (peek('}')) throw unsafe();
             }
             require('}');
+            metadataDepth--;
         }
 
         private void metadataScalar() {
             skipWhitespace();
+            if (peek('{')) { metadataMap(); return; }
+            if (peek('[')) { tagValue(); return; }
+            if (peek('T') || peek('F')) {
+                if (!Set.of("True", "False").contains(identifier(false))) throw unsafe();
+                return;
+            }
             if (peek('\'') || peek('"')) {
                 literal(MAX_LITERAL_LENGTH);
                 return;

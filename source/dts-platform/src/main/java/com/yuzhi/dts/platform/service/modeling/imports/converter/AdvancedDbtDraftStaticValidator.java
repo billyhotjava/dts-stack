@@ -270,6 +270,7 @@ public class AdvancedDbtDraftStaticValidator {
         }
 
         private static int findEnd(String content, int cursor, char closeMarker, boolean comment) {
+            if (!comment && closeMarker == '}') return SourceOnlyJinjaGuard.expressionEnd(content, cursor);
             char quote = 0;
             boolean escaped = false;
             for (int index = cursor; index + 1 < content.length(); index++) {
@@ -301,6 +302,7 @@ public class AdvancedDbtDraftStaticValidator {
             private final String expression;
             private final String path;
             private int cursor;
+            private int metadataDepth;
 
             private SafeExpression(String expression, String path) {
                 this.expression = expression;
@@ -405,13 +407,20 @@ public class AdvancedDbtDraftStaticValidator {
                             case "data_type" -> {
                                 String type = stringLiteral();
                                 try {
-                                    String canonical = com.yuzhi.dts.platform.service.modeling.OdsSchemaDiff.physicalType(type);
-                                    if (!canonical.equals(type)) unsupported(path, "noncanonical structure column type");
+                                    com.yuzhi.dts.platform.service.modeling.OdsSchemaDiff.physicalType(type);
                                 } catch (IllegalArgumentException invalid) { unsupported(path, "unsupported structure column type"); }
                             }
                             case "nullable" -> {
                                 String value = identifier();
                                 if (!"True".equals(value) && !"False".equals(value)) unsupported(path, "nonliteral structure nullability");
+                            }
+                            case "identity" -> {
+                                if (!"True".equals(identifier())) unsupported(path, "structure identity requires literal True");
+                            }
+                            case "default" -> {
+                                if (!Set.of("CURRENT_TIMESTAMP", "EXCEL_SOURCE").contains(stringLiteral())) {
+                                    unsupported(path, "unsupported structure column default");
+                                }
                             }
                             default -> unsupported(path, "unknown structure column key");
                         }
@@ -419,7 +428,10 @@ public class AdvancedDbtDraftStaticValidator {
                         if (peek('}')) { expect('}'); break; }
                         expect(',');
                     }
-                    if (!keys.equals(Set.of("name", "data_type", "nullable"))) unsupported(path, "incomplete structure column");
+                    if (!keys.containsAll(Set.of("name", "data_type", "nullable")) ||
+                        (keys.contains("identity") && keys.contains("default"))) {
+                        unsupported(path, "incomplete or conflicting structure column");
+                    }
                     if (names.size() > 1000) unsupported(path, "too many structure columns");
                     skipWhitespace();
                     if (peek(']')) { expect(']'); return; }
@@ -428,32 +440,35 @@ public class AdvancedDbtDraftStaticValidator {
             }
 
             private void literalMap() {
+                if (++metadataDepth > 8) unsupported(path, "config metadata nesting too deep");
                 expect('{');
-                skipWhitespace();
-                int count = 0;
                 Set<String> keys = new HashSet<>();
-                if (peek('}')) {
-                    expect('}');
-                    return;
-                }
-                while (true) {
+                int count = 0;
+                skipWhitespace();
+                while (!peek('}')) {
                     String key = stringLiteral();
                     if (!keys.add(key)) unsupported(path, "duplicate config metadata key");
                     expect(':');
                     literalScalar();
-                    if (++count > 32) unsupported(path, "too many config metadata entries");
+                    if (++count > 1000) unsupported(path, "too many config metadata entries");
                     skipWhitespace();
-                    if (peek('}')) {
-                        expect('}');
-                        return;
-                    }
+                    if (peek('}')) break;
                     expect(',');
                     skipWhitespace();
+                    if (peek('}')) unsupported(path, "trailing config metadata separator");
                 }
+                expect('}');
+                metadataDepth--;
             }
 
             private void literalScalar() {
                 skipWhitespace();
+                if (peek('{')) { literalMap(); return; }
+                if (peek('[')) { stringList(); return; }
+                if (peek('T') || peek('F')) {
+                    if (!Set.of("True", "False").contains(identifier())) unsupported(path, "non-literal config metadata value");
+                    return;
+                }
                 if (peek('\'') || peek('"')) {
                     stringLiteral();
                     return;
