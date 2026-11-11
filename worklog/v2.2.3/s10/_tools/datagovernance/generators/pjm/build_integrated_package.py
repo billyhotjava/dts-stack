@@ -222,7 +222,7 @@ def extension_files(base: Path, scope: str) -> dict:
     return {str(p.relative_to(root)): sha(p.read_bytes()) for p in sorted((root / EXTENSIONS[scope]).rglob("*")) if p.is_file()}
 
 
-def fixture_qa(pg_name, project, work, scope, dbt_image, root, verify=False):
+def fixture_qa(pg_name, project, work, scope, dbt_image, root, verify=False, verify_long_text=False):
     program = """import csv,json,sys
 from pathlib import Path
 import psycopg2
@@ -258,6 +258,32 @@ for name,value in expected.items():
         assert cursor.fetchone()[0]==value['fingerprint'],'ODS rebuild changed rows: '+name
 result=verify_business(connection,Path('/fixtures/""" + fixture_dir + """'),""" + repr("eqp" if scope == "eqp" else "pjm-separated") + """,'public')
 result['odsRowsPreserved']=True
+if """ + repr(verify_long_text) + """:
+    definitions=json.loads(Path('/qa/project/ods-tables.json').read_text())['tables']
+    tested_fields=0
+    for table in definitions:
+        columns=[column for column in table['columns']
+                 if column['name']!='id' and (not column['name'].startswith('_dts_') or column['name']=='_dts_source_file')]
+        assert all(column['data_type']=='text' for column in columns),table['name']
+        names=[column['name'] for column in columns]
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT column_name,data_type FROM information_schema.columns WHERE table_schema='public' AND table_name=%s",(table['name'],))
+            actual=dict(cursor.fetchall())
+            assert all(actual[name]=='text' for name in names),table['name']
+            cursor.execute('BEGIN')
+            try:
+                statement=sql.SQL('INSERT INTO public.{} ({}) VALUES ({}) RETURNING {}').format(
+                    sql.Identifier(table['name']),sql.SQL(',').join(map(sql.Identifier,names)),
+                    sql.SQL(',').join(sql.Placeholder() for name in names),
+                    sql.SQL(',').join(sql.SQL('length({})').format(sql.Identifier(name)) for name in names))
+                cursor.execute(statement,['长文本验证'*1024 for name in names])
+                assert all(length==5120 for length in cursor.fetchone()),table['name']
+                tested_fields+=len(names)
+            finally:
+                cursor.execute('ROLLBACK')
+            cursor.execute(sql.SQL("select md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(table['name'])))
+            assert cursor.fetchone()[0]==expected[table['name']]['fingerprint'],table['name']
+    result['longTextValidation']={'tables':len(definitions),'fields':tested_fields,'characters':5120,'testRowsRolledBack':True}
 Path('/qa/business-checks.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
 """
     program += "connection.close()\n"
@@ -306,7 +332,7 @@ def build(scope="pjm", output_dir=None, package_date=None, asset_version="v2.2.3
         evidence = {"sourceCommit": commit, "domainPackage": scope, "projectName": project_name, "inputs": INPUTS, "dbtImageId": dbt_image, "postgresImageId": pg_image,
                     "images": images, "imgversionSha256": sha((repo / "imgversion.conf").read_bytes()),
                     "inputSources": {str(p.relative_to(repo)): sha(p.read_bytes()) for p in sorted(source_project.rglob("*")) if p.is_file()} if source_project else {},
-                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
+                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_AFTER_ODS_STRUCTURE" if source_project else "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
                     "renamedBusinessMacros": RENAMED_MACROS[scope], "renamedMacroFiles": renamed_macro_files,
                     "platformMacroCopies": platform_copies, "dbtPackageDependencies": [],
                     "extensionSources": extension_files(base, scope),
@@ -322,8 +348,12 @@ def build(scope="pjm", output_dir=None, package_date=None, asset_version="v2.2.3
                 time.sleep(1)
             else:
                 raise RuntimeError("Isolated QA database not ready")
-            fixture_qa(pg_name, project, work, scope, dbt_image, assets)
-            for args in [("parse", "--no-partial-parse"), ("build",), ("build",), ("run", "--select", "path:models/ods"), ("docs", "generate")]:
+            if source_project is None:
+                fixture_qa(pg_name, project, work, scope, dbt_image, assets)
+            steps = [("parse", "--no-partial-parse"), ("build",), ("build",), ("run", "--select", "path:models/ods"), ("docs", "generate")]
+            if source_project:
+                steps.insert(0, ("run", "--select", "path:models/ods"))
+            for args in steps:
                 label = "-".join(args).replace(":", "-").replace("/", "-")
                 log = work / (label + ".log")
                 with log.open("w") as stream:
@@ -335,7 +365,9 @@ def build(scope="pjm", output_dir=None, package_date=None, asset_version="v2.2.3
                     evidence["buildResults"] = {status: sum(item["status"] == status for item in results) for status in sorted({item["status"] for item in results})}
                 if result.returncode:
                     raise RuntimeError("QA command failed: " + " ".join(args))
-            fixture_qa(pg_name, project, work, scope, dbt_image, assets, verify=True)
+                if source_project and args[0] == "parse":
+                    fixture_qa(pg_name, project, work, scope, dbt_image, assets)
+            fixture_qa(pg_name, project, work, scope, dbt_image, assets, verify=True, verify_long_text=bool(source_project))
             evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
             evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
             manifest = json.loads((project / "target/manifest.json").read_text())
