@@ -19,3 +19,5 @@
 .document-library{min-width:0;max-width:100%}.document-library .m-toolbar form{display:flex;gap:8px;flex-wrap:wrap;max-width:100%}.document-library .table-wrap{max-width:100%;overflow:auto}.document-library table{min-width:760px}.document-library td a{overflow-wrap:anywhere}.document-library .m-toolbar input{max-width:100%}#document-form fieldset{display:flex;gap:10px;flex-wrap:wrap;border:1px solid #dce6f1}#document-form pre,.drawer pre{white-space:pre-wrap;overflow-wrap:anywhere}.m-graph .m-graph-surface{max-width:none}@media(max-width:767px){.document-library .m-toolbar{display:flex;flex-wrap:wrap}.document-library .m-toolbar form{width:100%}}
 
 .payment-standardization .m-form label,.payment-confirm{display:block;margin:12px 0}.payment-standardization details{margin:16px 0}.payment-standardization #payment-amount-mapping{max-width:100%}.payment-model-context{margin-bottom:20px}.payment-standardization td{max-width:360px;white-space:normal;word-break:break-word}
+
+.finance-dashboard-card .bi-number{min-height:140px}.finance-dashboard-card .bi-number strong{font-size:34px;max-width:100%}.finance-dashboard-card .bi-number span{font-size:13px}
