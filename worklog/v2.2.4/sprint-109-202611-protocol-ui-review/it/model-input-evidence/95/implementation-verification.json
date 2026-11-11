@@ -1,0 +1,70 @@
+{
+  "result": "PASS",
+  "groups": 14,
+  "checks": [
+    {
+      "name": "原模型入口和字段保留，查看默认目标与加载不修改模型定义",
+      "result": "PASS"
+    },
+    {
+      "name": "产出表名独立于模型编码，保存后进入候选快照与构建目标",
+      "result": "PASS"
+    },
+    {
+      "name": "资产登记、质量数据集和标准规则预览一致引用新目标表",
+      "result": "PASS"
+    },
+    {
+      "name": "全量视图与增量表按源码能力切换，配置保存和候选定义一致",
+      "result": "PASS"
+    },
+    {
+      "name": "明细表键字段与主键一致，增量配置缺少键时不能保存",
+      "result": "PASS"
+    },
+    {
+      "name": "已保存但不支持的策略和分区原样显示，明确修复后才保存",
+      "result": "PASS"
+    },
+    {
+      "name": "非法产出表名不进入构建或资产，原登记表保持原值",
+      "result": "PASS"
+    },
+    {
+      "name": "逆向导入固定草稿使用自己的目标表，不继承其他模型的加工目标",
+      "result": "PASS"
+    },
+    {
+      "name": "维度表保留组合存储策略、历史字段绑定与层级维护入口",
+      "result": "PASS"
+    },
+    {
+      "name": "层级编码名称和字段顺序可保存，跨页恢复相同配置",
+      "result": "PASS"
+    },
+    {
+      "name": "历史策略切回覆盖更新清除TYPE2绑定；缺少历史字段阻止构建",
+      "result": "PASS"
+    },
+    {
+      "name": "删除层级字段保留失效引用提示，修复后层级顺序重新编号",
+      "result": "PASS"
+    },
+    {
+      "name": "空层级不能保存，移除空层级后恢复有效草稿",
+      "result": "PASS"
+    },
+    {
+      "name": "只读保护目标、策略和历史配置，原菜单及窄屏布局保留",
+      "result": "PASS"
+    }
+  ],
+  "browser": "95.0.4638.0",
+  "console_errors": [],
+  "backend_requests": [],
+  "scope": "Static source-grounded target/load configuration and physical dimension history controls; not full model-workbench UI parity",
+  "customer_chrome95": "NOT_RUN",
+  "backend": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

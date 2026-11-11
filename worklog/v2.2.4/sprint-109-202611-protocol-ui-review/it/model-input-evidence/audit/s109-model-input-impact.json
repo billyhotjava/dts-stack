@@ -1,0 +1,372 @@
+[
+  {
+    "file": "modeling-workbench.js",
+    "target": "modelEditor",
+    "exit": 1,
+    "result": {
+      "error": "Target 'modelEditor' not found",
+      "target": {
+        "name": "modelEditor"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "saveModel",
+    "exit": 1,
+    "result": {
+      "error": "Target 'saveModel' not found",
+      "target": {
+        "name": "saveModel"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "sourceFields",
+    "exit": 0,
+    "result": {
+      "target": {
+        "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js:fn@0:1.fn@7:19.sourceFields@8:2",
+        "name": "sourceFields",
+        "type": "Variable",
+        "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js"
+      },
+      "direction": "upstream",
+      "impactedCount": 0,
+      "risk": "UNKNOWN",
+      "riskSharedAxes": "UNKNOWN",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "epistemic": "exact",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {},
+      "affected_processes": [],
+      "affected_modules": [],
+      "byDepth": {}
+    }
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "visualTransform",
+    "exit": 1,
+    "result": {
+      "error": "Target 'visualTransform' not found",
+      "target": {
+        "name": "visualTransform"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "previewTransform",
+    "exit": 1,
+    "result": {
+      "error": "Target 'previewTransform' not found",
+      "target": {
+        "name": "previewTransform"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "transform-map",
+    "exit": 1,
+    "result": {
+      "error": "Target 'transform-map' not found",
+      "target": {
+        "name": "transform-map"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "transform-join-add",
+    "exit": 1,
+    "result": {
+      "error": "Target 'transform-join-add' not found",
+      "target": {
+        "name": "transform-join-add"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "change",
+    "exit": 1,
+    "result": {
+      "error": "Target 'change' not found",
+      "target": {
+        "name": "change"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "definition",
+    "exit": 0,
+    "result": {
+      "status": "ambiguous",
+      "message": "Found 2 symbols matching 'definition'. Blast radius differs per candidate (max 0 impacted at risk UNKNOWN). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.",
+      "target": {
+        "name": "definition"
+      },
+      "direction": "upstream",
+      "totalCandidates": 2,
+      "impactedCount": null,
+      "risk": "UNKNOWN",
+      "maxImpactedCount": 0,
+      "maxRisk": "UNKNOWN",
+      "candidates": [
+        {
+          "uid": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@6:9.definition@6:100",
+          "name": "definition",
+          "kind": "",
+          "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+          "line": 7,
+          "score": 0.9,
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": false,
+            "unusedAxes": [
+              {
+                "axis": "processes",
+                "reason": "enrichment-skipped"
+              },
+              {
+                "axis": "modules",
+                "reason": "enrichment-skipped"
+              }
+            ]
+          },
+          "direct": 0,
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+        },
+        {
+          "uid": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@18:9.definition@18:202",
+          "name": "definition",
+          "kind": "Variable",
+          "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+          "line": 19,
+          "score": 0.9,
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": false,
+            "unusedAxes": [
+              {
+                "axis": "processes",
+                "reason": "enrichment-skipped"
+              },
+              {
+                "axis": "modules",
+                "reason": "enrichment-skipped"
+              }
+            ]
+          },
+          "direct": 0,
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+        }
+      ]
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "sourceInput",
+    "exit": 1,
+    "result": {
+      "error": "Target 'sourceInput' not found",
+      "target": {
+        "name": "sourceInput"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "blockers",
+    "exit": 1,
+    "result": {
+      "error": "Target 'blockers' not found",
+      "target": {
+        "name": "blockers"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "build",
+    "exit": 1,
+    "result": {
+      "error": "Target 'build' not found",
+      "target": {
+        "name": "build"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "ready",
+    "exit": 1,
+    "result": {
+      "error": "Target 'ready' not found",
+      "target": {
+        "name": "ready"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-execution-data.js",
+    "target": "paymentModel",
+    "exit": 1,
+    "result": {
+      "error": "Target 'paymentModel' not found",
+      "target": {
+        "name": "paymentModel"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-input-data.js",
+    "target": "input",
+    "exit": 1,
+    "result": {
+      "error": "Target 'input' not found",
+      "target": {
+        "name": "input"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-input-data.js",
+    "target": "validate",
+    "exit": 1,
+    "result": {
+      "error": "Target 'validate' not found",
+      "target": {
+        "name": "validate"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-input-data.js",
+    "target": "upstreamAvailability",
+    "exit": 1,
+    "result": {
+      "error": "Target 'upstreamAvailability' not found",
+      "target": {
+        "name": "upstreamAvailability"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-input-data.js",
+    "target": "physicalDescription",
+    "exit": 1,
+    "result": {
+      "error": "Target 'physicalDescription' not found",
+      "target": {
+        "name": "physicalDescription"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-input-ui.js",
+    "target": "form",
+    "exit": 1,
+    "result": {
+      "error": "Target 'form' not found",
+      "target": {
+        "name": "form"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-input-ui.js",
+    "target": "inventory",
+    "exit": 1,
+    "result": {
+      "error": "Target 'inventory' not found",
+      "target": {
+        "name": "inventory"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  },
+  {
+    "file": "model-input-ui.js",
+    "target": "upstreamSelector",
+    "exit": 1,
+    "result": {
+      "error": "Target 'upstreamSelector' not found",
+      "target": {
+        "name": "upstreamSelector"
+      },
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    }
+  }
+]

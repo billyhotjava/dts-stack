@@ -1,0 +1,62 @@
+[
+  {
+    "suite": "funding-plan",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "funding-plan",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "payment-runtime",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "payment-runtime",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "model-delivery",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "model-delivery",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "modeling-continuity",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "modeling-continuity",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "implementation",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "implementation",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "model-input-runtime",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "model-input-runtime",
+    "browser": "95",
+    "exit": 0
+  }
+]

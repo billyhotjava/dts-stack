@@ -23,5 +23,5 @@
  });
  summary.fields.find(function(field){return field.name==='record_count';}).role='MEASURE';summary.fields.find(function(field){return field.name==='record_count';}).sourceFieldRef='src_0.record_id';summary.transform.groupBy=['project_code'];summary.transform.aggregations=[{targetField:'total_amount',function:'SUM',sourceField:'src_0.amount'},{targetField:'record_count',function:'COUNT',sourceField:'src_0.record_id'}];summary.transform.fieldMappings.find(function(mapping){return mapping.targetField==='record_count';}).sourceField='src_0.record_id';data.deliveryBaselineSummary=JSON.parse(JSON.stringify(summary));data.deliveryBaselineDetail=JSON.parse(JSON.stringify(data.models.find(function(model){return model.id==='model-draft';})));
  delete data.standards.mappings;
- window.DTS_SESSION.attach('modeling',data);
+ data.sourceInventory={version:1,bindings:[]};window.DTS_SESSION.attach('modeling',data);
 }());

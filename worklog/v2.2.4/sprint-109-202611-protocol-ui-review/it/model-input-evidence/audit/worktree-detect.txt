@@ -1,0 +1,34 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 21 files, 56 symbols
+Affected processes: 9
+Risk level: high
+
+Changed symbols:
+  Class ApiExceptionHandler → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java
+  Property FILE_TARGET_IN_USE_REASON → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java
+  Property FILE_TARGET_IN_USE_MESSAGE → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java
+  Method handleStatus → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java
+  Class ApiExceptionHandlerTest → source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandlerTest.java
+  Method shouldExplainFileTargetWrittenByAnotherTaskWithoutNamingIt → source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandlerTest.java
+  Method shouldKeepTamperedTargetInUseReasonsGeneric → source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandlerTest.java
+  Const styles → source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.layout.source-contract.test.ts
+  TypeAlias DraftFormProps → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx
+  Function FieldsPanel → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx
+  Function DimensionDraftForm → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx
+  Function CompatibilityDraftForm → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx
+  Function ModelDefinitionForm → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx
+  TypeAlias Props → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLogicalDependencies.tsx
+  Function ModelLogicalDependencies → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLogicalDependencies.tsx
+... and 41 more
+
+Affected execution flows:
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → UseUserInfo (5 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → Button (4 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → UseWorkbenchTabScope (4 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → UseMenuStore (4 steps) — changed: ModelingWorkbenchBody
+  • ModelingWorkbenchBody → Modal (3 steps) — changed: ModelingWorkbenchBody

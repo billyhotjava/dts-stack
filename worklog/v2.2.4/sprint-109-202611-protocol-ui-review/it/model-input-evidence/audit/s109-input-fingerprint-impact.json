@@ -1,0 +1,9 @@
+{
+  "error": "Target 'inputFingerprint' not found",
+  "target": {
+    "name": "inputFingerprint"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
