@@ -57,7 +57,7 @@ public class AtomicModelRefreshService {
             connection.setAutoCommit(false);
             boolean committed=false;
             try {
-                replace(connection,binding,execution);
+                replace(connection,task,binding,execution);
                 connection.commit();
                 committed=true;
             } finally {
@@ -126,7 +126,8 @@ public class AtomicModelRefreshService {
         }
     }
 
-    private void replace(Connection connection,JsonNode binding,IngestionExecution execution) throws SQLException {
+    private void replace(Connection connection,IngestionTask task,JsonNode binding,IngestionExecution execution) throws SQLException {
+        ModelFileBatch fileBatch=ModelFileBatch.of(task,execution);
         String schema=binding.path("schemaName").asText(),table=binding.path("tableName").asText();
         if(!connection.getCatalog().equals(binding.path("databaseName").asText()))
             throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
@@ -148,7 +149,9 @@ public class AtomicModelRefreshService {
                  where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=?
                    and r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}'=?
                    and r.task_snapshot#>>'{destinationConfig,modelTarget,objectId}'=?
-                """,Long.class,binding.path("modelSpecId").asText(),binding.path("physicalVersion").asText(),binding.path("objectId").asText());
+                   and (cast(? as bigint) is null or e.task_id=cast(? as bigint))
+                """,Long.class,binding.path("modelSpecId").asText(),binding.path("physicalVersion").asText(),binding.path("objectId").asText(),
+                fileBatch==null?null:task.getId(),fileBatch==null?null:task.getId());
             if(newer==null || newer>execution.getId()) throw new IllegalStateException("MODEL_REFRESH_SUPERSEDED：已有更新接入批次，本批次未替换原数据");
             if (requireStageOwner(connection,stage,binding,execution.getId())) return;
             try(var rows=sql.executeQuery("select count(*) from "+stage)) {
@@ -156,19 +159,28 @@ public class AtomicModelRefreshService {
                 if(rows.getLong(1)!=execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH：暂存行数不一致，原数据已保留");
             }
             var columns=new ArrayList<String>();
+            var columnTypes=new java.util.LinkedHashMap<String,String>();
             try(var query=connection.prepareStatement("""
-                select a.attname from pg_attribute a join pg_class c on c.oid=a.attrelid
+                select a.attname,format_type(a.atttypid,a.atttypmod) as column_type from pg_attribute a join pg_class c on c.oid=a.attrelid
                  join pg_namespace n on n.oid=c.relnamespace
                  where n.nspname=? and c.relname=? and a.attnum>0 and not a.attisdropped and a.attgenerated=''
                  order by a.attnum
                 """)) {
                 query.setString(1,schema); query.setString(2,table);
-                try(var rows=query.executeQuery()){while(rows.next()) columns.add(AtomicModelRefreshPlan.quote(rows.getString(1)));}
+                try(var rows=query.executeQuery()){while(rows.next()) {
+                    columns.add(AtomicModelRefreshPlan.quote(rows.getString(1)));
+                    columnTypes.put(rows.getString(1),rows.getString(2));
+                }}
             }
             if(columns.isEmpty()) throw new IllegalStateException("MODEL_REFRESH_COLUMNS_MISSING");
             String projection=String.join(",",columns);
-            sql.executeUpdate("DELETE FROM "+target);
-            int inserted=sql.executeUpdate("INSERT INTO "+target+" ("+projection+") OVERRIDING SYSTEM VALUE SELECT "+projection+" FROM "+stage);
+            int inserted;
+            if(fileBatch!=null) {
+                inserted=fileBatch.write(connection,target,stage,columnTypes);
+            } else {
+                sql.executeUpdate("DELETE FROM "+target);
+                inserted=sql.executeUpdate("INSERT INTO "+target+" ("+projection+") OVERRIDING SYSTEM VALUE SELECT "+projection+" FROM "+stage);
+            }
             if(inserted!=execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH");
             advanceOwnedSequences(connection,target);
             String marker = AtomicModelRefreshPlan.marker(binding.path("modelSpecId").asText(), binding.path("physicalVersion").asText(), execution.getId());

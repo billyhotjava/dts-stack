@@ -1535,6 +1535,46 @@ class AddaxJobServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void shouldReplaceOnlyAnEarlierRunOfTheSameFileWhenAppending() throws Exception {
+        java.util.List<String> postSql = appendedFilePostSql("hash-a");
+
+        assertThat(postSql).filteredOn(sql -> sql.startsWith("DELETE FROM")).singleElement().satisfies(sql -> {
+            assertThat(sql).contains("DELETE FROM ods_patent_info", "<> '904'", "\"_dts_file_hash\" = 'hash-a'");
+        });
+    }
+
+    @Test
+    void shouldOnlyAddRowsWhenAnAppendedFileHasNoHash() throws Exception {
+        assertThat(appendedFilePostSql(null)).noneMatch(sql -> sql.startsWith("DELETE FROM"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private java.util.List<String> appendedFilePostSql(String fileHash) throws Exception {
+        Map<String, Object> readerConfig = new java.util.LinkedHashMap<>(Map.of(
+            "_fileColumns", java.util.List.of(Map.of("safeName", "patent_no", "type", "string")),
+            "path", java.util.List.of("/opt/airflow/dags/exchange/excel/demo/source.xlsx"),
+            "_fileLanding", Map.of("landingMode", "create_new", "targetTable", "ods_patent_info", "loadMode", "append")
+        ));
+        if (fileHash != null) readerConfig.put("_fileHash", fileHash);
+        Map<String, Object> writerConfig = Map.of(
+            "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
+            "username", "biadmin",
+            "password", "fixture-only-password",
+            "table", "ods_patent_info"
+        );
+        AddaxJobService.AddaxJobResult result = addaxJobService.createJob(
+            "file-append-test", "excelreader", readerConfig, "postgresqlwriter", writerConfig, null, "full_refresh",
+            null, Map.of("executionId", "904", "batchId", "batch-904", "taskId", "9")
+        );
+        Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> writerParams = (Map<String, Object>) ((Map<String, Object>) content.get("writer")).get("parameter");
+        Object postSql = writerParams.get("postSql");
+        return postSql == null ? java.util.List.of() : (java.util.List<String>) postSql;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void shouldForceFileSourceColumnsToLandAsText() throws Exception {
         // Given
         Map<String, Object> readerConfig = Map.of(

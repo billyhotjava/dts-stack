@@ -300,6 +300,46 @@ class TargetTableProvisionerColumnResolutionTest {
     }
 
     @Test
+    void shouldKeepOwnedCreateNewTargetWhenAppendingFiles() throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            snapshotsOwning(7L, "public", "ods_orders"),
+            mock(IngestionSourceResolver.class)
+        );
+        Connection targetConnection = targetConnection(metadataService, true);
+        Statement statement = targetConnection.createStatement();
+        IngestionTask task = managedFileTask("create_new", false, "append");
+        task.setId(7L);
+
+        provisioner.ensureTargetTables(task);
+
+        verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("DROP TABLE"));
+        verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("create table"));
+        verify(targetConnection).commit();
+    }
+
+    @Test
+    void shouldRejectAppendingTogetherWithRecreate() throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            snapshotsOwning(7L, "public", "ods_orders"),
+            mock(IngestionSourceResolver.class)
+        );
+        Connection targetConnection = targetConnection(metadataService, true);
+        Statement statement = targetConnection.createStatement();
+        IngestionTask task = managedFileTask("recreate_existing", true, "append");
+        task.setId(7L);
+
+        assertThatThrownBy(() -> provisioner.ensureTargetTables(task))
+            .hasMessageContaining("不能与“全量重建原表”同时使用");
+        verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("DROP TABLE"));
+    }
+
+    @Test
     void shouldRollbackCreateNewDropWhenReplacementCreateFails() throws Exception {
         JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
         TargetTableProvisioner provisioner = new TargetTableProvisioner(
@@ -593,6 +633,10 @@ class TargetTableProvisionerColumnResolutionTest {
     }
 
     private IngestionTask managedFileTask(String landingMode, boolean recreateConfirmed) {
+        return managedFileTask(landingMode, recreateConfirmed, null);
+    }
+
+    private IngestionTask managedFileTask(String landingMode, boolean recreateConfirmed, String loadMode) {
         IngestionTask task = task(List.of("upload.xlsx"), List.of("public.ods_orders"));
         task.setSourceType("excelreader");
         Map<String, Object> source = new LinkedHashMap<>();
@@ -612,7 +656,7 @@ class TargetTableProvisionerColumnResolutionTest {
                 "scale", 4
             )
         ));
-        source.put("_fileLanding", Map.of(
+        Map<String, Object> landing = new LinkedHashMap<>(Map.of(
             "version", 1,
             "structureMode", "reference_existing",
             "landingMode", landingMode,
@@ -620,6 +664,8 @@ class TargetTableProvisionerColumnResolutionTest {
             "targetTable", "public.ods_orders",
             "recreateConfirmed", recreateConfirmed
         ));
+        if (loadMode != null) landing.put("loadMode", loadMode);
+        source.put("_fileLanding", landing);
         task.setSourceConfig(objectMapper.valueToTree(source));
         task.setTableMapping(objectMapper.valueToTree(List.of(
             Map.of("source", "upload.xlsx", "target", "public.ods_orders")

@@ -152,7 +152,7 @@ public class AddaxJobService {
     ) {
         Map<String, Object> resolvedJob = resolveJobConfig(readerType, readerConfig, writerType, writerConfig, jobConfig, runtimeContext);
         if ("full_refresh".equalsIgnoreCase(syncMode) && !ModelTargetGuard.isBound(writerConfig)) {
-            applyFullRefreshPreSql(resolvedJob, runtimeContext);
+            applyFullRefreshPreSql(resolvedJob, runtimeContext, appendedFileHash(readerConfig));
         }
         applyReaderRuntimeOverridesToJob(resolvedJob, runtimeReaderOverrides);
         if (ModelTargetGuard.isBound(writerConfig)) {
@@ -1525,6 +1525,9 @@ public class AddaxJobService {
             throw new IllegalStateException("文件落地方式无效");
         }
         String targetTable = validateManagedFileTableName(landing.get("targetTable"), "目标表", writerType);
+        if (FileLoadMode.from(landing.get("loadMode")) == FileLoadMode.APPEND && "recreate_existing".equals(landingMode)) {
+            throw new IllegalStateException(TargetTableProvisioner.APPEND_RECREATE_CONFLICT);
+        }
         if ("recreate_existing".equals(landingMode)) {
             String referenceTable = validateManagedFileTableName(landing.get("referenceTable"), "参考表", writerType);
             if (!sameManagedFileTable(targetTable, referenceTable, writerType)) {
@@ -3594,7 +3597,27 @@ public class AddaxJobService {
      * after a failed load and preserves table identity and dependent objects.
      */
     @SuppressWarnings("unchecked")
-    private void applyFullRefreshPreSql(Map<String, Object> jobConfig, Map<String, Object> runtimeContext) {
+    /**
+     * For a managed file task written in {@link FileLoadMode#APPEND} mode, the hash of its file: only
+     * rows an earlier run of that file wrote are replaced ("" when the file has no hash, so nothing is
+     * replaced). Null for every other plan, which keeps the latest batch only.
+     */
+    private String appendedFileHash(Map<String, Object> readerConfig) {
+        if (readerConfig == null || !(readerConfig.get("_fileLanding") instanceof Map<?, ?> landing)) {
+            return null;
+        }
+        if (FileLoadMode.from(landing.get("loadMode")) != FileLoadMode.APPEND) {
+            return null;
+        }
+        String hash = resolveFileHash(readerConfig);
+        return StringUtils.hasText(hash) ? hash.trim() : "";
+    }
+
+    private void applyFullRefreshPreSql(
+        Map<String, Object> jobConfig,
+        Map<String, Object> runtimeContext,
+        String appendedFileHash
+    ) {
         if (jobConfig == null || jobConfig.isEmpty()) {
             return;
         }
@@ -3684,10 +3707,18 @@ public class AddaxJobService {
             }
             for (String table : tables) {
                 if (!StringUtils.hasText(table)) continue;
-                postSql.add(
-                    "DELETE FROM " + table + " WHERE " + executionColumn + " <> " + renderedExecutionId
-                        + " OR " + executionColumn + " IS NULL"
-                );
+                if (appendedFileHash == null) {
+                    postSql.add(
+                        "DELETE FROM " + table + " WHERE " + executionColumn + " <> " + renderedExecutionId
+                            + " OR " + executionColumn + " IS NULL"
+                    );
+                } else if (!appendedFileHash.isEmpty()) {
+                    postSql.add(
+                        "DELETE FROM " + table + " WHERE (" + executionColumn + " <> " + renderedExecutionId
+                            + " OR " + executionColumn + " IS NULL) AND "
+                            + quoteIdentifier(DtsOdsTechnicalColumns.FILE_HASH) + " = " + quoteSqlString(appendedFileHash)
+                    );
+                }
             }
             if (!postSql.isEmpty()) {
                 ((Map<String, Object>) paramMap).put("postSql", postSql);

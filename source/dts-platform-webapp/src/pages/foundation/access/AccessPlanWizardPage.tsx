@@ -37,6 +37,7 @@ const initialValues: AccessPlanFormValues = {
 	fileClassification: "INTERNAL",
 	fileStructureMode: "manual",
 	fileLandingMode: "create_new",
+	fileLoadMode: "replace",
 	fileRecreateConfirmed: false,
 	fileAutoId: true,
 	fileAppendToModel: false,
@@ -52,6 +53,7 @@ export default function AccessPlanWizardPage() {
 	const router = useRouter();
 	const kind = useMemo(() => normalizeAccessKind(searchParams.get("kind")), [searchParams]);
 	const editId = useMemo(() => parseEditId(searchParams.get("editId")), [searchParams]);
+	const executeAfterSave = kind === "file" && editId !== undefined && searchParams.get("next") === "execute";
 	const [currentStep, setCurrentStep] = useState<AccessPlanStep>(0);
 	const [submitError, setSubmitError] = useState("");
 	const [form] = Form.useForm<AccessPlanFormValues>();
@@ -147,7 +149,8 @@ export default function AccessPlanWizardPage() {
 			releaseSingleFlight(submitLockRef);
 		}
 		toast.success(result.updated ? "接入计划已更新并生效" : "接入计划已保存并生效");
-		if (result.taskId) router.push(`/foundation/data-sources/access/${result.taskId}`);
+		if (result.taskId)
+			router.push(`/foundation/data-sources/access/${result.taskId}${executeAfterSave ? "?confirm=execute" : ""}`);
 		else router.push(listPath);
 	};
 
@@ -270,7 +273,7 @@ export default function AccessPlanWizardPage() {
 			<div className={styles.shell}>
 				<PageHeader
 					title={`${editId ? "编辑" : "新建"} ${ACCESS_KIND_LABELS[kind]}计划`}
-					actions={<Button onClick={() => router.push(listPath)}>返回列表</Button>}
+					actions={<Button onClick={() => router.push(listPath)}>返回</Button>}
 				/>
 				<div className={styles.contextBar}>
 					<div className={styles.contextMeta}>
@@ -281,6 +284,17 @@ export default function AccessPlanWizardPage() {
 					</div>
 					<Typography.Text type="secondary">连接凭据由平台托管</Typography.Text>
 				</div>
+				{executeAfterSave ? (
+					<Alert
+						className="mb-4"
+						type="info"
+						showIcon
+						message="上传新文件"
+						description={`在第一步上传新文件，其余配置沿用原任务；保存后回到任务详情，确认即执行。当前写入方式：${
+							values.fileLoadMode === "append" ? "追加（保留以前的文件）" : "替换（只替换本任务以前导入的数据）"
+						}，可在第二步修改。`}
+					/>
+				) : null}
 				{wizard.error ? (
 					<Alert className="mb-4" type="error" showIcon message="接入配置加载失败" description={wizard.error} />
 				) : null}
@@ -334,7 +348,7 @@ export default function AccessPlanWizardPage() {
 								</Button>
 							) : (
 								<Button type="primary" loading={wizard.saving} onClick={() => void submit()}>
-									{editId ? "保存修改并生效" : "保存并生效"}
+									保存
 								</Button>
 							)}
 						</Space>

@@ -31,6 +31,11 @@ import {
 	modelTargetSchemaColumns,
 } from "./shared/modelTargetFileColumns";
 
+const LOAD_MODE_HELP = {
+	replace: "每次执行后，本任务以前导入的数据由这次文件的数据替换；其他任务写入同一张表的数据不受影响。",
+	append: "保留本任务以前导入的文件，只新增这次文件的数据；同一个文件重新执行时，先替换它上次写入的行，不会重复。",
+} as const;
+
 type Props = {
 	form: FormInstance<AccessPlanFormValues>;
 	phase?: "source" | "resource";
@@ -101,6 +106,7 @@ export function FileAccessStep({
 	const targetDataSourceId = Form.useWatch("targetDataSourceId", _form);
 	const structureMode = Form.useWatch("fileStructureMode", _form) || "manual";
 	const landingMode = Form.useWatch("fileLandingMode", _form) || "create_new";
+	const loadMode = Form.useWatch("fileLoadMode", _form) === "append" ? "append" : "replace";
 	const modelTarget = Form.useWatch("modelTarget", {
 		form: _form,
 		preserve: true,
@@ -266,6 +272,19 @@ export function FileAccessStep({
 						]}
 					/>
 				</Form.Item>
+				<Form.Item name="fileLoadMode" label="写入方式" extra={LOAD_MODE_HELP[loadMode]}>
+					<Radio.Group
+						onChange={(event) => {
+							if (event.target.value === "append" && landingMode === "recreate_existing") {
+								_form.setFieldsValue({ fileLandingMode: "create_new", fileRecreateConfirmed: false });
+							}
+						}}
+						options={[
+							{ label: "替换（全量）", value: "replace" },
+							{ label: "追加（增量）", value: "append" },
+						]}
+					/>
+				</Form.Item>
 				{appendToModel ? (
 					<ModelTargetBindingPicker form={_form} label="模型表" compact onLabelsChange={setModelLabels} />
 				) : null}
@@ -342,7 +361,7 @@ export function FileAccessStep({
 									{
 										label: "全量重建原表",
 										value: "recreate_existing",
-										disabled: structureMode !== "reference_existing",
+										disabled: structureMode !== "reference_existing" || loadMode === "append",
 									},
 								]}
 							/>

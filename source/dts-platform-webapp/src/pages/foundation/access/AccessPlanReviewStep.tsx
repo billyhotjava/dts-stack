@@ -67,7 +67,13 @@ export function AccessPlanReviewStep({
 				) : null}
 				<Descriptions.Item label="调度">{scheduleText(values)}</Descriptions.Item>
 				<Descriptions.Item label="同步">
-					{kind === "file" ? "全量导入" : values.syncMode === "incremental" ? "增量同步" : "全量同步"}
+					{kind === "file"
+						? values.fileLoadMode === "append"
+							? "追加：保留以前的文件，同一文件重跑不重复"
+							: "替换：只替换本任务以前导入的数据"
+						: values.syncMode === "incremental"
+							? "增量同步"
+							: "全量同步"}
 				</Descriptions.Item>
 				<Descriptions.Item label="提交后">{editing ? "更新配置并立即生效" : "保存并立即生效"}</Descriptions.Item>
 			</Descriptions>

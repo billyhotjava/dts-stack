@@ -9,7 +9,7 @@ import type {
 import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
 import type { ClassificationLevel } from "@/utils/classification";
-import type { FileLandingMode, FileStructureMode } from "./shared/fileTargetSchemaMapping";
+import type { FileLandingMode, FileLoadMode, FileStructureMode } from "./shared/fileTargetSchemaMapping";
 
 export type AccessKind = "database" | "api" | "file";
 export type AccessPlanStep = 0 | 1 | 2;
@@ -56,6 +56,7 @@ export type AccessPlanFormValues = {
 	fileTargetTable?: string;
 	fileStructureMode?: FileStructureMode;
 	fileLandingMode?: FileLandingMode;
+	fileLoadMode?: FileLoadMode;
 	fileReferenceTable?: string;
 	fileRecreateConfirmed?: boolean;
 	fileAutoId: boolean;

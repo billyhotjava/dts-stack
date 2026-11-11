@@ -17,6 +17,7 @@ import { useParams, useRouter } from "@/routes/hooks";
 import { formatTimestamp } from "@/utils/format";
 import { AccessQualityPanel } from "./AccessGovernancePanels";
 import styles from "./AccessPlanDetailPage.module.css";
+import { fileWriteModeLabel } from "./accessManagedFile";
 import { type AccessPlanOperation, runAccessPlanOperation } from "./accessPlanOperations";
 import { inferAccessKind } from "./accessPlanPayload";
 import { resolveAccessRevisionView } from "./accessRevisionView";
@@ -123,6 +124,8 @@ const WRITE_MODE_LABELS: Record<string, string> = {
 };
 
 const writeStrategyLabel = (task: IngestionTaskDTO) => {
+	const fileMode = inferAccessKind(task) === "file" ? fileWriteModeLabel(task, isModelBoundAccess(task)) : null;
+	if (fileMode) return fileMode;
 	if (isModelBoundAccess(task)) return "追加写入已有模型表（不清空、不重建）";
 	const writeMode = String(task.syncConfig?.writeMode || task.syncConfig?.replaceMode || "")
 		.trim()
@@ -168,6 +171,7 @@ export default function AccessPlanDetailPage() {
 	const changesRequestIdRef = useRef(0);
 	const routeTaskIdRef = useRef(taskId);
 	const operationLockRef = useRef<symbol | null>(null);
+	const confirmExecutePromptedRef = useRef<number | null>(null);
 	routeTaskIdRef.current = taskId;
 
 	const loadDetail = useCallback(async () => {
@@ -350,7 +354,7 @@ export default function AccessPlanDetailPage() {
 		Modal.confirm({
 			title: "确认立即执行",
 			width: 620,
-			okText: "确认并立即执行",
+			okText: "执行",
 			cancelText: "取消",
 			content: (
 				<Space direction="vertical" size={12} className="w-full">
@@ -398,6 +402,15 @@ export default function AccessPlanDetailPage() {
 		});
 	};
 
+	// A new file period saved from the wizard comes back with confirm=execute: open the same confirmation once.
+	useEffect(() => {
+		if (searchParams.get("confirm") !== "execute" || loading || !task || !taskBelongsToRoute) return;
+		if (confirmExecutePromptedRef.current === taskId) return;
+		confirmExecutePromptedRef.current = taskId;
+		router.replace(`/foundation/data-sources/access/${taskId}`);
+		handleExecute();
+	});
+
 	const handleDelete = () => {
 		if (!task || taskDeleted) return;
 		const operationTaskId = taskId;
@@ -406,7 +419,7 @@ export default function AccessPlanDetailPage() {
 		Modal.confirm({
 			title: "确认删除接入计划",
 			width: 620,
-			okText: "确认删除",
+			okText: "删除",
 			okButtonProps: { danger: true },
 			cancelText: "取消",
 			content: (
@@ -449,7 +462,7 @@ export default function AccessPlanDetailPage() {
 
 	const returnToFiles = taskBelongsToRoute && task && inferAccessKind(task) === "file";
 	const returnPath = returnToFiles ? "/foundation/data-sources/files" : "/foundation/data-sources";
-	const returnLabel = returnToFiles ? "返回离线文件接入" : "返回接入概览";
+	const returnLabel = "返回";
 
 	if ((loading && !task) || !taskBelongsToRoute) {
 		return (
@@ -506,7 +519,7 @@ export default function AccessPlanDetailPage() {
 				<Descriptions size="small" column={{ xs: 1, sm: 2, xl: 3 }}>
 					<Descriptions.Item label="任务编号">#{task.id || taskId}</Descriptions.Item>
 					<Descriptions.Item label="接入方式">{task.sourceType || "未记录"}</Descriptions.Item>
-					<Descriptions.Item label="同步模式">{writeStrategyLabel(task)}</Descriptions.Item>
+					<Descriptions.Item label="写入方式">{writeStrategyLabel(task)}</Descriptions.Item>
 					<Descriptions.Item label="源数据源">{task.sourceDataSourceId || "未关联"}</Descriptions.Item>
 					<Descriptions.Item label="目标类型">{task.destinationType || "未记录"}</Descriptions.Item>
 					<Descriptions.Item label="调度表达式">{task.syncSchedule || "手动触发"}</Descriptions.Item>
@@ -635,8 +648,23 @@ export default function AccessPlanDetailPage() {
 								)
 							}
 						>
-							编辑计划
+							编辑
 						</Button>
+						{inferAccessKind(task) === "file" ? (
+							<Tooltip title={`换一个文件后执行，写入方式：${writeStrategyLabel(task)}`}>
+								<Button
+									disabled={taskDeleted || operation !== null}
+									onClick={() =>
+										router.push(
+											`/foundation/data-sources/access/new?kind=file&editId=${task.id || taskId}&next=execute`,
+										)
+									}
+									data-testid="platform-access-new-file-period"
+								>
+									上传新文件
+								</Button>
+							</Tooltip>
+						) : null}
 						<Tooltip title={executeReason}>
 							<Button
 								type="primary"
@@ -645,7 +673,7 @@ export default function AccessPlanDetailPage() {
 								onClick={() => void handleExecute()}
 								data-testid="platform-access-execute"
 							>
-								立即执行
+								执行
 							</Button>
 						</Tooltip>
 						<Button
@@ -655,7 +683,7 @@ export default function AccessPlanDetailPage() {
 							onClick={handleDelete}
 							data-testid="platform-access-delete"
 						>
-							删除计划
+							删除
 						</Button>
 						<Button onClick={() => void loadDetail()} disabled={loading || operation !== null}>
 							刷新

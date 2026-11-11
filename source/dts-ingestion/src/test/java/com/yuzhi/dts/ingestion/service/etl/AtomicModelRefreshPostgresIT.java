@@ -52,6 +52,20 @@ class AtomicModelRefreshPostgresIT {
   service=new AtomicModelRefreshService(sources,metadata,platform,jdbc);
  }
  @AfterEach void cleanup(){if(jdbc!=null && schema!=null)jdbc.execute("drop schema "+schema+" cascade");}
+ @Test void fileTaskReplacesOnlyItsOwnRowsEvenAfterAnotherTaskWroteTheSameModel() throws Exception {
+  for(String table:List.of(target,stage)) jdbc.execute("alter table "+table+" add column _dts_task_id varchar(64), add column _dts_execution_id varchar(128), add column _dts_file_hash varchar(128)");
+  jdbc.update("update "+target+" set _dts_task_id='1'");
+  jdbc.update("insert into "+target+"(id,content,_dts_task_id) values(3,'other','2')");
+  jdbc.update("insert into ingestion_task_revision values(2,2,?::jsonb)",json.writeValueAsString(Map.of("destinationConfig",Map.of("modelTarget",binding))));
+  jdbc.update("insert into ingestion_execution(id,task_id,task_revision_id) values(11,2,2)");
+  task.setId(1L);
+  task.setSourceConfig(json.valueToTree(Map.of("_fileHash","hash-1","_fileLanding",Map.of("landingMode","create_new","loadMode","replace"))));
+  execution.setBatchId("batch-10");
+  service.commit(task,execution);
+  assertThat(jdbc.queryForList("select content from "+target+" order by id",String.class)).containsExactly("new","other");
+  assertThat(jdbc.queryForMap("select _dts_task_id,_dts_execution_id,_dts_file_hash from "+target+" where content='new'"))
+    .containsEntry("_dts_task_id","1").containsEntry("_dts_execution_id","10").containsEntry("_dts_file_hash","hash-1");
+ }
  @Test void successfulReplacementPreservesOidAndDependentViewAndCanReplay() throws Exception {
   long oid=binding.path("objectId").asLong();
   service.commit(task,execution);service.commit(task,execution);

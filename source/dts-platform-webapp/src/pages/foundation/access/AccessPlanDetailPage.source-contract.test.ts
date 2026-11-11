@@ -40,8 +40,11 @@ test("access plan detail exposes execution and evidence-preserving deletion with
 	assert.match(SOURCE, /const released = releaseOwnedSingleFlight\(operationLockRef, operationOwner\)/);
 	assert.match(SOURCE, /runAccessPlanOperation\("delete", operationTaskId, ingestionTaskAPI\)/);
 	assert.doesNotMatch(SOURCE, /准入草稿/);
-	assert.match(SOURCE, /立即执行/);
-	assert.match(SOURCE, /删除计划/);
+	for (const label of ["编辑", "上传新文件", "执行", "删除", "刷新"]) {
+		assert.match(SOURCE, new RegExp(`>\\s*${label}\\s*</Button>`));
+	}
+	assert.doesNotMatch(SOURCE, />\s*(?:编辑计划|立即执行|删除计划|上传新一期文件并执行)\s*</);
+	assert.match(SOURCE, /const returnLabel = "返回";/);
 	assert.match(SOURCE, /title:\s*"确认删除接入计划"/);
 	assert.match(SOURCE, /ODS 数据不会被清空/);
 	assert.match(SOURCE, /运行历史、变更记录和审计证据仍会保留/);
@@ -51,7 +54,9 @@ test("access plan detail exposes execution and evidence-preserving deletion with
 
 test("access plan detail requires an explicit execution confirmation with a safe task summary", () => {
 	assert.match(SOURCE, /title:\s*"确认立即执行"/);
-	assert.match(SOURCE, /okText:\s*"确认并立即执行"/);
+	assert.match(SOURCE, /okText:\s*"执行"/);
+	assert.match(SOURCE, /<Descriptions\.Item label="写入方式">\{writeStrategyLabel\(task\)\}/);
+	assert.match(SOURCE, /fileWriteModeLabel\(task, isModelBoundAccess\(task\)\)/);
 	assert.match(SOURCE, /label="任务"/);
 	assert.match(SOURCE, /label="目标表"/);
 	assert.match(SOURCE, /label="写入策略"/);
@@ -98,4 +103,15 @@ test("access plan detail fails closed for invalid identifiers and API failures",
 	assert.match(SOURCE, /setTask\(null\)/);
 	assert.match(SOURCE, /setLoadError\("接入任务加载失败，请稍后重试。"\)/);
 	assert.match(SOURCE, /type="error"/);
+});
+
+test("file access detail offers a new file period through the edit wizard and the same execute confirmation", () => {
+	const wizard = readFileSync(new URL("./AccessPlanWizardPage.tsx", import.meta.url), "utf8");
+	assert.match(SOURCE, /上传新文件/);
+	assert.match(SOURCE, /access\/new\?kind=file&editId=\$\{task\.id \|\| taskId\}&next=execute/);
+	assert.match(SOURCE, /searchParams\.get\("confirm"\) !== "execute"/);
+	assert.match(SOURCE, /confirmExecutePromptedRef\.current === taskId/);
+	assert.match(SOURCE, /handleExecute\(\);/);
+	assert.match(wizard, /kind === "file" && editId !== undefined && searchParams\.get\("next"\) === "execute"/);
+	assert.match(wizard, /executeAfterSave \? "\?confirm=execute" : ""/);
 });
