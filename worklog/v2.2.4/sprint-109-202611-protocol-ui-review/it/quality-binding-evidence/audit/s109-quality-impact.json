@@ -1,0 +1,104 @@
+[
+  {
+    "file": "standard-chain.js",
+    "target": "rulePreview",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'rulePreview' not found\",\n  \"target\": {\n    \"name\": \"rulePreview\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "standard-chain.js",
+    "target": "syncRules",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'syncRules' not found\",\n  \"target\": {\n    \"name\": \"syncRules\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality.js",
+    "target": "dataset",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'dataset' not found\",\n  \"target\": {\n    \"name\": \"dataset\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality.js",
+    "target": "options",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'options' not found\",\n  \"target\": {\n    \"name\": \"options\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality.js",
+    "target": "renderTemplate",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'renderTemplate' not found\",\n  \"target\": {\n    \"name\": \"renderTemplate\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-rules.js",
+    "target": "rulesPage",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'rulesPage' not found\",\n  \"target\": {\n    \"name\": \"rulesPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-rules.js",
+    "target": "ruleRows",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'ruleRows' not found\",\n  \"target\": {\n    \"name\": \"ruleRows\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-rules.js",
+    "target": "q-editor-template",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'q-editor-template' not found\",\n  \"target\": {\n    \"name\": \"q-editor-template\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-rules.js",
+    "target": "submit",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'submit' not found\",\n  \"target\": {\n    \"name\": \"submit\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-config.js",
+    "target": "configPage",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'configPage' not found\",\n  \"target\": {\n    \"name\": \"configPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-config.js",
+    "target": "submit",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'submit' not found\",\n  \"target\": {\n    \"name\": \"submit\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-standard-sync.js",
+    "target": "standardFields",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standardFields' not found\",\n  \"target\": {\n    \"name\": \"standardFields\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-standard-sync.js",
+    "target": "q-standard-sql",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'q-standard-sql' not found\",\n  \"target\": {\n    \"name\": \"q-standard-sql\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-runs.js",
+    "target": "runsPage",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'runsPage' not found\",\n  \"target\": {\n    \"name\": \"runsPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-reports.js",
+    "target": "score",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'score' not found\",\n  \"target\": {\n    \"name\": \"score\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-reports.js",
+    "target": "reportPage",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'reportPage' not found\",\n  \"target\": {\n    \"name\": \"reportPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "sourceInput",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'sourceInput' not found\",\n  \"target\": {\n    \"name\": \"sourceInput\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

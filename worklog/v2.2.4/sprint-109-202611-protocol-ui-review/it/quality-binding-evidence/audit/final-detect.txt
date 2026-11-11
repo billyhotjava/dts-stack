@@ -1,0 +1,17 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 81 files, 10 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Property error → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property error → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property error → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property issueCount → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property issueCount → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property rows → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property rows → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property rows → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Property error → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/standard-chain.js
+  Property error → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/standard-chain.js

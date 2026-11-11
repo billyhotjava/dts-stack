@@ -18,6 +18,6 @@
    {id:'rule-currency-values',name:'付款币种码值',code:'PROJECT_PAYMENT_CURRENCY',type:'一致性',standardElementId:'field-currency',standardElementVersion:1,referenceCode:'CURRENCY',referenceCodeVersion:1,standardCheck:'code',sql:"SELECT * FROM demo_lake.dwd_project_payment WHERE currency NOT IN ('CNY')"}
   ].forEach(function(item){if(!q.rules.some(function(rule){return rule.id===item.id;}))q.rules.push(Object.assign({severity:'高',datasetId:'orders',enabled:true,version:1,status:'已发布',category:'项目资金',description:'关联项目资金标准的固定规则样例',owner:'项目财务负责人',dataLevel:'内部',frequencyCron:'',versions:[{version:1,status:'已发布',sql:item.sql,standardElementVersion:item.standardElementVersion,referenceCodeVersion:item.referenceCodeVersion||null}]},item));});
   q.runs.push({id:'run-project-amount-v1',jobId:'',ruleId:'rule-amount-range',version:1,standardElementVersion:2,datasetId:'orders',state:'通过',quality:'检查通过',execution:'正常完成',statistics:'EXACT',total:35,failed:0,occurrences:0,sample:false,message:'固定历史批次样例；未执行真实检测',sql:'SELECT * FROM demo_lake.dwd_project_payment WHERE amount < 0'});
-  q.chainSeeded=true;
+  q.chainSeeded=true;q.bindingNeedsSeed=true;
  }
 }());

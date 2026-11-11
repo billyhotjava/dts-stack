@@ -1,0 +1,9 @@
+{
+  "error": "Target 'syncPreview' not found",
+  "target": {
+    "name": "syncPreview"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

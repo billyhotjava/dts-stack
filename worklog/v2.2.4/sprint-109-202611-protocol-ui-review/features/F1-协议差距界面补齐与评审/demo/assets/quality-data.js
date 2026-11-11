@@ -1,6 +1,7 @@
 (function () {
  'use strict';
  window.DTS_QUALITY_DATA = {
+  bindingNeedsSeed:false,
   datasets: [
    {id:'orders',name:'项目付款明细',schema:'demo_lake',table:'dwd_project_payment',domain:'项目资金域'},
    {id:'intake',name:'示例待检测表',schema:'demo_lake',table:'demo_intake',domain:'未归属业务域'}

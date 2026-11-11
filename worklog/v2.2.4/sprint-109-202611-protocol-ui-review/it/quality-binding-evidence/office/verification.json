@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "office": "LibreOffice headless open/save XLSX",
+  "input_sha256": "ba03537767ccdf9253799671043d8f55c0b606b057400e3b0c1d46b9070d25e6",
+  "roundtrip_sha256": "66636b30b9a2bb90d25c94f20720a5cfb516c6831d147ebb864eba12c197322d",
+  "scanned_rows": 35,
+  "failed_rows": 0,
+  "pass_ratio": 1,
+  "real_quality_execution": "NOT_RUN"
+}

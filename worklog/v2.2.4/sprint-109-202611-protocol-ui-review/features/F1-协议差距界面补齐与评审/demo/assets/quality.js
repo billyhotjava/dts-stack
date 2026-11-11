@@ -5,9 +5,9 @@
  var Q=window.DTS_Q={data:window.DTS_QUALITY_DATA,lake:'ready',result:'violation',reportResult:'ready',preview:'',issueState:'ready'};
  Q.btn=function(text,action,id,disabled,mutate,reason){return G.btn(text,'q-'+action,id,disabled,mutate,reason);};
  Q.go=function(key,params){G.go('quality-'+key,params);};
- Q.dataset=function(id){return Q.data.datasets.find(function(r){return r.id===id;});};
+ Q.dataset=function(id){return window.DTS_QUALITY_BINDING.dataset(id);};
  Q.rule=function(id){return Q.data.rules.find(function(r){return r.id===id;});};
- Q.options=function(blank){return (blank?[['','请选择资产']]:[]).concat(Q.data.datasets.map(function(r){return [r.id,r.name+' · '+r.schema+' · '+r.domain];}));};
+ Q.options=function(blank){return (blank?[['','请选择资产']]:[]).concat(Q.data.datasets.map(function(row){var r=Q.dataset(row.id);return [r.id,r.name+' · '+r.schema+' · '+r.domain];}));};
  Q.executable=function(r,dataset){return !!(r&&r.enabled&&r.status==='已发布'&&r.datasetId&&Q.dataset(r.datasetId)&&(!dataset||r.datasetId===dataset));};
  Q.available=function(){return Q.lake==='ready';};
  Q.tools=function(){return '<details class="g-review-tools"><summary>质量评审辅助</summary><label>默认数据湖状态<select id="q-lake">'+[['ready','正常'],['empty','暂无可用资产'],['missing','未配置连接'],['failed','连接读取失败'],['loading','加载中']].map(function(x){return '<option value="'+x[0]+'"'+(Q.lake===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>固定校验/试跑结果<select id="q-result">'+[['violation','校验通过，试跑发现违规'],['passed','校验通过，试跑通过'],['invalid','SQL校验未通过'],['failed','连接或执行失败'],['sample-failed','违规已确认，样本读取失败'],['undeduplicated','多语句未去重'],['waiting','等待校验']].map(function(x){return '<option value="'+x[0]+'"'+(Q.result===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>报告结果<select id="q-report-result">'+[['ready','有有效检测'],['empty','暂无有效检测'],['failed','评分读取失败']].map(function(x){return '<option value="'+x[0]+'"'+(Q.reportResult===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>问题单查询<select id="q-issue-state"><option value="ready"'+(Q.issueState==='ready'?' selected':'')+'>正常</option><option value="failed"'+(Q.issueState==='failed'?' selected':'')+'>读取失败</option></select></label><p>固定结果用于评审反馈，不解析或执行输入 SQL，也不连接数据湖。</p></details>';};
@@ -28,7 +28,7 @@
  if(mode==='validate')return '<p>固定校验通过示例；没有检查本次输入的语法或实时列结构，实际 SQL 仍需正式环境验证。</p>';
  if(state==='passed')return '<p>固定试跑示例：检查通过；执行完成。仅适用于此示例，未保存规则或实际执行 SQL。</p>';
  return '<p>固定试跑示例：发现违规；'+(state==='sample-failed'?'样本读取失败，已确认的违规结论保留。':state==='undeduplicated'?'违规记录次数4（多语句可能重复），精确统计不可用，不计入通过率与质量评分。':'执行完成；违规记录次数2。')+'</p>';};
- Q.renderTemplate=function(t,params,dataset){if(!dataset)throw new Error('请选择默认数据湖资产');return t.sqlTemplate.replace(/\{\{table\}\}/g,dataset.schema+'.'+dataset.table).replace(/\{\{column\}\}/g,String(params.column||'record_id'));};
+ Q.renderTemplate=function(t,params,dataset){return window.DTS_QUALITY_BINDING.template(t,params,dataset);};
  G.actions['q-nav']=function(id){Q.go(id);};
  G.actions['q-validate']=function(){Q.checkSql('validate');};
  G.actions['q-preview']=function(){Q.checkSql('preview');};

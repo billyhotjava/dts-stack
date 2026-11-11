@@ -12,24 +12,14 @@
   if(!field.versions)field.versions=[{version:field.version,name:field.name,dataType:field.dataType,definition:field.definition,basisDocuments:JSON.parse(JSON.stringify(field.basisDocuments||[]))}];
   Object.assign(field,next);delete field.pendingEdit;field.version=version;field.changeReason=reason;field.versions.push({version:version,name:field.name,dataType:field.dataType,definition:field.definition,nullable:field.nullable,minimum:field.minimum,maximum:field.maximum,codeSet:field.codeSet||'',basisDocuments:JSON.parse(JSON.stringify(field.basisDocuments||[])),reason:reason});window.DTS_SESSION.save();return '';
  };
- C.ruleStatus=function(rule){var field=C.data().standards.fields.find(function(row){return row.id===rule.standardElementId;});return !rule.standardElementId?'UNBOUND':!field?'UNKNOWN':Number(rule.standardElementVersion)!==Number(field.version)?'STALE':'CURRENT';};
- C.rulePreview=function(rule){
-  var field=C.data().standards.fields.find(function(row){return row.id===rule.standardElementId;}),dataset=window.DTS_QUALITY_DATA.datasets.find(function(row){return row.id===rule.datasetId;});
-  if(!field||!dataset)return {error:'关联的数据元或数据资产未找到。'};
-  if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(field.code))return {error:'标准字段名不适合作为检测字段，请核对。'};
-  var table=dataset.schema+'.'+dataset.table,column=field.code,where='',reference=null;
-  if(rule.standardCheck==='required')where=column+' IS NULL';
-  else if(rule.standardCheck==='range'){var min=field.minimum==null||field.minimum===''?null:Number(field.minimum),max=field.maximum==null||field.maximum===''?null:Number(field.maximum),limits=[];if(min!==null&&!Number.isFinite(min)||max!==null&&!Number.isFinite(max)||min!==null&&max!==null&&max<min)return {error:'金额范围无效，请先核对数据元的最小值和最大值。'};if(min!==null)limits.push(column+' < '+min);if(max!==null)limits.push(column+' > '+max);if(!limits.length)return {error:'数据元尚未设置金额范围，请先完善标准或人工处理。'};where=limits.join(' OR ');}
-  else if(rule.standardCheck==='code'){reference=C.data().standards.codes.find(function(row){return row.code===field.codeSet;});if(!reference||!reference.values.length)return {error:'关联码表没有有效码值，不能生成规则。'};where=column+' NOT IN ('+reference.values.map(function(row){return "'"+String(row[0]).replace(/'/g,"''")+"'";}).join(',')+')';}
-  else return {error:'该规则未提供标准同步方式，请人工处理。'};
-  return {sql:'SELECT * FROM '+table+' WHERE '+where,standardElementVersion:field.version,referenceCode:reference?reference.code:'',referenceCodeVersion:reference?reference.version:null};
- };
+ C.ruleStatus=function(rule){var field=C.data().standards.fields.find(function(row){return row.id===rule.standardElementId;}),code=rule.referenceCode?C.data().standards.codes.find(function(row){return row.code===rule.referenceCode;}):null;return !rule.standardElementId?'UNBOUND':!field||rule.referenceCode&&!code?'UNKNOWN':Number(rule.standardElementVersion)!==Number(field.version)||code&&Number(rule.referenceCodeVersion)!==Number(code.version)?'STALE':'CURRENT';};
+ C.rulePreview=function(rule){return window.DTS_QUALITY_BINDING.rulePreview(rule);};
  C.syncRules=function(ids){
   var rules=ids.map(function(id){return window.DTS_QUALITY_DATA.rules.find(function(rule){return rule.id===id;});});
   if(!rules.length)return '请选择待同步规则。';
   if(rules.some(function(rule){return !rule||!rule.enabled||rule.status!=='已发布'||C.ruleStatus(rule)!=='STALE';}))return '所选规则状态已变化，请重新预览。';
   var previews=rules.map(C.rulePreview),invalid=previews.find(function(row){return row.error;});if(invalid)return invalid.error;
-  rules.forEach(function(rule,index){var preview=previews[index],version=rule.version+1;rule.versions.push({version:version,status:'已发布',sql:preview.sql,standardElementVersion:preview.standardElementVersion,referenceCodeVersion:preview.referenceCodeVersion});Object.assign(rule,preview,{version:version,syncReason:'按当前数据元版本同步（静态示例）'});});window.DTS_SESSION.save();return '';
+  rules.forEach(function(rule,index){var preview=previews[index],version=rule.version+1;rule.versions.push({version:version,status:'已发布',sql:preview.sql,standardElementVersion:preview.standardElementVersion,referenceCodeVersion:preview.referenceCodeVersion,localCheck:window.DTS_QUALITY_BINDING.copy(preview.localCheck)});Object.assign(rule,preview,{version:version,syncReason:'按当前数据元版本同步（静态示例）'});});window.DTS_SESSION.save();return '';
  };
  C.packageObjects=function(){return {field:{id:'field-project-type',code:'project_type',name:'项目类型',dataType:'STRING',length:'16',definition:'项目主档中的业务类型',domain:'项目资金域',source:'项目主档',security:'内部',version:1,state:'有效',nullable:false,codeSet:'PROJECT_TYPE',basisDocuments:[{id:'doc-project-standard',version:2}],versions:[{version:1,name:'项目类型',dataType:'STRING',codeSet:'PROJECT_TYPE'}]},code:{id:'code-project-type',code:'PROJECT_TYPE',name:'项目类型代码表',dataType:'STRING',domain:'项目资金域',scope:'项目主档',definition:'项目资金演示使用的固定业务类型',version:1,state:'已发布',count:3,values:[['PARK','园区建设'],['SYSTEM','应用系统升级'],['DATACENTER','数据中心扩容']],basisDocuments:[{id:'doc-project-standard',version:2}]}};};
  C.applyPackage=function(name){

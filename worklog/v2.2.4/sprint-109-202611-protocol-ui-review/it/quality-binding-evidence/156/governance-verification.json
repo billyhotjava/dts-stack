@@ -1,0 +1,133 @@
+{
+  "result": "PASS",
+  "groups": 30,
+  "checks": [
+    {
+      "name": "静态宿主全部81个视图加载，宿主与源码元数据一致",
+      "result": "PASS"
+    },
+    {
+      "name": "概览保留数据域侧栏、四卡、治理环图和数据域条形分布",
+      "result": "PASS"
+    },
+    {
+      "name": "目录只展示可读已定级资产，元数据治理保留未定级待办",
+      "result": "PASS"
+    },
+    {
+      "name": "目录多家族筛选与深链恢复，不把空结果当加载失败",
+      "result": "PASS"
+    },
+    {
+      "name": "多类资产详情按来源分工，登记重试不改变已完成构建",
+      "result": "PASS"
+    },
+    {
+      "name": "元数据密级只升不降，未封存状态不被密级编辑伪造",
+      "result": "PASS"
+    },
+    {
+      "name": "资产详情七页签和字段状态，非空表单不会显示空配置",
+      "result": "PASS"
+    },
+    {
+      "name": "负责人和说明可保存，治理维护不混入业务标签密级",
+      "result": "PASS"
+    },
+    {
+      "name": "人工密级下限需要封存和原因，不可降级",
+      "result": "PASS"
+    },
+    {
+      "name": "未定级资产字段待开放，申请与生命周期操作阻断",
+      "result": "PASS"
+    },
+    {
+      "name": "生命周期保留五个功能页签、六个阶段及策略读取失败反馈",
+      "result": "PASS"
+    },
+    {
+      "name": "生命周期审批原因和固定待提交记录，原资产状态保持",
+      "result": "PASS"
+    },
+    {
+      "name": "权限申请有效期天数和代申请对象校验，未赋予实际权限",
+      "result": "PASS"
+    },
+    {
+      "name": "标签分类与预置维护限制，八种颜色和启停可操作",
+      "result": "PASS"
+    },
+    {
+      "name": "自定义分类和标签唯一编码、新建、关联、使用后删除",
+      "result": "PASS"
+    },
+    {
+      "name": "结构采集保留设置、触发、结构预览、历史、诊断和漂移",
+      "result": "PASS"
+    },
+    {
+      "name": "标准包外层入口与三步向导可达，不解析伪ZIP",
+      "result": "PASS"
+    },
+    {
+      "name": "阻断预检不给应用入口，错误报告和更换文件可恢复",
+      "result": "PASS"
+    },
+    {
+      "name": "缺少对象快照的历史样例禁用回滚，内置安装不伪造国标",
+      "result": "PASS"
+    },
+    {
+      "name": "只读角色禁止表单维护并可恢复，查询和详情可用",
+      "result": "PASS"
+    },
+    {
+      "name": "三个宽度及通用状态，页面无横向溢出",
+      "result": "PASS"
+    },
+    {
+      "name": "元数据与生命周期补充区嵌入宿主且只读限制传递",
+      "result": "PASS"
+    },
+    {
+      "name": "完整宿主评审说明保留八项原Jira关联，可下载意见",
+      "result": "PASS"
+    },
+    {
+      "name": "血缘父菜单默认影响分析，方向深度筛选及地址刷新保留",
+      "result": "PASS"
+    },
+    {
+      "name": "血缘缺失不补造来源，字段关系和图谱按现有证据显示",
+      "result": "PASS"
+    },
+    {
+      "name": "血缘图谱横纵布局、字段显隐、缩放及节点详情",
+      "result": "PASS"
+    },
+    {
+      "name": "血缘CSV、SVG、PNG导出为本地文件，导入manifest不解析",
+      "result": "PASS"
+    },
+    {
+      "name": "快照对比起止时间校验、固定差异与条件保留",
+      "result": "PASS"
+    },
+    {
+      "name": "工具箱到血缘导入、资产详情到图谱，六个血缘菜单窄屏可用",
+      "result": "PASS"
+    },
+    {
+      "name": "运维四个关联链路入口均进入有效的影响分析宿主",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "backend_requests": [],
+  "console_errors": [],
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}
