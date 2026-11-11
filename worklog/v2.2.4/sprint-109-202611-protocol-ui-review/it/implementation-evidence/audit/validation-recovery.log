@@ -1,0 +1,13 @@
+{"suite": "financial-bi", "browser": "156", "exit": 0}
+{"suite": "financial-bi", "browser": "95", "exit": 0}
+{"suite": "funding-plan", "browser": "156", "exit": 0}
+{"suite": "funding-plan", "browser": "95", "exit": 0}
+{"suite": "modeling-continuity", "browser": "156", "exit": 0}
+{"suite": "modeling-continuity", "browser": "95", "exit": 0}
+{"suite": "payment-standardization", "browser": "156", "exit": 0}
+{"suite": "payment-standardization", "browser": "95", "exit": 0}
+{"suite": "payment-runtime", "browser": "156", "exit": 0}
+{"suite": "payment-runtime", "browser": "95", "exit": 0}
+{"suite": "implementation", "browser": "156", "exit": 0}
+{"suite": "implementation", "browser": "95", "exit": 0}
+FINAL {"legacy_passed": 36, "legacy_total": 36, "focus": [{"suite": "implementation", "browser": "156", "exit": 0}, {"suite": "implementation", "browser": "95", "exit": 0}]}

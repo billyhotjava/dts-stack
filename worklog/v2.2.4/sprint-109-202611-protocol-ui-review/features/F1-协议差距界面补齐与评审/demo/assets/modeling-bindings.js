@@ -33,7 +33,7 @@
   return html+d.standards.fields.map(function(standard){var option=standard.id+'@'+standard.version;return '<option value="'+e(option)+'"'+(option===value?' selected':'')+'>'+e(standard.name+' · '+standard.code+' · v'+standard.version)+'</option>';}).join('');
  };
  M.fieldEditor=function(model,readonly){
-  var rules=window.DTS_FIELD_RULES,dimension=model.type==='维度',scope=dimension?'dimension':'model',preferences=d.fieldDisplayPreferences[scope]?rules.normalizeFieldColumnPreferences(d.fieldDisplayPreferences[scope],dimension):{order:rules.availableFieldColumns(dimension),visible:rules.availableFieldColumns(dimension)};
+  var rules=window.DTS_FIELD_RULES,dimension=['维度','维度表'].indexOf(model.type)>=0,scope=dimension?'dimension':'model',preferences=d.fieldDisplayPreferences[scope]?rules.normalizeFieldColumnPreferences(d.fieldDisplayPreferences[scope],dimension):{order:rules.availableFieldColumns(dimension),visible:rules.availableFieldColumns(dimension)};
   d.fieldDisplayPreferences[scope]=preferences;
   var labels=rules.FIELD_COLUMN_LABELS,columns=preferences.order.filter(function(key){return preferences.visible.indexOf(key)>=0;}),input=function(field,index,key,label,type){return '<input data-m-field="'+key+'" data-index="'+index+'" data-m-mutate aria-label="'+e(label)+index+'" type="'+(type||'text')+'" value="'+e(field[key]==null?'':field[key])+'"'+(type==='number'?' min="0" step="1"':'')+'>';};
   var settings='<details class="model-field-settings"'+(M.fieldSettingsOpen?' open':'')+'><summary>字段显示设置</summary><p>隐藏或调整列只影响本次静态评审显示，不删除字段值。</p><ul>'+preferences.order.map(function(key,index){return '<li><label><input type="checkbox" data-m-column="'+key+'" aria-label="显示'+e(labels[key])+'"'+(preferences.visible.indexOf(key)>=0?' checked':'')+(key==='name'?' disabled data-m-fixed="true"':'')+'>'+e(labels[key])+'</label>'+M.btn('上移','field-column-up',key,index===0)+M.btn('下移','field-column-down',key,index===preferences.order.length-1)+'</li>';}).join('')+'</ul>'+M.btn('恢复默认列','field-column-reset')+'</details>';
@@ -54,12 +54,12 @@
   });
   var select=document.getElementById('m-modelId');select.addEventListener('change',function(){document.getElementById('m-code').innerHTML=fields(select.value).map(function(field){return '<option value="'+e(field[0])+'">'+e(field[1])+'</option>';}).join('');});
  };
- M.actions['field-column-up']=function(key){var scope=M.model.type==='维度'?'dimension':'model';d.fieldDisplayPreferences[scope]=window.DTS_FIELD_RULES.moveFieldColumn(d.fieldDisplayPreferences[scope],key,-1);M.fieldSettingsOpen=true;M.workbench();};
- M.actions['field-column-down']=function(key){var scope=M.model.type==='维度'?'dimension':'model';d.fieldDisplayPreferences[scope]=window.DTS_FIELD_RULES.moveFieldColumn(d.fieldDisplayPreferences[scope],key,1);M.fieldSettingsOpen=true;M.workbench();};
- M.actions['field-column-reset']=function(){d.fieldDisplayPreferences[M.model.type==='维度'?'dimension':'model']=window.DTS_FIELD_RULES.defaultFieldColumns(M.model.type==='维度');M.fieldSettingsOpen=true;M.workbench();};
+ M.actions['field-column-up']=function(key){var scope=['维度','维度表'].indexOf(M.model.type)>=0?'dimension':'model';d.fieldDisplayPreferences[scope]=window.DTS_FIELD_RULES.moveFieldColumn(d.fieldDisplayPreferences[scope],key,-1);M.fieldSettingsOpen=true;M.workbench();};
+ M.actions['field-column-down']=function(key){var scope=['维度','维度表'].indexOf(M.model.type)>=0?'dimension':'model';d.fieldDisplayPreferences[scope]=window.DTS_FIELD_RULES.moveFieldColumn(d.fieldDisplayPreferences[scope],key,1);M.fieldSettingsOpen=true;M.workbench();};
+ M.actions['field-column-reset']=function(){d.fieldDisplayPreferences[['维度','维度表'].indexOf(M.model.type)>=0?'dimension':'model']=window.DTS_FIELD_RULES.defaultFieldColumns(['维度','维度表'].indexOf(M.model.type)>=0);M.fieldSettingsOpen=true;M.workbench();};
  M.actions['model-field-clear']=function(){if(!M.modelPermission())return;M.model.fields=M.model.fields.filter(function(field){return field.name.trim()||field.label.trim();});M.markModelDirty();M.workbench();};
  document.addEventListener('change',function(event){var el=event.target;
-  if(el.hasAttribute('data-m-column')){var scope=M.model.type==='维度'?'dimension':'model',preferences=d.fieldDisplayPreferences[scope],key=el.dataset.mColumn;preferences.visible=el.checked?preferences.visible.concat([key]):preferences.visible.filter(function(value){return value!==key;});M.fieldSettingsOpen=true;M.workbench();}
+  if(el.hasAttribute('data-m-column')){var scope=['维度','维度表'].indexOf(M.model.type)>=0?'dimension':'model',preferences=d.fieldDisplayPreferences[scope],key=el.dataset.mColumn;preferences.visible=el.checked?preferences.visible.concat([key]):preferences.visible.filter(function(value){return value!==key;});M.fieldSettingsOpen=true;M.workbench();}
   if(el.id==='m-batch-classification'&&el.value&&M.modelPermission()){M.model.fields.forEach(function(field){field.securityLevel=el.value;});M.markModelDirty();M.workbench();}
  });
 }());

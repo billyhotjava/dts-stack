@@ -1,0 +1,12 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 75 files, 5 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Variable dataset → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Variable oldBuild → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Variable oldExecutions → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js
+  Variable key → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-workbench.js
+  Variable relation → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/quality-binding.js

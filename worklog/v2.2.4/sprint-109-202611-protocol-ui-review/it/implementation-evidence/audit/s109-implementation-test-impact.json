@@ -1,0 +1,9 @@
+{
+  "error": "Target 'check' not found",
+  "target": {
+    "name": "check"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

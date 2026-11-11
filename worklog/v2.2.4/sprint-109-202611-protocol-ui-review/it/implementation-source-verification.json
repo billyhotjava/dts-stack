@@ -1,0 +1,156 @@
+{
+  "result": "PASS",
+  "scope": "Static source-grounded target/load and physical dimension history controls; not full workbench parity",
+  "route": "/data-modeling/dimensions/workbench",
+  "native_demo": "modeling-native.html?view=dimensions-workbench",
+  "capabilities": {
+    "adapter": "postgres",
+    "loadStrategies": [
+      "FULL",
+      "INCREMENTAL"
+    ],
+    "materializationsByLoadStrategy": {
+      "FULL": [
+        "table",
+        "view"
+      ],
+      "INCREMENTAL": [
+        "incremental"
+      ]
+    },
+    "partitionFieldsSupported": false,
+    "incrementalKeyRequired": true
+  },
+  "target_identifier_pattern": "^[a-z][a-z0-9_]{0,62}$",
+  "target_boundary_cases": [
+    {
+      "name": "a",
+      "valid": true
+    },
+    {
+      "name": "_bad",
+      "valid": false
+    },
+    {
+      "name": "Bad",
+      "valid": false
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "name": "a.b",
+      "valid": false
+    },
+    {
+      "name": "x-y",
+      "valid": false
+    },
+    {
+      "name": "x1",
+      "valid": true
+    },
+    {
+      "name": " a ",
+      "valid": true
+    }
+  ],
+  "source_sha256": {
+    "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json": "71e5d4e22ab5c89892aa12cbf4242bf5e00185be80263f2830bc5a7bf5c7c00e",
+    "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx": "9d1e4e1a590a3dbd9b87af19670823b24214045822fa7508a176e97c3421cd11",
+    "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx": "5bdc77ee1286d2c17ef166e97da4390e511da9e4ba0b2939ece1d0f2f1e42e9b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx": "7de6e8ebc2d68fae7893fe3b79d186f145865986e17c6e235c1d4838807ece8d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationExecutionFields.tsx": "92c4cce4950b636df71df1e4d1ec7c6ef3a8abbd8504a437fcff7a16a1e91032",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDimensionHistoryFields.tsx": "7adec1afed5b79d3c10caf78b11bda3a930550e8bb8eee9596839b1d2e392f65",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx": "9f6c9c3f2a5d4a3b08e99989c5006b5484d320243906bb73e5e7d5424c065958",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldEditorTable.tsx": "60c33aec3be0bb50a2bec5bbc1d4eb456779249044552d45cb2671958ed7a116",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx": "853554eaeb6bf28b7be2b4d43641492f9d4fe52c7cec8656c708be5723acafcb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx": "e1cd85a0d34786f845139315b8870b4b8c6ef25e9571271b2de7b9fbc5ed1f80",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/DbtCodeEditor.tsx": "3f713d27a5718bcdc6ca3d1780f4563453df86626ecc0ee877ed7e423a398d33",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java": "def356775bf9f597aee0ffd626759a87ec67c8d37b3720721f4425bd3fc1d1a0",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecContract.java": "78b2774ef47d80787736f885456fc53db57e0d5e5d116ea9780585f9b01d1ce9",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java": "aac5351d8605339d1f531c4e210566ffeec88b1036b6dd0a72f8e9e4845c056c"
+  },
+  "control_groups": [
+    {
+      "source": "ModelImplementationForm/ModelImplementationExecutionFields",
+      "controls": [
+        "产出表英文名",
+        "存储方式",
+        "加载策略",
+        "存储策略",
+        "分区不支持提示/清空旧配置"
+      ],
+      "status": "STATIC_IMPLEMENTED",
+      "browser_test": "implementation-smoke target/load and validity scenarios"
+    },
+    {
+      "source": "ModelDimensionHistoryFields",
+      "controls": [
+        "NONE/TYPE1/TYPE2",
+        "生效开始/结束/当前标志字段",
+        "层级编码/名称/字段",
+        "增删层级与顺序",
+        "失效字段提示"
+      ],
+      "status": "STATIC_IMPLEMENTED",
+      "browser_test": "implementation-smoke physical dimension history/hierarchy scenarios"
+    },
+    {
+      "source": "ModelDefinitionForm dimension branch/ModelFieldEditorTable",
+      "controls": [
+        "物理维度表主键",
+        "非空",
+        "维度属性编码",
+        "KEY角色与主键一致"
+      ],
+      "status": "STATIC_IMPLEMENTED",
+      "browser_test": "implementation-smoke physical dimension creation; field table defaults remain extracted from product source"
+    }
+  ],
+  "remaining_workbench_gaps": [
+    {
+      "source": "ModelImplementationBindingFields/ModelUpstreamSelector/ModelSourceInventoryDialog",
+      "missing": [
+        "按模型类型的数据来源方式",
+        "资产目录登记源表",
+        "版本化上游选择与依赖检查",
+        "生成策略"
+      ],
+      "status": "GAP"
+    },
+    {
+      "source": "ModelImplementationBindingFields definitionOnly",
+      "missing": [
+        "引用维度模型",
+        "事实类型",
+        "时间语义与时间字段",
+        "应用场景"
+      ],
+      "status": "GAP"
+    },
+    {
+      "source": "DbtCodeEditor/ModelingWorkbenchEditor",
+      "missing": [
+        "完整代码编辑工作区与文件定位",
+        "草稿保存/校验/提交及与可视化配置关系"
+      ],
+      "status": "GAP"
+    },
+    {
+      "source": "ModelWizardEditorActions/ModelCompactEditorActions",
+      "missing": [
+        "分开的业务定义与加工配置操作、暂存及提交控制"
+      ],
+      "status": "GAP"
+    }
+  ],
+  "full_ui_coverage": "GAP",
+  "backend": "NOT_RUN",
+  "production_source_modified_by_this_change": false
+}
