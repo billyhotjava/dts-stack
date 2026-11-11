@@ -26,9 +26,9 @@
       "code": "pjm",
       "name": "项目管理",
       "project": "pm_analytics_v3",
-      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261111-integrated.zip",
-      "packageSha256": "90d81ae1f36be8fc2bce233b4e6f0369c0136945e41f97a0c0dc1429f80b1f9b",
-      "packageSourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf",
+      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261111-r2-integrated.zip",
+      "packageSha256": "b9db620df0344f87a38376937660f38b2fa652a1712cf59f5d9421b55cbd174d",
+      "packageSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19",
       "counts": {
         "sqlNodes": 73,
         "canonicalModels": 53,
@@ -6663,47 +6663,47 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "budget_no",
               "description": "budget_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subtopic",
               "description": "subtopic",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "research_lab",
               "description": "research_lab",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "budget_amount_adjusted",
               "description": "budget_amount_adjusted",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "prepaid_amount",
               "description": "prepaid_amount",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "book_cost_amount",
               "description": "book_cost_amount",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "payable_amount",
               "description": "payable_amount",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "snapshot_date",
               "description": "snapshot_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -6738,7 +6738,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -6790,147 +6790,147 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subsystem",
               "description": "subsystem",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "pbs_no",
               "description": "pbs_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "pbs_name",
               "description": "pbs_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "self_or_outsource",
               "description": "self_or_outsource",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "supplier_name",
               "description": "supplier_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "is_long_cycle",
               "description": "is_long_cycle",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "contract_negotiation_date",
               "description": "contract_negotiation_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "contract_negotiation_week",
               "description": "contract_negotiation_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "contract_delivery_date",
               "description": "contract_delivery_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "contract_delivery_week",
               "description": "contract_delivery_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "actual_delivery_date",
               "description": "actual_delivery_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "actual_delivery_week",
               "description": "actual_delivery_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_inspect_date",
               "description": "plan_inspect_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_inspect_week",
               "description": "plan_inspect_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "complete_inspect_date",
               "description": "complete_inspect_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "complete_inspect_week",
               "description": "complete_inspect_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "install_date",
               "description": "install_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "install_week",
               "description": "install_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept_owner",
               "description": "dept_owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "control_dept_owner",
               "description": "control_dept_owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "weekly_progress",
               "description": "weekly_progress",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "affects_major_node",
               "description": "affects_major_node",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_level",
               "description": "risk_level",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_content",
               "description": "risk_content",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "delay_impact",
               "description": "delay_impact",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "remark",
               "description": "remark",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -6965,7 +6965,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -7017,117 +7017,117 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subsystem",
               "description": "subsystem",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "node_task",
               "description": "node_task",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_date",
               "description": "plan_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_week",
               "description": "plan_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "completion_status",
               "description": "completion_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_category",
               "description": "measure_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_title",
               "description": "measure_title",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_person",
               "description": "follow_up_person",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "main_recipient",
               "description": "main_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "cc_recipient",
               "description": "cc_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_date",
               "description": "follow_up_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_week",
               "description": "follow_up_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_status",
               "description": "closure_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_date",
               "description": "final_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_week",
               "description": "final_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable_type",
               "description": "closure_deliverable_type",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable",
               "description": "closure_deliverable",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_content",
               "description": "risk_content",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "remark",
               "description": "remark",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -7162,7 +7162,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -7214,167 +7214,167 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subsystem",
               "description": "subsystem",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "node_task",
               "description": "node_task",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_start_date",
               "description": "plan_start_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_date",
               "description": "plan_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_week",
               "description": "plan_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "deliverable",
               "description": "deliverable",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "node_type",
               "description": "node_type",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "owner",
               "description": "owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept",
               "description": "dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept_leader",
               "description": "dept_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "completion_status",
               "description": "completion_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "collab_dept",
               "description": "collab_dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "supervisor_dept",
               "description": "supervisor_dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "delay_expected_date",
               "description": "delay_expected_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "incomplete_reason",
               "description": "incomplete_reason",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_level",
               "description": "risk_level",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_content",
               "description": "risk_content",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "delay_impact",
               "description": "delay_impact",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "actual_start_date",
               "description": "actual_start_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "actual_date",
               "description": "actual_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "actual_week",
               "description": "actual_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "institute_leader",
               "description": "institute_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "source",
               "description": "source",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "original_plan_date",
               "description": "original_plan_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "delay_days_changed",
               "description": "delay_days_changed",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "delay_days_unchanged",
               "description": "delay_days_unchanged",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "delay_applied",
               "description": "delay_applied",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "project_manager",
               "description": "project_manager",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "highlight",
               "description": "highlight",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -7409,7 +7409,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -7461,107 +7461,107 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subsystem",
               "description": "subsystem",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_name",
               "description": "issue_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept",
               "description": "dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "team_leader",
               "description": "team_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept_leader",
               "description": "dept_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_date",
               "description": "issue_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_week",
               "description": "issue_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_summary",
               "description": "issue_summary",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_category",
               "description": "issue_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "zero_plan",
               "description": "zero_plan",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "zero_plan_synced",
               "description": "zero_plan_synced",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "new_plan_count",
               "description": "new_plan_count",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "status",
               "description": "status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "current_progress",
               "description": "current_progress",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "zero_complete_date",
               "description": "zero_complete_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "zero_complete_week",
               "description": "zero_complete_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "project_manager",
               "description": "project_manager",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -7596,7 +7596,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -7648,167 +7648,167 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subsystem",
               "description": "subsystem",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_name",
               "description": "issue_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept",
               "description": "dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "team_leader",
               "description": "team_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept_leader",
               "description": "dept_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_date",
               "description": "issue_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_week",
               "description": "issue_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_summary",
               "description": "issue_summary",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "issue_category",
               "description": "issue_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "zero_plan",
               "description": "zero_plan",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "zero_plan_synced",
               "description": "zero_plan_synced",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "new_plan_count",
               "description": "new_plan_count",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "status",
               "description": "status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "current_progress",
               "description": "current_progress",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "project_manager",
               "description": "project_manager",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_category",
               "description": "measure_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_title",
               "description": "measure_title",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_person",
               "description": "follow_up_person",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "main_recipient",
               "description": "main_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "cc_recipient",
               "description": "cc_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_date",
               "description": "follow_up_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_week",
               "description": "follow_up_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_status",
               "description": "closure_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_date",
               "description": "final_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_week",
               "description": "final_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable_type",
               "description": "closure_deliverable_type",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable",
               "description": "closure_deliverable",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_content",
               "description": "risk_content",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "remark",
               "description": "remark",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -7843,7 +7843,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -7895,157 +7895,157 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_name",
               "description": "risk_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subsystem",
               "description": "subsystem",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "belonging_unit",
               "description": "belonging_unit",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_description",
               "description": "risk_description",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_submit_time",
               "description": "risk_submit_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_submit_week",
               "description": "risk_submit_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_phase",
               "description": "risk_phase",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_category",
               "description": "risk_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_level",
               "description": "risk_level",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "impact_scope",
               "description": "impact_scope",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "response_measure",
               "description": "response_measure",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_release_time",
               "description": "final_release_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_release_week",
               "description": "final_release_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "monthly_control_plan",
               "description": "monthly_control_plan",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "weekly_release_plan",
               "description": "weekly_release_plan",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "release_plan_synced",
               "description": "release_plan_synced",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "new_plan_count",
               "description": "new_plan_count",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "progress_stat_time",
               "description": "progress_stat_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "progress_stat_week",
               "description": "progress_stat_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "progress_situation",
               "description": "progress_situation",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "response_owner",
               "description": "response_owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "control_owner",
               "description": "control_owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept",
               "description": "dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_status",
               "description": "risk_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_release_date",
               "description": "risk_release_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_release_week",
               "description": "risk_release_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "remark",
               "description": "remark",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -8080,7 +8080,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -8132,212 +8132,212 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_name",
               "description": "risk_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "subsystem",
               "description": "subsystem",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "belonging_unit",
               "description": "belonging_unit",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_description",
               "description": "risk_description",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_submit_time",
               "description": "risk_submit_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_submit_week",
               "description": "risk_submit_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_phase",
               "description": "risk_phase",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_category",
               "description": "risk_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_level",
               "description": "risk_level",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "impact_scope",
               "description": "impact_scope",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "response_measure",
               "description": "response_measure",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_release_time",
               "description": "final_release_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "monthly_control_plan",
               "description": "monthly_control_plan",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "weekly_release_plan",
               "description": "weekly_release_plan",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "release_plan_synced",
               "description": "release_plan_synced",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "new_plan_count",
               "description": "new_plan_count",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "progress_stat_time",
               "description": "progress_stat_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "progress_stat_week",
               "description": "progress_stat_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "progress_situation",
               "description": "progress_situation",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "response_owner",
               "description": "response_owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "control_owner",
               "description": "control_owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept",
               "description": "dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_status",
               "description": "risk_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "project_manager",
               "description": "project_manager",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_category",
               "description": "measure_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_title",
               "description": "measure_title",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_person",
               "description": "follow_up_person",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "main_recipient",
               "description": "main_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "cc_recipient",
               "description": "cc_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_date",
               "description": "follow_up_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_week",
               "description": "follow_up_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_status",
               "description": "closure_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_date",
               "description": "final_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_week",
               "description": "final_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable_type",
               "description": "closure_deliverable_type",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable",
               "description": "closure_deliverable",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_content",
               "description": "risk_content",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "remark",
               "description": "remark",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -8372,7 +8372,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -8424,207 +8424,207 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "tech_state_name",
               "description": "tech_state_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_item",
               "description": "change_item",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "owner",
               "description": "owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept",
               "description": "dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept_leader",
               "description": "dept_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_submit_time",
               "description": "change_submit_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_submit_week",
               "description": "change_submit_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "completion_signature",
               "description": "completion_signature",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "signature_closure_date",
               "description": "signature_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "signature_closure_week",
               "description": "signature_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_reason",
               "description": "change_reason",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_category",
               "description": "change_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_file_closure_date",
               "description": "plan_file_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_file_closure_week",
               "description": "plan_file_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_reform_date",
               "description": "plan_reform_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_reform_week",
               "description": "plan_reform_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_synced",
               "description": "plan_synced",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "new_plan_count",
               "description": "new_plan_count",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "affected_files",
               "description": "affected_files",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "affected_objects",
               "description": "affected_objects",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "file_signature_status",
               "description": "file_signature_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "reform_status",
               "description": "reform_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "project_manager",
               "description": "project_manager",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_category",
               "description": "measure_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "measure_title",
               "description": "measure_title",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_person",
               "description": "follow_up_person",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "main_recipient",
               "description": "main_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "cc_recipient",
               "description": "cc_recipient",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_date",
               "description": "follow_up_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "follow_up_week",
               "description": "follow_up_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_status",
               "description": "closure_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_date",
               "description": "final_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "final_closure_week",
               "description": "final_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable_type",
               "description": "closure_deliverable_type",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "closure_deliverable",
               "description": "closure_deliverable",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "risk_content",
               "description": "risk_content",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "remark",
               "description": "remark",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -8659,7 +8659,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",
@@ -8711,167 +8711,167 @@
             {
               "name": "project_no",
               "description": "project_no",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "tech_state_name",
               "description": "tech_state_name",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_item",
               "description": "change_item",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "owner",
               "description": "owner",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept",
               "description": "dept",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "dept_leader",
               "description": "dept_leader",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_submit_time",
               "description": "change_submit_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_submit_week",
               "description": "change_submit_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "completion_signature",
               "description": "completion_signature",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "signature_closure_date",
               "description": "signature_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "signature_closure_week",
               "description": "signature_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_reason",
               "description": "change_reason",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "change_category",
               "description": "change_category",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_file_closure_date",
               "description": "plan_file_closure_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_file_closure_week",
               "description": "plan_file_closure_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_reform_date",
               "description": "plan_reform_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_reform_week",
               "description": "plan_reform_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "plan_synced",
               "description": "plan_synced",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "new_plan_count",
               "description": "new_plan_count",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "review_situation",
               "description": "review_situation",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "affected_files",
               "description": "affected_files",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "affected_objects",
               "description": "affected_objects",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "file_signature_status",
               "description": "file_signature_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "file_signature_date",
               "description": "file_signature_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "file_signature_week",
               "description": "file_signature_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "reform_status",
               "description": "reform_status",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "reform_date",
               "description": "reform_date",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "reform_week",
               "description": "reform_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "project_manager",
               "description": "project_manager",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_time",
               "description": "last_update_time",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "last_update_week",
               "description": "last_update_week",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "filled_by",
               "description": "filled_by",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "remark",
               "description": "remark",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_system",
@@ -8906,7 +8906,7 @@
             {
               "name": "_dts_source_file",
               "description": "_dts_source_file",
-              "data_type": "varchar(500)"
+              "data_type": "text"
             },
             {
               "name": "_dts_source_sheet",

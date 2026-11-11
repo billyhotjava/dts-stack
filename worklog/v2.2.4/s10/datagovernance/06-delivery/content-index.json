@@ -76,7 +76,7 @@
           "status": "candidate"
         }
       ],
-      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261111-integrated.zip"
+      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261111-r2-integrated.zip"
     },
     "eqp": {
       "sqlModels": 23,
@@ -1732,41 +1732,41 @@
       "kind": "support"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261111-integrated.zip",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261111-r2-integrated.zip",
       "kind": "model",
-      "sha256": "90d81ae1f36be8fc2bce233b4e6f0369c0136945e41f97a0c0dc1429f80b1f9b",
-      "buildSourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+      "sha256": "b9db620df0344f87a38376937660f38b2fa652a1712cf59f5d9421b55cbd174d",
+      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261111-integrated.zip.sha256",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261111-r2-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "9a93f9b13d7ab617875368af3a1d67399733ba2db6c9e75ab58a947997d4e8db",
-      "buildSourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+      "sha256": "015f56ad0c6a35d3d44e8d1365d5d397b11da7b71ae4a132281772d90215f93a",
+      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261111.json",
+      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261111-r2.json",
       "kind": "verification",
-      "sha256": "b382e5114b1b0efecc5d2a09dd5c78e12a91716e1ce59b3b34a39c2988cf311f",
-      "buildSourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+      "sha256": "8ded75645c451f93f390ea58f3689737736a3be00be186f47c1747f424fe5fd7",
+      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
     },
     {
-      "path": "06-delivery/packages/pjm/PJM-20261111.md",
+      "path": "06-delivery/packages/pjm/PJM-20261111-r2.md",
       "kind": "support",
-      "sha256": "e947af0de888b753187a10faffb6a074e944f3e32638328bd8fdf59c841de798",
-      "buildSourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+      "sha256": "218a4bb725e3303618360f21e523a5bb3505f91f3e94f2fe77061a139127f4d1",
+      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261111.json",
+      "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261111-r2.json",
       "kind": "verification",
-      "sha256": "3c7cfdfc7d1014c45c82c27816c862e02e3ae261e2c02d8343d2b84d6bdcf610",
-      "buildSourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+      "sha256": "00dba418f4bfa8cc7b6075a0da6fba19eef22ff59b9ae3475a47d04b5667dbae",
+      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
     },
     {
-      "path": "06-delivery/packages/pjm/platform-1107-offline-check-20261111.json",
+      "path": "06-delivery/packages/pjm/platform-1107-offline-check-20261111-r2.json",
       "kind": "verification",
-      "sha256": "84bf4606d9e05f8f7d74ee8d908e2d41b8881fbe9eb22d118f6bdb2f6423d564",
-      "buildSourceCommit": "b8cefa090bbfeb99a23e6126f1c574a7b6c042cf"
+      "sha256": "a51353368e5a4b4dc6c0275ca811115ce2d0809f27697ec2a1c07e3675851d91",
+      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
     }
   ],
-  "scope": "Current import files; finance formal model build and research-contract screen are from 9bf448bccc89ca3e15d9439091ce5d232e9dc7e4 (research-contract test data from 29a5ea646e0b55a87e0069567337b226fdb1f460); patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment. PJM current package rebuilt from f6542e61d4e7e8c1f5c293d31e1cddc2e1a1c68f; drill-execution changes only two SQL queries."
+  "scope": "Current import files; finance formal model build and research-contract screen are from 9bf448bccc89ca3e15d9439091ce5d232e9dc7e4 (research-contract test data from 29a5ea646e0b55a87e0069567337b226fdb1f460); patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment. PJM current package rebuilt from 04ba49558fc32263d72b3ca9f47b4d2ddc0fab19; all 305 ODS varchar(500) fields widened to text. Existing screen artifacts preserved."
 }
