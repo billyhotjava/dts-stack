@@ -467,3 +467,97 @@
 	top: auto;
 	bottom: calc(100% + 8px);
 }
+
+/* One tab row for design sections, processing and build (replaces step buttons + design sub-tabs). */
+.dmx-workbench-page--editing .dmx-workbench-tabs {
+	gap: 4px;
+	padding: 0 16px;
+	background: #fff;
+	border-bottom: 1px solid #dfe5ee;
+}
+.dmx-workbench-tabs button,
+.dmx-workbench-tabs .ant-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: auto;
+	padding: 10px 12px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: #687386;
+	white-space: nowrap;
+}
+.dmx-workbench-tabs .active,
+.dmx-workbench-tabs .active.ant-btn {
+	border-color: transparent;
+	border-bottom-color: #2468f2;
+	background: transparent;
+	color: #2468f2;
+}
+.dmx-workbench-tabs small {
+	padding: 0 5px;
+	border-radius: 4px;
+	background: #eaf1ff;
+	font-size: 11px;
+}
+.dmx-design-readonly {
+	margin: 0;
+	padding: 8px 16px 0;
+	color: #687386;
+	font-size: 12px;
+}
+
+/* Field toolbar: one row; column settings sit at the right end. */
+.dmx-field-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.dmx-field-insert {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.dmx-field-insert input {
+	width: 52px;
+}
+.dmx-field-toolbar .dmx-field-display-preferences {
+	position: relative;
+	margin-left: auto;
+}
+.dmx-field-toolbar .dmx-field-display-preferences > section {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 5;
+	width: min(520px, calc(100vw - 64px));
+	max-height: 320px;
+	overflow: auto;
+	padding: 16px;
+	border: 1px solid #dfe5ee;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 8px 24px #1720331a;
+}
+.dmx-field-toolbar .dmx-field-display-preferences ul {
+	margin: 12px 0;
+	padding: 0;
+	list-style: none;
+}
+.dmx-field-toolbar .dmx-field-display-preferences li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 0;
+}
+@media (max-width: 600px) {
+	.dmx-workbench-tabs button,
+	.dmx-workbench-tabs .ant-btn {
+		padding: 9px 7px;
+		font-size: 12px;
+	}
+}

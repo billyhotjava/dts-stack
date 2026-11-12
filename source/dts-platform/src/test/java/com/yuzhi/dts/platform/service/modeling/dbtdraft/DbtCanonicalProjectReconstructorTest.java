@@ -175,6 +175,40 @@ class DbtCanonicalProjectReconstructorTest {
         assertThat(stg.dependencies()).containsExactly("source.pm_analytics_v3.pm_ods_eqp.eqp_project_info");
     }
 
+    @Test
+    void restoresPublishedOdsStructureWithIdentityAndRegisteredDefaults() {
+        ObjectMapper mapper = new ObjectMapper();
+        String path = "models/ods/ods_quality_measure_v2.sql";
+        String sql = "{{ config(materialized='dts_schema_only', alias='ods_quality_measure_v2', " +
+            "dts_ods_landing=True, dts_reuse_existing=True, " +
+            "dts_columns=[{'name': 'id', 'data_type': 'bigint', 'nullable': False, 'identity': True}, " +
+            "{'name': '_dts_import_time', 'data_type': 'timestamp', 'nullable': True, 'default': 'CURRENT_TIMESTAMP'}], " +
+            "dts_primary_keys=['id']) }}\n" +
+            "select cast(null as bigint) as id, cast(null as timestamp) as _dts_import_time where false\n";
+        String schema = "{\"columns\":[{\"name\":\"id\",\"dataType\":\"bigint\",\"role\":\"KEY\",\"tests\":[\"not_null\"]}," +
+            "{\"name\":\"_dts_import_time\",\"dataType\":\"timestamp\",\"role\":\"ATTRIBUTE\",\"tests\":[]}],\"tests\":[]}";
+        ImplementationSnapshot implementation = new ImplementationSnapshot(
+            IMPLEMENTATION_ID, MODEL_ID, PLAN_ID, 1, MODEL_CHECKSUM, 2, IMPLEMENTATION_CHECKSUM,
+            ImplementationMode.DBT_MANAGED, PROJECT_KEY, "model." + PROJECT_KEY + ".ods_quality_measure_v2",
+            "GENERATED", mapper.createArrayNode(), mapper.createArrayNode(), mapper.createObjectNode(), "table"
+        );
+        var canonical = new DbtCanonicalProjectReconstructor(mapper).reconstruct(
+            implementation,
+            List.of(
+                artifact("SQL", path, sql),
+                artifact("CONFIG", path + "#config", "{\"materialized\":\"dts_schema_only\",\"alias\":\"ods_quality_measure_v2\",\"enabled\":true}"),
+                artifact("SCHEMA", path + "#schema", schema),
+                artifact("DEPENDENCY", path + "#dependency", "[\"macro.pm_analytics_v3.materialization_dts_schema_only_postgres\"]")
+            ),
+            MODEL_ID, 1, MODEL_CHECKSUM, 2, IMPLEMENTATION_CHECKSUM
+        );
+        var validated = new AdvancedDbtDraftStaticValidator().validate(canonical.files());
+        var target = validated.nodes().stream().filter(node -> path.equals(node.resourcePath())).findFirst().orElseThrow();
+
+        assertThat(canonical.files()).containsEntry(path, sql);
+        assertThat(target.dependencies()).containsExactlyElementsOf(canonical.expectedDependencies().get(path));
+    }
+
     private static ImplementationSnapshot implementation(ObjectMapper objectMapper) {
         return new ImplementationSnapshot(
             IMPLEMENTATION_ID,

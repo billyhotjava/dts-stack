@@ -87,4 +87,32 @@ class ModelImplementationMaintenanceServiceTest {
         assertThatThrownBy(() -> service.transferToPlatform("t", "alice", MODEL, "reason"))
             .isInstanceOfSatisfying(ModelSpecException.class, error -> assertThat(error.code()).isEqualTo("MODEL_MAINTENANCE_TRANSFER_NOT_APPLICABLE"));
     }
+
+    @Test
+    void recognisesOnlyImportedOdsStructuresAsBuiltFromThePackage() {
+        var lifecycle = mock(com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "lifecycle", lifecycle);
+        var imported = implementation(ModelSpecContract.ImplementationMode.DBT_MANAGED,
+            new ModelLifecycleContract.GeneratedInput("DBT", java.util.Map.of("buildMode", "SCHEMA_ONLY")));
+        var importedTransform = implementation(ModelSpecContract.ImplementationMode.DBT_MANAGED,
+            new ModelLifecycleContract.GeneratedInput("DBT", java.util.Map.of()));
+        var designed = implementation(ModelSpecContract.ImplementationMode.DESIGNER_GENERATED,
+            new ModelLifecycleContract.GeneratedInput("SCHEMA_ONLY", java.util.Map.of()));
+        when(lifecycle.findImplementation("t", MODEL)).thenReturn(
+            java.util.Optional.of(imported), java.util.Optional.of(importedTransform), java.util.Optional.of(designed), java.util.Optional.empty());
+
+        assertThat(service.importedOdsStructure("t", MODEL)).isTrue();
+        assertThat(service.importedOdsStructure("t", MODEL)).isFalse();
+        assertThat(service.importedOdsStructure("t", MODEL)).isFalse();
+        assertThat(service.importedOdsStructure("t", MODEL)).isFalse();
+    }
+
+    private static ModelLifecycleContract.ImplementationView implementation(
+        ModelSpecContract.ImplementationMode ownership, ModelLifecycleContract.GeneratedInput input) {
+        var view = mock(ModelLifecycleContract.ImplementationView.class);
+        when(view.ownership()).thenReturn(ownership);
+        when(view.inputMode()).thenReturn(ModelLifecycleContract.InputMode.GENERATED);
+        when(view.inputs()).thenReturn(List.of(input));
+        return view;
+    }
 }

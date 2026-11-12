@@ -146,7 +146,9 @@ it("separates business meaning, upstream design and output fields under one draf
 	expect(fields).not.toBeNull();
 	expect(business.querySelector('[aria-label="应用场景"]')).not.toBeNull();
 	expect(business.querySelector('[aria-label="字段编辑器"]')).toBeNull();
-	expect(upstreamSection.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	// Fields come first, matching the tab order 字段 / 业务定义 / 上游模型.
+	expect(fields.compareDocumentPosition(business) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	expect(business.compareDocumentPosition(upstreamSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	expect(fields.querySelector('[aria-label="字段编辑器"]')).not.toBeNull();
 	expect(button("字段显示设置").closest('section[aria-label="字段设计"]')).toBe(fields);
 	expect(button("字段显示设置").closest("fieldset[disabled]")).toBeNull();
@@ -176,7 +178,6 @@ it("enters field editing from the processing view and preserves edits and depend
 	await act(async () => root.render(<Harness />));
 	expect(section("字段设计")).toBeNull();
 	await act(async () => button("切换到设计").click());
-    await act(async()=>container.querySelector<HTMLButtonElement>('[role="tablist"][aria-label="模型设计内容"] button[id$="-fields"]')!.click());
 	const fieldInput = section("字段设计").querySelector<HTMLInputElement>('tbody input:not([type="checkbox"])')!;
 	expect(fieldInput.closest("fieldset")?.disabled).toBe(false);
 	expect(section("字段设计").closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
@@ -194,12 +195,15 @@ it("enters field editing from the processing view and preserves edits and depend
 });
 
 it("keeps display preferences usable in a read-only design without enabling business changes", async () => {
-	const values = props({ readOnly: true });
+	const values = props({ readOnly: true, designSection: "fields" });
 	await act(async () => root.render(<ModelingWorkbenchEditor {...values} />));
-	for (const name of ["业务定义", "上游模型设计", "字段设计"])
+	for (const name of ["业务定义", "上游模型设计"])
 		expect(section(name).querySelector<HTMLFieldSetElement>("fieldset")?.disabled).toBe(true);
+	// Field controls disable themselves so the column settings in the same toolbar stay usable.
+	const fields = section("字段设计");
+	expect(Array.from(fields.querySelectorAll<HTMLInputElement | HTMLSelectElement>("tbody input, tbody select")).every((c) => c.disabled)).toBe(true);
+	expect(button("插入字段").disabled).toBe(true);
 	expect(section("业务定义").textContent).toContain("只读");
-    await act(async()=>container.querySelector<HTMLButtonElement>('[role="tablist"][aria-label="模型设计内容"] button[id$="-fields"]')!.click());
 	expect(button("字段显示设置").disabled).toBe(false);
 	await act(async () => button("字段显示设置").click());
 	const preference = container.querySelector<HTMLInputElement>('[aria-label="显示来源字段"]')!;

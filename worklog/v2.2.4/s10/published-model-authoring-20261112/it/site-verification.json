@@ -1,0 +1,11 @@
+{
+  "result" : "PASS",
+  "model" : "ods_quality_measure_v2",
+  "sourceModelRevision" : 1,
+  "implementationRevision" : 1,
+  "columns" : 44,
+  "sourceSqlUnchanged" : true,
+  "projectFiles" : 3,
+  "bundleChecksum" : "07ff34cb2a3f46dbf9cc36551b0bb3f2d6d76c8517882eb0c5d75aea551728a3",
+  "productionAccess" : "READ_ONLY"
+}

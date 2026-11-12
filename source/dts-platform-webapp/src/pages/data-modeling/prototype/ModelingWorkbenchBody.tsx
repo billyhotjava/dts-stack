@@ -32,6 +32,7 @@ import {
 } from "./services/modelWorkbenchService";
 
 import { useModelingWorkbenchController } from "./useModelingWorkbenchController";
+import { designSectionsFor } from "./modelDesignSections";
 export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 	const {
 		historical,
@@ -75,6 +76,8 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		setAssetGuard,
 		unsavedChanges,
 		wizardStep,
+		designSection,
+		setDesignSection,
 		requestedView,
 		authoringBusy,
 		authoringCommit,
@@ -125,6 +128,12 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		currentOwnerId,
 	} = useModelingWorkbenchController();
 	const compactHeader=tabManaged && !historical && !conceptDraft;
+	const designSections = draft && isModelSpecDraft(draft)
+		? designSectionsFor(MODEL_KIND_CONFIG[draft.createKind].modelType).map((key) => ({
+			key,
+			count: key === "fields" ? draft.fields.length : key === "upstream" ? draft.dependsOn.length : undefined,
+		}))
+		: [];
 	const auxiliaryActions=draft ? <div className="dmx-workbench-utilities" aria-label="模型辅助操作">
             <ModelReferenceMaintenanceButton/>
             {draft&&isModelSpecDraft(draft)?<ModelMetadataActions portalDialogs={compactHeader} model={selectedModel} canExport={selectedAccess?.canEdit===true}
@@ -229,6 +238,9 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 							dirty={dirty || authoringCodeDirty}
 							onAssetGuardChange={setAssetGuard}
 							commandsBlocked={unsavedChanges}
+							designSections={designSections}
+							activeSection={designSection}
+							onSectionChange={setDesignSection}
 						>
 							{editorLoading ? (
 								<RequestState description="正在读取所选模型的版本与加工信息。" kind="loading" title="正在打开模型" />
@@ -266,6 +278,8 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 							) : draft ? (
 								<ModelingWorkbenchEditor
 									compact={tabManaged && !historical}
+									designSection={designSection}
+									onDesignSectionChange={setDesignSection}
 									onEditDefinition={() => syncWorkbenchUrl((params) => params.set("step", "definition"))}
 									onEditImplementation={() => syncWorkbenchUrl((params) => params.set("step", "implementation"))}
 									definitionOnly={wizardStep === "definition" && isModelSpecDraft(draft)}

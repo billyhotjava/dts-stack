@@ -409,7 +409,7 @@ describe("ModelingWorkbenchEditor", () => {
 		const warning = container.querySelector('[aria-label="归属待完善"]');
 		expect(warning?.textContent).toContain("数据集市所属业务分类与数据域不一致");
 		expect(warning?.textContent).toContain("主题域不属于所选数据集市");
-		expect(warning?.textContent).toContain("可先保存草稿，后续在模型中补充或调整业务归属。");
+		expect(warning?.textContent).not.toContain("可先保存草稿，后续在模型中补充或调整业务归属。");
 		expect(warning?.textContent).not.toContain("构建");
 		expect(warning?.textContent).not.toContain("发布");
 		expect(container.querySelector<HTMLSelectElement>('select[aria-label="数据集市"]')?.value).toBe("mart-1");
@@ -1274,7 +1274,7 @@ describe("ModelingWorkbenchEditor", () => {
 });
 
 describe("sprint-104 configuration editing", () => {
-	it("permits TYPE2 metadata selection and binds current fields while explaining execution limits", async () => {
+	it("permits TYPE2 metadata selection and binds current fields", async () => {
 		const props = await render();
 		const strategy = container.querySelector<HTMLSelectElement>('select[aria-label="历史保留策略"]');
 		expect(strategy).not.toBeNull();
@@ -1306,7 +1306,7 @@ describe("sprint-104 configuration editing", () => {
 				dimensionProfile: expect.objectContaining({ scdPolicy: { type: "TYPE2", effectiveFromField: "subject_code" } }),
 			}),
 		);
-		expect(container.textContent).toContain("不提供历史版本维护");
+		expect(container.textContent).not.toContain("不提供历史版本维护");
 	});
 
 	it("shows unsupported persisted strategy and requires explicit clearing of old partitions", async () => {
@@ -1382,6 +1382,8 @@ it("keeps processing out of the design page before the initial definition save",
     await render(makeProps({compact:true,definitionOnly:true,onEditDefinition:vi.fn(),onEditImplementation:vi.fn()}));
     expect(container.querySelector('section[aria-label="业务定义"]')).not.toBeNull();
     expect(container.querySelector('section[aria-label="加工配置"]')).toBeNull();
-    expect(container.querySelector('[role="tablist"][aria-label="模型设计内容"]')).not.toBeNull();
+    // Section tabs moved into the workbench tab row; the editor only shows the chosen section.
+    expect(container.querySelector('[role="tablist"][aria-label="模型设计内容"]')).toBeNull();
+    expect(container.querySelector('section[aria-label="字段设计"]')?.closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(false);
     expect(container.textContent).not.toContain("编辑业务定义");
 });

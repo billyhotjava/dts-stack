@@ -1,0 +1,79 @@
+{
+  "sourceBaseline": "2f8d8c018",
+  "suites": [
+    {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "NestedDbtMetadataValidationTest"
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "PublishedOdsAuthoringSourceBundleTest"
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "DbtCanonicalProjectReconstructorTest"
+    },
+    {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "OdsStructureDraftColumnValidationTest"
+    },
+    {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "SourceOnlyJinjaGuardSchemaTest"
+    },
+    {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "AdvancedDbtDraftStaticValidatorBridgeTest"
+    },
+    {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "ModelAuthoringDraftServiceTest"
+    },
+    {
+      "tests": 93,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "ModelSpecApplicationServiceTest"
+    },
+    {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "OdsStructurePackageImportTest"
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "ModelSpecOfflineFieldStructureTest"
+    }
+  ],
+  "tests": 159,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+}

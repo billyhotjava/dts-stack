@@ -13,6 +13,7 @@ import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ModelCurrentProgressCard } from "./ModelCurrentProgressCard";
 import { buildModelDataManagementUrl, buildModelWorkbenchReturnUrl } from "./modelDataManagementLink";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
+import { DESIGN_SECTION_LABELS, type ModelDesignSection } from "./modelDesignSections";
 import "./model-wizard.css";
 
 const STEP_LABELS: Record<ModelWizardStep, string> = {
@@ -45,7 +46,13 @@ export function ModelWizardFrame({
 	canMaintain,
 	onBack,
 	commandsBlocked,
+	designSections = [],
+	activeSection,
+	onSectionChange,
 }: {
+	designSections?: { key: ModelDesignSection; count?: number }[];
+	activeSection?: ModelDesignSection;
+	onSectionChange?: (section: ModelDesignSection) => void;
 	model: ModelSpecView | null;
 	enabled: boolean;
 	children: ReactNode;
@@ -87,19 +94,51 @@ export function ModelWizardFrame({
 	const blocked = (!model && step !== "definition") || page?.canView === false;
 	return (
 		<section className="dmx-model-wizard" aria-label="建模向导">
-			<nav className="dmx-wizard-navigation" aria-label="建模步骤">
-				{MODEL_WIZARD_STEPS.map((key, index) => (
-					<Button
-						key={key}
-						disabled={!model && key !== "definition"}
-						className={step === key ? "active" : ""}
-						onClick={() => navigateStep(key)}
-						aria-current={step === key ? "step" : undefined}
-					>
-						{compact ? key==="definition" ? "设计与字段" : key==="implementation" ? "加工配置" : key==="verification" ? "构建与检查" : "构建结果" : <>{index + 1}. {STEP_LABELS[key]}</>}
-					</Button>
-				))}
-			</nav>
+			{compact ? (
+				// One tab row: the design sections of the draft, then processing and build.
+				<nav className="dmx-wizard-navigation dmx-workbench-tabs" aria-label="模型内容">
+					{designSections.map((section) => {
+						const active = step === "definition" && activeSection === section.key;
+						return (
+							<Button
+								key={section.key}
+								className={active ? "active" : ""}
+								onClick={() => onSectionChange?.(section.key)}
+								aria-current={active ? "page" : undefined}
+							>
+								{DESIGN_SECTION_LABELS[section.key]}
+								{section.count === undefined ? null : <small>{section.count}</small>}
+							</Button>
+						);
+					})}
+					{(["implementation", "verification"] as const).map((key) => (
+						<Button
+							key={key}
+							disabled={!model}
+							title={model ? undefined : "请先保存模型草稿"}
+							className={step === key || (key === "verification" && step === "delivery") ? "active" : ""}
+							onClick={() => navigateStep(key)}
+							aria-current={step === key ? "page" : undefined}
+						>
+							{key === "implementation" ? "加工配置" : "构建与检查"}
+						</Button>
+					))}
+				</nav>
+			) : (
+				<nav className="dmx-wizard-navigation" aria-label="建模步骤">
+					{MODEL_WIZARD_STEPS.map((key, index) => (
+						<Button
+							key={key}
+							disabled={!model && key !== "definition"}
+							className={step === key ? "active" : ""}
+							onClick={() => navigateStep(key)}
+							aria-current={step === key ? "step" : undefined}
+						>
+							{index + 1}. {STEP_LABELS[key]}
+						</Button>
+					))}
+				</nav>
+			)}
 			{failure ? (
 				<div className="dmx-inline-error" role="alert">
 					{failure}

@@ -12,7 +12,8 @@ import { isDimensionTableDraft, resolveDimensionFormPresentation } from "./model
 import { MODEL_KIND_CONFIG, type ModelSpecDraft } from "./services/modelWorkbenchService";
 import { resolveBusinessProcessBinding } from "./services/planningContextPolicyService";
 
-export type ModelDesignSection = "business" | "upstream" | "fields";
+import type { ModelDesignSection } from "./modelDesignSections";
+export type { ModelDesignSection } from "./modelDesignSections";
 
 type DraftFormProps = { section?: ModelDesignSection } & Pick<
 	ModelingWorkbenchEditorProps,

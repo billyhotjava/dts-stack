@@ -293,18 +293,25 @@ export function ModelFieldEditorTable({
 
 	return (
 		<section aria-label="字段编辑器">
-			<div className="dmx-table-tools">
-				{showCodeAction ? (
-					<Button disabled={!canOpenCode || readOnly} onClick={onOpenCode}>
-						代码模式
+			{/* One toolbar: add/remove rows, bring fields in, then column settings on the right. */}
+			<div className="dmx-table-tools dmx-field-toolbar" role="group" aria-label="字段操作">
+				<span className="dmx-field-insert">
+					<Button disabled={readOnly} onClick={addFields}>
+						插入字段
 					</Button>
-				) : null}
-				<Button
-					disabled={!canAssociate || readOnly}
-					onClick={onOpenAssociation}
-					title={canAssociate && !readOnly ? undefined : "当前模型为只读或使用代码配置，请先创建可编辑草稿"}
-				>
-					字段关联
+					<input
+						aria-label="插入行数"
+						disabled={readOnly}
+						max="20"
+						min="1"
+						onChange={(event) => setInsertCount(event.target.value)}
+						title="一次插入的行数"
+						type="number"
+						value={insertCount}
+					/>
+				</span>
+				<Button disabled={readOnly} onClick={onRemoveBlankFields}>
+					移除空白字段
 				</Button>
 				<Button
 					disabled={readOnly || !onOpenImport}
@@ -313,26 +320,18 @@ export function ModelFieldEditorTable({
 				>
 					从表/视图导入
 				</Button>
-			</div>
-			<div className="dmx-table-tools">
-				<label>
-					插入行数
-					<input
-						aria-label="插入行数"
-						disabled={readOnly}
-						max="20"
-						min="1"
-						onChange={(event) => setInsertCount(event.target.value)}
-						type="number"
-						value={insertCount}
-					/>
-				</label>
-				<Button disabled={readOnly} onClick={addFields}>
-					插入字段
+				<Button
+					disabled={!canAssociate || readOnly}
+					onClick={onOpenAssociation}
+					title={canAssociate && !readOnly ? undefined : "当前模型为只读或使用代码配置，请先创建可编辑草稿"}
+				>
+					字段关联
 				</Button>
-				<Button disabled={readOnly} onClick={onRemoveBlankFields}>
-					移除空白字段
-				</Button>
+				{showCodeAction ? (
+					<Button disabled={!canOpenCode || readOnly} onClick={onOpenCode}>
+						代码模式
+					</Button>
+				) : null}
 				{showStandards ? (
 					<label>
 						批量字段密级
@@ -357,7 +356,7 @@ export function ModelFieldEditorTable({
 						</select>
 					</label>
 				) : null}
-				{!display.provided ? <ModelFieldDisplaySettings state={display.state}/> : null}
+				<ModelFieldDisplaySettings state={display.state} />
 			</div>
 			<CompactTable<FieldRow>
 				className="dmx-field-editor-table"

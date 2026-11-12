@@ -68,7 +68,43 @@ class OdsSchemaDiffTest {
             .contains("ODS_TARGET_REQUIRES_ORDINARY_TABLE");
         assertThat(OdsSchemaDiff.plan(expected, new OdsSchemaDiff.Table(true, "TABLE", 3L,
             List.of(column("name", "varchar(10)", true, false, "NONE", null)), List.of("dependent_view")), true).blockers())
-            .contains("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW");
+            .contains("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW:dependent_view");
+    }
+    private static OdsSchemaDiff.Table withDependencies(List<OdsSchemaDiff.Column> columns, List<String> dependencies) {
+        return new OdsSchemaDiff.Table(true, "TABLE", 3L, columns, dependencies);
+    }
+    @Test void plainViewsAreRebuiltAroundAWidenInTheSameMigration() {
+        var expected = List.of(column("name", "text", true, false, "NONE", null));
+        var result = OdsSchemaDiff.plan(expected, withDependencies(List.of(column("name", "varchar(500)", true, false, "NONE", null)),
+            List.of("VIEW:pm.stg_pm__a", "VIEW:other.v_b")), true);
+        assertThat(result.action()).isEqualTo(OdsSchemaDiff.Action.MIGRATE);
+        assertThat(result.blockers()).isEmpty();
+        assertThat(result.changes()).extracting(OdsSchemaDiff.Change::kind).containsExactly("WIDEN", "REBUILD_VIEW", "REBUILD_VIEW");
+        assertThat(result.changes()).extracting(OdsSchemaDiff.Change::field).containsExactly("name", "pm.stg_pm__a", "other.v_b");
+    }
+    @Test void plainViewsAreLeftAloneWhenNothingIsWidened() {
+        var name = column("name", "text", true, false, "NONE", null);
+        var views = List.of("VIEW:pm.stg_pm__a");
+        var added = OdsSchemaDiff.plan(List.of(name, column("remark", "text", true, false, "NONE", null)),
+            withDependencies(List.of(name), views), true);
+        assertThat(added.action()).isEqualTo(OdsSchemaDiff.Action.MIGRATE);
+        assertThat(added.changes()).extracting(OdsSchemaDiff.Change::kind).containsExactly("ADD_NULLABLE");
+        var same = OdsSchemaDiff.plan(List.of(name), withDependencies(List.of(name), views), true);
+        assertThat(same.action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        assertThat(same.changes()).isEmpty();
+    }
+    @Test void otherDependenciesStillBlockAndAreNamed() {
+        var result = OdsSchemaDiff.plan(List.of(column("name", "text", true, false, "NONE", null)),
+            withDependencies(List.of(column("name", "varchar(10)", true, false, "NONE", null)),
+                List.of("VIEW:pm.a", "MATERIALIZED_VIEW:pm.mv", "FOREIGN_KEY:pm.child")), true);
+        assertThat(result.action()).isEqualTo(OdsSchemaDiff.Action.BLOCKED);
+        assertThat(result.changes()).isEmpty();
+        assertThat(result.blockers()).containsExactly("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW:MATERIALIZED_VIEW:pm.mv;FOREIGN_KEY:pm.child");
+        var many = OdsSchemaDiff.plan(List.of(column("name", "text", true, false, "NONE", null)),
+            withDependencies(List.of(column("name", "varchar(10)", true, false, "NONE", null)),
+                List.of("VIEW_IN_USE:s.a", "VIEW_IN_USE:s.b", "VIEW_IN_USE:s.c", "VIEW_IN_USE:s.d", "VIEW_IN_USE:s.e", "VIEW_IN_USE:s.f", "VIEW_IN_USE:s.g")), true);
+        assertThat(many.blockers()).containsExactly(
+            "ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW:VIEW_IN_USE:s.a;VIEW_IN_USE:s.b;VIEW_IN_USE:s.c;VIEW_IN_USE:s.d;VIEW_IN_USE:s.e;+2");
     }
     @Test void sequenceBackedLegacyIntegerKeyRemainsGeneratedWithoutReassigningIds() {
         var old = column("id", "bigint", false, true, "SEQUENCE", null);

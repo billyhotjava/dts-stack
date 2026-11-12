@@ -1,6 +1,7 @@
 import { ModelDesignSections } from "./ModelDesignSections";
 import { ModelCompactEditorActions } from "./ModelCompactEditorActions";
-import { ModelFieldDisplayProvider, ModelFieldDisplaySettings } from "./ModelFieldDisplayPreferences";
+import { ModelFieldDisplayProvider } from "./ModelFieldDisplayPreferences";
+import { DEFAULT_DESIGN_SECTION } from "./modelDesignSections";
 import { selectedModelingDepartment } from "@/api/modelingAccessApi";
 import type {
 	ModelAuthoringContext,
@@ -12,7 +13,6 @@ import type { DimensionDefinitionView } from "@/features/modeling/contracts/dime
 import type { ModelSpecField, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ConceptDimensionForm } from "./ConceptDimensionForm";
 import { ModelAuthoringDiagnostics } from "./ModelAuthoringDiagnostics";
-import { useState } from "react";
 import { ModelDefinitionForm, type ModelDesignSection } from "./ModelDefinitionForm";
 import { ModelImplementationForm } from "./ModelImplementationForm";
 import { ModelWizardEditorActions } from "./ModelWizardEditorActions";
@@ -23,8 +23,13 @@ import { isModelSpecDraft, type ModelDraft, type ModelDraftValidationErrors, typ
 import "./modeling-workbench.css";
 import { type ModelingWorkbenchView, modelingCapabilityReasonsText } from "./modelingWorkbenchMode";
 
+const ignoreSectionChange = (_section: ModelDesignSection) => undefined;
+
 export type ModelingWorkbenchEditorProps = {
     compact?:boolean;
+	/** Chosen in the workbench tab row (URL `section`); defaults to the field list. */
+	designSection?: ModelDesignSection;
+	onDesignSectionChange?: (section: ModelDesignSection) => void;
     onEditDefinition?:()=>void;
     onEditImplementation?:()=>void;
 	definitionOnly?: boolean;
@@ -95,7 +100,8 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 		onViewChange,
 		view,
 	} = props;
-	const [designSection,setDesignSection]=useState<ModelDesignSection>("business");
+	const designSection = props.designSection || DEFAULT_DESIGN_SECTION;
+	const setDesignSection = props.onDesignSectionChange || ignoreSectionChange;
 	const conceptDimension = isConceptDimensionDraft(draft);
 	const persisted = Boolean(selectedModel);
 	const published = Boolean(
@@ -178,7 +184,6 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					代码已修改，以下为上次可视化配置的只读参考，尚未与当前 SQL 同步。实际加工以代码为准，请进入代码模式继续编辑。
 				</div>
 			) : null}
-            {!conceptDimension && !props.compact ? <div className="dmx-editor-section-heading"><ModelFieldDisplaySettings/></div> : null}
 			<fieldset className="dmx-editor-fieldset dmx-editor-scroll" disabled={(!props.compact || conceptDimension) && (effectiveReadOnly || busy)}>
                 {props.compact && !conceptDimension ? (
                     props.definitionOnly ? (

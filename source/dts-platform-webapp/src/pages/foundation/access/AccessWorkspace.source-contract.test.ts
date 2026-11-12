@@ -49,9 +49,9 @@ test("access wizard uses one three-step shell for database, API and file plans",
 });
 
 test("access payload preserves the established database, API and file runtime contracts", () => {
-	assert.match(PAYLOAD_SOURCE, /if \(context\.kind === "api"\) return buildApiRequest\(context\)/);
-	assert.match(PAYLOAD_SOURCE, /if \(context\.kind === "file"\) return buildFileRequest\(context\)/);
-	assert.match(PAYLOAD_SOURCE, /return buildDatabaseRequest\(context\)/);
+	assert.match(PAYLOAD_SOURCE, /context\.kind === "api"\s*\?\s*buildApiRequest\(context\)/);
+	assert.match(PAYLOAD_SOURCE, /context\.kind === "file"\s*\?\s*buildFileRequest\(context\)/);
+	assert.match(PAYLOAD_SOURCE, /:\s*buildDatabaseRequest\(context\)/);
 	assert.match(
 		PAYLOAD_SOURCE,
 		/source:\s*\{ dataSourceId: sourceDataSourceId, type: readerType, config: readerConfig \}/,

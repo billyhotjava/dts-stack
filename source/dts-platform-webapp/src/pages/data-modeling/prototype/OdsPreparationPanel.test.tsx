@@ -143,3 +143,18 @@ it("shows the backend's plain text for each blocker", async () => {
 	expect(host.textContent).toContain("该表正被另一个模型使用。请改用新表名，或先删除那个模型（ODS_TARGET_ALREADY_OWNED）");
 	expect(host.textContent).toContain("字段结构不兼容，请核对下方声明与实际结构（ODS_EXTRA_COLUMN:remark）");
 });
+it("lists the views that are rebuilt around a widen", async () => {
+	await mount([
+		{
+			...preparation(),
+			action: "MIGRATE",
+			changes: [
+				{ kind: "WIDEN", field: "change_item", beforeType: "varchar(500)", afterType: "text" },
+				{ kind: "REBUILD_VIEW", field: "pm.stg_pm__state_measure", beforeType: null, afterType: null },
+			],
+		},
+	]);
+	const items = [...host.querySelectorAll("li")].map((li) => li.textContent);
+	expect(items).toContain("change_item：扩大类型容量 varchar(500) → text；历史数据保留");
+	expect(items).toContain("视图 pm.stg_pm__state_measure：改字段时先删除，再按原定义、权限和注释重建");
+});

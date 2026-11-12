@@ -27,6 +27,14 @@ public final class OdsSchemaDiff {
                     "_dts_source_sheet",
                     "_dts_file_hash");
 
+    /**
+     * Dependency entries are {@code KIND:schema.name}. Only {@code VIEW:} (a plain view nothing else uses) can be rebuilt
+     * automatically; every other kind still needs a person.
+     */
+    public static final String REBUILDABLE_VIEW = "VIEW:";
+    public static final String REBUILD_VIEW = "REBUILD_VIEW";
+    private static final int MAX_NAMED_DEPENDENCIES = 5;
+
     private OdsSchemaDiff() {}
 
     public enum Action {
@@ -159,8 +167,14 @@ public final class OdsSchemaDiff {
         current.keySet().stream()
                 .filter(name -> !desired.containsKey(name))
                 .forEach(name -> blockers.add("ODS_EXTRA_COLUMN:" + name));
-        if (!changes.isEmpty() && !actual.dependencies().isEmpty())
-            blockers.add("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW");
+        if (!changes.isEmpty() && !actual.dependencies().isEmpty()) {
+            var blocking = actual.dependencies().stream().filter(d -> !d.startsWith(REBUILDABLE_VIEW)).toList();
+            if (!blocking.isEmpty()) blockers.add("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW:" + dependencyDetail(blocking));
+            else if (changes.stream().anyMatch(change -> "WIDEN".equals(change.kind())))
+                // PostgreSQL refuses ALTER TYPE under a view; plain views are dropped and recreated in the same transaction.
+                actual.dependencies().forEach(view ->
+                        changes.add(new Change(REBUILD_VIEW, view.substring(REBUILDABLE_VIEW.length()), null, null)));
+        }
         if (!blockers.isEmpty())
             return new Plan(
                     Action.BLOCKED, List.of(), List.copyOf(blockers), "EXISTING_UNVERIFIED");
@@ -169,6 +183,12 @@ public final class OdsSchemaDiff {
                 changes,
                 List.of(),
                 "EXISTING_UNVERIFIED");
+    }
+
+    private static String dependencyDetail(List<String> blocking) {
+        var named = new ArrayList<>(blocking.subList(0, Math.min(blocking.size(), MAX_NAMED_DEPENDENCIES)));
+        if (blocking.size() > MAX_NAMED_DEPENDENCIES) named.add("+" + (blocking.size() - MAX_NAMED_DEPENDENCIES));
+        return String.join(";", named);
     }
 
     public static String physicalType(String value) {
