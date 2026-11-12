@@ -1,7 +1,7 @@
 version: 2
 models:
 - name: ods_budget_v2
-  description: 项目预算快照
+  description: 项目预算快照（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -101,7 +101,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_material_info_v2
-  description: 重要物料信息
+  description: 重要物料信息（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -281,7 +281,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_progress_measure_v2
-  description: 项目进度跟进措施
+  description: 项目进度跟进措施（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -437,7 +437,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_project_subject_domain_v2
-  description: 项目进度信息
+  description: 项目进度信息（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -633,7 +633,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_quality_issue_v2
-  description: 质量问题信息
+  description: 质量问题信息（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -781,7 +781,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_quality_measure_v2
-  description: 质量跟进措施
+  description: 质量跟进措施（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -977,7 +977,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_risk_info_v2
-  description: 项目风险信息
+  description: 项目风险信息（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -1165,7 +1165,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_risk_measure_v2
-  description: 风险跟进措施
+  description: 风险跟进措施（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -1397,7 +1397,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_tech_state_measure_v2
-  description: 技术状态跟进措施
+  description: 技术状态跟进措施（长文本字段）
   meta:
     dts:
       modelType: SOURCE
@@ -1625,7 +1625,7 @@ models:
     description: _dts_row_number
     data_type: integer
 - name: ods_tech_state_v2
-  description: 技术状态信息
+  description: 技术状态信息（长文本字段）
   meta:
     dts:
       modelType: SOURCE
