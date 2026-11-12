@@ -836,6 +836,82 @@ class ModelSpecImportPreviewServiceTest {
         });
     }
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"false,true", "true,true", "true,false"})
+    void publishedSqlOnlyUpdateNeedsDescriptionAndBusinessBaseFor1107RevisionPins(
+        boolean updateDescription, boolean hasBusinessBase
+    ) throws Exception {
+        stubCurrentContext("source-v1");
+        service.preview(request(dbtBackedPackage("select budget_id from source_budget")));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> initialItems = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), initialItems.capture());
+        PersistedItem initial = initialItems.getValue().getFirst();
+        var implementation = readTree(initial.proposedImplementationJson());
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget")).thenReturn(
+            Optional.of(existingOwnership(initial, implementation, "PUBLISHED"))
+        );
+        stubReconciliationBase(initial, implementation);
+        var base = repository.findLatestMergeCheckpoint(TENANT, PLAN_ID,
+            UUID.fromString("60000000-0000-0000-0000-000000000070"),
+            UUID.fromString("50000000-0000-0000-0000-000000000070"), "pjm", "model.pjm.budget").orElseThrow();
+        if (hasBusinessBase) {
+            when(repository.findLatestMergeCheckpoint(TENANT, PLAN_ID,
+                UUID.fromString("60000000-0000-0000-0000-000000000070"),
+                UUID.fromString("50000000-0000-0000-0000-000000000070"), "pjm", "model.pjm.budget"))
+                .thenReturn(Optional.of(new MergeCheckpoint(base.tenantId(), base.projectKey(), base.dbtUniqueId(),
+                    base.acceptedExternalChecksum(), base.acceptedImplementationRevision(), base.acceptedImplementationChecksum(),
+                    base.mappedModelSpecRevision(), base.mappedModelSpecEtag(),
+                    com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportThreeWayReconciler
+                        .businessSnapshot(objectMapper, readTree(initial.proposedModelSpecJson())))));
+        }
+        boolean compatible = updateDescription && hasBusinessBase;
+
+        var incoming = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            dbtBackedPackage("select budget_id, amount from source_budget")
+        );
+        if (updateDescription) {
+            ((com.fasterxml.jackson.databind.node.ObjectNode) incoming.withArray("models").get(0))
+                .put("description", "预算事实表（本次加工 SQL 已更新）");
+        }
+        service.preview(request(ModelPackageChecksum.withChecksum(objectMapper.treeToValue(incoming, ModelPackage.class))));
+
+        ArgumentCaptor<PersistedRun> runs = ArgumentCaptor.forClass(PersistedRun.class);
+        verify(repository, times(2)).save(runs.capture(), any());
+        PersistedRun persisted = runs.getAllValues().getLast();
+        ApplyPlan plan = readValue(persisted.applyPlanJson(), ApplyPlan.class);
+        var candidate = plan.candidates().getFirst();
+        assertThat(candidate.action()).isEqualTo("UPDATE");
+        assertThat(candidate.expectedModelStatus()).isEqualTo("PUBLISHED");
+        assertThat(candidate.targetRevision()).isEqualTo(compatible ? 2 : 1);
+
+        // Use the real codec and apply-pin guard, rather than mocking a successful revision.
+        var codec = new ModelSpecSnapshotCodec(objectMapper);
+        var originalCommand = objectMapper.readValue(initial.proposedModelSpecJson(), CreateModelSpecCommand.class);
+        var published = codec.toLifecycleView(
+            codec.toCreatedView(candidate.targetModelSpecId(), originalCommand, NOW),
+            com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelStatus.PUBLISHED, 1, NOW
+        );
+        var decoded = new ModelSpecImportApplyCommandCodec(objectMapper).decode(candidate, persisted.applyPayloadJson());
+        var draft = codec.toUpdatedView(published, decoded.updateCommand(), 2, NOW);
+        draft = codec.toLifecycleView(draft,
+            com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelStatus.DRAFT, 2, NOW);
+        var appliedDraft = draft;
+        if (compatible) {
+            org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportCandidateTransactionWorker.class,
+                "requireExpectedModel", candidate, appliedDraft
+            );
+        } else {
+            assertThatThrownBy(() -> org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportCandidateTransactionWorker.class,
+                "requireExpectedModel", candidate, appliedDraft
+            )).isInstanceOf(IllegalStateException.class)
+                .hasMessage("Applied ModelSpec does not match the frozen preview pins");
+        }
+    }
+
     @Test
     void skipsPublishedModelWhenOnlyFieldOrderDiffers() throws Exception {
         stubCurrentContext("source-v1");

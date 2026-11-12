@@ -226,7 +226,7 @@ models:
           primaryKey: false
           order: 16
 - name: dim_node_type_v2
-  description: 节点类型维度表（稳定 ID + 中文标签）
+  description: "节点类型维度表（六类节点：一般、重要、重大、里程碑、临时增加、突击队）"
   columns:
   - name: node_type_id
     tests:
@@ -1485,7 +1485,7 @@ models:
         - alias_raw
       fieldRoles: {}
 - name: biz_dwd_project_node_v2
-  description: 进度节点事实表 — 从 STG 读取，完成情况/节点类型/风险等级标准化并派生日期口径
+  description: "进度节点事实表 — 支持一般、重要、重大、里程碑、临时增加、突击队六类节点，完成情况/风险等级标准化并派生日期口径"
   columns:
   - name: node_id
     tests:

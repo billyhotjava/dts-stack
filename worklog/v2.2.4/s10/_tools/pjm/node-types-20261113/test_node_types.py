@@ -161,4 +161,26 @@ class NodeTypesTest(unittest.TestCase):
         digest=hashlib.sha256((HERE/'patch-pjm-node-types.sql').read_bytes()).hexdigest()
         self.assertIn('SQL_SHA='+digest,text)
 
+
+class Pjm1107MetadataCompatibilityTest(unittest.TestCase):
+    def test_r5_changes_only_the_two_published_model_descriptions(self):
+        package=subprocess.check_output(['git','-C',str(ROOT),'show',
+            'dadd525decd5b199dfb6590a0b1fe47b2e8233b1:worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261113-r4-integrated.zip'])
+        self.assertEqual(hashlib.sha256(package).hexdigest(),'c435ea19657f30528f38497499a98cce12723939ce2f31ac41859f3f91b73c28')
+        with zipfile.ZipFile(io.BytesIO(package)) as z:
+            old=yaml.safe_load(z.read('models/pm_schema_v2.yml'))
+            new=yaml.safe_load((PROJECT/'models/pm_schema_v2.yml').read_text())
+            before={m['name']:m for m in old['models']}
+            after={m['name']:m for m in new['models']}
+            changed={n for n in before if before[n]!=after[n]}
+            self.assertEqual(changed,{'dim_node_type_v2','biz_dwd_project_node_v2'})
+            for name in changed:
+                self.assertIn('临时增加',after[name]['description'])
+                self.assertIn('突击队',after[name]['description'])
+                a=dict(before[name]);b=dict(after[name]);a.pop('description');b.pop('description')
+                self.assertEqual(a,b)
+            for name in z.namelist():
+                if name.startswith('models/') and name.endswith('.sql'):
+                    self.assertEqual(z.read(name),(PROJECT/name).read_bytes(),name)
+
 if __name__=='__main__':unittest.main()
