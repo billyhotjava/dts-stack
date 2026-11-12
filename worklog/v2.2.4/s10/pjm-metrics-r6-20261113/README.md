@@ -15,3 +15,5 @@
 源码提交后从干净工作区正式打包；随后提交交付 ZIP、manifest/catalog、索引及校验值。当前不部署、不导入。
 模型 ZIP 不会更新已保存的大屏：三份 JSON 在 05-applications/pjm/current，需要另行更新大屏。
 应急 Shell 只重算进度五表，质量和技术状态读取既有结果；完整修正需要更新相关模型和三屏。
+
+兼容性补证：1107 拒绝 LATERAL；技术状态存量改用普通 LEFT JOIN 与 GROUP BY，并用真实 ModelingSqlReadSetGuard 检查更新模型 SQL。

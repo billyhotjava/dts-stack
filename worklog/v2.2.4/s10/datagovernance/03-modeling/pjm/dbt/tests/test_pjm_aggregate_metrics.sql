@@ -46,11 +46,14 @@ WHERE q.pjm_qual_remaining_ratio IS DISTINCT FROM
 UNION ALL
 SELECT q.period_month, 'tech_signature_uses_stock_through_end' AS failure
 FROM {{ ref('biz_ads_tech_state_derived_v2') }} q
-CROSS JOIN LATERAL (
- SELECT COUNT(*) FILTER(WHERE is_signature_completed) AS signed,
- COUNT(*) FILTER(WHERE (is_cat_i OR is_cat_ii OR is_cat_iii) AND NOT is_signature_completed) AS unsigned
- FROM {{ ref('biz_dwd_tech_state_v2') }}
- WHERE change_submit_time < (to_date(q.period_month||'-01','YYYY-MM-DD')+interval '1 month')
-) s
+JOIN (
+ SELECT k.period_year,k.period_month,
+ COUNT(*) FILTER(WHERE d.is_signature_completed) AS signed,
+ COUNT(*) FILTER(WHERE (d.is_cat_i OR d.is_cat_ii OR d.is_cat_iii) AND NOT d.is_signature_completed) AS unsigned
+ FROM {{ ref('biz_ads_tech_state_kpi_v2') }} k
+ LEFT JOIN {{ ref('biz_dwd_tech_state_v2') }} d
+ ON d.change_submit_time < (to_date(k.period_month||'-01','YYYY-MM-DD')+interval '1 month')
+ GROUP BY k.period_year,k.period_month
+) s ON s.period_year=q.period_year AND s.period_month=q.period_month
 WHERE q.pjm_tech_signature_rate IS DISTINCT FROM
  ROUND(s.signed::numeric/NULLIF(s.signed+s.unsigned,0)*100,2)
