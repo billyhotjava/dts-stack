@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19",
+  "sourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1",
   "domainPackage": "pjm",
   "projectName": "pm_analytics_v3",
   "inputs": {
@@ -20,11 +20,11 @@
       "sourceCommit": null
     }
   },
-  "imgversionSha256": "1b2418ba4826f65af20da09eda733262a2113aeb637ecfafadc635f40945e56d",
+  "imgversionSha256": "0ff081939d210feced352d8b0625465e3cc0b13611d68859fc4da381e26b5a64",
   "inputSources": {
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/dbt_project.yml": "2addb661ba6f6aac75b554862a1f4f25c8d7bef8a0ff560a52d71dab89b4a18f",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/docs/metric-registry.json": "7fd940c37e90dd565bf0774dfa3a9d8256dd8bab97c478986b473d636ef31547",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/file-ods-contract.json": "5c173c95ff8b6106016ad89c43417c01fd07a7b31293bd4e45f83a8bb6916202",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/file-ods-contract.json": "6870b6f01ebb14e6ef6536788bb66bf2bcbaf0ac5dd3cedbf3c6970439333a81",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/index.html": "d285d2fc00c487a34785aa3f25e6d59df3ca67ac034f042710cbd73d7b2d9c6b",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
@@ -95,7 +95,7 @@
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_risk_measure_v2.sql": "60fc0e6984bb821123649fdf737cafd27731565b8ced0a0929dc212479d18965",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_tech_state_measure_v2.sql": "88d2d112c9c46cc29813fd7ff5a3a60ef6bc4340c4f0eb28de68360b2fc404c5",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_tech_state_v2.sql": "b02522c5e805c45b03d27e5eb0f0607bc27892ee66794cb1bab751a9197b0efa",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/schema.yml": "698fe07325e0b2ff42605938b4ef34367e926b82bfea915907267deaa03c4c2e",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/schema.yml": "47637bce25e0130459a80a2173062d40f622ad4f53501fe606423fbcc42b0c96",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/pm_schema_v2.yml": "1a7d2f4cbc1ff5dab6599a5e703cf579f92c57e984fec97875411b949e339ce0",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/pm_stg_v2.yml": "45f29c518ceb923e56a5b680986d1d70bf61a0826da5db7a8f9173d9ead97bdd",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__budget_v2.sql": "1b9c1a9b16959aebd78754a0f8c92f0488f31035439de2815c73c480a78518a7",
@@ -108,9 +108,9 @@
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__risk_measure_v2.sql": "7b3ef624358b25c3b855131255dd9f6cbd91d08e862501b7e3c4f4d321e001a5",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_measure_v2.sql": "dafcff485e58de04062aa4cb27760aea8af0bed05e5a8a97ccf098e9c0f0b59b",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_v2.sql": "9e332082d9130e8d90a5c48ca4a1914a83050fc36b43a4da87437d332fcd294d",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/ods-tables.json": "2d15cbdb2f936497ceb18a085b9811c6ee1d0672b3bd8e78d617c0589fbd3f33",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-build-evidence.json": "b382e5114b1b0efecc5d2a09dd5c78e12a91716e1ce59b3b34a39c2988cf311f",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-contract.yml": "c059208240d798d3648a65b83a24b0a4f4abfc2b5501b9bfb0d6903bbda59215",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/ods-tables.json": "9fdaef5d0d46abb5555fc7c3037e9f877d7708bcd6c9de899a0810e0642f255f",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-build-evidence.json": "8ded75645c451f93f390ea58f3689737736a3be00be186f47c1747f424fe5fd7",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-contract.yml": "143e843350ab301908f21502b83e8cacb01a4cca5b1cb2dde1de1f44e0eb09df",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/tests/generic/unique_combination.sql": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/tests/test_biz_dwd_budget_snapshot_key_unique.sql": "50486138dcf1b76486d4d4f9b81f6a17b236bbfa7fe14856e13d3c1c8f0e02d2"
   },
@@ -187,43 +187,43 @@
   "fixtures": {
     "ods_budget_v2": {
       "rows": 25,
-      "fingerprint": "48c50536b3a7c59e16af12fbc9b47e49"
+      "fingerprint": "e0abbd3a5eb114a4776fbc11de40d99a"
     },
     "ods_material_info_v2": {
       "rows": 10,
-      "fingerprint": "2093a35f750dfabd977cffbe0b1d4aa6"
+      "fingerprint": "41593e1277d22a393e0f78cf6f82502e"
     },
     "ods_progress_measure_v2": {
       "rows": 10,
-      "fingerprint": "0d0fa53420fd77c236094419fbee751b"
+      "fingerprint": "229f3818b58ff9e84fa09296ad0a9ece"
     },
     "ods_project_subject_domain_v2": {
       "rows": 50,
-      "fingerprint": "dfe86e75b7e9e35d805dd8c1c4d9e4af"
+      "fingerprint": "8c82cae46112528936d37017f32d52f3"
     },
     "ods_quality_issue_v2": {
       "rows": 10,
-      "fingerprint": "674043aaf369feb8b757574f8c7b4826"
+      "fingerprint": "d4712e00279d3e335bee5a3073a897a1"
     },
     "ods_quality_measure_v2": {
       "rows": 10,
-      "fingerprint": "3201dfe01ae3fd9da54455550e1e7c59"
+      "fingerprint": "1f3bcc8fdd21da213ce95051740fdf5b"
     },
     "ods_risk_info_v2": {
       "rows": 10,
-      "fingerprint": "0cfc6fab039b602a44733ac0a269d486"
+      "fingerprint": "6f561bb9a342e773bf03a43d1a8d2f52"
     },
     "ods_risk_measure_v2": {
       "rows": 10,
-      "fingerprint": "adf839d8fd71b76ce8fc9bc5bf2228d4"
+      "fingerprint": "7f8b9b4489d70cf282c406040a7d1f8b"
     },
     "ods_tech_state_measure_v2": {
       "rows": 10,
-      "fingerprint": "e6a87b01520372ab805acb20c41652b0"
+      "fingerprint": "62818ae642fc28f1dc0d31115238addc"
     },
     "ods_tech_state_v2": {
       "rows": 10,
-      "fingerprint": "5aa600872daf3f556bb6b656e9034c05"
+      "fingerprint": "246c20e99dfb3a072413f7593b8a5839"
     }
   },
   "etlTimeTypeValidation": {

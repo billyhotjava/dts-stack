@@ -1,0 +1,115 @@
+{
+  "status": "PASS",
+  "sourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1",
+  "package": "pjm-dbt-model-20261112-r3-integrated.zip",
+  "sha256": "9086d0a67b8f6e74098758bed5d994809786c44bcfdca92063d0a8cd8a9d3f35",
+  "supersedes": "pjm-dbt-model-20261111-r2-integrated.zip",
+  "change": "10 ODS model descriptions end with （长文本字段）; columns, SQL and downstream models equal r2",
+  "reason": "1107 import pins an unchanged ModelSpec revision for a type-only change and then fails on PUBLISHED models (Applied ModelSpec does not match the frozen preview pins); a description change lets PUBLISHED models take the import as a new DRAFT revision",
+  "odsTables": 10,
+  "widenedFields": 305,
+  "tables": [
+    {
+      "table": "ods_budget_v2",
+      "textFields": 10,
+      "description": "项目预算快照（长文本字段）"
+    },
+    {
+      "table": "ods_material_info_v2",
+      "textFields": 30,
+      "description": "重要物料信息（长文本字段）"
+    },
+    {
+      "table": "ods_progress_measure_v2",
+      "textFields": 24,
+      "description": "项目进度跟进措施（长文本字段）"
+    },
+    {
+      "table": "ods_project_subject_domain_v2",
+      "textFields": 34,
+      "description": "项目进度信息（长文本字段）"
+    },
+    {
+      "table": "ods_quality_issue_v2",
+      "textFields": 22,
+      "description": "质量问题信息（长文本字段）"
+    },
+    {
+      "table": "ods_quality_measure_v2",
+      "textFields": 34,
+      "description": "质量跟进措施（长文本字段）"
+    },
+    {
+      "table": "ods_risk_info_v2",
+      "textFields": 32,
+      "description": "项目风险信息（长文本字段）"
+    },
+    {
+      "table": "ods_risk_measure_v2",
+      "textFields": 43,
+      "description": "风险跟进措施（长文本字段）"
+    },
+    {
+      "table": "ods_tech_state_measure_v2",
+      "textFields": 42,
+      "description": "技术状态跟进措施（长文本字段）"
+    },
+    {
+      "table": "ods_tech_state_v2",
+      "textFields": 34,
+      "description": "技术状态信息（长文本字段）"
+    }
+  ],
+  "r2Comparison": {
+    "manifestNodeDifferences": "description of the 10 ODS models only",
+    "catalogNodesEqual": true,
+    "landingSqlEqual": true,
+    "otherDifferences": "sourceCommit and ingestion source hashes"
+  },
+  "longTextValidation": {
+    "tables": 10,
+    "fields": 305,
+    "characters": 5120,
+    "testRowsRolledBack": true
+  },
+  "buildResults": {
+    "pass": 155,
+    "success": 74
+  },
+  "businessAssertions": 11,
+  "commands": [
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "ingestionContractTest": "FileOdsContractTest 5 passed at 11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1",
+  "offlineCheck": {
+    "models": 53,
+    "errors": 0,
+    "warnings": 0,
+    "packageChecksum": "6053e812fa5b44c8edebef8f9e9dde2a26efcbca449f5181a360f38c02c0e802"
+  },
+  "liveModelImportApplied": false,
+  "applicationImagesDeployed": false
+}

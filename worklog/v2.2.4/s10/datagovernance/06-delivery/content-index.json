@@ -76,7 +76,7 @@
           "status": "candidate"
         }
       ],
-      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261111-r2-integrated.zip"
+      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261112-r3-integrated.zip"
     },
     "eqp": {
       "sqlModels": 23,
@@ -1732,40 +1732,40 @@
       "kind": "support"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261111-r2-integrated.zip",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261112-r3-integrated.zip",
       "kind": "model",
-      "sha256": "b9db620df0344f87a38376937660f38b2fa652a1712cf59f5d9421b55cbd174d",
-      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
+      "sha256": "9086d0a67b8f6e74098758bed5d994809786c44bcfdca92063d0a8cd8a9d3f35",
+      "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261111-r2-integrated.zip.sha256",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261112-r3-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "015f56ad0c6a35d3d44e8d1365d5d397b11da7b71ae4a132281772d90215f93a",
-      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
+      "sha256": "da10664b00a04e9f0c2e6cec81931e6d532919f2af1d71f7fce18f8107995a46",
+      "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261111-r2.json",
+      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261112-r3.json",
       "kind": "verification",
-      "sha256": "8ded75645c451f93f390ea58f3689737736a3be00be186f47c1747f424fe5fd7",
-      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
+      "sha256": "086e48ac15ee139ea800bf088b833ebc7bc9a164b234f9dbc41ca461a92a5648",
+      "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {
-      "path": "06-delivery/packages/pjm/PJM-20261111-r2.md",
+      "path": "06-delivery/packages/pjm/PJM-20261112-r3.md",
       "kind": "support",
-      "sha256": "070316ef2a44ca41d297d199dc31a66231a82ba90006f280cf5f409407c5a947",
-      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
+      "sha256": "ecbfad69c0a438a005fe34b908e0f982ea60eccd8ae821dbd61f4d2bac61902b",
+      "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261111-r2.json",
+      "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261112-r3.json",
       "kind": "verification",
-      "sha256": "00dba418f4bfa8cc7b6075a0da6fba19eef22ff59b9ae3475a47d04b5667dbae",
-      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
+      "sha256": "464ed7efe4380e83fbec062cdca1d4b9281d6c1c580895550156cf38bb0620f5",
+      "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {
-      "path": "06-delivery/packages/pjm/platform-1107-offline-check-20261111-r2.json",
+      "path": "06-delivery/packages/pjm/platform-1107-offline-check-20261112-r3.json",
       "kind": "verification",
-      "sha256": "a51353368e5a4b4dc6c0275ca811115ce2d0809f27697ec2a1c07e3675851d91",
-      "buildSourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19"
+      "sha256": "e596b8e24c6175352e72666939cec64af4cfc3188e622d114edb6f093eee6a9b",
+      "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {
       "path": "06-delivery/packages/pjm/migrate-pjm-ods-text.sh",
@@ -1775,7 +1775,8 @@
     {
       "path": "06-delivery/packages/pjm/MIGRATE-PJM-ODS-TEXT.md",
       "kind": "support",
-      "sha256": "f4e08499f7edb40d01dc438c3259268e31302d1c88021f7187e50e2e97ecf4f5"
+      "sha256": "3747341873d0f32d66ccfa8f5f4dcb9e6908d4688466d098a9fe74e1f778d6e8",
+      "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {
       "path": "06-delivery/packages/pjm/pjm-ods-text-migration-verification.json",
