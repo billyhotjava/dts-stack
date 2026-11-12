@@ -1,283 +1,335 @@
-import ast
-from contextlib import redirect_stdout, redirect_stderr
-from copy import deepcopy
-import io
+"""Development-only PostgreSQL tests. Customer runtime is pure Bash/psql."""
+import hashlib
 import json
+import os
 from pathlib import Path
+import re
 import subprocess
-import tempfile
+import time
 import unittest
-from unittest.mock import patch
+import uuid
 
-SCRIPT = Path(__file__).with_name('reset-pjm-import.sh')
-program = SCRIPT.read_text().split("<<'PY'\n", 1)[1].rsplit('\nPY', 1)[0]
-tree = ast.parse(program)
-# Import functions without executing an older script's top-level Docker commands.
-nodes = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
-nodes += [n for n in tree.body if isinstance(n, ast.Assign)
-          and all(isinstance(t, ast.Name) and t.id in {'RELEASED', 'CLOSABLE', 'LABEL', 'UUID_RE', 'QUALITY_CANCEL_IMAGES'} for t in n.targets)]
-namespace = {'__name__': 'pjm_reset_test'}
-tree.body = nodes
-exec(compile(tree, 'embedded-pjm-reset', 'exec'), namespace)
+ROOT=Path(__file__).parent
+SCRIPT=ROOT/'reset-pjm-import.sh'
+PACKAGE='/root/Downloads/20261112/v2/pjm-dbt-model-20261112-r3-integrated.zip'
+SOURCE=os.environ.get('TEST_SOURCE_PG','dts-stack_dts-pg_1')
+CONTAINER='pjm-recovery-test-20261112'
+WORK=Path('/var/tmp/dts-pjm-recovery-generation')
+TABLES=['modeling_warehouse_plan','modeling_model_spec','modeling_model_spec_revision','modeling_model_implementation',
+'modeling_model_release_candidate','modeling_model_release_candidate_entry','modeling_model_import_reset',
+'modeling_plan_execution_binding','modeling_plan_execution_binding_entry','ingestion_task',
+'modeling_model_spec_import_apply_attempt','modeling_model_spec_import_apply_result',
+'modeling_materialization_dispatch','modeling_pipeline_run','modeling_ods_rebuild']
 
-PLAN = '50a35736-2f31-4249-93ce-5328177e9783'
-MODEL = '11111111-1111-4111-8111-111111111111'
-OTHER = '22222222-2222-4222-8222-222222222222'
-CANDIDATE = '33333333-3333-4333-8333-333333333333'
-RESET = '44444444-4444-4444-8444-444444444444'
-NEW_IMAGE = 'sha256:1ed0027864f2b421ec6a16902c495e2423573f81142846ca857ade733111ff30'
+def run(args,**kw):
+    result=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,universal_newlines=True,**kw)
+    if result.returncode: raise AssertionError(result.stderr)
+    return result.stdout
 
+def sql(text,db='dts_platform',container=CONTAINER):
+    return run(['docker','exec','-i',container,'psql','-XqAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',db],input=text).strip()
 
-def candidate(status='DRAFT', only_scope=True, archived=False):
-    return {'id': CANDIDATE, 'status': status, 'version': 1, 'models': ['ods_budget_v2'],
-            'only_scope': only_scope, 'all_scope_archived': archived, 'outside_models': [] if only_scope else ['foreign_model']}
+def insert(table,rows):
+    if not rows:return
+    literal=json.dumps(rows).replace("'","''")
+    sql('INSERT INTO '+table+" SELECT * FROM jsonb_populate_recordset(NULL::"+table+",'"+literal+"'::jsonb);")
 
+class RecoveryPostgresTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # All writes are isolated, with no host ports or persistent volume.
+        subprocess.run(['docker','rm','-f',CONTAINER],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        run(['docker','run','-d','--name',CONTAINER,'--network','none','--security-opt','seccomp=unconfined','--tmpfs','/var/lib/postgresql/data',
+             '--label','com.docker.compose.project=pjm-recovery-test',
+             '--label','com.docker.compose.service=dts-pg','-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:17.6'])
+        for _ in range(50):
+            ready=subprocess.run(['docker','exec',CONTAINER,'pg_isready','-U','postgres'],stdout=subprocess.DEVNULL)
+            if ready.returncode==0:
+                final=subprocess.run(['docker','exec',CONTAINER,'sh','-c','test "$(head -n1 /var/lib/postgresql/data/postmaster.pid)" = 1'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                if final.returncode==0:break
+            time.sleep(.2)
+        else:raise AssertionError('temporary postgres not ready')
+        run(['docker','exec',CONTAINER,'createdb','-U','postgres','dts_platform'])
+        run(['docker','exec',CONTAINER,'createdb','-U','postgres','airflow'])
+        run(['docker','exec',CONTAINER,'createdb','-U','postgres','biadmin'])
+        args=['docker','exec',SOURCE,'sh','-c',
+              'exec pg_dump --schema-only --no-owner --no-privileges -U "$POSTGRES_USER" -d dts_platform "$@"','sh']
+        for name in TABLES:args+=['-t','public.'+name]
+        ddl=run(args)
+        pattern=r'ALTER TABLE ONLY public\.\w+\s+ADD CONSTRAINT [^;]+ FOREIGN KEY[^;]+;'
+        def fk(match):
+            target=re.search(r'REFERENCES public\.(\w+)',match.group())
+            return match.group() if target and target.group(1) in TABLES else ''
+        # Retain real column definitions, CHECKs, unique indexes and internal FKs.
+        # Unrelated external-domain FKs are excluded in this isolated fixture.
+        ddl=re.sub(pattern,fk,ddl)
+        names=','.join("'"+name+"'" for name in TABLES)
+        query="SELECT distinct pg_get_functiondef(p.oid)||';' FROM pg_constraint c JOIN pg_depend d ON d.classid='pg_constraint'::regclass AND d.objid=c.oid AND d.refclassid='pg_proc'::regclass JOIN pg_proc p ON p.oid=d.refobjid WHERE c.conrelid::regclass::text IN ("+names+") AND p.pronamespace='public'::regnamespace;"
+        helpers=run(['docker','exec','-i',SOURCE,'sh','-c','exec psql -XqAt -U "$POSTGRES_USER" -d dts_platform'],input=query)
+        trigger_query="SELECT distinct pg_get_functiondef(tgfoid)||';' FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text IN ("+names+");"
+        helpers+=run(['docker','exec','-i',SOURCE,'sh','-c','exec psql -XqAt -U \"$POSTGRES_USER\" -d dts_platform'],input=trigger_query)
+        all_helpers="SELECT pg_get_functiondef(oid)||';' FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'modeling_%';"
+        helpers+=run(['docker','exec','-i',SOURCE,'sh','-c','exec psql -XqAt -U \"$POSTGRES_USER\" -d dts_platform'],input=all_helpers)
+        if helpers.strip(): sql('SET check_function_bodies=false;'+helpers)
+        sql(ddl)
+        cls.base=json.loads((WORK/'live-plan-2.json').read_text())['snapshot']
+        cls.plan=cls.base['models'][0]['plan_id']
+        text="SELECT to_jsonb(p) FROM modeling_warehouse_plan p WHERE id='"+cls.plan+"';"
+        raw=run(['docker','exec','-i',SOURCE,'sh','-c','exec psql -XqAt -U "$POSTGRES_USER" -d dts_platform'],input=text)
+        cls.plan_row=json.loads(raw)
+        sql('CREATE TABLE dag(dag_id text PRIMARY KEY,is_paused boolean NOT NULL); CREATE TABLE dag_run(id bigserial PRIMARY KEY,dag_id text,state text);','airflow')
+        sql("CREATE TABLE ods_budget_v2(id int PRIMARY KEY,content text); INSERT INTO ods_budget_v2 VALUES(1,'warehouse sentinel');",'biadmin')
+        cls.serial=0
 
-class ResetRulesTest(unittest.TestCase):
-    def test_mixed_candidate_never_closes_or_retires(self):
-        for status in ['DRAFT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'PUBLISHED']:
-            self.assertEqual(namespace['classify'](candidate(status, False, True), NEW_IMAGE)[0], 'manual')
-
-    def test_running_image_id_controls_quality_cancel(self):
-        self.assertEqual(namespace['classify'](candidate('QUALITY_RUNNING'), NEW_IMAGE)[0], 'close')
-        self.assertEqual(namespace['classify'](candidate('QUALITY_RUNNING'), 'sha256:old')[0], 'manual')
-
-    def test_archive_not_required_for_drafts(self):
-        self.assertEqual(namespace['classify'](candidate(), NEW_IMAGE)[0], 'close')
-
-    def test_published_candidates_need_manual_rollback_until_archived(self):
-        self.assertEqual(namespace['classify'](candidate('PUBLISHED'), NEW_IMAGE)[0], 'manual')
-        self.assertEqual(namespace['classify'](candidate('PUBLISHED', archived=True), NEW_IMAGE)[0], 'auto')
-
-    def test_real_build_is_never_cancelled(self):
-        for status in ['BUILDING', 'PUBLISHING', 'APPROVED', 'PARTIAL']:
-            self.assertEqual(namespace['classify'](candidate(status), NEW_IMAGE)[0], 'manual')
-
-    def test_preview_must_match_exact_scope(self):
-        preview = {'items': [{'modelSpecId': MODEL}], 'scopeChecksum': 'abc', 'blockers': []}
-        namespace['validate_preview'](preview, {MODEL}, set())
-        for changed in [
-            dict(preview, items=[]), dict(preview, items=[{'modelSpecId': OTHER}]),
-            dict(preview, items=[{'modelSpecId': MODEL}, {'modelSpecId': OTHER}]),
-            dict(preview, items=[{'modelSpecId': MODEL}, {'modelSpecId': MODEL}]),
-            dict(preview, scopeChecksum='')]:
-            with self.assertRaises(SystemExit):
-                namespace['validate_preview'](changed, {MODEL}, set())
-
-    def test_preview_requires_blocker_list(self):
-        with self.assertRaises(SystemExit):
-            namespace['validate_preview']({'items': [{'modelSpecId': MODEL}], 'scopeChecksum': 'abc'}, {MODEL}, set())
-
-    def test_only_expected_cancel_blockers_are_allowed_before_cancel(self):
-        preview = {'items': [{'modelSpecId': MODEL}], 'scopeChecksum': 'abc',
-                   'blockers': [{'code': 'MODEL_IMPORT_RESET_ACTIVE_CANDIDATE', 'candidateId': CANDIDATE, 'modelSpecId': MODEL}]}
-        namespace['validate_preview'](preview, {MODEL}, {CANDIDATE})
-        for blocker in [
-            {'code': 'MODEL_IMPORT_RESET_EXECUTION_BINDING', 'modelSpecId': MODEL},
-            {'code': 'MODEL_IMPORT_RESET_ACTIVE_CANDIDATE', 'candidateId': OTHER, 'modelSpecId': MODEL}]:
-            with self.assertRaises(SystemExit):
-                namespace['validate_preview'](dict(preview, blockers=[blocker]), {MODEL}, {CANDIDATE})
-
-    def test_http_200_business_failure_is_not_success(self):
-        with self.assertRaises(SystemExit):
-            namespace['response_data']({'status': -1, 'message': 'rejected', 'data': None})
-        self.assertEqual(namespace['response_data']({'status': 200, 'data': {'ok': True}}), {'ok': True})
-        self.assertEqual(namespace['response_data']({'items': []}), {'items': []})
-
-
-class ResetWorkflowTest(unittest.TestCase):
     def setUp(self):
-        self.scope = [{'id': MODEL, 'name': 'ods_budget_v2', 'status': 'DRAFT',
-                       'unique_id': 'model.pm_analytics_v3.ods_budget_v2'}]
-        self.cands = [candidate()]
-        self.bindings = []
-        self.refs = []
-        self.extra_preview = False
-        self.race = False
-        self.logout_error = False
-        self.backup_error = False
-        self.events = []
-        self.reset = False
-        self.cancel_success = True
-        self.result_count = None
-        self.left_override = None
-        self.sql_statements = []
-        self.stderr_output = io.StringIO()
+        sql('TRUNCATE '+','.join(TABLES)+' RESTART IDENTITY CASCADE;')
+        sql('TRUNCATE dag,dag_run;','airflow')
+        insert('modeling_warehouse_plan',[self.plan_row])
+        models=json.loads(json.dumps([m for m in self.base['models'] if m['import_reset_id'] is None]))
+        models.sort(key=lambda x:x['name'])
+        self.ids=[x['id'] for x in models]
+        for index,row in enumerate(models):
+            row['status']='ARCHIVED' if index<36 else 'PUBLISHED'
+            row['import_reset_id']=None
+        revisions=json.loads(json.dumps([r for r in self.base['revisions'] if r['model_spec_id'] in self.ids]))
+        for r in revisions:
+            head=next(x for x in models if x['id']==r['model_spec_id'])
+            r['status']=head['status'];r['snapshot_json']['status']=head['status']
+        implementations=json.loads(json.dumps([i for i in self.base['implementations'] if i['model_spec_id'] in self.ids]))
+        for i in implementations:i['import_reset_id']=None
+        insert('modeling_model_spec',models)
+        insert('modeling_model_spec_revision',revisions)
+        insert('modeling_model_implementation',implementations)
+        self.models=models;self.impl=implementations
+        cid=str(uuid.uuid4())
+        candidate=next(x.copy() for x in self.base['candidates'] if x['status']=='PUBLISHED')
+        candidate['id']=cid;candidate['idempotency_key']='fixture-published';candidate['status']='PUBLISHED'
+        insert('modeling_model_release_candidate',[candidate])
+        entries=[]
+        for index,model in enumerate(models):
+            i=next(i for i in implementations if i['model_spec_id']==model['id'])
+            entries.append({'id':str(uuid.uuid4()),'tenant_id':'default','candidate_id':cid,'plan_id':self.plan,
+             'model_spec_id':model['id'],'revision':model['revision'],'checksum':model['current_checksum'],
+             'implementation_id':i['id'],'implementation_mode':'DBT_MANAGED','status':'PUBLISHED','sort_order':index,
+             'selected_reason':'isolated fixture','implementation_revision':i['implementation_revision'],
+             'implementation_checksum':i['current_implementation_checksum'],'dbt_unique_id':i['dbt_unique_id'],
+             'target_identifier':model['name'],'artifact_bundle_checksum':'a'*64,'dependency_snapshot_checksum':'b'*64,
+             'active_claim_key':hashlib.sha256(model['id'].encode()).hexdigest()})
+        insert('modeling_model_release_candidate_entry',entries)
+        binding=self.base['bindings'][0].copy();binding['id']=str(uuid.uuid4());binding['dag_id']='fixture-pjm-dag';binding['deployment_status']='ACTIVE'
+        insert('modeling_plan_execution_binding',[binding])
+        be=[]
+        for model in models:
+            be.append({'id':str(uuid.uuid4()),'tenant_id':'default','binding_id':binding['id'],'model_spec_id':model['id'],
+             'published_release_id':str(uuid.uuid4()),'model_revision':model['revision'],
+             'dbt_unique_id':'model.pm_analytics_v3.'+model['name'],'target_identifier':model['name'],
+             'artifact_checksum':'a'*64,'dependency_snapshot_checksum':'b'*64,'created_date':'2026-11-12T00:00:00'})
+        insert('modeling_plan_execution_binding_entry',be)
+        target=next(m for m in models if m['name']=='ods_budget_v2')
+        sql("INSERT INTO ingestion_task(name,source_type,source_config,destination_type,destination_config,sync_mode,status,airflow_enabled,airflow_dag_id,created_by) VALUES('fixture','txtfilereader','{}','postgresqlwriter',"+
+            "'"+json.dumps({'modelTarget':{'modelSpecId':target['id'],'tableName':'ods_budget_v2'}})+"'::jsonb,'full','active',true,'fixture-ingest-dag','isolated-test');")
+        sql("INSERT INTO dag VALUES('fixture-pjm-dag',false),('fixture-ingest-dag',false);",'airflow')
+        type(self).serial+=1
+        self.path=WORK/('test-plan-'+str(self.serial)+'.json')
+        self.receipt=self.path.with_suffix('.receipt.json')
+        for p in [self.path,self.path.with_name(self.path.name+'.pending'),self.receipt,self.receipt.with_name(self.receipt.name+'.pending')]:
+            if p.exists():p.unlink()
 
-    def fake_run(self, command, **kw):
-        self.events.append(command)
-        stdout = ''
-        stderr = ''
-        if command[:2] == ['docker', 'ps']:
-            service = next(x for x in command if x.startswith('label=')).split('=')[-1]
-            stdout = service + '\n'
-        elif command[:2] == ['docker', 'inspect']:
-            stdout = json.dumps([{'Image': NEW_IMAGE, 'Config': {'Image': 'dts-platform:1.0.0',
-                'Env': ['SPRING_DATASOURCE_URL=jdbc:postgresql://dts-pg:5432/dts_platform']}}])
-        elif 'psql' in ' '.join(command):
-            sql = kw['input']
-            self.sql_statements.append(sql)
-            if 'group by' in sql and 'project_key' in sql and 'split_part' in sql:
-                stdout = json.dumps([{'tenant_id': 'default', 'plan_id': PLAN, 'plan_name': 'test', 'project_key': 'pm_analytics_v3', 'models': 1, 'archived': 0}])
-            elif "jsonb_build_object('id', s.id" in sql:
-                stdout = json.dumps(self.scope)
-            elif 'modeling_model_release_candidate c' in sql:
-                stdout = json.dumps([c for c in self.cands if c['status'] != 'CANCELLED'
-                            and not (c['all_scope_archived'] and c['status'] in ('PUBLISHED', 'QUALITY_PASSED'))])
-            elif 'modeling_plan_execution_binding_entry e' in sql:
-                stdout = json.dumps(self.bindings)
-            elif 'cross join lateral' in sql:
-                stdout = json.dumps(self.refs)
-            elif 'count(*)' in sql:
-                stdout = str(self.left_override if self.left_override is not None else (0 if self.reset else len(self.scope)))
-            else:
-                raise AssertionError(sql)
-        elif 'pg_dump' in ' '.join(command):
-            if self.backup_error:
-                raise subprocess.CalledProcessError(1, command)
-            kw['stdout'].write(b'fake-custom-dump')
-        elif 'pg_restore' in command:
-            self.assertEqual(kw['stdin'].read(), b'fake-custom-dump')
-        elif 'curl' in command:
-            config = dict(line.split(' = ', 1) for line in kw['input'].splitlines() if ' = ' in line and not line.startswith('header'))
-            method = json.loads(config['request'])
-            path = json.loads(config['url']).split('/api/', 1)[1]
-            self.events.append(('api', method, path))
-            data = {}
-            if path == 'keycloak/auth/login':
-                stderr = 'Set-Cookie: portal_session=test-session; HttpOnly\r\n'
-            elif path == 'keycloak/auth/logout':
-                if self.logout_error:
-                    return subprocess.CompletedProcess(command, 0, '{"message":"logout failed"}\nHTTP_STATUS:503', '')
-            elif path.endswith('/cancel'):
-                if self.cancel_success:
-                    self.cands[0]['status'] = 'CANCELLED'
-                data = {'candidate': {'status': self.cands[0]['status']}}
-            elif path.endswith('/preview'):
-                items = [{'modelSpecId': x['id']} for x in self.scope]
-                if self.extra_preview:
-                    items.append({'modelSpecId': OTHER})
-                blockers = [{'code': 'MODEL_IMPORT_RESET_ACTIVE_CANDIDATE', 'candidateId': c['id'], 'modelSpecId': MODEL}
-                            for c in self.cands if c['status'] != 'CANCELLED'
-                            and not (c['all_scope_archived'] and c['status'] in ('PUBLISHED', 'QUALITY_PASSED'))]
-                data = {'items': items, 'scopeChecksum': 'abc', 'blockers': blockers, 'retiredCandidates': []}
-            elif path.endswith('/resets'):
-                self.reset = True
-                data = {'resetId': RESET, 'modelCount': self.result_count if self.result_count is not None else len(self.scope)}
-            elif path.endswith('/' + CANDIDATE):
-                data = {'id': CANDIDATE, 'planId': PLAN, 'tenantId': 'default', 'version': 2 if self.race else 1,
-                        'status': 'DRAFT', 'entries': [{'modelSpecId': MODEL}]}
-            else:
-                raise AssertionError((method, path))
-            stdout = json.dumps({'status': 200, 'data': data}) + '\nHTTP_STATUS:200'
-        else:
-            raise AssertionError(command)
-        return subprocess.CompletedProcess(command, 0, stdout, stderr)
+    def cli(self,*args,success=True):
+        env=dict(os.environ,PG_CONTAINER=CONTAINER)
+        result=subprocess.run(['bash',str(SCRIPT)]+list(args)+['--package',PACKAGE],env=env,
+                              stdout=subprocess.PIPE,stderr=subprocess.PIPE,universal_newlines=True)
+        if success and result.returncode:
+            self.fail(result.stdout+'\n'+result.stderr)
+        if not success:
+            self.assertNotEqual(result.returncode,0,result.stdout)
+        return result
 
-    def execute(self, command='apply'):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            (path / 'tables-pm-v2.txt').write_text('biadmin.public.ods_budget_v2\n')
-            real_open = open
-            def tty_open(name, *args, **kwargs):
-                return io.StringIO('yes\n') if name == '/dev/tty' else real_open(name, *args, **kwargs)
-            output = io.StringIO()
-            with patch.dict(namespace, {'run': self.fake_run}), patch.dict('os.environ', {'BACKUP_DIR': directory}), \
-                 patch('builtins.open', side_effect=tty_open), patch('getpass.getpass', return_value='test-password'), redirect_stdout(output), redirect_stderr(self.stderr_output):
-                namespace['main'](directory, [command, '--username', 'test-user'])
-            return output.getvalue()
+    def plan_doc(self):
+        self.cli('plan','--out',str(self.path))
+        return json.loads(self.path.read_text())
 
-    def api_events(self):
-        return [e for e in self.events if isinstance(e, tuple) and e[0] == 'api']
+    def apply(self,success=True):
+        return self.cli('apply','--plan-file',str(self.path),'--confirm','pm_analytics_v3',success=success)
 
-    def test_check_is_read_only(self):
-        self.execute('check')
-        self.assertFalse(self.api_events())
-        self.assertFalse(any('pg_dump' in str(e) for e in self.events))
+    def test_36_archived_and_17_remaining_are_all_detected(self):
+        p=self.plan_doc()
+        self.assertEqual(len(p['analysis']['objects']),53)
+        self.assertEqual(sum(x['state']=='ARCHIVED' for x in p['analysis']['objects']),36)
+        self.assertEqual(sum(x['state']=='EXISTS' for x in p['analysis']['objects']),17)
+        self.assertFalse(p['analysis']['blockers'])
+        self.assertEqual(len(p['analysis']['retire_ids']),53)
 
-    def test_all_models_present_reset_succeeds_in_mock(self):
-        output = self.execute()
-        self.assertTrue(self.reset)
-        self.assertIn('核对通过', output)
-        paths = [e[2] for e in self.api_events()]
-        self.assertLess(paths.index('modeling/model-spec-imports/resets/preview'),
-                        next(i for i, p in enumerate(paths) if p.endswith('/cancel')))
-        self.assertLess(next(i for i, e in enumerate(self.events) if 'pg_dump' in str(e)),
-                        next(i for i, e in enumerate(self.events) if isinstance(e, tuple) and e[0] == 'api'))
-        sql = [e for e in self.events if isinstance(e, list) and 'psql' in ' '.join(e)]
-        self.assertTrue(sql)
-        self.assertTrue(all(query.strip().lower().startswith('select') for query in self.sql_statements))
-        self.assertFalse(any(e[1] in ('DELETE', 'UPDATE') for e in self.api_events()))
+    def test_cleanup_verify_and_rollback(self):
+        p=self.plan_doc();self.apply()
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_spec WHERE status='ARCHIVED' AND import_reset_id IS NOT NULL;"),'53')
+        self.assertEqual(sql("SELECT count(*) FROM modeling_plan_execution_binding_entry;"),'0')
+        self.assertEqual(sql("SELECT status FROM modeling_model_release_candidate;"),'STALE')
+        self.assertEqual(sql("SELECT status||':'||airflow_enabled FROM ingestion_task;"),'deleted:false')
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_implementation WHERE import_reset_id IS NOT NULL;"),'53')
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'1')
+        self.assertEqual(sql("SELECT count(*) FROM dag WHERE is_paused;",'airflow'),'2')
+        self.assertEqual(sql("SELECT content FROM ods_budget_v2;",'biadmin'),'warehouse sentinel')
+        self.cli('verify','--receipt',str(self.receipt))
+        self.cli('rollback','--receipt',str(self.receipt),'--confirm','pm_analytics_v3')
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_spec WHERE import_reset_id IS NULL AND status='ARCHIVED';"),'36')
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_spec WHERE status='PUBLISHED';"),'17')
+        self.assertEqual(sql("SELECT count(*) FROM modeling_plan_execution_binding_entry;"),'53')
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'0')
 
-    def test_binding_stops_before_login_or_any_write(self):
-        self.bindings = ['ods_budget_v2']
-        with self.assertRaisesRegex(SystemExit, '调度|手工|阻断'):
-            self.execute()
-        self.assertFalse(self.api_events())
+    def test_truly_absent_objects_are_not_lost(self):
+        mid=self.ids[0]
+        sql("DELETE FROM modeling_plan_execution_binding_entry WHERE model_spec_id='"+mid+"';"+
+            "DELETE FROM modeling_model_release_candidate_entry WHERE model_spec_id='"+mid+"';"+
+            "DELETE FROM modeling_model_implementation WHERE model_spec_id='"+mid+"';"+
+            "DELETE FROM modeling_model_spec_revision WHERE model_spec_id='"+mid+"';"+
+            "DELETE FROM modeling_model_spec WHERE id='"+mid+"';")
+        p=self.plan_doc()
+        self.assertEqual(len(p['analysis']['objects']),53)
+        self.assertEqual(sum(x['state']=='ABSENT' for x in p['analysis']['objects']),1)
+        self.assertEqual(len(p['analysis']['retire_ids']),52)
 
-    def test_mixed_candidate_stops_before_login(self):
-        self.cands = [candidate(only_scope=False)]
-        with self.assertRaises(SystemExit):
-            self.execute()
-        self.assertFalse(self.api_events())
+    def test_missing_implementation_blocks(self):
+        mid=self.ids[0]
+        sql("UPDATE modeling_model_release_candidate_entry SET implementation_id=NULL,implementation_revision=NULL,implementation_checksum=NULL,dbt_unique_id=NULL,target_identifier=NULL,artifact_bundle_checksum=NULL,dependency_snapshot_checksum=NULL,active_claim_key=NULL WHERE model_spec_id='"+mid+"';")
+        sql("DELETE FROM modeling_model_implementation WHERE model_spec_id='"+mid+"';")
+        p=self.plan_doc()
+        self.assertIn('MISSING_IMPLEMENTATION',str(p['analysis']['blockers']))
+        result=self.apply(success=False)
+        self.assertIn('STALE_SCRIPT_OR_BLOCKED_PLAN',result.stderr)
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'0')
 
-    def test_unlisted_model_stops_before_login(self):
-        self.scope.append({'id': OTHER, 'name': 'foreign_model', 'status': 'DRAFT', 'unique_id': 'model.pm.foreign_model'})
-        with self.assertRaises(SystemExit):
-            self.execute()
-        self.assertFalse(self.api_events())
+    def test_running_candidate_blocks(self):
+        sql("UPDATE modeling_model_release_candidate SET status='BUILDING'; UPDATE modeling_model_release_candidate_entry SET status='BUILDING';")
+        p=self.plan_doc();self.assertIn('RUNNING_CANDIDATE',str(p['analysis']['blockers']))
+        self.apply(success=False)
 
-    def test_changed_preview_never_cancels(self):
-        self.extra_preview = True
-        with self.assertRaises(SystemExit):
-            self.execute()
-        self.assertFalse(any(e[2].endswith('/cancel') for e in self.api_events()))
+    def test_quality_running_can_be_retired_offline(self):
+        sql("UPDATE modeling_model_release_candidate SET status='QUALITY_RUNNING'; UPDATE modeling_model_release_candidate_entry SET status='QUALITY_RUNNING';")
+        self.plan_doc();self.apply()
+        self.assertEqual(sql("SELECT status FROM modeling_model_release_candidate;"),'STALE')
 
-    def test_candidate_changed_before_cancel_stops(self):
-        self.race = True
-        with self.assertRaises(SystemExit):
-            self.execute()
-        self.assertFalse(any(e[2].endswith('/cancel') for e in self.api_events()))
+    def test_plan_drift_stops_before_mutation(self):
+        self.plan_doc()
+        sql("UPDATE modeling_model_spec SET version=version+1 WHERE id='"+self.ids[0]+"';")
+        result=self.apply(success=False)
+        self.assertIn('STATE_CHANGED',result.stderr)
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'0')
 
-    def test_backup_failure_does_not_login(self):
-        self.backup_error = True
-        with self.assertRaises(subprocess.CalledProcessError):
-            self.execute()
-        self.assertFalse(self.api_events())
+    def test_active_airflow_job_blocks(self):
+        self.plan_doc()
+        sql("INSERT INTO dag_run(dag_id,state) VALUES('fixture-pjm-dag','running');",'airflow')
+        result=self.apply(success=False)
+        self.assertIn('AIRFLOW_RUNS_ACTIVE',result.stderr)
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'0')
+
+    def test_plan_tamper_is_rejected(self):
+        self.plan_doc()
+        p=json.loads(self.path.read_text());p['analysis']['retire_ids']=[]
+        self.path.write_text(json.dumps(p)+'\n')
+        self.apply(success=False)
+
+    def test_repeat_apply_does_not_reclean(self):
+        self.plan_doc();self.apply();self.apply(success=False)
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'1')
+
+    def test_runtime_has_no_python_or_jq(self):
+        script=SCRIPT.read_text()
+        self.assertNotRegex(script,r'(?m)^\s*(?:exec\s+)?(?:python[0-9.]*|jq)\s')
+        run(['bash','-n',str(SCRIPT)])
 
 
-    def test_already_archived_scope_can_reset_without_cancel(self):
-        self.scope[0]['status'] = 'ARCHIVED'
-        self.cands = [candidate('PUBLISHED', archived=True)]
-        self.assertIn('核对通过', self.execute())
-        self.assertFalse(any(e[2].endswith('/cancel') for e in self.api_events()))
+    def add_other_model(self):
+        model=json.loads(json.dumps(self.models[0]))
+        model['id']=str(uuid.uuid4());model['name']='outside_pjm_business'
+        model['idempotency_key']='fixture-other';model['import_reset_id']=None
+        model['depends_on']=[];model['dimension_refs']=[]
+        insert('modeling_model_spec',[model])
+        revision=next(r.copy() for r in self.base['revisions'] if r['model_spec_id']==self.models[0]['id'])
+        revision['id']=str(uuid.uuid4());revision['model_spec_id']=model['id'];revision['status']=model['status']
+        revision['snapshot_json']=dict(revision['snapshot_json'],id=model['id'],name=model['name'],status=model['status'])
+        insert('modeling_model_spec_revision',[revision])
+        return model
 
-    def test_no_candidates_needs_no_cancel(self):
-        self.cands = []
-        self.assertIn('核对通过', self.execute())
+    def test_mixed_candidate_does_not_clear_other_business(self):
+        other=self.add_other_model()
+        row=json.loads(sql("SELECT to_jsonb(e) FROM modeling_model_release_candidate_entry e LIMIT 1;"))
+        row['id']=str(uuid.uuid4());row['model_spec_id']=other['id'];row['revision']=other['revision']
+        row['sort_order']=99;row['active_claim_key']='d'*64
+        insert('modeling_model_release_candidate_entry',[row])
+        p=self.plan_doc()
+        self.assertIn('MIXED_CANDIDATE',str(p['analysis']['blockers']))
+        result=self.apply(success=False)
+        self.assertIn('STALE_SCRIPT_OR_BLOCKED_PLAN',result.stderr)
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'0')
 
-    def test_cancel_response_must_confirm_cancelled(self):
-        self.cancel_success = False
-        with self.assertRaisesRegex(SystemExit, '取消接口'):
-            self.execute()
-        self.assertFalse(self.reset)
+    def test_mixed_binding_blocks(self):
+        other=self.add_other_model()
+        row=json.loads(sql("SELECT to_jsonb(e) FROM modeling_plan_execution_binding_entry e LIMIT 1;"))
+        row['id']=str(uuid.uuid4());row['model_spec_id']=other['id']
+        row['dbt_unique_id']='model.other.outside_pjm_business';row['target_identifier']=other['name']
+        insert('modeling_plan_execution_binding_entry',[row])
+        p=self.plan_doc()
+        self.assertIn('MIXED_BINDING',str(p['analysis']['blockers']))
 
-    def test_bad_result_count_is_not_reported_as_success(self):
-        self.result_count = 999
-        with self.assertRaisesRegex(SystemExit, '重置响应不完整'):
-            self.execute()
+    def test_external_reference_blocks(self):
+        other=self.add_other_model()
+        refs=json.dumps([{'modelSpecId':self.ids[0]}])
+        sql("UPDATE modeling_model_spec SET status='PUBLISHED',depends_on='"+refs+"'::jsonb WHERE id='"+other['id']+"';")
+        p=self.plan_doc()
+        self.assertIn('EXTERNAL_REFERENCE',str(p['analysis']['blockers']))
 
-    def test_remaining_unreset_models_are_not_success(self):
-        self.left_override = 1
-        with self.assertRaisesRegex(SystemExit, '未重置'):
-            self.execute()
+    def test_mixed_ingestion_task_blocks(self):
+        sql("UPDATE ingestion_task SET table_mapping='[{\"target\":\"ods_budget_v2\"},{\"target\":\"other_business_table\"}]'::jsonb;")
+        p=self.plan_doc()
+        self.assertIn('MIXED_TASK',str(p['analysis']['blockers']))
 
-    def test_logout_failure_does_not_hide_success(self):
-        self.logout_error = True
-        self.assertIn('核对通过', self.execute())
-        self.assertIn('退出临时登录会话失败', self.stderr_output.getvalue())
-        self.assertTrue(self.reset)
+    def test_transaction_failure_rolls_back_all_metadata(self):
+        self.plan_doc()
+        sql("CREATE FUNCTION fixture_delete_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'FIXTURE_DELETE_BLOCKED'; END $$; CREATE TRIGGER fixture_delete_fail BEFORE DELETE ON modeling_plan_execution_binding_entry FOR EACH ROW EXECUTE FUNCTION fixture_delete_fail();")
+        try:
+            result=self.apply(success=False)
+            self.assertIn('FIXTURE_DELETE_BLOCKED',result.stderr)
+            self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'0')
+            self.assertEqual(sql("SELECT count(*) FROM modeling_model_spec WHERE import_reset_id IS NULL;"),'53')
+            self.assertEqual(sql("SELECT count(*) FROM modeling_model_spec WHERE status='PUBLISHED';"),'17')
+        finally:
+            sql('DROP TRIGGER fixture_delete_fail ON modeling_plan_execution_binding_entry; DROP FUNCTION fixture_delete_fail();')
 
+    def test_rollback_refuses_changed_records(self):
+        self.plan_doc();self.apply()
+        sql("UPDATE modeling_model_spec SET version=version+1 WHERE id='"+self.ids[0]+"';")
+        result=self.cli('rollback','--receipt',str(self.receipt),'--confirm','pm_analytics_v3',success=False)
+        self.assertIn('STATE_CHANGED_AFTER_CLEANUP',result.stderr)
+        self.assertEqual(sql("SELECT count(*) FROM modeling_model_import_reset;"),'1')
 
-if __name__ == '__main__':
-    unittest.main()
+    def test_missing_current_revision_blocks(self):
+        sql("UPDATE modeling_model_spec SET current_checksum=repeat('f',64);")
+        p=self.plan_doc()
+        self.assertIn('REVISION_INCONSISTENT',str(p['analysis']['blockers']))
+
+    def test_recomputed_tampered_actions_are_rejected(self):
+        self.plan_doc()
+        p=json.loads(self.path.read_text());p['analysis']['retire_ids']=[]
+        p.pop('checksum')
+        payload=json.dumps(p).replace("'","''")
+        checksum=sql("SELECT encode(sha256(convert_to('"+payload+"'::jsonb::text,'UTF8')),'hex');")
+        p['checksum']=checksum
+        self.path.write_text(json.dumps(p)+'\n')
+        result=self.apply(success=False)
+        self.assertIn('PLAN_ACTIONS_CHANGED',result.stderr)
+
+    def test_cleared_generation_will_not_reuse_existing_ids(self):
+        self.plan_doc();self.apply()
+        identities=[]
+        for model in self.models:
+            unique='model.pm_analytics_v3.'+model['name']
+            generations=int(sql("SELECT count(*) FROM modeling_model_implementation WHERE dbt_unique_id='"+unique+"' AND import_reset_id IS NOT NULL;"))
+            self.assertGreater(generations,0)
+            identity='default:'+self.plan+':pm_analytics_v3:'+unique+':generation:'+str(generations)
+            target=str(uuid.UUID(bytes=hashlib.md5(identity.encode()).digest(),version=3))
+            identities.append(target)
+        self.assertEqual(len(set(identities)),53)
+        self.assertFalse(set(identities)&set(self.ids))
+
+if __name__=='__main__':unittest.main()

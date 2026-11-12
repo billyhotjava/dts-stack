@@ -1,366 +1,475 @@
 #!/usr/bin/env bash
-# 项目管理模型导入重置：整包退役，保留历史记录、物理表和表内数据；无需先在界面删除。
-#   bash reset-pjm-import.sh check
-#   bash reset-pjm-import.sh apply
-# apply 自动备份平台库，通过平台正式接口取消可取消的发布单，再执行导入重置。
-# 已发布发布单、真实构建、调度绑定和包外引用仍受平台约束；阻断时不会执行重置。
-# 可选：--plan <方案ID> --project <projectKey> --username <账号> -f <清单>
-# 清单用来定位并核对整包范围，不表示只重置清单的一部分。
+# PJM r3 全范围清理。纯 Bash + Docker + PostgreSQL psql，不依赖 Python/jq。
+# check/plan 只查询业务数据；apply 必须显式指定计划与包名确认。
 set -euo pipefail
+umask 077
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-command -v python3 >/dev/null || { echo "停止：需要 python3" >&2; exit 1; }
-exec python3 - "$HERE" "$@" <<'PY'
-import argparse
-import getpass
-from http.cookies import SimpleCookie
-import json
-import os
-from pathlib import Path
-import re
-import subprocess
-import sys
-import time
-import uuid
+PACKAGE_SHA=9086d0a67b8f6e74098758bed5d994809786c44bcfdca92063d0a8cd8a9d3f35
+LIST_SHA=842f563664cab98ddebeca60c6c93cce4846dacb6b030de4efa77d1f8afa477d
+PACKAGE="$HERE/pjm-dbt-model-20261112-r3-integrated.zip"
+LIST="$HERE/tables-pm-v2.txt"
+MODE="${1:-check}"; [[ $# == 0 ]] || shift
+TENANT=default; PLAN_ID=; DB=${PLATFORM_DB:-dts_platform}; AFDB=${AIRFLOW_DB:-airflow}
+PLAN_FILE=; RECEIPT=; OUT=; CONFIRM=; STOP=0
+die(){ echo "停止：$*" >&2; exit 1; }
+usage(){ cat <<'HELP'
+用法（先检查，再离线执行）：
+  bash reset-pjm-import.sh check [--plan-id UUID] [--out 文件]
+  bash reset-pjm-import.sh plan  [--plan-id UUID] [--out 文件]
+  bash reset-pjm-import.sh apply --plan-file 文件 --confirm pm_analytics_v3 [--stop-services]
+  bash reset-pjm-import.sh verify --receipt 文件
+  bash reset-pjm-import.sh rollback --receipt 文件 --confirm pm_analytics_v3 [--stop-services]
+可选 --tenant 租户 --database 平台库 --airflow-db Airflow库 --package r3包路径
+环境变量 PG_CONTAINER、BACKUP_DIR 可指定数据库容器和轻量回执目录。
+apply 可停止本 Compose 项目的平台/接入/执行服务；不会自动重启。
+不改物理表，不清业务数据，不做整库备份。旧模型保留历史并退役，新包使用新一代身份。
+HELP
+}
+[[ "$MODE" != -h && "$MODE" != --help ]] || { usage; exit 0; }
+case "$MODE" in check|plan|apply|verify|rollback) ;; *) usage; exit 2;; esac
+while (($#)); do
+ case "$1" in
+  --plan-id|--tenant|--database|--airflow-db|--plan-file|--receipt|--out|--confirm|--package)
+   (($# >= 2)) || die "$1 缺少参数"
+   case "$1" in
+    --plan-id) PLAN_ID=$2;; --tenant) TENANT=$2;; --database) DB=$2;; --airflow-db) AFDB=$2;;
+    --plan-file) PLAN_FILE=$2;; --receipt) RECEIPT=$2;; --out) OUT=$2;; --confirm) CONFIRM=$2;; --package) PACKAGE=$2;;
+   esac; shift 2;;
+  --stop-services) STOP=1; shift;;
+  *) die "未知参数 $1";;
+ esac
+done
+[[ "$DB" =~ ^[a-z_][a-z0-9_]{0,62}$ && "$AFDB" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || die "数据库名不合法"
+[[ "$TENANT" =~ ^[A-Za-z0-9_.:-]{1,128}$ ]] || die "租户标识不合法"
+[[ -z "$PLAN_ID" || "$PLAN_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || die "方案 ID 不合法"
+[[ -r "$PACKAGE" && -r "$LIST" ]] || die "缺少已确认的 r3 包或清单"
+[[ "$(sha256sum "$PACKAGE" | awk '{print $1}')" == "$PACKAGE_SHA" ]] || die "r3 包校验不一致"
+[[ "$(sha256sum "$LIST" | awk '{print $1}')" == "$LIST_SHA" ]] || die "53 对象清单被修改"
+SCRIPT_SHA=$(sha256sum "${BASH_SOURCE[0]}" | awk '{print $1}')
+PG=${PG_CONTAINER:-$(docker ps --filter label=com.docker.compose.service=dts-pg --format '{{.Names}}')}
+[[ -n "$PG" && "$PG" != *$'\n'* ]] || die "找不到唯一数据库容器，请指定 PG_CONTAINER"
+[[ "$(docker inspect --format '{{.State.Running}}' "$PG")" == true ]] || die "数据库容器未运行"
+COMPOSE=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$PG")
+[[ -n "$COMPOSE" && "$COMPOSE" != '<no value>' ]] || die "数据库容器没有 Compose 项目标识"
+PG_ID=$(docker inspect --format '{{.Id}}' "$PG")
+PSQL=(docker exec -i "$PG" sh -c 'db=$1; shift; exec psql -XqAt -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "$db" "$@"' bash "$DB"
+ -v tenant="$TENANT" -v plan_id="$PLAN_ID" -v database="$DB" -v airflow_db="$AFDB"
+ -v pg="$PG" -v pg_id="$PG_ID" -v compose="$COMPOSE" -v script_sha="$SCRIPT_SHA" -v package_sha="$PACKAGE_SHA")
 
-RELEASED = {'CANCELLED', 'STALE', 'REJECTED', 'ROLLED_BACK', 'STRUCTURE_READY', 'STRUCTURE_FAILED'}
-CLOSABLE = {'DRAFT', 'BUILD_FAILED', 'BUILT', 'QUALITY_FAILED', 'QUALITY_PASSED', 'REVIEW_PENDING'}
-# 正式 1107 修复镜像，源码 5532a7f27ee46066c3a085504ae442c880be354d。
-# 同名 tag 可指向不同构建；只使用容器实际运行的 image ID，不能检查宿主机 tag。
-QUALITY_CANCEL_IMAGES = {'sha256:1ed0027864f2b421ec6a16902c495e2423573f81142846ca857ade733111ff30'}
-LABEL = {'DRAFT': '草稿', 'BUILDING': '构建中', 'BUILD_FAILED': '构建失败', 'BUILT': '已构建',
-         'QUALITY_RUNNING': '试算中（质量核验）', 'QUALITY_FAILED': '试算失败', 'QUALITY_PASSED': '试算通过',
-         'REVIEW_PENDING': '待审核', 'APPROVED': '已审核', 'PUBLISHING': '发布中', 'PARTIAL': '部分发布',
-         'PUBLISHED': '已发布', 'ARCHIVED': '已删除'}
-UUID_RE = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
-
-
-def die(message):
-    raise SystemExit('停止：' + message)
-
-
-def run(cmd, **kw):
-    return subprocess.run(cmd, check=True, **kw)
-
-
-def output(cmd, input=None):
-    return run(cmd, input=input, stdout=subprocess.PIPE, universal_newlines=True).stdout
-
-
-def container(service):
-    names = output(['docker', 'ps', '--filter', 'label=com.docker.compose.service=' + service,
-                    '--format', '{{.Names}}']).split()
-    if len(names) != 1:
-        die('找不到唯一的 %s 运行中容器（%s）' % (service, ', '.join(names) or '无'))
-    return names[0]
-
-
-def lit(value):
-    if not re.fullmatch(r'[A-Za-z0-9_.:-]{1,256}', value):
-        die('参数格式不对：' + value)
-    return "'" + value + "'"
-
-
-def classify(c, image_id):
-    if not c['only_scope']:
-        return 'manual', '含包外模型，禁止自动关闭整张发布单'
-    if c['status'] in ('QUALITY_PASSED', 'PUBLISHED') and c['all_scope_archived']:
-        return 'auto', '重置时平台自动作废'
-    if c['status'] in CLOSABLE:
-        return 'close', '脚本会关闭'
-    if c['status'] == 'QUALITY_RUNNING':
-        if image_id in QUALITY_CANCEL_IMAGES:
-            return 'close', '脚本会关闭'
-        return 'manual', '运行镜像未确认支持关闭质量核验；需正式修复镜像，不能靠改 tag 放行'
-    if c['status'] == 'PUBLISHED':
-        return 'manual', '仍有已发布模型；需回滚有效发布，历史发布事实冲突需平台修复'
-    if c['status'] in ('BUILDING', 'PUBLISHING'):
-        return 'manual', '真实构建或发布正在进行；先在平台处理，不自动中断'
-    return 'manual', '该状态没有自动关闭路径，需在平台处理'
-
-
-def response_data(response):
-    if not isinstance(response, dict):
-        die('平台响应不是 JSON 对象')
-    status = response.get('status')
-    if isinstance(status, int) and status != 200:
-        die('平台业务失败：%s %s' % (response.get('code') or status, response.get('message') or '请求失败'))
-    if 'data' in response:
-        if status != 200:
-            die('平台响应缺少成功状态')
-        return response['data']
-    return response
-
-
-def validate_preview(preview, expected_ids, closable_ids):
-    if not isinstance(preview, dict) or not isinstance(preview.get('items'), list):
-        die('导入重置预览缺少模型清单')
-    ids = [item.get('modelSpecId') for item in preview['items']]
-    if not ids or len(ids) != len(set(ids)) or set(ids) != expected_ids:
-        die('平台预览范围与已确认的模型不一致，未执行重置')
-    if not isinstance(preview.get('scopeChecksum'), str) or not preview['scopeChecksum'].strip():
-        die('导入重置预览缺少范围校验值')
-    if not isinstance(preview.get('blockers'), list):
-        die('导入重置预览缺少阻断清单')
-    for blocker in preview['blockers']:
-        if (blocker.get('code') == 'MODEL_IMPORT_RESET_ACTIVE_CANDIDATE'
-                and blocker.get('candidateId') in closable_ids
-                and blocker.get('modelSpecId') in expected_ids):
-            continue
-        die('平台预览仍有阻断：%s %s（%s）' % (
-            blocker.get('modelName') or '', blocker.get('code'), blocker.get('detail') or ''))
-
-
-def main(here, argv=None):
-    parser = argparse.ArgumentParser(description='整包导入重置；不要求预先删除模型，不删除物理表。')
-    parser.add_argument('command', choices=['check', 'apply'])
-    parser.add_argument('--plan')
-    parser.add_argument('--project')
-    parser.add_argument('--username')
-    parser.add_argument('-f', dest='list_file', default=str(Path(here) / 'tables-pm-v2.txt'))
-    args = parser.parse_args(argv)
-    names = set()
-    for line in Path(args.list_file).read_text().splitlines():
-        value = line.split('#', 1)[0].strip()
-        if value:
-            names.add(value.split('.')[-1])
-    if not names:
-        die('清单里没有模型：' + args.list_file)
-
-    pg = os.environ.get('PG_CONTAINER') or container('dts-pg')
-    platform = os.environ.get('PLATFORM_CONTAINER') or container('dts-platform')
-    pinfo = json.loads(output(['docker', 'inspect', platform]))[0]
-    env = dict(v.split('=', 1) for v in pinfo['Config']['Env'] if '=' in v)
-    match = re.fullmatch(r'jdbc:postgresql://[^/]+/([a-z_][a-z0-9_]*)(?:\?.*)?', env.get('SPRING_DATASOURCE_URL', ''))
-    db = os.environ.get('PLATFORM_DB') or (match[1] if match else '')
-    if not re.fullmatch(r'[a-z_][a-z0-9_]*', db):
-        die('无法从运行配置确定平台数据库')
-    image_id = pinfo['Image']
-    print('平台库：%s    平台镜像：%s' % (db, pinfo['Config']['Image']))
-    print('容器实际运行的镜像 ID：' + image_id)
-
-    def query(sql):
-        text = output(['docker', 'exec', '-i', pg, 'sh', '-c',
-                       'exec psql -X -q -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "$0" -At', db], input=sql)
-        return json.loads(text.strip())
-
-    groups = query("""
-select coalesce(jsonb_agg(g order by g.models desc), '[]') from (
-  select i.tenant_id, i.plan_id, coalesce(p.name, '') plan_name, i.project_key, count(*) models,
-         count(*) filter (where s.status = 'ARCHIVED') archived
-    from modeling_model_implementation i
-    join modeling_model_spec s on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
-    left join modeling_warehouse_plan p on p.tenant_id = i.tenant_id and p.id = i.plan_id
-   where i.import_reset_id is null and s.import_reset_id is null and s.contract_version = 2
-     and split_part(i.dbt_unique_id, '.', 3) in (%s)
-   group by 1, 2, 3, 4) g;""" % ','.join(lit(n) for n in sorted(names)))
-    if args.plan or args.project:
-        groups = [g for g in groups if (not args.plan or g['plan_id'] == args.plan)
-                  and (not args.project or g['project_key'] == args.project)]
-    if not groups:
-        print('指定范围内没有待重置的导入模型；未修改任何内容。')
-        print('这不代表物理表、接入任务已清理；重新导入仍需核对实际预览。')
-        return
-    if len(groups) != 1:
-        for group in groups:
-            print('租户 %s：--plan %s --project %s（方案“%s”，%d 个模型）' %
-                  (group['tenant_id'], group['plan_id'], group['project_key'], group['plan_name'], group['models']))
-        die('发现多个导入范围，请用 --plan 和 --project 明确选择')
-    group = groups[0]
-    plan, project, tenant = group['plan_id'], group['project_key'], group['tenant_id']
-    if not re.fullmatch(UUID_RE, plan):
-        die('方案 ID 格式不对：' + plan)
-    P, K, T = lit(plan), lit(project), lit(tenant)
-    scope_sql = """
-select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'status', s.status,
-                                          'unique_id', i.dbt_unique_id) order by s.name, s.id), '[]')
-  from modeling_model_implementation i
-  join modeling_model_spec s on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
- where i.tenant_id = %s and i.plan_id = %s and i.project_key = %s and i.import_reset_id is null
-   and s.import_reset_id is null and s.contract_version = 2;""" % (T, P, K)
-    scope = query(scope_sql)
-    if not scope:
-        die('导入范围在检查期间变化，请重新 check')
-    ids = {x['id'] for x in scope}
-    if len(ids) != len(scope):
-        die('存在一个模型对应多个未重置实现，需平台核对')
-    extra = sorted({x['name'] for x in scope} - names)
-    if extra:
-        die('整包还有清单外模型，禁止扩大重置范围：' + '、'.join(extra))
-    id_array = "array[%s]::uuid[]" % ','.join(lit(i) for i in sorted(ids))
-    archived = {x['id'] for x in scope if x['status'] == 'ARCHIVED'}
-    archived_array = "array[%s]::uuid[]" % ','.join(lit(i) for i in sorted(archived)) if archived else "'{}'::uuid[]"
-    print('租户 %s，方案“%s”（%s），包 %s：整包 %d 个模型' % (tenant, group['plan_name'], plan, project, len(scope)))
-    for status in sorted({x['status'] for x in scope}):
-        items = [x['name'] for x in scope if x['status'] == status]
-        print('  %s %d 个：%s' % (LABEL.get(status, status), len(items), '、'.join(items)))
-    print('不要求预先删除模型；apply 的范围是上述整包模型，物理表和表内数据保留。')
-
-    def load_candidates():
-        return query("""
-select coalesce(jsonb_agg(c order by c.status, c.id), '[]') from (
-  select c.id, c.status, c.version,
-         array_agg(distinct s.name order by s.name) filter (where e.model_spec_id = any(%s)) models,
-         array_agg(distinct coalesce(s.name, e.model_spec_id::text))
-             filter (where not (e.model_spec_id = any(%s))) outside_models,
-         bool_and(e.model_spec_id = any(%s)) only_scope,
-         bool_and(e.model_spec_id <> all(%s) or e.model_spec_id = any(%s)) all_scope_archived
-    from modeling_model_release_candidate c
-    join modeling_model_release_candidate_entry e on e.tenant_id = c.tenant_id and e.candidate_id = c.id
-    left join modeling_model_spec s on s.tenant_id = e.tenant_id and s.id = e.model_spec_id
-   where c.tenant_id = %s and c.plan_id = %s
-     and c.id in (select candidate_id from modeling_model_release_candidate_entry
-                   where tenant_id = %s and model_spec_id = any(%s))
-     and c.status not in ('CANCELLED','STALE','REJECTED','ROLLED_BACK','STRUCTURE_READY','STRUCTURE_FAILED')
-   group by c.id, c.status, c.version) c;""" % (
-            id_array, id_array, id_array, id_array, archived_array, T, P, T, id_array))
-
-    cands = load_candidates()
-    manual = []
-    for c in cands:
-        kind, explanation = classify(c, image_id)
-        print('  发布单 %s %s → %s' % (c['id'], LABEL.get(c['status'], c['status']), explanation))
-        if c.get('outside_models'):
-            print('    包外模型：' + '、'.join(c['outside_models']))
-        if kind == 'manual':
-            manual.append(c)
-    bindings = query("""
-select coalesce(jsonb_agg(distinct s.name), '[]') from modeling_plan_execution_binding_entry e
-  join modeling_model_spec s on s.tenant_id = e.tenant_id and s.id = e.model_spec_id
- where e.tenant_id = %s and e.model_spec_id = any(%s) and s.status <> 'ARCHIVED';""" % (T, id_array))
-    if bindings:
-        print('调度绑定阻断：' + '、'.join(bindings))
-        print('1107 没有独立解除调度绑定的接口；回滚发布仍保留绑定。暂停 DAG 也不能解除此阻断。')
-        print('需要平台补齐有权限校验和审计的解除绑定操作；本脚本不会直接改库绕过。')
-    refs = query("""
-select coalesce(jsonb_agg(distinct s.name), '[]') from modeling_model_spec s
-  cross join lateral (select d ->> 'modelSpecId' r from jsonb_array_elements(coalesce(s.depends_on, '[]')) d
-                      union select d ->> 'modelSpecId' from jsonb_array_elements(coalesce(s.dimension_refs, '[]')) d) x
- where s.tenant_id = %s and s.contract_version = 2 and s.status <> 'ARCHIVED'
-   and not (s.id = any(%s)) and x.r = any(%s::text[]);""" % (T, id_array, id_array))
-    if refs:
-        print('包外引用阻断：' + '、'.join(refs))
-    blocked = bool(manual or bindings or refs)
-    if args.command == 'check':
-        print('结论：存在阻断，apply 会在备份和登录前停止。' if blocked else '结论：可以执行 apply；平台预览仍会再次核对权限及范围。')
-        print('检查完成，未修改任何内容。')
-        return
-    if blocked:
-        die('存在阻断；未进入备份、登录、取消发布单或重置步骤，模型仍在界面上是预期结果')
-
-    port = os.environ.get('PLATFORM_PORT', '8081')
-    if not port.isdigit() or not 1 <= int(port) <= 65535:
-        die('PLATFORM_PORT 必须是有效端口')
-
-    def api(method, path, cookie=None, body=None, headers=None, ok=('200', '204')):
-        config = ['url = ' + json.dumps('http://localhost:%s/api/%s' % (port, path)),
-                  'request = ' + json.dumps(method), 'header = "Content-Type: application/json"']
-        for key, value in (headers or {}).items():
-            config.append('header = ' + json.dumps(key + ': ' + value))
-        if cookie:
-            config.append('header = ' + json.dumps('Cookie: portal_session=' + cookie))
-        if body is not None:
-            config.append('data = ' + json.dumps(json.dumps(body, ensure_ascii=False), ensure_ascii=False))
-        result = run(['docker', 'exec', '-i', platform, 'curl', '-sS', '--connect-timeout', '10',
-                      '--max-time', '120', '--config', '-', '-D', '/dev/stderr', '-w', '\\nHTTP_STATUS:%{http_code}'],
-                     input='\n'.join(config) + '\n', universal_newlines=True,
-                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        raw, _, status = result.stdout.rpartition('\nHTTP_STATUS:')
-        if status.strip() not in ok:
-            # 不输出完整请求、响应头、Cookie 或登录请求正文。
-            die('%s %s 返回 HTTP %s，请核对服务日志及账号权限' % (method, path, status.strip() or '未知'))
-        response = json.loads(raw) if raw.strip() else {}
-        return response_data(response), result.stderr
-
-    with open('/dev/tty') as tty:
-        print('将取消上述可关闭发布单并重置整包 %d 个模型。输入 yes 继续：' % len(scope), end='', flush=True)
-        if tty.readline().strip() != 'yes':
-            die('已取消，未修改任何内容')
-
-    os.umask(0o077)
-    backup = Path(os.environ.get('BACKUP_DIR', '/var/tmp')) / ('pjm-import-reset-' + time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:8])
-    backup.mkdir(mode=0o700)
-    dump = backup / (db + '.dump')
-    with dump.open('wb') as stream:
-        run(['docker', 'exec', pg, 'sh', '-c', 'exec pg_dump -Fc -U "${POSTGRES_USER:-postgres}" -d "$0"', db], stdout=stream)
-    if dump.stat().st_size == 0:
-        die('平台库备份为空')
-    with dump.open('rb') as stream:
-        run(['docker', 'exec', '-i', pg, 'pg_restore', '--list'], stdin=stream, stdout=subprocess.DEVNULL)
-    (backup / 'scope.json').write_text(json.dumps(
-        {'tenant': tenant, 'plan': plan, 'project': project, 'models': scope, 'candidates': cands,
-         'imageId': image_id}, ensure_ascii=False, indent=2))
-    print('已备份并检查平台库归档：' + str(dump))
-    print('本备份仅包含平台库，不包含 biadmin 数仓数据。')
-
-    username = args.username
-    if not username:
-        with open('/dev/tty') as tty:
-            print('具有本方案维护权限的平台账号：', end='', flush=True)
-            username = tty.readline().strip()
-    password = getpass.getpass('平台密码（不保存）：')
-    _, hdr = api('POST', 'keycloak/auth/login', body={'username': username, 'password': password})
-    password = None
-    jar = SimpleCookie()
-    for line in hdr.splitlines():
-        if line.lower().startswith('set-cookie:'):
-            jar.load(line.split(':', 1)[1].strip())
-    if 'portal_session' not in jar:
-        die('登录响应缺少平台会话 Cookie')
-    cookie = jar['portal_session'].value
-    run_id = str(uuid.uuid4())
-    request = {'planId': plan, 'projectKey': project, 'dbtUniqueIds': sorted(x['unique_id'] for x in scope)}
-    closable_ids = {c['id'] for c in cands if classify(c, image_id)[0] == 'close'}
-    try:
-        if query(scope_sql) != scope or load_candidates() != cands:
-            die('模型或发布单在确认后变化，请重新 check；未取消发布单或重置')
-        preview, _ = api('POST', 'modeling/model-spec-imports/resets/preview', cookie=cookie, body=request)
-        validate_preview(preview, ids, closable_ids)
-        for c in cands:
-            if c['id'] not in closable_ids:
-                continue
-            path = 'modeling/plans/%s/release-candidates/%s' % (plan, c['id'])
-            current, _ = api('GET', path, cookie=cookie)
-            entries = current.get('entries') if isinstance(current, dict) else None
-            if (not entries or current.get('id') != c['id'] or current.get('tenantId') != tenant
-                    or current.get('planId') != plan or current.get('version') != c['version']
-                    or current.get('status') != c['status']
-                    or not {entry.get('modelSpecId') for entry in entries}.issubset(ids)):
-                die('发布单范围或版本已变化，未关闭该发布单；请重新 check')
-            cancelled, _ = api('POST', path + '/cancel', cookie=cookie,
-                headers={'If-Match': '"release-candidate:%s:%d"' % (c['id'], c['version']),
-                         'Idempotency-Key': 'pjm-reset-cancel:%s:%s' % (run_id, c['id'])},
-                body={'reason': '项目管理模型导入重置前关闭'})
-            if not isinstance(cancelled, dict) or cancelled.get('candidate', {}).get('status') != 'CANCELLED':
-                die('取消接口没有确认成功，请重新 check 核对该发布单')
-            print('已关闭发布单 ' + c['id'], flush=True)
-        preview, _ = api('POST', 'modeling/model-spec-imports/resets/preview', cookie=cookie, body=request)
-        validate_preview(preview, ids, set())
-        result, _ = api('POST', 'modeling/model-spec-imports/resets', cookie=cookie,
-                        headers={'Idempotency-Key': 'pjm-reset:' + run_id},
-                        body=dict(request, scopeChecksum=preview['scopeChecksum'], reason='项目管理模型整包重新导入'))
-        (backup / 'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2))
-        if (not isinstance(result, dict) or result.get('modelCount') != len(ids)
-                or not re.fullmatch(UUID_RE, str(result.get('resetId', '')))):
-            die('重置响应不完整，请按备份目录中的 result.json 核对平台状态')
-        print('导入重置完成：%d 个模型已退役，重置记录 %s' % (result['modelCount'], result['resetId']))
-    finally:
-        try:
-            api('POST', 'keycloak/auth/logout', cookie=cookie, body={}, ok=('200', '204', '401'))
-        except (SystemExit, subprocess.CalledProcessError, ValueError):
-            # 会话清理失败不能覆盖已完成的重置或原来的错误。
-            print('提示：退出临时登录会话失败；不影响重置结果，请在平台注销该会话。', file=sys.stderr)
-
-    left = query("""
-select count(*) from modeling_model_implementation i
-  join modeling_model_spec s on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
- where i.tenant_id = %s and i.plan_id = %s and i.project_key = %s
-   and i.import_reset_id is null and s.import_reset_id is null;""" % (T, P, K))
-    if left:
-        die('还有 %d 个模型未重置，请核对是否在维护期间又有导入；备份目录：%s' % (left, backup))
-    print('核对通过：本包已没有未重置的模型。备份目录：' + str(backup))
-    print('物理表和接入任务仍保留；后续清表或重新导入需另行执行相应流程，以实际导入预览为准。')
-
-
-if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2:])
-PY
+# 仅会话临时函数/临时表；不会安装任何永久数据库对象。
+common_sql(){
+cat <<'SQL'
+SET TIME ZONE 'UTC';
+SET standard_conforming_strings=on;
+SET statement_timeout='60s';
+CREATE TEMP TABLE _pjm_ctx(payload jsonb NOT NULL);
+CREATE TEMP TABLE _pjm_input(payload jsonb NOT NULL);
+CREATE TEMP TABLE _pjm_targets(name text PRIMARY KEY, unique_id text UNIQUE NOT NULL);
+INSERT INTO _pjm_ctx VALUES(jsonb_build_object('tenant',:'tenant','plan_id',nullif(:'plan_id',''),
+'database',:'database','airflow_db',:'airflow_db','pg',:'pg','pg_id',:'pg_id','compose',:'compose',
+'script_sha',:'script_sha','package_sha',:'package_sha','frozen_bindings','[]'::jsonb));
+SQL
+while IFS= read -r line; do
+ line=${line%%#*}; line=$(printf '%s' "$line" | tr -d '[:space:]')
+ [[ -n "$line" ]] || continue
+ name=${line##*.}
+ [[ "$name" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || die "清单对象不合法"
+ printf "INSERT INTO _pjm_targets VALUES ('%s','model.pm_analytics_v3.%s');\n" "$name" "$name"
+done < "$LIST"
+cat <<'SQL'
+CREATE FUNCTION pg_temp.pjm_hash(j jsonb) RETURNS text LANGUAGE sql IMMUTABLE
+AS $$ SELECT encode(sha256(convert_to(j::text,'UTF8')),'hex') $$;
+CREATE FUNCTION pg_temp.pjm_task_targets(j jsonb) RETURNS text[] LANGUAGE plpgsql AS $$
+DECLARE mapping jsonb:=coalesce(j->'mapping','[]'); result text[];
+BEGIN
+ IF jsonb_typeof(mapping)='object' THEN mapping:=jsonb_build_array(mapping); END IF;
+ IF mapping='null'::jsonb THEN mapping:='[]'; END IF;
+ IF jsonb_typeof(mapping)<>'array' THEN RAISE EXCEPTION 'TASK_MAPPING_UNKNOWN'; END IF;
+ SELECT coalesce(array_agg(distinct regexp_replace(v,'^.*\.','')) FILTER(WHERE nullif(v,'') IS NOT NULL),ARRAY[]::text[])
+ INTO result FROM (
+ SELECT j->>'model_table' v UNION ALL SELECT j->>'landing_table'
+ UNION ALL SELECT coalesce(x->>'target',x->>'targetTable',x->>'target_table',x->>'destinationTable')
+ FROM jsonb_array_elements(mapping) x) q;
+ RETURN result;
+END $$;
+CREATE FUNCTION pg_temp.pjm_snapshot() RETURNS jsonb LANGUAGE sql STABLE AS $$
+WITH cfg AS (SELECT payload j FROM _pjm_ctx),
+ ms AS (SELECT s.* FROM modeling_model_spec s,cfg WHERE s.tenant_id=j->>'tenant'
+ AND s.plan_id=(j->>'plan_id')::uuid AND (s.name IN(SELECT name FROM _pjm_targets)
+ OR s.id IN(SELECT i.model_spec_id FROM modeling_model_implementation i
+ WHERE i.tenant_id=j->>'tenant' AND i.project_key='pm_analytics_v3' AND i.dbt_unique_id IN(SELECT unique_id FROM _pjm_targets)))),
+ im AS (SELECT i.* FROM modeling_model_implementation i,cfg WHERE i.tenant_id=j->>'tenant'
+ AND ((i.project_key='pm_analytics_v3' AND i.dbt_unique_id IN(SELECT unique_id FROM _pjm_targets)) OR i.model_spec_id IN(SELECT id FROM ms))),
+ cs AS (SELECT c.* FROM modeling_model_release_candidate c,cfg WHERE c.tenant_id=j->>'tenant'
+ AND c.id IN(SELECT candidate_id FROM modeling_model_release_candidate_entry WHERE tenant_id=j->>'tenant' AND model_spec_id IN(SELECT id FROM ms))),
+ bs AS (SELECT b.* FROM modeling_plan_execution_binding b,cfg WHERE b.tenant_id=j->>'tenant'
+ AND (b.id IN(SELECT x::uuid FROM jsonb_array_elements_text(j->'frozen_bindings') x)
+ OR b.id IN(SELECT binding_id FROM modeling_plan_execution_binding_entry WHERE tenant_id=j->>'tenant' AND model_spec_id IN(SELECT id FROM ms)))),
+ ats AS (SELECT a.* FROM modeling_model_spec_import_apply_attempt a,cfg WHERE a.tenant_id=j->>'tenant'
+ AND a.plan_id=(j->>'plan_id')::uuid AND EXISTS(SELECT 1 FROM jsonb_array_elements_text(a.selected_unique_ids) x WHERE x IN(SELECT unique_id FROM _pjm_targets)))
+SELECT jsonb_build_object(
+ 'models',coalesce((SELECT jsonb_agg(to_jsonb(ms) ORDER BY id) FROM ms),'[]'),
+ 'implementations',coalesce((SELECT jsonb_agg(to_jsonb(im) ORDER BY id) FROM im),'[]'),
+ 'revisions',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM modeling_model_spec_revision r JOIN ms ON ms.id=r.model_spec_id AND ms.revision=r.revision
+ WHERE r.tenant_id=(SELECT j->>'tenant' FROM cfg)),'[]'),
+ 'candidates',coalesce((SELECT jsonb_agg(to_jsonb(cs) ORDER BY id) FROM cs),'[]'),
+ 'entries',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.id) FROM modeling_model_release_candidate_entry e
+ WHERE e.candidate_id IN(SELECT id FROM cs) AND e.tenant_id=(SELECT j->>'tenant' FROM cfg)),'[]'),
+ 'bindings',coalesce((SELECT jsonb_agg(to_jsonb(bs) ORDER BY id) FROM bs),'[]'),
+ 'binding_entries',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.id) FROM modeling_plan_execution_binding_entry e
+ WHERE e.binding_id IN(SELECT id FROM bs) AND e.tenant_id=(SELECT j->>'tenant' FROM cfg)),'[]'),
+ 'attempts',coalesce((SELECT jsonb_agg(to_jsonb(a)-'owner_token' ORDER BY id) FROM ats a),'[]'),
+ 'history',coalesce((SELECT jsonb_agg(x ORDER BY dbt_unique_id) FROM (
+ SELECT distinct on(r.dbt_unique_id) r.dbt_unique_id,r.status,r.model_spec_id,r.created_date,r.applied_action
+ FROM modeling_model_spec_import_apply_result r JOIN modeling_model_spec_import_apply_attempt a ON a.id=r.attempt_id,cfg
+ WHERE a.tenant_id=j->>'tenant' AND a.plan_id=(j->>'plan_id')::uuid AND r.dbt_unique_id IN(SELECT unique_id FROM _pjm_targets)
+ ORDER BY r.dbt_unique_id,r.created_date DESC,r.id DESC) x),'[]'),
+ 'tasks',coalesce((SELECT jsonb_agg(jsonb_build_object('id',i.id,'name',i.name,'status',i.status,
+ 'airflow_enabled',i.airflow_enabled,'dag_id',i.airflow_dag_id,
+ 'model_id',i.destination_config #>> '{modelTarget,modelSpecId}','model_table',i.destination_config #>> '{modelTarget,tableName}',
+ 'landing_table',i.source_config #>> '{_fileLanding,targetTable}','mapping',i.table_mapping,'jdbc_host',substring(i.destination_config->>'jdbcUrl' from '^jdbc:postgresql://([A-Za-z0-9_.-]+)(?::[0-9]+)?/'),
+ 'jdbc_database',substring(i.destination_config->>'jdbcUrl' from '^jdbc:postgresql://[A-Za-z0-9_.-]+(?::[0-9]+)?/([A-Za-z0-9_]+)(?:\?|$)'),
+ 'last_modified_by',i.last_modified_by,'last_modified_date',i.last_modified_date) ORDER BY i.id)
+ FROM ingestion_task i WHERE i.destination_config #>> '{modelTarget,modelSpecId}' IN(SELECT id::text FROM ms)
+ OR pg_temp.pjm_task_targets(jsonb_build_object('mapping',i.table_mapping,'jdbc_host',substring(i.destination_config->>'jdbcUrl' from '^jdbc:postgresql://([A-Za-z0-9_.-]+)(?::[0-9]+)?/'),
+ 'jdbc_database',substring(i.destination_config->>'jdbcUrl' from '^jdbc:postgresql://[A-Za-z0-9_.-]+(?::[0-9]+)?/([A-Za-z0-9_]+)(?:\?|$)'),'landing_table',i.source_config #>> '{_fileLanding,targetTable}',
+ 'model_table',i.destination_config #>> '{modelTarget,tableName}')) && ARRAY(SELECT name FROM _pjm_targets)),'[]'),
+ 'dispatches',coalesce((SELECT jsonb_agg(jsonb_build_object('id',d.id,'status',d.status,'dag_id',d.airflow_dag_id) ORDER BY d.id)
+ FROM modeling_materialization_dispatch d,cfg WHERE d.tenant_id=j->>'tenant' AND d.candidate_id IN(SELECT id FROM cs)),'[]'),
+ 'runs',coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.id,'status',r.status,'finished_date',r.finished_date,'dag_id',r.airflow_dag_id) ORDER BY r.id)
+ FROM modeling_pipeline_run r,cfg WHERE r.tenant_id=j->>'tenant' AND r.model_spec_id IN(SELECT id FROM ms)),'[]'),
+ 'rebuilds',coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.id)) FROM modeling_ods_rebuild r,cfg
+ WHERE r.tenant_id=j->>'tenant' AND r.model_spec_id IN(SELECT id FROM ms) AND r.state='ACTIVE'),'[]'),
+ 'external_refs',coalesce((SELECT jsonb_agg(jsonb_build_object('id',s.id,'name',s.name) ORDER BY s.id)
+ FROM modeling_model_spec s,cfg WHERE s.tenant_id=j->>'tenant' AND s.status<>'ARCHIVED' AND s.id NOT IN(SELECT id FROM ms)
+ AND EXISTS(SELECT 1 FROM (
+ SELECT x->>'modelSpecId' id FROM jsonb_array_elements(coalesce(s.depends_on,'[]')) x
+ UNION SELECT x->>'modelSpecId' FROM jsonb_array_elements(coalesce(s.dimension_refs,'[]')) x) refs
+ WHERE refs.id IN(SELECT id::text FROM ms))),'[]'))
+$$;
+CREATE FUNCTION pg_temp.pjm_analyze(s jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE obj jsonb; blocks jsonb; result jsonb;
+BEGIN
+ WITH m AS(SELECT x FROM jsonb_array_elements(s->'models') x),
+ i AS(SELECT x FROM jsonb_array_elements(s->'implementations') x)
+ SELECT coalesce(jsonb_agg(jsonb_build_object('name',t.name,'unique_id',t.unique_id,
+ 'state',CASE WHEN EXISTS(SELECT 1 FROM m WHERE x->>'name'=t.name AND x->>'import_reset_id' IS NULL AND x->>'status'<>'ARCHIVED') THEN 'EXISTS'
+ WHEN EXISTS(SELECT 1 FROM m WHERE x->>'name'=t.name AND x->>'import_reset_id' IS NULL) THEN 'ARCHIVED'
+ WHEN EXISTS(SELECT 1 FROM m WHERE x->>'name'=t.name) OR EXISTS(SELECT 1 FROM i WHERE x->>'dbt_unique_id'=t.unique_id) THEN 'RETIRED' ELSE 'ABSENT' END,
+ 'last_import_status',(SELECT h->>'status' FROM jsonb_array_elements(s->'history') h WHERE h->>'dbt_unique_id'=t.unique_id LIMIT 1)) ORDER BY t.name),'[]')
+ INTO obj FROM _pjm_targets t;
+ WITH m AS(SELECT x FROM jsonb_array_elements(s->'models') x),
+ i AS(SELECT x FROM jsonb_array_elements(s->'implementations') x),
+ ce AS(SELECT x FROM jsonb_array_elements(s->'entries') x),
+ be AS(SELECT x FROM jsonb_array_elements(s->'binding_entries') x),
+ errors AS(
+ SELECT 'DUPLICATE_MODEL' code,x->>'name' detail FROM m WHERE x->>'import_reset_id' IS NULL GROUP BY x->>'name' HAVING count(*)>1
+ UNION ALL SELECT 'DUPLICATE_IMPLEMENTATION',x->>'dbt_unique_id' FROM i WHERE x->>'import_reset_id' IS NULL GROUP BY x->>'dbt_unique_id' HAVING count(*)>1
+ UNION ALL SELECT 'MISSING_IMPLEMENTATION',x->>'name' FROM m WHERE NOT EXISTS(SELECT 1 FROM i WHERE i.x->>'model_spec_id'=m.x->>'id')
+ UNION ALL SELECT 'ORPHAN_IMPLEMENTATION',x->>'dbt_unique_id' FROM i WHERE NOT EXISTS(SELECT 1 FROM m WHERE m.x->>'id'=i.x->>'model_spec_id')
+ UNION ALL SELECT 'IDENTITY_INCONSISTENT',x->>'dbt_unique_id' FROM i WHERE x->>'project_key'<>'pm_analytics_v3'
+ OR x->>'plan_id'<>(SELECT payload->>'plan_id' FROM _pjm_ctx)
+ OR x->>'dbt_unique_id' NOT IN(SELECT unique_id FROM _pjm_targets)
+ OR EXISTS(SELECT 1 FROM m WHERE m.x->>'id'=i.x->>'model_spec_id' AND (m.x->>'import_reset_id') IS DISTINCT FROM (i.x->>'import_reset_id'))
+ UNION ALL SELECT 'LEGACY_OR_OUTSIDE_MODEL',x->>'name' FROM m WHERE x->>'contract_version'<>'2' OR x->>'name' NOT IN(SELECT name FROM _pjm_targets)
+ UNION ALL SELECT 'DOMAIN_REQUIRED',x->>'name' FROM m WHERE x->>'import_reset_id' IS NULL AND x->>'domain_id' IS NULL
+ UNION ALL SELECT 'REVISION_INCONSISTENT',x->>'name' FROM m WHERE x->>'import_reset_id' IS NULL AND NOT EXISTS(
+ SELECT 1 FROM jsonb_array_elements(s->'revisions') r WHERE r->>'model_spec_id'=x->>'id' AND r->>'revision'=x->>'revision'
+ AND r->>'content_checksum'=x->>'current_checksum' AND r->>'status'=x->>'status')
+ UNION ALL SELECT 'MIXED_CANDIDATE',c->>'id' FROM jsonb_array_elements(s->'candidates') c WHERE EXISTS(
+ SELECT 1 FROM ce WHERE x->>'candidate_id'=c->>'id' AND x->>'model_spec_id' NOT IN(SELECT x->>'id' FROM m))
+ UNION ALL SELECT 'RUNNING_CANDIDATE',c->>'id' FROM jsonb_array_elements(s->'candidates') c WHERE c->>'status' IN('BUILDING','PUBLISHING')
+ UNION ALL SELECT 'MIXED_BINDING',b->>'id' FROM jsonb_array_elements(s->'bindings') b WHERE EXISTS(
+ SELECT 1 FROM be WHERE x->>'binding_id'=b->>'id' AND x->>'model_spec_id' NOT IN(SELECT x->>'id' FROM m))
+ UNION ALL SELECT 'MIXED_TASK',(t->>'id') FROM jsonb_array_elements(s->'tasks') t WHERE NOT pg_temp.pjm_task_targets(t) <@ ARRAY(SELECT name FROM _pjm_targets)
+ OR (t->>'model_id' IS NOT NULL AND t->>'model_id' NOT IN(SELECT x->>'id' FROM m))
+ UNION ALL SELECT 'TASK_DATABASE_UNKNOWN_OR_OTHER',t->>'id' FROM jsonb_array_elements(s->'tasks') t
+ WHERE (lower(t->>'status')<>'deleted' OR (t->>'airflow_enabled')::boolean) AND t->>'model_id' IS NULL AND
+ (t->>'jdbc_database' IS DISTINCT FROM 'biadmin' OR coalesce(t->>'jdbc_host','') NOT IN('dts-pg','localhost','127.0.0.1',(SELECT payload->>'pg' FROM _pjm_ctx)))
+ UNION ALL SELECT 'RUNNING_DISPATCH',d->>'id' FROM jsonb_array_elements(s->'dispatches') d WHERE d->>'status' NOT IN('COMPLETED','FAILED','BLOCKED','CANCELLED','ABANDONED','EXPIRED')
+ UNION ALL SELECT 'RUNNING_PIPELINE',r->>'id' FROM jsonb_array_elements(s->'runs') r WHERE r->>'finished_date' IS NULL
+ AND r->>'status' NOT IN('BUILT','SUCCEEDED','PUBLISHED','FAILED','CANCELLED','BLOCKED','REJECTED','QUALITY_FAILED')
+ UNION ALL SELECT 'ACTIVE_ODS_REBUILD',r->>'id' FROM jsonb_array_elements(s->'rebuilds') r
+ UNION ALL SELECT 'EXTERNAL_REFERENCE',r->>'name' FROM jsonb_array_elements(s->'external_refs') r
+ UNION ALL SELECT 'MIXED_IMPORT_ATTEMPT',a->>'id' FROM jsonb_array_elements(s->'attempts') a
+ WHERE a->>'status'='RUNNING' AND EXISTS(SELECT 1 FROM jsonb_array_elements_text(a->'selected_unique_ids') u WHERE u NOT IN(SELECT unique_id FROM _pjm_targets))
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('code',code,'detail',detail) ORDER BY code,detail),'[]') INTO blocks FROM errors;
+ WITH m AS(SELECT x FROM jsonb_array_elements(s->'models') x),
+ cs AS(SELECT c FROM jsonb_array_elements(s->'candidates') c
+ WHERE c->>'status' NOT IN('CANCELLED','STALE','REJECTED','ROLLED_BACK','STRUCTURE_READY','STRUCTURE_FAILED'))
+ SELECT jsonb_build_object('objects',obj,'blockers',blocks,
+ 'retire_ids',coalesce((SELECT jsonb_agg(x->>'id' ORDER BY x->>'id') FROM m WHERE x->>'import_reset_id' IS NULL),'[]'),
+ 'implementation_ids',coalesce((SELECT jsonb_agg(i->>'id' ORDER BY i->>'id') FROM jsonb_array_elements(s->'implementations') i
+ WHERE i->>'import_reset_id' IS NULL AND i->>'model_spec_id' IN(SELECT x->>'id' FROM m WHERE x->>'import_reset_id' IS NULL)),'[]'),
+ 'candidate_ids',coalesce((SELECT jsonb_agg(c->>'id' ORDER BY c->>'id') FROM cs),'[]'),
+ 'entry_ids',coalesce((SELECT jsonb_agg(e->>'id' ORDER BY e->>'id') FROM jsonb_array_elements(s->'entries') e
+ WHERE e->>'candidate_id' IN(SELECT c->>'id' FROM cs) OR e->>'active_claim_key' IS NOT NULL),'[]'),
+ 'binding_ids',coalesce((SELECT jsonb_agg(b->>'id' ORDER BY b->>'id') FROM jsonb_array_elements(s->'bindings') b
+ WHERE EXISTS(SELECT 1 FROM jsonb_array_elements(s->'binding_entries') e WHERE e->>'binding_id'=b->>'id')),'[]'),
+ 'task_ids',coalesce((SELECT jsonb_agg(t->'id' ORDER BY (t->>'id')::bigint) FROM jsonb_array_elements(s->'tasks') t
+ WHERE lower(t->>'status')<>'deleted' OR (t->>'airflow_enabled')::boolean),'[]'),
+ 'attempt_ids',coalesce((SELECT jsonb_agg(a->>'id' ORDER BY a->>'id') FROM jsonb_array_elements(s->'attempts') a
+ WHERE a->>'status'='RUNNING' AND NOT (a->>'cancel_requested')::boolean),'[]')) INTO result;
+ RETURN result;
+END $$;
+CREATE FUNCTION pg_temp.pjm_validate_doc() RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE d jsonb; ctx jsonb;
+BEGIN
+ SELECT payload INTO STRICT d FROM _pjm_input;
+ SELECT payload INTO ctx FROM _pjm_ctx;
+ IF d->>'format' IS DISTINCT FROM 'pjm-clean-v1' OR d->>'checksum' IS DISTINCT FROM pg_temp.pjm_hash(d-'checksum')
+ OR d->>'package_sha' IS DISTINCT FROM ctx->>'package_sha'
+ OR d->>'database' IS DISTINCT FROM current_database() OR d->>'pg' IS DISTINCT FROM ctx->>'pg'
+ OR d->>'compose' IS DISTINCT FROM ctx->>'compose' OR d->>'pg_id' IS DISTINCT FROM ctx->>'pg_id'
+ THEN RAISE EXCEPTION 'PLAN_OR_RECEIPT_MISMATCH'; END IF;
+ IF (SELECT count(*) FROM _pjm_targets)<>53 OR jsonb_array_length(d->'analysis'->'objects')<>53 THEN RAISE EXCEPTION 'EXPECTED_53_OBJECTS'; END IF;
+ UPDATE _pjm_ctx SET payload=payload||jsonb_build_object('tenant',d->>'tenant','plan_id',d->>'plan_id',
+ 'frozen_bindings',coalesce(d->'snapshot'->'bindings','[]'));
+ -- Store frozen binding IDs, not objects.
+ UPDATE _pjm_ctx SET payload=jsonb_set(payload,'{frozen_bindings}',coalesce(
+ (SELECT jsonb_agg(b->>'id') FROM jsonb_array_elements(d->'snapshot'->'bindings') b),'[]'));
+ RETURN d;
+END $$;
+CREATE FUNCTION pg_temp.pjm_clean(d jsonb) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE a jsonb:=d->'analysis'; s jsonb:=d->'snapshot'; rid uuid:=(d->>'reset_id')::uuid;
+ tenant text:=d->>'tenant'; mids uuid[]; iids uuid[]; cids uuid[]; eids uuid[]; bids uuid[]; tids bigint[]; aids uuid[];
+ actor text:='offline-root-maintenance'; items jsonb; changed integer;
+BEGIN
+ IF jsonb_array_length(a->'blockers')<>0 THEN RAISE EXCEPTION 'PLAN_HAS_BLOCKERS'; END IF;
+ SELECT array_agg(x::uuid) INTO mids FROM jsonb_array_elements_text(a->'retire_ids') x;
+ SELECT array_agg(x::uuid) INTO iids FROM jsonb_array_elements_text(a->'implementation_ids') x;
+ SELECT array_agg(x::uuid) INTO cids FROM jsonb_array_elements_text(a->'candidate_ids') x;
+ SELECT array_agg(x::uuid) INTO eids FROM jsonb_array_elements_text(a->'entry_ids') x;
+ SELECT array_agg(x::uuid) INTO bids FROM jsonb_array_elements_text(a->'binding_ids') x;
+ SELECT array_agg(x::bigint) INTO tids FROM jsonb_array_elements_text(a->'task_ids') x;
+ SELECT array_agg(x::uuid) INTO aids FROM jsonb_array_elements_text(a->'attempt_ids') x;
+ SELECT coalesce(jsonb_agg(jsonb_build_object('modelSpecId',m->>'id','name',m->>'name','status',m->>'status',
+ 'revision',(m->>'revision')::int,'dbtUniqueId',(SELECT i->>'dbt_unique_id' FROM jsonb_array_elements(s->'implementations') i
+ WHERE i->>'model_spec_id'=m->>'id' LIMIT 1))),'[]') INTO items
+ FROM jsonb_array_elements(s->'models') m WHERE (m->>'id')::uuid=any(mids);
+ IF cardinality(mids)>0 THEN
+ INSERT INTO modeling_model_import_reset(id,tenant_id,plan_id,project_key,scope_checksum,idempotency_key,reason,model_count,items_json,created_by,created_date)
+ VALUES(rid,tenant,(d->>'plan_id')::uuid,'pm_analytics_v3',pg_temp.pjm_hash(items),'pjm-offline:'||rid,
+ 'Offline package cleanup by root; local receipt '||rid,cardinality(mids),items,actor,clock_timestamp());
+ END IF;
+ UPDATE modeling_model_spec_revision r SET status='ARCHIVED',
+ snapshot_json=jsonb_set(jsonb_set(r.snapshot_json,'{status}','"ARCHIVED"'::jsonb),'{updatedAt}',
+ to_jsonb(to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))),
+ last_modified_date=clock_timestamp(),created_by=coalesce(created_by,actor)
+ FROM modeling_model_spec m WHERE m.id=r.model_spec_id AND m.tenant_id=r.tenant_id AND m.revision=r.revision
+ AND m.tenant_id=tenant AND m.id=any(mids) AND r.status<>'ARCHIVED';
+ UPDATE modeling_model_spec SET version=version+case when status<>'ARCHIVED' then 1 else 0 end,
+ last_modified_date=case when status<>'ARCHIVED' then clock_timestamp() else last_modified_date end,
+ status='ARCHIVED',import_reset_id=rid WHERE tenant_id=tenant AND id=any(mids) AND import_reset_id IS NULL;
+ GET DIAGNOSTICS changed=ROW_COUNT;
+ IF changed<>coalesce(cardinality(mids),0) THEN RAISE EXCEPTION 'MODEL_ROW_COUNT_CHANGED'; END IF;
+ UPDATE modeling_model_implementation SET import_reset_id=rid WHERE tenant_id=tenant AND id=any(iids) AND import_reset_id IS NULL;
+ GET DIAGNOSTICS changed=ROW_COUNT;
+ IF changed<>coalesce(cardinality(iids),0) THEN RAISE EXCEPTION 'IMPLEMENTATION_ROW_COUNT_CHANGED'; END IF;
+ UPDATE modeling_model_release_candidate SET status='STALE',version=version+1,last_modified_by=actor,last_modified_date=clock_timestamp()
+ WHERE tenant_id=tenant AND id=any(cids);
+ UPDATE modeling_model_release_candidate_entry e SET active_claim_key=NULL,status=c.status
+ FROM modeling_model_release_candidate c WHERE c.id=e.candidate_id AND c.tenant_id=e.tenant_id AND e.tenant_id=tenant AND e.id=any(eids);
+ DELETE FROM modeling_plan_execution_binding_entry WHERE tenant_id=tenant AND binding_id=any(bids);
+ UPDATE modeling_plan_execution_binding SET deployment_status='DISABLED',version=version+1,activation_required=true,airflow_paused=true,
+ last_modified_by=actor,last_modified_date=clock_timestamp() WHERE tenant_id=tenant AND id=any(bids);
+ UPDATE ingestion_task SET status='deleted',airflow_enabled=false,last_modified_by=actor,last_modified_date=clock_timestamp() WHERE id=any(tids);
+ UPDATE modeling_model_spec_import_apply_attempt SET cancel_requested=true,last_modified_by=actor,last_modified_date=clock_timestamp()
+ WHERE tenant_id=tenant AND id=any(aids);
+END $$;
+CREATE FUNCTION pg_temp.pjm_restore(d jsonb) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE cfg jsonb; k text; fields text; old jsonb:=d->'snapshot';
+ configs jsonb:='{
+ "models":{"table":"modeling_model_spec","columns":["status","version","import_reset_id","last_modified_date"]},
+ "implementations":{"table":"modeling_model_implementation","columns":["import_reset_id"]},
+ "revisions":{"table":"modeling_model_spec_revision","columns":["status","snapshot_json","last_modified_date","created_by"]},
+ "candidates":{"table":"modeling_model_release_candidate","columns":["status","version","last_modified_by","last_modified_date"]},
+ "entries":{"table":"modeling_model_release_candidate_entry","columns":["status","active_claim_key"]},
+ "bindings":{"table":"modeling_plan_execution_binding","columns":["deployment_status","version","activation_required","airflow_paused","last_modified_by","last_modified_date"]},
+ "tasks":{"table":"ingestion_task","columns":["status","airflow_enabled","last_modified_by","last_modified_date"]},
+ "attempts":{"table":"modeling_model_spec_import_apply_attempt","columns":["cancel_requested","last_modified_by","last_modified_date"]}}';
+BEGIN
+ FOR k,cfg IN SELECT * FROM jsonb_each(configs) LOOP
+ SELECT string_agg(format('%I=old.%I',c,c),',') INTO fields FROM jsonb_array_elements_text(cfg->'columns') c;
+ EXECUTE format('UPDATE %I t SET %s FROM jsonb_populate_recordset(NULL::%I,$1) old WHERE t.id=old.id',cfg->>'table',fields,cfg->>'table') USING old->k;
+ END LOOP;
+ INSERT INTO modeling_plan_execution_binding_entry SELECT * FROM jsonb_populate_recordset(NULL::modeling_plan_execution_binding_entry,old->'binding_entries');
+ DELETE FROM modeling_model_import_reset WHERE id=(d->>'reset_id')::uuid AND idempotency_key='pjm-offline:'||(d->>'reset_id');
+END $$;
+SQL
+}
+load_doc(){
+ [[ -r "$1" ]] || die "读不到计划/回执：$1"
+ cat <<'SQL'
+COPY _pjm_input(payload) FROM STDIN WITH(FORMAT csv,DELIMITER E'\x02',QUOTE E'\x01',ESCAPE E'\x01');
+SQL
+ awk 'NF{print}' "$1"
+ printf '\\.\n'
+}
+render(){
+ { common_sql; load_doc "$1"; cat <<'SQL'
+SELECT pg_temp.pjm_validate_doc() IS NOT NULL AS doc_valid \gset
+SELECT format('%-44s %-10s 上次导入=%s',o->>'name',o->>'state',coalesce(o->>'last_import_status','-'))
+FROM _pjm_input,jsonb_array_elements(payload->'analysis'->'objects') o;
+SELECT '待退役模型='||jsonb_array_length(payload->'analysis'->'retire_ids')||
+'，待作废发布单='||jsonb_array_length(payload->'analysis'->'candidate_ids')||
+'，待解除绑定='||jsonb_array_length(payload->'analysis'->'binding_ids')||
+'，待撤下接入任务='||jsonb_array_length(payload->'analysis'->'task_ids') FROM _pjm_input;
+SELECT '阻断：'||(b->>'code')||' '||coalesce(b->>'detail','') FROM _pjm_input,jsonb_array_elements(payload->'analysis'->'blockers') b;
+SELECT CASE WHEN jsonb_array_length(payload->'analysis'->'blockers')=0 THEN '结论：计划无阻断，可以离线执行。'
+ELSE '结论：有阻断，不能执行 apply；不得按无记录继续。' END FROM _pjm_input;
+SQL
+ } | "${PSQL[@]}"
+}
+worker_names(){
+ docker ps --filter "label=com.docker.compose.project=$COMPOSE" --format '{{.Names}}|{{.Label "com.docker.compose.service"}}' |
+ awk -F'|' '$2~/^(dts-platform|dts-ingestion|dts-dbt|airflow-scheduler|airflow-worker|airflow-triggerer)$/{print $1}'
+}
+offline(){
+ local names
+ names=$(worker_names) || die "读取服务状态失败"
+ if [[ -n "$names" ]]; then
+  [[ $STOP == 1 ]] || die "请先停止这些服务，或显式加 --stop-services：$names"
+  mapfile -t active <<<"$names"
+  docker stop --time 30 "${active[@]}"
+ fi
+ names=$(worker_names) || die "读取服务状态失败"
+ [[ -z "$names" ]] || die "执行服务仍在运行"
+}
+lock_sql(){
+ cat <<'SQL'
+BEGIN;
+SET LOCAL lock_timeout='10s';
+SET LOCAL statement_timeout='60s';
+LOCK TABLE modeling_model_spec,modeling_model_spec_revision,modeling_model_implementation,
+modeling_model_release_candidate,modeling_model_release_candidate_entry,modeling_plan_execution_binding,
+modeling_plan_execution_binding_entry,ingestion_task,modeling_model_spec_import_apply_attempt,modeling_model_import_reset
+IN SHARE ROW EXCLUSIVE MODE;
+SQL
+}
+if [[ "$MODE" == check || "$MODE" == plan ]]; then
+ if [[ -n "$OUT" ]]; then [[ ! -e "$OUT" ]] || die "输出文件已存在"; mkdir -p "$(dirname -- "$OUT")"
+ else work=$(mktemp -d "${BACKUP_DIR:-/var/tmp}/pjm-plan-XXXXXXXX"); OUT="$work/plan.json"; fi
+ { common_sql; cat <<'SQL'
+DO $$ DECLARE plans uuid[]; BEGIN
+ IF (SELECT payload->>'plan_id' FROM _pjm_ctx) IS NULL THEN
+ SELECT array_agg(distinct p) INTO plans FROM (
+ SELECT m.plan_id p FROM modeling_model_spec m,_pjm_ctx WHERE m.tenant_id=payload->>'tenant' AND m.name IN(SELECT name FROM _pjm_targets)
+ UNION SELECT i.plan_id FROM modeling_model_implementation i,_pjm_ctx WHERE i.tenant_id=payload->>'tenant'
+ AND i.project_key='pm_analytics_v3' AND i.dbt_unique_id IN(SELECT unique_id FROM _pjm_targets)) x;
+ IF coalesce(cardinality(plans),0)<>1 THEN RAISE EXCEPTION 'PLAN_AMBIGUOUS: supply --plan-id; candidates=%',plans; END IF;
+ UPDATE _pjm_ctx SET payload=jsonb_set(payload,'{plan_id}',to_jsonb(plans[1]::text));
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM modeling_warehouse_plan p,_pjm_ctx WHERE p.id=(payload->>'plan_id')::uuid AND p.tenant_id=payload->>'tenant')
+ THEN RAISE EXCEPTION 'PLAN_NOT_FOUND'; END IF;
+END $$;
+CREATE TEMP TABLE _pjm_document AS
+SELECT (SELECT payload FROM _pjm_ctx)||jsonb_build_object('format','pjm-clean-v1','project','pm_analytics_v3',
+'reset_id',gen_random_uuid()::text,'snapshot',s,'db_hash',md5(s::text),'analysis',pg_temp.pjm_analyze(s)) payload
+FROM (SELECT pg_temp.pjm_snapshot() s) x;
+SELECT payload||jsonb_build_object('checksum',pg_temp.pjm_hash(payload)) FROM _pjm_document;
+SQL
+ } | "${PSQL[@]}" > "$OUT.pending" || die "检查查询失败，未产生可执行计划"
+ mv -- "$OUT.pending" "$OUT"; chmod 600 "$OUT"
+ render "$OUT"
+ echo "只读检查报告/执行计划：$OUT"
+ echo "业务数据未修改；下一步应审阅计划，不能直接假定已清理。"
+ exit 0
+fi
+[[ "$MODE" != apply || -n "$PLAN_FILE" ]] || die "先 plan，再用 --plan-file 指定计划"
+[[ "$MODE" == apply || -n "$RECEIPT" ]] || die "需要 --receipt"
+DOC=${PLAN_FILE:-$RECEIPT}
+if [[ "$MODE" == verify ]]; then
+ { common_sql; load_doc "$DOC"; cat <<'SQL'
+SELECT pg_temp.pjm_validate_doc() IS NOT NULL AS doc_valid \gset
+DO $$ DECLARE a jsonb:=pg_temp.pjm_analyze(pg_temp.pjm_snapshot()); BEGIN
+ IF jsonb_array_length(a->'blockers')>0 OR jsonb_array_length(a->'retire_ids')>0
+ OR jsonb_array_length(a->'candidate_ids')>0 OR jsonb_array_length(a->'binding_ids')>0 OR jsonb_array_length(a->'task_ids')>0
+ THEN RAISE EXCEPTION 'NOT_CLEAN_OR_NEW_IMPORT_EXISTS: %',a->'blockers'; END IF;
+END $$;
+SELECT '校验通过：53 对象已核对，旧模型身份、发布占用、调度条目和关联任务已清理。物理表尚未清理。';
+SQL
+ } | "${PSQL[@]}"
+ exit 0
+fi
+[[ $(id -u) == 0 && "$CONFIRM" == pm_analytics_v3 ]] || die "离线维护需 root 并加 --confirm pm_analytics_v3"
+# Preflight before stopping services.
+{ common_sql; load_doc "$DOC"; cat <<SQL
+SELECT pg_temp.pjm_validate_doc() IS NOT NULL AS doc_valid \gset
+DO \$\$ DECLARE d jsonb; BEGIN SELECT payload INTO d FROM _pjm_input;
+IF d->'analysis' IS DISTINCT FROM pg_temp.pjm_analyze(d->'snapshot') THEN RAISE EXCEPTION 'PLAN_ACTIONS_CHANGED'; END IF;
+IF '$MODE'='apply' AND (d->>'script_sha' IS DISTINCT FROM (SELECT payload->>'script_sha' FROM _pjm_ctx)
+ OR jsonb_array_length(d->'analysis'->'blockers')<>0) THEN RAISE EXCEPTION 'STALE_SCRIPT_OR_BLOCKED_PLAN'; END IF;
+IF '$MODE'='rollback' AND d->>'after_hash' IS NULL THEN RAISE EXCEPTION 'NO_COMMITTED_RECEIPT'; END IF;
+END \$\$;
+SQL
+} | "${PSQL[@]}" >/dev/null || die "计划/回执校验失败"
+if [[ "$MODE" == apply ]]; then
+ RECEIPT=${RECEIPT:-"${PLAN_FILE%.json}.receipt.json"}
+ [[ ! -e "$RECEIPT" && ! -e "$RECEIPT.pending" ]] || die "已有回执，先 verify，不能覆盖重跑"
+fi
+offline
+if [[ "$MODE" == apply ]]; then
+ dag_text=$({ common_sql; load_doc "$DOC"; cat <<'SQL'
+SELECT d FROM (
+SELECT b->>'dag_id' d FROM _pjm_input,jsonb_array_elements(payload->'snapshot'->'bindings') b
+UNION SELECT b->>'dag_id' FROM _pjm_input,jsonb_array_elements(payload->'snapshot'->'dispatches') b
+UNION SELECT b->>'dag_id' FROM _pjm_input,jsonb_array_elements(payload->'snapshot'->'runs') b
+UNION SELECT b->>'dag_id' FROM _pjm_input,jsonb_array_elements(payload->'snapshot'->'tasks') b) x WHERE nullif(d,'') IS NOT NULL ORDER BY d;
+SQL
+ } | "${PSQL[@]}") || die "读取 DAG 范围失败"
+ dag_values=
+ while IFS= read -r d; do
+  [[ -n "$d" ]] || continue
+  [[ "$d" =~ ^[A-Za-z0-9_.:-]{1,250}$ ]] || die "不支持的 DAG ID"
+  dag_values+="('$d'),"
+ done <<<"$dag_text"
+ if [[ -n "$dag_values" ]]; then
+  { cat <<SQL
+BEGIN; SET LOCAL lock_timeout='10s'; SET LOCAL statement_timeout='30s';
+CREATE TEMP TABLE _pjm_dags(id text PRIMARY KEY);
+INSERT INTO _pjm_dags VALUES ${dag_values%,};
+DO \$\$ BEGIN IF EXISTS(SELECT 1 FROM dag_run WHERE dag_id IN(SELECT id FROM _pjm_dags) AND state IN('running','queued'))
+THEN RAISE EXCEPTION 'AIRFLOW_RUNS_ACTIVE: finish runs first'; END IF; END \$\$;
+UPDATE dag SET is_paused=true WHERE dag_id IN(SELECT id FROM _pjm_dags);
+COMMIT;
+SQL
+  } | docker exec -i "$PG" sh -c 'exec psql -XqAt -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "$1"' sh "$AFDB" ||
+   die "Airflow 状态不允许清理；服务保持停止，模型数据未清理"
+ fi
+ { common_sql; load_doc "$DOC"; cat <<'SQL'
+SELECT pg_temp.pjm_validate_doc() IS NOT NULL AS doc_valid \gset
+SQL
+ lock_sql; cat <<'SQL'
+DO $$ DECLARE d jsonb; s jsonb; BEGIN SELECT payload INTO d FROM _pjm_input; s:=pg_temp.pjm_snapshot();
+ IF md5(s::text) IS DISTINCT FROM d->>'db_hash' THEN RAISE EXCEPTION 'STATE_CHANGED: generate a new plan'; END IF;
+ IF jsonb_array_length(pg_temp.pjm_analyze(s)->'blockers')<>0 THEN RAISE EXCEPTION 'NEW_BLOCKERS'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('model-import-reset:'||(d->>'tenant')||':pm_analytics_v3',0));
+ PERFORM pg_temp.pjm_clean(d);
+END $$;
+CREATE TEMP TABLE _pjm_receipt AS SELECT (payload-'checksum')||jsonb_build_object('state','COMMITTED',
+'after',s,'after_hash',md5(s::text)) payload FROM _pjm_input,(SELECT pg_temp.pjm_snapshot() s) x;
+SELECT payload||jsonb_build_object('checksum',pg_temp.pjm_hash(payload)) FROM _pjm_receipt;
+COMMIT;
+SQL
+ } | "${PSQL[@]}" > "$RECEIPT.pending" ||
+  die "未确认事务提交，请保留 .pending 并核对状态；服务/DAG 保持停止，不能直接重跑"
+ mv -- "$RECEIPT.pending" "$RECEIPT"; chmod 600 "$RECEIPT"
+ echo "清理已提交，轻量回执：$RECEIPT"
+ echo "服务未重启，DAG 已暂停；物理表和表内数据未修改，没有做整库备份。"
+ bash "${BASH_SOURCE[0]}" verify --receipt "$RECEIPT" --database "$DB" --airflow-db "$AFDB" --package "$PACKAGE"
+else
+ { common_sql; load_doc "$DOC"; cat <<'SQL'
+SELECT pg_temp.pjm_validate_doc() IS NOT NULL AS doc_valid \gset
+SQL
+ lock_sql; cat <<'SQL'
+DO $$ DECLARE d jsonb; BEGIN SELECT payload INTO d FROM _pjm_input;
+ IF md5(pg_temp.pjm_snapshot()::text) IS DISTINCT FROM d->>'after_hash' THEN RAISE EXCEPTION 'STATE_CHANGED_AFTER_CLEANUP'; END IF;
+ PERFORM pg_temp.pjm_restore(d);
+ IF md5(pg_temp.pjm_snapshot()::text) IS DISTINCT FROM d->>'db_hash' THEN RAISE EXCEPTION 'ROLLBACK_VERIFICATION_FAILED'; END IF;
+END $$;
+COMMIT;
+SQL
+ } | "${PSQL[@]}" || die "撤销未成功；保留回执核对"
+ echo "已撤销本次平台元数据修改；服务/DAG 启停状态没有自动恢复。"
+fi

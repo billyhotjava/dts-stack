@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 06patch 旧数据清理：默认只处理旧表/旧 stg_ 视图；--tasks-only 只处理历史接入任务。
-# 用同一份清单；不删除模型记录，不删除已由当前模型管理的表。
+# 用同一份清单；不删除模型记录，不删除已由当前模型管理的表。平台里还没有对应模型的表（如从 06patch 数据重来）也按清单处理。
 #   bash drop-legacy-tables.sh check -f tables-pm-v2.txt
 #   bash drop-legacy-tables.sh apply -f tables-pm-v2.txt
 #   bash drop-legacy-tables.sh check --tasks-only -f tables-pm-v2.txt
@@ -14,6 +14,7 @@
 # list 库.schema：列出可处理的表；-y：跳过执行确认。建议先 check、再 apply。
 # 容器及平台库自动读取运行配置；PG_CONTAINER / PLATFORM_CONTAINER / PLATFORM_DB 可显式指定。
 set -euo pipefail
+umask 077
 
 BACKUP_DIR=${BACKUP_DIR:-/var/tmp}
 IDENT='^[a-z_][a-z0-9_]{0,62}$'
@@ -407,17 +408,18 @@ VALUES=$(printf "('%s')," "${TABLES[@]}"); VALUES=${VALUES%,}
 
 # 平台侧：有没有模型、平台是否已管理这张表
 declare -A MODEL=() REG=()
-while IFS='|' read -r t models reg; do MODEL[$t]=$models; REG[$t]=$reg; done < <(
+MODEL_REG_ROWS=$(
   psqlc "$PLATFORM_DB" -At -v db="$DB" -v sch="$SCH" <<SQL
 select w.t, coalesce(string_agg(distinct x.layer || ' ' || x.name || '/' || x.status, ','), ''),
   $(printf "$KNOWN_SQL" w.t w.t)
 from (values $VALUES) w(t) left join ($MODEL_SQL) x on x.t = w.t group by w.t;
 SQL
-)
+) || die "平台归属查询失败，禁止继续清表"
+while IFS='|' read -r t models reg; do MODEL[$t]=$models; REG[$t]=$reg; done <<<"$MODEL_REG_ROWS"
 
 # 数仓侧：表类型、行数
 declare -A KIND=() ROWS=()
-while IFS='|' read -r t kind rows; do KIND[$t]=$kind; ROWS[$t]=$rows; done < <(
+WAREHOUSE_ROWS=$(
   psqlc "$DB" -At -v sch="$SCH" <<SQL
 select w.t, coalesce(c.relkind::text, '-'),
   case when c.relkind = 'r' then (xpath('/row/c/text()', query_to_xml(
@@ -426,7 +428,8 @@ from (values $VALUES) w(t)
 left join pg_namespace n on n.nspname = :'sch'
 left join pg_class c on c.relname = w.t and c.relnamespace = n.oid;
 SQL
-)
+) || die "数仓表状态查询失败，禁止继续清表"
+while IFS='|' read -r t kind rows; do KIND[$t]=$kind; ROWS[$t]=$rows; done <<<"$WAREHOUSE_ROWS"
 
 # 数仓侧：所有直接和间接引用这些表的视图（含层级，用于按顺序删除）、外键引用
 DEPS=$(psqlc "$DB" -At -v sch="$SCH" <<SQL
@@ -464,7 +467,8 @@ BLOCKED=0; TOTAL_ROWS=0; SKIPPED=0
 for t in "${TABLES[@]}"; do
   r=""
   if [ "${KIND[$t]--}" = - ]; then REASON[$t]=SKIP; continue; fi   # 库里没有：没什么可删，跳过
-  [ -z "${MODEL[$t]-}" ] && r="没有对应的模型"
+  # 没有对应模型不拦截：从 06patch 数据重来时平台里还没有项目管理模型，清单本身就是处理范围；
+  # 平台在用的表仍由下一行（归属登记 / 构建记录）拦截。
   [ "${REG[$t]-}" = t ] && r="平台已登记归属或有构建记录（平台在用）"
   [ -z "$r" ] && [ "${KIND[$t]-}" != r ] && r="不是普通表（relkind=${KIND[$t]-}）"
   while IFS='|' read -r root typ ns name kind lvl; do
@@ -484,7 +488,7 @@ for t in "${TABLES[@]}"; do
   if [ "${REASON[$t]}" = SKIP ]; then res="跳过：库里没有这张表，构建时会新建"; SKIPPED=$((SKIPPED+1))
   elif [ -n "${REASON[$t]}" ]; then res="不处理：${REASON[$t]}"; BLOCKED=$((BLOCKED+1))
   else res="可删除${views:+（连同视图 ${views% }）}"; TOTAL_ROWS=$((TOTAL_ROWS+${ROWS[$t]:-0})); fi
-  printf '%-46s %-8s %-36s %s\n' "$DB.$SCH.$t" "${ROWS[$t]:--}" "${MODEL[$t]:--}" "$res"
+  printf '%-46s %-8s %-36s %s\n' "$DB.$SCH.$t" "${ROWS[$t]:--}" "${MODEL[$t]:-无（导入后新建）}" "$res"
 done
 echo
 [ "$BLOCKED" = 0 ] || die "$BLOCKED 张表不能处理，请从清单里去掉或先核对；本次未改任何东西"
@@ -529,5 +533,5 @@ join pg_class c on c.relname = w.t and c.relnamespace = n.oid;
 SQL
 )
 [ "$left" = 0 ] || die "删除后仍有 $left 张表存在，请检查"
-echo "完成：已删除 ${#TABLES[@]} 张表、$NV 个视图。回到构建窗口点“更多 → 重新检查”。"
+echo "完成：已删除 ${#TABLES[@]} 张表、$NV 个视图。已导入模型的，回到构建窗口点“更多 → 重新检查”；还没导入的，现在导入模型包。"
 echo "如需恢复：docker exec -i $PG sh -c 'psql -U \"\${POSTGRES_USER:-postgres}\" -d $DB' < $BACKUP"

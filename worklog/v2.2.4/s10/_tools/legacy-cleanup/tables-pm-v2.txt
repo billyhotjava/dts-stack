@@ -1,18 +1,8 @@
-# 项目管理：53 个目标表，ODS 10 / DIM 8 / DWD 10 / DWS 10 / ADS 15。
-# 本清单同时用于历史接入任务和旧表清理；不写任务 ID，脚本按目标库和目标表匹配。
-# 清理任务（保留模型和物理表）：
-#   bash drop-legacy-tables.sh check --tasks-only -f tables-pm-v2.txt
-#   bash drop-legacy-tables.sh apply --tasks-only -f tables-pm-v2.txt
-# 06patch 旧文件任务若报“缺少有效密级封存”，在 root 终端显式使用维护模式：
-#   bash drop-legacy-tables.sh apply --tasks-only --legacy-maintenance -f tables-pm-v2.txt
-# 该模式需要平台登录，使用真实操作者角色和既有服务鉴权；保留审计、执行历史，不伪造密级。
-# 清理旧表及旧 stg_ 视图：
-#   bash drop-legacy-tables.sh check -f tables-pm-v2.txt
-#   bash drop-legacy-tables.sh apply -f tables-pm-v2.txt
-# 从头演练：先在平台撤下当前导入模型，再依次清理任务和表，最后重新导入新包。
-# 只检查当前模型的已管理表会被保护；不要为绕过保护而直接改平台登记。
-# 每行格式为 库.schema.表；以 # 开头的行跳过。其他业务可复制后替换表清单。
-# 所有备份和日志放在 /var/tmp，本目录不生成额外文件。
+# 项目管理 r3：53 个业务目标，ODS 10 / DIM 8 / DWD 10 / DWS 10 / ADS 15。
+# 先用 reset-pjm-import.sh plan/apply 清理全部旧模型元数据及明确关联的接入任务。
+# 再用 drop-legacy-tables.sh check/apply -f tables-pm-v2.txt 检查和清理物理表残留。
+# 新流程不需要旧 --tasks-only 模式；现场入口均为 Bash，无需 Python/jq。
+# 只处理清单内 biadmin.public 对象；本文件哈希受重置脚本核验，不可随意修改。
 
 biadmin.public.ods_budget_v2                             # ODS SOURCE
 biadmin.public.ods_material_info_v2                      # ODS SOURCE
