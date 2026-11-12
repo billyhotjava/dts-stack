@@ -26,9 +26,9 @@
       "code": "pjm",
       "name": "项目管理",
       "project": "pm_analytics_v3",
-      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r5-integrated.zip",
-      "packageSha256": "9f1c717a3a534dca11d78b3b56947fe0506d52961e163c7a32897fa571eee4ba",
-      "packageSourceCommit": "5e5317af46f8dae37857f8de8eb04adfc62a44c2",
+      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip",
+      "packageSha256": "ad72979b7b89cd410b2a9baa579eb2bc92b4b57f5b3b386a176a0467add4be4d",
+      "packageSourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c",
       "counts": {
         "sqlNodes": 73,
         "canonicalModels": 53,

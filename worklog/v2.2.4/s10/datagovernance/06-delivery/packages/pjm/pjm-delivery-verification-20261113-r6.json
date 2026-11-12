@@ -1,0 +1,86 @@
+{
+  "sourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c",
+  "package": "pjm-dbt-model-20261113-r6-integrated.zip",
+  "sha256": "ad72979b7b89cd410b2a9baa579eb2bc92b4b57f5b3b386a176a0467add4be4d",
+  "models": 73,
+  "canonicalModels": 53,
+  "physicalSchemasEqualR5": 73,
+  "formalBuildResults": {
+    "pass": 157,
+    "success": 74
+  },
+  "fileOdsContractTests": 5,
+  "modelingReadSetChecks": 17,
+  "sqlGuardMatches1107": true,
+  "formulaRegressionTests": 8,
+  "nodePatchRegressionTests": 13,
+  "isolatedScreenQueryComparisons": 1152,
+  "liveReadonlyScreenQueryComparisons": 1152,
+  "componentSqlExecutions": 76,
+  "modelFixtureRows": 500,
+  "liveReadonlyRows": 550,
+  "businessChecks": {
+    "status": "PASS",
+    "assertions": 11,
+    "evidence": {
+      "budget": {
+        "total_budget": "5870.00",
+        "total_prepaid": "1163.12",
+        "total_book_cost": "2033.78",
+        "total_payable": "838.72",
+        "item_cnt": "25",
+        "total_executed": "4035.62",
+        "total_remaining": "1834.38",
+        "overrun_amount": "108.72",
+        "overrun_item_cnt": "4"
+      },
+      "plannedNodesByMonth": {
+        "2026-02": 37,
+        "2026-03": 44,
+        "2026-05": 22,
+        "2026-07": 47,
+        "2026-08": 41,
+        "2026-04": 44,
+        "2026-06": 48,
+        "2026-09": 44,
+        "2026-10": 41,
+        "2026-11": 19,
+        "2026-12": 39,
+        "2027-01": 25,
+        "2027-02": 3,
+        "2027-03": 2,
+        "2027-04": 2,
+        "2027-05": 1,
+        "2026-01": 41
+      }
+    },
+    "coverage": "Selected CSV-based monetary totals, grains, finance cycle/phase/attention rules and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
+    "odsRowsPreserved": true,
+    "longTextValidation": {
+      "tables": 10,
+      "fields": 305,
+      "characters": 5120,
+      "testRowsRolledBack": true
+    }
+  },
+  "rollback": {
+    "status": "PASS",
+    "steps": [
+      {
+        "step": "rollback-r5",
+        "tests": 135,
+        "success": 64
+      },
+      {
+        "step": "restore-r6",
+        "tests": 137,
+        "success": 64
+      }
+    ],
+    "odsFingerprintPreserved": true,
+    "scope": "isolated QA database only"
+  },
+  "deployed": false,
+  "liveApplyPerformed": false,
+  "browserAcceptancePerformed": false
+}

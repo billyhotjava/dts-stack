@@ -76,7 +76,7 @@
           "status": "candidate"
         }
       ],
-      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r5-integrated.zip"
+      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip"
     },
     "eqp": {
       "sqlModels": 23,
@@ -1149,7 +1149,7 @@
     {
       "path": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
       "kind": "screen",
-      "sha256": "c967928ff38dad60cd22351134d89164ea21b6946cd645b0b17edbdd33745884",
+      "sha256": "8f0cb5453eb57a49c5291448ce38aeda54d450f998ff1e78c0b546ed656eb47a",
       "origin": {
         "commit": "f8ee8920c59c1527cd7a5af2236df2dca2eb4970",
         "path": "worklog/v2.2.4/s10/datagovernance/05-applications/pjm/current/gpmc-drill-execution-v4.json",
@@ -1228,7 +1228,7 @@
     {
       "path": "05-applications/pjm/current/gpmc-execution-board-v4.json",
       "kind": "screen",
-      "sha256": "c6c0d44126f1c696941825ccf778c221d41468b6ba9d771686d2bdf7dbe81f14",
+      "sha256": "b77c02693109922cc7d3ad6e23a690d8abc3811636374caa8a4d57f3d32e6d0f",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
@@ -1248,7 +1248,7 @@
     {
       "path": "05-applications/pjm/current/gpmc-overview-v4.json",
       "kind": "screen",
-      "sha256": "8d73d34d21d248b796915e4f165059c6b720855569a109a93ad3605d58821894",
+      "sha256": "d7eef177110de9aaccfe04d3207ae1842a57171fd4ea1b0cad7e7e40a921c266",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
@@ -1548,7 +1548,7 @@
     {
       "path": "06-delivery/provenance/screens-from-06patch.json",
       "kind": "support",
-      "sha256": "a1e5553c4484282e8105341a11d89fadb5762223ec2a05de6105b50059f3a82f"
+      "sha256": "32a1148a7277ed7604817591177590400bcb584895be986fb1afeeb0e7c40aee"
     },
     {
       "path": "03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql",
@@ -1732,34 +1732,34 @@
       "kind": "support"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r5-integrated.zip",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip",
       "kind": "model",
-      "sha256": "9f1c717a3a534dca11d78b3b56947fe0506d52961e163c7a32897fa571eee4ba",
-      "buildSourceCommit": "5e5317af46f8dae37857f8de8eb04adfc62a44c2"
+      "sha256": "ad72979b7b89cd410b2a9baa579eb2bc92b4b57f5b3b386a176a0467add4be4d",
+      "buildSourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r5-integrated.zip.sha256",
+      "path": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "c43ca3e5c63624b8d4b88961404230b562a2f595330a4da17cb66776568b7a69",
-      "buildSourceCommit": "5e5317af46f8dae37857f8de8eb04adfc62a44c2"
+      "sha256": "0bc6ad0a37fa017ba184f3b02e418f666aa1bfc24b4fdb39418b933910f9037d",
+      "buildSourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r5.json",
+      "path": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r6.json",
       "kind": "verification",
-      "sha256": "76ecc0d935cf7aa980c09ddcb656f8f15bb01219c0022c4006ffd6b45b266b48",
-      "buildSourceCommit": "5e5317af46f8dae37857f8de8eb04adfc62a44c2"
+      "sha256": "5184ebf593fd9f6577befd8a5b11408c0d1f4e737cfb82c7b1d61b0da2f33af1",
+      "buildSourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c"
     },
     {
-      "path": "06-delivery/packages/pjm/PJM-20261113-r5.md",
+      "path": "06-delivery/packages/pjm/PJM-20261113-r6.md",
       "kind": "support",
-      "sha256": "c376bbf9b28f996d2cde8fc1ccc9924ca83f022bcd31b46329251b7712780409",
-      "buildSourceCommit": "5e5317af46f8dae37857f8de8eb04adfc62a44c2"
+      "sha256": "2cde553fc86f24ac8446863c6cd1356b169f84defeca4c2fb66844edc4841b48",
+      "buildSourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c"
     },
     {
-      "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261113-r5.json",
+      "path": "06-delivery/packages/pjm/pjm-delivery-verification-20261113-r6.json",
       "kind": "verification",
-      "sha256": "5d908e4f293acfb63d31f4005f796b0dd8d3fd496770a020edef310afeb2b3fb",
-      "buildSourceCommit": "5e5317af46f8dae37857f8de8eb04adfc62a44c2"
+      "sha256": "6da85d3d7875bf255dbf811c783821f65eb4a7c8d95d74ae7f262f0f6b49dfca",
+      "buildSourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c"
     },
     {
       "path": "06-delivery/packages/pjm/migrate-pjm-ods-text.sh",
@@ -1769,7 +1769,7 @@
     {
       "path": "06-delivery/packages/pjm/MIGRATE-PJM-ODS-TEXT.md",
       "kind": "support",
-      "sha256": "227edf76cb9706432986584178d9a02158fca77d0b7be53391c81acf3ec384f2",
+      "sha256": "c0ee0209e47422ab2052f3ce16e899c9484a38e3f9639143d23299db4761f9cb",
       "buildSourceCommit": "11cf8fe2ec8f7cc9d13d00324dc0c1a5f62746b1"
     },
     {

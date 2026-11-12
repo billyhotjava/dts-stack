@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "5e5317af46f8dae37857f8de8eb04adfc62a44c2",
+  "sourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c",
   "domainPackage": "pjm",
   "projectName": "pm_analytics_v3",
   "inputs": {
@@ -23,8 +23,8 @@
   "imgversionSha256": "0ff081939d210feced352d8b0625465e3cc0b13611d68859fc4da381e26b5a64",
   "inputSources": {
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/dbt_project.yml": "2addb661ba6f6aac75b554862a1f4f25c8d7bef8a0ff560a52d71dab89b4a18f",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/docs/metric-registry.json": "7fd940c37e90dd565bf0774dfa3a9d8256dd8bab97c478986b473d636ef31547",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/file-ods-contract.json": "03b11279c631975054ce784ab01968f4114c497d001162775bd40764ccfc6c6f",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/docs/metric-registry.json": "229f1970e4108d0a1d2010b2007919b19ceea575f00619ad9ca9f9ad1710a4f0",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/file-ods-contract.json": "d41cd5101da96fa9f555d396a346ae2b2a54252d351c2d693da1565fb02d83e2",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/index.html": "d285d2fc00c487a34785aa3f25e6d59df3ca67ac034f042710cbd73d7b2d9c6b",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
@@ -34,19 +34,19 @@
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/macros/pjm_parse_date.sql": "d01daf16859d203420fb99b59ca31efc330aeba8fa8c4e5ce43497a2166f70c3",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_budget_derived_v2.sql": "11c0c6699483f70d9f3653209e04119c8d9403ad3f0f7704e334b284ae1eed1a",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_budget_kpi_v2.sql": "ed10466c4cd6f757024fe372e74ebe9f0fe664a688fc34c1471b86bf48e69b99",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_composite_derived_v2.sql": "09b77fcc5e5597eefc912d0d4f2d2b6cb557b87484e7e327efb92622c8f0acbf",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_material_delivery_kpi_v2.sql": "75ff22a861e0bf93b9307d5e4910fe8fa2c66afc34e7130b8ad4404229c9b6d8",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_progress_derived_v2.sql": "85735cdae97095254e51b6c41026e8acf6c7c6906d820fa4eb6cdeeeea186400",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_progress_kpi_v2.sql": "236f34b306cb0e1a5f398415d4754a606fcc71f39a221a53def5ced9b6d50f20",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_project_follow_up_kpi_v2.sql": "f5fbb1388ce43c559dd8a7ee777ec73cb33d395b02e5b9bd87436a93f9bb2930",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_derived_v2.sql": "03ef10f0e61593055ec6b93eabbe97b1b312acc282cc8fda9acdeaab5c3305d2",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_kpi_v2.sql": "88191c65d991a0707e914b6a1428061e0a8079b570343d73541c051ba8912636",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_measure_kpi_v2.sql": "e16e5abbd8436933d75dc146ba6c9ce7779732f6efb781354f5f52d1d31288dc",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_risk_kpi_v2.sql": "d14aab9b35f72daab5a77a1c62648af74b9c8293c8d8ae8115f9ff98638ae4c6",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_risk_measure_kpi_v2.sql": "e21e3086a5a204a7ec5927b2ded8574e2c76e997c29239920ee653a1de635fa0",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_derived_v2.sql": "4d8610a46dd817b81de3d1c9b7b6528b2d02c70757a76c5af17bede09f0bef4a",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_kpi_v2.sql": "441d07384634906552962ee10bddc0cc54bcd91f19ec6425aeb9d3b07b1674d7",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_measure_kpi_v2.sql": "2abfceb38e03c63f581cce48920ea685c5b717cdfb13c104c9a65603cad0ea3b",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_composite_derived_v2.sql": "f8507b5623acdf13f53d4e8cb39ce8da6e1c432919ecc030e6e87b1761a3b3d2",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_material_delivery_kpi_v2.sql": "1c592c9b8803e8a9458dce46bd5385f3b7e34cc86e245289dac1e7877a98539b",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_progress_derived_v2.sql": "7ac28dabf64687b28ac98504b98700da551b3bd23574b67932113dd79e53a51f",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_progress_kpi_v2.sql": "2be3d6d9409586bcbc4e76da24a50f7e8b41e07c5f708b95173113684bd47224",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_project_follow_up_kpi_v2.sql": "cfb844e2b3bc950426aefbe21963671f7cb665bc4fe0a4d6355697d0920b6be3",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_derived_v2.sql": "87f486131ade6602dae4446062296d4504de857b1b6ac057e62d4ac80f88228b",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_kpi_v2.sql": "9aa5dfe9a886f088184eebac4518f0fa8290ef8bbc1139d0a949ebc35136cc97",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_measure_kpi_v2.sql": "d8d70d38345f00a57c399796123da80c6185794aa8388214a6446c647080c8f6",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_risk_kpi_v2.sql": "bbb2ed5f55be34c157d1f36428bb79a0bb4ddafa9c40700c8d54aaf7c05e3276",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_risk_measure_kpi_v2.sql": "5f164a38096da3d410aa53cc7ff9e047426bac5735a8abbd9bc7fded5009200e",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_derived_v2.sql": "241163c7b1b59396021fed5af2abd8640c1da69c6bb10294f9c482111084afd4",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_kpi_v2.sql": "259f69ec3f9cb7763231fcc0eb4eaba836bac629f73ba88f2b87754e64470ed7",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_measure_kpi_v2.sql": "d4c78c10f125caa899ef1f8f9decf16a7c3da89ebaa192b2710c8f71af77fe18",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_budget_v2.sql": "c190c91776d271cdff760449ee8cdbc4fb1b64428bccdc068cdab16aecc32241",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_material_delivery_v2.sql": "0183b1dcdf7702cc36bb448fd23cd021329802789566947f17964f37b0117e1f",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_project_follow_up_v2.sql": "554abb55ddfc9a1ed37e68fc338c66834c89cd6c8158aec996fa00164c0b4a3a",
@@ -77,14 +77,14 @@
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_signature_status_v2.sql": "20d7c95645055024b151c885215ae2082f4754b95885ecb5cc63e5f52e84f6d6",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_budget_v2.sql": "b4506be455cffe82495a93a0750c20f2e4febf885e2bcb362071d8745f59de8e",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_material_delivery_monthly_v2.sql": "696f2a22437532427f77ecfbddb5b191a214805ada55ab1c61790a72192ea3b9",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_progress_monthly_v2.sql": "1378834cd3f038276552544ffdb388805da000f2e817ccc2eec52ba1e48af9bf",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_progress_monthly_v2.sql": "727a76b96ff89bf6b706ebe02bca4e8364579129ef607aea99b823318fb1e966",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_project_follow_up_monthly_v2.sql": "72fe6825974a017a127f9ea3bf3625d42dc4c1790c4dcd7c4bc668503d149600",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_quality_measure_monthly_v2.sql": "d9df1f72bd60c50975f85aa2d7edd79a128f0d27f20d30193fdd38238d886899",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_quality_monthly_v2.sql": "55eddcecce87af8f33f7f8717dad55308ea24874f33476b9d78e7e062a23b11e",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_quality_monthly_v2.sql": "73446964bf0d0c2c8e9bf266a6a886c401479aae806747b39453fb9b2d3d6e5c",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_risk_measure_monthly_v2.sql": "4cf4a96e8409a4193333f75b4301bc44809865cac180ec5802f3046c9d880123",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_risk_monthly_v2.sql": "f607d6b8fa992a6554361e809f4c81e267e890d2ba0e2ba175013d4021d47568",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_risk_monthly_v2.sql": "7c2b7cdbb31717d58f71528317609ea8352cc09714e39f3c5e611c2e8e9df0d1",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_measure_monthly_v2.sql": "c1b6f9ec6b35af27ea107fc5861e2081ec4bdff0f6f7c0696fa5b7c004c5e075",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_monthly_v2.sql": "79d472d1fcc98f875d244194524a67f1e9c507a40876575693e992519f451fac",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_monthly_v2.sql": "19790513e33e75a84519c5284e92fab791416b6a2e7deeb8768a86ffffe71fe6",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_budget_v2.sql": "dd3b0bb3b7c6af1a1b714fa3a0b2ef9e769be242bebd1db084af2d5ae126c75c",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_material_info_v2.sql": "b98667ca0186d5383d3c6d98656caba2988a0c34834162b345b71a2042356c13",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_progress_measure_v2.sql": "0c3251b7e0d0e41c17da6db73eee2e7f4ae4cf88b682cebc3832a2aa9a0c31d1",
@@ -96,7 +96,7 @@
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_tech_state_measure_v2.sql": "88d2d112c9c46cc29813fd7ff5a3a60ef6bc4340c4f0eb28de68360b2fc404c5",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_tech_state_v2.sql": "b02522c5e805c45b03d27e5eb0f0607bc27892ee66794cb1bab751a9197b0efa",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/ods/schema.yml": "47637bce25e0130459a80a2173062d40f622ad4f53501fe606423fbcc42b0c96",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/pm_schema_v2.yml": "5c7e2c87d3b474ab4c377dc0ce70f6ef3f0bd83eecb7bd7077a9fce8ce7e274a",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/pm_schema_v2.yml": "d858f92f5a5a5c7aa53d00067aa6783ac77f77d7ef814e4a096c80a398132676",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/pm_stg_v2.yml": "45f29c518ceb923e56a5b680986d1d70bf61a0826da5db7a8f9173d9ead97bdd",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__budget_v2.sql": "1b9c1a9b16959aebd78754a0f8c92f0488f31035439de2815c73c480a78518a7",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__material_info_v2.sql": "d5b61c28be05892174715ecc6469bc13e0f0b559b954d48d8f6b213c5fec022f",
@@ -108,11 +108,13 @@
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__risk_measure_v2.sql": "7b3ef624358b25c3b855131255dd9f6cbd91d08e862501b7e3c4f4d321e001a5",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_measure_v2.sql": "dafcff485e58de04062aa4cb27760aea8af0bed05e5a8a97ccf098e9c0f0b59b",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_v2.sql": "9e332082d9130e8d90a5c48ca4a1914a83050fc36b43a4da87437d332fcd294d",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/ods-tables.json": "7e7b8f4095a7f5e75824a2d3bdf6da04ebc2c4cd4ca6362e9366dddbe48d0668",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-build-evidence.json": "e966ea1a6ce2943cf5674564924a7b09e2bcabb470dfcb4ea22f25c12ceb9661",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-contract.yml": "844f8226caa181e6a8415b8b7bea9aabf9aecc19ae17c8a7c6059056d11771c8",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/ods-tables.json": "d0bf566256c5fa43176357e9f0352c02e513cf2190baaf9111978b32aa7ba2fe",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-build-evidence.json": "76ecc0d935cf7aa980c09ddcb656f8f15bb01219c0022c4006ffd6b45b266b48",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/package-contract.yml": "a34ba6b9b88d1aaca4ebd00bb106e5cc077e6745bde2865e51471b7adeda6cae",
     "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/tests/generic/unique_combination.sql": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
-    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/tests/test_biz_dwd_budget_snapshot_key_unique.sql": "50486138dcf1b76486d4d4f9b81f6a17b236bbfa7fe14856e13d3c1c8f0e02d2"
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/tests/test_biz_dwd_budget_snapshot_key_unique.sql": "50486138dcf1b76486d4d4f9b81f6a17b236bbfa7fe14856e13d3c1c8f0e02d2",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/tests/test_pjm_aggregate_metrics.sql": "5008802c91e4b58775186e40d15018bfbec623e827513f5755e1d71462f2525b",
+    "worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt/tests/test_pjm_progress_metrics.sql": "abc435a83407b30b8455b514b8a9fa80edddccb410d9580cdaccc65fb684e059"
   },
   "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection",
   "changedBusinessSql": [],
@@ -133,12 +135,12 @@
   "testSeverity": {
     "policy": "ALL_DATA_TESTS_WARN",
     "downgraded": 0,
-    "alreadyWarn": 155,
-    "singularTests": 1,
-    "tests": 155
+    "alreadyWarn": 157,
+    "singularTests": 3,
+    "tests": 157
   },
   "buildResults": {
-    "pass": 155,
+    "pass": 157,
     "success": 74
   },
   "businessChecks": {
@@ -157,22 +159,23 @@
         "overrun_item_cnt": "4"
       },
       "plannedNodesByMonth": {
-        "2026-02": 1,
-        "2026-03": 2,
-        "2026-05": 3,
-        "2026-07": 4,
-        "2026-08": 5,
-        "2026-04": 2,
-        "2026-06": 3,
-        "2026-09": 5,
-        "2026-10": 5,
-        "2026-11": 5,
-        "2026-12": 4,
-        "2027-01": 3,
+        "2026-02": 37,
+        "2026-03": 44,
+        "2026-05": 22,
+        "2026-07": 47,
+        "2026-08": 41,
+        "2026-04": 44,
+        "2026-06": 48,
+        "2026-09": 44,
+        "2026-10": 41,
+        "2026-11": 19,
+        "2026-12": 39,
+        "2027-01": 25,
         "2027-02": 3,
         "2027-03": 2,
         "2027-04": 2,
-        "2027-05": 1
+        "2027-05": 1,
+        "2026-01": 41
       }
     },
     "coverage": "Selected CSV-based monetary totals, grains, finance cycle/phase/attention rules and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
@@ -187,43 +190,43 @@
   "fixtures": {
     "ods_budget_v2": {
       "rows": 25,
-      "fingerprint": "7f41a8fe1420ae8ff63b031dd1624104"
+      "fingerprint": "ee1d05f004afa5fb209b972fd2bb30bc"
     },
     "ods_material_info_v2": {
       "rows": 10,
-      "fingerprint": "e0e1ddb066ced1eb256b385d0dbbaff0"
+      "fingerprint": "a90d87ec0c7b8891af5c00cf80cad302"
     },
     "ods_progress_measure_v2": {
       "rows": 10,
-      "fingerprint": "8cedfbdbebe743b383e8e8ca5f8aac8c"
+      "fingerprint": "8192b25c9ac28a9a0590b9135a173217"
     },
     "ods_project_subject_domain_v2": {
-      "rows": 50,
-      "fingerprint": "604c8742cc4bdf64f0cd9e9bddc87026"
+      "rows": 500,
+      "fingerprint": "f33253421588daa17c34eaf53b18b939"
     },
     "ods_quality_issue_v2": {
       "rows": 10,
-      "fingerprint": "9913e76a601ad11aea3e48046037ad9c"
+      "fingerprint": "2ec1a6063191ef13f1acfe66e4d6aa88"
     },
     "ods_quality_measure_v2": {
       "rows": 10,
-      "fingerprint": "a7c59061ceae3cb57f90ee1a3e8b2800"
+      "fingerprint": "d3388319f5b34009bea415e5a5268934"
     },
     "ods_risk_info_v2": {
       "rows": 10,
-      "fingerprint": "4856218cc33420d939e41f1a00b1cede"
+      "fingerprint": "72707db88b1bca2b35f6177141afd02d"
     },
     "ods_risk_measure_v2": {
       "rows": 10,
-      "fingerprint": "173b291afe29a42511a3175f4c7059c7"
+      "fingerprint": "5ccc557b17dd1f349d6d77e232ce384a"
     },
     "ods_tech_state_measure_v2": {
       "rows": 10,
-      "fingerprint": "d8b6ff75651fa2f83809d972e22bd637"
+      "fingerprint": "ef231b137171224c3c03b8b8104df90c"
     },
     "ods_tech_state_v2": {
       "rows": 10,
-      "fingerprint": "d222c0554c1fe5ee404a2e80beb07e5a"
+      "fingerprint": "f35fe1426ebe1dd274ce139ddd11ba58"
     }
   },
   "etlTimeTypeValidation": {
