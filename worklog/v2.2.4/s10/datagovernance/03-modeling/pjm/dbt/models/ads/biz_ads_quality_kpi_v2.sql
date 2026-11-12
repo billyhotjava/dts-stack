@@ -1,4 +1,5 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'ads', 'kpi', 'quality']) }}
+-- 本表计数按发生月分组；全量现存量及其分类不得受新增周期下界限制，TOP1 不能跨月 SUM。
 
 -- 质量域原始指标 ADS：对齐原始指标大表 #34-48
 -- 粒度: period_month（跨项目/科室聚合）

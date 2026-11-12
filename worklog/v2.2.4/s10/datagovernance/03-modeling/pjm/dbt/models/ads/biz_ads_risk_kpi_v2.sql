@@ -1,4 +1,5 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'ads', 'kpi', 'risk']) }}
+-- 月度释放率按本月提出队列；全量未释放风险从 DWD 按结束日期统计，不能只取本月。
 
 -- 风险域 KPI：月度聚合
 -- 存储分子/分母，支持跨月查询

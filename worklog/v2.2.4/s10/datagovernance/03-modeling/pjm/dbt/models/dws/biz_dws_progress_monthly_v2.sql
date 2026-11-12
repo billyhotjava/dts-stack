@@ -1,8 +1,9 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'dws']) }}
+-- outside_completed_cnt、completed_total_cnt 仅适用于单月；跨周期须从 DWD 按起止日期重判，不能直接 SUM。
 
 -- 进度域月度汇总：对齐原始指标大表 #1-33
 -- 粒度: project_no × plan_month
--- 存储分子/分母原始值，支持跨月 SUM(分子)/SUM(分母) 重算比率
+-- 保存月度基础计数；跨期指标按各自的日期口径重算
 
 WITH base AS (
   SELECT * FROM {{ ref('biz_dwd_project_node_v2') }}

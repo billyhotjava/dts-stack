@@ -4,7 +4,7 @@
     "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
     "root": "worklog/06patch/it"
   },
-  "rule": "Unpatched screens remain byte-for-byte copies of the recorded 06patch source; patched screens retain that base origin and record the v2.2.3 source patch and result hash. This record does not update saved screen instances.",
+  "rule": "Unpatched screens retain the recorded base bytes; patched screens retain base provenance and record the owning branch and result hash. This record does not update saved screen instances.",
   "files": {
     "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-tracking-06patch-20261026-r3.json",
@@ -221,7 +221,7 @@
     },
     "05-applications/pjm/current/gpmc-execution-board-v4.json": {
       "source": "worklog/06patch/it/pjm/screens/gpmc-execution-board-v4.json",
-      "sha256": "c6c0d44126f1c696941825ccf778c221d41468b6ba9d771686d2bdf7dbe81f14",
+      "sha256": "b77c02693109922cc7d3ad6e23a690d8abc3811636374caa8a4d57f3d32e6d0f",
       "schemaVersion": 1,
       "base": {
         "branch": "06patch",
@@ -230,17 +230,15 @@
         "sha256": "338d923305de9f32780aa793daa0dc61028abe8f9f26ab2ec525764fc3223029"
       },
       "patch": {
-        "branch": "v2.2.3",
-        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
-        "issues": [
-          "S10DC-216"
-        ],
-        "sha256": "c6c0d44126f1c696941825ccf778c221d41468b6ba9d771686d2bdf7dbe81f14"
+        "branch": "v2.2.4",
+        "sourceBaseCommit": "8c6c109def01720fb8ac4da492998b44ee02cc34",
+        "reason": "PJM r6: metric SQL and parameter binding correction; preserve layout",
+        "sha256": "b77c02693109922cc7d3ad6e23a690d8abc3811636374caa8a4d57f3d32e6d0f"
       }
     },
     "05-applications/pjm/current/gpmc-overview-v4.json": {
       "source": "worklog/06patch/it/pjm/screens/gpmc-overview-v4.json",
-      "sha256": "8d73d34d21d248b796915e4f165059c6b720855569a109a93ad3605d58821894",
+      "sha256": "d7eef177110de9aaccfe04d3207ae1842a57171fd4ea1b0cad7e7e40a921c266",
       "schemaVersion": 1,
       "base": {
         "branch": "06patch",
@@ -249,12 +247,10 @@
         "sha256": "953dbcac23cca96f6a8e09c30d9141eae9e8ef8e6677d11c1f9d99d0b8b975ad"
       },
       "patch": {
-        "branch": "v2.2.3",
-        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
-        "issues": [
-          "S10DC-216"
-        ],
-        "sha256": "8d73d34d21d248b796915e4f165059c6b720855569a109a93ad3605d58821894"
+        "branch": "v2.2.4",
+        "sourceBaseCommit": "8c6c109def01720fb8ac4da492998b44ee02cc34",
+        "reason": "PJM r6: metric SQL and parameter binding correction; preserve layout",
+        "sha256": "d7eef177110de9aaccfe04d3207ae1842a57171fd4ea1b0cad7e7e40a921c266"
       }
     },
     "05-applications/pjm/current/gpmc-quality-board-v4.json": {
@@ -334,12 +330,18 @@
       }
     },
     "05-applications/pjm/current/gpmc-drill-execution-v4.json": {
-      "sha256": "35038c21dfc09572c3a65cb28c54f6c21e93299c3dd19a0c6ac67752352ae31c",
+      "sha256": "8f0cb5453eb57a49c5291448ce38aeda54d450f998ff1e78c0b546ed656eb47a",
       "schemaVersion": 1,
       "sourceCommit": "41195d221bb0ffa1858479bbbf316714ef319557",
       "sourcePath": "worklog/v2.2.4/s10/datagovernance/05-applications/pjm/current/gpmc-drill-execution-v4.json",
       "kind": "SQL_ONLY_PATCH_FROM_06PATCH",
-      "baseRecord": "sqlPatches.05-applications/pjm/current/gpmc-drill-execution-v4.json.base"
+      "baseRecord": "sqlPatches.05-applications/pjm/current/gpmc-drill-execution-v4.json.base",
+      "patch": {
+        "branch": "v2.2.4",
+        "sourceBaseCommit": "8c6c109def01720fb8ac4da492998b44ee02cc34",
+        "reason": "PJM r6: metric SQL and parameter binding correction; preserve layout",
+        "sha256": "8f0cb5453eb57a49c5291448ce38aeda54d450f998ff1e78c0b546ed656eb47a"
+      }
     }
   },
   "sqlPatches": {

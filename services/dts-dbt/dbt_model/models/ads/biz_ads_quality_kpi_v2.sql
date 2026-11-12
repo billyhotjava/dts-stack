@@ -1,4 +1,5 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'ads', 'kpi', 'quality']) }}
+-- 本表计数按发生月分组；全量现存量及其分类不得受新增周期下界限制，TOP1 不能跨月 SUM。
 
 -- 质量域原始指标 ADS：对齐原始指标大表 #34-48
 -- 粒度: period_month（跨项目/科室聚合）
@@ -31,7 +32,21 @@ SELECT
   SUM(s.open_cat_operation)                  AS open_cat_operation,
   SUM(s.open_cat_outsource)                  AS open_cat_outsource,
   SUM(s.open_cat_software)                   AS open_cat_software,
-  SUM(s.open_cat_other)                      AS open_cat_other
+  SUM(s.open_cat_environment)                AS open_cat_environment,
+  SUM(s.open_cat_other)                      AS open_cat_other,
+
+  -- TOP1 质量问题分类数量，覆盖全部九类未完成归零问题
+  GREATEST(
+    SUM(s.open_cat_design),
+    SUM(s.open_cat_process),
+    SUM(s.open_cat_management),
+    SUM(s.open_cat_component),
+    SUM(s.open_cat_operation),
+    SUM(s.open_cat_outsource),
+    SUM(s.open_cat_software),
+    SUM(s.open_cat_environment),
+    SUM(s.open_cat_other)
+  )                                           AS top1_open_category_cnt
 
 FROM {{ ref('biz_dws_quality_monthly_v2') }} s
 GROUP BY s.period_year, s.period_month

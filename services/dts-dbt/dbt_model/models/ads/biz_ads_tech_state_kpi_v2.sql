@@ -1,4 +1,5 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'ads', 'kpi', 'tech-state']) }}
+-- 本表为提出月队列计数；二次指标的签署/整改存量从 DWD 另算，不以本月新增队列替代。
 
 -- 技术状态域原始指标 ADS：对齐原始指标大表 #49-67
 -- 粒度: period_month（跨项目/科室聚合）

@@ -1,4 +1,4 @@
--- 来自已交付 r3 的五段 compiled_code，已逐字校对当前未改变的下游源 SQL。
+-- 来自 r6 指标修正源码的五段 compiled_code；表结构与 r5/r3 一致，保持原表 OID。
 \set ON_ERROR_STOP on
 BEGIN ISOLATION LEVEL REPEATABLE READ;
 SET LOCAL lock_timeout='10s';
@@ -413,9 +413,11 @@ SELECT 'biz_dwd_project_node_v2 重算行数='||count(*) FROM public.biz_dwd_pro
 
 -- biz_dws_progress_monthly_v2
 CREATE TEMP TABLE _pjm_result_1 ON COMMIT DROP AS
+-- outside_completed_cnt、completed_total_cnt 仅适用于单月；跨周期须从 DWD 按起止日期重判，不能直接 SUM。
+
 -- 进度域月度汇总：对齐原始指标大表 #1-33
 -- 粒度: project_no × plan_month
--- 存储分子/分母原始值，支持跨月 SUM(分子)/SUM(分母) 重算比率
+-- 保存月度基础计数；跨期指标按各自的日期口径重算
 
 WITH base AS (
   SELECT * FROM "biadmin"."public"."biz_dwd_project_node_v2"
@@ -568,9 +570,11 @@ SELECT 'biz_dws_progress_monthly_v2 重算行数='||count(*) FROM public.biz_dws
 
 -- biz_ads_progress_kpi_v2
 CREATE TEMP TABLE _pjm_result_2 ON COMMIT DROP AS
+-- 单月比率以 0..1 存储；跨期完成率须从 DWD 重判周期外完成，不能累加本表月度分子分母。
+
 -- 进度域原始指标 ADS：对齐原始指标大表 #1-33，并提供项目级看板计数
 -- 粒度: plan_month（跨项目聚合）
--- 存储分子/分母，支持跨月 SUM 重算
+-- 保存月度基础计数；周期外完成和比率不是跨月可加指标
 
 SELECT
   s.plan_year,
@@ -695,82 +699,22 @@ SELECT 'biz_ads_progress_kpi_v2 重算行数='||count(*) FROM public.biz_ads_pro
 
 -- biz_ads_progress_derived_v2
 CREATE TEMP TABLE _pjm_result_3 ON COMMIT DROP AS
--- 进度域二次指标：对齐二次指标大表 #1-6
--- 依赖: biz_ads_progress_kpi_v2
-
-SELECT
-  k.plan_year,
-  k.plan_month,
-
-  -- #1 pjm_prog_on_time_rate: 节点按时完成率 (预警 <80%)
-  CASE WHEN k.due_cnt = 0 THEN 0
-       ELSE ROUND(k.on_time_cnt::numeric / k.due_cnt::numeric * 100, 2)
-  END AS pjm_prog_on_time_rate,
-
-  -- #2 pjm_prog_overdue_rate: 节点超期率 (预警 >15%)
-  CASE WHEN k.due_cnt = 0 THEN 0
-       ELSE ROUND((k.overdue_incomplete_unchanged_non_general_cnt
-                  + k.overdue_incomplete_changed_non_general_cnt)::numeric
-                / k.due_cnt::numeric * 100, 2)
-  END AS pjm_prog_overdue_rate,
-
-  -- #3 pjm_prog_abnormal_rate: 节点不正常率 (预警 >20%)
-  CASE WHEN k.due_cnt = 0 THEN 0
-       ELSE ROUND((k.abnormal_pending_non_general_cnt
-                  + k.overdue_incomplete_unchanged_non_general_cnt)::numeric
-                / k.due_cnt::numeric * 100, 2)
-  END AS pjm_prog_abnormal_rate,
-
-  -- #4 pjm_prog_milestone_on_time_rate: 里程碑按时完成率 (预警 <90%)
-  CASE WHEN k.milestone_total_cnt = 0 THEN 0
-       ELSE ROUND(k.milestone_on_time_cnt::numeric
-                / k.milestone_total_cnt::numeric * 100, 2)
-  END AS pjm_prog_milestone_on_time_rate,
-
-  -- #5 pjm_prog_high_risk_incomplete_ratio: 高风险未完成占比 (预警 >30%)
-  CASE WHEN k.incomplete_cnt = 0 THEN 0
-       ELSE ROUND(k.incomplete_high_risk_cnt::numeric
-                / k.incomplete_cnt::numeric * 100, 2)
-  END AS pjm_prog_high_risk_incomplete_ratio,
-
-  -- #6 pjm_prog_health_score: 进度健康度 (预警 <70)
-  -- 公式: 按时完成率×0.4 + 里程碑按时率×0.3 + (100-不正常率)×0.3
-  ROUND(
-    (CASE WHEN k.due_cnt = 0 THEN 0
-          ELSE k.on_time_cnt::numeric / k.due_cnt::numeric * 100
-     END) * 0.4
-    +
-    (CASE WHEN k.milestone_total_cnt = 0 THEN 0
-          ELSE k.milestone_on_time_cnt::numeric / k.milestone_total_cnt::numeric * 100
-     END) * 0.3
-    +
-    (100 - CASE WHEN k.due_cnt = 0 THEN 0
-                ELSE (k.abnormal_pending_non_general_cnt
-                    + k.overdue_incomplete_unchanged_non_general_cnt)::numeric
-                   / k.due_cnt::numeric * 100
-           END) * 0.3
-  , 2) AS pjm_prog_health_score,
-
-  -- 预警标志
-  CASE WHEN k.due_cnt > 0
-        AND k.on_time_cnt::numeric / k.due_cnt::numeric * 100 < 80
-       THEN true ELSE false
-  END AS warn_on_time_rate,
-
-  CASE WHEN k.due_cnt > 0
-        AND (k.overdue_incomplete_unchanged_non_general_cnt
-           + k.overdue_incomplete_changed_non_general_cnt)::numeric
-           / k.due_cnt::numeric * 100 > 15
-       THEN true ELSE false
-  END AS warn_overdue_rate,
-
-  CASE WHEN k.milestone_total_cnt > 0
-        AND k.milestone_on_time_cnt::numeric / k.milestone_total_cnt::numeric * 100 < 90
-       THEN true ELSE false
-  END AS warn_milestone_rate
-
+-- 按时完成率包含周期外完成分母；缺少任一健康度子指标时不评分。
+SELECT k.plan_year,k.plan_month,
+ROUND((k.on_time_cnt)::numeric / NULLIF((k.due_cnt+k.outside_completed_cnt),0) * 100,2) AS pjm_prog_on_time_rate,
+ROUND((k.overdue_incomplete_unchanged_non_general_cnt+k.overdue_incomplete_changed_non_general_cnt)::numeric / NULLIF((k.due_cnt),0) * 100,2) AS pjm_prog_overdue_rate,
+ROUND((k.abnormal_pending_non_general_cnt+k.overdue_incomplete_unchanged_non_general_cnt)::numeric / NULLIF((k.due_cnt),0) * 100,2) AS pjm_prog_abnormal_rate,
+ROUND((k.milestone_on_time_cnt)::numeric / NULLIF((k.milestone_total_cnt),0) * 100,2) AS pjm_prog_milestone_on_time_rate,
+ROUND((k.incomplete_high_risk_cnt)::numeric / NULLIF((k.incomplete_cnt),0) * 100,2) AS pjm_prog_high_risk_incomplete_ratio,
+CASE WHEN k.due_cnt=0 OR k.milestone_total_cnt=0 THEN NULL ELSE ROUND(
+ k.on_time_cnt::numeric / NULLIF(k.due_cnt+k.outside_completed_cnt,0)*100*0.4
+ + k.milestone_on_time_cnt::numeric / NULLIF(k.milestone_total_cnt,0)*100*0.3
+ + (100-(k.abnormal_pending_non_general_cnt+k.overdue_incomplete_unchanged_non_general_cnt)::numeric/NULLIF(k.due_cnt,0)*100)*0.3,2) END AS pjm_prog_health_score,
+CASE WHEN k.due_cnt+k.outside_completed_cnt>0 AND k.on_time_cnt::numeric/(k.due_cnt+k.outside_completed_cnt)*100<80 THEN true ELSE false END AS warn_on_time_rate,
+CASE WHEN k.due_cnt>0 AND (k.overdue_incomplete_unchanged_non_general_cnt+k.overdue_incomplete_changed_non_general_cnt)::numeric/k.due_cnt*100>15 THEN true ELSE false END AS warn_overdue_rate,
+CASE WHEN k.milestone_total_cnt>0 AND k.milestone_on_time_cnt::numeric/k.milestone_total_cnt*100<90 THEN true ELSE false END AS warn_milestone_rate
 FROM "biadmin"."public"."biz_ads_progress_kpi_v2" k
-ORDER BY k.plan_year, k.plan_month;
+ORDER BY k.plan_year,k.plan_month;
 DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM _pjm_result_3) THEN RAISE EXCEPTION 'EMPTY_RESULT: biz_ads_progress_derived_v2'; END IF; END $$;
 DELETE FROM public.biz_ads_progress_derived_v2;
 INSERT INTO public.biz_ads_progress_derived_v2("plan_year","plan_month","pjm_prog_on_time_rate","pjm_prog_overdue_rate","pjm_prog_abnormal_rate","pjm_prog_milestone_on_time_rate","pjm_prog_high_risk_incomplete_ratio","pjm_prog_health_score","warn_on_time_rate","warn_overdue_rate","warn_milestone_rate") SELECT "plan_year","plan_month","pjm_prog_on_time_rate","pjm_prog_overdue_rate","pjm_prog_abnormal_rate","pjm_prog_milestone_on_time_rate","pjm_prog_high_risk_incomplete_ratio","pjm_prog_health_score","warn_on_time_rate","warn_overdue_rate","warn_milestone_rate" FROM _pjm_result_3;
@@ -793,9 +737,9 @@ SELECT
   -- #17 pjm_composite_health: 项目综合健康度 (<70 红警, <80 黄警)
   -- 公式: 进度×0.4 + 质量×0.3 + 技术状态×0.3
   ROUND(
-    COALESCE(pd.pjm_prog_health_score, 0) * 0.4
-    + COALESCE(qd.pjm_qual_health_score, 0) * 0.3
-    + COALESCE(td.pjm_tech_health_score, 0) * 0.3
+    pd.pjm_prog_health_score * 0.4
+    + qd.pjm_qual_health_score * 0.3
+    + td.pjm_tech_health_score * 0.3
   , 2) AS pjm_composite_health,
 
   -- #18 pjm_risk_warning_index: 风险预警指数 (>10 黄警, >20 红警)
@@ -803,29 +747,33 @@ SELECT
   COALESCE(p.incomplete_milestone_cnt, 0) * 3
     + COALESCE(p.incomplete_high_risk_cnt, 0) * 2
     + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1
+    + COALESCE(p.overdue_incomplete_changed_non_general_cnt, 0) * 1
   AS pjm_risk_warning_index,
 
   -- 预警标志
-  CASE WHEN ROUND(
-         COALESCE(pd.pjm_prog_health_score, 0) * 0.4
-         + COALESCE(qd.pjm_qual_health_score, 0) * 0.3
-         + COALESCE(td.pjm_tech_health_score, 0) * 0.3, 2) < 70
+  CASE WHEN pd.pjm_prog_health_score IS NULL OR qd.pjm_qual_health_score IS NULL OR td.pjm_tech_health_score IS NULL THEN NULL
+       WHEN ROUND(
+         pd.pjm_prog_health_score * 0.4
+         + qd.pjm_qual_health_score * 0.3
+         + td.pjm_tech_health_score * 0.3, 2) < 70
        THEN 'red'
        WHEN ROUND(
-         COALESCE(pd.pjm_prog_health_score, 0) * 0.4
-         + COALESCE(qd.pjm_qual_health_score, 0) * 0.3
-         + COALESCE(td.pjm_tech_health_score, 0) * 0.3, 2) < 80
+         pd.pjm_prog_health_score * 0.4
+         + qd.pjm_qual_health_score * 0.3
+         + td.pjm_tech_health_score * 0.3, 2) < 80
        THEN 'yellow'
        ELSE 'green'
   END AS health_warning_level,
 
   CASE WHEN (COALESCE(p.incomplete_milestone_cnt, 0) * 3
            + COALESCE(p.incomplete_high_risk_cnt, 0) * 2
-           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1) > 20
+           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1
+    + COALESCE(p.overdue_incomplete_changed_non_general_cnt, 0) * 1) > 20
        THEN 'red'
        WHEN (COALESCE(p.incomplete_milestone_cnt, 0) * 3
            + COALESCE(p.incomplete_high_risk_cnt, 0) * 2
-           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1) > 10
+           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1
+    + COALESCE(p.overdue_incomplete_changed_non_general_cnt, 0) * 1) > 10
        THEN 'yellow'
        ELSE 'green'
   END AS risk_warning_level

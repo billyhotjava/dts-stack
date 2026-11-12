@@ -1,8 +1,9 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'ads', 'kpi']) }}
+-- 单月比率以 0..1 存储；跨期完成率须从 DWD 重判周期外完成，不能累加本表月度分子分母。
 
 -- 进度域原始指标 ADS：对齐原始指标大表 #1-33，并提供项目级看板计数
 -- 粒度: plan_month（跨项目聚合）
--- 存储分子/分母，支持跨月 SUM 重算
+-- 保存月度基础计数；周期外完成和比率不是跨月可加指标
 
 SELECT
   s.plan_year,

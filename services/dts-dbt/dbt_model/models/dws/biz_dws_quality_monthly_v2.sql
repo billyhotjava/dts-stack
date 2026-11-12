@@ -1,4 +1,5 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'dws', 'quality']) }}
+-- 本表按发生月保存队列计数；全量现存量应跨所有发生月份汇总，不能套用新增量日期范围。
 
 -- 质量域月度汇总：对齐原始指标大表 #34-48
 -- 粒度: project_no × dept × issue_month

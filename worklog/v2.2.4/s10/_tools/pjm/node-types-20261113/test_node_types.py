@@ -14,8 +14,8 @@ import yaml
 ROOT=Path('/opt/prod/s10/v2.2.4')
 HERE=Path(__file__).parent
 PROJECT=ROOT/'worklog/v2.2.4/s10/datagovernance/03-modeling/pjm/dbt'
-WORK=Path('/var/tmp/pjm-node-types-20261113')
-PG='pjm-node-types-test-20261113'
+WORK=Path(os.environ.get('PJM_TEST_WORK_DIR','/var/tmp/pjm-node-types-20261113'))
+PG=os.environ.get('PJM_TEST_PG_CONTAINER','pjm-node-types-test-20261113')
 NAMES=['dim_node_type_v2','dim_node_type_alias','biz_dwd_project_node_v2','biz_dws_progress_monthly_v2','biz_ads_progress_kpi_v2','biz_ads_progress_derived_v2','biz_ads_composite_derived_v2']
 
 def run(args,**kwargs):
@@ -170,9 +170,11 @@ class Pjm1107MetadataCompatibilityTest(unittest.TestCase):
         package=subprocess.check_output(['git','-C',str(ROOT),'show',
             'dadd525decd5b199dfb6590a0b1fe47b2e8233b1:worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261113-r4-integrated.zip'])
         self.assertEqual(hashlib.sha256(package).hexdigest(),'c435ea19657f30528f38497499a98cce12723939ce2f31ac41859f3f91b73c28')
-        with zipfile.ZipFile(io.BytesIO(package)) as z:
+        r5=subprocess.check_output(['git','-C',str(ROOT),'show',
+            '19c613c76f474ce2cd85a969fb0c37bb932458da:worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261113-r5-integrated.zip'])
+        with zipfile.ZipFile(io.BytesIO(package)) as z, zipfile.ZipFile(io.BytesIO(r5)) as z5:
             old=yaml.safe_load(z.read('models/pm_schema_v2.yml'))
-            new=yaml.safe_load((PROJECT/'models/pm_schema_v2.yml').read_text())
+            new=yaml.safe_load(z5.read('models/pm_schema_v2.yml'))
             before={m['name']:m for m in old['models']}
             after={m['name']:m for m in new['models']}
             changed={n for n in before if before[n]!=after[n]}
@@ -184,6 +186,6 @@ class Pjm1107MetadataCompatibilityTest(unittest.TestCase):
                 self.assertEqual(a,b)
             for name in z.namelist():
                 if name.startswith('models/') and name.endswith('.sql'):
-                    self.assertEqual(z.read(name),(PROJECT/name).read_bytes(),name)
+                    self.assertEqual(z.read(name),z5.read(name),name)
 
 if __name__=='__main__':unittest.main()

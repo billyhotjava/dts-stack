@@ -15,9 +15,9 @@ SELECT
   -- #17 pjm_composite_health: 项目综合健康度 (<70 红警, <80 黄警)
   -- 公式: 进度×0.4 + 质量×0.3 + 技术状态×0.3
   ROUND(
-    COALESCE(pd.pjm_prog_health_score, 0) * 0.4
-    + COALESCE(qd.pjm_qual_health_score, 0) * 0.3
-    + COALESCE(td.pjm_tech_health_score, 0) * 0.3
+    pd.pjm_prog_health_score * 0.4
+    + qd.pjm_qual_health_score * 0.3
+    + td.pjm_tech_health_score * 0.3
   , 2) AS pjm_composite_health,
 
   -- #18 pjm_risk_warning_index: 风险预警指数 (>10 黄警, >20 红警)
@@ -25,29 +25,33 @@ SELECT
   COALESCE(p.incomplete_milestone_cnt, 0) * 3
     + COALESCE(p.incomplete_high_risk_cnt, 0) * 2
     + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1
+    + COALESCE(p.overdue_incomplete_changed_non_general_cnt, 0) * 1
   AS pjm_risk_warning_index,
 
   -- 预警标志
-  CASE WHEN ROUND(
-         COALESCE(pd.pjm_prog_health_score, 0) * 0.4
-         + COALESCE(qd.pjm_qual_health_score, 0) * 0.3
-         + COALESCE(td.pjm_tech_health_score, 0) * 0.3, 2) < 70
+  CASE WHEN pd.pjm_prog_health_score IS NULL OR qd.pjm_qual_health_score IS NULL OR td.pjm_tech_health_score IS NULL THEN NULL
+       WHEN ROUND(
+         pd.pjm_prog_health_score * 0.4
+         + qd.pjm_qual_health_score * 0.3
+         + td.pjm_tech_health_score * 0.3, 2) < 70
        THEN 'red'
        WHEN ROUND(
-         COALESCE(pd.pjm_prog_health_score, 0) * 0.4
-         + COALESCE(qd.pjm_qual_health_score, 0) * 0.3
-         + COALESCE(td.pjm_tech_health_score, 0) * 0.3, 2) < 80
+         pd.pjm_prog_health_score * 0.4
+         + qd.pjm_qual_health_score * 0.3
+         + td.pjm_tech_health_score * 0.3, 2) < 80
        THEN 'yellow'
        ELSE 'green'
   END AS health_warning_level,
 
   CASE WHEN (COALESCE(p.incomplete_milestone_cnt, 0) * 3
            + COALESCE(p.incomplete_high_risk_cnt, 0) * 2
-           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1) > 20
+           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1
+    + COALESCE(p.overdue_incomplete_changed_non_general_cnt, 0) * 1) > 20
        THEN 'red'
        WHEN (COALESCE(p.incomplete_milestone_cnt, 0) * 3
            + COALESCE(p.incomplete_high_risk_cnt, 0) * 2
-           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1) > 10
+           + COALESCE(p.overdue_incomplete_unchanged_non_general_cnt, 0) * 1
+    + COALESCE(p.overdue_incomplete_changed_non_general_cnt, 0) * 1) > 10
        THEN 'yellow'
        ELSE 'green'
   END AS risk_warning_level

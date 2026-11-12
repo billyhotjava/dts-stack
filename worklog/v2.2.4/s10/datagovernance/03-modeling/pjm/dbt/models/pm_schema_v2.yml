@@ -2961,7 +2961,7 @@ models:
         etl_time: ATTRIBUTE
         snapshot_date: TIME
 - name: biz_dws_progress_monthly_v2
-  description: '进度域月度汇总 — 按 project×month 聚合，对齐原始指标 #1-33'
+  description: 进度月度基础计数：周期外完成按单月定义；跨期指标从明细按完整日期范围重算
   columns:
   - name: plan_year
     description: 计划年份
@@ -3119,7 +3119,7 @@ models:
         overdue_completed_effective_cnt: MEASURE
         overdue_incomplete_effective_cnt: MEASURE
 - name: biz_dws_quality_monthly_v2
-  description: '质量域月度汇总 — 按 project×dept×month 聚合，对齐原始指标 #34-48'
+  description: 质量月度基础计数：按发生月保存，现存指标查询须跨发生月份汇总
   columns:
   - name: period_year
     description: 统计年份
@@ -3258,7 +3258,7 @@ models:
         total_cat_environment: MEASURE
         total_cat_other: MEASURE
 - name: biz_dws_tech_state_monthly_v2
-  description: '技术状态域月度汇总 — 按 project×dept×month 聚合，对齐原始指标 #49-67'
+  description: 技术状态月度基础计数：按提出月保存；存量包含此前提出的变更
   columns:
   - name: period_year
     description: 统计年份
@@ -3377,7 +3377,7 @@ models:
         reform_done_i_ii: MEASURE
         reform_na_iii: MEASURE
 - name: biz_dws_risk_monthly_v2
-  description: 风险域月度汇总 — 按 project×dept×month 聚合
+  description: 风险月度基础计数：按提出月保存；截至结束时间的存量应跨历史月份查询
   columns:
   - name: period_year
     description: 统计年份
@@ -3539,7 +3539,7 @@ models:
         overrun_item_cnt: MEASURE
         snapshot_date: KEY
 - name: biz_ads_progress_kpi_v2
-  description: 进度域原始指标 — 33个基础指标及3个项目看板计数的月度聚合，含分子/分母
+  description: 进度月度指标：保存单月计数与比率；跨期完成率按明细日期重算
   config:
     contract:
       enforced: true
@@ -3723,7 +3723,7 @@ models:
     description: 里程碑超期比率
     data_type: numeric
 - name: biz_ads_quality_kpi_v2
-  description: 质量域原始指标 — 15个指标月度聚合
+  description: 质量月度指标：新增与发生月队列计数；全量现存率由明细独立计算
   config:
     contract:
       enforced: true
@@ -3819,7 +3819,7 @@ models:
     description: 数量最多的质量问题分类数量
     data_type: numeric
 - name: biz_ads_tech_state_kpi_v2
-  description: 技术状态域原始指标 — 19个指标月度聚合
+  description: 技术状态月度指标：新增队列与截至结束时间的签署整改存量分别统计
   config:
     contract:
       enforced: true
@@ -3927,7 +3927,7 @@ models:
     description: 整改NAIII
     data_type: numeric
 - name: biz_ads_risk_kpi_v2
-  description: 风险域KPI — 风险总数/高中低/释放率月度聚合
+  description: 风险月度指标：区分当期提出队列和截至结束时间的未释放存量
   config:
     contract:
       enforced: true
@@ -4055,7 +4055,7 @@ models:
         overrun_item_cnt: MEASURE
         snapshot_date: KEY
 - name: biz_ads_progress_derived_v2
-  description: 进度域二次指标 — 6个（按时完成率/超期率/异常率/里程碑率/高风险占比/健康分）
+  description: 进度二次指标：统一按时完成率分母，缺少子指标时健康度不评分；比例以百分数输出
   config:
     contract:
       enforced: true
@@ -4119,7 +4119,7 @@ models:
     description: 预警里程碑比率
     data_type: boolean
 - name: biz_ads_quality_derived_v2
-  description: 质量域二次指标 — 5个（归零率/现存率/计划提交率/设计类占比/健康分）
+  description: 质量二次指标：全量现存量与当期新增量分开计算；无分母时不生成比率和健康评分
   config:
     contract:
       enforced: true
@@ -4175,7 +4175,7 @@ models:
     description: 预警DESIGN占比
     data_type: boolean
 - name: biz_ads_tech_state_derived_v2
-  description: 技术状态域二次指标 — 5个（签署率/整改率/I类占比/未签署率/健康分）
+  description: 技术状态二次指标：签署与整改采用截至月末提出的存量；新增量独立计算，缺少分母不评分
   config:
     contract:
       enforced: true
@@ -4295,7 +4295,7 @@ models:
         warn_overrun_items: ATTRIBUTE
         snapshot_date: KEY
 - name: biz_ads_composite_derived_v2
-  description: 综合域二次指标 — 2个（项目综合健康度/风险预警指数）
+  description: 综合指标：风险指数计入已变更和未变更的超期未完成节点；三域健康度齐全才评分
   config:
     contract:
       enforced: true
@@ -4351,7 +4351,7 @@ models:
     description: 风险预警等级
     data_type: text
 - name: biz_ads_material_delivery_kpi_v2
-  description: 物料采购与交付指标应用表
+  description: 物料月度指标：按正延期明细样本求平均延期天数，保持原交付计数与比例口径
   config:
     contract:
       enforced: true
@@ -4445,7 +4445,7 @@ models:
       config:
         severity: warn
 - name: biz_ads_project_follow_up_kpi_v2
-  description: 项目跟进措施闭环指标应用表
+  description: 措施月度指标：按有效明细记录计算平均闭环天数，保持原有计数和闭环率口径
   config:
     contract:
       enforced: true
@@ -4513,7 +4513,7 @@ models:
       config:
         severity: warn
 - name: biz_ads_quality_measure_kpi_v2
-  description: 质量措施闭环指标应用表
+  description: 措施月度指标：按有效明细记录计算平均闭环天数，保持原有计数和闭环率口径
   config:
     contract:
       enforced: true
@@ -4581,7 +4581,7 @@ models:
       config:
         severity: warn
 - name: biz_ads_risk_measure_kpi_v2
-  description: 风险措施闭环指标应用表
+  description: 措施月度指标：按有效明细记录计算平均闭环天数，保持原有计数和闭环率口径
   config:
     contract:
       enforced: true
@@ -4649,7 +4649,7 @@ models:
       config:
         severity: warn
 - name: biz_ads_tech_state_measure_kpi_v2
-  description: 技术状态措施闭环指标应用表
+  description: 措施月度指标：按有效明细记录计算平均闭环天数，保持原有计数和闭环率口径
   config:
     contract:
       enforced: true

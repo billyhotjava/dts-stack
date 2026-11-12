@@ -7,7 +7,7 @@ if (($#)); then MODE=$1; fi
 [[ $# -le 1 && ( "$MODE" == check || "$MODE" == apply ) ]] || { echo "用法：bash patch-pjm-node-types.sh [check|apply]" >&2; exit 2; }
 HERE=$(cd -- "$(dirname -- "$0")" && pwd)
 SQL="$HERE/patch-pjm-node-types.sql"
-SQL_SHA=8cad5d0490932fa297296a6f905f05599266494fa15c1bf5b323fe4038a1b3df
+SQL_SHA=4d61a79767a3bda140a11d0b04e4def7500b0b19f6feebd5039952201a792364
 [[ -r "$SQL" && "$(sha256sum "$SQL" | awk '{print $1}')" == "$SQL_SHA" ]] || { echo "停止：SQL 文件缺失或校验不一致" >&2; exit 1; }
 if [[ -v PG_CONTAINER ]]; then PG=$PG_CONTAINER
 else PG=$(docker ps --filter label=com.docker.compose.service=dts-pg --format '{{.Names}}'); fi

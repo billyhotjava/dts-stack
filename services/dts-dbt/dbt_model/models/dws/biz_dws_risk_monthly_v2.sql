@@ -1,4 +1,5 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'dws', 'risk']) }}
+-- 本表按提出月保存队列计数；截止结束时间的未释放存量查询不得施加开始日期下界。
 
 -- 风险域月度汇总
 -- 粒度: project_no × dept × submit_month

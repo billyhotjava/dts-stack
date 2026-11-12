@@ -1,4 +1,5 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'dws', 'tech-state']) }}
+-- 按提出月保存新增队列计数；截至结束时间的签署/整改存量须包含此前提出的变更。
 
 -- 技术状态域月度汇总：对齐原始指标大表 #49-67
 -- 粒度: project_no × dept × submit_month
