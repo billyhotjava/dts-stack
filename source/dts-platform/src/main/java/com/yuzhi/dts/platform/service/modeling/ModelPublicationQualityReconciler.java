@@ -26,6 +26,9 @@ public class ModelPublicationQualityReconciler {
     );
     private static final int BATCH_SIZE = 20;
 
+    @org.springframework.beans.factory.annotation.Value("${dts.modeling.publication.quality-bypass:true}")
+    private boolean qualityBypass;
+
     private final ModelPublicationQualityEvidenceRepository evidence;
     private final ModelReleaseCandidateRepository candidates;
     private final ModelReleaseCandidateService commands;
@@ -116,7 +119,7 @@ public class ModelPublicationQualityReconciler {
             return ignored(item.candidateId());
         }
         EvidenceState state = item.evidenceState();
-        if (state == EvidenceState.PENDING) {
+        if (state == EvidenceState.PENDING && (!qualityBypass || !"COMPLETED".equals(item.dispatchStatus()))) {
             return new QualityReconcileResult(
                 candidate.id(),
                 QualityReconcileOutcome.WAITING,
@@ -124,7 +127,7 @@ public class ModelPublicationQualityReconciler {
                 false
             );
         }
-        if (state == EvidenceState.MISSING) {
+        if (state == EvidenceState.MISSING && !qualityBypass) {
             return blocked(
                 candidate.id(),
                 "MODEL_RELEASE_QUALITY_EVIDENCE_MISSING"
@@ -135,7 +138,9 @@ public class ModelPublicationQualityReconciler {
             : DeliveryStatus.QUALITY_FAILED;
         String reason = state == EvidenceState.PASSED
             ? "Canonical Airflow dbt build and tests completed with verified relations"
-            : failureReason(item);
+            : state == EvidenceState.MISSING || state == EvidenceState.PENDING
+                ? "MODEL_RELEASE_QUALITY_EVIDENCE_MISSING"
+                : failureReason(item);
         try (var identity = executionAuthorization.candidate(
             candidate.tenantId(), candidate.id(), candidate.version(), DeliveryStatus.QUALITY_RUNNING.name()
         )) {
@@ -147,33 +152,46 @@ public class ModelPublicationQualityReconciler {
             );
             CommandResult command;
             if (state == EvidenceState.PASSED) {
-                // F15 K3: registration runs on its own task after the build; publication checks only read it.
-                CandidateQualityAssetRegistrationService.RegistrationStatus registration = qualityAssets.registrationStatus(candidate);
-                switch (registration.state()) {
-                    case UNTRACKED -> qualityAssets.ensureRegistered(candidate);
-                    case SUCCEEDED -> { }
-                    case MISSING -> {
-                        qualityAssets.requestRegistration(candidate);
-                        return new QualityReconcileResult(candidate.id(), QualityReconcileOutcome.WAITING, null, false);
+                GovernanceQualitySummaryView governance;
+                if (qualityBypass) {
+                    // The temporary release bypasses post-build quality, never physical build verification.
+                    governance = new GovernanceQualitySummaryView(
+                        false,
+                        ModelReleaseCandidateContract.EvidenceState.UNAVAILABLE,
+                        "MODEL_RELEASE_QUALITY_BYPASSED",
+                        "临时模式：质量检查不阻断发布，构建与目标表核验已完成",
+                        ModelGovernancePolicyPort.DEFAULT_QUALITY_EVIDENCE_MAX_AGE_SECONDS,
+                        List.of()
+                    );
+                } else {
+                    // F15 K3: registration runs on its own task after the build; publication checks only read it.
+                    CandidateQualityAssetRegistrationService.RegistrationStatus registration = qualityAssets.registrationStatus(candidate);
+                    switch (registration.state()) {
+                        case UNTRACKED -> qualityAssets.ensureRegistered(candidate);
+                        case SUCCEEDED -> { }
+                        case MISSING -> {
+                            qualityAssets.requestRegistration(candidate);
+                            return new QualityReconcileResult(candidate.id(), QualityReconcileOutcome.WAITING, null, false);
+                        }
+                        case PENDING -> {
+                            return new QualityReconcileResult(candidate.id(), QualityReconcileOutcome.WAITING, null, false);
+                        }
+                        case FAILED -> {
+                            return blocked(
+                                candidate.id(),
+                                registration.errorCode() == null ? "MODEL_ASSET_REGISTRATION_FAILED" : registration.errorCode()
+                            );
+                        }
                     }
-                    case PENDING -> {
-                        return new QualityReconcileResult(candidate.id(), QualityReconcileOutcome.WAITING, null, false);
-                    }
-                    case FAILED -> {
+                    governance = governanceQuality.evaluateLive(candidate);
+                    if (governance.required() && !governance.passed()) {
                         return blocked(
                             candidate.id(),
-                            registration.errorCode() == null ? "MODEL_ASSET_REGISTRATION_FAILED" : registration.errorCode()
+                            governance.code() == null
+                                ? "MODEL_SPEC_GOVERNANCE_QUALITY_REQUIRED"
+                                : governance.code()
                         );
                     }
-                }
-                GovernanceQualitySummaryView governance = governanceQuality.evaluateLive(candidate);
-                if (governance.required() && !governance.passed()) {
-                    return blocked(
-                        candidate.id(),
-                        governance.code() == null
-                            ? "MODEL_SPEC_GOVERNANCE_QUALITY_REQUIRED"
-                            : governance.code()
-                    );
                 }
                 CandidateQualityEvidenceSnapshot snapshot = CandidateQualityEvidenceSnapshot.capture(
                     candidate,
@@ -209,9 +227,7 @@ public class ModelPublicationQualityReconciler {
                 state == EvidenceState.PASSED
                     ? QualityReconcileOutcome.PASSED
                     : QualityReconcileOutcome.FAILED,
-                state == EvidenceState.FAILED
-                    ? "MODEL_RELEASE_QUALITY_EXECUTION_FAILED"
-                    : null,
+                target == DeliveryStatus.QUALITY_FAILED ? reason : null,
                 command.replayed()
             );
         } catch (com.yuzhi.dts.platform.security.modeling.ModelingIdentityException denied) {

@@ -1,0 +1,36 @@
+{
+  "baselineCommit": "643b9e5b4e0acac22ffcc3bbfe8456a172fd17ae",
+  "sourceCommit": "5532a7f27ee46066c3a085504ae442c880be354d",
+  "image": "dts-platform:1.0.0",
+  "imageId": "sha256:1ed0027864f2b421ec6a16902c495e2423573f81142846ca857ade733111ff30",
+  "architecture": "linux/arm64",
+  "buildTimestamp": "20261112170000",
+  "imageArchive": "dts-platform.tar",
+  "imageArchiveBytes": 895873024,
+  "imageArchiveSha256": "46cdc57ec4b959f7c92b637164982b993a1302769df5e1df79381ded520e82df",
+  "formalPackage": "/root/Downloads/20261112/platform-1107-quality-recovery/release/dts-opmanager-upgrade-20261112-170000.tar.gz",
+  "formalPackageBytes": 736946383,
+  "formalPackageSha256": "1a41fb7a48c86bcf0842e01fd7a675cdef2ea1c625cc2aab3f4939edec7b8e0a",
+  "packageImageCount": 1,
+  "testCount": 123,
+  "qualityBypassDefault": true,
+  "layers": [
+    "ODS",
+    "DIM",
+    "DWD",
+    "DWS",
+    "ADS"
+  ],
+  "deploymentPerformed": false,
+  "formalPackageImageMatchesExport": true,
+  "formalPackageSourceRecords": [
+    "misc/release-manifest.json"
+  ],
+  "oldImageArchiveRestoreVerified": true,
+  "newImageArchiveRestoreVerified": true,
+  "runningPlatformUnchanged": true,
+  "containerDeploymentRollbackPerformed": false,
+  "sourceHost": "116.204.84.99",
+  "testServer": "116.204.25.38",
+  "testServerDeploymentPerformed": false
+}

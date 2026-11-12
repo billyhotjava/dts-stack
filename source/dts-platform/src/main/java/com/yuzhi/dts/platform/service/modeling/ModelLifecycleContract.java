@@ -122,7 +122,7 @@ public final class ModelLifecycleContract {
             result.put(BUILD_FAILED, EnumSet.of(BUILDING, CANCELLED));
             result.put(BUILT, EnumSet.of(BUILDING, QUALITY_RUNNING, CANCELLED));
             // An explicit rebuild invalidates the pending quality round and creates a new build attempt.
-            result.put(QUALITY_RUNNING, EnumSet.of(BUILDING, QUALITY_FAILED, QUALITY_PASSED));
+            result.put(QUALITY_RUNNING, EnumSet.of(BUILDING, QUALITY_FAILED, QUALITY_PASSED, CANCELLED));
             result.put(QUALITY_FAILED, EnumSet.of(BUILDING, QUALITY_RUNNING, CANCELLED));
             result.put(QUALITY_PASSED, EnumSet.of(REVIEW_PENDING, PUBLISHING, CANCELLED));
             result.put(REVIEW_PENDING, EnumSet.of(REJECTED, APPROVED, PUBLISHING, CANCELLED));
@@ -146,7 +146,7 @@ public final class ModelLifecycleContract {
             result.put(BUILDING, List.of());
             result.put(BUILD_FAILED, List.of(DeliveryAction.RETRY_BUILD, DeliveryAction.CANCEL_CANDIDATE));
             result.put(BUILT, List.of(DeliveryAction.RUN_QUALITY, DeliveryAction.CANCEL_CANDIDATE));
-            result.put(QUALITY_RUNNING, List.of());
+            result.put(QUALITY_RUNNING, List.of(DeliveryAction.CANCEL_CANDIDATE));
             result.put(QUALITY_FAILED, List.of(DeliveryAction.RUN_QUALITY, DeliveryAction.CANCEL_CANDIDATE));
             result.put(QUALITY_PASSED, List.of(DeliveryAction.SUBMIT_REVIEW, DeliveryAction.PUBLISH, DeliveryAction.CANCEL_CANDIDATE));
             result.put(

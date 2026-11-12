@@ -99,6 +99,66 @@ class ModelPublicationQualityReconcilerTest {
     }
 
     @Test
+    void temporaryReleaseEnablesBypassByDefaultAndSupportsRestoringTheOriginalChecks() {
+        var runner = new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+            .withBean(ModelPublicationQualityReconciler.class, () -> new ModelPublicationQualityReconciler(
+                evidence, candidates, commands, governanceQuality, qualityAssets, executionAuthorization));
+        runner.run(context -> assertThat(org.springframework.test.util.ReflectionTestUtils.getField(
+            context.getBean(ModelPublicationQualityReconciler.class), "qualityBypass")).isEqualTo(true));
+        runner.withPropertyValues("dts.modeling.publication.quality-bypass=false")
+            .run(context -> assertThat(org.springframework.test.util.ReflectionTestUtils.getField(
+                context.getBean(ModelPublicationQualityReconciler.class), "qualityBypass")).isEqualTo(false));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 53})
+    void temporaryBypassCompletesVerifiedBuildsWithoutWaitingForRegistrationOrGovernance(int modelCount) {
+        org.springframework.test.util.ReflectionTestUtils.setField(reconciler, "qualityBypass", true);
+        CandidateView running = candidate(DeliveryStatus.QUALITY_RUNNING, 8, modelCount);
+        when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
+        when(commands.transitionWithQualityEvidence(any(), any(), any(), any(), any()))
+            .thenReturn(new CommandResult(candidate(DeliveryStatus.QUALITY_PASSED, 9, modelCount),
+                false, List.of(), List.of()));
+
+        var result = reconciler.reconcile(work("COMPLETED", null, modelCount, modelCount, modelCount));
+
+        assertThat(result.outcome()).isEqualTo(QualityReconcileOutcome.PASSED);
+        var snapshot = ArgumentCaptor.forClass(CandidateQualityEvidenceSnapshot.class);
+        verify(commands).transitionWithQualityEvidence(eq(TENANT), eq("publisher-id"), eq(CANDIDATE_ID),
+            any(), snapshot.capture());
+        assertThat(snapshot.getValue().governanceQualityRequired()).isFalse();
+        assertThat(snapshot.getValue().governanceQualityCode()).isEqualTo("MODEL_RELEASE_QUALITY_BYPASSED");
+        assertThat(snapshot.getValue().engineeringEvidence().candidateEntryCount()).isEqualTo(modelCount);
+        org.mockito.Mockito.verifyNoInteractions(qualityAssets, governanceQuality);
+        assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional()).isEmpty();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "COMPLETED,53,52,52", "COMPLETED,53,0,0", "FAILED,1,1,0"
+    })
+    void temporaryBypassDoesNotApproveFailedOrIncompleteBuildEvidence(
+        String dispatch, int modelCount, int runCount, int verifiedCount
+    ) {
+        org.springframework.test.util.ReflectionTestUtils.setField(reconciler, "qualityBypass", true);
+        when(candidates.find(TENANT, CANDIDATE_ID))
+            .thenReturn(Optional.of(candidate(DeliveryStatus.QUALITY_RUNNING, 8)));
+        when(commands.transition(any(), any(), any(), any()))
+            .thenReturn(new CommandResult(candidate(DeliveryStatus.QUALITY_FAILED, 9), false, List.of(), List.of()));
+
+        var result = reconciler.reconcile(work(dispatch, null, modelCount, runCount, verifiedCount));
+
+        assertThat(result.outcome()).isEqualTo(QualityReconcileOutcome.FAILED);
+        var transition = ArgumentCaptor.forClass(TransitionCommand.class);
+        verify(commands).transition(eq(TENANT), eq("publisher-id"), eq(CANDIDATE_ID), transition.capture());
+        assertThat(transition.getValue().targetStatus()).isEqualTo(DeliveryStatus.QUALITY_FAILED);
+        assertThat(transition.getValue().reason()).isEqualTo("FAILED".equals(dispatch)
+            ? "MODEL_RELEASE_QUALITY_EXECUTION_FAILED" : "MODEL_RELEASE_QUALITY_EVIDENCE_MISSING");
+        verify(commands, never()).transitionWithQualityEvidence(any(), any(), any(), any(), any());
+        org.mockito.Mockito.verifyNoInteractions(qualityAssets, governanceQuality);
+    }
+
+    @Test
     void consumesTheCompletedCanonicalDbtBuildInsteadOfStartingASecondJob() {
         CandidateView running = candidate(
             DeliveryStatus.QUALITY_RUNNING,
@@ -277,8 +337,10 @@ class ModelPublicationQualityReconcilerTest {
         assertThat(org.springframework.security.core.context.SecurityContextHolder.getContext()).isSameAs(previous);
     }
 
-    @Test
-    void refusesQualityWritesWhenInitiatorAuthorizationWasRevoked() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void refusesQualityWritesWhenInitiatorAuthorizationWasRevoked(boolean bypass) {
+        org.springframework.test.util.ReflectionTestUtils.setField(reconciler, "qualityBypass", bypass);
         when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(candidate(DeliveryStatus.QUALITY_RUNNING, 8)));
         org.mockito.Mockito.doThrow(new com.yuzhi.dts.platform.security.modeling.ModelingIdentityException(
                 403, "MODEL_EXECUTION_AUTHORIZATION_REVOKED", "发布人的权限已失效"))
@@ -370,10 +432,11 @@ class ModelPublicationQualityReconcilerTest {
         );
     }
 
-    private static CandidateView candidate(
-        DeliveryStatus status,
-        int version
-    ) {
+    private static CandidateView candidate(DeliveryStatus status, int version) {
+        return candidate(status, version, 1);
+    }
+
+    private static CandidateView candidate(DeliveryStatus status, int version, int modelCount) {
         Instant now = Instant.parse("2026-07-28T00:00:00Z");
         var audit = new DeliveryAuditView(
             "creator",
@@ -385,20 +448,20 @@ class ModelPublicationQualityReconcilerTest {
             null,
             null
         );
-        var entry = new EntryView(
-            UUID.fromString("30000000-0000-0000-0000-000000000006"),
+        var entries = java.util.stream.IntStream.range(0, modelCount).mapToObj(index -> new EntryView(
+            index == 0 ? UUID.fromString("30000000-0000-0000-0000-000000000006") : UUID.randomUUID(),
             TENANT,
             CANDIDATE_ID,
             PLAN_ID,
-            MODEL_ID,
+            index == 0 ? MODEL_ID : UUID.randomUUID(),
             3,
             "a".repeat(64),
             UUID.fromString("30000000-0000-0000-0000-000000000007"),
             ImplementationMode.DBT_MANAGED,
             status,
-            0,
+            index,
             null
-        );
+        )).toList();
         return new CandidateView(
             CANDIDATE_ID,
             TENANT,
@@ -411,7 +474,7 @@ class ModelPublicationQualityReconcilerTest {
             audit,
             "service:dts-platform-quality",
             now.plusSeconds(60),
-            List.of(entry),
+            entries,
             CandidateOrigin.SINGLE_MODEL_INTENT,
             "target",
             "postgres",

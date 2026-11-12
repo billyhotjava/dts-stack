@@ -1,0 +1,127 @@
+{
+  "baselineCommit": "643b9e5b4e0acac22ffcc3bbfe8456a172fd17ae",
+  "totalTests": 123,
+  "suites": [
+    {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelPublicationQualityReconcilerTest"
+    },
+    {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelLifecycleContractTest"
+    },
+    {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelIngestionTargetServiceTest"
+    },
+    {
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest"
+    },
+    {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.CandidateGovernanceQualityEvidenceServiceTest"
+    },
+    {
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.repository.modeling.ModelIngestionTargetPostgresIT"
+    }
+  ],
+  "coverage": [
+    {
+      "class": "com/yuzhi/dts/platform/service/modeling/ModelPublicationQualityReconciler",
+      "counters": [
+        {
+          "type": "INSTRUCTION",
+          "missed": 34,
+          "covered": 453
+        },
+        {
+          "type": "BRANCH",
+          "missed": 21,
+          "covered": 57
+        },
+        {
+          "type": "LINE",
+          "missed": 9,
+          "covered": 110
+        },
+        {
+          "type": "COMPLEXITY",
+          "missed": 20,
+          "covered": 29
+        },
+        {
+          "type": "METHOD",
+          "missed": 0,
+          "covered": 8
+        },
+        {
+          "type": "CLASS",
+          "missed": 0,
+          "covered": 1
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract$DeliveryStatus",
+      "counters": [
+        {
+          "type": "INSTRUCTION",
+          "missed": 3,
+          "covered": 413
+        },
+        {
+          "type": "BRANCH",
+          "missed": 2,
+          "covered": 22
+        },
+        {
+          "type": "LINE",
+          "missed": 0,
+          "covered": 63
+        },
+        {
+          "type": "COMPLEXITY",
+          "missed": 3,
+          "covered": 17
+        },
+        {
+          "type": "METHOD",
+          "missed": 1,
+          "covered": 7
+        },
+        {
+          "type": "CLASS",
+          "missed": 0,
+          "covered": 1
+        }
+      ]
+    }
+  ],
+  "productionSourceSha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationQualityReconciler.java": "321dd5ab990d18cfc2bcd0310f48ceb68154e4cfe6a8450294dd540472eb11b8",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java": "bd0c161674268097066578f41136d090a186b5ddc546f1e7c61b34785d1137d7"
+  },
+  "realDatabase": "Disposable PostgreSQL 17.6, f2_quality_recovery; no business database used",
+  "deploymentPerformed": false,
+  "browserAcceptancePerformed": false
+}
