@@ -55,7 +55,7 @@ class ModelIngestionTargetPostgresIT {
               id uuid,tenant_id text,plan_id uuid,environment text,status text,version int,idempotency_key text,request_hash text,
               created_by text,created_date timestamptz,submitted_by text,submitted_date timestamptz,approved_by text,approved_date timestamptz,
               published_by text,published_date timestamptz,last_modified_by text,last_modified_date timestamptz,origin text,
-              execution_target_key text,adapter text,profile_key text,target_name text)
+              execution_target_key text,adapter text,profile_key text,target_name text,review_excluded_model_ids jsonb)
             """);
         jdbc.execute("""
             create table modeling_model_release_candidate_entry (
@@ -104,8 +104,7 @@ class ModelIngestionTargetPostgresIT {
         when(implementation.inputMode()).thenReturn(ModelLifecycleContract.InputMode.GENERATED);
         when(implementation.inputs()).thenReturn(List.of(new ModelLifecycleContract.GeneratedInput("SCHEMA_ONLY", Map.of())));
         when(implementations.findImplementation(TENANT, modelId)).thenReturn(java.util.Optional.of(implementation));
-        when(access.canEdit(TENANT, modelId, "writer")).thenReturn(true);
-        when(access.canMaintain(TENANT, plan, "writer")).thenReturn(true);
+        when(access.ingestionBindable(TENANT, List.of(modelId), "writer")).thenReturn(java.util.Set.of(modelId));
         when(targets.resolve(any())).thenReturn(new ModelExecutionTargetCatalogResolver.ResolvedCatalogTarget("postgres-primary", source, "postgres"));
         service = new ModelIngestionTargetService(models, implementations, candidates, evidence, targets, access);
         ReflectionTestUtils.setField(service, "snapshots", snapshots);
@@ -149,6 +148,20 @@ class ModelIngestionTargetPostgresIT {
         addCandidate(UUID.randomUUID(), "BATCH_WORKBENCH", "CANCELLED", 2);
         addCandidate(UUID.randomUUID(), "BATCH_WORKBENCH", "DRAFT", 3);
         assertThat(service.resolveForUser(TENANT, "writer", modelId, "dev").candidateId()).isEqualTo(structureCandidate);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"QUALITY_RUNNING", "QUALITY_FAILED", "QUALITY_PASSED", "CANCELLED"})
+    void qualityWorkflowCannotHideOrInvalidateTheAlreadyBuiltOds(String status) {
+        var binding = service.resolveForUser(TENANT, "writer", modelId, "dev");
+        UUID trial = UUID.randomUUID();
+        addEvidence(trial, addCandidate(trial, "BATCH_WORKBENCH", status, 5));
+
+        var target = service.resolveForUser(TENANT, "writer", modelId, "dev");
+
+        assertThat(target.tableName()).isEqualTo("orders");
+        assertThat(target.objectId()).isEqualTo(oid);
+        assertThat(service.validateForExecution(TENANT, binding)).isEqualTo(binding);
     }
 
     @Test
