@@ -1,0 +1,191 @@
+{
+  "sourceHost": "116.204.84.99",
+  "targetHost": "116.204.25.38",
+  "baseline": "1107",
+  "expectedImages": {
+    "dts-addax:6.0.8": "sha256:24460955ed3940e398a5deba90b7fef5c5422802a754cc169b39e46d49eb6002",
+    "dts-admin:1.0.0": "sha256:016f6ede6fb4bf3d74e032b4b6e94b93d9254f667964842ea31bffbfb55b44e7",
+    "dts-platform:1.0.0": "sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+    "dts-ingestion:1.0.0": "sha256:94fcd66ed428ddacad56c7f8ffe8f6a64b6dc4b5b643f91e1fda8a8e0a268dc3",
+    "dts-admin-webapp:1.0.0": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+    "dts-platform-webapp:1.0.0": "sha256:f85677d4986b989e4b8d6294f421a52af49d11ed5cb33acc5f8f834fad553567",
+    "dts-analytics:1.0.0": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+    "traefik:v3.5.2": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+    "postgres:17.6": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+    "apache/kafka:4.1.2": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+    "provectuslabs/kafka-ui:v0.7.2": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+    "quay.io/keycloak/keycloak:26.3.4": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+    "docker.elastic.co/elasticsearch/elasticsearch:8.11.4": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+    "dts-dbt:1.10.0": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+    "dts-airflow-om:2.9.3-om": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+    "openmetadata/server:1.11.5": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+    "openmetadata/ingestion:1.11.5": "sha256:b2b04c93f914d98aa6cf6921178c52648abc0772fa07efec8d28a0ed1c75c4de"
+  },
+  "services": [
+    {
+      "service": "dts-platform-webapp",
+      "imageId": "sha256:f85677d4986b989e4b8d6294f421a52af49d11ed5cb33acc5f8f834fad553567",
+      "tag": "dts-platform-webapp:1.0.0",
+      "state": "running",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-platform",
+      "imageId": "sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+      "tag": "dts-platform:1.0.0",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-admin",
+      "imageId": "sha256:016f6ede6fb4bf3d74e032b4b6e94b93d9254f667964842ea31bffbfb55b44e7",
+      "tag": "dts-admin:1.0.0",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-openmetadata-ingestion",
+      "imageId": "sha256:b2b04c93f914d98aa6cf6921178c52648abc0772fa07efec8d28a0ed1c75c4de",
+      "tag": "openmetadata/ingestion:1.11.5",
+      "state": "exited",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-openmetadata",
+      "imageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "tag": "openmetadata/server:1.11.5",
+      "state": "running",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-airflow-webserver",
+      "imageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-airflow-triggerer",
+      "imageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "state": "running",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-airflow-scheduler",
+      "imageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "state": "running",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-openmetadata-init",
+      "imageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "tag": "openmetadata/server:1.11.5",
+      "state": "exited",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-kafka-ui",
+      "imageId": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+      "tag": "provectuslabs/kafka-ui:v0.7.2",
+      "state": "running",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-analytics",
+      "imageId": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+      "tag": "dts-analytics:1.0.0",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-airflow-init",
+      "imageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "state": "exited",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-ingestion",
+      "imageId": "sha256:94fcd66ed428ddacad56c7f8ffe8f6a64b6dc4b5b643f91e1fda8a8e0a268dc3",
+      "tag": "dts-ingestion:1.0.0",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-keycloak",
+      "imageId": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+      "tag": "quay.io/keycloak/keycloak:26.3.4",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-kafka",
+      "imageId": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+      "tag": "apache/kafka:4.1.2",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-pg",
+      "imageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "tag": "postgres:17.6",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-elasticsearch",
+      "imageId": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+      "tag": "docker.elastic.co/elasticsearch/elasticsearch:8.11.4",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-admin-webapp",
+      "imageId": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+      "tag": "dts-admin-webapp:1.0.0",
+      "state": "running",
+      "health": null,
+      "exitCode": 0
+    },
+    {
+      "service": "dts-proxy",
+      "imageId": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+      "tag": "traefik:v3.5.2",
+      "state": "running",
+      "health": "healthy",
+      "exitCode": 0
+    },
+    {
+      "service": "dts-dbt",
+      "imageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+      "tag": "dts-dbt:1.10.0",
+      "state": "running",
+      "health": null,
+      "exitCode": 0
+    }
+  ],
+  "postgresMountsPreserved": true,
+  "targetDirectoryInodePreserved": true,
+  "siteHostsPreserved": true,
+  "applicationImagesBuilt": false,
+  "dataCopiedFromDevelopment": false
+}
