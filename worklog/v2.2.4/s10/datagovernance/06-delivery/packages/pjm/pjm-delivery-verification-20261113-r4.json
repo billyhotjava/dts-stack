@@ -1,0 +1,76 @@
+{
+  "sourceCommit": "38758008d94260b9041db79797d58665d6f5b7ba",
+  "modelPackage": "pjm-dbt-model-20261113-r4-integrated.zip",
+  "packageSha256": "c435ea19657f30528f38497499a98cce12723939ce2f31ac41859f3f91b73c28",
+  "models": 73,
+  "canonicalModels": 53,
+  "technicalModels": 20,
+  "catalogModels": 73,
+  "buildResults": {
+    "pass": 155,
+    "success": 74
+  },
+  "commands": [
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "nodeTypes": [
+    "一般节点",
+    "重要节点",
+    "重大节点",
+    "里程碑节点",
+    "临时增加节点",
+    "突击队节点"
+  ],
+  "newTypesAreIndependent": true,
+  "patchPostgresTests": 12,
+  "contractTests": 5,
+  "liveCheck": "PASS: pending 2 types and 4 aliases; no writes",
+  "liveApplyPerformed": false,
+  "packageImportOrBrowserAcceptancePerformed": false,
+  "registeredPackagePath": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r4-integrated.zip",
+  "sha256MatchesDownloads": true,
+  "sourceSnapshotFiles": 91,
+  "registrationVerification": {
+    "status": "PASS",
+    "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r4-integrated.zip",
+    "sha256": "c435ea19657f30528f38497499a98cce12723939ce2f31ac41859f3f91b73c28",
+    "sourceSnapshotFiles": 91,
+    "models": 73,
+    "canonicalModels": 53,
+    "catalogNodes": 73,
+    "manifestFileHashes": 256,
+    "contentIndexFileHashes": 138,
+    "activePjmZips": 1,
+    "unchangedLegacyChecksumGap": [
+      "../_tools/datagovernance/generators/sync_screens_from_06patch.py"
+    ]
+  },
+  "regressionTestsAfterRegistration": {
+    "tests": 12,
+    "failures": 0,
+    "seconds": 45.536
+  }
+}

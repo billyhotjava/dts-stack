@@ -1,6 +1,7 @@
 """Development-only isolated PostgreSQL tests; customer runtime uses Bash/psql."""
 from pathlib import Path
 import hashlib
+import io
 import importlib.util
 import json
 import os
@@ -41,8 +42,10 @@ class NodeTypesTest(unittest.TestCase):
             if r.returncode==0:break
             time.sleep(.25)
         else:raise AssertionError('temporary PostgreSQL not ready')
-        package=ROOT/'worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261112-r3-integrated.zip'
-        with zipfile.ZipFile(package) as z:z.extractall(WORK/'project')
+        baseline=subprocess.check_output(['git','-C',str(ROOT),'show',
+            '38758008d94260b9041db79797d58665d6f5b7ba:worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261112-r3-integrated.zip'])
+        assert hashlib.sha256(baseline).hexdigest()=='9086d0a67b8f6e74098758bed5d994809786c44bcfdca92063d0a8cd8a9d3f35'
+        with zipfile.ZipFile(io.BytesIO(baseline)) as z:z.extractall(WORK/'project')
         profiles=WORK/'profiles';profiles.mkdir(exist_ok=True)
         (profiles/'profiles.yml').write_text('dts:\n  target: qa\n  outputs:\n    qa:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: postgres\n      password: isolated_package_qa\n      dbname: biadmin\n      schema: public\n      threads: 4\n')
         def dbt(*args):
