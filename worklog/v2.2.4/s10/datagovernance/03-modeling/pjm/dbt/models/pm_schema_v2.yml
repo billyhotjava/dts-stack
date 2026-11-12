@@ -1634,6 +1634,8 @@ models:
           - 重要节点
           - 重大节点
           - 里程碑节点
+          - 临时增加节点
+          - 突击队节点
         config:
           severity: warn
     description: 节点类型

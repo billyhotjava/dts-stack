@@ -247,7 +247,7 @@ models:
         tests:
           - accepted_values:
               arguments:
-                values: ['一般节点', '重要节点', '重大节点', '里程碑节点']
+                values: ['一般节点', '重要节点', '重大节点', '里程碑节点', '临时增加节点', '突击队节点']
               config:
                 severity: warn
       - name: risk_level
