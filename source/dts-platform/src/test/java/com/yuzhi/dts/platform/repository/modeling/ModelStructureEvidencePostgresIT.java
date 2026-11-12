@@ -47,7 +47,7 @@ class ModelStructureEvidencePostgresIT {
             url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema, user, password));
         jdbc.execute("create table modeling_model_spec(tenant_id text,id uuid,plan_id uuid,revision integer,current_checksum text)");
         jdbc.execute("create table modeling_model_implementation(id uuid,tenant_id text,model_spec_id uuid,plan_id uuid,model_revision integer,model_checksum text,implementation_revision integer,current_implementation_checksum text,status text,ownership text)");
-        jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,plan_id uuid,environment text,origin text,status text,version integer,last_modified_date timestamptz,execution_target_key text,adapter text)");
+        jdbc.execute("create table modeling_model_release_candidate(tenant_id text,id uuid,plan_id uuid,environment text,origin text,status text,version integer,last_modified_date timestamptz,execution_target_key text,adapter text,review_excluded_model_ids jsonb default '[]'::jsonb)");
         jdbc.execute("create table modeling_model_release_candidate_entry(id uuid,tenant_id text,candidate_id uuid,plan_id uuid,model_spec_id uuid,revision integer,checksum text,implementation_revision integer,implementation_checksum text,implementation_mode text,target_identifier text)");
         jdbc.execute("create table modeling_pipeline_run(id uuid,tenant_id text,model_spec_id uuid,plan_id uuid,release_candidate_id uuid,release_candidate_entry_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,environment text,run_purpose text,status text,message text,dbt_invocation_id uuid,scoped_bundle_checksum text,target text,attempt integer,started_date timestamptz,finished_date timestamptz,created_date timestamptz,last_modified_date timestamptz)");
         jdbc.execute("create table modeling_physical_relation_observation(id uuid,tenant_id text,release_candidate_id uuid,release_candidate_version integer,pipeline_run_group_id uuid,pipeline_run_id uuid,model_spec_id uuid,model_revision integer,model_checksum text,implementation_revision integer,implementation_checksum text,dbt_invocation_id uuid,scoped_bundle_checksum text,run_purpose text,adapter text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean,observation_attempt integer,error_code text,observed_at timestamptz,created_date timestamptz)");
@@ -154,6 +154,46 @@ class ModelStructureEvidencePostgresIT {
                 .containsEntry(model, "dim_changed_" + changed);
             assertThat(new ModelBuildWaitRepository(jdbc).hasVerifiedStructure(waiting(model))).isFalse();
         }
+    }
+
+    @Test
+    void aNewModelRevisionKeepsPhysicalOwnershipWithoutClaimingCurrentBuildReadiness() {
+        UUID model = model("dim_revised", "BUILT");
+        observe(model, true, true, 1, invocation);
+        String revisedChecksum = "d".repeat(64);
+        jdbc.update("update modeling_model_spec set revision=3,current_checksum=? where id=?", revisedChecksum, model);
+        jdbc.update("update modeling_model_implementation set model_revision=3,model_checksum=?,implementation_revision=5 where model_spec_id=?",
+            revisedChecksum, model);
+
+        assertThat(observations.builtRelations(TENANT, "dev", "pg-main", List.of(model)))
+            .containsEntry(model, "dim_revised");
+        assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model))).doesNotContainKey(model);
+        assertThat(progress.latestDataCandidates(TENANT, plan, "dev", List.of(model))).doesNotContainKey(model);
+
+        var waits = new ModelBuildWaitRepository(jdbc);
+        var selected = new ModelBuildWaitRepository.Wait(UUID.randomUUID(), TENANT, plan, "dev", model, 3, 5,
+            "WITH_MISSING_UPSTREAMS", "reviewer", candidate, ModelBuildWaitRepository.Status.WAITING,
+            null, null, null, null, 0, Instant.now(), Instant.now());
+        assertThat(waits.hasVerifiedStructure(selected)).isFalse();
+
+        UUID next = UUID.randomUUID();
+        jdbc.update("insert into modeling_model_release_candidate values (?,?,?,?,?,?,?,now(),'pg-main','postgres')",
+            TENANT, next, plan, "dev", "STRUCTURE_BUILD", "STRUCTURE_READY", 3);
+        var kept = new ModelBuildWaitRepository.Wait(UUID.randomUUID(), TENANT, plan, "dev", model, 3, 5,
+            "WITH_MISSING_UPSTREAMS", "reviewer", next, ModelBuildWaitRepository.Status.WAITING,
+            null, null, null, null, 0, Instant.now(), Instant.now());
+        assertThat(waits.hasVerifiedStructure(kept)).isTrue();
+    }
+
+    @Test
+    void physicalOwnershipCannotComeFromAnotherTenantEnvironmentTargetOrModel() {
+        UUID model = model("dim_scoped", "BUILT");
+        observe(model, true, true, 1, invocation);
+
+        assertThat(observations.builtRelations("other", "dev", "pg-main", List.of(model))).isEmpty();
+        assertThat(observations.builtRelations(TENANT, "prod", "pg-main", List.of(model))).isEmpty();
+        assertThat(observations.builtRelations(TENANT, "dev", "other", List.of(model))).isEmpty();
+        assertThat(observations.builtRelations(TENANT, "dev", "pg-main", List.of(UUID.randomUUID()))).isEmpty();
     }
 
     @Test

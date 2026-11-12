@@ -178,7 +178,7 @@ public class ModelBuildWaitRepository {
         return status.isEmpty() ? null : status.getFirst();
     }
 
-    /** A kept model can use earlier evidence; a model selected for this build must use this build's latest run. */
+    /** A kept model can use an earlier revision's evidence; a selected model must use this build's current revision. */
     public boolean hasVerifiedStructure(Wait wait) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
             """
@@ -201,9 +201,9 @@ public class ModelBuildWaitRepository {
                      and built.plan_id = c.plan_id
                      and built.environment = c.environment and built.execution_target_key = c.execution_target_key
                      where p.tenant_id = c.tenant_id and p.model_spec_id = s.id
-                       and p.model_revision = s.revision and p.model_checksum = s.current_checksum
                        and p.run_purpose = 'RELEASE_BUILD'
                        and ((p.release_candidate_id = c.id
+                             and p.model_revision = s.revision and p.model_checksum = s.current_checksum
                              and p.implementation_revision = i.implementation_revision
                              and p.implementation_checksum = i.current_implementation_checksum) or not exists (
                            select 1 from modeling_model_release_candidate_entry e

@@ -50,8 +50,9 @@ public class PhysicalRelationObservationRepository {
     /**
      * The table each model was last recorded as built into, by a release build of this environment and execution
      * target, when that node verified it exists. Successful structure nodes retain their evidence even if another
-     * node failed. Historical processing can prove physical ownership for the same current model definition;
+     * node failed. A verified historical revision can prove physical ownership for the same model identity;
      * the caller must still compare the current target name and inspect its actual columns before keeping it.
+     * Ownership does not establish that the current revision has been built.
      */
     public java.util.Map<UUID, String> builtRelations(
         String tenantId,
@@ -96,7 +97,6 @@ public class PhysicalRelationObservationRepository {
                and p.status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED')
               join modeling_model_spec s
                 on s.tenant_id = o.tenant_id and s.id = o.model_spec_id
-               and s.revision = o.model_revision and s.current_checksum = o.model_checksum
               join modeling_model_implementation i
                 on i.tenant_id = s.tenant_id and i.model_spec_id = s.id and i.status = 'ACTIVE'
                and i.model_revision = s.revision and i.model_checksum = s.current_checksum
