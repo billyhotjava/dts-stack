@@ -5,7 +5,7 @@
   "domains": {
     "pjm": {
       "sqlModels": 73,
-      "fixtureRows": 155,
+      "fixtureRows": 605,
       "excel": [
         "02-ingestion/pjm/ods_budget_v2.xlsx",
         "02-ingestion/pjm/ods_material_info_v2.xlsx",
@@ -1408,7 +1408,7 @@
     {
       "path": "02-ingestion/pjm/ods_project_subject_domain_v2.csv",
       "kind": "testdata",
-      "sha256": "b0d0bfcf0699b064a552f1e99c7ff3019fcc80613ab250a992f2f2bbe77b37c7",
+      "sha256": "86b5e4b736282dda64f5a653fda1c7e8328208602b99dedb2384a72a14a1ac3b",
       "origin": {
         "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
         "path": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_project_subject_domain_v2.csv",
@@ -1418,7 +1418,7 @@
     {
       "path": "02-ingestion/pjm/ods_project_subject_domain_v2.xlsx",
       "kind": "testdata",
-      "sha256": "e4ec4c15f7de865458116c088acce2b15cb51b1f2b103a972fd35552b03f9cdd",
+      "sha256": "dd8a53a3b503810323416c3c655c6b2007775dd19200c22c92ecd7aa1da9f1b6",
       "origin": {
         "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
         "path": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_project_subject_domain_v2.xlsx",

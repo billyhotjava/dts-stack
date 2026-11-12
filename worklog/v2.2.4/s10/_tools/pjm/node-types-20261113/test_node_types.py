@@ -86,7 +86,10 @@ class NodeTypesTest(unittest.TestCase):
         self.assertIn('APPLY PASS',self.cli('apply').stdout)
         self.assertEqual(sql('SELECT count(*) FROM dim_node_type_v2;'),'6')
         self.assertEqual(sql('SELECT count(*) FROM dim_node_type_alias;'),'12')
-        self.assertEqual(sql("SELECT count(*) FROM biz_dwd_project_node_v2 WHERE node_type_id IN('node_type_temporary','node_type_task_force');"),'2')
+        self.assertEqual(
+            sql("SELECT count(*) FROM biz_dwd_project_node_v2 WHERE node_type_id IN('node_type_temporary','node_type_task_force');"),
+            sql("SELECT count(*) FROM ods_project_subject_domain_v2 WHERE node_type IN('临时增加','临时增加节点','突击队','突击队节点');"),
+        )
         self.assertEqual(sql("SELECT count(*) FROM biz_dwd_project_node_v2 WHERE node_type_raw IN('临时增加节点','突击队节点') AND (node_type_id IS NULL OR is_general_node OR is_important_node OR is_major_node OR is_milestone_node);"),'0')
         self.assertEqual(sql('SELECT sum(total_cnt)::int FROM biz_dws_progress_monthly_v2;'),sql('SELECT count(*) FROM biz_dwd_project_node_v2;'))
         for n in NAMES[2:]:self.assertGreater(int(sql('SELECT count(*) FROM '+n+';')),0)
