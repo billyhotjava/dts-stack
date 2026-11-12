@@ -1,0 +1,73 @@
+{
+  "result": "PASS",
+  "groups": 15,
+  "checks": [
+    {
+      "name": "登记候选的public表、6字段、35行与标准SQL一致，旧版本SQL保留",
+      "result": "PASS"
+    },
+    {
+      "name": "无检查时报告无固定98分；未知字段资产拒绝模板与当前检查",
+      "result": "PASS"
+    },
+    {
+      "name": "实际标准检查35行四条规则；结果指纹和来源冻结，跨页保留",
+      "result": "PASS"
+    },
+    {
+      "name": "Excel随当前资产周期导出真实35行统计，旧版格式下载单独保留",
+      "result": "PASS"
+    },
+    {
+      "name": "来源快照变化使旧结果和资产评分失效，恢复原快照后历史证据保持原值",
+      "result": "PASS"
+    },
+    {
+      "name": "本地检查结果详情显示实际字段与原行，历史100/2不伪装成当前证据",
+      "result": "PASS"
+    },
+    {
+      "name": "标准新版本仅标记待同步，旧规则与历史结果不改写；显式同步后旧证据失效",
+      "result": "PASS"
+    },
+    {
+      "name": "实际金额上限产生违规，综合分按原行去重而非规则次数累计",
+      "result": "PASS"
+    },
+    {
+      "name": "码表单独升级也提示待同步，新描述固定版本且旧SQL保留",
+      "result": "PASS"
+    },
+    {
+      "name": "DWS显式选择实际聚合列生成total_amount SQL；类型错配和缺列拒绝",
+      "result": "PASS"
+    },
+    {
+      "name": "编辑器明确当前标准及实际字段后生成，保存固定描述；历史标准不会偷偷升级",
+      "result": "PASS"
+    },
+    {
+      "name": "手工改变SQL后清除本地描述；保留编辑与正式校验入口但不伪造检查",
+      "result": "PASS"
+    },
+    {
+      "name": "候选或登记字段不匹配阻断检查与旧评分；从不回落当前草稿或其他资产",
+      "result": "PASS"
+    },
+    {
+      "name": "未知模型来源不回落付款基线；空候选没有100分",
+      "result": "PASS"
+    },
+    {
+      "name": "原生19页、7项工作台导航和只读控制保留，三种宽度不横向溢出",
+      "result": "PASS"
+    }
+  ],
+  "browser": "95.0.4638.0",
+  "console_errors": [],
+  "backend_requests": [],
+  "customer_chrome95": "NOT_RUN",
+  "real_sql_execution": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

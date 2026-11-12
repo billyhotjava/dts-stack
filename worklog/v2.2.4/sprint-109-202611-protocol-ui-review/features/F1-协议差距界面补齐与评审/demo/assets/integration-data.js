@@ -10,13 +10,13 @@ window.DTS_INTEGRATION_DATA = {
     drivers: ['JDBC 驱动库','/foundation/jdbc-drivers','../JdbcDriversPage.tsx']
   },
   connections: [
-    {id:'pg',name:'示例业务库',kind:'database',connector:'postgresql',type:'POSTGRESQL',endpoint:'jdbc:postgresql://192.0.2.10:5432/demo',username:'demo_reader',dept:'示例部门',status:'未验证',verified:'—',hasSecrets:true,description:'本地连接配置示例'},
-    {id:'api',name:'示例 API 连接',kind:'api',connector:'http',type:'API',endpoint:'https://example.invalid',dept:'示例部门',status:'未验证',verified:'—',auth:'none',description:'本地 API 连接示例'},
-    {id:'file',name:'示例文件连接',kind:'file',connector:'file',type:'FILE',endpoint:'—',dept:'示例部门',status:'未验证',verified:'—',description:'本地文件连接示例'},
-    {id:'lake',name:'示例默认数据湖',kind:'database',connector:'postgresql',type:'POSTGRESQL',endpoint:'jdbc:postgresql://192.0.2.20:5432/lake',username:'demo_writer',dept:'示例部门',status:'未验证',verified:'—',managed:true,description:'系统管理的默认数据湖示例'},
-    {id:'dm',name:'示例达梦业务库',kind:'database',connector:'dameng',type:'DAMENG',endpoint:'jdbc:dm://192.0.2.11:5236',username:'demo_reader',dept:'示例部门',status:'未验证',verified:'—'},
-    {id:'oracle',name:'示例 Oracle 业务库',kind:'database',connector:'oracle',type:'ORACLE',endpoint:'jdbc:oracle:thin:@192.0.2.12:1521:demo',username:'demo_reader',dept:'示例部门',status:'未验证',verified:'—'},
-    {id:'mysql',name:'示例 MySQL 业务库',kind:'database',connector:'mysql',type:'MYSQL',endpoint:'jdbc:mysql://192.0.2.13:3306/demo',username:'demo_reader',dept:'示例部门',status:'未验证',verified:'—'}
+    {id:'pg',name:'项目财务台账库',kind:'database',connector:'postgresql',type:'POSTGRESQL',endpoint:'jdbc:postgresql://192.0.2.10:5432/demo',username:'demo_reader',dept:'项目管理部',status:'未验证',verified:'—',hasSecrets:true,description:'本地连接配置示例'},
+    {id:'api',name:'示例 API 连接',kind:'api',connector:'http',type:'API',endpoint:'https://example.invalid',dept:'项目管理部',status:'未验证',verified:'—',auth:'none',description:'本地 API 连接示例'},
+    {id:'file',name:'示例文件连接',kind:'file',connector:'file',type:'FILE',endpoint:'—',dept:'项目管理部',status:'未验证',verified:'—',description:'本地文件连接示例'},
+    {id:'lake',name:'示例默认数据湖',kind:'database',connector:'postgresql',type:'POSTGRESQL',endpoint:'jdbc:postgresql://192.0.2.20:5432/lake',username:'demo_writer',dept:'项目管理部',status:'未验证',verified:'—',managed:true,description:'系统管理的默认数据湖示例'},
+    {id:'dm',name:'示例达梦业务库',kind:'database',connector:'dameng',type:'DAMENG',endpoint:'jdbc:dm://192.0.2.11:5236',username:'demo_reader',dept:'项目管理部',status:'未验证',verified:'—'},
+    {id:'oracle',name:'示例 Oracle 业务库',kind:'database',connector:'oracle',type:'ORACLE',endpoint:'jdbc:oracle:thin:@192.0.2.12:1521:demo',username:'demo_reader',dept:'项目管理部',status:'未验证',verified:'—'},
+    {id:'mysql',name:'示例 MySQL 业务库',kind:'database',connector:'mysql',type:'MYSQL',endpoint:'jdbc:mysql://192.0.2.13:3306/demo',username:'demo_reader',dept:'项目管理部',status:'未验证',verified:'—'}
   ],
   connectors: [
     {id:'postgresql',name:'PostgreSQL',category:'数据库',type:'POSTGRESQL',engine:'Addax',capability:'全量 / 增量',driver:'内置',enabled:true,driverClass:'org.postgresql.Driver',required:'JDBC URL、用户名、密码'},
@@ -37,6 +37,8 @@ window.DTS_INTEGRATION_DATA = {
 // Explicit fixtures for pagination and status review; no customer records or execution claims.
 (function(d){
   ['database','api','file','database','api','file','database','api','file','database','api','file'].forEach(function(kind,i){
-    d.tasks.push({id:'DEMO_TASK_'+(i+1),name:'示例'+({database:'数据库',api:'API',file:'文件'}[kind])+'接入 '+(i+1),kind:kind,source:kind==='database'?'pg':kind,resource:kind==='api'?'/demo/records':kind==='file'?'demo.csv':'public.demo_record',sync:kind==='file'?'全量同步':i%2?'全量同步':'增量同步',lifecycle:['活跃','草稿','暂停','已删除'][i%4],health:['健康','未评估','需关注','未评估'][i%4],healthReason:'固定状态示例，未检查真实环境',last:i%4===0?'2026-11-11 09:00':'—',run:i%4===0?'成功（示例）':'尚未运行',owner:'示例负责人',classification:'内部',target:'public.ods_demo_record',schedule:'手动触发',revision:1,description:'离线评审示例；刷新页面后恢复'});
+    d.tasks.push({id:'DEMO_TASK_'+(i+1),name:i===0?'项目财务付款台账接入':'示例'+({database:'数据库',api:'API',file:'文件'}[kind])+'接入 '+(i+1),kind:kind,source:kind==='database'?'pg':kind,resource:kind==='api'?'/example/project-payments':kind==='file'?'project-payments.csv':'public.project_payment',sync:kind==='file'?'全量同步':i%2?'全量同步':'增量同步',lifecycle:['活跃','草稿','暂停','已删除'][i%4],health:['健康','未评估','需关注','未评估'][i%4],healthReason:'固定状态示例，未检查真实环境',last:i%4===0?'2026-11-11 09:00':'—',run:i%4===0?'成功（示例）':'尚未运行',owner:'示例负责人',classification:'内部',target:'public.ods_project_payment',schedule:'手动触发',revision:1,description:'静态评审示例；通过评审服务打开时，在当前浏览器会话保留修改'});
   });
 }(window.DTS_INTEGRATION_DATA));
+
+window.DTS_SESSION.attach('integration',window.DTS_INTEGRATION_DATA);

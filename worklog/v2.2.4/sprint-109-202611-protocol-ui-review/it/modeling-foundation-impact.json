@@ -1,0 +1,140 @@
+[
+  {
+    "file": "modeling-workbench.js",
+    "target": "openModel",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'openModel' not found\",\n  \"target\": {\n    \"name\": \"openModel\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "modelEditor",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'modelEditor' not found\",\n  \"target\": {\n    \"name\": \"modelEditor\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "saveModel",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'saveModel' not found\",\n  \"target\": {\n    \"name\": \"saveModel\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "model-check",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'model-check' not found\",\n  \"target\": {\n    \"name\": \"model-check\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "model-remove",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'model-remove' not found\",\n  \"target\": {\n    \"name\": \"model-remove\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "model-mode",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'model-mode' not found\",\n  \"target\": {\n    \"name\": \"model-mode\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "input",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'input' not found\",\n  \"target\": {\n    \"name\": \"input\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-workbench.js",
+    "target": "change",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'change' not found\",\n  \"target\": {\n    \"name\": \"change\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standards",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standards' not found\",\n  \"target\": {\n    \"name\": \"standards\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standardEditor",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standardEditor' not found\",\n  \"target\": {\n    \"name\": \"standardEditor\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standard-detail",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-detail' not found\",\n  \"target\": {\n    \"name\": \"standard-detail\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standard-delete",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-delete' not found\",\n  \"target\": {\n    \"name\": \"standard-delete\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "mapping-suggest",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'mapping-suggest' not found\",\n  \"target\": {\n    \"name\": \"mapping-suggest\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "mapping-apply",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'mapping-apply' not found\",\n  \"target\": {\n    \"name\": \"mapping-apply\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-standards.js",
+    "target": "standard-apply",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-apply' not found\",\n  \"target\": {\n    \"name\": \"standard-apply\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling.js",
+    "target": "lock",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'lock' not found\",\n  \"target\": {\n    \"name\": \"lock\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling.js",
+    "target": "home",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'home' not found\",\n  \"target\": {\n    \"name\": \"home\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-bindings.js",
+    "target": "bindingRows",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bindingRows' not found\",\n  \"target\": {\n    \"name\": \"bindingRows\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-bindings.js",
+    "target": "bindField",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bindField' not found\",\n  \"target\": {\n    \"name\": \"bindField\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "visualTransform",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'visualTransform' not found\",\n  \"target\": {\n    \"name\": \"visualTransform\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "previewTransform",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'previewTransform' not found\",\n  \"target\": {\n    \"name\": \"previewTransform\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "demo-session.js",
+    "target": "attach",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'attach' not found\",\n  \"target\": {\n    \"name\": \"attach\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "demo-session.js",
+    "target": "save",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'save' not found\",\n  \"target\": {\n    \"name\": \"save\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

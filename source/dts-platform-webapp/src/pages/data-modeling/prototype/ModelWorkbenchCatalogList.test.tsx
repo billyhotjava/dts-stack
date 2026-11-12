@@ -100,6 +100,29 @@ const summaryFor = (id: string, buildState?: string, publishedRevision?: number)
 	modelChecksum: null,
 	readState: "OK",
 	reasonCode: null,
+	progress: {
+		state:
+			buildState === "SUCCEEDED"
+				? "READY"
+				: buildState === "RUNNING"
+					? "PROCESSING"
+					: buildState === "FAILED"
+						? "NEEDS_ATTENTION"
+						: "NOT_READY",
+		reasonCode: "TEST",
+		message:
+			buildState === "SUCCEEDED"
+				? "构建完成"
+				: buildState === "RUNNING"
+					? "正在构建数据"
+					: buildState === "FAILED"
+						? "构建失败"
+						: "尚未构建",
+		taskId: null,
+		executionId: null,
+		upstreams: [],
+		observedAt: null,
+	},
 	build: buildState
 		? {
 				state: buildState,
@@ -366,11 +389,24 @@ describe("ModelWorkbenchCatalogList", () => {
 		const onMaterialize = vi.fn();
 		const otherPlanModel = { ...publishedModel, id: "other-plan-model", name: "其他规划模型", planId: "plan-2" };
 		const originalPage = await apiMocks.listWorkbenchCatalogPage({ page: 0, size: 10 });
-		apiMocks.listWorkbenchCatalogPage.mockResolvedValue({ ...originalPage, content: [...originalPage.content, {
-			kind: "MODEL_SPEC", id: otherPlanModel.id, name: otherPlanModel.name, planId: otherPlanModel.planId,
-			domainId: otherPlanModel.domainId, objectType: otherPlanModel.modelType, layer: otherPlanModel.layer,
-			status: otherPlanModel.status, revision: otherPlanModel.revision,
-		}], totalElements: originalPage.totalElements + 1 });
+		apiMocks.listWorkbenchCatalogPage.mockResolvedValue({
+			...originalPage,
+			content: [
+				...originalPage.content,
+				{
+					kind: "MODEL_SPEC",
+					id: otherPlanModel.id,
+					name: otherPlanModel.name,
+					planId: otherPlanModel.planId,
+					domainId: otherPlanModel.domainId,
+					objectType: otherPlanModel.modelType,
+					layer: otherPlanModel.layer,
+					status: otherPlanModel.status,
+					revision: otherPlanModel.revision,
+				},
+			],
+			totalElements: originalPage.totalElements + 1,
+		});
 		apiMocks.getSummaries.mockImplementation(async (ids: string[]) => ids.map((id) => summaryFor(id, "SUCCEEDED")));
 
 		await act(async () =>
@@ -673,40 +709,51 @@ it.each(["denied", "unavailable"] as const)("disables model edits when object au
 	expect(writes.every((button) => button.disabled)).toBe(true);
 });
 
-it("re-reads summaries while a build is running and stops once it settles", async () => {
-	vi.useFakeTimers();
-	try {
-		let reads = 0;
-		apiMocks.getSummaries.mockImplementation(async (ids: string[]) => {
-			reads += 1;
-			return ids.map((id) =>
-				id === draftModel.id ? summaryFor(id, reads === 1 ? "RUNNING" : "FAILED") : summaryFor(id),
+it.each(["ready", "request_failed", "ingestion_failed"])(
+	"refreshes processing ingestion and stops with %s",
+	async (ending) => {
+		vi.useFakeTimers();
+		try {
+			let reads = 0;
+			apiMocks.getSummaries.mockImplementation(async (ids: string[]) => {
+				reads++;
+				if (reads > 1 && ending === "request_failed") throw new Error("timeout");
+				return ids.map((id) => {
+					const row = summaryFor(
+						id,
+						reads > 1 && id === draftModel.id && ending === "ingestion_failed" ? "FAILED" : "SUCCEEDED",
+					);
+					if (reads === 1 && id === draftModel.id)
+						row.progress = { ...row.progress, state: "PROCESSING", message: "正在导入数据" };
+					return row;
+				});
+			});
+			await renderPerformanceList([draftModel, publishedModel]);
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(0);
+			});
+			expect(apiMocks.getSummaries).toHaveBeenCalledTimes(1);
+			expect(container.textContent).toContain("正在导入数据");
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(10000);
+			});
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(0);
+			});
+			expect(apiMocks.getSummaries).toHaveBeenCalledTimes(2);
+			expect(container.textContent).toContain(
+				ending === "request_failed" ? "状态读取失败" : ending === "ingestion_failed" ? "构建失败" : "已就绪",
 			);
-		});
-		await renderPerformanceList([draftModel, publishedModel]);
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(0);
-		});
-		expect(apiMocks.getSummaries).toHaveBeenCalledTimes(1);
-		expect(container.textContent).toContain("构建中");
-
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(10000);
-		});
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(0);
-		});
-		expect(apiMocks.getSummaries).toHaveBeenCalledTimes(2);
-		expect(container.textContent).toContain("构建失败");
-
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(60000);
-		});
-		expect(apiMocks.getSummaries).toHaveBeenCalledTimes(2);
-	} finally {
-		vi.useRealTimers();
-	}
-});
+			if (ending === "request_failed") expect(container.textContent).not.toContain("构建完成");
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(60000);
+			});
+			expect(apiMocks.getSummaries).toHaveBeenCalledTimes(2);
+		} finally {
+			vi.useRealTimers();
+		}
+	},
+);
 
 it("opens the clicked model release without changing the batch selection", async () => {
 	const onPublishVersion = vi.fn();
@@ -797,7 +844,12 @@ describe("ModelWorkbenchCatalogList departments", () => {
 		name: "专利登记表",
 		planId: "plan-2",
 	} as ModelSpecView;
-	const unplannedModel = { ...draftModel, id: "unplanned-model", name: "无规划草稿", planId: null } as never as ModelSpecView;
+	const unplannedModel = {
+		...draftModel,
+		id: "unplanned-model",
+		name: "无规划草稿",
+		planId: null,
+	} as never as ModelSpecView;
 	const twoDepartments = () =>
 		new Map([
 			["plan-1", { planId: "plan-1", planName: "部门公共层", departmentCode: "1204", departmentName: "规划部" }],
@@ -863,7 +915,11 @@ describe("ModelWorkbenchCatalogList departments", () => {
 		expect(row("DIM_DATE")?.textContent).toContain("各部门共用");
 
 		const filter = container.querySelector<HTMLSelectElement>('select[aria-label="按所属部门筛选"]');
-		expect(Array.from(filter?.options || []).map((option) => option.textContent)).toEqual(["全部部门", "规划部", "信息部"]);
+		expect(Array.from(filter?.options || []).map((option) => option.textContent)).toEqual([
+			"全部部门",
+			"规划部",
+			"信息部",
+		]);
 		await act(async () => {
 			if (filter) {
 				filter.value = "plan-2";
@@ -903,19 +959,36 @@ describe("ModelWorkbenchCatalogList departments", () => {
 });
 
 it("re-reads server rows after a model is removed from the refreshed context", async () => {
-    const props = {
-        busy: false, canMaintain: true, dimensions: [], domains: [], failureMessage: "",
-        models: [draftModel], onArchiveModel: vi.fn(), onCloneDimension: vi.fn(),
-        onChooseDimension: vi.fn(), onChooseModel: vi.fn(), onCreate: vi.fn(),
-        onGoToGraphDimension: vi.fn(), onGoToGraphModel: vi.fn(), onImport: vi.fn(),
-        onMaterialize: vi.fn(), onPublishVersion: vi.fn(), onRefresh: vi.fn(),
-        onRemoveDimension: vi.fn(), onRemoveModel: vi.fn(),
-    };
-    await act(async () => root.render(<ModelWorkbenchCatalogList {...props} />));
-    expect(container.textContent).toContain(draftModel.name);
-    apiMocks.listWorkbenchCatalogPage.mockResolvedValue({
-        content: [], totalElements: 0, page: 0, size: 10, totalPages: 0,
-    });
-    await act(async () => root.render(<ModelWorkbenchCatalogList {...props} models={[]} />));
-    expect(container.textContent).not.toContain(draftModel.name);
+	const props = {
+		busy: false,
+		canMaintain: true,
+		dimensions: [],
+		domains: [],
+		failureMessage: "",
+		models: [draftModel],
+		onArchiveModel: vi.fn(),
+		onCloneDimension: vi.fn(),
+		onChooseDimension: vi.fn(),
+		onChooseModel: vi.fn(),
+		onCreate: vi.fn(),
+		onGoToGraphDimension: vi.fn(),
+		onGoToGraphModel: vi.fn(),
+		onImport: vi.fn(),
+		onMaterialize: vi.fn(),
+		onPublishVersion: vi.fn(),
+		onRefresh: vi.fn(),
+		onRemoveDimension: vi.fn(),
+		onRemoveModel: vi.fn(),
+	};
+	await act(async () => root.render(<ModelWorkbenchCatalogList {...props} />));
+	expect(container.textContent).toContain(draftModel.name);
+	apiMocks.listWorkbenchCatalogPage.mockResolvedValue({
+		content: [],
+		totalElements: 0,
+		page: 0,
+		size: 10,
+		totalPages: 0,
+	});
+	await act(async () => root.render(<ModelWorkbenchCatalogList {...props} models={[]} />));
+	expect(container.textContent).not.toContain(draftModel.name);
 });

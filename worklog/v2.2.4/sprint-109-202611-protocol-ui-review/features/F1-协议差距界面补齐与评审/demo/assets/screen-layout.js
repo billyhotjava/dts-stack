@@ -1,0 +1,1 @@
+(function(){'use strict';var S=window.DTS_SCREENS,G=window.DTS_G;if(!S||!G)return;var wasNarrow=innerWidth<=900;window.addEventListener('resize',function(){var narrow=innerWidth<=900;if(narrow===wasNarrow||!document.querySelector('.sc-designer'))return;wasNarrow=narrow;S.libraryOpen=!narrow;S.inspectorOpen=true;G.render();});}());

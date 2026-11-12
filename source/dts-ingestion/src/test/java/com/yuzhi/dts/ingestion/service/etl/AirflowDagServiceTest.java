@@ -252,6 +252,7 @@ class AirflowDagServiceTest {
         assertThat(source).contains("DTS_CONFIG_CHECKSUM = \"checksum-r13\"");
         assertThat(source).contains("DTS_DAG_ID = \"ods_orders_task_99_revision_13\"");
         assertThat(source).contains("/internal/api-ingestion/scheduled-executions");
+        assertThat(source).contains("registered = json.load(response)", "runtime_job = registered.get(\"addaxJobPath\")", "operator.command = [*operator.command[:-1], runtime_job]");
         assertThat(source.indexOf("on_execute_callback=_register_dts_execution"))
             .isLessThan(source.indexOf("tty=False"));
 

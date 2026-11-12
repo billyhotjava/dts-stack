@@ -1,0 +1,9 @@
+{
+  "error": "Target 'input' not found",
+  "target": {
+    "name": "input"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

@@ -1,0 +1,73 @@
+{
+  "result": "PASS",
+  "groups": 15,
+  "checks": [
+    {
+      "name": "四个正式菜单和两种产品页面分别保留，宿主及标题按源码对应",
+      "result": "PASS"
+    },
+    {
+      "name": "API名称编码路径必填，四种HTTP方法、密级和限额保留",
+      "result": "PASS"
+    },
+    {
+      "name": "API编辑与详情保留原字段，调用统计缺失不显示零",
+      "result": "PASS"
+    },
+    {
+      "name": "API启用与审计按现状禁用，下线仅变更本地状态",
+      "result": "PASS"
+    },
+    {
+      "name": "API测试等待失败与固定响应分开，不调用配置路径",
+      "result": "PASS"
+    },
+    {
+      "name": "模型指标来源带入数据集，显式旅程才显示控制条",
+      "result": "PASS"
+    },
+    {
+      "name": "资产数据产品发布前五项提示完整，发布先进入配置不直接生效",
+      "result": "PASS"
+    },
+    {
+      "name": "资产产品成员和指标支持候选及输入，标签反馈不解释成真实对象校验",
+      "result": "PASS"
+    },
+    {
+      "name": "资产产品下线、消费地址查看及删除有可核对结果",
+      "result": "PASS"
+    },
+    {
+      "name": "数据推送当前产品表单与版本字段独立，JSON错误保留输入",
+      "result": "PASS"
+    },
+    {
+      "name": "数据推送产品可创建编辑删除，独立发布下线保留未接入状态",
+      "result": "PASS"
+    },
+    {
+      "name": "新令牌只展示一次无效占位值，关闭后列表只留提示",
+      "result": "PASS"
+    },
+    {
+      "name": "原API四类开放要求及三种格式作为补充区保留，不增加菜单",
+      "result": "PASS"
+    },
+    {
+      "name": "只读保护API产品和令牌维护，恢复后固定禁用仍保持",
+      "result": "PASS"
+    },
+    {
+      "name": "四页三个宽度及API产品版本抽屉390宽度无溢出，可关闭",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "console_errors": [],
+  "backend_requests": [],
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

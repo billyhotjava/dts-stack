@@ -14,7 +14,11 @@ import type {
 	AccessPlanFormValues,
 	AccessPlanPayloadContext,
 } from "./accessPlan.types";
-import { type FileLandingSpec, validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
+import {
+	FILE_APPEND_RECREATE_CONFLICT,
+	type FileLandingSpec,
+	validateFileTargetColumns,
+} from "./shared/fileTargetSchemaMapping";
 import {
 	applyReaderTypeToConfig,
 	buildApiReaderConfig,
@@ -250,10 +254,12 @@ const buildFileLandingSpec = (
 ): FileLandingSpec => {
 	const structureMode = values.fileStructureMode === "reference_existing" ? "reference_existing" : "manual";
 	const landingMode = values.fileLandingMode === "recreate_existing" ? "recreate_existing" : "create_new";
+	const loadMode = values.fileLoadMode === "append" ? "append" : "replace";
 	const referenceTable = normalizeText(values.fileReferenceTable) || undefined;
 	const columnIssue = validateFileTargetColumns(file.columns)[0];
 	if (columnIssue) throw new Error(columnIssue.message);
 	if (structureMode === "reference_existing" && !referenceTable) throw new Error("请选择已有表结构");
+	if (loadMode === "append" && landingMode === "recreate_existing") throw new Error(FILE_APPEND_RECREATE_CONFLICT);
 	if (landingMode === "recreate_existing") {
 		if (!referenceTable || targetTable !== referenceTable) throw new Error("全量重建必须使用已选择的原表名");
 		if (!values.fileRecreateConfirmed) throw new Error("请确认全量重建原表");
@@ -262,6 +268,7 @@ const buildFileLandingSpec = (
 		version: 1,
 		structureMode,
 		landingMode,
+		loadMode,
 		referenceDataSourceId: normalizeText(values.targetDataSourceId) || undefined,
 		referenceTable,
 		targetTable,
@@ -415,6 +422,7 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 			: fileLanding?.targetTable || normalizeText(legacy.fileTableName) || undefined,
 		fileStructureMode: fileLanding?.structureMode || "manual",
 		fileLandingMode: fileLanding?.landingMode || "create_new",
+		fileLoadMode: fileLanding?.loadMode || "replace",
 		fileReferenceTable: fileLanding?.referenceTable,
 		fileRecreateConfirmed: fileLanding?.recreateConfirmed === true,
 		fileClassification: extractManagedFileFromTask(task)?.classification || "INTERNAL",

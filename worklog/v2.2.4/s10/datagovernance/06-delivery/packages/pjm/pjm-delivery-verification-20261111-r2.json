@@ -1,0 +1,96 @@
+{
+  "status": "PASS",
+  "sourceCommit": "04ba49558fc32263d72b3ca9f47b4d2ddc0fab19",
+  "package": "pjm-dbt-model-20261111-r2-integrated.zip",
+  "sha256": "b9db620df0344f87a38376937660f38b2fa652a1712cf59f5d9421b55cbd174d",
+  "odsTables": 10,
+  "widenedFields": 305,
+  "businessFields": 295,
+  "sourceFileFields": 10,
+  "tables": [
+    {
+      "table": "ods_budget_v2",
+      "textFields": 10
+    },
+    {
+      "table": "ods_material_info_v2",
+      "textFields": 30
+    },
+    {
+      "table": "ods_progress_measure_v2",
+      "textFields": 24
+    },
+    {
+      "table": "ods_project_subject_domain_v2",
+      "textFields": 34
+    },
+    {
+      "table": "ods_quality_issue_v2",
+      "textFields": 22
+    },
+    {
+      "table": "ods_quality_measure_v2",
+      "textFields": 34
+    },
+    {
+      "table": "ods_risk_info_v2",
+      "textFields": 32
+    },
+    {
+      "table": "ods_risk_measure_v2",
+      "textFields": 43
+    },
+    {
+      "table": "ods_tech_state_measure_v2",
+      "textFields": 42
+    },
+    {
+      "table": "ods_tech_state_v2",
+      "textFields": 34
+    }
+  ],
+  "longTextValidation": {
+    "tables": 10,
+    "fields": 305,
+    "characters": 5120,
+    "testRowsRolledBack": true
+  },
+  "buildResults": {
+    "pass": 155,
+    "success": 74
+  },
+  "businessAssertions": 11,
+  "odsFixtureRowsPreserved": true,
+  "commands": [
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "offlineCheck": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "liveModelImportApplied": false,
+  "applicationImagesDeployed": false
+}

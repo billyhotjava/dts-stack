@@ -267,6 +267,11 @@ public class AirflowDagService {
                 with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=30) as response:
                     if response.status < 200 or response.status >= 300:
                         raise RuntimeError(f"DTS_SCHEDULED_EXECUTION_REGISTER_FAILED: HTTP {response.status}")
+                    registered = json.load(response)
+                    runtime_job = registered.get("addaxJobPath")
+                    if runtime_job:
+                        operator = context["task"]
+                        operator.command = [*operator.command[:-1], runtime_job]
 
             """.formatted(
                 revisionId,

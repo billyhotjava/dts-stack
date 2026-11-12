@@ -1,0 +1,94 @@
+{
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "十九个正式菜单逐一加载，顺序、宿主路由及源码入口一致",
+      "result": "PASS"
+    },
+    {
+      "name": "建模概览保留摘要、最近模型、交付状态、待处理和快速入口",
+      "result": "PASS"
+    },
+    {
+      "name": "字段标准复用真实数据元目录，详情引用阻止删除",
+      "result": "PASS"
+    },
+    {
+      "name": "数据元维护保留专用字段，必填和数值约束可反馈",
+      "result": "PASS"
+    },
+    {
+      "name": "词根、命名词典、代码集与标准映射具有各自字段和动作",
+      "result": "PASS"
+    },
+    {
+      "name": "标准包预检不伪造文件解析，更换文件使应用资格失效",
+      "result": "PASS"
+    },
+    {
+      "name": "模型工作台保留对象目录、专用筛选和构建发布分列",
+      "result": "PASS"
+    },
+    {
+      "name": "模型编辑多标签保存字段，切换对象保留草稿，关闭提示未保存",
+      "result": "PASS"
+    },
+    {
+      "name": "六类模型创建与字段编码校验，不生成后台模型",
+      "result": "PASS"
+    },
+    {
+      "name": "加工算子嵌入既有加工配置，步骤切换保留已应用配置",
+      "result": "PASS"
+    },
+    {
+      "name": "构建发布分别确认，等待及失败保留原发布信息",
+      "result": "PASS"
+    },
+    {
+      "name": "历史修订和归档模型只读，部门切换清理编辑上下文",
+      "result": "PASS"
+    },
+    {
+      "name": "五类指标分别维护，已发布定义只读、计算保留固定版本",
+      "result": "PASS"
+    },
+    {
+      "name": "原子指标维护保存、发布与草稿计算限制",
+      "result": "PASS"
+    },
+    {
+      "name": "逆向建模四步、文件更换失效、来源与冲突检查、历史保留",
+      "result": "PASS"
+    },
+    {
+      "name": "模型、标准、指标关系图筛选、节点详情和空结果",
+      "result": "PASS"
+    },
+    {
+      "name": "工具箱按现有入口分工，固定修订可筛选保留并下载清单",
+      "result": "PASS"
+    },
+    {
+      "name": "只读角色限制列表和嵌入加工维护，正常状态恢复固定禁用",
+      "result": "PASS"
+    },
+    {
+      "name": "全站状态、三个宽度、抽屉关闭及页面无横向溢出",
+      "result": "PASS"
+    },
+    {
+      "name": "完整宿主评审说明关联原任务，未丢失 Jira 和源码依据",
+      "result": "PASS"
+    }
+  ],
+  "groups": 20,
+  "browser": "156.0.8078.79",
+  "backend_requests": [],
+  "console_errors": [],
+  "chromium95_runtime": "NOT_RUN",
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

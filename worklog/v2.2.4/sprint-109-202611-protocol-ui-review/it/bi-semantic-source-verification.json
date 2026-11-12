@@ -1,0 +1,8 @@
+{
+  "result": "PASS",
+  "source_hash_checks": 3,
+  "regenerated_source_assets": 1,
+  "javascript_syntax_files": 87,
+  "semantic_graph_tree_and_roles": "PASS",
+  "scope": "static fixtures only; product tests, authorization, SQL compilation and backend persistence NOT_RUN"
+}

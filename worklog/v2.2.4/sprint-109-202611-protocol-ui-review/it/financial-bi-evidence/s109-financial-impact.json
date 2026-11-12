@@ -1,0 +1,50 @@
+[
+  {
+    "file": "bi-chart.js",
+    "target": "fixedRows",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'fixedRows' not found\",\n  \"target\": {\n    \"name\": \"fixedRows\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "bi-chart.js",
+    "target": "queryView",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'queryView' not found\",\n  \"target\": {\n    \"name\": \"queryView\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "bi-analysis.js",
+    "target": "analysisPage",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'analysisPage' not found\",\n  \"target\": {\n    \"name\": \"analysisPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "bi.js",
+    "target": "dataDetail",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'dataDetail' not found\",\n  \"target\": {\n    \"name\": \"dataDetail\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "bi-publication.js",
+    "target": "bi-analysis-export",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bi-analysis-export' not found\",\n  \"target\": {\n    \"name\": \"bi-analysis-export\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "dashboard.js",
+    "target": "cardView",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'cardView' not found\",\n  \"target\": {\n    \"name\": \"cardView\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "bi-data.js",
+    "target": "spec",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'spec' not found\",\n  \"target\": {\n    \"name\": \"spec\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "dashboard-data.js",
+    "target": "dashboard",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'dashboard' not found\",\n  \"target\": {\n    \"name\": \"dashboard\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

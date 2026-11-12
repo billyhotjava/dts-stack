@@ -107,6 +107,9 @@ public class IngestionTaskService {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
+    @Autowired
+    private com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshService atomicModelRefresh;
+
     private final IngestionTaskRepository taskRepository;
     private final IngestionTaskRevisionRepository revisionRepository;
     private final IngestionExecutionRepository executionRepository;
@@ -885,6 +888,23 @@ public class IngestionTaskService {
         }
     }
 
+    /** Scheduled model refreshes use a job generated from this execution's sealed revision. */
+    @Transactional
+    public String scheduledModelRefreshJob(Long executionId) throws Exception {
+        IngestionExecution execution = executionRepository.findById(executionId)
+            .orElseThrow(() -> new IllegalStateException("Scheduled execution not found"));
+        IngestionTask task = accessContractService.materializeExecutionTask(execution.getTask(), execution.getTaskRevisionId());
+        if (!com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task)
+            || !"full_refresh".equalsIgnoreCase(task.getSyncMode())) return null;
+        if (!"running".equalsIgnoreCase(execution.getStatus()))
+            throw new IllegalStateException("MODEL_REFRESH_EXECUTION_NOT_RUNNING");
+        var source = resolveSource(task, null);
+        targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
+        atomicModelRefresh.prepare(task, execution);
+        var prepared = prepareExecutionAddaxJob(task, source, null, buildExecutionRuntimeContext(task, execution), execution);
+        return addaxJobService.toContainerJobPath(prepared.getAddaxJobPath());
+    }
+
     public IngestionTaskDTO validateAsyncExecutionRequest(Long taskId) {
         return taskMapper.toDto(loadExecutableTask(taskId));
     }
@@ -1246,6 +1266,8 @@ public class IngestionTaskService {
                 targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
             }
             if (!apiTask) {
+                if (com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task) && "full_refresh".equalsIgnoreCase(task.getSyncMode()))
+                    atomicModelRefresh.prepare(task, execution);
                 addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath(),task);
             }
             if (airflowEnabled && !apiTask) {

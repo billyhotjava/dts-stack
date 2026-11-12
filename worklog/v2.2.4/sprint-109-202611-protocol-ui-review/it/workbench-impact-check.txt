@@ -1,0 +1,25 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 59 files, 27 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable f → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Property key → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Property order → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Property visible → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable params → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable period → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable ready → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable assets → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable body → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable visible → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Variable target → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Property ACCESS_APPROVAL → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Property QUALITY → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+  Property SCHEMA_DRIFT → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.js
+... and 12 more
+
+人工范围复核（2026-11-11）：所有暂存文件仅Sprint 109；修改静态宿主分发、侧栏、两个服务导航、三个Task与证据。没有产品源码、正式构建、部署或真实接口操作。编辑前五个对象方法/测试回调的文件限定impact均UNKNOWN/未找到，不把该结果视为LOW；提交前detect-changes本次结果LOW、0产品流程。浏览器与源文件校验独立记录。

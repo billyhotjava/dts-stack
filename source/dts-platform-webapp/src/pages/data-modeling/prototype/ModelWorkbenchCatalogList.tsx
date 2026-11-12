@@ -307,7 +307,7 @@ export function ModelWorkbenchCatalogList({
 		summaryResult.identity === pageModelIdsKey ? summaryResult.data : new Map<string, ModelWorkbenchSummary>();
 	const summaryLoading = summaryResult.identity !== pageModelIdsKey || summaryResult.loading;
 	const runningBuildIds = Array.from(summaryByModel.values())
-		.filter((summary) => summary.build?.state === "RUNNING")
+		.filter((summary) => ["NOT_READY", "PROCESSING"].includes(summary.progress?.state || "") || summary.build?.state === "RUNNING")
 		.map((summary) => summary.modelSpecId)
 		.sort()
 		.join(",");
@@ -331,7 +331,7 @@ export function ModelWorkbenchCatalogList({
 				try {
 					rows = await getModelWorkbenchSummaries(modelSpecIds, undefined, controller.signal);
 				} catch {
-					// Keep the last known rows; each cell shows its own read state.
+					// The query boundary marks every requested row unreadable, including previously ready rows.
 				}
 				if (!active) return;
 				setSummaryResult((previous) => {
@@ -340,16 +340,16 @@ export function ModelWorkbenchCatalogList({
 					for (const row of rows || []) data.set(row.modelSpecId, row);
 					if (!rows)
 						for (const id of modelSpecIds)
-							if (!data.has(id))
-								data.set(id, {
+							data.set(id, {
 									modelSpecId: id,
 									modelRevision: 0,
 									modelChecksum: null,
+									build: null,
+									published: null,
+									...data.get(id),
 									readState: "FAILED",
 									reasonCode: "MODEL_WORKBENCH_SUMMARY_UNAVAILABLE",
-									build: null,
-									publishedReadState: "FAILED",
-									published: null,
+									progress: null, publishedReadState: "FAILED",
 								});
 					return { identity: pageModelIdsKey, data, loading: false };
 				});
@@ -498,7 +498,7 @@ export function ModelWorkbenchCatalogList({
 				),
 			},
 			{
-				title: "最近构建结果",
+				title: "当前状态",
 				key: "latest-build",
 				render: (_, row) =>
 					row.model ? (

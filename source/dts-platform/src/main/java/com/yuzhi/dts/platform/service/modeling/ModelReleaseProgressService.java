@@ -87,8 +87,14 @@ public class ModelReleaseProgressService {
         DataState data,
         List<String> waitingFor,
         UUID candidateId,
-        String note
-    ) {}
+        String note,
+        ModelCurrentProgress progress
+    ) {
+        public ModelProgress(UUID modelSpecId, String modelName, int revision, StructureState structure,
+            DataState data, List<String> waitingFor, UUID candidateId, String note) {
+            this(modelSpecId, modelName, revision, structure, data, waitingFor, candidateId, note, null);
+        }
+    }
 
     /** An upstream model the release needs published first. */
     public record UpstreamRef(UUID modelSpecId, String name) {}
@@ -153,6 +159,7 @@ public class ModelReleaseProgressService {
     private final ModelReleaseProgressRepository lookups;
     private final ModelBuildWaitRepository waits;
     private final ModelStructureBuildService structures;
+    private final ModelCurrentProgressQueryService currentProgress;
     @org.springframework.beans.factory.annotation.Autowired
     private ReleaseActionPolicy actionPolicy = new ReleaseActionPolicy("NONE");
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -163,13 +170,15 @@ public class ModelReleaseProgressService {
         ModelSpecApplicationService models,
         ModelReleaseProgressRepository lookups,
         ModelBuildWaitRepository waits,
-        ModelStructureBuildService structures
+        ModelStructureBuildService structures,
+        ModelCurrentProgressQueryService currentProgress
     ) {
         this.candidates = candidates;
         this.models = models;
         this.lookups = lookups;
         this.waits = waits;
         this.structures = structures;
+        this.currentProgress = currentProgress;
     }
 
     @Transactional(readOnly = true)
@@ -210,7 +219,11 @@ public class ModelReleaseProgressService {
             List.copyOf(view.allowedActions()), view.primaryBlocker(), actionPolicy.reviewRequired(),
             waiting.getOrDefault(view.candidate().id(), List.of()))).toList();
         Primary primary = primary(rows, involved);
-        return new ProgressView(env, summary(rows, primary), primary, List.copyOf(rows), involved);
+        var states = currentProgress.current(tenantId, env,
+            rows.stream().map(row -> ModelCurrentProgressQueryService.releaseRequest(row, env)).toList());
+        var currentRows = rows.stream().map(row -> new ModelProgress(row.modelSpecId(), row.modelName(), row.revision(),
+            row.structure(), row.data(), row.waitingFor(), row.candidateId(), row.note(), states.get(row.modelSpecId()))).toList();
+        return new ProgressView(env, summary(rows, primary), primary, currentRows, involved);
     }
 
     /**

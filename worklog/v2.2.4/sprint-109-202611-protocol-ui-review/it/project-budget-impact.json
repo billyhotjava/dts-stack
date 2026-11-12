@@ -1,0 +1,342 @@
+{
+  "index_result": "static functions mostly UNKNOWN; one test helper LOW with incomplete receiver typing",
+  "supplement": "manual script references, scoped diff, syntax, static navigation audit and browser checks",
+  "results": [
+    {
+      "file": "assets/modeling-data.js",
+      "target": "modeling-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'modeling-data' not found\",\n  \"target\": {\n    \"name\": \"modeling-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/integration-data.js",
+      "target": "integration-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'integration-data' not found\",\n  \"target\": {\n    \"name\": \"integration-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/quality-data.js",
+      "target": "quality-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'quality-data' not found\",\n  \"target\": {\n    \"name\": \"quality-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/governance-data.js",
+      "target": "governance-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'governance-data' not found\",\n  \"target\": {\n    \"name\": \"governance-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-data.js",
+      "target": "bi-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bi-data' not found\",\n  \"target\": {\n    \"name\": \"bi-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-data.js",
+      "target": "spec",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'spec' not found\",\n  \"target\": {\n    \"name\": \"spec\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-extra-data.js",
+      "target": "bi-extra-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bi-extra-data' not found\",\n  \"target\": {\n    \"name\": \"bi-extra-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-extra-data.js",
+      "target": "query",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'query' not found\",\n  \"target\": {\n    \"name\": \"query\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/dashboard-data.js",
+      "target": "dashboard",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'dashboard' not found\",\n  \"target\": {\n    \"name\": \"dashboard\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/screens-data.js",
+      "target": "component",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'component' not found\",\n  \"target\": {\n    \"name\": \"component\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/screens-data.js",
+      "target": "config",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'config' not found\",\n  \"target\": {\n    \"name\": \"config\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-cockpit-data.js",
+      "target": "bi-cockpit-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bi-cockpit-data' not found\",\n  \"target\": {\n    \"name\": \"bi-cockpit-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-workbench.js",
+      "target": "dimension-record",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'dimension-record' not found\",\n  \"target\": {\n    \"name\": \"dimension-record\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-workbench.js",
+      "target": "model-create",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'model-create' not found\",\n  \"target\": {\n    \"name\": \"model-create\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-workbench.js",
+      "target": "modelCatalog",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'modelCatalog' not found\",\n  \"target\": {\n    \"name\": \"modelCatalog\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-workbench.js",
+      "target": "modelEditor",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'modelEditor' not found\",\n  \"target\": {\n    \"name\": \"modelEditor\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-workbench.js",
+      "target": "modeling-workbench",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'modeling-workbench' not found\",\n  \"target\": {\n    \"name\": \"modeling-workbench\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-workbench.js",
+      "target": "workbench",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'workbench' not found\",\n  \"target\": {\n    \"name\": \"workbench\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-standards.js",
+      "target": "mapping-apply",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'mapping-apply' not found\",\n  \"target\": {\n    \"name\": \"mapping-apply\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-standards.js",
+      "target": "mapping-suggest",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'mapping-suggest' not found\",\n  \"target\": {\n    \"name\": \"mapping-suggest\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-standards.js",
+      "target": "standard-apply",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-apply' not found\",\n  \"target\": {\n    \"name\": \"standard-apply\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-standards.js",
+      "target": "standard-delete",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-delete' not found\",\n  \"target\": {\n    \"name\": \"standard-delete\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-standards.js",
+      "target": "standard-detail",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standard-detail' not found\",\n  \"target\": {\n    \"name\": \"standard-detail\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-standards.js",
+      "target": "standardEditor",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standardEditor' not found\",\n  \"target\": {\n    \"name\": \"standardEditor\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-flows.js",
+      "target": "graphNodes",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'graphNodes' not found\",\n  \"target\": {\n    \"name\": \"graphNodes\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-flows.js",
+      "target": "graphPage",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'graphPage' not found\",\n  \"target\": {\n    \"name\": \"graphPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling-flows.js",
+      "target": "reversePage",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'reversePage' not found\",\n  \"target\": {\n    \"name\": \"reversePage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-chart.js",
+      "target": "fixedRows",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'fixedRows' not found\",\n  \"target\": {\n    \"name\": \"fixedRows\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-chart.js",
+      "target": "queryView",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'queryView' not found\",\n  \"target\": {\n    \"name\": \"queryView\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-cockpit-views.js",
+      "target": "bc-ranking-export",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bc-ranking-export' not found\",\n  \"target\": {\n    \"name\": \"bc-ranking-export\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-cockpit-views.js",
+      "target": "overview",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'overview' not found\",\n  \"target\": {\n    \"name\": \"overview\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-cockpit-views.js",
+      "target": "render",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'render' not found\",\n  \"target\": {\n    \"name\": \"render\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/modeling.js",
+      "target": "home",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'home' not found\",\n  \"target\": {\n    \"name\": \"home\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-library.js",
+      "target": "bi-library",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bi-library' not found\",\n  \"target\": {\n    \"name\": \"bi-library\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/bi-publication.js",
+      "target": "bi-analysis-export",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'bi-analysis-export' not found\",\n  \"target\": {\n    \"name\": \"bi-analysis-export\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/screen-runtime.js",
+      "target": "renderComponent",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'renderComponent' not found\",\n  \"target\": {\n    \"name\": \"renderComponent\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/screen-runtime.js",
+      "target": "trigger",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'trigger' not found\",\n  \"target\": {\n    \"name\": \"trigger\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/screen-data-panel.js",
+      "target": "dataProperties",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'dataProperties' not found\",\n  \"target\": {\n    \"name\": \"dataProperties\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/screen-data-panel.js",
+      "target": "sc-data-test",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'sc-data-test' not found\",\n  \"target\": {\n    \"name\": \"sc-data-test\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/integration-plan.js",
+      "target": "detail",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'detail' not found\",\n  \"target\": {\n    \"name\": \"detail\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/integration-plan.js",
+      "target": "discovered",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'discovered' not found\",\n  \"target\": {\n    \"name\": \"discovered\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/integration-plan.js",
+      "target": "fileResource",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'fileResource' not found\",\n  \"target\": {\n    \"name\": \"fileResource\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/integration-plan.js",
+      "target": "landingStep",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'landingStep' not found\",\n  \"target\": {\n    \"name\": \"landingStep\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/quality-rules.js",
+      "target": "rulesPage",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'rulesPage' not found\",\n  \"target\": {\n    \"name\": \"rulesPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/quality-reports.js",
+      "target": "reportPage",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'reportPage' not found\",\n  \"target\": {\n    \"name\": \"reportPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/services.js",
+      "target": "datasets",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'datasets' not found\",\n  \"target\": {\n    \"name\": \"datasets\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/services-products.js",
+      "target": "catalogDialog",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'catalogDialog' not found\",\n  \"target\": {\n    \"name\": \"catalogDialog\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/services-products.js",
+      "target": "productDialog",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'productDialog' not found\",\n  \"target\": {\n    \"name\": \"productDialog\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/development-data.js",
+      "target": "development-data",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'development-data' not found\",\n  \"target\": {\n    \"name\": \"development-data\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/development-observability.js",
+      "target": "elt",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'elt' not found\",\n  \"target\": {\n    \"name\": \"elt\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/governance-lineage.js",
+      "target": "filters",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'filters' not found\",\n  \"target\": {\n    \"name\": \"filters\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/governance-lineage.js",
+      "target": "governance-lineage",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'governance-lineage' not found\",\n  \"target\": {\n    \"name\": \"governance-lineage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "assets/governance-lineage.js",
+      "target": "select",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'select' not found\",\n  \"target\": {\n    \"name\": \"select\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "it/bi-core-smoke.mjs",
+      "target": "check",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'check' not found\",\n  \"target\": {\n    \"name\": \"check\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "it/modeling-smoke.mjs",
+      "target": "check",
+      "exit": 1,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'check' not found\",\n  \"target\": {\n    \"name\": \"check\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+    },
+    {
+      "file": "it/bi-cockpit-smoke.mjs",
+      "target": "check",
+      "exit": 0,
+      "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"target\": {\n    \"id\": \"Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-cockpit-smoke.mjs:check\",\n    \"name\": \"check\",\n    \"type\": \"Function\",\n    \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-cockpit-smoke.mjs\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": 1,\n  \"risk\": \"LOW\",\n  \"riskSharedAxes\": \"LOW\",\n  \"riskScale\": {\n    \"comparableAcrossKinds\": true,\n    \"unusedAxes\": []\n  },\n  \"epistemic\": \"lower-bound\",\n  \"boundaries\": [\n    \"43 call sites invoking `check` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher.\"\n  ],\n  \"causes\": {\n    \"scopeExtractionFiles\": 0,\n    \"receiverTyping\": 43,\n    \"dispatchBoundary\": 0,\n    \"externalBoundary\": 0,\n    \"undecidedSatisfaction\": 0,\n    \"callableValueReferences\": 0\n  },\n  \"summary\": {\n    \"direct\": 1,\n    \"processes_affected\": 0,\n    \"modules_affected\": 0\n  },\n  \"byDepthCounts\": {\n    \"1\": 1\n  },\n  \"affected_processes\": [],\n  \"affected_modules\": []\n}\n"
+    }
+  ]
+}

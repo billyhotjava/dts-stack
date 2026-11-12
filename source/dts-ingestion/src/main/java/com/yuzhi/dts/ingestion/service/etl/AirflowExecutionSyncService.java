@@ -52,6 +52,9 @@ public class AirflowExecutionSyncService {
     private IngestionAccessContractService accessContractService;
     private IngestionTaskService ingestionTaskService;
     private RollbackRecoveryService rollbackRecoveryService;
+
+    @Autowired
+    private AtomicModelRefreshService atomicRefresh;
     private PostIngestionQualityWorkflowService postIngestionQualityWorkflowService;
 
     public AirflowExecutionSyncService(
@@ -374,6 +377,26 @@ public class AirflowExecutionSyncService {
                 }
             }
         }
+        if ("cancel_requested".equalsIgnoreCase(execution.getStatus()) && AtomicModelRefreshPlan.required(task)) {
+            status = "cancelled";
+            errorMessage = null;
+        }
+        if (!"success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task)) {
+            execution.setRowsWritten(0L); // Accepted scratch rows were never committed to the model table.
+            if ("failed".equalsIgnoreCase(status))
+                errorMessage = "暂存阶段：" + (StringUtils.hasText(errorMessage) ? errorMessage : "接入未完成")
+                    + " 本批次未提交到模型表，原数据已保留。";
+        }
+        if ("success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task)) {
+            try {
+                atomicRefresh.commit(task, execution);
+            } catch (Exception failure) {
+                status = "failed";
+                execution.setRowsWritten(null);
+                errorMessage = "MODEL_REFRESH_COMMIT_UNCONFIRMED：整批接入未确认成功，请检查接入日志";
+                LOG.warn("event=model_refresh_commit_failed execution={} cause={}", execution.getId(), failure.getClass().getSimpleName(), failure);
+            }
+        }
         execution.setStatus(status);
         execution.setEndTime(Instant.now());
         IngestionExecutionLineageSnapshot.applyIfMissing(execution, task);
@@ -410,6 +433,7 @@ public class AirflowExecutionSyncService {
             canonicalTask.setLastExecutedAt(execution.getEndTime());
         }
         taskRepository.save(canonicalTask);
+        cleanModelRefreshStageAfterCommit(task, execution);
         LOG.info("[airflow] synced execution {} status={}", execution.getId(), status);
         try {
             boolean lineageSynced = platformInfraClient.syncIngestionExecutionLineage(task, execution);
@@ -455,6 +479,25 @@ public class AirflowExecutionSyncService {
                 meta.put("error", message);
             }
             auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, task.getName(), meta);
+        }
+    }
+
+    private void cleanModelRefreshStageAfterCommit(IngestionTask task, IngestionExecution execution) {
+        if (!AtomicModelRefreshPlan.required(task)) return;
+        Runnable cleanup = () -> {
+            try {
+                atomicRefresh.cleanup(task, execution.getId());
+            } catch (Exception failure) {
+                LOG.warn("event=model_refresh_stage_cleanup_failed execution={} cause={}",
+                    execution.getId(), failure.getClass().getSimpleName(), failure);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { cleanup.run(); }
+            });
+        } else {
+            cleanup.run();
         }
     }
 

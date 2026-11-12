@@ -1,0 +1,74 @@
+[
+  {
+    "file": "project-payment-flow.js",
+    "target": "date",
+    "exit": 0,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"target\": {\n    \"id\": \"Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js:fn@0:1.fn@19:8.date@22:24\",\n    \"name\": \"date\",\n    \"type\": \"Variable\",\n    \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": 0,\n  \"risk\": \"UNKNOWN\",\n  \"riskSharedAxes\": \"UNKNOWN\",\n  \"riskScale\": {\n    \"comparableAcrossKinds\": true,\n    \"unusedAxes\": []\n  },\n  \"riskNote\": \"No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.\",\n  \"epistemic\": \"exact\",\n  \"summary\": {\n    \"direct\": 0,\n    \"processes_affected\": 0,\n    \"modules_affected\": 0\n  },\n  \"byDepthCounts\": {},\n  \"affected_processes\": [],\n  \"affected_modules\": []\n}\n"
+  },
+  {
+    "file": "project-payment-flow.js",
+    "target": "preview",
+    "exit": 0,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"status\": \"ambiguous\",\n  \"message\": \"Found 3 symbols matching 'preview'. Blast radius differs per candidate (max 0 impacted at risk UNKNOWN). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.\",\n  \"target\": {\n    \"name\": \"preview\"\n  },\n  \"direction\": \"upstream\",\n  \"totalCandidates\": 3,\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\",\n  \"maxImpactedCount\": 0,\n  \"maxRisk\": \"UNKNOWN\",\n  \"candidates\": [\n    {\n      \"uid\": \"Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js:fn@0:1.preview@2:146\",\n      \"name\": \"preview\",\n      \"kind\": \"\",\n      \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js\",\n      \"line\": 3,\n      \"score\": 0.9,\n      \"impactedCount\": 0,\n      \"risk\": \"UNKNOWN\",\n      \"riskSharedAxes\": \"UNKNOWN\",\n      \"riskScale\": {\n        \"comparableAcrossKinds\": false,\n        \"unusedAxes\": [\n          {\n            \"axis\": \"processes\",\n            \"reason\": \"enrichment-skipped\"\n          },\n          {\n            \"axis\": \"modules\",\n            \"reason\": \"enrichment-skipped\"\n          }\n        ]\n      },\n      \"direct\": 0,\n      \"riskNote\": \"No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.\"\n    },\n    {\n      \"uid\": \"Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js:fn@0:1.fn@51:10.preview@52:2\",\n      \"name\": \"preview\",\n      \"kind\": \"Variable\",\n      \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js\",\n      \"line\": 53,\n      \"score\": 0.9,\n      \"impactedCount\": 0,\n      \"risk\": \"UNKNOWN\",\n      \"riskSharedAxes\": \"UNKNOWN\",\n      \"riskScale\": {\n        \"comparableAcrossKinds\": false,\n        \"unusedAxes\": [\n          {\n            \"axis\": \"processes\",\n            \"reason\": \"enrichment-skipped\"\n          },\n          {\n            \"axis\": \"modules\",\n            \"reason\": \"enrichment-skipped\"\n          }\n        ]\n      },\n      \"direct\": 0,\n      \"riskNote\": \"No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.\"\n    },\n    {\n      \"uid\": \"Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js:fn@0:1.fn@67:35.preview@72:3\",\n      \"name\": \"preview\",\n      \"kind\": \"Variable\",\n      \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/project-payment-flow.js\",\n      \"line\": 73,\n      \"score\": 0.9,\n      \"impactedCount\": 0,\n      \"risk\": \"UNKNOWN\",\n      \"riskSharedAxes\": \"UNKNOWN\",\n      \"riskScale\": {\n        \"comparableAcrossKinds\": false,\n        \"unusedAxes\": [\n          {\n            \"axis\": \"processes\",\n            \"reason\": \"enrichment-skipped\"\n          },\n          {\n            \"axis\": \"modules\",\n            \"reason\": \"enrichment-skipped\"\n          }\n        ]\n      },\n      \"direct\": 0,\n      \"riskNote\": \"No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.\"\n    }\n  ]\n}\n"
+  },
+  {
+    "file": "project-payment-flow.js",
+    "target": "modelInput",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'modelInput' not found\",\n  \"target\": {\n    \"name\": \"modelInput\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "integration-plan.js",
+    "target": "sourceStep",
+    "exit": 0,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"target\": {\n    \"id\": \"Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js:fn@0:1.sourceStep@14:2\",\n    \"name\": \"sourceStep\",\n    \"type\": \"Function\",\n    \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": 2,\n  \"risk\": \"LOW\",\n  \"riskSharedAxes\": \"LOW\",\n  \"riskScale\": {\n    \"comparableAcrossKinds\": true,\n    \"unusedAxes\": []\n  },\n  \"epistemic\": \"exact\",\n  \"summary\": {\n    \"direct\": 1,\n    \"processes_affected\": 0,\n    \"modules_affected\": 1\n  },\n  \"byDepthCounts\": {\n    \"1\": 1,\n    \"2\": 1\n  },\n  \"affected_processes\": [],\n  \"affected_modules\": [\n    {\n      \"name\": \"Assets\",\n      \"hits\": 1,\n      \"impact\": \"direct\"\n    }\n  ]\n}\n"
+  },
+  {
+    "file": "integration-plan.js",
+    "target": "mapping",
+    "exit": 0,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"target\": {\n    \"id\": \"Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js:fn@0:1.mapping@20:2\",\n    \"name\": \"mapping\",\n    \"type\": \"Function\",\n    \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": 3,\n  \"risk\": \"LOW\",\n  \"riskSharedAxes\": \"LOW\",\n  \"riskScale\": {\n    \"comparableAcrossKinds\": true,\n    \"unusedAxes\": []\n  },\n  \"epistemic\": \"exact\",\n  \"summary\": {\n    \"direct\": 1,\n    \"processes_affected\": 0,\n    \"modules_affected\": 1\n  },\n  \"byDepthCounts\": {\n    \"1\": 1,\n    \"2\": 1,\n    \"3\": 1\n  },\n  \"affected_processes\": [],\n  \"affected_modules\": [\n    {\n      \"name\": \"Assets\",\n      \"hits\": 3,\n      \"impact\": \"direct\"\n    }\n  ]\n}\n"
+  },
+  {
+    "file": "integration-plan.js",
+    "target": "renderWizard",
+    "exit": 0,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"target\": {\n    \"id\": \"Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js:fn@0:1.renderWizard@44:2\",\n    \"name\": \"renderWizard\",\n    \"type\": \"Function\",\n    \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": 1,\n  \"risk\": \"LOW\",\n  \"riskSharedAxes\": \"LOW\",\n  \"riskScale\": {\n    \"comparableAcrossKinds\": true,\n    \"unusedAxes\": []\n  },\n  \"epistemic\": \"exact\",\n  \"summary\": {\n    \"direct\": 1,\n    \"processes_affected\": 0,\n    \"modules_affected\": 0\n  },\n  \"byDepthCounts\": {\n    \"1\": 1\n  },\n  \"affected_processes\": [],\n  \"affected_modules\": []\n}\n"
+  },
+  {
+    "file": "integration-plan.js",
+    "target": "validation",
+    "exit": 0,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"target\": {\n    \"id\": \"Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js:fn@0:1.validation@53:2\",\n    \"name\": \"validation\",\n    \"type\": \"Function\",\n    \"filePath\": \"worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/integration-plan.js\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": 1,\n  \"risk\": \"LOW\",\n  \"riskSharedAxes\": \"LOW\",\n  \"riskScale\": {\n    \"comparableAcrossKinds\": true,\n    \"unusedAxes\": []\n  },\n  \"epistemic\": \"exact\",\n  \"summary\": {\n    \"direct\": 1,\n    \"processes_affected\": 0,\n    \"modules_affected\": 0\n  },\n  \"byDepthCounts\": {\n    \"1\": 1\n  },\n  \"affected_processes\": [],\n  \"affected_modules\": []\n}\n"
+  },
+  {
+    "file": "integration-plan.js",
+    "target": "submit",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'submit' not found\",\n  \"target\": {\n    \"name\": \"submit\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "integration-plan.js",
+    "target": "change",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'change' not found\",\n  \"target\": {\n    \"name\": \"change\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "integration-plan.js",
+    "target": "click",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'click' not found\",\n  \"target\": {\n    \"name\": \"click\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "model-delivery-data.js",
+    "target": "sourceInput",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'sourceInput' not found\",\n  \"target\": {\n    \"name\": \"sourceInput\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "modeling-transform.js",
+    "target": "visualTransform",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'visualTransform' not found\",\n  \"target\": {\n    \"name\": \"visualTransform\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

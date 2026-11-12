@@ -980,14 +980,14 @@ class AddaxJobServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void boundFileKeepsExplicitWriterColumnsWithoutAnyTargetMutationSql() throws Exception {
+    void boundFullRefreshStagesRowsWithoutChangingTheModelTarget() throws Exception {
         var result = addaxJobService.createJob(
             "bound-file-columns", "txtfilereader",
             Map.of("path", java.util.List.of("/tmp/input.csv"), "_fileType", "csv",
                 "_fileColumns", java.util.List.of(Map.of("name", "record_id", "type", "string"), Map.of("name", "amount", "type", "string"))),
             "postgresqlwriter",
             Map.of("jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin", "username", "biadmin",
-                "password", "fixture-only-password", "table", "public.ods_existing", "modelTarget", Map.of("schemaVersion", 1)),
+                "password", "fixture-only-password", "table", "public.ods_existing", "modelTarget", Map.of("schemaVersion", 1,"schemaName","public","tableName","ods_existing","modelSpecId","10000000-0000-0000-0000-000000000001","physicalVersion","20000000-0000-0000-0000-000000000001")),
             null, "full_refresh", null, Map.of("executionId", "903", "batchId", "batch-903", "taskId", "11")
         );
         Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
@@ -995,8 +995,9 @@ class AddaxJobServiceTest {
         Map<String, Object> writer = (Map<String, Object>) content.get("writer");
         Map<String, Object> parameters = (Map<String, Object>) writer.get("parameter");
         assertThat((java.util.List<String>) parameters.get("column")).containsExactly("\"record_id\"", "\"amount\"");
-        assertThat(parameters).doesNotContainKeys("preSql", "postSql", "modelTarget");
-        assertThat(objectMapper.writeValueAsString(job)).doesNotContain("CREATE TABLE", "ALTER TABLE", "DELETE FROM", "TRUNCATE", "DROP TABLE");
+        assertThat(parameters).doesNotContainKeys("postSql", "modelTarget");
+        assertThat(objectMapper.writeValueAsString(job)).contains("_dts_model_refresh_903","CREATE TABLE");
+        assertThat(objectMapper.writeValueAsString(job)).doesNotContain("ALTER TABLE", "DELETE FROM", "TRUNCATE TABLE public.ods_existing", "DROP TABLE public.ods_existing");
     }
 
     @Test
@@ -1530,6 +1531,46 @@ class AddaxJobServiceTest {
         assertThat(preSql).noneMatch(sql -> sql.startsWith("TRUNCATE TABLE"));
         java.util.List<String> postSql = (java.util.List<String>) writerParams.get("postSql");
         assertThat(postSql).anyMatch(sql -> sql.contains("DELETE FROM ods_patent_info") && sql.contains("<> '901'"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReplaceOnlyAnEarlierRunOfTheSameFileWhenAppending() throws Exception {
+        java.util.List<String> postSql = appendedFilePostSql("hash-a");
+
+        assertThat(postSql).filteredOn(sql -> sql.startsWith("DELETE FROM")).singleElement().satisfies(sql -> {
+            assertThat(sql).contains("DELETE FROM ods_patent_info", "<> '904'", "\"_dts_file_hash\" = 'hash-a'");
+        });
+    }
+
+    @Test
+    void shouldOnlyAddRowsWhenAnAppendedFileHasNoHash() throws Exception {
+        assertThat(appendedFilePostSql(null)).noneMatch(sql -> sql.startsWith("DELETE FROM"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private java.util.List<String> appendedFilePostSql(String fileHash) throws Exception {
+        Map<String, Object> readerConfig = new java.util.LinkedHashMap<>(Map.of(
+            "_fileColumns", java.util.List.of(Map.of("safeName", "patent_no", "type", "string")),
+            "path", java.util.List.of("/opt/airflow/dags/exchange/excel/demo/source.xlsx"),
+            "_fileLanding", Map.of("landingMode", "create_new", "targetTable", "ods_patent_info", "loadMode", "append")
+        ));
+        if (fileHash != null) readerConfig.put("_fileHash", fileHash);
+        Map<String, Object> writerConfig = Map.of(
+            "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
+            "username", "biadmin",
+            "password", "fixture-only-password",
+            "table", "ods_patent_info"
+        );
+        AddaxJobService.AddaxJobResult result = addaxJobService.createJob(
+            "file-append-test", "excelreader", readerConfig, "postgresqlwriter", writerConfig, null, "full_refresh",
+            null, Map.of("executionId", "904", "batchId", "batch-904", "taskId", "9")
+        );
+        Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> writerParams = (Map<String, Object>) ((Map<String, Object>) content.get("writer")).get("parameter");
+        Object postSql = writerParams.get("postSql");
+        return postSql == null ? java.util.List.of() : (java.util.List<String>) postSql;
     }
 
     @Test

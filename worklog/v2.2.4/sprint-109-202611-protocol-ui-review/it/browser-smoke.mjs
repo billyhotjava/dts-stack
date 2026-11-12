@@ -48,37 +48,39 @@ try{
   await page.locator('#task-rows .task-pages a').click();
   await page.waitForLoadState('load');
   assert.ok(page.url().includes('standards.html?pg=PG-002'));
-  await page.locator('[data-panel=documents]').waitFor({state:'visible'});
+  await page.locator('.document-library').waitFor({state:'visible'});
  });
  await check('文件维护必填校验、待审批结果、关闭与焦点',async()=>{
-  await page.locator('[data-panel=documents] tbody tr').first().getByRole('button',{name:'维护申请',exact:true}).click();
+  await page.locator('[data-doc-action="edit"][data-id="doc-project-standard"]').click();
   const dialog=page.getByRole('dialog');
-  await dialog.getByRole('button',{name:'确认示例操作'}).click();
-  assert.equal(await dialog.locator('[name="申请原因"]').evaluate(x=>x.validity.valueMissing),true);
-  await dialog.getByLabel('申请原因').fill('界面评审示例：补充修订说明。');
+  await dialog.getByRole('button',{name:'保存送审示例'}).click();
+  assert.equal(await dialog.getByLabel('维护原因').evaluate(x=>x.validity.valueMissing),true);
+  await dialog.getByLabel('维护原因').fill('界面评审示例：补充修订说明。');
   await dialog.getByLabel('选择文件',{exact:true}).setInputFiles({name:'制度样例.doc',mimeType:'application/msword',buffer:Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])});
-  await dialog.getByRole('button',{name:'确认示例操作'}).click();
-  assert.ok((await page.getByRole('dialog').innerText()).includes('待审批'));
-  await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
+  await page.waitForFunction(()=>Boolean(window.DTS_STANDARD_DOCUMENTS.upload));
+  await dialog.getByRole('button',{name:'保存送审示例'}).click();
+  assert.equal(await page.getByRole('dialog').count(),0);
   assert.ok((await page.evaluate(()=>document.activeElement.textContent)).includes('维护申请'));
-  assert.ok((await page.locator('[data-panel=documents] tbody tr').first().innerText()).includes('待审批（示例）'));
+  assert.ok((await page.locator('.document-library tbody tr').first().innerText()).includes('待审批（原版本保持）'));
  });
  await check('填报设计、下发、金额小数填写与提交',async()=>{
-  await go('fill-forms');const before=await page.locator('#form-fields .field').count();
+  await go('fill-forms');const before=await page.locator('[data-fp-action="select-field"]').count();
   await page.getByRole('button',{name:'日期',exact:true}).click();
-  assert.equal(await page.locator('#form-fields .field').count(),before+1);
-  await page.getByLabel('字段名称',{exact:true}).fill('业务发生日期');
-  await page.getByRole('button',{name:'更新示例字段'}).click();
-  assert.ok((await page.locator('#form-fields').innerText()).includes('业务发生日期'));
-  await go('fill-tasks');await page.getByRole('button',{name:'新建并下发'}).click();
-  await page.getByRole('dialog').getByLabel('任务名称').fill('界面评审填报任务');
-  await page.getByRole('dialog').getByRole('button',{name:'确认示例操作'}).click();
-  assert.ok((await page.getByRole('dialog').innerText()).includes('已下发'));
-  await go('fill-entry');await page.getByLabel('业务编码',{exact:true}).fill('DEMO-TEST');
-  await page.getByLabel('业务名称',{exact:true}).fill('界面评审业务');
-  await page.getByLabel('业务金额',{exact:true}).fill('1200.50');
+  assert.equal(await page.locator('[data-fp-action="select-field"]').count(),before+1);
+  await page.getByLabel('字段名称',{exact:true}).fill('计划发生日期');
+  await page.getByRole('button',{name:'更新字段',exact:true}).click();
+  assert.ok((await page.locator('#form-fields').innerText()).includes('计划发生日期'));
+  await page.getByRole('button',{name:'保存表单设计',exact:true}).click();
+  await go('fill-tasks');await page.getByRole('button',{name:'新建并下发',exact:true}).click();
+  await page.getByRole('dialog').getByLabel('任务名称').fill('界面评审资金计划任务');
+  await page.locator('#fp-dispatch-form [name="department"]').first().check();
+  await page.locator('button[form="fp-dispatch-form"]').click();
+  assert.ok((await page.locator('#fp-error').innerText()).includes('已下发'));
+  await go('fill-entry');await page.getByLabel('资金计划编号',{exact:true}).fill('FP-TEST');
+  await page.getByLabel('项目编码',{exact:true}).selectOption('PRJ-2026-001');
+  await page.getByLabel('计划金额（元）',{exact:true}).fill('1200.50');
   await page.getByRole('button',{name:'提交填报',exact:true}).click();
-  assert.ok((await page.locator('.state-feedback').first().innerText()).includes('已提交'));
+  assert.ok((await page.locator('#fp-error').innerText()).includes('已提交'));
  });
  await check('12类算子可添加，配置与预览可观察',async()=>{
   await go('model-editor');
@@ -136,7 +138,7 @@ try{
   await page.locator('#review-state').selectOption('error');
   await page.getByRole('button',{name:'重试示例'}).click();assert.ok(await page.locator('.business-view').isVisible());
   await go('standards');await page.locator('#review-state').selectOption('disabled');
-  assert.ok(await page.getByRole('button',{name:'文件维护申请',exact:true}).isDisabled());
+  assert.ok(await page.getByRole('button',{name:'送审文件',exact:true}).isDisabled());
   await page.locator('#review-state').selectOption('success');
   assert.ok((await page.locator('#page-feedback').innerText()).includes('示例操作已完成'));
  });
@@ -179,26 +181,22 @@ try{
   assert.ok((await page.locator('table').last().innerText()).includes('已还原（示例）'));
  });
  await check('制度文件选取、删除免选文件与三格式样例下载',async()=>{
-  await go('standards');await page.locator('[data-tab=documents]').click();
-  await page.locator('[data-panel=documents] tbody tr').first().getByRole('button',{name:'维护申请',exact:true}).click();
-  await page.getByLabel('申请原因',{exact:true}).fill('核对静态选择流程');
-  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();
+  await go('standards');await page.locator('[data-doc-action="edit"][data-id="doc-intake-policy"]').click();
+  await page.getByLabel('维护原因',{exact:true}).fill('核对静态选择流程');
+  await page.getByRole('button',{name:'保存送审示例',exact:true}).click();
   assert.equal(await page.getByLabel('选择文件',{exact:true}).evaluate(x=>x.validity.valueMissing),true);
   await page.getByLabel('选择文件',{exact:true}).setInputFiles({name:'wrong.exe',mimeType:'application/octet-stream',buffer:Buffer.from('sample')});
-  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();
-  assert.ok((await page.locator('#drawer-error').innerText()).includes('DOC'));
-  await page.getByLabel('维护类型',{exact:true}).selectOption('删除生效文件');
+  assert.ok((await page.locator('#doc-file-feedback').innerText()).includes('DOC'));
+  await page.locator('#doc-maintenance').selectOption('删除');
   assert.ok(await page.getByLabel('选择文件',{exact:true}).isDisabled());
-  assert.equal(await page.locator('#drawer-error').innerText(),'');
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.getByRole('dialog').evaluate(x=>x.getBoundingClientRect().width<=innerWidth));
   await page.screenshot({path:path.join(evidence,'document-drawer-390.png')});
   await page.setViewportSize({width:1366,height:768});
-  await page.getByRole('button',{name:'确认示例操作',exact:true}).click();
-  assert.ok((await page.getByRole('dialog').innerText()).includes('待审批'));
-  await page.keyboard.press('Escape');
-  for(const [ext,magic] of [['doc','d0cf11e0a1b11ae1'],['docx','504b'],['pdf','25504446']]){
-   const event=page.waitForEvent('download');await page.locator('[data-document-download="'+ext+'"]').click();
+  await page.getByRole('button',{name:'保存送审示例',exact:true}).click();
+  assert.ok((await page.locator('.document-library').innerText()).includes('待审批（原版本保持）'));
+  for(const [id,version,ext,magic] of [['doc-project-standard',2,'doc','d0cf11e0a1b11ae1'],['doc-quality-policy',1,'docx','504b'],['doc-intake-policy',1,'pdf','25504446']]){
+   const event=page.waitForEvent('download');await page.locator('[data-doc-action="download"][data-id="'+id+'"][data-version="'+version+'"]').click();
    const download=await event;assert.ok(download.suggestedFilename().endsWith('.'+ext));
    assert.ok(fs.readFileSync(await download.path()).toString('hex').startsWith(magic));
   }
@@ -206,32 +204,33 @@ try{
  await check('填报模板、导入预览、错误行与有效行草稿',async()=>{
   await go('fill-summary');
   const templateEvent=page.waitForEvent('download');await page.getByRole('button',{name:'下载填报模板',exact:true}).click();
-  const template=await templateEvent;assert.ok(fs.readFileSync(await template.path(),'utf8').includes('业务编码'));
+  const template=await templateEvent;assert.ok(fs.readFileSync(await template.path(),'utf8').includes('plan_code'));
   await page.getByRole('button',{name:'导入填报数据',exact:true}).click();
-  await page.getByRole('button',{name:'校验示例',exact:true}).click();
-  assert.equal(await page.getByLabel('选择文件',{exact:true}).evaluate(x=>x.validity.valueMissing),true);
-  await page.getByLabel('选择文件',{exact:true}).setInputFiles({name:'填报样例.csv',mimeType:'text/csv',buffer:Buffer.from('业务编码,业务金额\nDEMO-001,1200.50')});
-  await page.getByRole('button',{name:'校验示例',exact:true}).click();
-  assert.ok((await page.locator('#fill-import-preview').innerText()).includes('第3行'));
-  assert.ok((await page.locator('#fill-import-preview').innerText()).includes('业务编码不能为空'));
+  assert.ok(await page.getByRole('button',{name:'保存有效行草稿示例',exact:true}).isDisabled());
+  const text=await page.evaluate(()=>{const P=DTS_FUNDING_PLAN,row=P.copy(P.state.records[0]),schema=P.schema(P.task('funding-202611').formVersion);row.data.plan_code='FP-BROWSER-IMPORT';row.data.planned_amount='1200.50';const bad=P.copy(row);bad.data.plan_code='';return P.csv([row,bad],schema);});
+  await page.getByLabel('选择填报文件',{exact:true}).setInputFiles({name:'填报样例.csv',mimeType:'text/csv',buffer:Buffer.from(text)});
+  await page.waitForFunction(()=>DTS_FUNDING_UI.import!==null);
+  assert.ok((await page.locator('#fp-import-preview').innerText()).includes('编号必填'));
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.getByRole('dialog').evaluate(x=>x.getBoundingClientRect().width<=innerWidth));
   await page.screenshot({path:path.join(evidence,'fill-import-drawer-390.png')});
   await page.setViewportSize({width:1366,height:768});
-  const errorEvent=page.waitForEvent('download');await page.getByRole('button',{name:'下载错误明细示例',exact:true}).click();
-  assert.ok(fs.readFileSync(await (await errorEvent).path(),'utf8').includes('业务编码不能为空'));
-  await page.getByLabel('选择文件',{exact:true}).setInputFiles({name:'另一个.csv',mimeType:'text/csv',buffer:Buffer.from('sample')});
+  const errorEvent=page.waitForEvent('download');await page.getByRole('button',{name:'下载问题报告',exact:true}).click();
+  assert.ok(fs.readFileSync(await (await errorEvent).path(),'utf8').includes('编号必填'));
+  await page.getByLabel('选择填报文件',{exact:true}).setInputFiles({name:'另一个.csv',mimeType:'text/csv',buffer:Buffer.from('sample')});
   assert.ok(await page.getByRole('button',{name:'保存有效行草稿示例',exact:true}).isDisabled());
-  await page.getByRole('button',{name:'校验示例',exact:true}).click();
+  await page.getByLabel('选择填报文件',{exact:true}).setInputFiles({name:'填报样例.csv',mimeType:'text/csv',buffer:Buffer.from(text)});
+  await page.waitForFunction(()=>DTS_FUNDING_UI.import!==null);
   await page.getByRole('button',{name:'保存有效行草稿示例',exact:true}).click();
-  const result=await page.getByRole('dialog').innerText();assert.ok(result.includes('草稿'));assert.ok(result.includes('第3行'));assert.ok(result.includes('未提交'));
+  assert.ok((await page.locator('#fp-error').innerText()).includes('草稿'));
+  assert.equal(await page.evaluate(()=>DTS_FUNDING_PLAN.state.records.find(row=>row.data.plan_code==='FP-BROWSER-IMPORT').status),'已暂存');
  });
  await check('只读状态禁止行内维护和算子修改，查看与恢复正常可用',async()=>{
-  await go('standards');await page.locator('[data-tab=documents]').click();
-  const row=page.locator('[data-panel=documents] tbody tr').first();const before=await row.innerText();
+  await go('standards');
+  const row=page.locator('.document-library tbody tr').first();const before=await row.innerText();
   await page.locator('#review-state').selectOption('disabled');
   assert.ok(await row.getByRole('button',{name:'维护申请',exact:true}).isDisabled());
-  await row.getByRole('button',{name:'版本',exact:true}).click();assert.ok((await page.getByRole('dialog').innerText()).includes('版本'));
+  await row.getByRole('button',{name:'版本与比较',exact:true}).click();assert.ok((await page.getByRole('dialog').innerText()).includes('版本'));
   await page.keyboard.press('Escape');assert.equal(await row.innerText(),before);
   await page.locator('#review-state').selectOption('default');assert.ok(await row.getByRole('button',{name:'维护申请',exact:true}).isEnabled());
   await go('model-editor');await page.locator('#review-state').selectOption('disabled');
@@ -252,7 +251,7 @@ try{
   for(const sub of ['数据标准','维度建模','数据指标'])assert.ok(await sidebar.locator('.nav-sub',{hasText:sub}).isVisible(),sub);
   const active=sidebar.locator('a.active');
   assert.equal(await active.count(),1);assert.ok((await active.getAttribute('class')).includes('nav-child'));
-  assert.ok((await active.innerText()).includes('页签'));
+  assert.equal(await active.getAttribute('data-host-route'),'/data-modeling/dimensions/workbench');assert.ok((await page.locator('[data-modeling-subview]').innerText()).includes('宿主页面'));
   assert.ok(!(await sidebar.innerText()).includes('图形化数据加工'));
   const preview=JSON.parse(await page.locator('#operator-preview code').innerText());
   assert.equal(preview.状态,'未应用，右侧为默认示例值');
@@ -260,7 +259,7 @@ try{
   await page.getByRole('button',{name:'应用到节点',exact:true}).click();
   assert.equal(JSON.parse(await page.locator('#operator-preview code').innerText()).状态,'已应用到节点');
   for(const [key,tag] of [['fill-forms','提案'],['reports','无菜单'],['masking','提案'],['screen-editor','页签']]){
-   await go(key);if(key==='fill-forms'){assert.equal(await page.locator('.sidebar a.active').getAttribute('data-host-route'),'/foundation/data-sources');assert.ok((await page.locator('[data-integration-subview]').innerText()).includes('提案'));}else assert.ok((await page.locator('.sidebar a.active').innerText()).includes(tag),key);
+   await go(key);if(key==='fill-forms'){assert.equal(await page.locator('.sidebar a.active').getAttribute('data-host-route'),'/foundation/data-sources');assert.ok((await page.locator('[data-integration-subview]').innerText()).includes('提案'));}else if(key==='reports')assert.ok((await page.locator('[data-portal-subview]').innerText()).includes('无菜单'));else if(key==='screen-editor'){assert.equal(await page.locator('.sidebar a.active').getAttribute('data-host-route'),'/bi/screens');assert.equal(await page.locator('.sidebar [data-screens-menu]').count(),1);assert.ok((await page.locator('[data-screens-subview]').innerText()).includes('补充提案'));}else if(['masking','backup'].includes(key))assert.ok((await page.locator('[data-security-subview]').innerText()).includes(tag),key);else assert.ok((await page.locator('.sidebar a.active').innerText()).includes(tag),key);
   }
  });
 
@@ -295,8 +294,8 @@ try{
    assert.equal(await active.count(),1,item.key);
    assert.equal(await active.getAttribute('data-host-route'),item.host_menu_route,item.key);
    assert.equal(await active.getAttribute('data-menu-trail'),item.menu_path.join(' → '),item.key);
-   if(['proposed_subview','admin_proposal'].includes(item.navigation_kind)){const proposal=await active.innerText()+(await page.locator('[data-integration-subview]').count()?await page.locator('[data-integration-subview]').innerText():'');assert.ok(proposal.includes('提案'),item.key);}
-   if(item.navigation_kind==='existing_route_without_menu')assert.ok((await active.innerText()).includes('无菜单'),item.key);
+   if(['proposed_subview','admin_proposal'].includes(item.navigation_kind)){const proposal=await active.innerText()+(await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview],[data-workbench-subview],[data-screens-subview]').count()?await page.locator('[data-integration-subview],[data-security-subview],[data-quality-subview],[data-services-subview],[data-portal-subview],[data-workbench-subview],[data-screens-subview]').innerText():'');assert.ok(proposal.includes('提案'),item.key);}
+   if(item.navigation_kind==='existing_route_without_menu')assert.ok(((await active.innerText())+(item.key==='reports'?await page.locator('[data-portal-subview]').innerText():'')).includes('无菜单'),item.key);
   }
  });
 

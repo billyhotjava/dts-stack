@@ -1,0 +1,20 @@
+[
+  {
+    "file": "funding-plan-data.js",
+    "target": "refs",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'refs' not found\",\n  \"target\": {\n    \"name\": \"refs\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "funding-plan-references.js",
+    "target": "references",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'references' not found\",\n  \"target\": {\n    \"name\": \"references\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "funding-plan-ui.js",
+    "target": "detail",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'detail' not found\",\n  \"target\": {\n    \"name\": \"detail\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

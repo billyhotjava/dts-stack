@@ -1,0 +1,24 @@
+Staged check before this diagnostic:
+Changes: 113 files, 50 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Variable aliases → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-review-info.js
+  Variable b → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js
+  Variable d → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js
+  Variable f → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js
+  Variable ui → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js
+  Variable id → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js
+  Variable body → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-approval.js
+  Variable b → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js
+  Variable d → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js
+  Variable f → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js
+  Variable ui → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js
+  Variable conflicts → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js
+  Variable body → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-classification.js
+... and 35 more
+
+Boundary: Sprint 109 static Demo, six Task refinements and verification only. No product code, backend tests, build, package, deployment, real grant, classification, scan, masking, backup or restore. Named static object methods returned UNKNOWN during upstream probes; local references are confined to Demo scripts.

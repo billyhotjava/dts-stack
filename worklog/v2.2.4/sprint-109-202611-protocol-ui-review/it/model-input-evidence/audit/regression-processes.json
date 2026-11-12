@@ -1,0 +1,192 @@
+[
+  {
+    "suite": "quality",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "quality",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "standard-chain",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "standard-chain",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "modeling",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "modeling",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "model-delivery",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "model-delivery",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "governance",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "governance",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "financial-bi",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "financial-bi",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "funding-plan",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "funding-plan",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "project-budget",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "project-budget",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "modeling-continuity",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "modeling-continuity",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "payment-standardization",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "payment-standardization",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "bi-core",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "bi-core",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "dashboard",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "dashboard",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "browser",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "browser",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "quality-binding",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "quality-binding",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "funding-references",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "funding-references",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "payment-file",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "payment-file",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "integration",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "integration",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "payment-runtime",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "payment-runtime",
+    "browser": "95",
+    "exit": 0
+  },
+  {
+    "suite": "implementation",
+    "browser": "156",
+    "exit": 0
+  },
+  {
+    "suite": "implementation",
+    "browser": "95",
+    "exit": 0
+  }
+]

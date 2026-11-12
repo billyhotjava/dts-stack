@@ -1,0 +1,47 @@
+{
+  "result": "PASS",
+  "groups": 8,
+  "browser": "156.0.8078.79",
+  "checks": [
+    {
+      "name": "三项目、当前批准预算和35笔实际付款可对账，币种和截止日一致",
+      "result": "PASS"
+    },
+    {
+      "name": "预算执行率、合同支付进度与节点进度使用各自口径，项目筛选和恢复一致",
+      "result": "PASS"
+    },
+    {
+      "name": "六份CSV可下载，付款金额与汇总一致，异常文件单独呈现",
+      "result": "PASS"
+    },
+    {
+      "name": "场景链路进入实际现有页面，保留资产、标准、质量和建模界面",
+      "result": "PASS"
+    },
+    {
+      "name": "BI项目和付款金额来自统一样例，金额图表可正常展示",
+      "result": "PASS"
+    },
+    {
+      "name": "项目看板覆盖相同三个项目，筛选项目三保留独立节点进度",
+      "result": "PASS"
+    },
+    {
+      "name": "评审入口与场景表格在宽屏和窄屏可用，表格局部滚动",
+      "result": "PASS"
+    },
+    {
+      "name": "原有评审视图全部可打开，未发生脚本错误或后台请求",
+      "result": "PASS"
+    }
+  ],
+  "console_errors": [],
+  "backend_requests": [],
+  "scope": "static scenario only",
+  "cross_page_mutation": "NOT_IMPLEMENTED",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "customer_chrome95": "NOT_RUN"
+}

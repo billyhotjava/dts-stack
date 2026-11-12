@@ -1,0 +1,82 @@
+{
+  "result": "PASS",
+  "groups": 17,
+  "checks": [
+    {
+      "name": "实际付款文件经原生接入与受控标准化确认38笔，未自动改变模型结果",
+      "result": "PASS"
+    },
+    {
+      "name": "保存同一明细配置并构建发布，首次执行固定38笔及来源批次",
+      "result": "PASS"
+    },
+    {
+      "name": "资产与质量使用首次执行的38笔数据，保存固定检查来源",
+      "result": "PASS"
+    },
+    {
+      "name": "版本化上游选择贯穿项目汇总发布与分析准备，定义只生成一次",
+      "result": "PASS"
+    },
+    {
+      "name": "导入下一批付款只增加接收台账，原分析金额与质量证据暂不更新",
+      "result": "PASS"
+    },
+    {
+      "name": "明细重新构建复用候选修订，资产更新为39笔且旧检查失效",
+      "result": "PASS"
+    },
+    {
+      "name": "汇总重新构建后原分析读取635万元，发布快照和定义数量保持不变",
+      "result": "PASS"
+    },
+    {
+      "name": "分析只读切换固定历史执行，不改分析定义；未知执行不回落最新",
+      "result": "PASS"
+    },
+    {
+      "name": "失败反馈保留上一次成功数据，并显示新批次仍待处理",
+      "result": "PASS"
+    },
+    {
+      "name": "从原入口重试后同一明细与汇总更新为40笔，原分析显示640万元",
+      "result": "PASS"
+    },
+    {
+      "name": "重复发布和分析准备不新增同一配置的发布版本、数据集或分析",
+      "result": "PASS"
+    },
+    {
+      "name": "看板固定分析修订仍读取当前成功执行，不受分析页历史选择影响",
+      "result": "PASS"
+    },
+    {
+      "name": "浏览器保存失败回退执行与资产指针，已有成功结果没有被覆盖",
+      "result": "PASS"
+    },
+    {
+      "name": "重试后41笔只更新执行数据，无来源变化的重复反馈不追加执行记录",
+      "result": "PASS"
+    },
+    {
+      "name": "历史模型保持首次38笔执行，未知执行引用不能用于当前质量检查",
+      "result": "PASS"
+    },
+    {
+      "name": "上游改成新的发布候选后，旧汇总禁止静默换依赖并保留原分析",
+      "result": "PASS"
+    },
+    {
+      "name": "原菜单、只读状态及1366×768和窄屏保留执行记录和业务表格",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "console_errors": [],
+  "backend_requests": [],
+  "scope": "Static same-candidate payment rematerialization, quality freshness and dynamic BI with immutable historical executions",
+  "customer_chrome95": "NOT_RUN",
+  "backend": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

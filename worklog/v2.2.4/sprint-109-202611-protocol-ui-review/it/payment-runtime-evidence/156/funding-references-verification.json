@@ -1,0 +1,70 @@
+{
+  "result": "PASS",
+  "groups": 14,
+  "checks": [
+    {
+      "name": "统一引用从已保存表单、固定版本、任务和记录生成；查询不改写示例状态",
+      "result": "PASS"
+    },
+    {
+      "name": "数据元详情展示资金计划引用，删除不能绕过表单及历史依赖",
+      "result": "PASS"
+    },
+    {
+      "name": "当前设计引用链接定位实际字段；已提交记录链接按原版本只读展示",
+      "result": "PASS"
+    },
+    {
+      "name": "固定表单版本和任务的链接读取对应定义，未命中对象不替换为其他版本",
+      "result": "PASS"
+    },
+    {
+      "name": "确认快照也反向引用标准及码表；点击可查看固定字段和已提交金额",
+      "result": "PASS"
+    },
+    {
+      "name": "标准新版本影响清单包含填报引用，发布不改历史快照与原填报版本",
+      "result": "PASS"
+    },
+    {
+      "name": "码表详情保留引用数据元并补齐表单，改版本先确认影响且取消不生效",
+      "result": "PASS"
+    },
+    {
+      "name": "码表归档先展示影响并显式确认；已有快照可读，新填报和新确认被阻断",
+      "result": "PASS"
+    },
+    {
+      "name": "仅历史表单版本引用也阻止删除与标准包回滚，不误判为无引用",
+      "result": "PASS"
+    },
+    {
+      "name": "超过10处引用分页全部可达，翻页不改写表单、任务和记录",
+      "result": "PASS"
+    },
+    {
+      "name": "已确认快照默认每页10条，可只读翻页且固定数据不改写",
+      "result": "PASS"
+    },
+    {
+      "name": "只读模式仍可查看引用及翻页，禁止归档确认与数据元删除",
+      "result": "PASS"
+    },
+    {
+      "name": "币种只绑定码表也保存引用并参与反向清单，明细用业务表格展示",
+      "result": "PASS"
+    },
+    {
+      "name": "既有62项菜单、数据标准列及三个宽度保留；新增引用清单无横向溢出",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "console_errors": [],
+  "backend_requests": [],
+  "scope": "static funding/standard references only",
+  "customer_chrome95": "NOT_RUN",
+  "backend": "NOT_RUN",
+  "formal_build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

@@ -206,6 +206,43 @@ describe("buildAccessPlanCreateRequest", () => {
 			columns: [{ name: "order_id", description: "订单编号" }],
 		});
 	});
+
+	const ordersFile: ManagedFileUploadResult = {
+		fileType: "csv",
+		originalName: "orders.csv",
+		fileId: "file-3",
+		columns: [{ name: "order_id", label: "order_id", type: "varchar" }],
+		classification: "INTERNAL",
+	};
+
+	it("saves the file write mode, replacing by default", () => {
+		const replaced = buildAccessPlanCreateRequest(
+			context("file", baseValues({ fileTargetTable: "public.orders" }), { fileUploadResult: ordersFile }),
+		);
+		expect(replaced.source.config._fileLanding).toMatchObject({ landingMode: "create_new", loadMode: "replace" });
+
+		const appended = buildAccessPlanCreateRequest(
+			context("file", baseValues({ fileTargetTable: "public.orders", fileLoadMode: "append" }), {
+				fileUploadResult: ordersFile,
+			}),
+		);
+		expect(appended.source.config._fileLanding).toMatchObject({ landingMode: "create_new", loadMode: "append" });
+	});
+
+	it("refuses to append while recreating the original table", () => {
+		const values = baseValues({
+			fileTargetTable: "public.orders",
+			fileStructureMode: "reference_existing",
+			fileLandingMode: "recreate_existing",
+			fileReferenceTable: "public.orders",
+			fileRecreateConfirmed: true,
+			fileLoadMode: "append",
+		});
+
+		expect(() => buildAccessPlanCreateRequest(context("file", values, { fileUploadResult: ordersFile }))).toThrow(
+			"追加写入会保留已有数据，不能与“全量重建原表”同时使用",
+		);
+	});
 });
 
 describe("requireSafeApiResourcePath", () => {
@@ -263,10 +300,30 @@ describe("toAccessPlanFormValues", () => {
 		expect(values).toMatchObject({
 			fileStructureMode: "reference_existing",
 			fileLandingMode: "recreate_existing",
+			fileLoadMode: "replace",
 			fileReferenceTable: "public.orders",
 			fileTargetTable: "public.orders",
 			fileRecreateConfirmed: true,
 		});
+	});
+
+	it("restores an appending file plan", () => {
+		const values = toAccessPlanFormValues({
+			id: 89,
+			name: "问题清单",
+			sourceType: "txtfilereader",
+			sourceConfig: {
+				_fileId: "file-89",
+				_fileType: "csv",
+				_originalName: "issues.csv",
+				_fileColumns: [{ name: "issue_no", type: "varchar" }],
+				_fileLanding: { version: 1, landingMode: "create_new", loadMode: "append", targetTable: "public.issues" },
+			},
+			destinationConfig: { targetDataSourceId: "target-1" },
+			syncMode: "full_refresh",
+		});
+
+		expect(values).toMatchObject({ fileLandingMode: "create_new", fileLoadMode: "append" });
 	});
 });
 

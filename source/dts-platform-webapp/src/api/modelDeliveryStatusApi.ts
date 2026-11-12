@@ -1,4 +1,5 @@
 import api from "@/api/apiClient";
+import type { ModelCurrentProgress } from "./modelCurrentProgress";
 import type { ReleaseCandidateWorkbench } from "./modelSpecApi";
 
 export const MODEL_WIZARD_STEPS = ["definition", "implementation", "verification"] as const;
@@ -112,6 +113,7 @@ export type ModelWorkbenchBuild = Omit<ModelingResult, "state"> & {
 	state: DeliveryStepState | "STRUCTURE_READY" | "WAITING_DATA";
 };
 export type ModelWorkbenchSummary = {
+	progress?: ModelCurrentProgress | null;
 	modelSpecId: string;
 	modelRevision: number;
 	modelChecksum: string | null;

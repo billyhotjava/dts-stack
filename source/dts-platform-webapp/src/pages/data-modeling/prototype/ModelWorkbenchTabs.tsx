@@ -34,6 +34,7 @@ export function ModelWorkbenchTabs({
 	scopeKey: string;
 	onGuardChange?: (guard: WorkbenchGroupGuard | null) => void;
 }) {
+	const workspaceRef=useRef<HTMLElement|null>(null);
 	const [params, setParams] = useSearchParams();
 	const storageKey = `dts.modeling.tabs.v1:${scopeKey}`;
 	const [tabs, setTabs] = useState<WorkbenchTab[]>(() => {
@@ -191,8 +192,23 @@ export function ModelWorkbenchTabs({
 			localStorage.setItem(storageKey, JSON.stringify(persistedWorkbenchTabs(tabs)));
 		} catch {}
 	}, [tabs, storageKey]);
+    useLayoutEffect(()=>{
+        const workspace=workspaceRef.current;
+        const main=workspace?.closest<HTMLElement>('[data-slot="slash-layout-main"]');
+        if(!workspace || !main)return;
+        const previousX=main.style.overflowX,previousY=main.style.overflowY;
+        main.style.overflowX="visible";main.style.overflowY="visible";
+        const offset=()=>{
+            const host=main.parentElement;
+            const header=host?.querySelector<HTMLElement>('[data-slot="slash-layout-header"]');
+            const nav=host?.querySelector<HTMLElement>('[data-slot="slash-layout-nav"]');
+            workspace.style.setProperty("--dmx-workbench-sticky-top",`${(header?.getBoundingClientRect().height || 0)+(nav?.getBoundingClientRect().height || 0)}px`);
+        };
+        offset();window.addEventListener("resize",offset);
+        return ()=>{main.style.overflowX=previousX;main.style.overflowY=previousY;window.removeEventListener("resize",offset);};
+    },[]);
 	return (
-		<section className="dmx-tab-workspace" aria-label="建模工作区">
+		<section ref={workspaceRef} className="dmx-tab-workspace" aria-label="建模工作区">
 			<div className="dmx-workspace-tabbar" role="tablist" aria-label="打开的模型">
 				{tabs.map((t) => (
 					<div key={t.id} className={active === t.id ? "is-active" : ""}>
@@ -200,6 +216,7 @@ export function ModelWorkbenchTabs({
 							role="tab"
 							aria-selected={active === t.id}
 							aria-controls={`model-tab-${t.id}`}
+							title={t.id === "directory" ? "模型列表" : metadata[t.id]?.title || "正在打开模型"}
 							onClick={() => activate(t.id)}
 						>
 							{t.id === "directory" ? "模型列表" : metadata[t.id]?.title || "正在打开模型"}
@@ -217,7 +234,7 @@ export function ModelWorkbenchTabs({
 					</div>
 				))}
 				{active !== "directory" ? (
-					<Button onClick={() => setShowDirectory((v) => !v)}>{showDirectory ? "收起目录" : "展开目录"}</Button>
+					<Button className="dmx-directory-toggle" aria-expanded={showDirectory} onClick={() => setShowDirectory((v) => !v)}>{showDirectory ? "收起目录" : "展开目录"}</Button>
 				) : null}
 			</div>
 			{error ? <p role="alert">{error}</p> : null}

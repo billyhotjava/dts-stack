@@ -10,6 +10,7 @@ import {
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import type { UnsavedEditorHandle } from "@/pages/catalog/CatalogDatasetGovernanceSummaryEditor";
 import { ModelPublishDialog } from "./ModelPublishDialog";
+import { ModelCurrentProgressCard } from "./ModelCurrentProgressCard";
 import { buildModelDataManagementUrl, buildModelWorkbenchReturnUrl } from "./modelDataManagementLink";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 import "./model-wizard.css";
@@ -116,6 +117,8 @@ export function ModelWizardFrame({
 				children
 			) : !model ? null : (
 				<>
+					<ModelCurrentProgressCard modelSpecId={model.id} revision={model.revision} checksum={model.checksum}
+						environment={environment} observationKey={delivery?.observedAt} />
 					<section className="dmx-wizard-results" aria-label="当前版本构建结果">
 						{delivery?.steps.filter(item => item.key === "materialization").map((item) => (
 							<div key={item.key}>

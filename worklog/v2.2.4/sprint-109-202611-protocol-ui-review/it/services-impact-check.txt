@@ -1,0 +1,26 @@
+Staged check before this diagnostic:
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 103 files, 33 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Section 数据服务四个菜单静态基线（2026-11-11） → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/services-baseline.md
+  Variable aliases → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-review-info.js
+  Variable b → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Variable f → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Variable ui → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Variable missing → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Property diffSummary → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Property status → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Property version → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Variable bad → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Variable chips → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services-products.js
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services.js
+  Variable f → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services.js
+  Variable journey → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/services.js
+... and 18 more
+
+Boundary: Sprint 109 static Demo, five Task refinements and verification only. No product code, backend tests, build, package, deployment, real API call, product publication, data exchange or usable token creation. Named static object methods returned UNKNOWN during upstream probes; local references are confined to Demo scripts.

@@ -527,7 +527,7 @@ class ModelDeliveryStatusQueryServiceTest {
     }
 
     @Test
-    void anUnreadableStructureLedgerLeavesTheRowAsItWas() {
+    void anUnreadableStructureLedgerIsAnExplicitReadFailure() {
         Fixture fixture = new Fixture();
         var structures = mock(com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.class);
         var waits = mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
@@ -539,7 +539,8 @@ class ModelDeliveryStatusQueryServiceTest {
 
         var row = fixture.service.workbenchSummaries("tenant", "actor", java.util.List.of(fixture.modelId), null).getFirst();
 
-        assertThat(row.readState()).isEqualTo("OK");
+        assertThat(row.readState()).isEqualTo("FAILED");
+        assertThat(row.reasonCode()).isEqualTo("MODEL_STRUCTURE_PROGRESS_READ_FAILED");
         assertThat(row.build().state()).isEqualTo("UNKNOWN");
         assertThat(row.waitingFor()).isEmpty();
     }

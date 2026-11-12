@@ -1,0 +1,207 @@
+{
+  "result": "PASS",
+  "scope": "Source-grounded input mode controls, source inventory, pinned upstream selector and extracted semantic source reconciliation; browser behavior verified separately",
+  "source_sha256": {
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx": "853554eaeb6bf28b7be2b4d43641492f9d4fe52c7cec8656c708be5723acafcb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx": "d9d5a8312e50ed3beff1d2c67282dc6d7a2eed4479022c78c88e0fd0d51ae8e8",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelUpstreamSelector.tsx": "181b95b05037302a29d2782f01eb6f61796934b19b6b052e1b628e50d7c951c7",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx": "2b1cddce4c45fe0b525d0577dc5f7b4d3f0d4303c8690e720f7c3784424f2afe",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelInputIdentity.ts": "1738b06d23c92b272fea0a88605f776354a6cafa9c16d9836cfc0af647908ae1",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/upstreamPinAdoption.ts": "26739f6bb37e8eb9884136ce1a1665af158673acd156814e79ed947500ef45e4",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicy.java": "424222264322dc17f11560cba2991a495bc597dbfedced4b45e8fa415c7cbfb8"
+  },
+  "input_modes_by_model_type": {
+    "贴源表": [
+      "GENERATED"
+    ],
+    "维度表": [
+      "PHYSICAL_ASSET",
+      "GENERATED"
+    ],
+    "明细表": [
+      "PHYSICAL_ASSET",
+      "UPSTREAM_MODEL",
+      "GENERATED"
+    ],
+    "汇总表": [
+      "UPSTREAM_MODEL",
+      "GENERATED"
+    ],
+    "应用表": [
+      "UPSTREAM_MODEL",
+      "GENERATED"
+    ]
+  },
+  "upstream_type_matrix": [
+    {
+      "owner": "贴源表",
+      "upstream": "贴源表",
+      "allowed": false
+    },
+    {
+      "owner": "贴源表",
+      "upstream": "维度表",
+      "allowed": false
+    },
+    {
+      "owner": "贴源表",
+      "upstream": "明细表",
+      "allowed": false
+    },
+    {
+      "owner": "贴源表",
+      "upstream": "汇总表",
+      "allowed": false
+    },
+    {
+      "owner": "贴源表",
+      "upstream": "应用表",
+      "allowed": false
+    },
+    {
+      "owner": "贴源表",
+      "upstream": "维度",
+      "allowed": false
+    },
+    {
+      "owner": "维度表",
+      "upstream": "贴源表",
+      "allowed": false
+    },
+    {
+      "owner": "维度表",
+      "upstream": "维度表",
+      "allowed": false
+    },
+    {
+      "owner": "维度表",
+      "upstream": "明细表",
+      "allowed": false
+    },
+    {
+      "owner": "维度表",
+      "upstream": "汇总表",
+      "allowed": false
+    },
+    {
+      "owner": "维度表",
+      "upstream": "应用表",
+      "allowed": false
+    },
+    {
+      "owner": "维度表",
+      "upstream": "维度",
+      "allowed": false
+    },
+    {
+      "owner": "明细表",
+      "upstream": "贴源表",
+      "allowed": true
+    },
+    {
+      "owner": "明细表",
+      "upstream": "维度表",
+      "allowed": false
+    },
+    {
+      "owner": "明细表",
+      "upstream": "明细表",
+      "allowed": true
+    },
+    {
+      "owner": "明细表",
+      "upstream": "汇总表",
+      "allowed": false
+    },
+    {
+      "owner": "明细表",
+      "upstream": "应用表",
+      "allowed": false
+    },
+    {
+      "owner": "明细表",
+      "upstream": "维度",
+      "allowed": false
+    },
+    {
+      "owner": "汇总表",
+      "upstream": "贴源表",
+      "allowed": false
+    },
+    {
+      "owner": "汇总表",
+      "upstream": "维度表",
+      "allowed": true
+    },
+    {
+      "owner": "汇总表",
+      "upstream": "明细表",
+      "allowed": true
+    },
+    {
+      "owner": "汇总表",
+      "upstream": "汇总表",
+      "allowed": true
+    },
+    {
+      "owner": "汇总表",
+      "upstream": "应用表",
+      "allowed": false
+    },
+    {
+      "owner": "汇总表",
+      "upstream": "维度",
+      "allowed": false
+    },
+    {
+      "owner": "应用表",
+      "upstream": "贴源表",
+      "allowed": false
+    },
+    {
+      "owner": "应用表",
+      "upstream": "维度表",
+      "allowed": true
+    },
+    {
+      "owner": "应用表",
+      "upstream": "明细表",
+      "allowed": true
+    },
+    {
+      "owner": "应用表",
+      "upstream": "汇总表",
+      "allowed": true
+    },
+    {
+      "owner": "应用表",
+      "upstream": "应用表",
+      "allowed": true
+    },
+    {
+      "owner": "应用表",
+      "upstream": "维度",
+      "allowed": false
+    }
+  ],
+  "input_identity_rules": "EXTRACTED_EXACTLY_FROM_PRODUCT",
+  "static_boundaries": [
+    "Registration writes only existing modeling session sourceInventory and references existing catalog asset IDs",
+    "Design/implementation pins are local static snapshot identifiers; dbtUniqueId model.review.* is not a backend compiler result",
+    "Raw ODS/STG scope policy remains unchanged; controlled standardization stays an approved proposal",
+    "No backend requests, product source changes, formal build or deployment by this work"
+  ],
+  "remaining_workbench_gaps": [
+    "Migrate initial fixed-source example configurations to explicit versioned input references without breaking approved standardization/funding proposals",
+    "Source relation graph must consume current explicit inputConfig instead of old fixed transform.source",
+    "Complete date-generation parameter controls and static preview against native source",
+    "Business definition fact/time semantics, dimension references and application scenario",
+    "Complete code workspace and separate definition/implementation draft-save-submit controls",
+    "Full platform native page and interaction parity audit remains GAP"
+  ],
+  "full_ui_coverage": "GAP",
+  "customer_chrome95": "NOT_RUN",
+  "backend": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

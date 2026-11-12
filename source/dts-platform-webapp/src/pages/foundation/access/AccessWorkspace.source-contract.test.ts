@@ -42,8 +42,7 @@ test("access wizard uses one three-step shell for database, API and file plans",
 		assert.match(WIZARD_SOURCE, new RegExp(step));
 	}
 	assert.match(WIZARD_SOURCE, /requireSafeApiResourcePath/);
-	assert.match(WIZARD_SOURCE, /"保存修改并生效"/);
-	assert.match(WIZARD_SOURCE, /"保存并生效"/);
+	assert.match(WIZARD_SOURCE, /^\s*保存$/m);
 	assert.doesNotMatch(WIZARD_SOURCE, /保存修改为草稿|保存草稿/);
 	assert.doesNotMatch(WIZARD_SOURCE, /创建任务/);
 	assert.match(WIZARD_SOURCE, /access\/\$\{result\.taskId\}/);
@@ -70,7 +69,7 @@ test("access detail is the operational home for history, execution and evidence-
 	assert.doesNotMatch(DETAIL_SOURCE, /TaskAdmissionBasis|runAccessPlanOperation\("admit"|密级准入|准入草稿/);
 	assert.match(DETAIL_SOURCE, /runAccessPlanOperation\("execute", operationTaskId, ingestionTaskAPI\)/);
 	assert.match(DETAIL_SOURCE, /runAccessPlanOperation\("delete", operationTaskId, ingestionTaskAPI\)/);
-	assert.match(DETAIL_SOURCE, /删除计划/);
+	assert.match(DETAIL_SOURCE, /^\s*删除$/m);
 	assert.doesNotMatch(DETAIL_SOURCE, /更多操作|重建 DAG|数据回退 Level|RollbackImpactModal|rebuildDag/);
 	assert.match(DETAIL_SOURCE, /access\/new\?kind=\$\{inferAccessKind\(task\)\}&editId=/);
 });

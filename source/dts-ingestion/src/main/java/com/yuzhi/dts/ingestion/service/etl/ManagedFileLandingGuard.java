@@ -42,6 +42,11 @@ public class ManagedFileLandingGuard {
         if (nameProblem != null) {
             throw new IllegalStateException(nameProblem);
         }
+        JsonNode landing = sourceConfig.path("_fileLanding");
+        if (FileLoadMode.from(landing.path("loadMode").isValueNode() ? landing.path("loadMode").asText() : null) == FileLoadMode.APPEND
+            && "recreate_existing".equals(landing.path("landingMode").asText())) {
+            throw new IllegalStateException(TargetTableProvisioner.APPEND_RECREATE_CONFLICT);
+        }
         if (ModelTargetGuard.isBound(candidate)) {
             return;
         }

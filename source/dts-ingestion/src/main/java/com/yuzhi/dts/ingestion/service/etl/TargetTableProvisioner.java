@@ -39,8 +39,11 @@ public class TargetTableProvisioner {
         String landingMode,
         TableId referenceTable,
         TableId targetTable,
-        boolean recreateConfirmed
+        boolean recreateConfirmed,
+        FileLoadMode loadMode
     ) {}
+
+    static final String APPEND_RECREATE_CONFLICT = "追加写入会保留已有数据，不能与“全量重建原表”同时使用";
 
     private final JdbcMetadataService metadataService;
     private final ObjectMapper objectMapper;
@@ -169,6 +172,13 @@ public class TargetTableProvisioner {
                         if (exists) {
                             if (!ownsLandingTable(task, plan.target())) {
                                 throw new IllegalStateException(foreignCreateNewTargetMessage(displayName(plan.target())));
+                            }
+                            if (fileLandingPolicy.loadMode() == FileLoadMode.APPEND) {
+                                // Earlier files stay; the batch itself replaces only rows of the same file.
+                                ensureColumns(connection, plan.target(), plan.odsColumns());
+                                applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
+                                LOG.info("Kept managed file landing table {} for appending task {}", plan.target().qualifiedName(), task.getId());
+                                continue;
                             }
                             dropTable(connection, plan.target());
                         }
@@ -589,6 +599,10 @@ public class TargetTableProvisioner {
             ? parseManagedTarget(referenceRaw, writerConfig, targetJdbcUrl, "参考表")
             : null;
         boolean recreateConfirmed = Boolean.TRUE.equals(booleanValue(landing.get("recreateConfirmed")));
+        FileLoadMode loadMode = FileLoadMode.from(landing.get("loadMode"));
+        if (loadMode == FileLoadMode.APPEND && "recreate_existing".equals(landingMode)) {
+            throw new IllegalStateException(APPEND_RECREATE_CONFLICT);
+        }
         if ("recreate_existing".equals(landingMode)) {
             if (reference == null || !reference.equals(target)) {
                 throw new IllegalStateException("全量重建必须使用已选择的原表名");
@@ -598,7 +612,7 @@ public class TargetTableProvisioner {
             }
         }
         validateReferenceDataSource(landing, writerConfig);
-        return new FileLandingPolicy(landingMode, reference, target, recreateConfirmed);
+        return new FileLandingPolicy(landingMode, reference, target, recreateConfirmed, loadMode);
     }
 
     private TableId parseManagedTarget(

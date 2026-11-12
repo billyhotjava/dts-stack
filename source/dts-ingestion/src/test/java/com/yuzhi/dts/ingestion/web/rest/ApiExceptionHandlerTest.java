@@ -83,6 +83,36 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void shouldExplainFileTargetWrittenByAnotherTaskWithoutNamingIt() {
+        var response = handler.handleStatus(new ResponseStatusException(HttpStatus.CONFLICT,
+            "目标表 public.ods_budget_v2 已被入湖任务“项目预算1”（ID 33）使用；"
+                + "一张落地表只能由一个任务写入，请换一个表名，或先删除原任务"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getCode()).isEqualTo("INGESTION_FILE_TARGET_IN_USE");
+        assertThat(response.getBody().getMessage()).isEqualTo(
+            "目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。");
+        assertThat(response.getBody().getMessage()).doesNotContain("ods_budget_v2", "项目预算1", "33");
+    }
+
+    @Test
+    void shouldKeepTamperedTargetInUseReasonsGeneric() {
+        String knownReason = "目标表 public.ods_budget_v2 已被入湖任务“项目预算1”（ID 33）使用；"
+            + "一张落地表只能由一个任务写入，请换一个表名，或先删除原任务";
+        for (String reason : java.util.List.of(
+            knownReason + "; password=opaque-password",
+            knownReason.replace("public.ods_budget_v2", "public.ods_budget_v2;token=opaque-token"),
+            knownReason.replace("ID 33", "ID 33 token=opaque-token")
+        )) {
+            var response = handler.handleStatus(new ResponseStatusException(HttpStatus.CONFLICT, reason));
+            assertThat(response.getBody()).isNotNull();
+            assertThat(response.getBody().getCode()).isEqualTo("HTTP_409");
+            assertThat(response.getBody().getMessage()).isEqualTo("请求状态冲突");
+        }
+    }
+
+    @Test
     void shouldKeepUnknownAndTamperedConflictReasonsGeneric() {
         String knownReason = "目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。"
             + "请换一个表名，或改用“全量重建原表”并确认";

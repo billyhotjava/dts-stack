@@ -1,0 +1,50 @@
+{
+  "package": "/root/Downloads/20261112/dts-opmanager-upgrade-20261112-005043.tar.gz",
+  "sha256": "fc6a1f3981fc646c19f84448d27085dd1180aaec150499ecdb609d1f0a8141b4",
+  "size": 1040860172,
+  "sourceCommit": "3f8f1aea40d52dd70b0c547e6e736b1032fa3bac",
+  "images": [
+    {
+      "archive": "images/dts-ingestion_2.2.4-20261112005043.tar",
+      "sha256": "7666bfddbb381aad70775cea3aa2ef3f13cba752e4b388365d2e0ea448386d93",
+      "imageId": "sha256:aafc9e86ec5677ecab543bfdbb6723d69068494a90e2b1c1a3d5bfafed317ffe",
+      "tags": [
+        "dts-ingestion:2.2.4"
+      ],
+      "architecture": "arm64",
+      "os": "linux",
+      "sourceRevision": "3f8f1aea40d52dd70b0c547e6e736b1032fa3bac"
+    },
+    {
+      "archive": "images/dts-platform_2.2.4-20261112005043.tar",
+      "sha256": "ee24a85f63c75cfa4e826e0a0d21ca5c380d7bdf0faa046190e321b84637c9b0",
+      "imageId": "sha256:c91c1ad37371f42022e9b71b677e7bc0a8cffad7897c2d7cb1721f468d9557af",
+      "tags": [
+        "dts-platform:2.2.4"
+      ],
+      "architecture": "arm64",
+      "os": "linux",
+      "sourceRevision": "3f8f1aea40d52dd70b0c547e6e736b1032fa3bac"
+    },
+    {
+      "archive": "images/dts-platform-webapp_2.2.4-20261112005043.tar",
+      "sha256": "f0f3881b616db8464f7d31423676219aadfc38a61a3c758320aff574f5c768f5",
+      "imageId": "sha256:154dd428c59be096522ff9a50278069c8eb06df55a18ae42ab4a20c5726c855a",
+      "tags": [
+        "dts-platform-webapp:2.2.4"
+      ],
+      "architecture": "arm64",
+      "os": "linux",
+      "sourceRevision": "3f8f1aea40d52dd70b0c547e6e736b1032fa3bac"
+    }
+  ],
+  "configSha256": "bf3f9577e8c09d6f5dc16ff5b6bbc77e0b81f89a485b15edd3626a8e77db1484",
+  "archiveChecksumsVerified": true,
+  "filesChecksumsVerified": 2630,
+  "runtimeImages": [
+    "/dts-stack_dts-platform_1 dts-platform:1.0.0 sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+    "/dts-stack_dts-ingestion_1 dts-ingestion:1.0.0 sha256:94fcd66ed428ddacad56c7f8ffe8f6a64b6dc4b5b643f91e1fda8a8e0a268dc3",
+    "/dts-stack_dts-platform-webapp_1 dts-platform-webapp:1.0.0 sha256:f85677d4986b989e4b8d6294f421a52af49d11ed5cb33acc5f8f834fad553567"
+  ],
+  "runtimeUnchanged": true
+}

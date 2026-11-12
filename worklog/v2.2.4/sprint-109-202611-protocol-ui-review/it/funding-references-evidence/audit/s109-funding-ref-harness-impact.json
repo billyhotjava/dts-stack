@@ -1,0 +1,141 @@
+{
+  "target": {
+    "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-smoke.mjs:check",
+    "name": "check",
+    "type": "Function",
+    "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-smoke.mjs"
+  },
+  "direction": "upstream",
+  "impactedCount": 647,
+  "risk": "CRITICAL",
+  "riskSharedAxes": "CRITICAL",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "lower-bound",
+  "boundaries": [
+    "51 call sites invoking `check` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+  ],
+  "causes": {
+    "scopeExtractionFiles": 0,
+    "receiverTyping": 51,
+    "dispatchBoundary": 0,
+    "externalBoundary": 0,
+    "undecidedSatisfaction": 0,
+    "callableValueReferences": 0
+  },
+  "summary": {
+    "direct": 1,
+    "processes_affected": 0,
+    "modules_affected": 20
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 206,
+    "3": 440
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Modeling",
+      "hits": 2,
+      "impact": "indirect"
+    },
+    {
+      "name": "Api-e2e-python",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Assets",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Datagovernance",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Dbconn",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Demo",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Domain",
+      "hits": 1,
+      "impact": "indirect"
+    },
+    {
+      "name": "Dq",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Dts-analytics-webapp",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "F15-构建与发布分离及交付状态解耦",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Fin",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Finance",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Generators",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "It",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Parson",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Rest",
+      "hits": 1,
+      "impact": "indirect"
+    },
+    {
+      "name": "Screen-source-fixtures",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Scripts",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Service",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Support",
+      "hits": 1,
+      "impact": "direct"
+    }
+  ]
+}

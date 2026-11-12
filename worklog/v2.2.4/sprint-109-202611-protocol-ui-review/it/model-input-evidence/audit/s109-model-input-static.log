@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/static-verify.py", line 59, in <module>
+    subprocess.run([sys.executable,str(sprint/'it/navigation-verify.py'),str(root)],check=True,capture_output=True)
+  File "/usr/lib64/python3.7/subprocess.py", line 487, in run
+    output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/usr/bin/python3', 'worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/navigation-verify.py', '.']' returned non-zero exit status 1.
+
+Direct navigation diagnostic:
+Traceback (most recent call last):
+  File "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/navigation-verify.py", line 15, in <module>
+    assert hashlib.sha256((root/name).read_bytes()).hexdigest()==expected,('Source changed; re-audit navigation',name)
+AssertionError: ('Source changed; re-audit navigation', 'source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx')

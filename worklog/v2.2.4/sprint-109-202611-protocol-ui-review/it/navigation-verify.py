@@ -45,7 +45,7 @@ class Navigation(HTMLParser):
         if tag=='aside':self.inside=False
 
 embedded_integration={'queue-source','sync-plan','fill-forms','fill-tasks','fill-entry','fill-summary','file-import'}
-expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration}
+expected={p['key']:p for p in audit['pages'] if p['key'] not in embedded_integration | {'standards','modeling','model-editor','metrics','scripts','query','alerts','assets','metadata','lifecycle','permissions','sensitive','masking','backup','quality-rules','quality-tasks','quality-report','apis','portal','reports','workbench','screens','screen-editor'}}
 for page in audit['pages']:
     if page['host_menu_route'] in menus:
         assert menus[page['host_menu_route']]==page['menu_path'],page['key']
@@ -90,9 +90,143 @@ for path in (feature/'demo').glob('*.html'):
         assert view['menu_path']==integration_menus[view['route']]
 for key in embedded_integration:
     assert 'data-integration-subview' in (feature/'demo'/(key+'.html')).read_text()
+# Existing modeling menus are preserved exactly; supplemental pages stay inside host views.
+modeling_menus={route:trail for route,trail in menus.items() if route.startswith('/data-modeling/')}
+assert len(modeling_menus)==19
+assert {v['route'] for v in audit['modeling_views']}==set(modeling_menus)
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    group=re.search(r'<details class="nav-group"[^>]*><summary>(?:(?!</summary>).)*数据建模</summary>.*?</details>',source,re.S).group(0)
+    assert group.count('data-modeling-menu=')==19,path
+    assert '图形化数据加工' not in group
+    for view in audit['modeling_views']:
+        assert 'href="'+view['url']+'"' in group,(path,view['key'])
+        assert 'data-host-route="'+view['route']+'"' in group,(path,view['key'])
+        assert view['menu_path']==modeling_menus[view['route']]
+        assert (root/view['component']).is_file()
+development_menus={route:trail for route,trail in menus.items() if route.startswith('/ops/') or route in {'/explore/etl/scripts','/explore/workbench'}}
+assert len(development_menus)==6
+assert {v['route'] for v in audit['development_views']}==set(development_menus)
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    group=re.search(r'<details class="nav-group"[^>]*><summary>(?:(?!</summary>).)*数据开发与运维</summary>.*?</details>',source,re.S).group(0)
+    assert group.count('data-development-menu=')==6,path
+    for view in audit['development_views']:
+        assert 'href="'+view['url']+'"' in group,(path,view['key'])
+        assert view['menu_path']==development_menus[view['route']]
+for view in audit['development_subviews']:
+    assert (root/view['component']).is_file()
+    assert view['route'] not in development_menus
+# Asset governance retains three existing menus; child views have no new sidebar entries.
+for view in audit['governance_views']:
+    assert menus[view['route']]==view['menu_path']
+    assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    source=path.read_text()
+    if '<aside class="sidebar">' not in source:continue
+    sidebar=source.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-governance-menu=')==11,path
+    for view in audit['governance_views']:assert 'href="'+view['url']+'"' in sidebar,(path,view['key'])
+for view in audit['governance_subviews']:
+    assert (root/view['component']).is_file()
+    assert view['route'] not in menus
 model=(feature/'demo/model-editor.html').read_text()
 for step in audit['model_steps']:
     assert 'data-tab="wb-'+step['key']+'"' in model
     assert step['label'] in model
 assert '尚未执行构建' in model
 print(json.dumps({'navigation_pages':37,'source_evidence':'PASS','host_menus':'PASS','sidebars_checked':37,'model_steps':'PASS'},ensure_ascii=False))
+
+assert len(audit['quality_views'])==2 and len(audit['quality_subviews'])==17
+for view in audit['quality_views']:
+    assert menus[view['route']]==view['menu_path']
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-quality-menu=')==2,path
+    for view in audit['quality_views']:assert 'href="'+view['url']+'"' in sidebar
+for view in audit['quality_views']+audit['quality_subviews']:assert (root/view['component']).is_file()
+
+assert len(audit['services_views'])==4
+for view in audit['services_views']:
+    assert menus[view['route']]==view['menu_path']
+    assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-services-menu=')==4,path
+    for view in audit['services_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['bi_views'])==2 and len(audit['bi_subviews'])==2
+for view in audit['bi_views']:
+    assert menus[view['route']]==view['menu_path']
+for view in audit['bi_views']+audit['bi_subviews']:assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-bi-menu=')==2,path
+    for view in audit['bi_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['dashboard_views'])==2 and len(audit['dashboard_subviews'])==7
+for view in audit['dashboard_views']:assert menus[view['route']]==view['menu_path']
+for view in audit['dashboard_views']+audit['dashboard_subviews']:assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-dashboard-menu=')==2,path
+    assert 'data-review-page="portal"' not in sidebar and 'data-review-page="reports"' not in sidebar
+    for view in audit['dashboard_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['workbench_views'])==2 and len(audit['workbench_subviews'])==2
+for view in audit['workbench_views']:assert menus[view['route']]==view['menu_path']
+for view in audit['workbench_views']+audit['workbench_subviews']:assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-workbench-menu=')==2,path
+    assert 'data-review-page="workbench"' not in sidebar
+    for view in audit['workbench_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['screens_views'])==1 and len(audit['screens_subviews'])==4
+for view in audit['screens_views']:assert menus[view['route']]==view['menu_path']
+for view in audit['screens_views']+audit['screens_subviews']:assert (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' not in text:continue
+    sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+    assert sidebar.count('data-screens-menu=')==1,path
+    assert 'data-review-page="screens"' not in sidebar and 'data-review-page="screen-editor"' not in sidebar
+    for view in audit['screens_views']:assert 'href="'+view['url']+'"' in sidebar
+
+assert len(audit['bi_semantic_subviews'])==6
+for view in audit['bi_semantic_subviews']:
+    assert view['route'] not in menus and not view['host_menu_route']
+    assert view['kind']=='registered_no_menu' and (root/view['component']).is_file()
+for path in (feature/'demo').glob('*.html'):
+    text=path.read_text()
+    if '<aside class="sidebar">' in text:
+        sidebar=text.split('<aside class="sidebar">',1)[1].split('</aside>',1)[0]
+        assert 'data-bi-semantic-menu=' not in sidebar
+
+assert len(audit['bi_library_subviews'])==9
+for view in audit['bi_library_subviews']:
+    assert (root/view['component']).is_file()
+    assert view['route'] not in menus
+    assert view['host_menu_route'] in ('','/bi/data')
+
+assert len(audit['bi_tools_subviews'])==3
+for view in audit['bi_tools_subviews']:
+    assert view['route'] not in menus and not view['host_menu_route']
+    assert (root/view['component']).is_file()
+
+assert len(audit['bi_cockpit_subviews'])==1
+for view in audit['bi_cockpit_subviews']:
+    assert view['route'] not in menus and not view['host_menu_route']
+    assert (root/view['component']).is_file()

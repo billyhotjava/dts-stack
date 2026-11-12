@@ -1362,9 +1362,9 @@ describe("initial definition save", () => {
  });
 
 it("allows read-only field display preferences outside disabled data forms without changing model content",async()=>{
-    const props=await render(makeProps({definitionOnly:true,readOnly:true,currentOwnerId:"readonly-display-test"}));
+    const props=await render(makeProps({compact:true,definitionOnly:true,readOnly:true,currentOwnerId:"readonly-display-test"}));
     const settings=button("字段显示设置");
-    expect(settings.closest("fieldset")).toBeNull();
+    expect(settings.closest("fieldset[disabled]")).toBeNull();
     expect(settings.disabled).toBe(false);
     await act(async()=>settings.click());
     const visibleSource=container.querySelector<HTMLInputElement>('input[aria-label="显示来源字段"]')!;
@@ -1378,10 +1378,10 @@ it("allows read-only field display preferences outside disabled data forms witho
     expect(localStorage.getItem(key)).toContain("sourceFieldRef");
 });
 
-it("shows definition and implementation together while requiring the initial definition save before processing edits",async()=>{
+it("keeps processing out of the design page before the initial definition save",async()=>{
     await render(makeProps({compact:true,definitionOnly:true,onEditDefinition:vi.fn(),onEditImplementation:vi.fn()}));
-    expect(container.querySelector('section[aria-label="业务定义与字段"]')).not.toBeNull();
-    expect(container.querySelector('section[aria-label="加工配置"]')).not.toBeNull();
-    expect(button("编辑加工配置").disabled).toBe(true);
-    expect(container.textContent).toContain("请先保存业务定义");
+    expect(container.querySelector('section[aria-label="业务定义"]')).not.toBeNull();
+    expect(container.querySelector('section[aria-label="加工配置"]')).toBeNull();
+    expect(container.querySelector('[role="tablist"][aria-label="模型设计内容"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("编辑业务定义");
 });

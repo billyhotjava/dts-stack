@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "3f8f1aea40d52dd70b0c547e6e736b1032fa3bac",
+  "total": 42,
+  "suites": [
+    {
+      "name": "com.yuzhi.dts.platform.service.ingestion.IngestionServiceClientTest",
+      "tests": 35,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.web.rest.ApiExceptionHandlerTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

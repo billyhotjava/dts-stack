@@ -1,3 +1,5 @@
+import { ModelWorkbenchHeader } from "./ModelWorkbenchHeader";
+import "./modelWorkbenchLayout.css";
 import {ModelMetadataActions} from "./ModelMetadataActions";
 import {mergeImportedFields} from "./services/modelFieldSources";
 import {ModelReferenceMaintenanceProvider,ModelReferenceMaintenanceButton} from "./ModelReferenceMaintenance";
@@ -122,11 +124,10 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		load,
 		currentOwnerId,
 	} = useModelingWorkbenchController();
-	return (
-		<ModelReferenceMaintenanceProvider title={draft?.name||""} revision={selectedModel?.revision} active={tabActive} onRefresh={refreshReferences}><main className="dmx-workbench-page">
-			<PageHeader title="维度建模" trail="数据建模 / 维度建模" />
-            {draft?<ModelReferenceMaintenanceButton/>:null}
-            {draft&&isModelSpecDraft(draft)?<ModelMetadataActions model={selectedModel} canExport={selectedAccess?.canEdit===true}
+	const compactHeader=tabManaged && !historical && !conceptDraft;
+	const auxiliaryActions=draft ? <div className="dmx-workbench-utilities" aria-label="模型辅助操作">
+            <ModelReferenceMaintenanceButton/>
+            {draft&&isModelSpecDraft(draft)?<ModelMetadataActions portalDialogs={compactHeader} model={selectedModel} canExport={selectedAccess?.canEdit===true}
                 canMaintain={canMaintain&&!saving&&!authoringBusy&&!editorAccess.readOnly&&!draft.codeAuthoritative}
                 onFields={incoming=>{
                     if(savingRef.current||editorAccess.readOnly||historical)throw new Error("当前模型不可编辑");
@@ -138,15 +139,21 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
                     setValidationErrors({});invalidateValidation();
                 }}/>:null}
 
-			{historical ? (
-				<p role="status">当前为历史设计修订，只读展示该修订定义；加工与构建结果请从版本记录查看。{selectedModel?<Link to={"/data-modeling/dimensions/workbench?"+new URLSearchParams({modelSpecId:selectedModel.id})}>打开当前设计</Link>:null}</p>
-			) : null}
 			{selectedModel?.modelType === "APPLICATION" && (
-				<Space wrap style={{ marginBottom: 12 }}>
+				<Space wrap className="dmx-workbench-sharing">
 					<span>负责人：{selectedAccess?.ownerName || "暂无显示名称"}</span>
 					<AntButton onClick={() => setSharingOpen(true)}>编辑共享</AntButton>
 				</Space>
 			)}
+			</div> : null;
+	return (
+		<ModelReferenceMaintenanceProvider title={draft?.name||""} revision={selectedModel?.revision} active={tabActive} onRefresh={refreshReferences}><main className={`dmx-workbench-page${draft ? " dmx-workbench-page--editing" : ""}`}>
+			{!draft ? <PageHeader title="维度建模" trail="数据建模 / 维度建模" /> : null}
+            {draft && !compactHeader ? auxiliaryActions : null}
+
+			{historical ? (
+				<p role="status">当前为历史设计修订，只读展示该修订定义；加工与构建结果请从版本记录查看。{selectedModel?<Link to={"/data-modeling/dimensions/workbench?"+new URLSearchParams({modelSpecId:selectedModel.id})}>打开当前设计</Link>:null}</p>
+			) : null}
 			{selectedModel?.modelType === "APPLICATION" && (
 				<ModelAccessDrawer
 					modelId={selectedModel.id}
@@ -192,8 +199,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 				/>
 			) : context && contextReady ? (
 				<div className="dmx-model-workbench dmx-model-workbench--editor-only">
-					<section className="dmx-model-editor">
-						<div className="dmx-editor-tab">
+					<ModelWorkbenchHeader enabled={compactHeader} auxiliaryActions={auxiliaryActions} heading={<div className="dmx-editor-tab">
 							<span>▤</span>
 							<strong>
 								{draft?.name || (draft ? `新建${MODEL_KIND_CONFIG[draft.createKind].label}` : "模型编辑器")}
@@ -205,10 +211,11 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 									{statusLabel(selectedModel.status)} · r{selectedModel.revision}
 								</Status>
 							) : null}
-							<Button className="dmx-editor-tab__back dmx-table-action" onClick={returnToList} type="link">
-								返回模型列表
+							<Button className="dmx-editor-tab__back dmx-table-action" aria-label="返回模型列表" title="返回模型列表" onClick={returnToList} type="link">
+								返回
 							</Button>
-						</div>
+						</div>}>
+
 						<ModelWizardFrame
 							compact={tabManaged && !historical}
 							model={selectedModel}
@@ -345,7 +352,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 								<RequestState description="未能打开模型，请返回模型列表重试。" kind="error" title="模型打开失败" />
 							)}
 						</ModelWizardFrame>
-					</section>
+					</ModelWorkbenchHeader>
 				</div>
 			) : (
 				<RequestState

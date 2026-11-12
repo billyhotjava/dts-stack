@@ -1,0 +1,22 @@
+[
+  {
+    "file": "features/F1-协议差距界面补齐与评审/demo/assets/dashboard.js",
+    "target": "chart",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'chart' not found\",\n  \"target\": {\n    \"name\": \"chart\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "features/F1-协议差距界面补齐与评审/demo/assets/bi.js",
+    "target": "dataPage",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'dataPage' not found\",\n  \"target\": {\n    \"name\": \"dataPage\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "it/bi-core-smoke.mjs",
+    "target": "check",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'check' not found\",\n  \"target\": {\n    \"name\": \"check\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "it/dashboard-smoke.mjs",
+    "target": "check",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'check' not found\",\n  \"target\": {\n    \"name\": \"check\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

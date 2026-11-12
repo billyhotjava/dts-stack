@@ -1,0 +1,49 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "checks": [
+    {
+      "width": 1587,
+      "result": "PASS",
+      "oneActionBar": true,
+      "oneVisibleDesignSection": true,
+      "designSelectionRetained": true
+    },
+    {
+      "width": 1366,
+      "result": "PASS",
+      "oneActionBar": true,
+      "oneVisibleDesignSection": true,
+      "designSelectionRetained": true
+    },
+    {
+      "width": 768,
+      "result": "PASS",
+      "oneActionBar": true,
+      "oneVisibleDesignSection": true,
+      "designSelectionRetained": true
+    },
+    {
+      "width": 390,
+      "result": "PASS",
+      "oneActionBar": true,
+      "oneVisibleDesignSection": true,
+      "designSelectionRetained": true
+    },
+    {
+      "name": "修改内容统一保存；60 行字段滚动后操作栏固定在宿主标题下",
+      "result": "PASS",
+      "stickyTop": 44
+    },
+    {
+      "name": "只读用户不能保存，仍可调整显示偏好",
+      "result": "PASS"
+    }
+  ],
+  "consoleErrors": [],
+  "httpErrors": [],
+  "data": "production components with fixture controller/API",
+  "backendSave": "NOT_TESTED",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

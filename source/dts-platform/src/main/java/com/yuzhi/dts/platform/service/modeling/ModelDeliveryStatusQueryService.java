@@ -169,7 +169,12 @@ public class ModelDeliveryStatusQueryService {
                 waits.put(wait.structureCandidateId() + "/" + wait.modelSpecId(), wait);
             }
         } catch (RuntimeException unavailable) {
-            LOG.warn("event=model_workbench_structure_read_failed plan={} failureType={}", planId, unavailable.getClass().getSimpleName());
+            LOG.warn("event=model_workbench_structure_read_failed plan={} failureType={}", planId, unavailable.getClass().getSimpleName(), unavailable);
+            for (int index : indexes) {
+                var row = rows.get(index);
+                rows.set(index, new WorkbenchSummaryView(row.modelSpecId(), row.modelRevision(), row.modelChecksum(),
+                    "FAILED", "MODEL_STRUCTURE_PROGRESS_READ_FAILED", row.build(), row.publishedReadState(), row.published(), row.waitingFor()));
+            }
             return;
         }
         for (int index : indexes) {
@@ -197,7 +202,7 @@ public class ModelDeliveryStatusQueryService {
             }
             rows.set(index, new WorkbenchSummaryView(row.modelSpecId(), row.modelRevision(), row.modelChecksum(), row.readState(),
                 row.reasonCode(), new ModelingResultView(state, build.reasonCode(), build.modelSpecId(), build.modelRevision(),
-                    build.modelChecksum(), build.implementationRevision(), build.implementationChecksum(), build.buildMode(),
+                    build.modelChecksum(), build.implementationRevision(), build.implementationChecksum(), "SCHEMA_ONLY",
                     build.environment(), structure.candidateId(), null, null, false, null),
                 row.publishedReadState(), row.published(), waitingFor));
         }
@@ -529,7 +534,17 @@ public class ModelDeliveryStatusQueryService {
     }
     public record PublishedReleaseView(UUID releaseId, int modelRevision, String environment, Instant publishedAt) {}
     public record WorkbenchSummaryView(UUID modelSpecId, int modelRevision, String modelChecksum, String readState, String reasonCode,
-        ModelingResultView build, String publishedReadState, PublishedReleaseView published, List<String> waitingFor) {
+        ModelingResultView build, String publishedReadState, PublishedReleaseView published, List<String> waitingFor,
+        ModelCurrentProgress progress) {
+        public WorkbenchSummaryView(UUID modelSpecId, int modelRevision, String modelChecksum, String readState, String reasonCode,
+            ModelingResultView build, String publishedReadState, PublishedReleaseView published, List<String> waitingFor) {
+            this(modelSpecId, modelRevision, modelChecksum, readState, reasonCode, build,
+                publishedReadState, published, waitingFor, null);
+        }
+        public WorkbenchSummaryView withProgress(ModelCurrentProgress value) {
+            return new WorkbenchSummaryView(modelSpecId, modelRevision, modelChecksum, readState, reasonCode,
+                build, publishedReadState, published, waitingFor, value);
+        }
         public WorkbenchSummaryView {
             waitingFor = waitingFor == null ? List.of() : List.copyOf(waitingFor);
         }

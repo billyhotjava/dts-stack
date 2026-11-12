@@ -1,0 +1,24 @@
+Staged check before adding this diagnostic:
+Changes: 115 files, 99 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Variable b → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable d → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable ui → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable rows → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable tagged → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable visible → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable stats → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable registration → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable rows → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable missing → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable stats → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable levels → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable rank → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-assets.js
+  Variable e → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-collection.js
+  Variable f → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/governance-collection.js
+... and 84 more
+
+Manual boundary: Sprint 109 files only, no production source modifications. The prior impact CRITICAL for modeling-smoke check was reported; that helper was not modified. Cross-module navigation cases are in governance-smoke.mjs.

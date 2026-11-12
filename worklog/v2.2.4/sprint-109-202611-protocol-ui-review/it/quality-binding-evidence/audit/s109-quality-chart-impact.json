@@ -1,0 +1,9 @@
+{
+  "error": "Target 'trend' not found",
+  "target": {
+    "name": "trend"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

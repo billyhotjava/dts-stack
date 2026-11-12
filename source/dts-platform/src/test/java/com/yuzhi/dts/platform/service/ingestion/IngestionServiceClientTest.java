@@ -338,9 +338,14 @@ class IngestionServiceClientTest {
         String targetBody = """
             {"status":409,"code":"INGESTION_FILE_TARGET_EXISTS","message":"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。","data":null}
             """;
+        String inUseMessage = "目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。";
+        String inUseBody = "{\"status\":409,\"code\":\"INGESTION_FILE_TARGET_IN_USE\",\"message\":\"" + inUseMessage + "\",\"data\":null}";
         return Stream.of(
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody, rawMessage, "INGESTION_RAW_CREDENTIALS_FORBIDDEN"),
             Arguments.of(HttpStatus.CONFLICT, targetBody, targetMessage, "INGESTION_FILE_TARGET_EXISTS"),
+            Arguments.of(HttpStatus.CONFLICT, inUseBody, inUseMessage, "INGESTION_FILE_TARGET_IN_USE"),
+            Arguments.of(HttpStatus.BAD_REQUEST, inUseBody, generic, null),
+            Arguments.of(HttpStatus.CONFLICT, inUseBody.replace(inUseMessage, inUseMessage + " SELECT raw_sql"), generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("INGESTION_RAW_CREDENTIALS_FORBIDDEN", "REMOTE_REJECTED"), generic, null),
             Arguments.of(HttpStatus.CONFLICT, rawBody, generic, null),
             Arguments.of(HttpStatus.BAD_REQUEST, targetBody, generic, null),

@@ -103,7 +103,7 @@ class InternalApiIngestionResourceTest {
     }
 
     @Test
-    void registerScheduledExecution_shouldPersistExactContractBeforeAddaxRuns() {
+    void registerScheduledExecution_shouldPersistExactContractBeforeAddaxRuns() throws Exception {
         IngestionExecutionDTO submitted = new IngestionExecutionDTO();
         submitted.setId(44L);
         submitted.setTaskId(99L);
@@ -113,6 +113,7 @@ class InternalApiIngestionResourceTest {
             99L, 12L, "checksum-r12", "orders_revision_12", "scheduled__r12"
         )).thenReturn(submitted);
 
+        when(taskService.scheduledModelRefreshJob(44L)).thenReturn("/opt/addax/jobs/sealed-execution-44.json");
         Map<String, Object> body = resource.registerScheduledExecution(Map.of(
             "taskId", 99L,
             "revisionId", 12L,
@@ -121,7 +122,7 @@ class InternalApiIngestionResourceTest {
             "airflowRunId", "scheduled__r12"
         )).getBody();
 
-        assertThat(body).containsEntry("id", 44L).containsEntry("status", "running");
+        assertThat(body).containsEntry("id", 44L).containsEntry("status", "running").containsEntry("addaxJobPath", "/opt/addax/jobs/sealed-execution-44.json");
         verify(taskService).registerScheduledExecution(
             99L, 12L, "checksum-r12", "orders_revision_12", "scheduled__r12"
         );

@@ -1,0 +1,9 @@
+(function () {
+ 'use strict';
+ var B=window.DTS_BI;if(!B)return;
+ function component(id,analysis,col){return {id:id,analysisId:analysis,analysisRevision:analysis==='analysis-1'?101:103,row:0,col:col,size_x:6,size_y:4,parameter_mappings:[],visualization_settings:{},crossEnabled:false,targets:[]};}
+ function dashboard(id,name,status,registration){return {id:id,name:name,description:'用于静态评审的固定看板，不包含客户业务数据',collection:'1',status:status,registration:registration,version:1,revision:status==='已发布'?201:null,cards:[component(1,'analysis-1',0),component(2,'analysis-3',6)],parameters:[{id:'category',name:'项目编码',slug:'category_code',type:'category'}],audience:{deptCodes:['DEMO_DEPT'],roleCodes:[],classification:'DATA_INTERNAL',expiresAt:''},versions:[]};}
+ var published=dashboard('dashboard-1','项目资金执行看板','已发布','AVAILABLE');published.cards[0].parameter_mappings=[{parameter_id:'category',card_id:'analysis-1',target:['variable',['template-tag','category_code']]}];published.cards[0].crossEnabled=true;published.cards[0].targets=[2];published.versions=[{version:1,revision:201,snapshot:JSON.parse(JSON.stringify(published))}];
+ window.DTS_DASHBOARD_DATA={dashboards:[published,dashboard('dashboard-2','示例草稿看板','草稿','NOT_REGISTERED'),dashboard('dashboard-3','示例待注册看板','已发布','PENDING_REGISTRATION'),dashboard('dashboard-4','示例注册失败看板','已发布','REGISTRATION_FAILED')],collections:[['','未归入集合'],['1','项目资金分析集合']]};
+ window.DTS_PORTAL_DATA={directories:[{id:'dir-1',name:'示例主题',parent:'0'},{id:'dir-2',name:'分析看板',parent:'dir-1'},{id:'dir-3',name:'空目录',parent:'0'}],bindings:[{id:'binding-1',directory:'dir-2',type:'DASHBOARD',contentId:'dashboard-1'},{id:'binding-2',directory:'dir-1',type:'SCREEN',contentId:'screen-1'},{id:'binding-3',directory:'dir-2',type:'DASHBOARD',contentId:'dashboard-3'}],screens:[{id:'screen-1',name:'项目资金与进度大屏',publishedVersion:1},{id:'screen-draft',name:'示例草稿大屏',publishedVersion:0}]};
+}());

@@ -97,7 +97,7 @@ class ModelReleaseExcludedProgressDbTest {
             when(model.revision()).thenReturn(2);
             when(models.get(TENANT, id)).thenReturn(model);
         }
-        var service = new ModelReleaseProgressService(applications, models, lookups, waits, mock(ModelStructureBuildService.class));
+        var service = new ModelReleaseProgressService(applications, models, lookups, waits, mock(ModelStructureBuildService.class), mock(ModelCurrentProgressQueryService.class));
         var scope = new ModelImportBatchPublicationScope(database.jdbc, new ObjectMapper(),
             mock(com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.class), mock(ModelSpecSnapshotCodec.class));
         ReflectionTestUtils.setField(service, "publicationScope", scope);

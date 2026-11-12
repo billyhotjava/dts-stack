@@ -1,0 +1,97 @@
+{
+  "result": "PASS",
+  "groups": 21,
+  "checks": [
+    {
+      "name": "权限两个正式入口、三个关联内页及源码宿主一致",
+      "result": "PASS"
+    },
+    {
+      "name": "严格策略下普通员工不能自助申请，代申请对象和权限必填",
+      "result": "PASS"
+    },
+    {
+      "name": "宽松、失败和加载中策略分别显示，不能绕过到申请表单",
+      "result": "PASS"
+    },
+    {
+      "name": "申请深链预填资产，关闭清理参数，缺失资产不造表单",
+      "result": "PASS"
+    },
+    {
+      "name": "申请详情保留审批链和授权结果，有效状态与通过状态分开",
+      "result": "PASS"
+    },
+    {
+      "name": "待办批量选择、批准意见模板及已处理列表保持一致",
+      "result": "PASS"
+    },
+    {
+      "name": "普通员工待办维护禁用，撤回仅更新固定示例",
+      "result": "PASS"
+    },
+    {
+      "name": "分类映射暂存、冲突预检阻断保存，修复后可保存",
+      "result": "PASS"
+    },
+    {
+      "name": "映射CSV导出有效，批量导入只保留待提交反馈",
+      "result": "PASS"
+    },
+    {
+      "name": "敏感字段候选跳过已有规则，选择保存不覆盖已有项",
+      "result": "PASS"
+    },
+    {
+      "name": "脱敏规则保留四种函数及全局、数据集范围，编辑删除可走查",
+      "result": "PASS"
+    },
+    {
+      "name": "数据集安全字段按资产保留映射，切换后可恢复，空选择禁止保存",
+      "result": "PASS"
+    },
+    {
+      "name": "八类操作矩阵加载范围，未加载及无变化不能提交",
+      "result": "PASS"
+    },
+    {
+      "name": "矩阵变更审批前不生效，待审批锁定，申请人不能自批",
+      "result": "PASS"
+    },
+    {
+      "name": "机构级审批者可走查他人申请，拒绝规则在本地配置生效",
+      "result": "PASS"
+    },
+    {
+      "name": "资产授权按具体资产查询，新建、详情和撤销保持独立",
+      "result": "PASS"
+    },
+    {
+      "name": "我的授权两页签与权限审计筛选、详情保持原有字段",
+      "result": "PASS"
+    },
+    {
+      "name": "旧权限、敏感、脱敏与备份稿嵌入宿主，提案不再挂独立菜单",
+      "result": "PASS"
+    },
+    {
+      "name": "只读角色保护审批、映射、脱敏及授权表单，状态可恢复",
+      "result": "PASS"
+    },
+    {
+      "name": "五个入口及四个安全页签三宽度布局和状态反馈无溢出",
+      "result": "PASS"
+    },
+    {
+      "name": "390宽度下代申请、映射、脱敏和授权抽屉布局及关闭正常",
+      "result": "PASS"
+    }
+  ],
+  "browser": "95.0.4638.0",
+  "console_errors": [],
+  "backend_requests": [],
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}

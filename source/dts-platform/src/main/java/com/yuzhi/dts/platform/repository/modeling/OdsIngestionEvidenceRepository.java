@@ -28,11 +28,15 @@ public class OdsIngestionEvidenceRepository {
     public List<Pending> next(UUID after) {
         return jdbc.query(
                 """
-select t.* from modeling_ods_target t where t.object_id is not null and t.data_state in ('WAITING_INGESTION','EXISTING_UNVERIFIED')
+select t.* from modeling_ods_target t where t.object_id is not null and (t.data_state in ('WAITING_INGESTION','EXISTING_UNVERIFIED')
+ or (t.data_state in ('READY_INGESTED','READY_EMPTY','READY_CONFIRMED')
+  and exists(select 1 from (%s) batch where lower(batch.status)='success'
+    and not exists(select 1 from modeling_ods_ingestion_evidence proof where proof.target_id=t.id
+      and proof.physical_version=t.physical_version and proof.execution_id=batch.id))))
  and (?::uuid is null or t.id>?::uuid)
  and not exists(select 1 from modeling_ods_generation_fence f where f.tenant_id=t.tenant_id and f.model_spec_id=t.model_spec_id and f.suspended)
  order by t.id limit 1
-""",
+""".formatted(OdsCurrentBatchSql.LATEST),
                 (r, n) ->
                         new Pending(
                                 r.getObject("id", UUID.class),
@@ -51,7 +55,7 @@ select t.* from modeling_ods_target t where t.object_id is not null and t.data_s
                 jdbc.queryForList(
                         """
 select id from modeling_ods_target where id=? and tenant_id=? and model_spec_id=? and physical_version=? and object_id=?
- and schema_fingerprint=? and data_state in ('WAITING_INGESTION','EXISTING_UNVERIFIED')
+ and schema_fingerprint=? and data_state in ('WAITING_INGESTION','EXISTING_UNVERIFIED','READY_INGESTED','READY_EMPTY','READY_CONFIRMED')
  and not exists(select 1 from modeling_ods_generation_fence f where f.tenant_id=modeling_ods_target.tenant_id
   and f.model_spec_id=modeling_ods_target.model_spec_id and f.suspended) for update
 """,

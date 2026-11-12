@@ -1,0 +1,9 @@
+{
+  "error": "Target 'apply' not found",
+  "target": {
+    "name": "apply"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

@@ -1,3 +1,4 @@
+import { ModelWorkbenchPrimaryActions, ModelWorkbenchSecondaryActions, ModelWorkbenchStatus, useCloseWorkbenchMenu } from "./ModelWorkbenchHeader";
 import type { ModelingWorkbenchEditorProps } from "./ModelingWorkbenchEditor";
 import { ModelProgressStatusLine } from "./ModelProgressStatusLine";
 import { Button } from "./PrototypePrimitives";
@@ -16,12 +17,13 @@ export function ModelCompactEditorActions({
 	busy: boolean;
 	readOnly: boolean;
 }) {
+	const closeMenu=useCloseWorkbenchMenu();
 	const persisted = Boolean(props.selectedModel),
 		saved = persisted && !props.dirty;
 	const writable = props.canMaintain && !busy && !readOnly;
 	const inspectReason = !persisted ? "请先保存模型草稿" : props.dirty ? "请先保存修改，再检查当前修订" : undefined;
 	return (
-		<div className="dmx-editor-toolbar" role="toolbar" aria-label="当前模型操作">
+		<ModelWorkbenchPrimaryActions><div className="dmx-editor-toolbar" role="toolbar" aria-label="当前模型操作">
 			{published ? (
 				<Button
 					primary
@@ -44,8 +46,8 @@ export function ModelCompactEditorActions({
 					提交加工配置
 				</Button>
 			) : null}
-			<Button disabled={!saved || busy} title={inspectReason} onClick={() => props.onDialog("gates")}>
-				检查已保存设计
+			<Button aria-label="检查已保存设计" disabled={!saved || busy} title={inspectReason || "检查已保存设计"} onClick={() => props.onDialog("gates")}>
+				检查
 			</Button>
 			<Button
 				disabled={!saved || busy || !props.canMaintain}
@@ -54,20 +56,24 @@ export function ModelCompactEditorActions({
 			>
 				构建
 			</Button>
-			<Button
+			<ModelWorkbenchSecondaryActions>
+			<Button data-model-menu-close
 				disabled={!saved || busy || !props.canMaintain}
 				title={inspectReason || (!props.canMaintain ? "无版本维护权限" : undefined)}
-				onClick={() => props.onDialog("release")}
+				onClick={() => {closeMenu?.();props.onDialog("release");}}
 			>
 				发布版本
 			</Button>
-			<Button disabled={!persisted || busy} onClick={() => props.onDialog("versions")}>
+			<Button data-model-menu-close disabled={!persisted || busy} onClick={() => {closeMenu?.();props.onDialog("versions");}}>
 				版本记录
 			</Button>
-			<Button disabled={!persisted || busy} onClick={() => props.onDialog("logs")}>
+			<Button data-model-menu-close disabled={!persisted || busy} onClick={() => {closeMenu?.();props.onDialog("logs");}}>
 				操作记录
 			</Button>
-			<ModelProgressStatusLine
+			<Button data-model-menu-close disabled={!persisted || busy} onClick={() => {closeMenu?.();props.onDialog("releases");}}>发布记录</Button>
+			<Button data-model-menu-close disabled={!persisted || busy} onClick={()=>{closeMenu?.();props.onRefresh();}}>刷新模型</Button>
+			</ModelWorkbenchSecondaryActions>
+			<ModelWorkbenchStatus><ModelProgressStatusLine
 				canMaintain={props.canMaintain}
 				dirty={props.dirty}
 				implementationRevision={context?.implementation?.implementationRevision}
@@ -76,7 +82,7 @@ export function ModelCompactEditorActions({
 				onOpenRelease={() => props.onDialog(published ? "release" : "build")}
 				refreshKey={props.materializationRefreshKey}
 				uncommittedDraft={Boolean(context?.openDraft && context.openDraft.state !== "COMMITTED")}
-			/>
-		</div>
+			/></ModelWorkbenchStatus>
+		</div></ModelWorkbenchPrimaryActions>
 	);
 }

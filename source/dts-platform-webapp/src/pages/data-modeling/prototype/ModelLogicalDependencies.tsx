@@ -3,6 +3,7 @@ import {
 	type ModelSpecType,
 	type ModelSpecView,
 } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { reconcileModelInputIdentity } from "./services/modelInputIdentity";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 
 type Props = {
@@ -10,25 +11,26 @@ type Props = {
 	modelType: ModelSpecType;
 	models: ModelSpecView[];
 	readOnly?: boolean;
+	embedded?: boolean;
 	onChange: (draft: ModelSpecDraft) => void;
 };
 
 /** Logical design references never select physical inputs or start an implementation. */
-export function ModelLogicalDependencies({ draft, modelType, models, readOnly, onChange }: Props) {
+export function ModelLogicalDependencies({ draft, modelType, models, readOnly, onChange, embedded = false }: Props) {
 	if (modelType === "SOURCE" || modelType === "DIMENSION") return null;
 	const candidates = models.filter((model) => model.id !== draft.base?.id &&
 		isModelSpecReferenceTargetAllowed({ modelType, planId: draft.planId }, model, "DEPENDENCY"));
-	const replace = (id: string, revision: number | null) => onChange({
+	const replace = (id: string, revision: number | null) => onChange(reconcileModelInputIdentity(draft, {
 		...draft,
 		dependsOn: [
 			...draft.dependsOn.filter((reference) => reference.modelSpecId !== id),
 			...(revision === null ? [] : [{ modelSpecId: id, revision }]),
 		],
-	});
+	}));
 	const missing = draft.dependsOn.filter((reference) => !candidates.some((model) => model.id === reference.modelSpecId));
 	return (
-		<section className="dmx-editor-panel" aria-label="上游模型设计">
-			<h3>上游模型设计</h3>
+		<section className={embedded ? "dmx-logical-dependencies" : "dmx-editor-panel"} aria-label={embedded ? undefined : "上游模型设计"}>
+			{!embedded ? <h3>上游模型设计</h3> : null}
 			{candidates.map((model) => {
 				const pinned = draft.dependsOn.find((reference) => reference.modelSpecId === model.id);
 				return (

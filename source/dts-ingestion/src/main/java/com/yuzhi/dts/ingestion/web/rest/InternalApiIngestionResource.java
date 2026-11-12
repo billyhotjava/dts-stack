@@ -78,7 +78,7 @@ public class InternalApiIngestionResource {
 
     @PostMapping("/scheduled-executions")
     @PreAuthorize(INTERNAL_SERVICE_EXPRESSION)
-    public ResponseEntity<Map<String, Object>> registerScheduledExecution(@RequestBody Map<String, Object> request) {
+    public ResponseEntity<Map<String, Object>> registerScheduledExecution(@RequestBody Map<String, Object> request) throws Exception {
         IngestionExecutionDTO execution = taskService.registerScheduledExecution(
             requiredLong(request, "taskId", "task_id"),
             requiredLong(request, "revisionId", "revision_id"),
@@ -86,7 +86,10 @@ public class InternalApiIngestionResource {
             requiredText(request, "airflowDagId", "airflow_dag_id"),
             requiredText(request, "airflowRunId", "airflow_run_id")
         );
-        return ResponseEntity.ok(toResponse(execution));
+        Map<String, Object> response = new LinkedHashMap<>(toResponse(execution));
+        String runtimeJob = taskService.scheduledModelRefreshJob(execution.getId());
+        if (runtimeJob != null) response.put("addaxJobPath", runtimeJob);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/executions/{executionId}")

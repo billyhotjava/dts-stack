@@ -1,0 +1,9 @@
+{
+  "error": "Target 'publish' not found",
+  "target": {
+    "name": "publish"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

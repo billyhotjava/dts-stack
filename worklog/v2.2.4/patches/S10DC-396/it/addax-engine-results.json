@@ -1,0 +1,32 @@
+{
+  "image": "sha256:24460955ed3940e398a5deba90b7fef5c5422802a754cc169b39e46d49eb6002",
+  "results": [
+    {
+      "case": "rejected",
+      "exitCode": 0,
+      "read": 10,
+      "rejected": 1,
+      "targetRows": 1,
+      "targetOid": 26075,
+      "stageRows": 9
+    },
+    {
+      "case": "success",
+      "exitCode": 0,
+      "read": 10,
+      "rejected": 0,
+      "targetRows": 1,
+      "targetOid": 26075,
+      "stageRows": 10
+    },
+    {
+      "case": "empty",
+      "exitCode": 0,
+      "read": 0,
+      "rejected": 0,
+      "targetRows": 1,
+      "targetOid": 26075,
+      "stageRows": 0
+    }
+  ]
+}

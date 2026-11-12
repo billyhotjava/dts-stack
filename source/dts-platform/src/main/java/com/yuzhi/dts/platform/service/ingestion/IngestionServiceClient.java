@@ -808,6 +808,9 @@ public class IngestionServiceClient {
         }
     }
 
+    private static final String FILE_TARGET_IN_USE_MESSAGE =
+        "目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。";
+
     private static <T> ApiResponse<T> safeManagedTaskHttpFailure(HttpStatusCodeException failure) {
         int status = failure.getStatusCode().value();
         ApiResponse<T> generic = new ApiResponse<>(status, "ingestion service error", null);
@@ -838,6 +841,9 @@ public class IngestionServiceClient {
             "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。".equals(message)) {
             return new ApiResponse<>(409, "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
                 "INGESTION_FILE_TARGET_EXISTS", null);
+        }
+        if (status == 409 && "INGESTION_FILE_TARGET_IN_USE".equals(code) && FILE_TARGET_IN_USE_MESSAGE.equals(message)) {
+            return new ApiResponse<>(409, FILE_TARGET_IN_USE_MESSAGE, "INGESTION_FILE_TARGET_IN_USE", null);
         }
         return generic;
     }

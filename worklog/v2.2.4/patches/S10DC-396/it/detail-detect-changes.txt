@@ -1,0 +1,10 @@
+Changes: 7 files, 5 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Const root → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardCompletion.test.tsx
+  Function ModelWizardFrame → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx
+  Section S10DC-396 建模状态与接入结果 → worklog/v2.2.4/patches/S10DC-396/README.md
+  Section 阶段 → worklog/v2.2.4/patches/S10DC-396/README.md
+  Section S10DC-396 验证记录 → worklog/v2.2.4/patches/S10DC-396/it/README.md

@@ -1,0 +1,1570 @@
+{
+  "result": "PASS",
+  "scope": "static model UI restoration and session continuity",
+  "base_commit": "e9c04040da698c13e0644f562b9b5627cee5e41a",
+  "groups_per_browser": {
+    "current": 87,
+    "95": 87
+  },
+  "reports": {
+    "current": {
+      "modeling": {
+        "result": "PASS",
+        "checks": [
+          {
+            "name": "十九个正式菜单逐一加载，顺序、宿主路由及源码入口一致",
+            "result": "PASS"
+          },
+          {
+            "name": "建模概览保留摘要、最近模型、交付状态、待处理和快速入口",
+            "result": "PASS"
+          },
+          {
+            "name": "字段标准复用真实数据元目录，详情引用阻止删除",
+            "result": "PASS"
+          },
+          {
+            "name": "数据元维护保留专用字段，必填和数值约束可反馈",
+            "result": "PASS"
+          },
+          {
+            "name": "词根、命名词典、代码集与标准映射具有各自字段和动作",
+            "result": "PASS"
+          },
+          {
+            "name": "标准包预检不伪造文件解析，更换文件使应用资格失效",
+            "result": "PASS"
+          },
+          {
+            "name": "模型工作台保留对象目录、专用筛选和构建发布分列",
+            "result": "PASS"
+          },
+          {
+            "name": "模型编辑多标签保存字段，切换对象保留草稿，关闭提示未保存",
+            "result": "PASS"
+          },
+          {
+            "name": "六类模型创建与字段编码校验，不生成后台模型",
+            "result": "PASS"
+          },
+          {
+            "name": "加工算子嵌入既有加工配置，步骤切换保留已应用配置",
+            "result": "PASS"
+          },
+          {
+            "name": "构建发布分别确认，等待及失败保留原发布信息",
+            "result": "PASS"
+          },
+          {
+            "name": "历史修订和归档模型只读，部门切换清理编辑上下文",
+            "result": "PASS"
+          },
+          {
+            "name": "五类指标分别维护，已发布定义只读、计算保留固定版本",
+            "result": "PASS"
+          },
+          {
+            "name": "原子指标维护保存、发布与草稿计算限制",
+            "result": "PASS"
+          },
+          {
+            "name": "逆向建模四步、文件更换失效、来源与冲突检查、历史保留",
+            "result": "PASS"
+          },
+          {
+            "name": "模型、标准、指标关系图筛选、节点详情和空结果",
+            "result": "PASS"
+          },
+          {
+            "name": "工具箱按现有入口分工，固定修订可筛选保留并下载清单",
+            "result": "PASS"
+          },
+          {
+            "name": "只读角色限制列表和嵌入加工维护，正常状态恢复固定禁用",
+            "result": "PASS"
+          },
+          {
+            "name": "全站状态、三个宽度、抽屉关闭及页面无横向溢出",
+            "result": "PASS"
+          },
+          {
+            "name": "完整宿主评审说明关联原任务，未丢失 Jira 和源码依据",
+            "result": "PASS"
+          }
+        ],
+        "groups": 20,
+        "browser": "156.0.8078.79",
+        "backend_requests": [],
+        "console_errors": [],
+        "chromium95_runtime": "NOT_RUN",
+        "chrome95_customer_runtime": "NOT_RUN",
+        "production_tests": "NOT_RUN",
+        "build": "NOT_RUN",
+        "deployment": "NOT_RUN"
+      },
+      "project-budget": {
+        "result": "PASS",
+        "groups": 8,
+        "browser": "156.0.8078.79",
+        "checks": [
+          {
+            "name": "三项目、当前批准预算和35笔实际付款可对账，币种和截止日一致",
+            "result": "PASS"
+          },
+          {
+            "name": "预算执行率、合同支付进度与节点进度使用各自口径，项目筛选和恢复一致",
+            "result": "PASS"
+          },
+          {
+            "name": "六份CSV可下载，付款金额与汇总一致，异常文件单独呈现",
+            "result": "PASS"
+          },
+          {
+            "name": "场景链路进入实际现有页面，保留资产、标准、质量和建模界面",
+            "result": "PASS"
+          },
+          {
+            "name": "BI项目和付款金额来自统一样例，金额图表可正常展示",
+            "result": "PASS"
+          },
+          {
+            "name": "项目看板覆盖相同三个项目，筛选项目三保留独立节点进度",
+            "result": "PASS"
+          },
+          {
+            "name": "评审入口与场景表格在宽屏和窄屏可用，表格局部滚动",
+            "result": "PASS"
+          },
+          {
+            "name": "原有评审视图全部可打开，未发生脚本错误或后台请求",
+            "result": "PASS"
+          }
+        ],
+        "console_errors": [],
+        "backend_requests": [],
+        "scope": "static scenario only",
+        "cross_page_mutation": "NOT_IMPLEMENTED",
+        "production_tests": "NOT_RUN",
+        "build": "NOT_RUN",
+        "deployment": "NOT_RUN",
+        "customer_chrome95": "NOT_RUN"
+      },
+      "dashboard": {
+        "result": "PASS",
+        "groups": 33,
+        "checks": [
+          {
+            "name": "分析看板和数据门户保留两个正式菜单，报表工厂没有独立菜单",
+            "result": "PASS"
+          },
+          {
+            "name": "看板列表搜索、排序、查看编辑与禁止列表直接发布",
+            "result": "PASS"
+          },
+          {
+            "name": "三栏编辑器与12列画布保留组件和属性，库只含已发布分析",
+            "result": "PASS"
+          },
+          {
+            "name": "添加不重复已发布分析，删除清理选择与联动目标",
+            "result": "PASS"
+          },
+          {
+            "name": "HTML拖放分析入画布与标题移动更新位置",
+            "result": "PASS"
+          },
+          {
+            "name": "位置尺寸输入限制网格边界，指针拖动右下角改变尺寸",
+            "result": "PASS"
+          },
+          {
+            "name": "替换分析保留布局并清除旧映射与联动",
+            "result": "PASS"
+          },
+          {
+            "name": "新增筛选器按所选类型保留，移除参数清理映射",
+            "result": "PASS"
+          },
+          {
+            "name": "日期筛选保留开始结束范围并拒绝倒序，清除后范围为空",
+            "result": "PASS"
+          },
+          {
+            "name": "参数映射空变量不保存，固定分类只影响映射目标",
+            "result": "PASS"
+          },
+          {
+            "name": "启用联动必须选其他目标，来源组件不自筛且可清除",
+            "result": "PASS"
+          },
+          {
+            "name": "预览无布局操作，详情保留筛选逐层查看分享和原始信息",
+            "result": "PASS"
+          },
+          {
+            "name": "组件分项失败保留另一组件，等待空失败各自呈现",
+            "result": "PASS"
+          },
+          {
+            "name": "新建名称必填，保存失败保留输入且不创建记录",
+            "result": "PASS"
+          },
+          {
+            "name": "发布先保存当前草稿，空范围和过期有效期不能通过",
+            "result": "PASS"
+          },
+          {
+            "name": "发布密级不降低，范围改变使通过资格失效",
+            "result": "PASS"
+          },
+          {
+            "name": "目录空加载失败和固定阻断不给发布资格",
+            "result": "PASS"
+          },
+          {
+            "name": "发布后固定版本只读且等待注册，不直接变成消费者可用",
+            "result": "PASS"
+          },
+          {
+            "name": "历史创建独立草稿保留原版本，注册重试只重新排队",
+            "result": "PASS"
+          },
+          {
+            "name": "50组件20参数边界和只读权限禁止维护",
+            "result": "PASS"
+          },
+          {
+            "name": "未知看板拒绝回落，未保存离开可取消，回收站归档确认",
+            "result": "PASS"
+          },
+          {
+            "name": "门户多级目录、计数与无默认内容，深链只呈现可用发布内容",
+            "result": "PASS"
+          },
+          {
+            "name": "门户内容和兼容大屏深链不回落草稿，不可用绑定不回落其他内容",
+            "result": "PASS"
+          },
+          {
+            "name": "门户目录失败与分项失败分开，只读隐藏编排",
+            "result": "PASS"
+          },
+          {
+            "name": "门户搜索目录和内容不改变绑定，可创建编辑多级目录",
+            "result": "PASS"
+          },
+          {
+            "name": "门户父级候选排除自身和后代，非空目录不能删除",
+            "result": "PASS"
+          },
+          {
+            "name": "门户只绑定已发布可用内容，切换类型清除旧选择，解绑不删除源",
+            "result": "PASS"
+          },
+          {
+            "name": "报表工厂完整双表单、模板和任务列表，不把扩展格式当成已实现",
+            "result": "PASS"
+          },
+          {
+            "name": "模板保存为未发布，提交失败保留输入与版本",
+            "result": "PASS"
+          },
+          {
+            "name": "报告来源正整数和JSON对象校验，任务保持等待不假装生成分发",
+            "result": "PASS"
+          },
+          {
+            "name": "任务详情等待失败不展示旧记录，HTML和MD样例真实下载且免责声明明确",
+            "result": "PASS"
+          },
+          {
+            "name": "报表空加载失败与只读锁定，通用状态反馈可恢复",
+            "result": "PASS"
+          },
+          {
+            "name": "三宽度、门户编排和发布抽屉无横向溢出，可键盘关闭",
+            "result": "PASS"
+          }
+        ],
+        "browser": "156.0.8078.79",
+        "console_errors": [],
+        "backend_requests": [],
+        "chrome95_customer_runtime": "NOT_RUN",
+        "production_tests": "NOT_RUN",
+        "build": "NOT_RUN",
+        "deployment": "NOT_RUN"
+      },
+      "integration": {
+        "browser": "156.0.8078.79",
+        "checks": [
+          {
+            "name": "八个现有菜单完整保留，补充提案不作为侧栏菜单",
+            "result": "PASS"
+          },
+          {
+            "name": "任务列表字段、独立状态筛选、搜索提交和清空",
+            "result": "PASS"
+          },
+          {
+            "name": "列表分页、每页条数及排序覆盖全部记录",
+            "result": "PASS"
+          },
+          {
+            "name": "三类列表不混入其他来源，文件菜单进入列表",
+            "result": "PASS"
+          },
+          {
+            "name": "数据库三步向导、必填、发现与手动选表、返回保留输入",
+            "result": "PASS"
+          },
+          {
+            "name": "API 相对路径与凭据参数校验，小样本修改后失效",
+            "result": "PASS"
+          },
+          {
+            "name": "任务详情四页签、执行等待反馈、删除确认及只读状态一致",
+            "result": "PASS"
+          },
+          {
+            "name": "文件准入、换文件后重示例、原有横向字段配置",
+            "result": "PASS"
+          },
+          {
+            "name": "文件重建确认、模型归档约束和字段类型联动",
+            "result": "PASS"
+          },
+          {
+            "name": "连接列表完整字段、分类过滤和系统默认数据湖保护",
+            "result": "PASS"
+          },
+          {
+            "name": "动态连接表单、API JSON 错误保留输入、凭据不回显",
+            "result": "PASS"
+          },
+          {
+            "name": "连接测试保留表单输入，测试反馈不伪造健康状态",
+            "result": "PASS"
+          },
+          {
+            "name": "连接器分类、配置要求和缺驱动限制，创建连接带入选型",
+            "result": "PASS"
+          },
+          {
+            "name": "驱动详情、元信息编辑和上传示例；未开放动作保持禁用",
+            "result": "PASS"
+          },
+          {
+            "name": "默认配置四个原有区块只读，展示 API 认证定义和敏感值隐藏",
+            "result": "PASS"
+          },
+          {
+            "name": "只读与无权限状态禁止新增和修改，详情仍可查看",
+            "result": "PASS"
+          },
+          {
+            "name": "八个页面在1366、768和390宽度加载，表格在区域内滚动",
+            "result": "PASS"
+          },
+          {
+            "name": "无控制台异常、失败资源和后台或外部网络请求",
+            "result": "PASS"
+          }
+        ],
+        "console_errors": [],
+        "external_requests": [],
+        "chrome95_runtime": "NOT_RUN",
+        "product_backend_tests": "NOT_RUN",
+        "joint_design_review": "PENDING"
+      },
+      "modeling-continuity": {
+        "result": "PASS",
+        "groups": 8,
+        "checks": [
+          {
+            "name": "静态会话可跨页保存新数据元，重置恢复固定基线",
+            "result": "PASS"
+          },
+          {
+            "name": "模型字段保留密级、来源、长度精度、码表、冗余与列设置",
+            "result": "PASS"
+          },
+          {
+            "name": "不兼容标准不会覆盖原绑定，模型保存与标准映射双向一致",
+            "result": "PASS"
+          },
+          {
+            "name": "可视化转换恢复来源、映射、类型、过滤、关联、聚合和去重",
+            "result": "PASS"
+          },
+          {
+            "name": "无效金额阻止可用预览，不改零、不修改原始台账",
+            "result": "PASS"
+          },
+          {
+            "name": "业务分组求和与去重计数可预览，金额与项目台账对账一致",
+            "result": "PASS"
+          },
+          {
+            "name": "存储损坏和拒绝写入可见，不冒充跨页保存成功",
+            "result": "PASS"
+          },
+          {
+            "name": "只读状态保留字段显示偏好，阻止字段和转换修改；宽窄屏局部滚动",
+            "result": "PASS"
+          }
+        ],
+        "browser": "156.0.8078.79",
+        "console_errors": [],
+        "backend_requests": [],
+        "scope": "static session and model UI only",
+        "product_backend": "NOT_RUN",
+        "deployment": "NOT_RUN",
+        "customer_chrome95": "NOT_RUN"
+      }
+    },
+    "95": {
+      "modeling": {
+        "result": "PASS",
+        "checks": [
+          {
+            "name": "十九个正式菜单逐一加载，顺序、宿主路由及源码入口一致",
+            "result": "PASS"
+          },
+          {
+            "name": "建模概览保留摘要、最近模型、交付状态、待处理和快速入口",
+            "result": "PASS"
+          },
+          {
+            "name": "字段标准复用真实数据元目录，详情引用阻止删除",
+            "result": "PASS"
+          },
+          {
+            "name": "数据元维护保留专用字段，必填和数值约束可反馈",
+            "result": "PASS"
+          },
+          {
+            "name": "词根、命名词典、代码集与标准映射具有各自字段和动作",
+            "result": "PASS"
+          },
+          {
+            "name": "标准包预检不伪造文件解析，更换文件使应用资格失效",
+            "result": "PASS"
+          },
+          {
+            "name": "模型工作台保留对象目录、专用筛选和构建发布分列",
+            "result": "PASS"
+          },
+          {
+            "name": "模型编辑多标签保存字段，切换对象保留草稿，关闭提示未保存",
+            "result": "PASS"
+          },
+          {
+            "name": "六类模型创建与字段编码校验，不生成后台模型",
+            "result": "PASS"
+          },
+          {
+            "name": "加工算子嵌入既有加工配置，步骤切换保留已应用配置",
+            "result": "PASS"
+          },
+          {
+            "name": "构建发布分别确认，等待及失败保留原发布信息",
+            "result": "PASS"
+          },
+          {
+            "name": "历史修订和归档模型只读，部门切换清理编辑上下文",
+            "result": "PASS"
+          },
+          {
+            "name": "五类指标分别维护，已发布定义只读、计算保留固定版本",
+            "result": "PASS"
+          },
+          {
+            "name": "原子指标维护保存、发布与草稿计算限制",
+            "result": "PASS"
+          },
+          {
+            "name": "逆向建模四步、文件更换失效、来源与冲突检查、历史保留",
+            "result": "PASS"
+          },
+          {
+            "name": "模型、标准、指标关系图筛选、节点详情和空结果",
+            "result": "PASS"
+          },
+          {
+            "name": "工具箱按现有入口分工，固定修订可筛选保留并下载清单",
+            "result": "PASS"
+          },
+          {
+            "name": "只读角色限制列表和嵌入加工维护，正常状态恢复固定禁用",
+            "result": "PASS"
+          },
+          {
+            "name": "全站状态、三个宽度、抽屉关闭及页面无横向溢出",
+            "result": "PASS"
+          },
+          {
+            "name": "完整宿主评审说明关联原任务，未丢失 Jira 和源码依据",
+            "result": "PASS"
+          }
+        ],
+        "groups": 20,
+        "browser": "95.0.4638.0",
+        "backend_requests": [],
+        "console_errors": [],
+        "chromium95_runtime": "PASS",
+        "chrome95_customer_runtime": "NOT_RUN",
+        "production_tests": "NOT_RUN",
+        "build": "NOT_RUN",
+        "deployment": "NOT_RUN"
+      },
+      "project-budget": {
+        "result": "PASS",
+        "groups": 8,
+        "browser": "95.0.4638.0",
+        "checks": [
+          {
+            "name": "三项目、当前批准预算和35笔实际付款可对账，币种和截止日一致",
+            "result": "PASS"
+          },
+          {
+            "name": "预算执行率、合同支付进度与节点进度使用各自口径，项目筛选和恢复一致",
+            "result": "PASS"
+          },
+          {
+            "name": "六份CSV可下载，付款金额与汇总一致，异常文件单独呈现",
+            "result": "PASS"
+          },
+          {
+            "name": "场景链路进入实际现有页面，保留资产、标准、质量和建模界面",
+            "result": "PASS"
+          },
+          {
+            "name": "BI项目和付款金额来自统一样例，金额图表可正常展示",
+            "result": "PASS"
+          },
+          {
+            "name": "项目看板覆盖相同三个项目，筛选项目三保留独立节点进度",
+            "result": "PASS"
+          },
+          {
+            "name": "评审入口与场景表格在宽屏和窄屏可用，表格局部滚动",
+            "result": "PASS"
+          },
+          {
+            "name": "原有评审视图全部可打开，未发生脚本错误或后台请求",
+            "result": "PASS"
+          }
+        ],
+        "console_errors": [],
+        "backend_requests": [],
+        "scope": "static scenario only",
+        "cross_page_mutation": "NOT_IMPLEMENTED",
+        "production_tests": "NOT_RUN",
+        "build": "NOT_RUN",
+        "deployment": "NOT_RUN",
+        "customer_chrome95": "NOT_RUN"
+      },
+      "dashboard": {
+        "result": "PASS",
+        "groups": 33,
+        "checks": [
+          {
+            "name": "分析看板和数据门户保留两个正式菜单，报表工厂没有独立菜单",
+            "result": "PASS"
+          },
+          {
+            "name": "看板列表搜索、排序、查看编辑与禁止列表直接发布",
+            "result": "PASS"
+          },
+          {
+            "name": "三栏编辑器与12列画布保留组件和属性，库只含已发布分析",
+            "result": "PASS"
+          },
+          {
+            "name": "添加不重复已发布分析，删除清理选择与联动目标",
+            "result": "PASS"
+          },
+          {
+            "name": "HTML拖放分析入画布与标题移动更新位置",
+            "result": "PASS"
+          },
+          {
+            "name": "位置尺寸输入限制网格边界，指针拖动右下角改变尺寸",
+            "result": "PASS"
+          },
+          {
+            "name": "替换分析保留布局并清除旧映射与联动",
+            "result": "PASS"
+          },
+          {
+            "name": "新增筛选器按所选类型保留，移除参数清理映射",
+            "result": "PASS"
+          },
+          {
+            "name": "日期筛选保留开始结束范围并拒绝倒序，清除后范围为空",
+            "result": "PASS"
+          },
+          {
+            "name": "参数映射空变量不保存，固定分类只影响映射目标",
+            "result": "PASS"
+          },
+          {
+            "name": "启用联动必须选其他目标，来源组件不自筛且可清除",
+            "result": "PASS"
+          },
+          {
+            "name": "预览无布局操作，详情保留筛选逐层查看分享和原始信息",
+            "result": "PASS"
+          },
+          {
+            "name": "组件分项失败保留另一组件，等待空失败各自呈现",
+            "result": "PASS"
+          },
+          {
+            "name": "新建名称必填，保存失败保留输入且不创建记录",
+            "result": "PASS"
+          },
+          {
+            "name": "发布先保存当前草稿，空范围和过期有效期不能通过",
+            "result": "PASS"
+          },
+          {
+            "name": "发布密级不降低，范围改变使通过资格失效",
+            "result": "PASS"
+          },
+          {
+            "name": "目录空加载失败和固定阻断不给发布资格",
+            "result": "PASS"
+          },
+          {
+            "name": "发布后固定版本只读且等待注册，不直接变成消费者可用",
+            "result": "PASS"
+          },
+          {
+            "name": "历史创建独立草稿保留原版本，注册重试只重新排队",
+            "result": "PASS"
+          },
+          {
+            "name": "50组件20参数边界和只读权限禁止维护",
+            "result": "PASS"
+          },
+          {
+            "name": "未知看板拒绝回落，未保存离开可取消，回收站归档确认",
+            "result": "PASS"
+          },
+          {
+            "name": "门户多级目录、计数与无默认内容，深链只呈现可用发布内容",
+            "result": "PASS"
+          },
+          {
+            "name": "门户内容和兼容大屏深链不回落草稿，不可用绑定不回落其他内容",
+            "result": "PASS"
+          },
+          {
+            "name": "门户目录失败与分项失败分开，只读隐藏编排",
+            "result": "PASS"
+          },
+          {
+            "name": "门户搜索目录和内容不改变绑定，可创建编辑多级目录",
+            "result": "PASS"
+          },
+          {
+            "name": "门户父级候选排除自身和后代，非空目录不能删除",
+            "result": "PASS"
+          },
+          {
+            "name": "门户只绑定已发布可用内容，切换类型清除旧选择，解绑不删除源",
+            "result": "PASS"
+          },
+          {
+            "name": "报表工厂完整双表单、模板和任务列表，不把扩展格式当成已实现",
+            "result": "PASS"
+          },
+          {
+            "name": "模板保存为未发布，提交失败保留输入与版本",
+            "result": "PASS"
+          },
+          {
+            "name": "报告来源正整数和JSON对象校验，任务保持等待不假装生成分发",
+            "result": "PASS"
+          },
+          {
+            "name": "任务详情等待失败不展示旧记录，HTML和MD样例真实下载且免责声明明确",
+            "result": "PASS"
+          },
+          {
+            "name": "报表空加载失败与只读锁定，通用状态反馈可恢复",
+            "result": "PASS"
+          },
+          {
+            "name": "三宽度、门户编排和发布抽屉无横向溢出，可键盘关闭",
+            "result": "PASS"
+          }
+        ],
+        "browser": "95.0.4638.0",
+        "console_errors": [],
+        "backend_requests": [],
+        "chrome95_customer_runtime": "NOT_RUN",
+        "production_tests": "NOT_RUN",
+        "build": "NOT_RUN",
+        "deployment": "NOT_RUN"
+      },
+      "integration": {
+        "browser": "95.0.4638.0",
+        "checks": [
+          {
+            "name": "八个现有菜单完整保留，补充提案不作为侧栏菜单",
+            "result": "PASS"
+          },
+          {
+            "name": "任务列表字段、独立状态筛选、搜索提交和清空",
+            "result": "PASS"
+          },
+          {
+            "name": "列表分页、每页条数及排序覆盖全部记录",
+            "result": "PASS"
+          },
+          {
+            "name": "三类列表不混入其他来源，文件菜单进入列表",
+            "result": "PASS"
+          },
+          {
+            "name": "数据库三步向导、必填、发现与手动选表、返回保留输入",
+            "result": "PASS"
+          },
+          {
+            "name": "API 相对路径与凭据参数校验，小样本修改后失效",
+            "result": "PASS"
+          },
+          {
+            "name": "任务详情四页签、执行等待反馈、删除确认及只读状态一致",
+            "result": "PASS"
+          },
+          {
+            "name": "文件准入、换文件后重示例、原有横向字段配置",
+            "result": "PASS"
+          },
+          {
+            "name": "文件重建确认、模型归档约束和字段类型联动",
+            "result": "PASS"
+          },
+          {
+            "name": "连接列表完整字段、分类过滤和系统默认数据湖保护",
+            "result": "PASS"
+          },
+          {
+            "name": "动态连接表单、API JSON 错误保留输入、凭据不回显",
+            "result": "PASS"
+          },
+          {
+            "name": "连接测试保留表单输入，测试反馈不伪造健康状态",
+            "result": "PASS"
+          },
+          {
+            "name": "连接器分类、配置要求和缺驱动限制，创建连接带入选型",
+            "result": "PASS"
+          },
+          {
+            "name": "驱动详情、元信息编辑和上传示例；未开放动作保持禁用",
+            "result": "PASS"
+          },
+          {
+            "name": "默认配置四个原有区块只读，展示 API 认证定义和敏感值隐藏",
+            "result": "PASS"
+          },
+          {
+            "name": "只读与无权限状态禁止新增和修改，详情仍可查看",
+            "result": "PASS"
+          },
+          {
+            "name": "八个页面在1366、768和390宽度加载，表格在区域内滚动",
+            "result": "PASS"
+          },
+          {
+            "name": "无控制台异常、失败资源和后台或外部网络请求",
+            "result": "PASS"
+          }
+        ],
+        "console_errors": [],
+        "external_requests": [],
+        "chrome95_runtime": "NOT_RUN",
+        "product_backend_tests": "NOT_RUN",
+        "joint_design_review": "PENDING"
+      },
+      "modeling-continuity": {
+        "result": "PASS",
+        "groups": 8,
+        "checks": [
+          {
+            "name": "静态会话可跨页保存新数据元，重置恢复固定基线",
+            "result": "PASS"
+          },
+          {
+            "name": "模型字段保留密级、来源、长度精度、码表、冗余与列设置",
+            "result": "PASS"
+          },
+          {
+            "name": "不兼容标准不会覆盖原绑定，模型保存与标准映射双向一致",
+            "result": "PASS"
+          },
+          {
+            "name": "可视化转换恢复来源、映射、类型、过滤、关联、聚合和去重",
+            "result": "PASS"
+          },
+          {
+            "name": "无效金额阻止可用预览，不改零、不修改原始台账",
+            "result": "PASS"
+          },
+          {
+            "name": "业务分组求和与去重计数可预览，金额与项目台账对账一致",
+            "result": "PASS"
+          },
+          {
+            "name": "存储损坏和拒绝写入可见，不冒充跨页保存成功",
+            "result": "PASS"
+          },
+          {
+            "name": "只读状态保留字段显示偏好，阻止字段和转换修改；宽窄屏局部滚动",
+            "result": "PASS"
+          }
+        ],
+        "browser": "95.0.4638.0",
+        "console_errors": [],
+        "backend_requests": [],
+        "scope": "static session and model UI only",
+        "product_backend": "NOT_RUN",
+        "deployment": "NOT_RUN",
+        "customer_chrome95": "NOT_RUN"
+      }
+    }
+  },
+  "demo_files": [
+    {
+      "path": "alerts.html",
+      "sha256": "78dde17097dffa07d29c45a05fa4b58a968b4e5e758d4a0aec1d6f6d1af38f84"
+    },
+    {
+      "path": "apis.html",
+      "sha256": "dc43caa08ec162d2755dfd20d90ff49dd7d77aca8f5f1df6ccf845baa8257eeb"
+    },
+    {
+      "path": "assets/analysis-result-sample.xlsx",
+      "sha256": "fc301cdc48022b1b9cf8a075c5429c39481179ccb10565372039d7f7806252d8"
+    },
+    {
+      "path": "assets/baseline-api.png",
+      "sha256": "ea4ceed4b1a51d3fd5105c60f10476752392ce6c8cbd0ec6ed8d426dcc2776c1"
+    },
+    {
+      "path": "assets/baseline-model.png",
+      "sha256": "c05cdac735fde07a4e83f8a42925be956fbccc0122b1d8a9c6e1a01fe1fdd03a"
+    },
+    {
+      "path": "assets/baseline-workbench.png",
+      "sha256": "b2a01cbd7198f26270e1c1194a61ce82273a7d92ddd11e7a3785f77fe4972030"
+    },
+    {
+      "path": "assets/bi-analysis.js",
+      "sha256": "b4d7f6c1aa42869100420a6af45398bfe6153763275ef19aa52f55327bf307a6"
+    },
+    {
+      "path": "assets/bi-chart.js",
+      "sha256": "c3a9956f2697bd9b5d6c1418f175cf6af4a29f88eae0268f5d801f54372d427c"
+    },
+    {
+      "path": "assets/bi-cockpit-data.js",
+      "sha256": "36bd92b2d045d874f4485de4a70c17d5323f9694b9933bfcefdab83322672ee4"
+    },
+    {
+      "path": "assets/bi-cockpit-drill.js",
+      "sha256": "04d6bf7e55114031fdab801f1270ef8d7c39b289608d4ab18cb39a97a99a489c"
+    },
+    {
+      "path": "assets/bi-cockpit-rules.js",
+      "sha256": "328544c6d3f5f9a90be1e4e506409bc5552ae9b6a34fb54905cfb0131f7411d2"
+    },
+    {
+      "path": "assets/bi-cockpit-views.js",
+      "sha256": "e70066530b12e28ada5d94a6602840ca6c2b588884ccc19ad2a17663f1dbbb88"
+    },
+    {
+      "path": "assets/bi-cockpit.css",
+      "sha256": "8633c907473e4a0be22c2942ef6143f3dac311042872794f5e997cfb0546ac4e"
+    },
+    {
+      "path": "assets/bi-cockpit.js",
+      "sha256": "4b57f0f26aa0910d2116e94b57ad2beb36d7828ba76309385c415e6e72a7147f"
+    },
+    {
+      "path": "assets/bi-data.js",
+      "sha256": "be7986f311d4fe02fc19834025749b6a9533f9e7af424120ec79a1b809f91aad"
+    },
+    {
+      "path": "assets/bi-extra-data.js",
+      "sha256": "86d4d240f812c0a656d5e61a97482dedc55bbb1e642f35abbf9324a892bf715a"
+    },
+    {
+      "path": "assets/bi-extra.css",
+      "sha256": "0b36b3fb2356351c31564805ff701c21ac1ab7d93a6b1d4577084fb164f9090e"
+    },
+    {
+      "path": "assets/bi-extra.js",
+      "sha256": "03c7616c45c65107af09c8f151cf46c3576c618be8ba796fe9e010bc2da7f42c"
+    },
+    {
+      "path": "assets/bi-library.css",
+      "sha256": "385a517a37df9ba87a17f68d11761b9a1fca319ea3f8eb806e3cd28911bde910"
+    },
+    {
+      "path": "assets/bi-library.js",
+      "sha256": "a3f3940463e7af352026551fbc433a7237352c779f0ba2713c98982e13cb4c9e"
+    },
+    {
+      "path": "assets/bi-publication.js",
+      "sha256": "840df9f273cb603853b38f27378c55d1f6e0660661f7665a69c1b49412456590"
+    },
+    {
+      "path": "assets/bi-semantic-actions.js",
+      "sha256": "e5464b3da81a9b8536a6362078fe9203666f915e75e638f8fd7d32d74fd78798"
+    },
+    {
+      "path": "assets/bi-semantic-editor.js",
+      "sha256": "e0748f00408978135af4ab4f0c5b47a481a1c6a88e74a28fdd518d5fd93a8604"
+    },
+    {
+      "path": "assets/bi-semantic-rules.js",
+      "sha256": "19785897750ff7794dc613088d8d04e0310ed7cd18603faccd72234da6e7dd6c"
+    },
+    {
+      "path": "assets/bi-tools.css",
+      "sha256": "fb882707d5cd061388e342e27ead26ea91b36ca824c91af4e3b3f585fd8ea240"
+    },
+    {
+      "path": "assets/bi-tools.js",
+      "sha256": "b6df21d8e47484fcd74c0f5d5c84f737f996a68a17f4b71ae09ca7fdccb8bd59"
+    },
+    {
+      "path": "assets/bi.css",
+      "sha256": "39d89d367139535ea58615070270afb2cdfe9af135a1c89bf12569e741a84f69"
+    },
+    {
+      "path": "assets/bi.js",
+      "sha256": "b56f1d9a6a5f654f5f916c19d89ed0cdc016ed7cda4e63f689752e0372cf9672"
+    },
+    {
+      "path": "assets/dashboard-data.js",
+      "sha256": "8ddbfe903a18848659355a37726d87328c319a2dd986e59ebf0d1f7d633dc1c1"
+    },
+    {
+      "path": "assets/dashboard-publication.js",
+      "sha256": "a306ce89240830b6f6736dac2cb3c27de59973f2a759825e32a52582047c48f6"
+    },
+    {
+      "path": "assets/dashboard.css",
+      "sha256": "8df94b1fe6b27555e17a31aab7b4a61ce428059f048d1c89c23434cbc421f759"
+    },
+    {
+      "path": "assets/dashboard.js",
+      "sha256": "855c16e7fdb8d782d4a41b270923081f5924a0c890a6ecf2ba33ff2cc07fa603"
+    },
+    {
+      "path": "assets/data.js",
+      "sha256": "46ac1603795b991524740153d77b624a5bcb453fc5d9ca75f412dd7b0d55e494"
+    },
+    {
+      "path": "assets/demo-session.js",
+      "sha256": "8f6e6b99e1bcc44dca2b536610d4adf15675f301d0d85888b4ccd544bb3cac56"
+    },
+    {
+      "path": "assets/demo.js",
+      "sha256": "a2aae126fd8710e6e2249a7bfe336edd8b8cd6a05b9f64ca12818b8058048927"
+    },
+    {
+      "path": "assets/development-data.js",
+      "sha256": "df3aa4e28b4096663f7be8a66b42149c1197ce3f3f801723733b4a1e437ff666"
+    },
+    {
+      "path": "assets/development-datasets.js",
+      "sha256": "ce13580c708e318b598a1e7aced4210c8b313c45694593ffd24ddb24bac4f30d"
+    },
+    {
+      "path": "assets/development-observability.js",
+      "sha256": "2832760ef7cf4d80e9f8003e679c59f07500421a7253637eaf693a7da266e985"
+    },
+    {
+      "path": "assets/development-ops.js",
+      "sha256": "11655175bb25347a436053ba825c2f81e481b8ff74dc48a5caa24ca38e22f891"
+    },
+    {
+      "path": "assets/development-sql.js",
+      "sha256": "ba8096e1dd4e76d54ba78f8791b44d56275f08af5d2ecf661fa4a9957f56e77d"
+    },
+    {
+      "path": "assets/development.css",
+      "sha256": "46651484fba9bd20860c7dfd11acc5a0d0188b0c85f763e885f7763096baaae5"
+    },
+    {
+      "path": "assets/development.js",
+      "sha256": "7833b73e7fa13dad44ef1906fd6f6176e4e17b11c439b8eda8354e9b0647d90f"
+    },
+    {
+      "path": "assets/editors.js",
+      "sha256": "e1c215e34a573cdc525c3364b5c3d90abf688de07892837d91a38eb488c532ed"
+    },
+    {
+      "path": "assets/favicon.svg",
+      "sha256": "cd7fabd2c9ff593c1a2fe909aebd6c80f77f57ae8bcf2489416ed36cb423cf85"
+    },
+    {
+      "path": "assets/governance-assets.js",
+      "sha256": "10a2f71d89d17e47feb8da96727157bf5497419fb511e2c8b62d04630e6db4a7"
+    },
+    {
+      "path": "assets/governance-collection.js",
+      "sha256": "561a44ab6e46a1aa36ece3c9587fe4becb365679521025406691ecf8b8e1948e"
+    },
+    {
+      "path": "assets/governance-data.js",
+      "sha256": "cac1a27c9012b2fa781833ccd61a6c06331f9cf788b2ea5e2549834e5ba11a49"
+    },
+    {
+      "path": "assets/governance-detail.js",
+      "sha256": "21f2f4828d8fe617c0000a2a04f0702bee4d07975fa0cc693da155f53f0ad55a"
+    },
+    {
+      "path": "assets/governance-embedded.js",
+      "sha256": "933a3332ab050ded4f691ace5954fb0d27030a9e09da7b626b681c59a5f839fc"
+    },
+    {
+      "path": "assets/governance-lineage.js",
+      "sha256": "ce7fefe7d5020611564af859030a95ec8df8e066b9d21e398e5a5786445cc110"
+    },
+    {
+      "path": "assets/governance-package.js",
+      "sha256": "90d5f4ff97ccdee60699b4d0e79a7a606470cb606b1c6c523b00a133e5973c04"
+    },
+    {
+      "path": "assets/governance-review-info.js",
+      "sha256": "ec9ca26606f81bc486ab1d0b9b05ee9b5e4fedcdc14818a993562b5e9c97c22a"
+    },
+    {
+      "path": "assets/governance-tags.js",
+      "sha256": "4f88f6f66645eefc752580953d4a274b4bd99dcad2500f07a878209014a64481"
+    },
+    {
+      "path": "assets/governance.css",
+      "sha256": "dc8b4d38f8c74f578d1ed420d6c5f15aa1099cf7deb66139e7ba4a8eb7e7ba0e"
+    },
+    {
+      "path": "assets/governance.js",
+      "sha256": "a35619c04ba2a1da82ade07b6b24be6af3dfa5cb0a61da0208e027388eef42ca"
+    },
+    {
+      "path": "assets/integration-connections.js",
+      "sha256": "c4bce4bcc53ae89127ab5ea64d8171f1a23d6a507f3858a780ef2b1910f2509c"
+    },
+    {
+      "path": "assets/integration-data.js",
+      "sha256": "c0cdb6c17aa1be56755d040155acfea3476c2b15ace93381969c5149d1793c47"
+    },
+    {
+      "path": "assets/integration-plan.js",
+      "sha256": "83e6568c6f7ad04cb530b8e9fec4a48a1cac05edd4f7d875ab47f78709da64e8"
+    },
+    {
+      "path": "assets/integration.css",
+      "sha256": "286e202e83916bfc34270257e4088cd712f74a630456a62f8ae67e369e758ebf"
+    },
+    {
+      "path": "assets/integration.js",
+      "sha256": "d28fedf4e5c8adcba0d5beb6690b0cfaf00746f44e7533572779b6eb4c708bb5"
+    },
+    {
+      "path": "assets/modeling-bindings.js",
+      "sha256": "25278081d50066c553cd148c6c3e5bc445798e4699ac6bb1daafb67c3de0b2b4"
+    },
+    {
+      "path": "assets/modeling-data.js",
+      "sha256": "0933b0b451435739830a6df02fdb0fa69ed96a27eda76f654d965e4dd0cfeb4f"
+    },
+    {
+      "path": "assets/modeling-embedded.js",
+      "sha256": "a66ebd93138bc75fd4d8e71ced638e22eff33bddb119a8a99f1989f45382ecbd"
+    },
+    {
+      "path": "assets/modeling-field-rules.js",
+      "sha256": "d158ae6affb874d989f6a694e0725e20a6ea35f29cd1a5a7d27f72b6d787af95"
+    },
+    {
+      "path": "assets/modeling-flows.js",
+      "sha256": "46432144868a92b251a99b749e8244c62ca53c9352543cf09c79139ed1a743ad"
+    },
+    {
+      "path": "assets/modeling-metrics.js",
+      "sha256": "3c8d605bace0953ea1504dec1100851c114a11bad355fe476db80a7e95787650"
+    },
+    {
+      "path": "assets/modeling-review-info.js",
+      "sha256": "cfe1685580f4f2f2c9eaa045964c13953a8e0494843e0abc28b284e83d56b4b3"
+    },
+    {
+      "path": "assets/modeling-seed.js",
+      "sha256": "b5b48a297726e689fb9f5ea4d83f33399fd4f91ec4d527f07e6f84b9af024201"
+    },
+    {
+      "path": "assets/modeling-standards.js",
+      "sha256": "89c43fccfe826ab7a93cc9f75af2be4e3358e096b4d3d4f595d082ad52a64ca3"
+    },
+    {
+      "path": "assets/modeling-transform.js",
+      "sha256": "c0592ebde6a89d2141e6ec7a5e88b8cb027533f4495bf25a3f1cce40020185fa"
+    },
+    {
+      "path": "assets/modeling-workbench.js",
+      "sha256": "d3d5912698819fe46c6436dcf870086d3d62daab2a0a113e9904be02b1b3ee62"
+    },
+    {
+      "path": "assets/modeling.css",
+      "sha256": "24cf2d200ce97b795b27d3615bf486e871e324147501518bcd1ebb052afa33ba"
+    },
+    {
+      "path": "assets/modeling.js",
+      "sha256": "e9cf37ce2f8e1cfa52e79f9cfdb8935b727146ee525783fc66b1809208b79651"
+    },
+    {
+      "path": "assets/planning.css",
+      "sha256": "728b879841409473e90dd42d8cad2ac108ee50bcea6dc266538818200302df7b"
+    },
+    {
+      "path": "assets/planning.js",
+      "sha256": "861aefb5f3f8dcf793ce214ac09a6712e36cb2cb3d4f97d9bd7b6a92435a53a6"
+    },
+    {
+      "path": "assets/portal.js",
+      "sha256": "15253ceb23b610a132ed56fd14f84dcb147c699ddab250800c5a0d3b2d174ebb"
+    },
+    {
+      "path": "assets/project-budget-data.js",
+      "sha256": "d324ffb9b7ec6ca7ddfc0e5340afc4a6cf880e714d5854fc3dfc635277359ce8"
+    },
+    {
+      "path": "assets/project-budget-review.js",
+      "sha256": "893adfc7efe974f8060001ecf513e8e9eb552bf012d135fc5f914525e51d1828"
+    },
+    {
+      "path": "assets/quality-config.js",
+      "sha256": "561a512d1af9bbc3db01cdfed37e697a6ae6045c7bb8c18fb3d482762891aee8"
+    },
+    {
+      "path": "assets/quality-data.js",
+      "sha256": "730e24db0592e7b84e138931ee095fdea01ae19e6ca273a6a7ebc87f2369c313"
+    },
+    {
+      "path": "assets/quality-report-sample.xlsx",
+      "sha256": "5c39c38503943dd985786e4b0a2e7a5db1ac250852c43eea1732c3fa91f3c235"
+    },
+    {
+      "path": "assets/quality-reports.js",
+      "sha256": "34390e651b7212cb6e98411122fbc0f5977df0e0c0c1d62c513a6582af193528"
+    },
+    {
+      "path": "assets/quality-rules.js",
+      "sha256": "291d709d32d30f454d0a83c803694e0175c7235e2cb0fdaebcec4766ee91a46a"
+    },
+    {
+      "path": "assets/quality-runs.js",
+      "sha256": "27247fca0ed57e4d446ebb414a66176c4aa52c73729761c00db52318c8bceec6"
+    },
+    {
+      "path": "assets/quality.css",
+      "sha256": "b9196ed0d55dd0d1ecfff34657cfb09e0469a21ab965e2373d9a6cb14a182e67"
+    },
+    {
+      "path": "assets/quality.js",
+      "sha256": "e04227fecae243d78dfb87b4f0062308c1a46935a5c5fd9976613ec4ad5b640c"
+    },
+    {
+      "path": "assets/query-result-sample.xlsx",
+      "sha256": "0d72aa44c4f4011924383d73ea39613d862390a58adfac04aa089d7b7d1cee1e"
+    },
+    {
+      "path": "assets/report-factory.js",
+      "sha256": "1b1683155e0c4c32200043220d0e19a7f5a7c508bfc237d5117fb9cc6918ac90"
+    },
+    {
+      "path": "assets/report-sample.doc",
+      "sha256": "84974f221a590ff07eca5258638eed3d5a880e1acea79008a9edef38e4fcb8b9"
+    },
+    {
+      "path": "assets/report-sample.docx",
+      "sha256": "2ca2431262985933075fec0cd54ce0a341de0757551b57e2e335d2b289d2f87f"
+    },
+    {
+      "path": "assets/report-sample.pdf",
+      "sha256": "839234d22e1dac9537a10c3b92099728999e996ac08b817c13526499b5cc98b4"
+    },
+    {
+      "path": "assets/report-sample.xlsx",
+      "sha256": "631eda6c2b84179aec6551edbd7bb38571202ad9b8423f58f2e0969f0f67d904"
+    },
+    {
+      "path": "assets/review.js",
+      "sha256": "abed0ebe92ee88c57c501b5da543fe84b04e1cc9be175368d4e608eddff079a0"
+    },
+    {
+      "path": "assets/samples.js",
+      "sha256": "e0fbfaf896dd2b229623bec8a39864e93a56ed6e3c115394167b97ec76d4048a"
+    },
+    {
+      "path": "assets/scenario/project-budget-scenario.json",
+      "sha256": "e0ae6fc50f08b4d8d54f5a13a1a35f8f9143512966c4ec814c1e05e75163ad99"
+    },
+    {
+      "path": "assets/scenario/project-budgets.csv",
+      "sha256": "2c1e19153134e5d6152246d7ed3573798619f054066ebf665a59b403f95d7a56"
+    },
+    {
+      "path": "assets/scenario/project-contracts.csv",
+      "sha256": "6ed1c5030d47d3bc17a9ac4e4532e5e73281ec57bd9fcb1770e6eb9a689574bd"
+    },
+    {
+      "path": "assets/scenario/project-milestones.csv",
+      "sha256": "dc6bf54651c5ab2ae1712a968e9d793e62923ceaff593ae4544b761aff4c8c65"
+    },
+    {
+      "path": "assets/scenario/project-payment-issues.csv",
+      "sha256": "afd32a0ec2a022afa22aa3cba1f0fa698cb8b8063749fbce042c9deb5f8f8cf5"
+    },
+    {
+      "path": "assets/scenario/project-payments.csv",
+      "sha256": "f912cacb4f8a1201d3bbd7c5c81a377ed8f020b0525d65bc2b9d1d4c316b0b9d"
+    },
+    {
+      "path": "assets/scenario/project-projects.csv",
+      "sha256": "2d085192147d993ec3dadf7c330777b8f7e19e6fc5244461206d60a5a4a954c8"
+    },
+    {
+      "path": "assets/screen-catalog.js",
+      "sha256": "246c1a99a5774834b4abf893a6610e1f9f3f54de3c2d8856311586a03625eb4d"
+    },
+    {
+      "path": "assets/screen-complex.js",
+      "sha256": "00e1a3995ded12830057abe18fb80c145cb0140df0ecca982c8f2e574a0647b8"
+    },
+    {
+      "path": "assets/screen-data-panel.js",
+      "sha256": "c9dbe7198a953187d1a331caa2b207eba354046b8a1bd2b02b0094d58ee0493e"
+    },
+    {
+      "path": "assets/screen-designer.js",
+      "sha256": "a62dd6d7e7b5111df49ade710c780c0c1b34489569edf406d570349912b71dc1"
+    },
+    {
+      "path": "assets/screen-editing.js",
+      "sha256": "6ee56f9dddc9c28de2e26d2197e6491addb49cfde410ee9b70351c9b39e212bc"
+    },
+    {
+      "path": "assets/screen-export.js",
+      "sha256": "7bc9c05e26aeac96a7000fa614af8aec59689a9ab6eb6b79e5c5f1af56f43e97"
+    },
+    {
+      "path": "assets/screen-gantt-editor.js",
+      "sha256": "c062d17df1a6070c04db6b54fd1623e2c338f03e749a1ed71debd0f1a0ed7328"
+    },
+    {
+      "path": "assets/screen-gantt.js",
+      "sha256": "a027d8e9f6552d24d2dda827c7dcd16273e74401bfe0f031dace6f57463b9acd"
+    },
+    {
+      "path": "assets/screen-interactions.js",
+      "sha256": "2d2daaa57972535c9983e56ee0a87620c7a65a2579a2ba3742e42dc422342264"
+    },
+    {
+      "path": "assets/screen-io.js",
+      "sha256": "854b42b512dd8fb5c2b83bcb373093e6e7ae9cb18ea0bad10b325aa82590f9cb"
+    },
+    {
+      "path": "assets/screen-layout.js",
+      "sha256": "d62f6c89d8d16badb5b9adc4312571c0db6149e8872e83df8f870d002e4f095c"
+    },
+    {
+      "path": "assets/screen-merge.js",
+      "sha256": "047362b778900fb3e7b7199aba8c2e3267ffd778e01233ba411e493357626f52"
+    },
+    {
+      "path": "assets/screen-properties.js",
+      "sha256": "0262522425436b44391ce9d342f3b7e40c318def2a8c3d725577ba113548b358"
+    },
+    {
+      "path": "assets/screen-release.js",
+      "sha256": "a7f972bedfa0e49b105e58490970998cfb3b8afe188a43a8163b0f0b08a1c5ca"
+    },
+    {
+      "path": "assets/screen-revision.js",
+      "sha256": "cf048b0e04a0dc11496d04ab299be04b8619350b3c3c4b48649a5fee37290e0d"
+    },
+    {
+      "path": "assets/screen-runtime.js",
+      "sha256": "e217d1dda8f955661ff200063fb8c76e9f9bebee7b92895e5a1966dafb8a0ab1"
+    },
+    {
+      "path": "assets/screen-spec.js",
+      "sha256": "e2b5350efeb92100d21a8803b4a6c63283c67d5138d240395fd1ec2c87c34020"
+    },
+    {
+      "path": "assets/screen-templates-data.js",
+      "sha256": "10e7a6d9065cbd3b97b7cb9176f47eab48a4e1f708e5a980de4b38fb12f1b9ad"
+    },
+    {
+      "path": "assets/screen-templates.js",
+      "sha256": "d459655ed338d56b40fd4280d4ab0e9ff45b4e3156f39a45af14502f942b6120"
+    },
+    {
+      "path": "assets/screens-data.js",
+      "sha256": "003d55e24d5fb6708c196d6124a60c3583b2221c78130dbf233cc12878095ae6"
+    },
+    {
+      "path": "assets/screens.css",
+      "sha256": "d6dfe43e75f1992085f7f7f9d36a3b3df770c74668f3c01800196ef4050cb5c7"
+    },
+    {
+      "path": "assets/screens.js",
+      "sha256": "bf391d86adf87b52a126b51157d3d3a23a6cb21fc18a1ae422f5d9b5d334e038"
+    },
+    {
+      "path": "assets/security-approval.js",
+      "sha256": "5bfcd625db9dccb638af8f4bd8878c21f1fd3249e69a2c855d24a94c674e1db7"
+    },
+    {
+      "path": "assets/security-classification.js",
+      "sha256": "2e11c9b43cdf84555793aee7aa70815dda7ddbe550df941599b422be4ff7d885"
+    },
+    {
+      "path": "assets/security-data.js",
+      "sha256": "21f3f9432f6e52fc149e6eb182616ebed5826d69da3f1e213fa8690d3b42abf5"
+    },
+    {
+      "path": "assets/security-grants.js",
+      "sha256": "3a607491ab8cf1ba0c329d8cf82ceef49fd130340d0d26c455de827d6dabb177"
+    },
+    {
+      "path": "assets/security-matrix.js",
+      "sha256": "fe12b4f1764fa5917f14f7682785abb847029f0889b7144b356bd49003e77d16"
+    },
+    {
+      "path": "assets/services-data.js",
+      "sha256": "20d3de3731c5874625c372bf7956d790660f0b74b3dc39bd951e2b6720053351"
+    },
+    {
+      "path": "assets/services-products.js",
+      "sha256": "a02393c033063d5c15abc4135cf1de47b96ec715e9d215b238aa2318e34ba675"
+    },
+    {
+      "path": "assets/services.js",
+      "sha256": "6dfd55ac850b820804cee1d710b194737973391c18ef54068616bc1aa4191527"
+    },
+    {
+      "path": "assets/standard-package-review-template.zip",
+      "sha256": "dc40974554504fe0170d5a690ad7583eff7f75a6be256331595453a254512320"
+    },
+    {
+      "path": "assets/style.css",
+      "sha256": "e3933c8f793a8f09f78cf48ff07a39062c536f5a8ea42179bbabe032e5ddb9f9"
+    },
+    {
+      "path": "assets/vendor/JSZip-LICENSE.markdown",
+      "sha256": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4"
+    },
+    {
+      "path": "assets/vendor/jszip.min.js",
+      "sha256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e"
+    },
+    {
+      "path": "assets/workbench-data.js",
+      "sha256": "369f793032d6be160bef3e40f7c4c102e0bec68c0cd6fac1b75f3a950c9ca464"
+    },
+    {
+      "path": "assets/workbench-journey.js",
+      "sha256": "cbcb90c23b1db20048d5566198bd338994fa85dcc984d9a31c7d93f4989a7232"
+    },
+    {
+      "path": "assets/workbench.css",
+      "sha256": "85c790e848f57cd860edcd8c95c16abc204a04b8b0b209f42eca37264b15bda3"
+    },
+    {
+      "path": "assets/workbench.js",
+      "sha256": "3d6f73de7be7f357baabbd7a9f93a7cdee24be041d845f84bfac98228fbd4b43"
+    },
+    {
+      "path": "assets.html",
+      "sha256": "c1a1008ddb906054f694c68cf62900bf4d8f70e12674852fab9617e4d052e30e"
+    },
+    {
+      "path": "audit.html",
+      "sha256": "c36d2e165eb1b28307dbe6765bc76362fe00e790e8f9fbd839457bf50c54ee93"
+    },
+    {
+      "path": "backup.html",
+      "sha256": "e76cc72da1b8a33d60b5b8ad8f3617096d217ee784778cf353e12e67327fd2fc"
+    },
+    {
+      "path": "connections.html",
+      "sha256": "82b0d24650b087eae74fb62d934579bdb3d1bd605ca7f441547579fc39f4f572"
+    },
+    {
+      "path": "development-native.html",
+      "sha256": "ea7a08dbaae6f5ec0056ff6fda8f8ee7281daf01974ee6833dcd04b62d0f9880"
+    },
+    {
+      "path": "file-import.html",
+      "sha256": "d9dfcc51d0437d0bba6614c1918dc0773520b38082a58c9ba550dd838e908ee4"
+    },
+    {
+      "path": "fill-entry.html",
+      "sha256": "52feeec6f02b16cd4bc8e2c8366b845e91f706aa45aee76d99a1de2ce2078cfa"
+    },
+    {
+      "path": "fill-forms.html",
+      "sha256": "dc6ef0186b9650c26bb2f7277301a59538daa391902962eb40189b28f451fb0d"
+    },
+    {
+      "path": "fill-summary.html",
+      "sha256": "260376b28cbf42d497610d0d9d72ab836527ddf0aa954a7b2765c0ef5cf9bd8a"
+    },
+    {
+      "path": "fill-tasks.html",
+      "sha256": "649328311f4d90915379519aa8b4173bb3985c8ed341eaa3fbe32e89582d33df"
+    },
+    {
+      "path": "governance-native.html",
+      "sha256": "7175cdcf3dd5b4c0b7cd5b3455bfa4facde1d0e35cb165a2d84b781e3164ebc7"
+    },
+    {
+      "path": "help.html",
+      "sha256": "3c9073fc6f7941dd1fc1bb4116924fa5b845d25a24849b9df3f5fb4c631d5665"
+    },
+    {
+      "path": "identity.html",
+      "sha256": "d2bd46767acb0605ab4fbe4abf8c5fb086c96d4b71ed00a9c4770722e8d6d359"
+    },
+    {
+      "path": "index.html",
+      "sha256": "cf00bf6bd1238e76c17958c7e536562e6f8af21ed4c78f26ba38aec68edef651"
+    },
+    {
+      "path": "lifecycle.html",
+      "sha256": "3f4f27a8399c2a037ed04e776c90c45ba4620692b2728d4a4af4b68678aeb231"
+    },
+    {
+      "path": "login.html",
+      "sha256": "ed94d2622d873633f52bb9021179e669452a21ac67fe0b0f92e93ddc64551ef0"
+    },
+    {
+      "path": "masking.html",
+      "sha256": "ae066b1b82608239e761b379bb6e8961a64c04026628c67ff1947e511ad1081a"
+    },
+    {
+      "path": "metadata.html",
+      "sha256": "3f14f8905372093ed56c18241a12de9be1aeb9a50a4ec6e8d1f6fe77de40bd7c"
+    },
+    {
+      "path": "metrics.html",
+      "sha256": "9684dda8783308c57020f16f413932e1c4f8c06f58d0957950987b99c6208eaa"
+    },
+    {
+      "path": "model-editor.html",
+      "sha256": "1073b9205c8e598b87f26eb0bca4773bd8a7ecc7e9760a9a60b6a6219e7ad7d2"
+    },
+    {
+      "path": "modeling-native.html",
+      "sha256": "a8ab92ea1cfd48a72f8a3d8dbfdebee84822e446492d1616372ca574100818e1"
+    },
+    {
+      "path": "modeling.html",
+      "sha256": "4be6c42097e99fbfeda372cb9df5ec07d2152a136b2ae89aaee8972e08edcaa6"
+    },
+    {
+      "path": "permissions.html",
+      "sha256": "f1a8acf0266c7376c1f9f703cdbbfd103698d4ebd1ce3e361f3a57bdcf3e7561"
+    },
+    {
+      "path": "planning.html",
+      "sha256": "3ebae9cf7193fb7fcb6a81a8a1174ef34ff2af18db652dbff2040f4c379bb506"
+    },
+    {
+      "path": "portal.html",
+      "sha256": "584c5ee05f72cb0a173868c61e9c9cd5ab81d33b19497d67707d54f04850470f"
+    },
+    {
+      "path": "quality-report.html",
+      "sha256": "66ee08f6d341b5443d7c22bd248d41cdcbd4aa51c61fe3ed80a57463e55ccbe1"
+    },
+    {
+      "path": "quality-rules.html",
+      "sha256": "1ec26ee77e8924f2b3315f089ee2f60a08336c767dc91c3e44964d52cfbeaf93"
+    },
+    {
+      "path": "quality-tasks.html",
+      "sha256": "c76cb451bd5faee2f4bfce25090da37477a2e8b7da09e6c6a24753972549d621"
+    },
+    {
+      "path": "query.html",
+      "sha256": "158c5468089b5a1dafa4f4d967d753f2f4c984bce4ffc57b84b50d11e8b31c0f"
+    },
+    {
+      "path": "queue-source.html",
+      "sha256": "b198b07de73ed036f684338b7d8ca36ecb8103d51f033f2cd12a2234f78c2f04"
+    },
+    {
+      "path": "reports.html",
+      "sha256": "e192ab5fab64ca61c765aff05552f15df625af569bd9b870fc507f243c527585"
+    },
+    {
+      "path": "review.html",
+      "sha256": "8cf00eb6f8eeb4cabea46f5f51833ac967eb31ab788335a9764ebfd930995cf7"
+    },
+    {
+      "path": "screen-editor.html",
+      "sha256": "50f1f0e0570dbb9d8c11981eee49bfe0093bae0aa4c876c9feb85946dd7c4a33"
+    },
+    {
+      "path": "screens.html",
+      "sha256": "d17b6fdee9c466e040830926bd52e4945dfbd48ac3937e2ddf8a71fc66f6701b"
+    },
+    {
+      "path": "scripts.html",
+      "sha256": "cc06d25f9a1ff3977401490998119966bbe45b18ccbd23c655045d6f01264f69"
+    },
+    {
+      "path": "sensitive.html",
+      "sha256": "c91048f35ad7dfdf57aa17b40ca456fd1cfaaaf36a16ef3136cc082f3246b88f"
+    },
+    {
+      "path": "sources.html",
+      "sha256": "9d4539733dd22a0102820c15090c38b034ba2af23ad2d7acf25120f3c4a11878"
+    },
+    {
+      "path": "standards.html",
+      "sha256": "508b30a0bea436acae4a830a00dbecbaa1748773a69f5f923cff7e4983602317"
+    },
+    {
+      "path": "sync-plan.html",
+      "sha256": "ead63dfd4373121d2d8b483a881a918f86e689724b92d898fa9f51fbf3074a0f"
+    },
+    {
+      "path": "workbench.html",
+      "sha256": "cfd0882576585c81561149c91eb9d242c0d3e6a3c9828f69824aa0aefb21848d"
+    }
+  ],
+  "full_ui_coverage": "GAP",
+  "backend": "NOT_RUN",
+  "build": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "customer_chrome95": "NOT_RUN",
+  "remaining": [
+    "standard documents, package results and version-to-quality flow",
+    "project budget native analysis and end-to-end intake/asset links",
+    "controlled standardization proposal and optional form intake proposal",
+    "complete affected-module regression and joint review"
+  ]
+}

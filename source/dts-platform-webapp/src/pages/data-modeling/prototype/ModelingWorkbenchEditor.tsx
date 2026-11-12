@@ -1,3 +1,4 @@
+import { ModelDesignSections } from "./ModelDesignSections";
 import { ModelCompactEditorActions } from "./ModelCompactEditorActions";
 import { ModelFieldDisplayProvider, ModelFieldDisplaySettings } from "./ModelFieldDisplayPreferences";
 import { selectedModelingDepartment } from "@/api/modelingAccessApi";
@@ -11,7 +12,8 @@ import type { DimensionDefinitionView } from "@/features/modeling/contracts/dime
 import type { ModelSpecField, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ConceptDimensionForm } from "./ConceptDimensionForm";
 import { ModelAuthoringDiagnostics } from "./ModelAuthoringDiagnostics";
-import { ModelDefinitionForm } from "./ModelDefinitionForm";
+import { useState } from "react";
+import { ModelDefinitionForm, type ModelDesignSection } from "./ModelDefinitionForm";
 import { ModelImplementationForm } from "./ModelImplementationForm";
 import { ModelWizardEditorActions } from "./ModelWizardEditorActions";
 import type { WorkbenchDialog } from "./ModelWorkbenchDialog";
@@ -93,6 +95,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 		onViewChange,
 		view,
 	} = props;
+	const [designSection,setDesignSection]=useState<ModelDesignSection>("business");
 	const conceptDimension = isConceptDimensionDraft(draft);
 	const persisted = Boolean(selectedModel);
 	const published = Boolean(
@@ -120,6 +123,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 	return (
 		<ModelFieldDisplayProvider scope={props.currentOwnerId+":"+(selectedModelingDepartment() || props.context.planId || "")} dimension={draft.createKind==="dimension-table"}>
         <div className="dmx-workbench-editor">
+            {props.compact && !conceptDimension ? <ModelCompactEditorActions props={props} published={published} context={currentAuthoringContext} busy={busy} readOnly={effectiveReadOnly}/> : null}
 			{editorAccessMessage ? <output className="dmx-editor-access-note">{editorAccessMessage}</output> : null}
 			{selectedModel && !props.definitionOnly ? (
 				// biome-ignore lint/a11y/useSemanticElements: this is a styled navigation switch rather than a form fieldset.
@@ -174,26 +178,17 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					代码已修改，以下为上次可视化配置的只读参考，尚未与当前 SQL 同步。实际加工以代码为准，请进入代码模式继续编辑。
 				</div>
 			) : null}
-            {!conceptDimension ? <ModelFieldDisplaySettings/> : null}
-			<fieldset className="dmx-editor-fieldset dmx-editor-scroll" disabled={effectiveReadOnly || busy}>
+            {!conceptDimension && !props.compact ? <div className="dmx-editor-section-heading"><ModelFieldDisplaySettings/></div> : null}
+			<fieldset className="dmx-editor-fieldset dmx-editor-scroll" disabled={(!props.compact || conceptDimension) && (effectiveReadOnly || busy)}>
                 {props.compact && !conceptDimension ? (
-                    <>
-                        <section aria-label="业务定义与字段">
-                            <div className="dmx-table-tools"><h3>业务定义与字段</h3>
-                                <Button disabled={busy || !canMaintain} onClick={props.onEditDefinition}>编辑业务定义</Button></div>
-                            <fieldset disabled={!props.definitionOnly || effectiveReadOnly || busy}>
-                                <ModelDefinitionForm {...props} draft={draft as import("./services/modelWorkbenchService").ModelSpecDraft} definitionOnly readOnly={!props.definitionOnly || effectiveReadOnly}/>
-                            </fieldset>
-                        </section>
-                        <section aria-label="加工配置">
-                            <div className="dmx-table-tools"><h3>加工配置</h3>
-                                <Button disabled={busy || !canMaintain || !persisted} onClick={props.onEditImplementation}>编辑加工配置</Button></div>
-                            {!persisted?<p>请先保存业务定义，随后在本页完善加工配置。</p>:null}
-                            <fieldset disabled={Boolean(props.definitionOnly) || !persisted || effectiveReadOnly || busy}>
-                                <ModelImplementationForm {...props} draft={draft as import("./services/modelWorkbenchService").ModelSpecDraft}/>
-                            </fieldset>
-                        </section>
-                    </>
+                    props.definitionOnly ? (
+                        <ModelDesignSections props={{...props,draft:draft as import("./services/modelWorkbenchService").ModelSpecDraft}} busy={busy} readOnly={effectiveReadOnly} activeSection={designSection} onSectionChange={setDesignSection}/>
+                    ) : <section aria-label="加工配置">
+                        {!persisted?<p>请先保存模型设计，随后完善加工配置。</p>:null}
+                        <fieldset className="dmx-editor-section-fieldset" disabled={!persisted || effectiveReadOnly || busy}>
+                            <ModelImplementationForm {...props} draft={draft as import("./services/modelWorkbenchService").ModelSpecDraft}/>
+                        </fieldset>
+                    </section>
                 ) : conceptDimension ? (
 					<ConceptDimensionForm {...props} draft={draft} />
 				) : props.definitionOnly ? (
@@ -209,7 +204,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					</Button>
 					{draft.definitionBase?.status === "DRAFT" ? <Button disabled={!canMaintain || busy || effectiveReadOnly || dirty} onClick={onConfirmDimension}>确认定义</Button> : null}
 				</div>
-			) : props.compact ? <ModelCompactEditorActions props={props} published={published} context={currentAuthoringContext} busy={busy} readOnly={effectiveReadOnly}/> : (
+			) : props.compact ? null : (
 				<ModelWizardEditorActions
 					definition={Boolean(props.definitionOnly)}
 					persisted={persisted}
@@ -227,7 +222,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					onFork={onForkPublished}
 				/>
 			)}
-			{persisted ? (
+			{persisted && !props.compact ? (
 				<details>
 					<summary>版本与记录</summary>
 					<Button onClick={() => onDialog("versions")}>版本管理</Button>

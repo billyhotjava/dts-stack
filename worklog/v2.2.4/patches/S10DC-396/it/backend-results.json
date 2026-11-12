@@ -1,0 +1,153 @@
+{
+  "baseline": "ba72ca6e9",
+  "total": 289,
+  "suites": [
+    {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepositoryPostgresIT"
+    },
+    {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelCurrentProgressQueryServiceTest"
+    },
+    {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelCurrentProgressResolverTest"
+    },
+    {
+      "tests": 44,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelDeliveryStatusQueryServiceTest"
+    },
+    {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelIngestionTargetServiceTest"
+    },
+    {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelLegacyOdsBuildRecoveryTest"
+    },
+    {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseOrderedPublicationTest"
+    },
+    {
+      "tests": 38,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressServiceTest"
+    },
+    {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.OdsPreparationExecutorTest"
+    },
+    {
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT"
+    },
+    {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.OdsPreparationServiceTest"
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.service.modeling.OdsStructureProtocolTest"
+    },
+    {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.platform.web.rest.ModelCurrentProgressReadBoundaryTest"
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.service.ScheduledModelRefreshJobTest"
+    },
+    {
+      "tests": 51,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.service.etl.AddaxJobServiceTest"
+    },
+    {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.service.etl.AirflowExecutionSyncServiceTest"
+    },
+    {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.service.etl.AirflowDagServiceTest"
+    },
+    {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshPostgresIT"
+    },
+    {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.service.etl.ModelTargetGuardTest"
+    },
+    {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.service.etl.OdsReadinessEvidencePostgresIT"
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "name": "com.yuzhi.dts.ingestion.web.rest.InternalApiIngestionResourceTest"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "error": "Target 'read' not found",
+  "target": {
+    "name": "read"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

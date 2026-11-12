@@ -1,0 +1,51 @@
+{
+  "result": "PASS",
+  "groups": 9,
+  "checks": [
+    {
+      "name": "制度文件与标准双向关联，字段台账不再内嵌第二份标准清单",
+      "result": "PASS"
+    },
+    {
+      "name": "制度文件同时列出数据元与码表，链接定位实际标准详情",
+      "result": "PASS"
+    },
+    {
+      "name": "固定标准包结果列出新增对象，数据元和码表跨页可见且互相关联",
+      "result": "PASS"
+    },
+    {
+      "name": "重复导入按编码跳过，回滚有引用时阻止，解除引用后移除本批新增对象",
+      "result": "PASS"
+    },
+    {
+      "name": "编辑保存先预览影响，确认后生成v3并使模型与映射显示请核对",
+      "result": "PASS"
+    },
+    {
+      "name": "规则同步先展示差异，确认后只升级关联规则，历史与未影响规则保持原样",
+      "result": "PASS"
+    },
+    {
+      "name": "文件送审前后可下载原始字节，格式不符被拒绝，删除有依据引用的文件受阻",
+      "result": "PASS"
+    },
+    {
+      "name": "标准关系图包括制度文件、码表、模型和质量规则，类型筛选可用",
+      "result": "PASS"
+    },
+    {
+      "name": "只读与三种宽度保留，文件与数据元操作不越过静态角色限制",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "console_errors": [],
+  "backend_requests": [],
+  "scope": "static standard chain only",
+  "selected_zip_parsing": "NOT_IMPLEMENTED_FIXED_CONTENT_EXPLICIT",
+  "office_validation": "HEADER_ONLY_NOT_PRODUCTION_ACCEPTANCE",
+  "product_backend": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "customer_chrome95": "NOT_RUN"
+}

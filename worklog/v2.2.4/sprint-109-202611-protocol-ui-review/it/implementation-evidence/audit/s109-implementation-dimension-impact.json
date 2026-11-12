@@ -1,0 +1,18 @@
+[
+  {
+    "target": "field-column-up",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'field-column-up' not found\",\n  \"target\": {\n    \"name\": \"field-column-up\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "target": "field-column-down",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'field-column-down' not found\",\n  \"target\": {\n    \"name\": \"field-column-down\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "target": "field-column-reset",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'field-column-reset' not found\",\n  \"target\": {\n    \"name\": \"field-column-reset\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "target": "change",
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'change' not found\",\n  \"target\": {\n    \"name\": \"change\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]

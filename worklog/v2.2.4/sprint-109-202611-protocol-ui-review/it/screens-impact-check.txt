@@ -1,0 +1,230 @@
+Changes: 96 files, 125 symbols
+Affected processes: 53
+Risk level: critical
+
+Changed symbols:
+  Section 数据大屏完整静态基线（2026-11-11） → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/screens-baseline.md
+  Variable body → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/portal.js
+  Class MergeInputError → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property type → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property defaultValue → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property dependsOn → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property name → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property backgroundColor → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property backgroundImage → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property components → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property canvas → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property component → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property variable → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property page → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+  Property CATEGORY_LABELS → worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-merge.js
+... and 110 more
+
+Affected execution flows:
+  • PropertyPanel → ParseDateLike (10 steps) — changed: body
+  • PropertyPanel → ReadPositiveNumber (10 steps) — changed: body
+  • HandleImportIntakeSubmit → Scan (6 steps) — changed: body
+  • HandleImportIntakeSubmit → IsRecord (6 steps) — changed: body
+  • HandleImportIntakeSubmit → AsString (5 steps) — changed: body
+  • HandleImportIntakeSubmit → ContentTypeFromFileName (5 steps) — changed: body
+  • HandleImportIntakeSubmit → LoadZip (5 steps) — changed: body
+  • HandleImportIntakeSubmit → SanitizePackageFileName (5 steps) — changed: body
+  • ScreenExportPage → EscapeCssString (4 steps) — changed: body, body, body
+  • ScreenExportPage → ResolveFontFormat (4 steps) — changed: body, body, body
+... and 43 more
+
+文件限定body查询原文（注意返回的目标ID与filePath不一致，不能据此推断Demo方法已安全解析）：
+{
+  "target": {
+    "id": "TypeAlias:source/dts-platform-webapp/src/analytics/api/analyticsApi.ts:ReportTemplateItem",
+    "name": "body",
+    "type": "",
+    "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/portal.js"
+  },
+  "direction": "upstream",
+  "impactedCount": 3,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "lower-bound",
+  "boundaries": [
+    "780 call sites invoking `body` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+  ],
+  "causes": {
+    "scopeExtractionFiles": 0,
+    "receiverTyping": 780,
+    "dispatchBoundary": 0,
+    "externalBoundary": 0,
+    "undecidedSatisfaction": 0,
+    "callableValueReferences": 0
+  },
+  "summary": {
+    "direct": 2,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 1
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Api",
+      "hits": 2,
+      "impact": "direct"
+    }
+  ]
+}
+
+新增静态对象方法编辑前查询：
+$ npx --offline gitnexus impact componentItem --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-designer.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'componentItem' not found",
+  "target": {
+    "name": "componentItem"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact addComponent --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-designer.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'addComponent' not found",
+  "target": {
+    "name": "addComponent"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact library --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-designer.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'library' not found",
+  "target": {
+    "name": "library"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact runtimeMarkup --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-runtime.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'runtimeMarkup' not found",
+  "target": {
+    "name": "runtimeMarkup"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact renderComponent --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-runtime.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'renderComponent' not found",
+  "target": {
+    "name": "renderComponent"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact newRecord --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screens.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'newRecord' not found",
+  "target": {
+    "name": "newRecord"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact ensure --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-designer.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'ensure' not found",
+  "target": {
+    "name": "ensure"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact complexDialog --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-complex.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'complexDialog' not found",
+  "target": {
+    "name": "complexDialog"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+$ npx --offline gitnexus impact cloneComponents --file worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/screen-editing.js --repo /opt/prod/s10/v2.2.4 --direction upstream --summary-only
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'cloneComponents' not found",
+  "target": {
+    "name": "cloneComponents"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+exit=1
+
+旧导航测试回调查询：
+{
+  "error": "Target 'check' not found",
+  "target": {
+    "name": "check"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
+
+人工范围复核（2026-11-11）：
+- 原始detect-changes为CRITICAL，53条流程，关联changed: body；保留告警，没有改写成LOW或自动通过。
+- 文件限定body查询虽然输出LOW/3项/0流程，返回的target.id却是产品analyticsApi.ts的ReportTemplateItem，filePath显示Demo portal.js。解析目标不一致，不能用于宣称Demo调用链已经精确解析。
+- Demo body仅P.page中的局部页面内容字符串；相关对象方法和测试回调在编辑前多为UNKNOWN/未找到，不能据此认定零风险。人工核对P.page由静态G.biPage分发，P.preview读取本地固定发布快照，workbench.overview仅链接静态原生预览。
+- 所有暂存文件仅Sprint 109，产品source树无变更。对source下JS/TS/TSX/HTML查window.DTS_SCREENS、window.DTS_SCREEN_SPEC/MERGE/CATALOG/TEMPLATES/GANTT和新增脚本路径，结果为空；产品没有加载新增静态脚本。
+- 新增定义被封装在闭包和DTS_SCREEN_*静态命名空间中。screenSpec、问题检查、合并等纯规则重新生成与源码一致，无产品API客户端、产品模块替换或真实存储调用。JSZip为产品已锁定依赖的离线副本，保留许可证并核对npm归档SHA512。
+- 不通过改名、修改索引工具或删除原始报告降低告警；按人工核对的静态范围提交，自动风险状态仍为CRITICAL。
+- 144条原验收文字、95/49映射、147Task状态、脚本语法与导航检查均通过；两种浏览器各294组，输入和证据见screens-verification.json；无后台请求或控制台异常。
+- 产品测试、真实数据/编辑锁/授权/保存发布/资源上传/导入/客户验收、正式构建/交付包、部署均NOT_RUN。完整UI仍GAP，继续其他BI内页、管理端、公共页和共享流程。

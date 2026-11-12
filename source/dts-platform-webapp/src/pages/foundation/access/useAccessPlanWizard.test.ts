@@ -538,6 +538,44 @@ describe("access save diagnostics (S10DC-218/219)", () => {
 	});
 
 	it.each([
+		[
+			"proxy message",
+			new Error(
+				"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
+			),
+		],
+		[
+			"HTTP safe message",
+			Object.assign(new Error("Request failed with status code 409"), {
+				response: {
+					status: 409,
+					data: {
+						status: 409,
+						code: "INGESTION_FILE_TARGET_IN_USE",
+						message:
+							"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
+					},
+				},
+			}),
+		],
+	])("explains a landing table already written by another task (%s)", (_label, error) => {
+		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
+			"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
+		);
+	});
+
+	it("keeps the raw in-use reason, which names another task, off the page", () => {
+		expect(
+			safeAccessPlanErrorMessage(
+				new Error(
+					"目标表 public.ods_budget_v2 已被入湖任务“项目预算1”（ID 33）使用；一张落地表只能由一个任务写入，请换一个表名，或先删除原任务",
+				),
+				"保存失败",
+			),
+		).toBe("保存失败");
+	});
+
+	it.each([
 		{
 			response: {
 				status: 400,

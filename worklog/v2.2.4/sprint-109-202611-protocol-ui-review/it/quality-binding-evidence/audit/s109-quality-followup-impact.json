@@ -1,0 +1,44 @@
+[
+  {
+    "file": "standard-chain.js",
+    "target": "ruleStatus",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'ruleStatus' not found\",\n  \"target\": {\n    \"name\": \"ruleStatus\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-standard-sync.js",
+    "target": "standardSummary",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'standardSummary' not found\",\n  \"target\": {\n    \"name\": \"standardSummary\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-runs.js",
+    "target": "workflowDialog",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'workflowDialog' not found\",\n  \"target\": {\n    \"name\": \"workflowDialog\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-reports.js",
+    "target": "q-report-export",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'q-report-export' not found\",\n  \"target\": {\n    \"name\": \"q-report-export\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "quality-reports.js",
+    "target": "trend",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'trend' not found\",\n  \"target\": {\n    \"name\": \"trend\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "standard-chain-seed.js",
+    "target": "forEach",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'forEach' not found\",\n  \"target\": {\n    \"name\": \"forEach\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  {
+    "file": "governance.js",
+    "target": "render",
+    "exit": 1,
+    "result": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'render' not found\",\n  \"target\": {\n    \"name\": \"render\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  }
+]
