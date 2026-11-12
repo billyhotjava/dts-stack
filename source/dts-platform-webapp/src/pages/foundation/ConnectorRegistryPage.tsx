@@ -354,13 +354,6 @@ export default function ConnectorRegistryPage() {
 				>
 					{selected ? (
 						<Space direction="vertical" size="large" className="w-full">
-							{drawerMode === "config" ? (
-								<Text type="secondary">按连接器配置要求创建数据源，实际连接参数在数据源页录入。</Text>
-							) : null}
-							{drawerMode === "detail" ? (
-								<Text type="secondary">连接器定义统一声明源类型、执行引擎、能力边界、配置要求和部署兼容性。</Text>
-							) : null}
-
 							<Descriptions size="small" column={2}>
 								<Descriptions.Item label="连接器 Key">{selected.connectorKey}</Descriptions.Item>
 								<Descriptions.Item label="目录状态">

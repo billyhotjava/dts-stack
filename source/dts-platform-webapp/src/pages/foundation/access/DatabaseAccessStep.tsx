@@ -69,10 +69,7 @@ export function DatabaseAccessStep({
 
 	return (
 		<div className="space-y-5">
-			<div>
-				<Typography.Title level={4}>定义入湖资源</Typography.Title>
-				<Typography.Text type="secondary">表发现只读取结构清单，不扫描全表数据。</Typography.Text>
-			</div>
+			<Typography.Title level={4}>定义入湖资源</Typography.Title>
 			<div className="grid gap-4 md:grid-cols-3">
 				<Form.Item name="sourceSystem" label="来源系统标识">
 					<Input placeholder="例如：CRM" />
@@ -88,7 +85,6 @@ export function DatabaseAccessStep({
 				<Button type="primary" ghost loading={discovering} onClick={onDiscover}>
 					发现源表
 				</Button>
-				<Typography.Text type="secondary">结果仅用于配置任务，数据质量检查在任务运行后执行。</Typography.Text>
 			</Space>
 			{discoverError ? <Alert type="warning" showIcon message={discoverError} /> : null}
 			<Form.Item name="tableSelectionMode" label="资源范围">

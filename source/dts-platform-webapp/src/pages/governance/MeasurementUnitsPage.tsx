@@ -31,7 +31,7 @@ import {
 import { actionColumn, CompactTable } from "@/components/table";
 import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
 
-const { Text, Title } = Typography;
+const { Title } = Typography;
 
 const safeInternalPath = (value: string | null) => {
 	const path = String(value || "").trim();
@@ -192,7 +192,6 @@ export default function MeasurementUnitsPage() {
 					<Title level={3} className="!mb-1">
 						计量单位
 					</Title>
-					<Text type="secondary">统一维护稳定 ID、不可变版本、换算关系与引用影响；模型只保存版本化引用。</Text>
 				</div>
 				<Space>
 					{returnPath ? <Button onClick={() => navigate(returnPath)}>返回模型标准绑定</Button> : null}

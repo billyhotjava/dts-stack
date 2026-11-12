@@ -614,16 +614,6 @@ function DatasetQualitySlaTab({
 					: "待校验";
 	return (
 		<div className="space-y-4 py-2">
-			<Alert
-				type={hasLegacyDataset ? "info" : "warning"}
-				showIcon
-				message="质量与 SLA 决定资产是否可以进入指标和数据产品"
-				description={
-					hasLegacyDataset
-						? "这里展示 legacy 治理资产上的质量运行、治理问题和关联指标；后续应由 assets-v2 直接输出统一 SLA 合同。"
-						: "当前资产尚未映射到 DTS 治理资产，暂时没有质量规则、运行记录和指标依赖。"
-				}
-			/>
 			<div className="grid gap-3 md:grid-cols-3">
 				<div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
 					<div className="text-xs text-slate-500">刷新 SLA</div>
@@ -682,18 +672,14 @@ function AssetAccessTab({
 
 	return (
 		<div className="space-y-4 py-2">
-			<Alert
-				type={readiness.state === "BLOCKED" ? "warning" : "info"}
-				showIcon
-				message={readiness.state === "BLOCKED" ? "当前资产需要先完成治理再授权使用" : "资产权限由 platform 统一管理"}
-				description={
-					contractLoading
-						? "正在读取资产权限合同..."
-						: readiness.reasons.length
-							? readiness.reasons.join("；")
-							: "申请或授予权限时，应使用下方授权资产标识，避免按 OpenMetadata 临时 ID 授权。"
-				}
-			/>
+			{contractLoading || readiness.state === "BLOCKED" ? (
+				<Alert
+					type={readiness.state === "BLOCKED" ? "warning" : "info"}
+					showIcon
+					message={readiness.state === "BLOCKED" ? "当前资产需要先完成治理再授权使用" : "正在读取资产权限合同"}
+					description={contractLoading ? undefined : readiness.reasons.length ? readiness.reasons.join("；") : undefined}
+				/>
+			) : null}
 			<Descriptions bordered size="small" column={2}>
 				<Descriptions.Item label="授权资产类型">{grantAssetType}</Descriptions.Item>
 				<Descriptions.Item label="授权资产ID">{grantAssetId || "-"}</Descriptions.Item>

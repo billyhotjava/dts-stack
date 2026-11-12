@@ -636,6 +636,9 @@ function ModelPublishFlow({
 					{materializationBlocker}
 				</dd>
 			</dl>
+			{selectedEvidence.length && evidenceIsHistorical ? (
+				<p className="dmx-capability-note">以下为历史运行结果，不代表当前模型修订的核验结果。</p>
+			) : null}
 			{selectedEvidence.length ? (
 				<div className="dmx-table-scroll dmx-materialization-evidence">
 					<CompactTable<ReleaseCandidateEntryEvidence>

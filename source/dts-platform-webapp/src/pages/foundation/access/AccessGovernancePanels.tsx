@@ -270,6 +270,11 @@ export function AccessQualityPanel({
 						type="info"
 						showIcon
 						message="质量规则未配置（可选）"
+						description={
+							kind === "file"
+								? undefined
+								: "任务可以运行，但当前配置不会产生正式质量运行。请为目标数据集发布规则绑定后重新保存计划。"
+						}
 					/>
 				)}
 				<Space wrap style={{ marginTop: 16 }}>

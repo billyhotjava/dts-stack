@@ -1,12 +1,10 @@
-import { Button, Card, Space, Typography } from "antd";
+import { Button, Card, Space } from "antd";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { downloadDataStandardPackageTemplate } from "@/api/platformApi";
 import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
 import { buildStandardPackageImportRoute, type StandardPackageSource } from "./standardOwnerNavigation";
-
-const { Text } = Typography;
 
 export function StandardPackageActions({ source }: { source: StandardPackageSource }) {
 	const navigate = useNavigate();
@@ -63,9 +61,8 @@ export function StandardPackageActions({ source }: { source: StandardPackageSour
 						</Button>
 					</Space>
 				}
-			>
-				<Text type="secondary">线下组织编写或由工具生成 ZIP 后，在统一向导中完成预检、应用和整包回滚。</Text>
-			</Card>
+				styles={{ body: { display: "none" } }}
+			/>
 		</div>
 	);
 }

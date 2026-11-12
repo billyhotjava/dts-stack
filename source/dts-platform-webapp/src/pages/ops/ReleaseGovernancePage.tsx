@@ -293,7 +293,6 @@ export default function ReleaseGovernancePage() {
 					type={readyForRelease ? "success" : "warning"}
 					showIcon
 					message={readyForRelease ? "当前快照满足发布条件" : "当前快照存在待处理项"}
-					description="发布治理只做检查和提示，不固化客户审批、端到端权限或脱敏策略。"
 				/>
 				<div className="mt-4">
 					<Progress percent={checkRows.length ? Math.round((passedCount / checkRows.length) * 100) : 0} />

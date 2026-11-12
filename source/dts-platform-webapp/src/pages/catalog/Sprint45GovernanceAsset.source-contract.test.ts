@@ -48,7 +48,7 @@ test("Sprint-45 catalog data product page owns the customer lifecycle wording", 
 });
 
 test("Sprint-45 approval and data-security pages close permission, classification, exception, and audit flows", () => {
-	for (const label of ["申请权限", "批准", "驳回", "撤回", "查看审计", "审批链路"]) {
+	for (const label of ["权限申请", "批准", "驳回", "撤回", "查看审计", "审批链路"]) {
 		assert.match(APPROVAL_SOURCE, new RegExp(label));
 	}
 	for (const label of ["新建分级", "绑定资产", "申请例外", "脱敏规则", "保存映射", "查看审计"]) {

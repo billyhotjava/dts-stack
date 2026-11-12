@@ -269,7 +269,7 @@ export function DatasetLineageImpactTab({ dataset }: { dataset: Record<string, a
 			<Alert
 				type={hasOpenMetadataAsset || hasLegacyDataset ? "info" : "warning"}
 				showIcon
-				message="血缘与影响用于判断资产变更会影响哪些指标、数据产品和看板"
+				message={hasOpenMetadataAsset || hasLegacyDataset ? "血缘覆盖状态" : "暂无可用血缘证据"}
 				description={
 					hasOpenMetadataAsset && hasLegacyDataset
 						? "当前资产同时具备 OpenMetadata 血缘缓存和 DTS 本地治理资产影响链路。"

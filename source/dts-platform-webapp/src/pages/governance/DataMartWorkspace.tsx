@@ -190,7 +190,6 @@ export function DataMartWorkspace({ domainId, domainOptions, canManage }: Props)
 			<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
 				<div>
 					<div className="font-medium text-slate-900">数据集市</div>
-					<Text type="secondary">按消费与建设边界组织多个业务分类；这里只管理规划对象，发布后才登记为数据资产。</Text>
 				</div>
 				<Button type="primary" disabled={!canManage} onClick={openCreate}>
 					新建数据集市

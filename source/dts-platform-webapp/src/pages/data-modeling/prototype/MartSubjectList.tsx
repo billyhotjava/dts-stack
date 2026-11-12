@@ -16,8 +16,8 @@ export function MartSubjectList({martId,canMaintain}:{martId:string;canMaintain:
  },[martId,offset]);
  useEffect(()=>{void load();return()=>{epoch.current++;};},[load]);
  const choose=(row:SubjectDomainView|"new"|null)=>{if(dirty&&!window.confirm("分析主题修改尚未保存，确认放弃？"))return;setDirty(false);setEditing(row);};
-  return <section aria-label="集市分析主题"><h3>分析主题（原主题域）</h3>
- {editing?<div onChange={()=>setDirty(true)}><Button onClick={()=>choose(null)}>返回主题列表</Button>
+ return <section aria-label="集市分析主题"><h3>分析主题（原主题域）</h3>
+  {editing?<div onChange={()=>setDirty(true)}><Button onClick={()=>choose(null)}>返回主题列表</Button>
    <SubjectDomainForm key={editing==="new"?"new":editing.id} initial={editing==="new"?null:editing} initialMartId={martId} canMaintain={canMaintain} onDone={async()=>{setDirty(false);setEditing(null);await load();}}/>
   </div>:<>
    <Button disabled={!canMaintain||loading} onClick={()=>choose("new")}>新建分析主题</Button><Button disabled={loading} onClick={()=>void load()}>刷新分析主题</Button>

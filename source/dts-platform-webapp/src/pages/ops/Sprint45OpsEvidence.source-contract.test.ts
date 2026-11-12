@@ -50,7 +50,7 @@ test("Sprint-45 ops alerts and backfill expose todo creation and impact scope", 
 		assert.match(OPS_ALERTS_SOURCE, new RegExp(label));
 	}
 	assert.match(OPS_ALERTS_SOURCE, /\/governance\/rules/);
-	for (const label of ["影响说明", "定位运行实例", "查看实例", "查看日志"]) {
+	for (const label of ["日期范围", "定位运行实例", "查看实例", "查看日志"]) {
 		assert.match(OPS_BACKFILL_SOURCE, new RegExp(label));
 	}
 });

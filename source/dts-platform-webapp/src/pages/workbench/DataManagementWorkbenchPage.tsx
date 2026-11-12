@@ -264,9 +264,6 @@ export default function Page({
 	const journeyRoute = (route: string) => buildJourneyUrl(route, searchParams);
 	const isConsumptionFocus = focus === "consumption";
 	const sectionTitle = isConsumptionFocus ? "消费发布" : "端到端数据产品";
-	const sectionDescription = isConsumptionFocus
-		? "从数据产品、资产授权、报表/API 发布到客户验收的消费闭环。"
-		: "从数仓规划、标准、集成、建模、指标、开发到服务发布的现场配置闭环。";
 	const headerActions = (
 		<Space wrap>
 			<Button onClick={() => router.push(withE2EJourney("/data-architecture?view=business-domains"))}>数仓规划</Button>
@@ -315,7 +312,6 @@ export default function Page({
 						<Typography.Title level={4} style={{ margin: 0 }}>
 							{sectionTitle}
 						</Typography.Title>
-						<Text type="secondary">{sectionDescription}</Text>
 					</div>
 					{headerActions}
 				</div>
@@ -340,7 +336,6 @@ export default function Page({
 				type={blockedThemes.length > 0 ? "warning" : "info"}
 				showIcon
 				message={blockedThemes.length > 0 ? "存在需要处理的主题" : themeSummary}
-				description="业务主题需在客户现场按组织、报表和资产口径定义，产品不内置演示场景；配置完成后再展示数据可用、治理状态、消费状态和运行健康。"
 			/>
 
 			<Card

@@ -149,12 +149,6 @@ export default function FileClassificationIntake({
 
 	return (
 		<>
-			<Alert
-				type="info"
-				showIcon
-				className="mb-4"
-				message="上传前必须选择文件密级"
-			/>
 			<Form.Item name="fileClassification" label="文件密级" rules={[{ required: true, message: "请选择文件密级" }]}>
 				<Select
 					placeholder="请选择文件密级后上传"

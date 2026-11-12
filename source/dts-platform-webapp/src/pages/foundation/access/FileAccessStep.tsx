@@ -417,10 +417,7 @@ export function FileAccessStep({
 
 	return (
 		<div className="space-y-5">
-			<div>
-				<Typography.Title level={4}>上传离线文件</Typography.Title>
-				<Typography.Text type="secondary">先选择数据密级，再交由平台完成加密上传、解析和密级确认。</Typography.Text>
-			</div>
+			<Typography.Title level={4}>上传离线文件</Typography.Title>
 			<div className="grid gap-4 md:grid-cols-2">
 				<Form.Item name="name" label="任务名称" rules={[{ required: true, message: "请输入任务名称" }]}>
 					<Input placeholder="例如：客户清单导入" />

@@ -31,7 +31,6 @@ export function ApiAccessStep({
 				<div>
 					<Typography.Title level={4}>选择 API 连接</Typography.Title>
 					<Space wrap>
-						<Typography.Text type="secondary">认证信息由平台连接管理托管，任务只引用连接。</Typography.Text>
 						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections")}>管理连接</Button>
 						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections?create=1")}>新建连接</Button>
 					</Space>
@@ -62,10 +61,7 @@ export function ApiAccessStep({
 
 	return (
 		<div className="space-y-5">
-			<div>
-				<Typography.Title level={4}>定义 API 资源</Typography.Title>
-				<Typography.Text type="secondary">预览只请求小样本，用于验证鉴权和记录路径，不做全量扫描。</Typography.Text>
-			</div>
+			<Typography.Title level={4}>定义 API 资源</Typography.Title>
 			<div className="grid gap-4 md:grid-cols-3">
 				<Form.Item name="sourceSystem" label="来源系统标识">
 					<Input placeholder="CRM" />

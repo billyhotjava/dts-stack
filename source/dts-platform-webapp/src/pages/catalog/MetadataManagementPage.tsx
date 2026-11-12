@@ -396,13 +396,6 @@ export default function MetadataManagementPage() {
 					统计范围：第 {pageState.page} 页 / 共 {pageState.total} 条（当前筛选）
 				</Tooltip>
 			</div>
-			{canManage ? (
-				<Alert
-					type="info"
-					showIcon
-					message="元数据管理与数据资产目录的显示范围不同"
-				/>
-			) : null}
 			<div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
 				<MetricTile
 					icon={<DatabaseOutlined />}

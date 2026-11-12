@@ -529,7 +529,7 @@ export function RunDetailPage() {
 export function NoiseManagementPage() {
 	return (
 		<div className="dq-page">
-			<QualityPageHeading title="去噪管理"/>
+			<QualityPageHeading title="去噪管理" />
 			<UnavailableCapability capability="noise-management" title="去噪管理暂未开放" />
 		</div>
 	);
