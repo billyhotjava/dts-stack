@@ -5,7 +5,7 @@ package:
   dbtProjectVersion: 2.3.0
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
   rootEntry: dbt_project.yml
-  sourceCommit: 38758008d94260b9041db79797d58665d6f5b7ba
+  sourceCommit: 5e5317af46f8dae37857f8de8eb04adfc62a44c2
   purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
   inputPackages:
     pjm-dbt-model-20261014.zip: 0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7
