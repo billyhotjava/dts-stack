@@ -2,8 +2,8 @@ version: 1
 package:
   name: patent-dbt-model-integrated
   dbtProject: patent_reverse_model
-  sourceCommit: 5f61a71550933ff109f0814897a5b2652ced191a
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+  sourceRevisionPolicy: COMMITTED_WORKTREE_HEAD_RESOLVED_AT_FORMAL_BUILD
 inventory:
   models: 7
   modelSpecs: 6
@@ -16,8 +16,11 @@ inventory:
     SUMMARY: 1
     APPLICATION: 1
   dbtTests: 19
+  odsModels: 1
+  modelColumns: 111
 reverseModeling:
   domainCodePolicy: BUSINESS_HINT_NO_TARGET_RECORD_IDS
   planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
   governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
   doesNotExecuteSqlDuringInspection: true
+  modelSpecs: 6

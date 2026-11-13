@@ -12,7 +12,7 @@
   "models": [
     {
       "name": "biz_ads_budget_project_progress",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/ads/biz_ads_budget_project_progress.sql",
+      "file": "../../03-modeling/finance/dbt/models/ads/biz_ads_budget_project_progress.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -27,7 +27,7 @@
     },
     {
       "name": "biz_ads_research_fund_status",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/ads/biz_ads_research_fund_status.sql",
+      "file": "../../03-modeling/finance/dbt/models/ads/biz_ads_research_fund_status.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -42,7 +42,7 @@
     },
     {
       "name": "biz_dwd_aux_balance_personal",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/biz_dwd_aux_balance_personal.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -57,7 +57,7 @@
     },
     {
       "name": "biz_dwd_budget",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_budget.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/biz_dwd_budget.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -72,7 +72,7 @@
     },
     {
       "name": "biz_dwd_contract_balance",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_contract_balance.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/biz_dwd_contract_balance.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -87,7 +87,7 @@
     },
     {
       "name": "biz_dwd_research_contract",
-      "file": "03-modeling/finance/extensions/research-contract/models/dwd/biz_dwd_research_contract.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/biz_dwd_research_contract.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -102,7 +102,7 @@
     },
     {
       "name": "biz_dwd_research_fund",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_research_fund.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -117,7 +117,7 @@
     },
     {
       "name": "biz_dws_aux_balance_personal_by_dept",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
+      "file": "../../03-modeling/finance/dbt/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -132,7 +132,7 @@
     },
     {
       "name": "biz_dws_budget_by_dept",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_budget_by_dept.sql",
+      "file": "../../03-modeling/finance/dbt/models/dws/biz_dws_budget_by_dept.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -147,7 +147,7 @@
     },
     {
       "name": "biz_dws_budget_by_project",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_budget_by_project.sql",
+      "file": "../../03-modeling/finance/dbt/models/dws/biz_dws_budget_by_project.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -162,7 +162,7 @@
     },
     {
       "name": "biz_dws_contract_balance_by_dept",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_contract_balance_by_dept.sql",
+      "file": "../../03-modeling/finance/dbt/models/dws/biz_dws_contract_balance_by_dept.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -177,7 +177,7 @@
     },
     {
       "name": "biz_dws_research_contract_by_unit",
-      "file": "03-modeling/finance/extensions/research-contract/models/dws/biz_dws_research_contract_by_unit.sql",
+      "file": "../../03-modeling/finance/dbt/models/dws/biz_dws_research_contract_by_unit.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -192,7 +192,7 @@
     },
     {
       "name": "biz_dws_research_fund_by_channel",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_research_fund_by_channel.sql",
+      "file": "../../03-modeling/finance/dbt/models/dws/biz_dws_research_fund_by_channel.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -207,7 +207,7 @@
     },
     {
       "name": "dim_balance_direction",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_balance_direction.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -222,7 +222,7 @@
     },
     {
       "name": "dim_contract_balance_type",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_contract_balance_type.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/dim_contract_balance_type.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -237,7 +237,7 @@
     },
     {
       "name": "dim_personal_attention_level",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_personal_attention_level.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/dim_personal_attention_level.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -252,7 +252,7 @@
     },
     {
       "name": "dim_personal_subject_category",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_personal_subject_category.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/dim_personal_subject_category.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -267,7 +267,7 @@
     },
     {
       "name": "dim_personal_subject_code_prefix",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_personal_subject_code_prefix.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/dim_personal_subject_code_prefix.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -282,7 +282,7 @@
     },
     {
       "name": "dim_research_project_phase",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_research_project_phase.sql",
+      "file": "../../03-modeling/finance/dbt/models/dwd/dim_research_project_phase.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -297,7 +297,7 @@
     },
     {
       "name": "stg_fin__aux_balance_personal",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__aux_balance_personal.sql",
+      "file": "../../03-modeling/finance/dbt/models/stg/stg_fin__aux_balance_personal.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -312,7 +312,7 @@
     },
     {
       "name": "stg_fin__budget",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__budget.sql",
+      "file": "../../03-modeling/finance/dbt/models/stg/stg_fin__budget.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -327,7 +327,7 @@
     },
     {
       "name": "stg_fin__contract_balance",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__contract_balance.sql",
+      "file": "../../03-modeling/finance/dbt/models/stg/stg_fin__contract_balance.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -342,7 +342,7 @@
     },
     {
       "name": "stg_fin__research_contract",
-      "file": "03-modeling/finance/extensions/research-contract/models/stg/stg_fin__research_contract.sql",
+      "file": "../../03-modeling/finance/dbt/models/stg/stg_fin__research_contract.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -357,7 +357,7 @@
     },
     {
       "name": "stg_fin__research_fund",
-      "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__research_fund.sql",
+      "file": "../../03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -369,6 +369,51 @@
       "subjectDomainCode": null,
       "planningStatus": "TEST_BASELINE_NOT_APPLIED",
       "semanticEvidence": "source-path-and-governance-guide"
+    },
+    {
+      "name": "ods_finance_contract_balance",
+      "file": "../../03-modeling/finance/dbt/models/ods/ods_finance_contract_balance.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_finance_aux_balance_personal",
+      "file": "../../03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_finance_budget",
+      "file": "../../03-modeling/finance/dbt/models/ods/ods_finance_budget.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_finance_research_contract",
+      "file": "../../03-modeling/finance/dbt/models/ods/ods_finance_research_contract.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_finance_research_fund",
+      "file": "../../03-modeling/finance/dbt/models/ods/ods_finance_research_fund.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
     }
   ],
   "odsTables": [

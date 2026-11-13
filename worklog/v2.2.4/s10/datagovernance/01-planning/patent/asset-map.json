@@ -12,7 +12,7 @@
   "models": [
     {
       "name": "biz_ads_patent_board",
-      "file": "03-modeling/patent/dbt/models/ads/biz_ads_patent_board.sql",
+      "file": "../../03-modeling/patent/dbt/models/ads/biz_ads_patent_board.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",
@@ -27,7 +27,7 @@
     },
     {
       "name": "biz_dwd_patent_register",
-      "file": "03-modeling/patent/dbt/models/dwd/biz_dwd_patent_register.sql",
+      "file": "../../03-modeling/patent/dbt/models/dwd/biz_dwd_patent_register.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",
@@ -42,7 +42,7 @@
     },
     {
       "name": "biz_dws_patent_monthly",
-      "file": "03-modeling/patent/dbt/models/dws/biz_dws_patent_monthly.sql",
+      "file": "../../03-modeling/patent/dbt/models/dws/biz_dws_patent_monthly.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",
@@ -57,7 +57,7 @@
     },
     {
       "name": "dim_patent_lifecycle_status",
-      "file": "03-modeling/patent/dbt/models/dim/dim_patent_lifecycle_status.sql",
+      "file": "../../03-modeling/patent/dbt/models/dim/dim_patent_lifecycle_status.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",
@@ -72,7 +72,7 @@
     },
     {
       "name": "dim_patent_type",
-      "file": "03-modeling/patent/dbt/models/dim/dim_patent_type.sql",
+      "file": "../../03-modeling/patent/dbt/models/dim/dim_patent_type.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",
@@ -87,7 +87,7 @@
     },
     {
       "name": "ods_patent_register",
-      "file": "03-modeling/patent/dbt/models/ods/ods_patent_register.sql",
+      "file": "../../03-modeling/patent/dbt/models/ods/ods_patent_register.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",
@@ -102,7 +102,7 @@
     },
     {
       "name": "stg_patent__register",
-      "file": "03-modeling/patent/dbt/models/stg/stg_patent__register.sql",
+      "file": "../../03-modeling/patent/dbt/models/stg/stg_patent__register.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",

@@ -12,7 +12,7 @@
   "models": [
     {
       "name": "biz_ads_budget_derived_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_budget_derived_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_budget_derived_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": "FINANCE",
@@ -27,7 +27,7 @@
     },
     {
       "name": "biz_ads_budget_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_budget_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_budget_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": "FINANCE",
@@ -42,7 +42,7 @@
     },
     {
       "name": "biz_ads_composite_derived_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_composite_derived_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_composite_derived_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -57,7 +57,7 @@
     },
     {
       "name": "biz_ads_material_delivery_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_material_delivery_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_material_delivery_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "MATERIAL_SUPPLY",
       "authoredDomainCode": "MATERIAL_SUPPLY",
@@ -72,7 +72,7 @@
     },
     {
       "name": "biz_ads_progress_derived_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_progress_derived_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_progress_derived_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -87,7 +87,7 @@
     },
     {
       "name": "biz_ads_progress_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_progress_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_progress_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -102,7 +102,7 @@
     },
     {
       "name": "biz_ads_project_follow_up_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_project_follow_up_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_project_follow_up_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -117,7 +117,7 @@
     },
     {
       "name": "biz_ads_quality_derived_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_quality_derived_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_quality_derived_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -132,7 +132,7 @@
     },
     {
       "name": "biz_ads_quality_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_quality_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_quality_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -147,7 +147,7 @@
     },
     {
       "name": "biz_ads_quality_measure_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_quality_measure_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_quality_measure_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -162,7 +162,7 @@
     },
     {
       "name": "biz_ads_risk_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_risk_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_risk_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -177,7 +177,7 @@
     },
     {
       "name": "biz_ads_risk_measure_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_risk_measure_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_risk_measure_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -192,7 +192,7 @@
     },
     {
       "name": "biz_ads_tech_state_derived_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_tech_state_derived_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_derived_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -207,7 +207,7 @@
     },
     {
       "name": "biz_ads_tech_state_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_tech_state_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -222,7 +222,7 @@
     },
     {
       "name": "biz_ads_tech_state_measure_kpi_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -237,7 +237,7 @@
     },
     {
       "name": "biz_dwd_budget_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_budget_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_budget_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": "FINANCE",
@@ -252,7 +252,7 @@
     },
     {
       "name": "biz_dwd_material_delivery_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_material_delivery_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_material_delivery_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "MATERIAL_SUPPLY",
       "authoredDomainCode": "MATERIAL_SUPPLY",
@@ -267,7 +267,7 @@
     },
     {
       "name": "biz_dwd_project_follow_up_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_project_follow_up_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_project_follow_up_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -282,7 +282,7 @@
     },
     {
       "name": "biz_dwd_project_node_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_project_node_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_project_node_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -297,7 +297,7 @@
     },
     {
       "name": "biz_dwd_quality_issue_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_quality_issue_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_quality_issue_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -312,7 +312,7 @@
     },
     {
       "name": "biz_dwd_quality_measure_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_quality_measure_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_quality_measure_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -327,7 +327,7 @@
     },
     {
       "name": "biz_dwd_risk_info_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_risk_info_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_risk_info_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -342,7 +342,7 @@
     },
     {
       "name": "biz_dwd_risk_measure_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_risk_measure_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_risk_measure_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -357,7 +357,7 @@
     },
     {
       "name": "biz_dwd_tech_state_measure_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_measure_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_tech_state_measure_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -372,7 +372,7 @@
     },
     {
       "name": "biz_dwd_tech_state_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/biz_dwd_tech_state_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -387,7 +387,7 @@
     },
     {
       "name": "biz_dws_budget_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_budget_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_budget_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": "FINANCE",
@@ -402,7 +402,7 @@
     },
     {
       "name": "biz_dws_material_delivery_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_material_delivery_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_material_delivery_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "MATERIAL_SUPPLY",
       "authoredDomainCode": "MATERIAL_SUPPLY",
@@ -417,7 +417,7 @@
     },
     {
       "name": "biz_dws_progress_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_progress_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_progress_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -432,7 +432,7 @@
     },
     {
       "name": "biz_dws_project_follow_up_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -447,7 +447,7 @@
     },
     {
       "name": "biz_dws_quality_measure_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_quality_measure_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_quality_measure_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -462,7 +462,7 @@
     },
     {
       "name": "biz_dws_quality_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_quality_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_quality_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -477,7 +477,7 @@
     },
     {
       "name": "biz_dws_risk_measure_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_risk_measure_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_risk_measure_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -492,7 +492,7 @@
     },
     {
       "name": "biz_dws_risk_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_risk_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_risk_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -507,7 +507,7 @@
     },
     {
       "name": "biz_dws_tech_state_measure_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -522,7 +522,7 @@
     },
     {
       "name": "biz_dws_tech_state_monthly_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_tech_state_monthly_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_monthly_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -537,7 +537,7 @@
     },
     {
       "name": "dim_boolean_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_boolean_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_boolean_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -552,7 +552,7 @@
     },
     {
       "name": "dim_change_category_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_change_category_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_change_category_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": null,
@@ -567,7 +567,7 @@
     },
     {
       "name": "dim_change_category_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_change_category_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_change_category_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -582,7 +582,7 @@
     },
     {
       "name": "dim_completion_status_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_completion_status_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_completion_status_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -597,7 +597,7 @@
     },
     {
       "name": "dim_node_type_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_node_type_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_node_type_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -612,7 +612,7 @@
     },
     {
       "name": "dim_node_type_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_node_type_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_node_type_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -627,7 +627,7 @@
     },
     {
       "name": "dim_quality_category_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_category_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_quality_category_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": null,
@@ -642,7 +642,7 @@
     },
     {
       "name": "dim_quality_category_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_category_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_quality_category_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -657,7 +657,7 @@
     },
     {
       "name": "dim_quality_status_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_status_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_quality_status_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": null,
@@ -672,7 +672,7 @@
     },
     {
       "name": "dim_quality_status_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_status_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_quality_status_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": "QUALITY",
@@ -687,7 +687,7 @@
     },
     {
       "name": "dim_reform_status_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_reform_status_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_reform_status_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": null,
@@ -702,7 +702,7 @@
     },
     {
       "name": "dim_risk_category_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_category_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_risk_category_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -717,7 +717,7 @@
     },
     {
       "name": "dim_risk_category_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_category_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_risk_category_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -732,7 +732,7 @@
     },
     {
       "name": "dim_risk_level_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_level_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_risk_level_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -747,7 +747,7 @@
     },
     {
       "name": "dim_risk_level_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_level_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_risk_level_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": "Domain_Prj",
@@ -762,7 +762,7 @@
     },
     {
       "name": "dim_risk_status_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_status_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_risk_status_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -777,7 +777,7 @@
     },
     {
       "name": "dim_signature_status_alias",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_signature_status_alias.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_signature_status_alias.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": null,
@@ -792,7 +792,7 @@
     },
     {
       "name": "dim_signature_status_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_signature_status_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/dwd/dim_signature_status_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": "PRODUCT_TECH",
@@ -807,7 +807,7 @@
     },
     {
       "name": "stg_pm__budget_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__budget_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__budget_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "FINANCE",
       "authoredDomainCode": null,
@@ -822,7 +822,7 @@
     },
     {
       "name": "stg_pm__material_info_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__material_info_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__material_info_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "MATERIAL_SUPPLY",
       "authoredDomainCode": null,
@@ -837,7 +837,7 @@
     },
     {
       "name": "stg_pm__progress_measure_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__progress_measure_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__progress_measure_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -852,7 +852,7 @@
     },
     {
       "name": "stg_pm__project_subject_domain_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__project_subject_domain_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__project_subject_domain_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -867,7 +867,7 @@
     },
     {
       "name": "stg_pm__quality_issue_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__quality_issue_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__quality_issue_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": null,
@@ -882,7 +882,7 @@
     },
     {
       "name": "stg_pm__quality_measure_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__quality_measure_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__quality_measure_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "QUALITY",
       "authoredDomainCode": null,
@@ -897,7 +897,7 @@
     },
     {
       "name": "stg_pm__risk_info_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__risk_info_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__risk_info_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -912,7 +912,7 @@
     },
     {
       "name": "stg_pm__risk_measure_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__risk_measure_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__risk_measure_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "Domain_Prj",
       "authoredDomainCode": null,
@@ -927,7 +927,7 @@
     },
     {
       "name": "stg_pm__tech_state_measure_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__tech_state_measure_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_measure_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": null,
@@ -942,7 +942,7 @@
     },
     {
       "name": "stg_pm__tech_state_v2",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__tech_state_v2.sql",
+      "file": "../../03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_v2.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PRODUCT_TECH",
       "authoredDomainCode": null,
@@ -954,6 +954,96 @@
       "subjectDomainCode": null,
       "planningStatus": "TEST_BASELINE_NOT_APPLIED",
       "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "ods_progress_measure_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_progress_measure_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_budget_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_budget_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_risk_measure_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_risk_measure_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_tech_state_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_tech_state_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_project_subject_domain_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_project_subject_domain_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_quality_measure_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_quality_measure_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_quality_issue_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_quality_issue_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_tech_state_measure_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_tech_state_measure_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_risk_info_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_risk_info_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_material_info_v2",
+      "file": "../../03-modeling/pjm/dbt/models/ods/ods_material_info_v2.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
     }
   ],
   "odsTables": [

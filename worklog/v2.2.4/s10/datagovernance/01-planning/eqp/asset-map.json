@@ -12,7 +12,7 @@
   "models": [
     {
       "name": "biz_ads_eqp_kpi",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_eqp_kpi.sql",
+      "file": "../../03-modeling/eqp/dbt/models/ads/biz_ads_eqp_kpi.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -27,7 +27,7 @@
     },
     {
       "name": "biz_ads_eqp_risk_board",
-      "file": "03-modeling/eqp/extensions/risk/models/ads/biz_ads_eqp_risk_board.sql",
+      "file": "../../03-modeling/eqp/dbt/models/ads/biz_ads_eqp_risk_board.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -42,7 +42,7 @@
     },
     {
       "name": "biz_ads_eqp_tracking_board",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_eqp_tracking_board.sql",
+      "file": "../../03-modeling/eqp/dbt/models/ads/biz_ads_eqp_tracking_board.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -57,7 +57,7 @@
     },
     {
       "name": "biz_dwd_eqp_device",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_device.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_device.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -72,7 +72,7 @@
     },
     {
       "name": "biz_dwd_eqp_milestone",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_milestone.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_milestone.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -87,7 +87,7 @@
     },
     {
       "name": "biz_dwd_eqp_payment",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_payment.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_payment.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "FINANCE",
@@ -102,7 +102,7 @@
     },
     {
       "name": "biz_dwd_eqp_risk",
-      "file": "03-modeling/eqp/extensions/risk/models/dwd/biz_dwd_eqp_risk.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_risk.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -117,7 +117,7 @@
     },
     {
       "name": "biz_dws_eqp_device_monthly",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_device_monthly.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_device_monthly.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -132,7 +132,7 @@
     },
     {
       "name": "biz_dws_eqp_milestone_progress",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_milestone_progress.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_milestone_progress.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -147,7 +147,7 @@
     },
     {
       "name": "biz_dws_eqp_payment_monthly",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_payment_monthly.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_payment_monthly.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "FINANCE",
@@ -162,7 +162,7 @@
     },
     {
       "name": "biz_dws_eqp_risk_monthly",
-      "file": "03-modeling/eqp/extensions/risk/models/dws/biz_dws_eqp_risk_monthly.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_risk_monthly.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -177,7 +177,7 @@
     },
     {
       "name": "biz_dws_eqp_task_rollup",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_task_rollup.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_task_rollup.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -192,7 +192,7 @@
     },
     {
       "name": "dim_eqp_milestone",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_eqp_milestone.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dwd/dim_eqp_milestone.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -207,7 +207,7 @@
     },
     {
       "name": "dim_eqp_milestone_status",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_eqp_milestone_status.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dwd/dim_eqp_milestone_status.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": "Domain_Prj",
@@ -222,7 +222,7 @@
     },
     {
       "name": "dim_eqp_risk_status",
-      "file": "03-modeling/eqp/extensions/risk/models/dwd/dim_eqp_risk_status.sql",
+      "file": "../../03-modeling/eqp/dbt/models/dwd/dim_eqp_risk_status.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -237,7 +237,7 @@
     },
     {
       "name": "stg_eqp__node_plan",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__node_plan.sql",
+      "file": "../../03-modeling/eqp/dbt/models/stg/stg_eqp__node_plan.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -252,7 +252,7 @@
     },
     {
       "name": "stg_eqp__payment_plan",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__payment_plan.sql",
+      "file": "../../03-modeling/eqp/dbt/models/stg/stg_eqp__payment_plan.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -267,7 +267,7 @@
     },
     {
       "name": "stg_eqp__project_info",
-      "file": "../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__project_info.sql",
+      "file": "../../03-modeling/eqp/dbt/models/stg/stg_eqp__project_info.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -282,7 +282,7 @@
     },
     {
       "name": "stg_eqp__risk",
-      "file": "03-modeling/eqp/extensions/risk/models/stg/stg_eqp__risk.sql",
+      "file": "../../03-modeling/eqp/dbt/models/stg/stg_eqp__risk.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -294,6 +294,42 @@
       "subjectDomainCode": null,
       "planningStatus": "TEST_BASELINE_NOT_APPLIED",
       "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "ods_eqp_payment_plan",
+      "file": "../../03-modeling/eqp/dbt/models/ods/ods_eqp_payment_plan.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_eqp_project_info",
+      "file": "../../03-modeling/eqp/dbt/models/ods/ods_eqp_project_info.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_eqp_node_plan_import",
+      "file": "../../03-modeling/eqp/dbt/models/ods/ods_eqp_node_plan_import.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
+    },
+    {
+      "name": "ods_eqp_risk",
+      "file": "../../03-modeling/eqp/dbt/models/ods/ods_eqp_risk.sql",
+      "warehouseLayerCode": "ODS",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts; target binding requires operator confirmation"
     }
   ],
   "odsTables": [

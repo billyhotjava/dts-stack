@@ -5,19 +5,19 @@ package:
   dbtProjectVersion: 2.3.0
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
   rootEntry: dbt_project.yml
-  sourceCommit: 1c2d2f171942fecaedf8e2943e5c0bdd017c99ac
   purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
   inputPackages:
     pjm-dbt-model-20261014.zip: 0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7
     ods/pjm-ods-model.zip: a8c926f3d33798d92521e6a910faa670d37a8b958b58de7b7ca1dc46493b4558
+  sourceRevisionPolicy: COMMITTED_WORKTREE_HEAD_RESOLVED_AT_FORMAL_BUILD
 inventory:
   sources: 0
   sourceColumns: 0
-  models: 23
-  modelColumns: 542
-  dbtTests: 61
+  models: 24
+  modelColumns: 545
+  dbtTests: 63
   technicalNodes:
-    total: 4
+    total: 5
   businessModels:
     dimensions: 3
     facts: 4
@@ -25,6 +25,8 @@ inventory:
     applications: 3
     total: 15
   odsModels: 4
+  modelSpecs: 19
+  technicalModels: 5
 requiredEntries:
 - dbt_project.yml
 - models/
@@ -66,9 +68,7 @@ reverseModeling:
 indicators:
   catalogEntry: docs/metric-handbook.md
   registryEntry: docs/metric-registry.json
-  stableCodes: 93
-  creatableDefinitions: 92
-  contextualChartHelpers: 1
+  stableCodes: 16
   creationMode: MANUAL_AFTER_MODEL_ONLINE
   autoCreatedByReverseModeling: false
 acceptance:

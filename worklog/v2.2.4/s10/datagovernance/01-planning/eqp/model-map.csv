@@ -1,20 +1,24 @@
 ﻿name,file,businessCategoryCode,dataDomainCode,authoredDomainCode,warehouseLayerCode,modelType,technicalOnly,businessProcessCode,dataMartCode,subjectDomainCode,planningStatus,semanticEvidence
-biz_ads_eqp_kpi,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_eqp_kpi.sql,S10_PRJ,EQP,Domain_Prj,ADS,APPLICATION,False,EQP_PROCUREMENT,EQP_MART,EQP_TRACKING,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_ads_eqp_risk_board,03-modeling/eqp/extensions/risk/models/ads/biz_ads_eqp_risk_board.sql,S10_PRJ,EQP,,ADS,APPLICATION,False,EQP_PROCUREMENT,EQP_MART,EQP_TRACKING,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_ads_eqp_tracking_board,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_eqp_tracking_board.sql,S10_PRJ,EQP,Domain_Prj,ADS,APPLICATION,False,EQP_PROCUREMENT,EQP_MART,EQP_TRACKING,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dwd_eqp_device,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_device.sql,S10_PRJ,EQP,Domain_Prj,DWD,FACT,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dwd_eqp_milestone,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_milestone.sql,S10_PRJ,EQP,Domain_Prj,DWD,FACT,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dwd_eqp_payment,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_payment.sql,S10_PRJ,EQP,FINANCE,DWD,FACT,False,EQP_PAYMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dwd_eqp_risk,03-modeling/eqp/extensions/risk/models/dwd/biz_dwd_eqp_risk.sql,S10_PRJ,EQP,,DWD,FACT,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dws_eqp_device_monthly,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_device_monthly.sql,S10_PRJ,EQP,Domain_Prj,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dws_eqp_milestone_progress,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_milestone_progress.sql,S10_PRJ,EQP,Domain_Prj,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dws_eqp_payment_monthly,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_payment_monthly.sql,S10_PRJ,EQP,FINANCE,DWS,SUMMARY,False,EQP_PAYMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dws_eqp_risk_monthly,03-modeling/eqp/extensions/risk/models/dws/biz_dws_eqp_risk_monthly.sql,S10_PRJ,EQP,,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dws_eqp_task_rollup,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_task_rollup.sql,S10_PRJ,EQP,Domain_Prj,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-dim_eqp_milestone,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_eqp_milestone.sql,S10_PRJ,EQP,Domain_Prj,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-dim_eqp_milestone_status,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_eqp_milestone_status.sql,S10_PRJ,EQP,Domain_Prj,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-dim_eqp_risk_status,03-modeling/eqp/extensions/risk/models/dwd/dim_eqp_risk_status.sql,S10_PRJ,EQP,,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-stg_eqp__node_plan,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__node_plan.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-stg_eqp__payment_plan,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__payment_plan.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-stg_eqp__project_info,../_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__project_info.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-stg_eqp__risk,03-modeling/eqp/extensions/risk/models/stg/stg_eqp__risk.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_ads_eqp_kpi,../../03-modeling/eqp/dbt/models/ads/biz_ads_eqp_kpi.sql,S10_PRJ,EQP,Domain_Prj,ADS,APPLICATION,False,EQP_PROCUREMENT,EQP_MART,EQP_TRACKING,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_ads_eqp_risk_board,../../03-modeling/eqp/dbt/models/ads/biz_ads_eqp_risk_board.sql,S10_PRJ,EQP,,ADS,APPLICATION,False,EQP_PROCUREMENT,EQP_MART,EQP_TRACKING,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_ads_eqp_tracking_board,../../03-modeling/eqp/dbt/models/ads/biz_ads_eqp_tracking_board.sql,S10_PRJ,EQP,Domain_Prj,ADS,APPLICATION,False,EQP_PROCUREMENT,EQP_MART,EQP_TRACKING,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dwd_eqp_device,../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_device.sql,S10_PRJ,EQP,Domain_Prj,DWD,FACT,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dwd_eqp_milestone,../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_milestone.sql,S10_PRJ,EQP,Domain_Prj,DWD,FACT,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dwd_eqp_payment,../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_payment.sql,S10_PRJ,EQP,FINANCE,DWD,FACT,False,EQP_PAYMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dwd_eqp_risk,../../03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_risk.sql,S10_PRJ,EQP,,DWD,FACT,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_eqp_device_monthly,../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_device_monthly.sql,S10_PRJ,EQP,Domain_Prj,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_eqp_milestone_progress,../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_milestone_progress.sql,S10_PRJ,EQP,Domain_Prj,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_eqp_payment_monthly,../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_payment_monthly.sql,S10_PRJ,EQP,FINANCE,DWS,SUMMARY,False,EQP_PAYMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_eqp_risk_monthly,../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_risk_monthly.sql,S10_PRJ,EQP,,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_eqp_task_rollup,../../03-modeling/eqp/dbt/models/dws/biz_dws_eqp_task_rollup.sql,S10_PRJ,EQP,Domain_Prj,DWS,SUMMARY,False,EQP_PROCUREMENT,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+dim_eqp_milestone,../../03-modeling/eqp/dbt/models/dwd/dim_eqp_milestone.sql,S10_PRJ,EQP,Domain_Prj,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+dim_eqp_milestone_status,../../03-modeling/eqp/dbt/models/dwd/dim_eqp_milestone_status.sql,S10_PRJ,EQP,Domain_Prj,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+dim_eqp_risk_status,../../03-modeling/eqp/dbt/models/dwd/dim_eqp_risk_status.sql,S10_PRJ,EQP,,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+stg_eqp__node_plan,../../03-modeling/eqp/dbt/models/stg/stg_eqp__node_plan.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+stg_eqp__payment_plan,../../03-modeling/eqp/dbt/models/stg/stg_eqp__payment_plan.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+stg_eqp__project_info,../../03-modeling/eqp/dbt/models/stg/stg_eqp__project_info.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+stg_eqp__risk,../../03-modeling/eqp/dbt/models/stg/stg_eqp__risk.sql,S10_PRJ,EQP,,STG,STG,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+ods_eqp_payment_plan,../../03-modeling/eqp/dbt/models/ods/ods_eqp_payment_plan.sql,,,,ODS,SOURCE,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts; target binding requires operator confirmation
+ods_eqp_project_info,../../03-modeling/eqp/dbt/models/ods/ods_eqp_project_info.sql,,,,ODS,SOURCE,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts; target binding requires operator confirmation
+ods_eqp_node_plan_import,../../03-modeling/eqp/dbt/models/ods/ods_eqp_node_plan_import.sql,,,,ODS,SOURCE,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts; target binding requires operator confirmation
+ods_eqp_risk,../../03-modeling/eqp/dbt/models/ods/ods_eqp_risk.sql,,,,ODS,SOURCE,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts; target binding requires operator confirmation

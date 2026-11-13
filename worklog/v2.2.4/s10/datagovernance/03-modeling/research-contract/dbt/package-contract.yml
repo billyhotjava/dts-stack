@@ -2,16 +2,19 @@ version: 1
 package:
   name: research-contract-dbt-model-standalone
   dbtProject: research_contract_analytics
-  sourceCommit: 4907fbec2933b4535cf3768ee815cbc77c59a2a4
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+  sourceRevisionPolicy: COMMITTED_WORKTREE_HEAD_RESOLVED_AT_FORMAL_BUILD
 inventory:
   models: 4
   modelSpecs: 3
   technicalModels: 1
   sources: 0
   dbtTests: 14
+  odsModels: 1
+  modelColumns: 59
 reverseModeling:
   domainCodePolicy: BUSINESS_HINT_NO_TARGET_RECORD_IDS
   planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
   governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
   doesNotExecuteSqlDuringInspection: true
+  modelSpecs: 3

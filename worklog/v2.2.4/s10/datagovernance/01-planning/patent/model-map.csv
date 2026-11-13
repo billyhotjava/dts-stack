@@ -1,8 +1,8 @@
 ﻿name,file,businessCategoryCode,dataDomainCode,authoredDomainCode,warehouseLayerCode,modelType,technicalOnly,businessProcessCode,dataMartCode,subjectDomainCode,planningStatus,semanticEvidence
-biz_ads_patent_board,03-modeling/patent/dbt/models/ads/biz_ads_patent_board.sql,S10_PRJ,PATENT,PATENT,ADS,APPLICATION,False,PATENT_REGISTER,PATENT_MART,PATENT_OVERVIEW,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dwd_patent_register,03-modeling/patent/dbt/models/dwd/biz_dwd_patent_register.sql,S10_PRJ,PATENT,PATENT,DWD,FACT,False,PATENT_REGISTER,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-biz_dws_patent_monthly,03-modeling/patent/dbt/models/dws/biz_dws_patent_monthly.sql,S10_PRJ,PATENT,PATENT,DWS,SUMMARY,False,PATENT_REGISTER,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-dim_patent_lifecycle_status,03-modeling/patent/dbt/models/dim/dim_patent_lifecycle_status.sql,S10_PRJ,PATENT,PATENT,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-dim_patent_type,03-modeling/patent/dbt/models/dim/dim_patent_type.sql,S10_PRJ,PATENT,PATENT,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-ods_patent_register,03-modeling/patent/dbt/models/ods/ods_patent_register.sql,S10_PRJ,PATENT,PATENT,ODS_RAW,SOURCE,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
-stg_patent__register,03-modeling/patent/dbt/models/stg/stg_patent__register.sql,S10_PRJ,PATENT,PATENT,STG,TECHNICAL,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_ads_patent_board,../../03-modeling/patent/dbt/models/ads/biz_ads_patent_board.sql,S10_PRJ,PATENT,PATENT,ADS,APPLICATION,False,PATENT_REGISTER,PATENT_MART,PATENT_OVERVIEW,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dwd_patent_register,../../03-modeling/patent/dbt/models/dwd/biz_dwd_patent_register.sql,S10_PRJ,PATENT,PATENT,DWD,FACT,False,PATENT_REGISTER,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+biz_dws_patent_monthly,../../03-modeling/patent/dbt/models/dws/biz_dws_patent_monthly.sql,S10_PRJ,PATENT,PATENT,DWS,SUMMARY,False,PATENT_REGISTER,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+dim_patent_lifecycle_status,../../03-modeling/patent/dbt/models/dim/dim_patent_lifecycle_status.sql,S10_PRJ,PATENT,PATENT,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+dim_patent_type,../../03-modeling/patent/dbt/models/dim/dim_patent_type.sql,S10_PRJ,PATENT,PATENT,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+ods_patent_register,../../03-modeling/patent/dbt/models/ods/ods_patent_register.sql,S10_PRJ,PATENT,PATENT,ODS_RAW,SOURCE,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
+stg_patent__register,../../03-modeling/patent/dbt/models/stg/stg_patent__register.sql,S10_PRJ,PATENT,PATENT,STG,TECHNICAL,True,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts
