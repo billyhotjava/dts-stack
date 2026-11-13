@@ -82,7 +82,8 @@ public class CandidatePublicationAdmissionService {
         if (decision.status() == Status.AMBIGUOUS) {
             throw new ModelReleaseCandidateException(
                 "MODEL_RELEASE_CATALOG_LOCATOR_AMBIGUOUS",
-                "More than one Catalog asset claims the Candidate physical relation",
+                "目标表 " + observation.schemaName() + "." + observation.identifier() +
+                    " 对应多个目录资产，暂时无法发布。请先核对重复资产。冲突资产 ID：" + decision.matchingAssetIds(),
                 Kind.CONFLICT,
                 Map.of(
                     "candidateId",

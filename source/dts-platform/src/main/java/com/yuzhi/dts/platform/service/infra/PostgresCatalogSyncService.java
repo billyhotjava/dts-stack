@@ -151,7 +151,7 @@ public class PostgresCatalogSyncService {
             processedTables.add(tableName);
 
             CatalogDataset dataset = (sourceId != null)
-                ? datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(sourceId, schema, tableName).orElseGet(CatalogDataset::new)
+                ? datasetRepository.findUniqueByPhysicalLocator(sourceId, schema, tableName).orElseGet(CatalogDataset::new)
                 : datasetRepository.findFirstByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(schema, tableName).orElseGet(CatalogDataset::new);
             boolean isNewDataset = dataset.getId() == null;
 

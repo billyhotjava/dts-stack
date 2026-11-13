@@ -505,7 +505,11 @@ public class CatalogResourceHelper {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "多数据源能力尚未解锁，请联系管理员升级");
             }
             dataset.setType(defaultSource);
-            dataset.setSourceId(null);
+            if (dataset.getSourceId() == null) {
+                infraDataSourceRepository
+                    .findFirstByTypeIgnoreCaseAndStatusIgnoreCase(defaultSource, "ACTIVE")
+                    .ifPresent(source -> dataset.setSourceId(source.getId()));
+            }
             return;
         }
 

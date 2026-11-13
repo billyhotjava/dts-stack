@@ -33,6 +33,21 @@ public interface CatalogDatasetRepository extends JpaRepository<CatalogDataset, 
 
     Optional<CatalogDataset> findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(UUID sourceId, String hiveDatabase, String hiveTable);
 
+    /** Reuse one physical identity, including a legacy asset whose source has not been recorded yet. */
+    default Optional<CatalogDataset> findUniqueByPhysicalLocator(UUID sourceId, String hiveDatabase, String hiveTable) {
+        List<CatalogDataset> matches = findByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(hiveDatabase, hiveTable)
+            .stream()
+            .filter(dataset -> dataset.getSourceId() == null || sourceId.equals(dataset.getSourceId()))
+            .toList();
+        if (matches.size() > 1) {
+            throw new IllegalStateException(
+                "CATALOG_DATASET_PHYSICAL_LOCATOR_AMBIGUOUS: 目标表 " + hiveDatabase + "." + hiveTable +
+                " 对应多个目录资产；数据源 " + sourceId + "，冲突资产 ID：" + matches.stream().map(CatalogDataset::getId).toList()
+            );
+        }
+        return matches.stream().findFirst();
+    }
+
     List<CatalogDataset> findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(UUID sourceId, String hiveTable);
 
     boolean existsBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCaseAndEnabledTrue(

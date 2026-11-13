@@ -42,6 +42,9 @@ class Sprint89JdbcCatalogSyncRollbackIT {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @MockBean(name = "modelGovernanceJwtDecoder")
+    private org.springframework.security.oauth2.jwt.JwtDecoder modelGovernanceJwtDecoder;
+
     @MockBean
     private InfraSecretService secretService;
 

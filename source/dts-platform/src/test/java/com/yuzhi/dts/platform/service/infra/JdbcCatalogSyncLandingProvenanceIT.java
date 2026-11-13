@@ -139,7 +139,7 @@ class JdbcCatalogSyncLandingProvenanceIT {
         when(landingProvenance.resolve(lake.getId(), "public", tableName)).thenReturn(
             Optional.of(new IngestionLandingProvenance("INTERNAL", Map.of("plan_code", "SECRET"), "xiezm", "D-INFO"))
         );
-        when(datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(lake.getId(), "public", tableName))
+        when(datasetRepository.findUniqueByPhysicalLocator(lake.getId(), "public", tableName))
             .thenReturn(Optional.empty());
         when(datasetRepository.save(any(CatalogDataset.class))).thenAnswer(invocation -> {
             CatalogDataset dataset = invocation.getArgument(0);
@@ -203,7 +203,7 @@ class JdbcCatalogSyncLandingProvenanceIT {
         InfraDataSource lake = lake();
         when(secretService.readSecrets(lake)).thenReturn(Map.of("password", POSTGRES.getPassword()));
         when(landingProvenance.resolve(lake.getId(), "public", tableName)).thenReturn(Optional.empty());
-        when(datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(lake.getId(), "public", tableName))
+        when(datasetRepository.findUniqueByPhysicalLocator(lake.getId(), "public", tableName))
             .thenReturn(Optional.empty());
         when(datasetRepository.save(any(CatalogDataset.class))).thenAnswer(invocation -> {
             CatalogDataset dataset = invocation.getArgument(0);

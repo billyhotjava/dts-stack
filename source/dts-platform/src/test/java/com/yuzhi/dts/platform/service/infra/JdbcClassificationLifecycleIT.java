@@ -143,7 +143,7 @@ class JdbcClassificationLifecycleIT {
         existingDataset.setEnabled(Boolean.FALSE);
         when(secretService.readSecrets(source)).thenReturn(Map.of("password", POSTGRES.getPassword()));
         when(
-            datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(
+            datasetRepository.findUniqueByPhysicalLocator(
                 source.getId(),
                 "public",
                 tableName

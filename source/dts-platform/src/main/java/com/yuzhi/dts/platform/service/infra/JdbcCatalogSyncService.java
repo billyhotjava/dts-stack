@@ -309,7 +309,7 @@ public class JdbcCatalogSyncService {
                     processedTablesLower.add(tableName.toLowerCase(Locale.ROOT));
 
                     CatalogDataset dataset = datasetRepository
-                        .findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(source.getId(), normalizedSchema, tableName)
+                        .findUniqueByPhysicalLocator(source.getId(), normalizedSchema, tableName)
                         .orElseGet(CatalogDataset::new);
                     boolean isNewDataset = dataset.getId() == null;
 
