@@ -1,0 +1,31 @@
+{
+  "file": "eqp-dbt-model-20261113-r2-integrated.zip",
+  "sha256": "a3378a14f1d99de8897d343070959a43ea2965c2fc72d1e4722f1372bf6ad448",
+  "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+  "models": 24,
+  "canonicalModels": 19,
+  "odsModels": 4,
+  "technicalModels": 5,
+  "tests": 63,
+  "buildResults": {
+    "success": 25,
+    "pass": 60,
+    "warn": 3
+  },
+  "fullReloadBusinessDataUnchanged": true,
+  "comparisonExcludes": [
+    "ODS append history",
+    "*_id",
+    "_dts_*",
+    "id",
+    "import_time",
+    "imported_at",
+    "source_imported_at",
+    "etl_time",
+    "patent_key"
+  ],
+  "sqlPolicy": "PASS_137_ACTUAL_1107",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+  "schemaContractTypeMismatches": 0
+}

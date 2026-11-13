@@ -1,0 +1,30 @@
+{
+  "file": "research-contract-dbt-model-20261113-r2-integrated.zip",
+  "sha256": "dea64b5d62b1909bbe66085a531215650318723baf3460d9b1d195d3dedfbab2",
+  "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+  "models": 4,
+  "canonicalModels": 3,
+  "odsModels": 1,
+  "technicalModels": 1,
+  "tests": 14,
+  "buildResults": {
+    "success": 4,
+    "pass": 14
+  },
+  "fullReloadBusinessDataUnchanged": true,
+  "comparisonExcludes": [
+    "ODS append history",
+    "*_id",
+    "_dts_*",
+    "id",
+    "import_time",
+    "imported_at",
+    "source_imported_at",
+    "etl_time",
+    "patent_key"
+  ],
+  "sqlPolicy": "PASS_137_ACTUAL_1107",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+  "schemaContractTypeMismatches": 0
+}

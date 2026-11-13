@@ -14,7 +14,7 @@ inventory:
   sources: 0
   sourceColumns: 0
   models: 73
-  modelColumns: 1735
+  modelColumns: 1738
   dbtTests: 158
   technicalNodes:
     total: 20

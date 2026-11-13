@@ -1,14 +1,14 @@
 {
   "recordDate": "2026-11-13",
-  "purpose": "current PJM/EQP/finance/patent IT model packages, exact source snapshots and equipment screen delivery",
+  "purpose": "Reviewed complete-ledger snapshot, parser, amount and screen fixes from committed canonical v2.2.4 sources",
   "modelPackages": {
     "pjm": {
-      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r6-integrated.zip",
-      "sha256": "ad72979b7b89cd410b2a9baa579eb2bc92b4b57f5b3b386a176a0467add4be4d",
-      "sourceCommit": "6971b7117128f86717be963e479bfe8334e42c2c",
+      "package": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r7-integrated.zip",
+      "sha256": "e9a2207c5d4fe50e3b34a246f24f103f0c0ad9559c23efa80227c387f1248821",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
       "currentSourceDirectory": "03-modeling/pjm/dbt",
-      "sourceFiles": 93,
-      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
+      "sourceFiles": 96,
+      "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -17,15 +17,15 @@
       "technicalModels": 20,
       "odsModels": 10,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r6.json",
+      "buildEvidence": "06-delivery/packages/pjm/pjm-integrated-build-evidence-20261113-r7.json",
       "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
-        "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+        "macros/ensure_date_helpers.sql": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3",
         "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
-        "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
-        "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
+        "macros/parse_numeric_safe.sql": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
       },
       "renamedBusinessMacros": {
         "parse_date_safe": "pjm_parse_date"
@@ -37,32 +37,37 @@
           "html": "03-modeling/pjm/dbt/index.html",
           "sha256": "3205c8d75d9e1598e0d50ae83a18be4401ce417d564722dc74508b1662a016b8"
         }
-      ]
+      ],
+      "buildResults": {
+        "success": 74,
+        "pass": 158
+      },
+      "fullReloadBusinessDataUnchanged": true
     },
     "eqp": {
-      "package": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
-      "sha256": "4b06badcdbef865534b052a65983cbf569e0de04e58bf2f6be58a8306a89904a",
-      "sourceCommit": "1c2d2f171942fecaedf8e2943e5c0bdd017c99ac",
+      "package": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
+      "sha256": "a3378a14f1d99de8897d343070959a43ea2965c2fc72d1e4722f1372bf6ad448",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
       "currentSourceDirectory": "03-modeling/eqp/dbt",
-      "sourceFiles": 48,
-      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
+      "sourceFiles": 53,
+      "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
-      "models": 23,
+      "models": 24,
       "canonicalModels": 19,
-      "technicalModels": 4,
+      "technicalModels": 5,
       "odsModels": 4,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json",
-      "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
+      "buildEvidence": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261113-r2.json",
+      "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
-        "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+        "macros/ensure_date_helpers.sql": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3",
         "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
-        "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
-        "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
+        "macros/parse_numeric_safe.sql": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
       },
       "renamedBusinessMacros": {},
       "dbtPackageDependencies": [],
@@ -72,15 +77,21 @@
           "html": "03-modeling/eqp/dbt/index.html",
           "sha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44"
         }
-      ]
+      ],
+      "buildResults": {
+        "success": 25,
+        "pass": 60,
+        "warn": 3
+      },
+      "fullReloadBusinessDataUnchanged": true
     },
     "finance": {
-      "package": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip",
-      "sha256": "fc64a4eb38d251bb62abee8c0330bf012bc2d98b549f32a4e7065c4e94e6f86a",
-      "sourceCommit": "9bf448bccc89ca3e15d9439091ce5d232e9dc7e4",
+      "package": "06-delivery/packages/finance/finance-dbt-model-20261113-r3-integrated.zip",
+      "sha256": "b8c9cd000687e1a1ebf53598d2c65e45f53ee873841df8ee4836817c3ed6764e",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
       "currentSourceDirectory": "03-modeling/finance/dbt",
-      "sourceFiles": 50,
-      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
+      "sourceFiles": 53,
+      "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -89,14 +100,15 @@
       "technicalModels": 5,
       "odsModels": 5,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109-r2.json",
+      "buildEvidence": "06-delivery/packages/finance/finance-integrated-build-evidence-20261113-r3.json",
       "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
-        "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
-        "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
-        "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
+        "macros/ensure_date_helpers.sql": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3",
+        "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
+        "macros/parse_numeric_safe.sql": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
       },
       "renamedBusinessMacros": {},
       "dbtPackageDependencies": [],
@@ -106,15 +118,20 @@
           "html": "03-modeling/finance/dbt/index.html",
           "sha256": "d38c37006eb3af64c64644fc6ffbfbe42ed4edf76e94892aa25a7e90be43b921"
         }
-      ]
+      ],
+      "buildResults": {
+        "success": 30,
+        "pass": 87
+      },
+      "fullReloadBusinessDataUnchanged": true
     },
     "patent": {
-      "package": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip",
-      "sha256": "a6a068ef855d2e1d6fe28207ad34a1fe5fde8e22c768e63695f50319923e925d",
-      "sourceCommit": "5f61a71550933ff109f0814897a5b2652ced191a",
+      "package": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
+      "sha256": "855b4466149feff05b71b98339c6038bbe23fab9bb03a77a3e3483bf200a35c9",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
       "currentSourceDirectory": "03-modeling/patent/dbt",
-      "sourceFiles": 18,
-      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
+      "sourceFiles": 22,
+      "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -123,12 +140,14 @@
       "technicalModels": 1,
       "odsModels": 1,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/patent/patent-integrated-build-evidence-20261101-r3.json",
-      "dbtImageId": "sha256:7cfbc3e1b190e11a8897ee7e8bfbca0bba78cf0c252ae806e917c08fa60dc546",
+      "buildEvidence": "06-delivery/packages/patent/patent-integrated-build-evidence-20261113-r4.json",
+      "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
         "macros/dts_schema_only.sql": "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b",
-        "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69"
+        "macros/ensure_date_helpers.sql": "062c8ecc6da3bb4acd3fdbeefabc517d50d0c3c9aea68549fadd35b269094fe3",
+        "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5"
       },
       "renamedBusinessMacros": {},
       "dbtPackageDependencies": [],
@@ -138,7 +157,38 @@
           "html": "03-modeling/patent/dbt/index.html",
           "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37"
         }
-      ]
+      ],
+      "buildResults": {
+        "success": 8,
+        "pass": 18,
+        "warn": 1
+      },
+      "fullReloadBusinessDataUnchanged": true
+    },
+    "research-contract": {
+      "package": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r2-integrated.zip",
+      "sha256": "dea64b5d62b1909bbe66085a531215650318723baf3460d9b1d195d3dedfbab2",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "models": 4,
+      "canonicalModels": 3,
+      "technicalModels": 1,
+      "odsModels": 1,
+      "buildEvidence": "06-delivery/packages/research-contract/research-contract-integrated-build-evidence-20261113-r2.json",
+      "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+      "ingestionStructureValidation": "PASS",
+      "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
+      "buildResults": {
+        "success": 4,
+        "pass": 14
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "sourceFiles": 18,
+      "platformMacroCopies": {
+        "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
+        "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+        "macros/nullif_placeholder.sql": "960835499c54dfbe8a416a5027a802096ae49cf9f378f49e1e654811fbf988e5",
+        "macros/parse_numeric_safe.sql": "c4f73bcf10eac1d84a65fa994f402b2e64146434290144d7800a9902657bf7f2"
+      }
     }
   },
   "equipmentScreen": {
@@ -1474,5 +1524,14 @@
     "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
     "note": "S10DC-210 v2.2.3 source patch; import the updated screen to apply it to a saved instance.",
     "provenance": "06-delivery/provenance/screens-from-06patch.json"
+  },
+  "modelFixes20261113": {
+    "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+    "runtimeSourceCommit": "d56332ef0",
+    "runtimeFilesArchive": "/root/Downloads/20261113/model-fixes-r7/dts-runtime-1107-model-fixes-20261113.tar.gz",
+    "newImages": [],
+    "runtimeDeployment": "NOT_EXECUTED",
+    "actualCustomerUiAcceptance": "NOT_EXECUTED",
+    "acceptance": "06-delivery/acceptance/model-fixes-20261113.json"
   }
 }

@@ -62,5 +62,7 @@
       "screens": 1,
       "sqlBindings": 15
     }
-  }
+  },
+  "historicalBaseline": true,
+  "currentFixAcceptance": "06-delivery/acceptance/model-fixes-20261113.json"
 }

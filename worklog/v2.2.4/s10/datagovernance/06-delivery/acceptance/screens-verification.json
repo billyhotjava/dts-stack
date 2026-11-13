@@ -346,5 +346,7 @@
         ]
       }
     }
-  ]
+  ],
+  "historicalBaseline": true,
+  "currentFixAcceptance": "06-delivery/acceptance/model-fixes-20261113.json"
 }

@@ -1,51 +1,44 @@
-# 2026-11-13 模型修复工作记录
+# 2026-11-13 模型计算修复交付
 
-远程开发目录 /opt/prod/s10/v2.2.4，分支 v2.2.4。用户授权按 review 核验判断修复/验证/交付；未授权部署/升级。客户离线环境不可连接。
-用户明确：每次是所属项目/科室完整台账。ODS保留历史，各范围取最近完整批次，预算另保留业务快照日期。
-没有改运行数据库或大屏，只在私有 PostgreSQL 测试容器执行验证。
+交付目录：/root/Downloads/20261113/model-fixes-r7。本源码目录保存回归测试、正式 build_packages.py 入口和发布安全记录。
 
-## 提交和当前状态
-- ed1c80b93：解析/日期/并发初始化 RED 测试（44 failure、29 error，含新 unit 参数缺失）。
-- 6b956c2a5：共享业务解析宏修复，5组 GREEN。
-- 2d0616126：完整快照、预算键/当前期、实际金额单位、未知状态、当前日 ageing 等模型 RED，14组30 failure。
-- 后续约78文件仍未提交，详见 git diff；14组模型测试现已PASS。原S10DC-401另一会话已提交6a2b4ce6f，不能夹带别人的改动。
+模型源码提交：0716e09ad27546ac53f40738b5ca61428b242fb1（v2.2.4）。
+1107 运行文件提交：d56332ef0（基于 c996eabda，仅改 6 份公共解析宏）；应用镜像仍是此前的 c996eabda 构建，本轮没有新应用镜像。
+正式构建使用 imgversion.conf 的 dts-dbt:1.10.0、linux/arm64，镜像 ID 见 delivery-manifest.json。
+本目录已交付文件，未部署、未执行客户数据库更新或大屏覆盖。
 
-## 当前未提交实现
-- dts_latest_snapshot：项目/科室（预算加snapshot_date）选最近execution/batch；缺失则回退导入时间；静态fixture标记不当作新执行ID。
-- PJM 10 STG：可编辑源 _tools/pjm/staging-templates，由 render_staging.py 生成仅config/ref的1107 SQL；已去生成尾空格。
-- Finance 5 STG、Research-contract和Patent按完整批次取数；Patent专利号占位符归空，缺号不会跨批次累积。
-- EQP新技术STG stg_eqp__snapshot_scope：先按设备编号唯一化父级查找，确定历史设备所属项目/科室；4个STG按该范围取批，避免父连接扇出。新增SQL/YAML都technicalOnly。
-- 实际金额调用明确元/万元；科研经费屏全部错误/10000已移除。
-- NULL个人余额归UNKNOWN/unknown，借贷余额保留NULL，不再SETTLED/zero；字典和枚举已同步。
-- PJM预算ID加project_no；新增boolean is_latest_snapshot，YAML已同步。预算屏尚未使用这个标记！
-- PJM DWD ageing/overdue用current_date，last_update_time仍保留。
-- 未识别签署文本不写回标准列，不计为已提出需求。
-- Finance/EQP etl_time及YAML改timestamp；3包补custom schema宏。
-- Research-contract源码ODS和契约从已验证正式ZIP回写，解决源/包分叉。
-- PJM file-ods-contract改text，含source_file。
-- Finance STG排除明确合计/总计/小计标签。
-- 旧test_staging_sql不再要求旧坏表达式逐字相等，验证模板/生成文件新鲜度。
+## 文件
 
-## 验证证据
-- test_parsers.py：5组PASS；test_models.py：14组PASS；test_staging_sql.py：2 PASS。
-- /var/tmp/dts-model-fixes-20261113/qa_current.py 复制当前源到仓库 builds/offline/model-fixes-qa-20261113，5项目run ODS、CSV fixture、build、docs全exit0。
-- PJM73模型+158测试全PASS，Finance29+87，Patent7+19，Research4+14全PASS。
-- EQP24模型+63测试有3 WARN；旧正式包本来就是3 WARN（旧58 pass+24success+3warn），不是本轮新增，不能说全部PASS。
-- 注意docs generate会改写target/run_results.json，正式builder必须在build后立即保存结果；QA原build日志保留准确WARN。
-- 私有PG dts-model-fixes-test-20261113，postgres17.6，network none，tmpfs，seccomp unconfined（该旧Docker需要）；不得清理别人的测试容器。
-- 日志/影响证据 /var/tmp/dts-model-fixes-20261113。diff --check已零尾空格。
-- GitNexus重建索引过；宏/SQL仍UNKNOWN，不按无影响处理。正式manifest反向图：PJM45、Finance18、EQP16模型受影响，HIGH，已告知用户。detect-changes对SQL/Jinja无符号覆盖，重复仍not clean；初次测试索引后识别15 Python符号。不能宣称图检查全绿。
+- PJM r7、Finance r3、EQP r2、Patent r4、Research-contract r2 共 5 个集成模型 ZIP。
+- dts-runtime-1107-model-fixes-20261113.tar.gz：通过 1107 分支正式 --pack --no-images 入口生成的运行文件包。日期函数来自运行目录挂载，只换 dbt 镜像不会更新。
+- initialize-date-helper.sql：由实际 dbt 构建后的函数定义导出。更新已有函数时，须由当前函数 Owner 或有相应权限的管理员执行一次；本次没有在运行库执行。
+- screens/：PJM 12 张完整页面及科研经费页面；相对修复前 r6 页面保留组件位置、布局和 ID。现场几个月前的页面须按实际组件对照同步。
+- screen-sql-patches.json：逐组件的 SQL、parameterBindings、valueField 和页面变量配置。手工替换旧大屏时，三者必须同步，不能只粘贴 SQL。
+- evidence/：构建、重传比较、402 次页面 SQL 查询、结构检查和隔离库恢复演练证据。
+- rollback/：原正式模型包、1107 原运行文件包及清单。实际回退优先恢复升级前的现场备份。
+- SHA256SUMS：在交付目录运行 sha256sum -c SHA256SUMS 核验。
 
-## 下一步
-1. 预算4屏按is_latest_snapshot取当前期，零预算健康分不报100；补查询回归。
-2. 修已确认的PJM质量/风险/技术存量、月中筛选、战略风险漏项、12多列卡valueField；保留布局和组件ID。旧核验工件在本机/tmp/pjm-r6-review-20261113。
-3. 元数据/交付缺失项：handbook、77/93指标数、EQP克隆元数据、字段绑定等。
-4. 正式打包时需要把所有本地辅助宏展开为仅config/ref的SQL，不只PJM。新宏含set/if/SELECT/CTE，1107安全宏解析器不支持直接调用；不能改Java白名单绕过。最终项目剔除不再调用的清洗宏，保留schema-only、custom schema、日期bootstrap、tests宏。记录编译输入SHA/文件哈希、生成规则/模板，防无追溯源包分叉。
-5. 公共服务日期宏仍旧：services/dts-dbt/macros/ensure_date_helpers.sql 和 services/dts-dbt/dbt_model/macros/ensure_date_helpers.sql。需先补运行目录宏RED，再同步6b幂等/年月修复。
-   - 宏来自运行目录bind mount，不在dbt镜像中。单重建镜像无效，不要造无必要镜像。
-   - DbtScopedProjectService复制workspace dbt_project.yml/macros；ensure_date_helpers为保留宏，包不能替换。
-   - 从1107基线创建干净release worktree，仅带公共日期宏修复，通过仓库 builds/dts-build.sh --pack --no-images --output ... 正式运行文件包交付。核验入口/清单，不直接拷/data/dts-stack，部署升级需用户确认。
-6. 新正式5包构建入口从canonical目录取源，必须clean SHA。v2.2.3旧generator只读参考，PJM支持v224源而EQP/Finance仍读旧输入，不能让旧工具覆盖新源。
-7. 正式两轮构建/重传幂等、manifest/catalog、ZIP/校验和、1107实际SQL授权检查、交付清单，不能从未提交改动出正式包。
-8. commit & push v2.2.4，最终报告分源码/正式交付/部署/页面。未做客户部署或真实UI验收。
-9. 业务定义未决的健康分截零、归零事件/队列、里程碑到期/全部、父子金额/合同分摊、授权历史/有效保持现定义。
+## 现场安排
+
+经确认再走部署目录的正式升级流程，保留现场 .env、域名、账号、权限及业务数据库配置；不要直接覆盖零散运行文件，不重跑 init、不清理 ODS。
+
+先暂停接入和模型构建任务，备份现场数据库、函数定义、运行文件、大屏和当前模型版本；更新配套运行文件、由函数 Owner 初始化日期函数后，再导入对应模型包并重建计算、发布。最后同步大屏 SQL、参数绑定和取值字段。核对相同日期、项目、科室、风险等级下总览、执行和执行详情的完成率。
+
+每次上传必须是所属项目/科室的完整台账。ODS 保留全部历史，各范围取最新执行/批次。没有执行/批次信息的旧历史不能保证还原其导入边界，建议升级后重新上传各范围完整台账；不要直接删除历史 ODS。全空文件无法表达“清空某个项目/科室”，本轮不把空上传解释成删除。财务余额取当前完整快照，不能据此声称具有历史账期重放能力。
+
+预算按项目/研究室各自最新 snapshot_date 汇总，保留旧快照供追溯。新增 is_latest_snapshot 字段；原有字段保留。进度 KPI 原 0..1 字段保留，指标登记改用 derived 的 0..100 字段。跨月完成率仍须按 DWD 的整个选择周期重算，不能对月度比率求平均或累加。
+
+## 验证及限制
+
+35 组源码行为回归通过；137 份 SQL 通过本次 1107 平台实际校验器；5 包均完成连续两次完整导入，非 ODS 业务结果一致。比较排除了导入时间、来源代理键等血缘字段，原始 ODS 仍追加保存。
+
+PJM 402 次实际页面 SQL 查询执行通过，三个完成率页面同条件一致。设备保留 3 个已有样例 WARN（父级截止日期、节点数据错误、父子金额冲突）；专利保留 1 个已有 WARN（61 条样例首次公开日晚于授权日）。其余包本次构建无 WARN。没有把 WARN 改成 PASS，也没有改变平台既定质量门禁策略。
+
+隔离库演练恢复了 109 张表的全部行内容和日期函数；演练使用 --no-owner --no-acl，现场角色/权限恢复未验证。未进行客户平台实际导入、发布及真实页面验收。
+
+保留原业务定义、待业务确认的事项：健康度存量/新增混合公式及负分是否调整；质量归零按发生批次还是归零事件月统计；里程碑按全部还是已到期口径；设备父子金额分配与子设备合同继承；专利历史授权与当前有效授权。维度 ASCII 标准码的全面迁移也未混入本轮，避免破坏旧包和页面关联。旧 extensions/source-patches 不作为本次构建输入，仅 canonical 目录参与正式打包。
+
+## 回退
+
+升级前备份是回退依据。若升级后已接入新业务数据，先停止写入并核对新增批次，不能盲目恢复旧库。
+恢复现场升级前数据库（含模型元数据、函数和 ODS）、运行文件及大屏；保持数据库和模型版本一致。仅退回 r6 SQL 而保留多次追加 ODS，旧算法仍会累加历史批次，不构成完整回退。

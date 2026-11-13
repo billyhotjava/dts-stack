@@ -1,0 +1,187 @@
+{
+  "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+  "status": "OFFLINE_ARTIFACTS_VERIFIED_WITH_EXISTING_FIXTURE_WARNINGS",
+  "sourceRegressionTests": 35,
+  "actual1107SqlPolicyModels": 137,
+  "pjmScreenSqlExecutions": 402,
+  "samePeriodThreeCompletionCardsAgree": true,
+  "fivePackagesSecondCompleteReloadBusinessDataUnchanged": true,
+  "modelPackages": {
+    "pjm": {
+      "file": "pjm-dbt-model-20261113-r7-integrated.zip",
+      "sha256": "e9a2207c5d4fe50e3b34a246f24f103f0c0ad9559c23efa80227c387f1248821",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "models": 73,
+      "canonicalModels": 53,
+      "odsModels": 10,
+      "technicalModels": 20,
+      "tests": 158,
+      "buildResults": {
+        "success": 74,
+        "pass": 158
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "comparisonExcludes": [
+        "ODS append history",
+        "*_id",
+        "_dts_*",
+        "id",
+        "import_time",
+        "imported_at",
+        "source_imported_at",
+        "etl_time",
+        "patent_key"
+      ]
+    },
+    "finance": {
+      "file": "finance-dbt-model-20261113-r3-integrated.zip",
+      "sha256": "b8c9cd000687e1a1ebf53598d2c65e45f53ee873841df8ee4836817c3ed6764e",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "models": 29,
+      "canonicalModels": 24,
+      "odsModels": 5,
+      "technicalModels": 5,
+      "tests": 87,
+      "buildResults": {
+        "success": 30,
+        "pass": 87
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "comparisonExcludes": [
+        "ODS append history",
+        "*_id",
+        "_dts_*",
+        "id",
+        "import_time",
+        "imported_at",
+        "source_imported_at",
+        "etl_time",
+        "patent_key"
+      ]
+    },
+    "eqp": {
+      "file": "eqp-dbt-model-20261113-r2-integrated.zip",
+      "sha256": "a3378a14f1d99de8897d343070959a43ea2965c2fc72d1e4722f1372bf6ad448",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "models": 24,
+      "canonicalModels": 19,
+      "odsModels": 4,
+      "technicalModels": 5,
+      "tests": 63,
+      "buildResults": {
+        "success": 25,
+        "pass": 60,
+        "warn": 3
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "comparisonExcludes": [
+        "ODS append history",
+        "*_id",
+        "_dts_*",
+        "id",
+        "import_time",
+        "imported_at",
+        "source_imported_at",
+        "etl_time",
+        "patent_key"
+      ]
+    },
+    "patent": {
+      "file": "patent-dbt-model-20261113-r4-integrated.zip",
+      "sha256": "855b4466149feff05b71b98339c6038bbe23fab9bb03a77a3e3483bf200a35c9",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "models": 7,
+      "canonicalModels": 6,
+      "odsModels": 1,
+      "technicalModels": 1,
+      "tests": 19,
+      "buildResults": {
+        "success": 8,
+        "pass": 18,
+        "warn": 1
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "comparisonExcludes": [
+        "ODS append history",
+        "*_id",
+        "_dts_*",
+        "id",
+        "import_time",
+        "imported_at",
+        "source_imported_at",
+        "etl_time",
+        "patent_key"
+      ]
+    },
+    "research-contract": {
+      "file": "research-contract-dbt-model-20261113-r2-integrated.zip",
+      "sha256": "dea64b5d62b1909bbe66085a531215650318723baf3460d9b1d195d3dedfbab2",
+      "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+      "models": 4,
+      "canonicalModels": 3,
+      "odsModels": 1,
+      "technicalModels": 1,
+      "tests": 14,
+      "buildResults": {
+        "success": 4,
+        "pass": 14
+      },
+      "fullReloadBusinessDataUnchanged": true,
+      "comparisonExcludes": [
+        "ODS append history",
+        "*_id",
+        "_dts_*",
+        "id",
+        "import_time",
+        "imported_at",
+        "source_imported_at",
+        "etl_time",
+        "patent_key"
+      ]
+    }
+  },
+  "odsStructure": {
+    "pjm": {
+      "tables": 10,
+      "columnTypeMismatches": []
+    },
+    "finance": {
+      "tables": 5,
+      "columnTypeMismatches": []
+    },
+    "eqp": {
+      "tables": 4,
+      "columnTypeMismatches": []
+    },
+    "patent": {
+      "tables": 1,
+      "columnTypeMismatches": []
+    },
+    "research-contract": {
+      "tables": 1,
+      "columnTypeMismatches": []
+    }
+  },
+  "rollback": {
+    "scope": "isolated fixture database only; data and function backup/restore; no production deployment",
+    "tables": 109,
+    "allTableRowsAndContentRestored": true,
+    "dateFunctionRestored": true,
+    "beforeDate": "1905-07-18",
+    "newDate": "2026-09-30",
+    "restoredDate": "1905-07-18",
+    "roleAndAclRestoration": "not tested; --no-owner --no-acl used on isolated fixture",
+    "sourceDumpSha256": "a7df929e480460a4e9490ab7cfc98a583264842606d9e9afabfc76d2d8a9fabc"
+  },
+  "deployment": "NOT_EXECUTED",
+  "customerImportPublishAndUiAcceptance": "NOT_EXECUTED",
+  "graphCoverage": "UNKNOWN for SQL/JSON; graph analysis repeated, supplemented by manifest reverse dependencies and direct references",
+  "businessDecisionsHeld": [
+    "health score formula bounds",
+    "quality event vs occurrence cohort",
+    "milestone due population",
+    "equipment parent-child amounts and contract allocation",
+    "historical vs active patent authorization",
+    "full ASCII dimension-code migration"
+  ]
+}
