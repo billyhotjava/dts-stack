@@ -1216,7 +1216,7 @@
       "frequency": "每日 01:00 刷新",
       "thresholds": null,
       "excelRef": "原始指标 #64",
-      "dbtField": "biz_ads_tech_state_kpi_v2.file_signed_total",
+      "dbtField": "biz_ads_tech_state_kpi_v2.order_signed_cnt",
       "code": "pjm_tech_signed_total"
     },
     "pjm_tech_reform_done_i_ii": {

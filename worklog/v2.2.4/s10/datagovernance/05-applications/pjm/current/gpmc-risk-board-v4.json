@@ -549,7 +549,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.total_risk_cnt),0) AS v FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT n AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -616,7 +616,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.high_cnt),0) AS v FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT h AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -683,7 +683,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.mid_cnt),0) AS v FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT m AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -750,7 +750,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.open_cnt),0) AS v FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT o AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -821,7 +821,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN SUM(s.total_risk_cnt)=0 THEN 0 ELSE ROUND(SUM(s.released_cnt)::numeric/NULLIF(SUM(s.total_risk_cnt),0)::numeric*100,2) END AS v FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT ROUND(r::numeric/NULLIF(n,0)*100,2) AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [

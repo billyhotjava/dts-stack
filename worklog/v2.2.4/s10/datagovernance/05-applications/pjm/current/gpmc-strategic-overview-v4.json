@@ -538,7 +538,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COUNT(DISTINCT d.project_no) AS \"项目总数\", COUNT(DISTINCT CASE WHEN d.is_incomplete THEN d.project_no END) AS \"进行中项目\", COUNT(DISTINCT CASE WHEN d.is_incomplete AND ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN d.project_no END) AS \"延期项目\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT COUNT(DISTINCT d.project_no) AS \"项目总数\", COUNT(DISTINCT CASE WHEN d.is_incomplete THEN d.project_no END) AS \"进行中项目\", COUNT(DISTINCT CASE WHEN d.is_incomplete AND ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN d.project_no END) AS \"延期项目\" FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -600,13 +600,14 @@
           "thresholds": null,
           "excelRef": "(衍生)有未完成的项目计数"
         },
-        "metricCode": "pjm_project_active"
+        "metricCode": "pjm_project_active",
+        "valueField": "进行中项目"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COUNT(DISTINCT d.project_no) AS \"项目总数\", COUNT(DISTINCT CASE WHEN d.is_incomplete THEN d.project_no END) AS \"进行中项目\", COUNT(DISTINCT CASE WHEN d.is_incomplete AND ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN d.project_no END) AS \"延期项目\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT COUNT(DISTINCT d.project_no) AS \"项目总数\", COUNT(DISTINCT CASE WHEN d.is_incomplete THEN d.project_no END) AS \"进行中项目\", COUNT(DISTINCT CASE WHEN d.is_incomplete AND ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN d.project_no END) AS \"延期项目\" FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -668,13 +669,14 @@
           "thresholds": null,
           "excelRef": "(衍生)有超期未完成的项目计数"
         },
-        "metricCode": "pjm_project_delay"
+        "metricCode": "pjm_project_delay",
+        "valueField": "延期项目"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COUNT(DISTINCT d.project_no) AS \"项目总数\", COUNT(DISTINCT CASE WHEN d.is_incomplete THEN d.project_no END) AS \"进行中项目\", COUNT(DISTINCT CASE WHEN d.is_incomplete AND ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN d.project_no END) AS \"延期项目\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT COUNT(DISTINCT d.project_no) AS \"项目总数\", COUNT(DISTINCT CASE WHEN d.is_incomplete THEN d.project_no END) AS \"进行中项目\", COUNT(DISTINCT CASE WHEN d.is_incomplete AND ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN d.project_no END) AS \"延期项目\" FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -746,7 +748,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH p AS (SELECT SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS incomplete, SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END) AS hi_inc, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc, SUM(CASE WHEN d.is_overdue_changed AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_chg, SUM(CASE WHEN d.is_incomplete AND d.is_milestone_node THEN 1 ELSE 0 END) AS inc_ms FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]) SELECT CASE WHEN p.due=0 THEN 0 ELSE ROUND(p.on_time::numeric/p.due::numeric*100,2) END AS \"按时完成率\", CASE WHEN p.due=0 THEN 0 ELSE ROUND((p.ov_unc+p.ov_chg)::numeric/p.due::numeric*100,2) END AS \"超期率\", CASE WHEN p.due=0 THEN 0 ELSE ROUND((p.abn+p.ov_unc)::numeric/p.due::numeric*100,2) END AS \"异常率\", CASE WHEN p.ms_t=0 THEN 0 ELSE ROUND(p.ms_ot::numeric/p.ms_t::numeric*100,2) END AS \"里程碑按时率\", CASE WHEN p.incomplete=0 THEN 0 ELSE ROUND(p.hi_inc::numeric/p.incomplete::numeric*100,2) END AS \"高风险未完成占比\", ROUND((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3,2) AS \"进度健康度\", p.inc_ms*3+p.hi_inc*2+p.ov_unc*1 AS \"风险预警指数\" FROM p",
+          "query": "WITH p AS (SELECT SUM(CASE WHEN NOT d.is_pending_normal THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS incomplete, SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END) AS hi_inc, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc, SUM(CASE WHEN d.is_overdue_changed AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_chg, SUM(CASE WHEN d.is_incomplete AND d.is_milestone_node THEN 1 ELSE 0 END) AS inc_ms FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]) SELECT CASE WHEN p.due=0 THEN NULL ELSE ROUND(p.on_time::numeric/p.due::numeric*100,2) END AS \"按时完成率\", CASE WHEN p.due=0 THEN NULL ELSE ROUND((p.ov_unc+p.ov_chg)::numeric/p.due::numeric*100,2) END AS \"超期率\", CASE WHEN p.due=0 THEN NULL ELSE ROUND((p.abn+p.ov_unc)::numeric/p.due::numeric*100,2) END AS \"异常率\", CASE WHEN p.ms_t=0 THEN NULL ELSE ROUND(p.ms_ot::numeric/p.ms_t::numeric*100,2) END AS \"里程碑按时率\", CASE WHEN p.incomplete=0 THEN NULL ELSE ROUND(p.hi_inc::numeric/p.incomplete::numeric*100,2) END AS \"高风险未完成占比\", ROUND((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3,2) AS \"进度健康度\", p.inc_ms*3+p.hi_inc*2+p.ov_unc+p.ov_chg AS \"风险预警指数\" FROM p",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -812,13 +814,14 @@
           },
           "excelRef": "二次指标 #18 pjm_risk_warning_index"
         },
-        "metricCode": "pjm_risk_warning_index"
+        "metricCode": "pjm_risk_warning_index",
+        "valueField": "风险预警指数"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH p AS (SELECT SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS incomplete, SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END) AS hi_inc, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc, SUM(CASE WHEN d.is_overdue_changed AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_chg, SUM(CASE WHEN d.is_incomplete AND d.is_milestone_node THEN 1 ELSE 0 END) AS inc_ms FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]) SELECT CASE WHEN p.due=0 THEN 0 ELSE ROUND(p.on_time::numeric/p.due::numeric*100,2) END AS \"按时完成率\", CASE WHEN p.due=0 THEN 0 ELSE ROUND((p.ov_unc+p.ov_chg)::numeric/p.due::numeric*100,2) END AS \"超期率\", CASE WHEN p.due=0 THEN 0 ELSE ROUND((p.abn+p.ov_unc)::numeric/p.due::numeric*100,2) END AS \"异常率\", CASE WHEN p.ms_t=0 THEN 0 ELSE ROUND(p.ms_ot::numeric/p.ms_t::numeric*100,2) END AS \"里程碑按时率\", CASE WHEN p.incomplete=0 THEN 0 ELSE ROUND(p.hi_inc::numeric/p.incomplete::numeric*100,2) END AS \"高风险未完成占比\", ROUND((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3,2) AS \"进度健康度\", p.inc_ms*3+p.hi_inc*2+p.ov_unc*1 AS \"风险预警指数\" FROM p",
+          "query": "WITH p AS (SELECT SUM(CASE WHEN NOT d.is_pending_normal THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS incomplete, SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END) AS hi_inc, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc, SUM(CASE WHEN d.is_overdue_changed AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_chg, SUM(CASE WHEN d.is_incomplete AND d.is_milestone_node THEN 1 ELSE 0 END) AS inc_ms FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]) SELECT CASE WHEN p.due=0 THEN NULL ELSE ROUND(p.on_time::numeric/p.due::numeric*100,2) END AS \"按时完成率\", CASE WHEN p.due=0 THEN NULL ELSE ROUND((p.ov_unc+p.ov_chg)::numeric/p.due::numeric*100,2) END AS \"超期率\", CASE WHEN p.due=0 THEN NULL ELSE ROUND((p.abn+p.ov_unc)::numeric/p.due::numeric*100,2) END AS \"异常率\", CASE WHEN p.ms_t=0 THEN NULL ELSE ROUND(p.ms_ot::numeric/p.ms_t::numeric*100,2) END AS \"里程碑按时率\", CASE WHEN p.incomplete=0 THEN NULL ELSE ROUND(p.hi_inc::numeric/p.incomplete::numeric*100,2) END AS \"高风险未完成占比\", ROUND((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3,2) AS \"进度健康度\", p.inc_ms*3+p.hi_inc*2+p.ov_unc+p.ov_chg AS \"风险预警指数\" FROM p",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -937,7 +940,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.plan_month AS \"月份\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS \"未完成\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] GROUP BY d.plan_month ORDER BY d.plan_month",
+          "query": "SELECT d.plan_month AS \"月份\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS \"未完成\" FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] GROUP BY d.plan_month ORDER BY d.plan_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1018,7 +1021,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS \"未完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"不正常待变更\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS \"未完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"不正常待变更\" FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1382,7 +1385,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT project_no AS \"项目编号\", subsystem AS \"分系统\", node_task AS \"节点任务\", node_type AS \"节点类型\", owner AS \"负责人\", dept AS \"责任科室\", completion_status AS \"完成情况\", risk_level AS \"风险等级\", plan_date AS \"计划时间\", delay_days AS \"延期天数\" FROM biz_dwd_project_node_v2 WHERE plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] AND is_incomplete = true ORDER BY delay_days DESC NULLS LAST LIMIT 5",
+          "query": "SELECT project_no AS \"项目编号\", subsystem AS \"分系统\", node_task AS \"节点任务\", node_type AS \"节点类型\", owner AS \"负责人\", dept AS \"责任科室\", completion_status AS \"完成情况\", risk_level AS \"风险等级\", plan_date AS \"计划时间\", delay_days AS \"延期天数\" FROM biz_dwd_project_node_v2 WHERE plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] AND is_incomplete = true ORDER BY delay_days DESC NULLS LAST LIMIT 5",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1449,7 +1452,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH p AS (SELECT SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]), q AS (SELECT SUM(new_issue_cnt) AS n, SUM(open_issue_cnt) AS o, SUM(zero_completed_cnt) AS z, SUM(no_zero_plan_cnt) AS np FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]), t AS (SELECT SUM(total_change_cnt) AS total, SUM(order_signed_cnt) AS sgn, SUM(order_unsigned_cat_i)+SUM(order_unsigned_cat_ii)+SUM(order_unsigned_cat_iii) AS unsgn, SUM(reform_done_i_ii) AS rd, SUM(reform_pending_i_ii) AS rp FROM biz_dws_tech_state_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]), prog_h AS (SELECT ((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3) AS h FROM p), qual_h AS (SELECT ((CASE WHEN q.n=0 THEN 0 ELSE q.z::numeric/q.n::numeric*100 END)*0.5+(CASE WHEN q.n=0 THEN 0 ELSE (q.n-q.np)::numeric/q.n::numeric*100 END)*0.3+(100-(CASE WHEN q.n=0 THEN 0 ELSE q.o::numeric/q.n::numeric*100 END))*0.2) AS h FROM q), tech_h AS (SELECT ((CASE WHEN (t.sgn+t.unsgn)=0 THEN 0 ELSE t.sgn::numeric/(t.sgn+t.unsgn)::numeric*100 END)*0.4+(CASE WHEN (t.rd+t.rp)=0 THEN 0 ELSE t.rd::numeric/(t.rd+t.rp)::numeric*100 END)*0.4+(100-(CASE WHEN t.total=0 THEN 0 ELSE t.unsgn::numeric/t.total::numeric*100 END))*0.2) AS h FROM t) SELECT ROUND((prog_h.h*0.4 + qual_h.h*0.3 + tech_h.h*0.3)::numeric, 2) AS \"综合健康度\" FROM prog_h, qual_h, tech_h",
+          "query": "WITH p AS (SELECT SUM(CASE WHEN NOT d.is_pending_normal THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]), q AS (SELECT SUM(new_issue_cnt) AS n, SUM(open_issue_cnt) AS o, SUM(zero_completed_cnt) AS z, SUM(no_zero_plan_cnt) AS np FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]), t AS (SELECT SUM(total_change_cnt) AS total, SUM(order_signed_cnt) AS sgn, SUM(order_unsigned_cat_i)+SUM(order_unsigned_cat_ii)+SUM(order_unsigned_cat_iii) AS unsgn, SUM(reform_done_i_ii) AS rd, SUM(reform_pending_i_ii) AS rp FROM biz_dws_tech_state_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]), prog_h AS (SELECT ((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3) AS h FROM p), qual_h AS (SELECT ((CASE WHEN q.n=0 THEN 0 ELSE q.z::numeric/q.n::numeric*100 END)*0.5+(CASE WHEN q.n=0 THEN 0 ELSE (q.n-q.np)::numeric/q.n::numeric*100 END)*0.3+(100-(CASE WHEN q.n=0 THEN 0 ELSE q.o::numeric/q.n::numeric*100 END))*0.2) AS h FROM q), tech_h AS (SELECT ((CASE WHEN (t.sgn+t.unsgn)=0 THEN 0 ELSE t.sgn::numeric/(t.sgn+t.unsgn)::numeric*100 END)*0.4+(CASE WHEN (t.rd+t.rp)=0 THEN 0 ELSE t.rd::numeric/(t.rd+t.rp)::numeric*100 END)*0.4+(100-(CASE WHEN t.total=0 THEN 0 ELSE t.unsgn::numeric/t.total::numeric*100 END))*0.2) AS h FROM t) SELECT ROUND((prog_h.h*0.4 + qual_h.h*0.3 + tech_h.h*0.3)::numeric, 2) AS \"综合健康度\" FROM prog_h, qual_h, tech_h",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1520,7 +1523,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH p AS (SELECT SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]) SELECT ROUND((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3, 2) AS \"进度健康分\" FROM p",
+          "query": "WITH p AS (SELECT SUM(CASE WHEN NOT d.is_pending_normal THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS on_time, SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END) AS ms_ot, SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END) AS ms_t, SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) AS abn, SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS ov_unc FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]) SELECT ROUND((CASE WHEN p.due=0 THEN 0 ELSE p.on_time::numeric/p.due::numeric*100 END)*0.4+(CASE WHEN p.ms_t=0 THEN 0 ELSE p.ms_ot::numeric/p.ms_t::numeric*100 END)*0.3+(100-(CASE WHEN p.due=0 THEN 0 ELSE (p.abn+p.ov_unc)::numeric/p.due::numeric*100 END))*0.3, 2) AS \"进度健康分\" FROM p",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1585,13 +1588,14 @@
           },
           "excelRef": "二次指标 #11 pjm_qual_health_score"
         },
-        "metricCode": "pjm_qual_health_score"
+        "metricCode": "pjm_qual_health_score",
+        "valueField": "质量健康分"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH q AS (SELECT SUM(new_issue_cnt) AS n, SUM(open_issue_cnt) AS o, SUM(zero_completed_cnt) AS z, SUM(no_zero_plan_cnt) AS np, SUM(open_cat_design) AS d FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN q.n=0 THEN 0 ELSE ROUND(q.z::numeric/q.n::numeric*100,2) END AS \"归零率\", ROUND((CASE WHEN q.n=0 THEN 0 ELSE q.z::numeric/q.n::numeric*100 END)*0.5+(CASE WHEN q.n=0 THEN 0 ELSE (q.n-q.np)::numeric/q.n::numeric*100 END)*0.3+(100-(CASE WHEN q.n=0 THEN 0 ELSE q.o::numeric/q.n::numeric*100 END))*0.2,2) AS \"质量健康分\" FROM q",
+          "query": "WITH q AS (SELECT SUM(new_issue_cnt) AS n, SUM(open_issue_cnt) AS o, SUM(zero_completed_cnt) AS z, SUM(no_zero_plan_cnt) AS np, SUM(open_cat_design) AS d FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN q.n=0 THEN NULL ELSE ROUND(q.z::numeric/q.n::numeric*100,2) END AS \"归零率\", ROUND((CASE WHEN q.n=0 THEN 0 ELSE q.z::numeric/q.n::numeric*100 END)*0.5+(CASE WHEN q.n=0 THEN 0 ELSE (q.n-q.np)::numeric/q.n::numeric*100 END)*0.3+(100-(CASE WHEN q.n=0 THEN 0 ELSE q.o::numeric/q.n::numeric*100 END))*0.2,2) AS \"质量健康分\" FROM q",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -2298,7 +2302,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS \"未完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) + SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"异常\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END) AS \"未完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN d.is_abnormal_pending AND NOT d.is_general_node THEN 1 ELSE 0 END) + SUM(CASE WHEN d.is_overdue_unchanged AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"异常\" FROM biz_dwd_project_node_v2 d WHERE d.plan_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -2419,7 +2423,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(d.executed_amount),0) AS \"已执行\", GREATEST(0, COALESCE(SUM(d.remaining_amount),0)) AS \"剩余可用\", COALESCE(SUM(d.overrun_amount),0) AS \"超支金额\" FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT COALESCE(SUM(d.executed_amount),0) AS \"已执行\", GREATEST(0, COALESCE(SUM(d.remaining_amount),0)) AS \"剩余可用\", COALESCE(SUM(d.overrun_amount),0) AS \"超支金额\" FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [

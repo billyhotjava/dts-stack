@@ -2292,7 +2292,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(d.research_lab,'未分配') AS \"研究室\", SUM(d.executed_amount) AS \"已执行\", GREATEST(0, SUM(d.remaining_amount)) AS \"剩余可用\" FROM biz_dwd_budget_v2 d GROUP BY COALESCE(d.research_lab,'未分配') ORDER BY SUM(d.budget_amount) DESC LIMIT 10",
+          "query": "SELECT COALESCE(d.research_lab,'未分配') AS \"研究室\", SUM(d.executed_amount) AS \"已执行\", GREATEST(0, SUM(d.remaining_amount)) AS \"剩余可用\" FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) d GROUP BY COALESCE(d.research_lab,'未分配') ORDER BY SUM(d.budget_amount) DESC LIMIT 10",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []

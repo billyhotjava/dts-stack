@@ -146,13 +146,14 @@
         },
         "metricCode": "pjm_risk_total",
         "valueFontSize": 30,
-        "componentBorderRadius": 12
+        "componentBorderRadius": 12,
+        "valueField": "风险总数"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT SUM(total_risk_cnt) AS \"风险总数\", SUM(high_cnt) AS \"高风险\", SUM(mid_cnt) AS \"中风险\", SUM(low_cnt) AS \"低风险\", SUM(released_cnt) AS \"已释放\", SUM(open_cnt) AS \"未释放\" FROM biz_dws_risk_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT n AS \"风险总数\", h AS \"高风险\", m AS \"中风险\", l AS \"低风险\", r AS \"已释放\", o AS \"未释放\" FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -215,13 +216,14 @@
         },
         "metricCode": "pjm_risk_high",
         "valueFontSize": 30,
-        "componentBorderRadius": 12
+        "componentBorderRadius": 12,
+        "valueField": "高风险"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT SUM(total_risk_cnt) AS \"风险总数\", SUM(high_cnt) AS \"高风险\", SUM(mid_cnt) AS \"中风险\", SUM(low_cnt) AS \"低风险\", SUM(released_cnt) AS \"已释放\", SUM(open_cnt) AS \"未释放\" FROM biz_dws_risk_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT n AS \"风险总数\", h AS \"高风险\", m AS \"中风险\", l AS \"低风险\", r AS \"已释放\", o AS \"未释放\" FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -284,13 +286,14 @@
         },
         "metricCode": "pjm_risk_mid",
         "valueFontSize": 30,
-        "componentBorderRadius": 12
+        "componentBorderRadius": 12,
+        "valueField": "中风险"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT SUM(total_risk_cnt) AS \"风险总数\", SUM(high_cnt) AS \"高风险\", SUM(mid_cnt) AS \"中风险\", SUM(low_cnt) AS \"低风险\", SUM(released_cnt) AS \"已释放\", SUM(open_cnt) AS \"未释放\" FROM biz_dws_risk_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT n AS \"风险总数\", h AS \"高风险\", m AS \"中风险\", l AS \"低风险\", r AS \"已释放\", o AS \"未释放\" FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -353,13 +356,14 @@
         },
         "metricCode": "pjm_risk_low",
         "valueFontSize": 30,
-        "componentBorderRadius": 12
+        "componentBorderRadius": 12,
+        "valueField": "低风险"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT SUM(total_risk_cnt) AS \"风险总数\", SUM(high_cnt) AS \"高风险\", SUM(mid_cnt) AS \"中风险\", SUM(low_cnt) AS \"低风险\", SUM(released_cnt) AS \"已释放\", SUM(open_cnt) AS \"未释放\" FROM biz_dws_risk_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_high_risk) AS h,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_mid_risk) AS m,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_low_risk) AS l,\n COUNT(*) FILTER (WHERE d.risk_submit_date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_released) AS r,\n COUNT(*) FILTER (WHERE d.risk_submit_date <= {{dateTo}}::date AND NOT d.is_released) AS o\n FROM biz_dwd_risk_info_v2 d WHERE 1=1\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT n AS \"风险总数\", h AS \"高风险\", m AS \"中风险\", l AS \"低风险\", r AS \"已释放\", o AS \"未释放\" FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [

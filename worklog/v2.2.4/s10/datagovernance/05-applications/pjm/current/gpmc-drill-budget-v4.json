@@ -152,7 +152,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(budget_amount),0) AS \"预算总额\" FROM biz_dwd_budget_v2 WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]",
+          "query": "SELECT COALESCE(SUM(budget_amount),0) AS \"预算总额\" FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) current_budget WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -217,7 +217,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(executed_amount),0) AS \"已执行金额\" FROM biz_dwd_budget_v2 WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]",
+          "query": "SELECT COALESCE(SUM(executed_amount),0) AS \"已执行金额\" FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) current_budget WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -286,7 +286,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(CASE WHEN is_overrun THEN 1 ELSE 0 END),0) AS \"超支条目数\" FROM biz_dwd_budget_v2 WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]",
+          "query": "SELECT COALESCE(SUM(CASE WHEN is_overrun THEN 1 ELSE 0 END),0) AS \"超支条目数\" FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) current_budget WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -355,7 +355,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND( (100-LEAST(100, CASE WHEN COALESCE(SUM(budget_amount),0)=0 THEN 0 ELSE SUM(overrun_amount)::numeric/NULLIF(SUM(budget_amount),0)::numeric*100 END))*0.7 + (100-LEAST(100, CASE WHEN COALESCE(SUM(executed_amount),0)=0 THEN 0 ELSE SUM(payable_amount)::numeric/NULLIF(SUM(executed_amount),0)::numeric*100 END))*0.3 ,2) AS \"预算健康度\" FROM biz_dwd_budget_v2 WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]",
+          "query": "WITH amounts AS (\n SELECT SUM(d.budget_amount)::numeric AS budget, SUM(d.executed_amount)::numeric AS executed,\n SUM(d.overrun_amount)::numeric AS overrun, SUM(d.payable_amount)::numeric AS payable\n FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) d WHERE 1=1\n [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]\n) SELECT CASE WHEN budget=0 OR executed=0 THEN NULL\n ELSE ROUND((100-LEAST(100,overrun/NULLIF(budget,0)*100))*0.7\n +(100-LEAST(100,payable/NULLIF(executed,0)*100))*0.3,2) END AS \"预算健康度\" FROM amounts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -465,7 +465,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT project_no AS \"项目号\", COALESCE(budget_no,'-') AS \"预算编号\", COALESCE(subtopic,'-') AS \"所属子课题\", COALESCE(research_lab,'-') AS \"研究室\", budget_amount AS \"预算金额\", prepaid_amount AS \"预付账款\", book_cost_amount AS \"账面成本\", payable_amount AS \"应付账款\", executed_amount AS \"已执行\", remaining_amount AS \"剩余\", COALESCE(execution_rate_line,0) AS \"执行率%\", CASE WHEN is_overrun THEN '超支' ELSE '正常' END AS \"状态\" FROM biz_dwd_budget_v2 WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]] ORDER BY overrun_amount DESC, budget_amount DESC NULLS LAST",
+          "query": "SELECT project_no AS \"项目号\", COALESCE(budget_no,'-') AS \"预算编号\", COALESCE(subtopic,'-') AS \"所属子课题\", COALESCE(research_lab,'-') AS \"研究室\", budget_amount AS \"预算金额\", prepaid_amount AS \"预付账款\", book_cost_amount AS \"账面成本\", payable_amount AS \"应付账款\", executed_amount AS \"已执行\", remaining_amount AS \"剩余\", execution_rate_line AS \"执行率%\", CASE WHEN is_overrun THEN '超支' ELSE '正常' END AS \"状态\" FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) current_budget WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]] ORDER BY overrun_amount DESC, budget_amount DESC NULLS LAST",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -531,7 +531,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH agg AS (SELECT COALESCE(SUM(budget_amount),0)::numeric AS budget, COALESCE(SUM(executed_amount),0)::numeric AS executed, COALESCE(SUM(prepaid_amount),0)::numeric AS prepaid, COALESCE(SUM(book_cost_amount),0)::numeric AS book_cost, COALESCE(SUM(payable_amount),0)::numeric AS payable, COALESCE(SUM(remaining_amount),0)::numeric AS remaining, COALESCE(SUM(overrun_amount),0)::numeric AS overrun, COALESCE(SUM(CASE WHEN is_overrun THEN 1 ELSE 0 END),0)::numeric AS overrun_cnt FROM biz_dwd_budget_v2 WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]) SELECT v.metric AS \"指标\", v.value AS \"数值\", v.note AS \"说明\" FROM agg CROSS JOIN LATERAL (VALUES ('预算总额', agg.budget, '调整后批复预算总额'), ('已执行', agg.executed, '预付+账面+应付(三本账合计)'), ('预付账款', agg.prepaid, '已付未验收未报销无发票'), ('账面成本', agg.book_cost, '已验收有发票的已确认支出'), ('应付账款', agg.payable, '有发票暂未付款'), ('预算剩余', agg.remaining, '预算总额−已执行'), ('超支金额', agg.overrun, '单条max(0,已执行−预算)之和'), ('超支条目数', agg.overrun_cnt, '已执行>预算的条目数')) AS v(metric,value,note)",
+          "query": "WITH agg AS (SELECT COALESCE(SUM(budget_amount),0)::numeric AS budget, COALESCE(SUM(executed_amount),0)::numeric AS executed, COALESCE(SUM(prepaid_amount),0)::numeric AS prepaid, COALESCE(SUM(book_cost_amount),0)::numeric AS book_cost, COALESCE(SUM(payable_amount),0)::numeric AS payable, COALESCE(SUM(remaining_amount),0)::numeric AS remaining, COALESCE(SUM(overrun_amount),0)::numeric AS overrun, COALESCE(SUM(CASE WHEN is_overrun THEN 1 ELSE 0 END),0)::numeric AS overrun_cnt FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) current_budget WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]]) SELECT v.metric AS \"指标\", v.value AS \"数值\", v.note AS \"说明\" FROM agg CROSS JOIN LATERAL (VALUES ('预算总额', agg.budget, '调整后批复预算总额'), ('已执行', agg.executed, '预付+账面+应付(三本账合计)'), ('预付账款', agg.prepaid, '已付未验收未报销无发票'), ('账面成本', agg.book_cost, '已验收有发票的已确认支出'), ('应付账款', agg.payable, '有发票暂未付款'), ('预算剩余', agg.remaining, '预算总额−已执行'), ('超支金额', agg.overrun, '单条max(0,已执行−预算)之和'), ('超支条目数', agg.overrun_cnt, '已执行>预算的条目数')) AS v(metric,value,note)",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -622,7 +622,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT project_no AS \"项目号\", COALESCE(budget_no,'-') AS \"预算编号\", COALESCE(subtopic,'-') AS \"所属子课题\", COALESCE(research_lab,'-') AS \"研究室\", budget_amount AS \"预算金额\", executed_amount AS \"已执行\", overrun_amount AS \"超支金额\", COALESCE(execution_rate_line,0) AS \"执行率%\" FROM biz_dwd_budget_v2 WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]] AND is_overrun = true ORDER BY overrun_amount DESC NULLS LAST",
+          "query": "SELECT project_no AS \"项目号\", COALESCE(budget_no,'-') AS \"预算编号\", COALESCE(subtopic,'-') AS \"所属子课题\", COALESCE(research_lab,'-') AS \"研究室\", budget_amount AS \"预算金额\", executed_amount AS \"已执行\", overrun_amount AS \"超支金额\", execution_rate_line AS \"执行率%\" FROM (SELECT * FROM biz_dwd_budget_v2 WHERE is_latest_snapshot) current_budget WHERE 1=1 [[AND research_lab = {{deptId}}]] [[AND project_no = {{projectNo}}]] [[AND subtopic = {{subtopic}}]] AND is_overrun = true ORDER BY overrun_amount DESC NULLS LAST",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [

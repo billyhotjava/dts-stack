@@ -530,7 +530,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.total_change_cnt),0) AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_cat_i) AS cat_i,\n COUNT(*) FILTER (WHERE d.is_signature_completed) AS signed,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii OR d.is_cat_iii) AND NOT d.is_signature_completed) AS unsigned,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_done) AS rd,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_pending) AS rp\n FROM biz_dwd_tech_state_v2 d WHERE d.change_submit_time < {{dateTo}}::date+interval '1 day'\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT n AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -597,7 +597,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.order_unsigned_cat_i)+SUM(s.order_unsigned_cat_ii)+SUM(s.order_unsigned_cat_iii),0) AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_cat_i) AS cat_i,\n COUNT(*) FILTER (WHERE d.is_signature_completed) AS signed,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii OR d.is_cat_iii) AND NOT d.is_signature_completed) AS unsigned,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_done) AS rd,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_pending) AS rp\n FROM biz_dwd_tech_state_v2 d WHERE d.change_submit_time < {{dateTo}}::date+interval '1 day'\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT unsigned AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -668,7 +668,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN SUM(s.total_change_cnt)=0 THEN 0 ELSE ROUND(SUM(s.order_signed_cnt)::numeric/NULLIF(SUM(s.total_change_cnt),0)::numeric*100,2) END AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_cat_i) AS cat_i,\n COUNT(*) FILTER (WHERE d.is_signature_completed) AS signed,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii OR d.is_cat_iii) AND NOT d.is_signature_completed) AS unsigned,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_done) AS rd,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_pending) AS rp\n FROM biz_dwd_tech_state_v2 d WHERE d.change_submit_time < {{dateTo}}::date+interval '1 day'\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT ROUND(signed::numeric/NULLIF(signed+unsigned,0)*100,2) AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -735,7 +735,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.reform_pending_i_ii),0) AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_cat_i) AS cat_i,\n COUNT(*) FILTER (WHERE d.is_signature_completed) AS signed,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii OR d.is_cat_iii) AND NOT d.is_signature_completed) AS unsigned,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_done) AS rd,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_pending) AS rp\n FROM biz_dwd_tech_state_v2 d WHERE d.change_submit_time < {{dateTo}}::date+interval '1 day'\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT rp AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -806,7 +806,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN (SUM(s.reform_pending_i_ii)+SUM(s.reform_done_i_ii))=0 THEN 0 ELSE ROUND(SUM(s.reform_done_i_ii)::numeric/NULLIF(SUM(s.reform_pending_i_ii)+SUM(s.reform_done_i_ii),0)::numeric*100,2) END AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "WITH counts AS (\n SELECT COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date) AS n,\n COUNT(*) FILTER (WHERE d.change_submit_time::date BETWEEN {{dateFrom}}::date AND {{dateTo}}::date AND d.is_cat_i) AS cat_i,\n COUNT(*) FILTER (WHERE d.is_signature_completed) AS signed,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii OR d.is_cat_iii) AND NOT d.is_signature_completed) AS unsigned,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_done) AS rd,\n COUNT(*) FILTER (WHERE (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_pending) AS rp\n FROM biz_dwd_tech_state_v2 d WHERE d.change_submit_time < {{dateTo}}::date+interval '1 day'\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n)\nSELECT ROUND(rd::numeric/NULLIF(rd+rp,0)*100,2) AS v FROM counts",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
