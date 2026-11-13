@@ -225,6 +225,22 @@ class AmountAndStateTest(unittest.TestCase):
         self.assertIsNone(result[0]["pjm_composite_health"])
         self.assertIsNone(result[0]["health_warning_level"])
 
+    def test_registered_progress_percentages_use_percent_fields(self):
+        rows = [dict(project_no="P", dept="D", node_task=str(i), node_type="里程碑",
+                     plan_date="2026-07-10", completion_status=status, actual_date=actual)
+                for i, (status, actual) in enumerate([
+                    ("按时完成", "2026-07-10"), ("超期已完成未变更", "2026-07-12"),
+                    ("超期未完成未变更", None), ("正常待完成", None)])]
+        result = Project("pjm", {"ods_project_subject_domain_v2":
+            batch(rows, "one", "2026-11-13")}).run("biz_ads_progress_derived_v2")[0]
+        registry = json.loads((ROOT / "pjm/dbt/docs/metric-registry.json").read_text())["metrics"]
+        for code, expected in [("pjm_prog_completion_rate", 66.67),
+                               ("pjm_prog_overdue_completion_rate", 25),
+                               ("pjm_prog_milestone_completion_rate", 66.67)]:
+            with self.subTest(metric=code):
+                self.assertEqual(result[code], expected)
+                self.assertEqual(registry[code]["dbtField"], "biz_ads_progress_derived_v2." + code)
+
     def test_research_fund_screen_keeps_model_wanyuan_unit(self):
         screen = ROOT.parent / "05-applications/finance/current/s10-fin-research-fund.json"
         card = next(c for c in json.loads(screen.read_text())["components"]
