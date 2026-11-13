@@ -91,11 +91,11 @@ class ScreenMetricTest(unittest.TestCase):
     def test_budget_cards_use_latest_snapshot_per_project(self):
         rows = [
             dict(project_no="P1", research_lab="D", snapshot_date="2026-10-01",
-                 budget_no="B", budget_amount="100", book_cost_amount="50"),
+                 budget_no="B", budget_amount_adjusted="100", book_cost_amount="50"),
             dict(project_no="P1", research_lab="D", snapshot_date="2026-11-01",
-                 budget_no="B", budget_amount="120", book_cost_amount="60"),
+                 budget_no="B", budget_amount_adjusted="120", book_cost_amount="60"),
             dict(project_no="P2", research_lab="D", snapshot_date="2026-09-01",
-                 budget_no="B", budget_amount="80", book_cost_amount="40"),
+                 budget_no="B", budget_amount_adjusted="80", book_cost_amount="40"),
         ]
         fixtures = {"ods_budget_v2": batch(rows, "complete", "2026-11-13")}
         for name in ["budget-board", "drill-budget"]:
@@ -104,13 +104,22 @@ class ScreenMetricTest(unittest.TestCase):
 
     def test_budget_without_denominators_has_no_fabricated_health(self):
         rows = [dict(project_no="P1", research_lab="D", snapshot_date="2026-11-01",
-                     budget_no="B", budget_amount="0", book_cost_amount="0")]
+                     budget_no="B", budget_amount_adjusted="0", book_cost_amount="0")]
         fixtures = {"ods_budget_v2": batch(rows, "complete", "2026-11-13")}
         for name in ["budget-board", "drill-budget"]:
             with self.subTest(screen=name):
                 self.assertIsNone(evaluate(card(name, "pjm_budg_health_score"), fixtures))
         project = Project("pjm", fixtures)
         self.assertIsNone(project.run("biz_ads_budget_derived_v2")[0]["pjm_budg_health_score"])
+
+    def test_strategic_risk_includes_changed_overdue_and_exact_dates(self):
+        fixtures = ledger("ods_project_subject_domain_v2", [
+            dict(plan_date="2026-07-10", node_type="里程碑", risk_level="高",
+                 completion_status="超期未完成已变更", node_task="in range"),
+            dict(plan_date="2026-06-10", node_type="里程碑", risk_level="高",
+                 completion_status="超期未完成未变更", node_task="before date from"),
+        ])
+        self.assertEqual(evaluate(card("strategic-overview", "pjm_risk_warning_index"), fixtures), 6)
 
     def test_multi_column_cards_bind_the_intended_field(self):
         bindings = {
