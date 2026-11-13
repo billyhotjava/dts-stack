@@ -2,6 +2,12 @@
 
 -- 按时完成率包含周期外完成分母；缺少任一健康度子指标时不评分。
 SELECT k.plan_year,k.plan_month,
+ROUND((k.on_time_cnt+k.overdue_completed_cnt+k.outside_completed_cnt)::numeric
+ /NULLIF(k.due_cnt+k.outside_completed_cnt,0)*100,2) AS pjm_prog_completion_rate,
+ROUND((k.overdue_completed_cnt+k.outside_completed_cnt)::numeric
+ /NULLIF(k.total_cnt+k.outside_completed_cnt,0)*100,2) AS pjm_prog_overdue_completion_rate,
+ROUND((k.milestone_on_time_cnt+k.milestone_overdue_completed_cnt)::numeric
+ /NULLIF(k.incomplete_milestone_cnt+k.milestone_on_time_cnt+k.milestone_overdue_completed_cnt,0)*100,2) AS pjm_prog_milestone_completion_rate,
 ROUND((k.on_time_cnt)::numeric / NULLIF((k.due_cnt+k.outside_completed_cnt),0) * 100,2) AS pjm_prog_on_time_rate,
 ROUND((k.overdue_incomplete_unchanged_non_general_cnt+k.overdue_incomplete_changed_non_general_cnt)::numeric / NULLIF((k.due_cnt),0) * 100,2) AS pjm_prog_overdue_rate,
 ROUND((k.abnormal_pending_non_general_cnt+k.overdue_incomplete_unchanged_non_general_cnt)::numeric / NULLIF((k.due_cnt),0) * 100,2) AS pjm_prog_abnormal_rate,

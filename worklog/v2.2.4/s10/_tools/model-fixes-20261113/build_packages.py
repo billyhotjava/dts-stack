@@ -150,7 +150,7 @@ def main():
                     relation = '"' + node["schema"] + '"."' + node["alias"] + '"'
                     statement = """SELECT json_build_object('rows',count(*),'hash',md5(coalesce(string_agg(clean::text,E'\\n' ORDER BY clean::text),'')))
  FROM (SELECT to_jsonb(t) - ARRAY(SELECT k FROM jsonb_object_keys(to_jsonb(t)) k
- WHERE k LIKE '\\_dts\\_%' OR k LIKE '%\\_id' OR k IN ('id','imported_at','source_imported_at','etl_time')) AS clean
+ WHERE k LIKE '\\_dts\\_%' OR k LIKE '%\\_id' OR k IN ('id','import_time','imported_at','source_imported_at','etl_time','patent_key')) AS clean
  FROM """ + relation + " t) canonical;"
                     hashes[node["name"]] = json.loads(sql(statement).strip())
                 rounds.append(hashes)
@@ -159,6 +159,36 @@ def main():
             if rounds[0] != rounds[1]:
                 raise AssertionError("Complete reload changed business data: " + domain)
             dbt(project, domain, "docs", "docs", "generate")
+            if domain == "pjm":
+                screen_results = []
+                for begin, end in [("2026-01-01", "2026-12-31"), ("2026-06-15", "2026-10-15"), ("2026-11-01", "2026-11-30")]:
+                    completion = []
+                    for path in sorted((ASSETS / "05-applications/pjm/current").glob("*.json")):
+                        for component in json.loads(path.read_text())["components"]:
+                            config = component.get("dataSource", {}).get("sqlConfig", {})
+                            query = config.get("query")
+                            if not query:
+                                continue
+                            query = re.sub(r"\[\[.*?\]\]", "", query, flags=re.S)
+                            for key, value in {"dateFrom": begin, "dateTo": end}.items():
+                                query = query.replace("{{" + key + "}}", "'" + value + "'")
+                            query = query.strip().rstrip(";")
+                            if "{{" in query or not re.match(r"^(SELECT|WITH)\b", query, re.I):
+                                raise AssertionError("Unbound screen query: " + path.name + "/" + component["id"])
+                            statement = "SET statement_timeout='20s'; SELECT coalesce(jsonb_agg(to_jsonb(result)), '[]'::jsonb) FROM (" + query + ") result;"
+                            rows = json.loads(sql(statement).strip())
+                            cfg = component.get("config", {})
+                            if component.get("type") == "number-card" and rows:
+                                field = cfg.get("valueField")
+                                if field and field not in rows[0]:
+                                    raise AssertionError("Missing card valueField: " + component["id"])
+                                if cfg.get("metricCode") == "pjm_prog_completion_rate":
+                                    completion.append(rows[0][field] if field else next(iter(rows[0].values())))
+                            screen_results.append({"screen": path.name, "component": component["id"], "begin": begin, "end": end, "rows": len(rows)})
+                    if len(completion) != 3 or len(set(completion)) != 1:
+                        raise AssertionError("Three completion-rate screens disagree: " + str(completion))
+                save(evidence / "pjm-screen-queries.json", screen_results)
+                print("PJM screen queries PASS", len(screen_results), flush=True)
             manifest = json.loads((project / "target/manifest.json").read_text())
             catalog = json.loads((project / "target/catalog.json").read_text())
             models = [n for n in manifest["nodes"].values() if n["resource_type"] == "model"]
@@ -170,7 +200,8 @@ def main():
             contract["package"]["sourceCommit"] = commit
             inventory = contract.setdefault("inventory", {})
             technical = sum(bool(n.get("meta", {}).get("dts", {}).get("technicalOnly")) for n in models)
-            inventory.update(models=len(models), modelSpecs=len(models)-technical, technicalModels=technical,
+            inventory.update(modelColumns=sum(len(n.get('columns', {})) for n in models),
+                             models=len(models), modelSpecs=len(models)-technical, technicalModels=technical,
                              sources=len(manifest.get("sources", {})),
                              dbtTests=sum(n["resource_type"] == "test" for n in manifest["nodes"].values()))
             contract_path.write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
@@ -193,7 +224,8 @@ def main():
             packages[domain] = {"file": filename, "sha256": sha(archive), "sourceCommit": commit,
                 "models": len(models), "canonicalModels": len(models)-technical, "odsModels": len(ods),
                 "technicalModels": technical, "tests": inventory["dbtTests"], "buildResults": dict(counts),
-                "fullReloadBusinessDataUnchanged": True}
+                "fullReloadBusinessDataUnchanged": True,
+                "comparisonExcludes": ["ODS append history", "*_id", "_dts_*", "id", "import_time", "imported_at", "source_imported_at", "etl_time", "patent_key"]}
             save(output / "delivery-manifest.json", {"sourceCommit": commit, "architecture": "linux/arm64",
                  "dbtImage": image, "dbtImageId": image_info["Id"], "platformGuardJarSha256": sha(args.platform_jar),
                  "sqlPolicyModels": len(policy_files), "modelPackages": packages})

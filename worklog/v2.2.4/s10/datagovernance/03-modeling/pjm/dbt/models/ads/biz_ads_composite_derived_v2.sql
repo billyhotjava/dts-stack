@@ -3,9 +3,16 @@
 -- 综合域二次指标：对齐二次指标大表 #17-18
 -- 依赖: 3 个 derived 表 + progress kpi 表
 
+WITH periods AS (
+ SELECT plan_year AS period_year, plan_month AS period_month FROM {{ ref('biz_ads_progress_kpi_v2') }}
+ UNION
+ SELECT period_year, period_month FROM {{ ref('biz_ads_quality_derived_v2') }}
+ UNION
+ SELECT period_year, period_month FROM {{ ref('biz_ads_tech_state_derived_v2') }}
+)
 SELECT
-  p.plan_year                                AS period_year,
-  p.plan_month                               AS period_month,
+  periods.period_year                                AS period_year,
+  periods.period_month                               AS period_month,
 
   -- 三域健康度评分（来自 derived 表）
   pd.pjm_prog_health_score,
@@ -56,11 +63,13 @@ SELECT
        ELSE 'green'
   END AS risk_warning_level
 
-FROM {{ ref('biz_ads_progress_kpi_v2') }} p
+FROM periods
+LEFT JOIN {{ ref('biz_ads_progress_kpi_v2') }} p
+ ON p.plan_year = periods.period_year AND p.plan_month = periods.period_month
 LEFT JOIN {{ ref('biz_ads_progress_derived_v2') }} pd
-  ON pd.plan_year = p.plan_year AND pd.plan_month = p.plan_month
+  ON pd.plan_year = periods.period_year AND pd.plan_month = periods.period_month
 LEFT JOIN {{ ref('biz_ads_quality_derived_v2') }} qd
-  ON qd.period_year = p.plan_year AND qd.period_month = p.plan_month
+  ON qd.period_year = periods.period_year AND qd.period_month = periods.period_month
 LEFT JOIN {{ ref('biz_ads_tech_state_derived_v2') }} td
-  ON td.period_year = p.plan_year AND td.period_month = p.plan_month
-ORDER BY p.plan_year, p.plan_month
+  ON td.period_year = periods.period_year AND td.period_month = periods.period_month
+ORDER BY periods.period_year, periods.period_month

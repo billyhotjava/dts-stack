@@ -1,7 +1,7 @@
 {{ config(materialized='table', tags=['finance', 'biz', 'dwd', 'contract-balance']) }}
 
 -- 合同辅助余额明细事实：一行 = 科目 × 部门 × 合同的一条余额。
--- 款项类型按科目首位（1 预付 / 2 应付）；费用类别取科目名称“一级科目-明细”中的明细部分。
+-- 款项类型仅识别已约定的 1123 预付、2202 应付；其他科目保留为其他；费用类别取科目名称“一级科目-明细”中的明细部分。
 
 SELECT
   s.source_row_id AS contract_balance_id,
@@ -26,5 +26,6 @@ SELECT
   cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM {{ ref('stg_fin__contract_balance') }} s
 LEFT JOIN {{ ref('dim_contract_balance_type') }} bt
-  ON bt.subject_first_digit = substr(s.subject_code, 1, 1)
-  OR (bt.code = 'OTHER' AND substr(s.subject_code, 1, 1) NOT IN ('1', '2'))
+  ON bt.code = CASE WHEN s.subject_code LIKE '1123%' THEN 'PREPAID'
+                    WHEN s.subject_code LIKE '2202%' THEN 'PAYABLE'
+                    ELSE 'OTHER' END

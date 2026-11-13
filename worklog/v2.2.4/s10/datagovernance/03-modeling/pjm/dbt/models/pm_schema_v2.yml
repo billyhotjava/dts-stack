@@ -4091,6 +4091,9 @@ models:
         warn_on_time_rate: ATTRIBUTE
         warn_overdue_rate: ATTRIBUTE
         warn_milestone_rate: ATTRIBUTE
+        pjm_prog_completion_rate: MEASURE
+        pjm_prog_overdue_completion_rate: MEASURE
+        pjm_prog_milestone_completion_rate: MEASURE
   columns:
   - name: plan_year
     description: 计划年份
@@ -4125,6 +4128,15 @@ models:
   - name: warn_milestone_rate
     description: 预警里程碑比率
     data_type: boolean
+  - name: pjm_prog_completion_rate
+    description: 节点完成率，0..100 百分数；零分母为空。跨期须按 DWD 整段周期重算。
+    data_type: numeric
+  - name: pjm_prog_overdue_completion_rate
+    description: 超期完成率，0..100 百分数；零分母为空。跨期须按 DWD 整段周期重算。
+    data_type: numeric
+  - name: pjm_prog_milestone_completion_rate
+    description: 里程碑完成率，0..100 百分数；零分母为空。跨期须按 DWD 整段周期重算。
+    data_type: numeric
 - name: biz_ads_quality_derived_v2
   description: 质量二次指标：全量现存量与当期新增量分开计算；无分母时不生成比率和健康评分
   config:

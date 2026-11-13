@@ -13,7 +13,7 @@ SELECT
   sum(d.total_budget) AS total_budget,
   sum(d.book_cost) AS book_cost,
   sum(d.remaining_budget) AS remaining_budget,
-  sum(d.overrun_amount) AS overrun_amount,
+  greatest(sum(d.book_cost) - sum(d.total_budget), 0) AS overrun_amount,
   CASE WHEN coalesce(sum(d.total_budget), 0) = 0 THEN NULL
        ELSE round(coalesce(sum(d.book_cost), 0) / sum(d.total_budget) * 100, 2) END AS execution_rate,
   cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time

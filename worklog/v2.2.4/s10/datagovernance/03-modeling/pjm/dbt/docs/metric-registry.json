@@ -69,7 +69,7 @@
         "rule": "<"
       },
       "excelRef": "原始指标 #9 节点完成百分比",
-      "dbtField": "biz_ads_progress_kpi_v2.completion_rate"
+      "dbtField": "biz_ads_progress_derived_v2.pjm_prog_completion_rate"
     },
     "pjm_prog_on_time_rate": {
       "code": "pjm_prog_on_time_rate",
@@ -92,7 +92,7 @@
         "rule": "<"
       },
       "excelRef": "二次指标 #1 pjm_prog_on_time_rate",
-      "dbtField": "biz_ads_progress_kpi_v2.on_time_rate"
+      "dbtField": "biz_ads_progress_derived_v2.pjm_prog_on_time_rate"
     },
     "pjm_prog_overdue_rate": {
       "code": "pjm_prog_overdue_rate",
@@ -116,7 +116,7 @@
         "rule": ">"
       },
       "excelRef": "二次指标 #2 pjm_prog_overdue_rate",
-      "dbtField": "biz_ads_progress_kpi_v2.overdue_rate"
+      "dbtField": "biz_ads_progress_derived_v2.pjm_prog_overdue_rate"
     },
     "pjm_prog_abnormal_rate": {
       "code": "pjm_prog_abnormal_rate",
@@ -140,7 +140,7 @@
         "rule": ">"
       },
       "excelRef": "二次指标 #3 pjm_prog_abnormal_rate",
-      "dbtField": "biz_ads_progress_kpi_v2.abnormal_rate"
+      "dbtField": "biz_ads_progress_derived_v2.pjm_prog_abnormal_rate"
     },
     "pjm_prog_overdue_completion_rate": {
       "code": "pjm_prog_overdue_completion_rate",
@@ -163,7 +163,7 @@
         "rule": ">"
       },
       "excelRef": "原始指标 #11 超期完成节点百分比",
-      "dbtField": "biz_ads_progress_kpi_v2.overdue_completion_rate"
+      "dbtField": "biz_ads_progress_derived_v2.pjm_prog_overdue_completion_rate"
     },
     "pjm_prog_incomplete_cnt": {
       "code": "pjm_prog_incomplete_cnt",
@@ -229,7 +229,7 @@
         "rule": "<"
       },
       "excelRef": "原始指标 #26 里程碑节点完成总百分比",
-      "dbtField": "biz_ads_progress_kpi_v2.milestone_completion_rate"
+      "dbtField": "biz_ads_progress_derived_v2.pjm_prog_milestone_completion_rate"
     },
     "pjm_prog_milestone_on_time_rate": {
       "code": "pjm_prog_milestone_on_time_rate",
@@ -252,7 +252,7 @@
         "rule": "<"
       },
       "excelRef": "二次指标 #4 pjm_prog_milestone_on_time_rate",
-      "dbtField": "biz_ads_progress_kpi_v2.milestone_on_time_rate"
+      "dbtField": "biz_ads_progress_derived_v2.pjm_prog_milestone_on_time_rate"
     },
     "pjm_prog_high_risk_incomplete": {
       "code": "pjm_prog_high_risk_incomplete",
