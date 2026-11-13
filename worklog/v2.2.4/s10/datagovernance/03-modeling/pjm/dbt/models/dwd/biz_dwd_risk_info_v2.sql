@@ -36,7 +36,7 @@ derived AS (
     to_char(n.last_update_time, 'YYYY-MM') AS last_update_month,
     EXTRACT(YEAR FROM n.risk_submit_date)::int AS submit_year,
     EXTRACT(QUARTER FROM n.risk_submit_date)::int AS submit_quarter,
-    COALESCE(n.last_update_time, current_date) AS state_as_of_date
+    current_date AS state_as_of_date
   FROM normalized n
 )
 

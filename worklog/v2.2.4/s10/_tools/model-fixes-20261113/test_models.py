@@ -106,7 +106,7 @@ class FullSnapshotTest(unittest.TestCase):
 
     def test_equipment_complete_file_removes_missing_device_without_touching_other_task(self):
         first = dict(device_no="DEVICE-A", resp_unit="D")
-        removed = dict(device_no="DEVICE-B", resp_unit="D")
+        removed = dict(device_no="DEVICE-B", parent_device_no="DEVICE-A", resp_unit="D")
         rows = batch([first, removed], "old", "2026-11-01", "TASK-A") + batch(
             [first], "new", "2026-11-02", "TASK-A") + batch(
             [dict(device_no="OTHER", resp_unit="D")], "other", "2026-10-01", "TASK-B")

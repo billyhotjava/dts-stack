@@ -13,12 +13,13 @@ SELECT
   {{ nullif_placeholder("o.contract_name") }} AS contract_name,
   {{ nullif_placeholder("o.research_party") }} AS research_party,
 
-  {{ fin_parse_numeric_safe("o.contract_amount") }}::numeric(22,6) AS contract_amount,
-  {{ fin_parse_numeric_safe("o.labor_cost") }}::numeric(22,6) AS labor_cost,
-  {{ fin_parse_numeric_safe("o.prepaid_amount") }}::numeric(22,6) AS prepaid_amount,
-  {{ fin_parse_numeric_safe("o.payable_amount") }}::numeric(22,6) AS payable_amount,
+  {{ fin_parse_numeric_safe("o.contract_amount", "万元") }}::numeric(22,6) AS contract_amount,
+  {{ fin_parse_numeric_safe("o.labor_cost", "万元") }}::numeric(22,6) AS labor_cost,
+  {{ fin_parse_numeric_safe("o.prepaid_amount", "万元") }}::numeric(22,6) AS prepaid_amount,
+  {{ fin_parse_numeric_safe("o.payable_amount", "万元") }}::numeric(22,6) AS payable_amount,
 
   {{ nullif_placeholder("o.resp_person") }} AS resp_person,
   {{ nullif_placeholder("o.resp_unit") }} AS resp_unit
-FROM {{ ref('ods_finance_research_contract') }} o
+FROM ({{ dts_latest_snapshot(ref('ods_finance_research_contract'), ['contract_year', 'resp_unit']) }}) o
 WHERE {{ nullif_placeholder("o.contract_no") }} IS NOT NULL
+  AND coalesce({{ nullif_placeholder("o.contract_no") }}, '') NOT IN ('合计', '总计', '小计')

@@ -27,7 +27,7 @@ derived AS (
     to_char(n.last_update_time, 'YYYY-MM') AS last_update_month,
     EXTRACT(YEAR FROM n.issue_date)::int AS issue_year,
     EXTRACT(QUARTER FROM n.issue_date)::int AS issue_quarter,
-    COALESCE(n.last_update_time, current_date) AS state_as_of_date,
+    current_date AS state_as_of_date,
     CASE
       WHEN btrim(COALESCE(n.zero_plan, '')) IN ('', '无') THEN false
       ELSE true

@@ -273,7 +273,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND(COALESCE(SUM(d.total_fund), 0) / 10000, 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "query": "SELECT ROUND(COALESCE(SUM(d.total_fund), 0), 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -385,7 +385,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND(COALESCE(SUM(d.total_spent), 0) / 10000, 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "query": "SELECT ROUND(COALESCE(SUM(d.total_spent), 0), 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -497,7 +497,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND(COALESCE(SUM(GREATEST(d.remaining_fund, 0)), 0) / 10000, 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "query": "SELECT ROUND(COALESCE(SUM(GREATEST(d.remaining_fund, 0)), 0), 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -609,7 +609,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND(COALESCE(SUM(d.arrears_fund) FILTER (WHERE d.project_phase_code = 'CLOSED_PRIOR_YEAR'), 0) / 10000, 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "query": "SELECT ROUND(COALESCE(SUM(d.arrears_fund) FILTER (WHERE d.project_phase_code = 'CLOSED_PRIOR_YEAR'), 0), 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -721,7 +721,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND(COALESCE(SUM(d.received_fund), 0) / 10000, 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "query": "SELECT ROUND(COALESCE(SUM(d.received_fund), 0), 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -833,7 +833,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND(COALESCE(SUM(d.pending_receipt), 0) / 10000, 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "query": "SELECT ROUND(COALESCE(SUM(d.pending_receipt), 0), 2) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -1078,7 +1078,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_model, ROUND(d.total_fund / 10000, 2) AS total_fund, ROUND(d.total_spent / 10000, 2) AS total_spent, ROUND(d.remaining_fund / 10000, 2) AS remaining_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.is_major_project ORDER BY d.total_fund DESC, d.project_model",
+          "query": "SELECT d.project_model, ROUND(d.total_fund, 2) AS total_fund, ROUND(d.total_spent, 2) AS total_spent, ROUND(d.remaining_fund, 2) AS remaining_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.is_major_project ORDER BY d.total_fund DESC, d.project_model",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -1199,7 +1199,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_model AS \"项目型号\", TO_CHAR(d.arrears_fund / 10000, 'FM999,999,999,990.00') AS \"欠拨金额(万)\", d.client_unit AS \"甲方单位\", TO_CHAR(d.cycle_end_date, 'YYYY-MM') AS \"研制结束\" FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.project_phase_code = 'CLOSED_PRIOR_YEAR' AND COALESCE(d.arrears_fund, 0) > 0 ORDER BY d.arrears_fund DESC, d.project_model",
+          "query": "SELECT d.project_model AS \"项目型号\", TO_CHAR(d.arrears_fund, 'FM999,999,999,990.00') AS \"欠拨金额(万)\", d.client_unit AS \"甲方单位\", TO_CHAR(d.cycle_end_date, 'YYYY-MM') AS \"研制结束\" FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.project_phase_code = 'CLOSED_PRIOR_YEAR' AND COALESCE(d.arrears_fund, 0) > 0 ORDER BY d.arrears_fund DESC, d.project_model",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
@@ -1356,7 +1356,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_model AS \"项目型号\", d.dept_name AS \"研究室\", d.channel AS \"渠道\", TO_CHAR(d.cycle_start_date, 'YYYY.MM') || '-' || TO_CHAR(d.cycle_end_date, 'YYYY.MM') AS \"研制周期\", TO_CHAR(d.total_fund / 10000, 'FM999,999,999,990.00') AS \"总经费\", TO_CHAR(d.total_spent / 10000, 'FM999,999,999,990.00') AS \"总支出\", TO_CHAR(d.remaining_fund / 10000, 'FM999,999,999,990.00') AS \"剩余经费\", TO_CHAR(d.received_fund / 10000, 'FM999,999,999,990.00') AS \"已收款\", TO_CHAR(d.pending_receipt / 10000, 'FM999,999,999,990.00') AS \"待收经费\", d.project_attribute AS \"项目属性\" FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.project_phase_code = 'ACTIVE' ORDER BY d.is_major_project DESC, d.total_fund DESC, d.project_model",
+          "query": "SELECT d.project_model AS \"项目型号\", d.dept_name AS \"研究室\", d.channel AS \"渠道\", TO_CHAR(d.cycle_start_date, 'YYYY.MM') || '-' || TO_CHAR(d.cycle_end_date, 'YYYY.MM') AS \"研制周期\", TO_CHAR(d.total_fund, 'FM999,999,999,990.00') AS \"总经费\", TO_CHAR(d.total_spent, 'FM999,999,999,990.00') AS \"总支出\", TO_CHAR(d.remaining_fund, 'FM999,999,999,990.00') AS \"剩余经费\", TO_CHAR(d.received_fund, 'FM999,999,999,990.00') AS \"已收款\", TO_CHAR(d.pending_receipt, 'FM999,999,999,990.00') AS \"待收经费\", d.project_attribute AS \"项目属性\" FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.project_phase_code = 'ACTIVE' ORDER BY d.is_major_project DESC, d.total_fund DESC, d.project_model",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [

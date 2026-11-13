@@ -174,7 +174,7 @@ models:
     data_type: timestamp
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dws_research_contract_by_unit
   description: 科研采购合同责任单位汇总：每行代表统计年度×责任单位，金额万元。
   config:
@@ -243,4 +243,4 @@ models:
     data_type: bigint
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp

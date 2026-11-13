@@ -12,6 +12,8 @@ SELECT
   {{ nullif_placeholder("o.dept_name") }} AS dept_name,
   nullif({{ nullif_placeholder("o.contract_name") }}, '—') AS contract_name,
   {{ nullif_placeholder("o.contract_status") }} AS contract_status,
-  {{ parse_numeric_safe("o.balance") }}::numeric(18,2) AS balance
-FROM {{ ref('ods_finance_contract_balance') }} o
+  {{ parse_numeric_safe("o.balance", "元") }}::numeric(18,2) AS balance
+FROM ({{ dts_latest_snapshot(ref('ods_finance_contract_balance'), ['dept_name']) }}) o
 WHERE {{ nullif_placeholder("o.subject_code") }} IS NOT NULL
+  AND coalesce({{ nullif_placeholder("o.subject_code") }}, '') NOT IN ('合计', '总计', '小计')
+  AND coalesce({{ nullif_placeholder("o.contract_name") }}, '') NOT IN ('合计', '总计', '小计')

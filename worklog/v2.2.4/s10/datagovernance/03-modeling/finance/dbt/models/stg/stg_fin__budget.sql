@@ -17,8 +17,10 @@ SELECT
   {{ nullif_placeholder("o.cycle_start") }} AS cycle_start_raw,
   {{ nullif_placeholder("o.cycle_end") }} AS cycle_end_raw,
 
-  {{ fin_parse_numeric_safe("o.total_budget") }}::numeric(22,6) AS total_budget,
-  {{ fin_parse_numeric_safe("o.book_cost") }}::numeric(22,6) AS book_cost,
+  {{ fin_parse_numeric_safe("o.total_budget", "万元") }}::numeric(22,6) AS total_budget,
+  {{ fin_parse_numeric_safe("o.book_cost", "万元") }}::numeric(22,6) AS book_cost,
   {{ fin_parse_bool("o.is_major_project") }} AS is_major_project
-FROM {{ ref('ods_finance_budget') }} o
+FROM ({{ dts_latest_snapshot(ref('ods_finance_budget'), ['project_no', 'dept_name']) }}) o
 WHERE {{ nullif_placeholder("o.project_no") }} IS NOT NULL
+  AND coalesce({{ nullif_placeholder("o.project_no") }}, '') NOT IN ('合计', '总计', '小计')
+  AND coalesce({{ nullif_placeholder("o.budget_no") }}, '') NOT IN ('合计', '总计', '小计')

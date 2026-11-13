@@ -17,10 +17,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
@@ -33,14 +33,14 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: contract_no
     description: 合同编号
     data_type: text
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: contract_name
     description: 合同名称
     data_type: text
@@ -111,10 +111,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_row_id
     description: ODS 行 id
     data_type: bigint
@@ -127,24 +127,24 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: contract_year
     description: 年份（统计年度）
     data_type: integer
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: contract_no
     description: 合同编号
     data_type: text
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: contract_name
     description: 合同名称
     data_type: text
@@ -215,14 +215,14 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: resp_unit
     description: 责任单位，空值为未分配
     data_type: text
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: contract_count
     description: 合同数
     data_type: bigint

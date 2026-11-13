@@ -23,7 +23,7 @@ SELECT
   s.balance,
 
   s.imported_at,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM {{ ref('stg_fin__contract_balance') }} s
 LEFT JOIN {{ ref('dim_contract_balance_type') }} bt
   ON bt.subject_first_digit = substr(s.subject_code, 1, 1)

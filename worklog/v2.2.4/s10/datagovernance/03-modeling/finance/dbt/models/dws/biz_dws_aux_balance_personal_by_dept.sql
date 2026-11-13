@@ -9,6 +9,6 @@ SELECT
   sum(d.credit_balance) AS credit_total,
   sum(d.balance) AS net_balance,
   count(*) FILTER (WHERE d.attention_code IN ('LARGE_LOAN', 'DEBIT_REVIEW')) AS attention_count,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM {{ ref('biz_dwd_aux_balance_personal') }} d
 GROUP BY coalesce(d.employee_dept, '未分配')

@@ -35,5 +35,5 @@ SELECT
   coalesce(s.book_cost, 0) > coalesce(s.total_budget, 0) AS is_overrun,
 
   s.imported_at,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM cycle_parts s

@@ -11,7 +11,7 @@ WITH stg AS (
     long_cycle.canonical_code AS is_long_cycle_code,
     major_node.canonical_code AS affects_major_node_code,
     risk_alias.canonical_code AS risk_level,
-    COALESCE(s.last_update_time, current_date) AS state_as_of_date
+    current_date AS state_as_of_date
   FROM stg s
   LEFT JOIN {{ ref('dim_boolean_alias') }} long_cycle
     ON long_cycle.alias_raw = upper(s.is_long_cycle_raw)

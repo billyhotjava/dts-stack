@@ -4,914 +4,704 @@ SELECT
   o.id::bigint AS source_row_id,
   'ods_project_subject_domain_v2'::text AS source_table,
   COALESCE((
-  case
-    when o._dts_source_system is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o._dts_source_system as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o._dts_source_system as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o._dts_source_system as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_system as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ), 'excel') AS source_system,
   o._dts_import_time AS imported_at,
 
   (
-  case
-    when o.project_no is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.project_no as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS project_no,
   (
-  case
-    when o.subsystem is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.subsystem as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.subsystem as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.subsystem as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.subsystem as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS subsystem,
   (
-  case
-    when o.node_task is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.node_task as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.node_task as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.node_task as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.node_task as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS node_task,
   (
-  case
-    when o.owner is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.owner as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS owner,
   (
-  case
-    when o.dept is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.dept as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS dept,
   (
-  case
-    when o.dept_leader is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.dept_leader as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.dept_leader as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.dept_leader as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.dept_leader as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS dept_leader,
   (
-  case
-    when o.collab_dept is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.collab_dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.collab_dept as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.collab_dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.collab_dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS collab_dept,
   (
-  case
-    when o.supervisor_dept is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.supervisor_dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.supervisor_dept as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.supervisor_dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.supervisor_dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS supervisor_dept,
   (
-  case
-    when o.incomplete_reason is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.incomplete_reason as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.incomplete_reason as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.incomplete_reason as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.incomplete_reason as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS incomplete_reason,
   (
-  case
-    when o.risk_content is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.risk_content as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.risk_content as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.risk_content as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.risk_content as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS risk_content,
   (
-  case
-    when o.delay_impact is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.delay_impact as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.delay_impact as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.delay_impact as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.delay_impact as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS delay_impact,
   (
-  case
-    when o.institute_leader is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.institute_leader as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.institute_leader as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.institute_leader as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.institute_leader as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS institute_leader,
   (
-  case
-    when o.project_manager is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.project_manager as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.project_manager as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.project_manager as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.project_manager as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS project_manager,
   (
-  case
-    when o.filled_by is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.filled_by as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.filled_by as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.filled_by as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.filled_by as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS filled_by,
   (
-  case
-    when o.highlight is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.highlight as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.highlight as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.highlight as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.highlight as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS highlight,
   (
-  case
-    when o.deliverable is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.deliverable as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.deliverable as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.deliverable as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.deliverable as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS deliverable,
 
   (
-  case
-    when o.completion_status is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.completion_status as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.completion_status as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.completion_status as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.completion_status as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS completion_status_raw,
   (
-  case
-    when o.node_type is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.node_type as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.node_type as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.node_type as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.node_type as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS node_type_raw,
   (
-  case
-    when o.risk_level is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.risk_level as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.risk_level as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.risk_level as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.risk_level as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS risk_level_raw,
   (
-  case
-    when o.delay_applied is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.delay_applied as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.delay_applied as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.delay_applied as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.delay_applied as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS delay_applied_raw,
   (
-  case
-    when o.source is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.source as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.source as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.source as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.source as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS data_source,
 
   (
-  case
-    when o.plan_date is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_date as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) AS plan_date_raw,
   public.dts_try_to_date(cast((
-  case
-    when o.plan_start_date is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_start_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_start_date as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_start_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.plan_start_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) as text)) AS plan_start_date,
   public.dts_try_to_date(cast((
-  case
-    when o.plan_date is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_date as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) as text)) AS plan_date,
   public.dts_try_to_date(cast((
-  case
-    when o.actual_start_date is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_start_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_start_date as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_start_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.actual_start_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) as text)) AS actual_start_date,
   public.dts_try_to_date(cast((
-  case
-    when o.actual_date is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_date as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.actual_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) as text)) AS actual_date,
   public.dts_try_to_date(cast((
-  case
-    when o.delay_expected_date is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.delay_expected_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.delay_expected_date as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.delay_expected_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.delay_expected_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) as text)) AS delay_expected_date,
   public.dts_try_to_date(cast((
-  case
-    when o.original_plan_date is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.original_plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.original_plan_date as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.original_plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.original_plan_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) as text)) AS original_plan_date,
   public.dts_try_to_date(cast((
-  case
-    when o.last_update_time is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_time as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
   end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.last_update_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
 ) as text)) AS last_update_time,
 
-  (
-  case
-    when (
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-) is null then null
 
-    -- 去除千分位逗号后，标准数值: 123, -456.78
-    when regexp_replace((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), ',', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), ',', '', 'g')::numeric
 
-    -- 百分号: 72.4% → 72.4（保留原始数值，不除以100）
-    when regexp_replace((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[,%]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[,%]', '', 'g')::numeric
 
-    -- 带中文单位: 28天, 36.8亿, 12个 → 提取前面的数值
-    when regexp_replace((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[^\d.\-]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-         and (
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-) ~ '^\s*-?\d+\.?\d*\s*[^\d.\s]'
-      then regexp_replace((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[^\d.\-]', '', 'g')::numeric
+(
+  select case
+    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(n, ',', '')::numeric
 
-    -- 科学计数法: 1.23E+05, 1.23e5, 1.23E-3
-    when upper((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-)) ~ '^-?\d+(\.\d+)?[Ee][+\-]?\d+$'
-      then (
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-)::double precision::numeric
 
-    -- 全角数字转半角: ０１２３ → 0123
-    when translate((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '０１２３４５６７８９．', '0123456789.') ~ '^-?\d+(\.\d+)?$'
-      then translate((
-  case
-    when o.plan_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.plan_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '０１２３４５６７８９．', '0123456789.')::numeric
+    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
 
     else null
   end
+  from (
+    select
+
+      s as n, false as has_currency
+
+    from (
+      select case when v ~ '^\(.*\)$'
+                  then '-' || btrim(substring(v from 2 for length(v)-2))
+                  else v end as s
+      from (
+        select translate((
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.plan_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+),
+          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
+      ) normalized
+    ) accounting
+  ) numeric_input
 )::int AS plan_week,
-  (
-  case
-    when (
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-) is null then null
 
-    -- 去除千分位逗号后，标准数值: 123, -456.78
-    when regexp_replace((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), ',', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), ',', '', 'g')::numeric
 
-    -- 百分号: 72.4% → 72.4（保留原始数值，不除以100）
-    when regexp_replace((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[,%]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[,%]', '', 'g')::numeric
 
-    -- 带中文单位: 28天, 36.8亿, 12个 → 提取前面的数值
-    when regexp_replace((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[^\d.\-]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-         and (
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-) ~ '^\s*-?\d+\.?\d*\s*[^\d.\s]'
-      then regexp_replace((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[^\d.\-]', '', 'g')::numeric
+(
+  select case
+    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(n, ',', '')::numeric
 
-    -- 科学计数法: 1.23E+05, 1.23e5, 1.23E-3
-    when upper((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-)) ~ '^-?\d+(\.\d+)?[Ee][+\-]?\d+$'
-      then (
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-)::double precision::numeric
 
-    -- 全角数字转半角: ０１２３ → 0123
-    when translate((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '０１２３４５６７８９．', '0123456789.') ~ '^-?\d+(\.\d+)?$'
-      then translate((
-  case
-    when o.actual_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.actual_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '０１２３４５６７８９．', '0123456789.')::numeric
+    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
 
     else null
   end
+  from (
+    select
+
+      s as n, false as has_currency
+
+    from (
+      select case when v ~ '^\(.*\)$'
+                  then '-' || btrim(substring(v from 2 for length(v)-2))
+                  else v end as s
+      from (
+        select translate((
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.actual_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+),
+          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
+      ) normalized
+    ) accounting
+  ) numeric_input
 )::int AS actual_week,
-  (
-  case
-    when (
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-) is null then null
 
-    -- 去除千分位逗号后，标准数值: 123, -456.78
-    when regexp_replace((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), ',', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), ',', '', 'g')::numeric
 
-    -- 百分号: 72.4% → 72.4（保留原始数值，不除以100）
-    when regexp_replace((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[,%]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[,%]', '', 'g')::numeric
 
-    -- 带中文单位: 28天, 36.8亿, 12个 → 提取前面的数值
-    when regexp_replace((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[^\d.\-]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-         and (
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-) ~ '^\s*-?\d+\.?\d*\s*[^\d.\s]'
-      then regexp_replace((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '[^\d.\-]', '', 'g')::numeric
+(
+  select case
+    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(n, ',', '')::numeric
 
-    -- 科学计数法: 1.23E+05, 1.23e5, 1.23E-3
-    when upper((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-)) ~ '^-?\d+(\.\d+)?[Ee][+\-]?\d+$'
-      then (
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-)::double precision::numeric
 
-    -- 全角数字转半角: ０１２３ → 0123
-    when translate((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '０１２３４５６７８９．', '0123456789.') ~ '^-?\d+(\.\d+)?$'
-      then translate((
-  case
-    when o.last_update_week is null then null
-    -- 先清理不可见字符: BOM(U+FEFF), 零宽空格(U+200B), 不间断空格(U+00A0)
-    when upper(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')))
-      in ('', '/', '-', '--', 'N/A', 'NA', 'NULL',
-          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      then null
-    -- 正则兜底: 所有 # 开头的 Excel 错误模式
-    when btrim(cast(o.last_update_week as text)) ~ '^#[A-Z/]+[!?]?$' then null
-    else nullif(btrim(regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g')), '')
-  end
-), '０１２３４５６７８９．', '0123456789.')::numeric
+    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
 
     else null
   end
+  from (
+    select
+
+      s as n, false as has_currency
+
+    from (
+      select case when v ~ '^\(.*\)$'
+                  then '-' || btrim(substring(v from 2 for length(v)-2))
+                  else v end as s
+      from (
+        select translate((
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+),
+          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
+      ) normalized
+    ) accounting
+  ) numeric_input
 )::int AS last_update_week
-FROM {{ ref('ods_project_subject_domain_v2') }} o
+FROM (
+with snapshot_source as (
+  select * from {{ ref('ods_project_subject_domain_v2') }}
+),
+scoped as (
+  select o.*,
+
+    coalesce(
+
+      (
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+)
+      , '') as snapshot_scope_1,
+
+    coalesce(
+
+      (
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+)
+      , '') as snapshot_scope_2,
+
+    coalesce(
+      nullif((
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+), 'package-fixture'),
+      nullif((
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+), (
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+)),
+      o._dts_import_time::text,
+      '__legacy_unbatched__'
+    ) as snapshot_batch
+  from snapshot_source o
+),
+batches as (
+  select snapshot_scope_1, snapshot_scope_2,
+    snapshot_batch, max(_dts_import_time) as imported_at, max(id) as last_row_id
+  from scoped
+  group by snapshot_scope_1, snapshot_scope_2,  snapshot_batch
+),
+ranked_batches as (
+  select *, row_number() over (
+    partition by snapshot_scope_1, snapshot_scope_2
+    order by imported_at desc nulls last, last_row_id desc
+  ) as batch_rank
+  from batches
+)
+select o.*
+from snapshot_source o
+where exists (
+  select 1 from ranked_batches b
+  where b.batch_rank = 1
+
+    and b.snapshot_scope_1 = coalesce(
+
+      (
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+)
+      , '')
+
+    and b.snapshot_scope_2 = coalesce(
+
+      (
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+)
+      , '')
+
+    and b.snapshot_batch = coalesce(
+      nullif((
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+), 'package-fixture'),
+      nullif((
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+), (
+  select case
+    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      or s ~ '^#[A-Z/]+[!?]?$' then null
+    else s
+  end
+  from (
+    select btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) as s
+  ) placeholder_input
+)),
+      o._dts_import_time::text,
+      '__legacy_unbatched__'
+    )
+)) o

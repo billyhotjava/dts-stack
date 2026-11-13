@@ -10,7 +10,7 @@ WITH stg AS (
 ), derived AS (
   SELECT
     s.*,
-    COALESCE(s.last_update_time, current_date) AS state_as_of_date,
+    current_date AS state_as_of_date,
     (s.final_closure_date IS NOT NULL OR s.closure_status = '已闭环') AS is_closed
   FROM stg s
 )

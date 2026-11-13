@@ -5,6 +5,13 @@
 -- 管控完成时间是计划完成时间，实际完成时间为空表示风险还没完成。
 -- 风险分类不在 技术/进度/成本/设计/质量/其他 之内（含空）的归入“其他”，风险级别去掉“风险”二字后只认 高/中/低；原值都保留。
 
+WITH snapshot_rows as (
+  select r.*, s.project_scope as _dts_project_scope, s.resp_unit as _dts_department_scope
+  from {{ ref('ods_eqp_risk') }} r
+  left join {{ ref('stg_eqp__snapshot_scope') }} s
+    on s.task_no = {{ nullif_placeholder("r.project_no") }}
+)
+
 SELECT
   o.id::bigint AS source_row_id,
   'ods_eqp_risk'::text AS source_table,
@@ -31,4 +38,4 @@ SELECT
   CASE replace({{ nullif_placeholder("o.risk_level") }}, '风险', '')
     WHEN '高' THEN '高' WHEN '中' THEN '中' WHEN '低' THEN '低'
   END AS risk_level
-FROM {{ ref('ods_eqp_risk') }} o
+FROM ({{ dts_latest_snapshot('snapshot_rows', ['_dts_project_scope', '_dts_department_scope']) }}) o

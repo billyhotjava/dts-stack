@@ -5,6 +5,13 @@
 -- 日期支持 Excel 序列号与常见写法；只填到月份的计划（2026年9月）按当月最后一天解析，见 eqp_parse_date。
 -- 这里的"序号"只是导入行号，不表示任务层级。
 
+WITH snapshot_rows as (
+  select r.*, s.project_scope as _dts_project_scope, s.resp_unit as _dts_department_scope
+  from {{ ref('ods_eqp_node_plan_import') }} r
+  left join {{ ref('stg_eqp__snapshot_scope') }} s
+    on s.task_no = {{ nullif_placeholder("r.device_no") }}
+)
+
 SELECT
   o.id::bigint AS source_row_id,
   'ods_eqp_node_plan_import'::text AS source_table,
@@ -19,4 +26,4 @@ SELECT
   regexp_replace({{ nullif_placeholder("o.node_name") }}, '\s', '', 'g') AS node_name,
   {{ eqp_parse_date("o.plan_finish_date") }} AS plan_finish_date,
   {{ eqp_parse_date("o.actual_finish_date") }} AS actual_finish_date
-FROM {{ ref('ods_eqp_node_plan_import') }} o
+FROM ({{ dts_latest_snapshot('snapshot_rows', ['_dts_project_scope', '_dts_department_scope']) }}) o

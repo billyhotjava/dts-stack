@@ -21,7 +21,7 @@ derived AS (
 )
 
 SELECT
-  concat('budget:', to_char(d.snapshot_date, 'YYYYMMDD'), ':', d.budget_no) AS budget_id,
+  concat('budget:', d.project_no, ':', to_char(d.snapshot_date, 'YYYYMMDD'), ':', d.budget_no) AS budget_id,
 
   d.source_row_id,
   d.source_table,
@@ -49,5 +49,6 @@ SELECT
   END AS execution_rate_line,
 
   cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time,
-  d.snapshot_date
+  d.snapshot_date,
+  (d.snapshot_date = MAX(d.snapshot_date) OVER (PARTITION BY d.project_no, d.research_lab)) AS is_latest_snapshot
 FROM derived d

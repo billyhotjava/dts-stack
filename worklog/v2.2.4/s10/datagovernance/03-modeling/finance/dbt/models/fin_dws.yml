@@ -83,7 +83,7 @@ models:
     data_type: numeric
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dws_budget_by_dept
   description: 预算执行科室汇总。
   config:
@@ -147,7 +147,7 @@ models:
     data_type: numeric
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dws_research_fund_by_channel
   description: 科研经费渠道汇总。
   config:
@@ -155,8 +155,7 @@ models:
       enforced: true
     meta:
       dts:
-        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
-          model grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared model grain
         modelType: SUMMARY
         layer: DWS
         domainCode: FINANCE
@@ -194,20 +193,20 @@ models:
     description: 项目数
     data_type: bigint
   - name: total_fund
-    description: 总经费（元）
+    description: 总经费（万元）
     data_type: numeric
   - name: total_spent
-    description: 总支出（元）
+    description: 总支出（万元）
     data_type: numeric
   - name: received_fund
-    description: 累计收款（元）
+    description: 累计收款（万元）
     data_type: numeric
   - name: arrears_fund
-    description: 欠拨费用（元）
+    description: 欠拨费用（万元）
     data_type: numeric
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dws_contract_balance_by_dept
   description: 合同余额部门汇总，分预付、应付、其他。
   config:
@@ -267,7 +266,7 @@ models:
     data_type: bigint
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dws_aux_balance_personal_by_dept
   description: 个人往来部门汇总。
   config:
@@ -275,8 +274,7 @@ models:
       enforced: true
     meta:
       dts:
-        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
-          model grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared model grain
         modelType: SUMMARY
         layer: DWS
         domainCode: FINANCE
@@ -327,4 +325,4 @@ models:
     data_type: bigint
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp

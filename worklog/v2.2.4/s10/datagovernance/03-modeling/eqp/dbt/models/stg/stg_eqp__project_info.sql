@@ -7,7 +7,13 @@
 -- 金额单位按客户表头为万元（批复金额表头未写单位，按万元理解）；这里只保留各任务自己的填报值，逐级汇总在 DWS。
 -- 三张 DWD 都从这里取层级，不再各自内联一份层级 CTE。
 
-WITH base AS (
+WITH snapshot_rows as (
+  select r.*, s.project_scope as _dts_project_scope, s.resp_unit as _dts_department_scope
+  from {{ ref('ods_eqp_project_info') }} r
+  left join {{ ref('stg_eqp__snapshot_scope') }} s
+    on s.task_no = {{ nullif_placeholder("r.device_no") }}
+),
+base AS (
   SELECT
     o.id::bigint AS source_row_id,
     'ods_eqp_project_info'::text AS source_table,
@@ -23,12 +29,12 @@ WITH base AS (
     {{ nullif_placeholder("o.resp_person") }} AS resp_person,
     {{ eqp_parse_date("o.capability_deadline") }} AS capability_deadline,
 
-    {{ parse_numeric_safe("o.approved_amount") }}::numeric AS approved_amount,
-    {{ parse_numeric_safe("o.contract_amount") }}::numeric AS contract_amount,
-    {{ parse_numeric_safe("o.paid_amount") }}::numeric AS paid_amount,
-    {{ parse_numeric_safe("o.unpaid_amount") }}::numeric AS unpaid_amount,
-    {{ parse_numeric_safe("o.deduction_amount") }}::numeric AS deduction_amount
-  FROM {{ ref('ods_eqp_project_info') }} o
+    {{ parse_numeric_safe("o.approved_amount", "万元") }}::numeric AS approved_amount,
+    {{ parse_numeric_safe("o.contract_amount", "万元") }}::numeric AS contract_amount,
+    {{ parse_numeric_safe("o.paid_amount", "万元") }}::numeric AS paid_amount,
+    {{ parse_numeric_safe("o.unpaid_amount", "万元") }}::numeric AS unpaid_amount,
+    {{ parse_numeric_safe("o.deduction_amount", "万元") }}::numeric AS deduction_amount
+  FROM ({{ dts_latest_snapshot('snapshot_rows', ['_dts_project_scope', '_dts_department_scope']) }}) o
 ),
 tasks AS (
   SELECT * FROM base WHERE task_no IS NOT NULL

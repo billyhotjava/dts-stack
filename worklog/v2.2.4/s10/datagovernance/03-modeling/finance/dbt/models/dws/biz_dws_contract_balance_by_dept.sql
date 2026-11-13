@@ -9,6 +9,6 @@ SELECT
   coalesce(sum(d.balance) FILTER (WHERE d.balance_type_code = 'OTHER'), 0) AS other_balance,
   count(DISTINCT d.contract_name) AS contract_count,
   count(*) AS record_count,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM {{ ref('biz_dwd_contract_balance') }} d
 GROUP BY coalesce(d.dept_name, '未分配')

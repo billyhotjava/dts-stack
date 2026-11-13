@@ -367,7 +367,7 @@ models:
     data_type: timestamp without time zone
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
   config:
     contract:
       enforced: true
@@ -602,7 +602,7 @@ models:
     data_type: timestamp without time zone
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
   config:
     contract:
       enforced: true
@@ -779,7 +779,7 @@ models:
     data_type: timestamp without time zone
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
   config:
     contract:
       enforced: true

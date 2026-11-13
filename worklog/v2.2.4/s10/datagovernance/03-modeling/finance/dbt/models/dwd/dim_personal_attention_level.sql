@@ -10,6 +10,7 @@
 SELECT attention_level_id, code, label, threshold_amount, sort_order
 FROM (
   VALUES
+    ('attention_unknown', 'UNKNOWN', '金额缺失或格式无效，待核对', NULL::numeric(18,2), 0),
     ('attention_large_loan', 'LARGE_LOAN', '大额借款，督促还款', 20000.00::numeric(18,2), 1),
     ('attention_outstanding', 'OUTSTANDING', '借款未还', NULL::numeric(18,2), 2),
     ('attention_debit_review', 'DEBIT_REVIEW', '借方余额，核实是否多付', NULL::numeric(18,2), 3),

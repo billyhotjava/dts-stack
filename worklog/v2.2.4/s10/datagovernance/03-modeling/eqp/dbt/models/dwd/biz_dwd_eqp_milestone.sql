@@ -169,6 +169,6 @@ SELECT
   s.source_table,
   s.source_system,
   s.imported_at AS source_imported_at,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM started s
 JOIN {{ ref('dim_eqp_milestone_status') }} st ON st.code = s.status_code

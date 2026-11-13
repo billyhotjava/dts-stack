@@ -111,7 +111,7 @@ models:
     data_type: timestamp
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dwd_research_fund
   description: 科研项目经费明细事实：每行代表一个科研事业型号的经费记录。
   config:
@@ -119,8 +119,7 @@ models:
       enforced: true
     meta:
       dts:
-        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
-          model grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared model grain
         modelType: FACT
         layer: DWD
         domainCode: FINANCE
@@ -206,22 +205,22 @@ models:
     description: 研制结束日期
     data_type: date
   - name: total_fund
-    description: 总经费（元）
+    description: 总经费（万元）
     data_type: numeric
   - name: total_spent
-    description: 总支出（元）
+    description: 总支出（万元）
     data_type: numeric
   - name: received_fund
-    description: 累计收款（元）
+    description: 累计收款（万元）
     data_type: numeric
   - name: arrears_fund
-    description: 欠拨费用（元）
+    description: 欠拨费用（万元）
     data_type: numeric
   - name: remaining_fund
-    description: 剩余经费 = 总经费 − 总支出（元）
+    description: 剩余经费 = 总经费 − 总支出（万元）
     data_type: numeric
   - name: pending_receipt
-    description: 待收经费 = 总经费 − 累计收款，不小于 0（元）
+    description: 待收经费 = 总经费 − 累计收款，不小于 0（万元）
     data_type: numeric
   - name: is_overspent
     description: 是否超支
@@ -231,7 +230,7 @@ models:
     data_type: timestamp
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dwd_contract_balance
   description: 合同辅助余额明细事实：每行代表科目×部门×合同的余额记录。
   config:
@@ -339,7 +338,7 @@ models:
     data_type: timestamp
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp
 - name: biz_dwd_aux_balance_personal
   description: 个人往来余额明细事实：每行代表科目×职工的余额记录。
   config:
@@ -347,8 +346,7 @@ models:
       enforced: true
     meta:
       dts:
-        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
-          model grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared model grain
         modelType: FACT
         layer: DWD
         domainCode: FINANCE
@@ -456,6 +454,7 @@ models:
           - DEBIT_REVIEW
           - CREDIT
           - SETTLED
+          - UNKNOWN
         config:
           severity: warn
   - name: attention_label
@@ -469,4 +468,4 @@ models:
     data_type: timestamp
   - name: etl_time
     description: 加工时间
-    data_type: timestamp with time zone
+    data_type: timestamp

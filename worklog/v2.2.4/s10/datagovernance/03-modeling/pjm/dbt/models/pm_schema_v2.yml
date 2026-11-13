@@ -2836,7 +2836,7 @@ models:
         pending_days: MEASURE
         etl_time: ATTRIBUTE
 - name: biz_dwd_budget_v2
-  description: 预算事实表 — 三本账按业务快照日清洗；已执行=预付+账面+应付；派生剩余/超支
+  description: 预算明细保留业务快照历史；同一项目/研究室取最新完整快照汇总，已执行=预付+账面+应付。
   columns:
   - name: budget_id
     tests:
@@ -2917,6 +2917,13 @@ models:
         config:
           severity: warn
     data_type: date
+  - name: is_latest_snapshot
+    description: 是否为本项目、本研究室的最新业务快照
+    data_type: boolean
+    tests:
+    - not_null:
+        config:
+          severity: warn
   config:
     contract:
       enforced: true

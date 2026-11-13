@@ -114,16 +114,16 @@ models:
     description: 研制结束原值（预留列）
     data_type: text
   - name: total_fund
-    description: 总经费（元）
+    description: 总经费（万元）
     data_type: numeric
   - name: received_fund
-    description: 累计收款（元）
+    description: 累计收款（万元）
     data_type: numeric
   - name: arrears_fund
-    description: 欠拨费用（元）
+    description: 欠拨费用（万元）
     data_type: numeric
   - name: total_spent
-    description: 总支出（元）
+    description: 总支出（万元）
     data_type: numeric
   - name: is_major_project
     description: 是否重大项目

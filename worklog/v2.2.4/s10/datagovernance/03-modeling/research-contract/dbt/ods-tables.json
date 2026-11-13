@@ -23,63 +23,62 @@
         },
         {
           "name": "contract_year",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "research_party",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "labor_cost",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "prepaid_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "payable_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "resp_person",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "resp_unit",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -90,32 +89,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -139,5 +138,15 @@
       "fixtureRows": 14,
       "note": "业务字段按原始文本落地；年份、金额转换由 STG 处理。接入绑定模型表后只追加，不改变结构。"
     }
-  ]
+  ],
+  "fileLandingContract": {
+    "sourceCommit": "4907fbec2933b4535cf3768ee815cbc77c59a2a4",
+    "generatedBy": "FileOdsContractTest",
+    "sourceHashes": {
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "3eda9bec601b48270d7e844cad50f65c5f8dec7bc1dddee616a598a08af7c8fc",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "369f468b1395c96af5d86a0595e8d44957682551fe89233637d9c127f55022f0"
+    },
+    "dynamicSourceDefaults": true
+  }
 }

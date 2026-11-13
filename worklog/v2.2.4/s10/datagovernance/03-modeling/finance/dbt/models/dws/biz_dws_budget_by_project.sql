@@ -16,6 +16,6 @@ SELECT
   sum(d.overrun_amount) AS overrun_amount,
   CASE WHEN coalesce(sum(d.total_budget), 0) = 0 THEN NULL
        ELSE round(coalesce(sum(d.book_cost), 0) / sum(d.total_budget) * 100, 2) END AS execution_rate,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM {{ ref('biz_dwd_budget') }} d
 GROUP BY d.project_no

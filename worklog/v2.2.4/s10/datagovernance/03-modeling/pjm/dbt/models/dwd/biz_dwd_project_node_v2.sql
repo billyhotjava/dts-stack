@@ -29,14 +29,14 @@ derived AS (
     EXTRACT(YEAR FROM n.plan_date)::int AS plan_year,
     EXTRACT(QUARTER FROM n.plan_date)::int AS plan_quarter,
     EXTRACT(YEAR FROM n.actual_date)::int AS actual_year,
-    COALESCE(n.last_update_time, current_date) AS as_of_date,
+    current_date AS as_of_date,
     CASE
       WHEN n.actual_date IS NOT NULL
         THEN (n.actual_date - n.plan_date)::int
-      WHEN n.plan_date < COALESCE(n.last_update_time, current_date)
-        THEN (COALESCE(n.last_update_time, current_date) - n.plan_date)::int
+      WHEN n.plan_date < current_date
+        THEN (current_date - n.plan_date)::int
     END AS delay_days,
-    (n.plan_date <= COALESCE(n.last_update_time, current_date)) AS is_due
+    (n.plan_date <= current_date) AS is_due
   FROM normalized n
 )
 

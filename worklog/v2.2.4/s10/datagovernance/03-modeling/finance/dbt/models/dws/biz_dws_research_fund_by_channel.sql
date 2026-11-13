@@ -9,6 +9,6 @@ SELECT
   sum(d.total_spent) AS total_spent,
   sum(d.received_fund) AS received_fund,
   sum(d.arrears_fund) AS arrears_fund,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM {{ ref('biz_dwd_research_fund') }} d
 GROUP BY coalesce(d.channel, '未填写')

@@ -20,13 +20,14 @@ judged AS (
   SELECT
     c.*,
     CASE
-      WHEN coalesce(c.balance, 0) = 0 THEN 'SETTLED'
+      WHEN c.balance IS NULL THEN 'UNKNOWN'
+      WHEN c.balance = 0 THEN 'SETTLED'
       WHEN c.balance < 0 THEN 'CREDIT'
       WHEN c.subject_category_code = 'RECEIVABLE_LOAN' AND c.balance >= (SELECT threshold_amount FROM large_loan) THEN 'LARGE_LOAN'
       WHEN c.subject_category_code = 'RECEIVABLE_LOAN' THEN 'OUTSTANDING'
       ELSE 'DEBIT_REVIEW'
     END AS attention_code,
-    CASE WHEN c.balance > 0 THEN 'debit' WHEN c.balance < 0 THEN 'credit' ELSE 'zero' END AS balance_direction
+    CASE WHEN c.balance > 0 THEN 'debit' WHEN c.balance < 0 THEN 'credit' WHEN c.balance = 0 THEN 'zero' ELSE 'unknown' END AS balance_direction
   FROM classified c
 )
 
@@ -46,8 +47,8 @@ SELECT
   j.employee_name,
 
   j.balance,
-  greatest(coalesce(j.balance, 0), 0) AS debit_balance,
-  greatest(-coalesce(j.balance, 0), 0) AS credit_balance,
+  CASE WHEN j.balance IS NOT NULL THEN greatest(j.balance, 0) END AS debit_balance,
+  CASE WHEN j.balance IS NOT NULL THEN greatest(-j.balance, 0) END AS credit_balance,
   j.balance_direction,
   bd.label AS balance_direction_label,
 
@@ -56,7 +57,7 @@ SELECT
   al.sort_order AS attention_sort,
 
   j.imported_at,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM judged j
 LEFT JOIN {{ ref('dim_personal_subject_category') }} sc ON sc.code = j.subject_category_code
 LEFT JOIN {{ ref('dim_balance_direction') }} bd ON bd.code = j.balance_direction

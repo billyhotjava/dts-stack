@@ -60,7 +60,7 @@ derived AS (
     to_char(n.reform_date, 'YYYY-MM') AS reform_month,
     to_char(n.last_update_time, 'YYYY-MM') AS last_update_month,
     EXTRACT(YEAR FROM n.change_submit_time)::int AS submit_year,
-    COALESCE(n.last_update_time, current_date) AS state_as_of_date
+    current_date AS state_as_of_date
   FROM normalized_lv3 n
 )
 
@@ -101,7 +101,7 @@ SELECT
 
   d.file_signature_status_raw,
   d.signature_context,
-  COALESCE(d.file_signature_status, d.file_signature_status_raw) AS file_signature_status,
+  d.file_signature_status AS file_signature_status,
   ss.signature_status_id,
   ss.label AS file_signature_status_label,
   COALESCE(ss.is_reviewed, false) AS is_file_reviewed,

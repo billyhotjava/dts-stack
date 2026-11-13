@@ -53,6 +53,6 @@ SELECT
   t.source_table,
   t.source_system,
   t.imported_at AS source_imported_at,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM t
 LEFT JOIN t p ON p.task_no = t.parent_task_no

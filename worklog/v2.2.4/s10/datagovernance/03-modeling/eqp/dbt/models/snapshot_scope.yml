@@ -1,0 +1,23 @@
+version: 2
+models:
+- name: stg_eqp__snapshot_scope
+  description: 设备历史标识到所属项目、责任单位的技术映射；父级关联前先唯一化设备编号。
+  config:
+    meta:
+      dts:
+        technicalOnly: true
+        layer: STG
+  columns:
+  - name: task_no
+    data_type: text
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: resp_unit
+    data_type: text
+  - name: project_scope
+    data_type: text

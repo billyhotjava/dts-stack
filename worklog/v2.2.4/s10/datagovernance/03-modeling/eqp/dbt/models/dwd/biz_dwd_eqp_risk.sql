@@ -72,7 +72,7 @@ SELECT
   r.source_table,
   r.source_system,
   r.imported_at AS source_imported_at,
-  now() AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM r
 JOIN {{ ref('dim_eqp_risk_status') }} st ON st.code = r.status_code
 LEFT JOIN {{ ref('biz_dwd_eqp_device') }} d ON d.task_no = r.device_no
