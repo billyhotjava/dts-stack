@@ -241,6 +241,14 @@ class AmountAndStateTest(unittest.TestCase):
                 self.assertEqual(result[code], expected)
                 self.assertEqual(registry[code]["dbtField"], "biz_ads_progress_derived_v2." + code)
 
+    def test_contract_balances_classify_confirmed_account_prefixes_only(self):
+        rows = [dict(subject_code=code, dept_name="D", contract_name="C"+code, balance="100")
+                for code in ["112301", "220201", "112201", "220301"]]
+        result = Project("finance", {"ods_finance_contract_balance":
+            batch(rows, "one", "2026-11-13")}).run("biz_dwd_contract_balance")
+        self.assertEqual({r["subject_code"]: r["balance_type_code"] for r in result},
+                         {"112301": "PREPAID", "220201": "PAYABLE", "112201": "OTHER", "220301": "OTHER"})
+
     def test_research_fund_screen_keeps_model_wanyuan_unit(self):
         screen = ROOT.parent / "05-applications/finance/current/s10-fin-research-fund.json"
         card = next(c for c in json.loads(screen.read_text())["components"]
