@@ -208,6 +208,23 @@ class AmountAndStateTest(unittest.TestCase):
         result = Project("pjm", {"ods_material_info_v2": rows}).run("biz_dwd_material_delivery_v2")[0]
         self.assertTrue(result["is_overdue_undelivered"])
 
+    def test_project_overrun_offsets_unused_budget_within_the_project(self):
+        rows = [dict(project_no="P", dept_name="D", budget_no="B1", total_budget="100", book_cost="50"),
+                dict(project_no="P", dept_name="D", budget_no="B2", total_budget="100", book_cost="170")]
+        project = Project("finance", {"ods_finance_budget": batch(rows, "one", "2026-11-13")})
+        row = project.run("biz_dws_budget_by_project")[0]
+        self.assertEqual(row["total_budget"], 200)
+        self.assertEqual(row["book_cost"], 220)
+        self.assertEqual(row["overrun_amount"], 20)
+
+    def test_composite_keeps_month_with_quality_but_no_progress_nodes(self):
+        rows = batch([dict(project_no="P", dept="D", issue_name="quality-only",
+                           issue_date="2026-07-10", status="未完成归零")], "one", "2026-11-13")
+        result = Project("pjm", {"ods_quality_issue_v2": rows}).run("biz_ads_composite_derived_v2")
+        self.assertEqual([row["period_month"] for row in result], ["2026-07"])
+        self.assertIsNone(result[0]["pjm_composite_health"])
+        self.assertIsNone(result[0]["health_warning_level"])
+
     def test_research_fund_screen_keeps_model_wanyuan_unit(self):
         screen = ROOT.parent / "05-applications/finance/current/s10-fin-research-fund.json"
         card = next(c for c in json.loads(screen.read_text())["components"]
