@@ -223,3 +223,10 @@ GitNexus 提交前检查：索引更新后，显式指定 `--branch v2.2.4` 的 
 - [最新报告与受测输入校验和](screens-verification.json)、[Chrome156专项](screens-browser/screens-verification.json)、[Chromium95专项](screens-browser/chromium95/screens-verification.json)、[源码定义检查](screens-source-verification.json)、[重新生成方式与许可证](screen-source-fixtures/README.md)。截图、固定下载样例及十二套既有回归JSON在同目录。
 - 自动影响告警和人工范围核对保留在[screens-impact-check.txt](screens-impact-check.txt)，不将工具的CRITICAL或UNKNOWN改写为LOW或自动通过。
 - 平台正式菜单62/62、139个主评审URL；完整UI仍GAP。其他BI内页/兼容路由、管理端、公共页与共享流程继续；产品测试、真实数据/锁/授权/发布/模板/合并/验收、正式构建/包/部署未执行。
+
+## 2026-11-13 全量静态原型核查与回归修复
+
+- 对照`v2.2.4`最新源码提交（`6a2b4ce6f`）逐项复核144个前端变更文件：确认平台62/62正式菜单与158个业务视图（含后续合入的BI语义6、BI目录9、增强分析工具3、项目驾驶舱1）路由及宿主菜单未变；在离线文件接入向导同步补齐`6374d61fc`新增的`replace/append`写入模式（替换本任务批次/追加保留历史文件，且与全量重建原表互斥），在`implementation-source-verify.py`对齐`fe7ef6b6b`建模单行页签分节契约。
+- 修复`bi-extra-data.js`独立加载时对`window.DTS_PROJECT_BUDGET`的未保护引用；统一`orders`（`项目付款明细`）与`demo.dws_project_payment`在安全审批、漂移工单、增强分析工具及`bi-library`、`bi-semantic`、`screens`、`security`、`services`五套回归脚本中的场景样例名称与卡片计数。
+- 对照技术协议原文补齐静态评审页展示细节：制度文件页补充九类数据管理制度与平台流程落地对照（2.3.1.1 / 2.3.2.1-2），元数据管理页补充四类标准元模型定义页签（2.3.2.4-4 / 2.4-成果1），生命周期页明确去重共享资产统计口径（PG-034）与`relaxed=true`放行门禁提示，并在`共同评审记录.md`新增R05/R06待确认项。
+- 验证结果：8套静态/源码契约检查（`static-verify.py`、`navigation-verify.py`、`bi-cockpit-source-verify.mjs`、`bi-semantic-source-verify.mjs`、`implementation-source-verify.py`、`model-input-source-verify.py`、`model-relations-source-verify.py`、`screens-source-verify.mjs`）及全部32套Playwright浏览器专项脚本（Chrome 156，含修改项在Chromium 95.0.4638.0下复测）全部PASS。管理端其余三员菜单、平台独立公共页、客户现场Chrome95、产品测试、正式构建、部署与真实业务验收仍保持GAP / NOT_RUN。
