@@ -617,7 +617,6 @@ export function ModelReleaseProgressDialog({
 						{canChooseReviewScope && !scopeProblem ? (
 							<fieldset disabled={Boolean(busy)}>
 								<legend>本次不发布的模型</legend>
-								<p>勾选本次不发布的模型，依赖范围由平台核验。</p>
 								{progress?.models
 									.filter((row) => primaryCandidate?.modelSpecIds.includes(row.modelSpecId))
 									.map((row) => (

@@ -174,7 +174,7 @@ export function ModelWizardFrame({
 					{step === "delivery" || completed ? (
 						<section className="dmx-wizard-completion" aria-label={completed ? "建模完成" : "历史交付结果"}>
 							<h3>{completed ? "建模已完成" : "历史交付结果"}</h3>
-							<p>{completed ? `当前版本已构建到 ${delivery?.modelingResult?.targetRelation || "目标表"}。资产登记、质量与版本发布按需在各自功能中办理。` : "当前版本尚未完成构建。"}</p>
+							<p>{completed ? `当前版本已构建到 ${delivery?.modelingResult?.targetRelation || "目标表"}。` : "当前版本尚未完成构建。"}</p>
 							<div className="dmx-dialog-actions">
 								<Button primary onClick={onBack}>返回模型列表</Button>
 								{completed ? (

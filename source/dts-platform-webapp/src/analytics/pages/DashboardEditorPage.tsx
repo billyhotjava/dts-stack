@@ -718,7 +718,7 @@ export default function DashboardEditorPage() {
 				{allCards.state === "error" && <div className="mb-3"><ErrorNotice locale={locale} error={allCards.error} /></div>}
 				{saveState?.state === "error" && <div className="mb-3"><ErrorNotice locale={locale} error={saveState.error} /></div>}
 				{!canModify && (
-					<Alert className="mb-3" type="info" showIcon message="已发布仪表板不可原位修改" description="需要调整时，请从版本历史创建独立草稿。" />
+					<Alert className="mb-3" type="info" showIcon message="已发布仪表板不可原位修改" />
 				)}
 				{dashboardValue?.registration_status === "PENDING_REGISTRATION" && (
 					<Alert className="mb-3" type="warning" showIcon message="业务入口正在注册" description="注册完成前，普通消费者不会看到或执行该仪表板。" />

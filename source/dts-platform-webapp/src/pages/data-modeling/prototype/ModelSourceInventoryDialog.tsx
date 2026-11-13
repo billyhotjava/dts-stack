@@ -281,9 +281,6 @@ export function ModelSourceInventoryDialog({ planId, onClose, onSourcesChanged }
 				<RequestState description={failure} kind="error" onRetry={() => void load()} title="来源读取失败" />
 			) : (
 				<div className="dmx-source-inventory">
-					<p className="dmx-capability-note">
-						从资产目录登记模型直接读取的输入源表；已登记源表可在当前部门公共层内复用，并按已确认结构版本校验。
-					</p>
 					{failure ? (
 						<div className="dmx-inline-error" role="alert">
 							{failure}

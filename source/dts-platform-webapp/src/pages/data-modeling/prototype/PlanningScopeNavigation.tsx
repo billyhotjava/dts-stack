@@ -75,7 +75,6 @@ export function PlanningScopeNavigation({
 					rowKey="key"
 					scroll={{ x: "max-content" }}
 				/>
-				<small>点击分类只看它下面的数据域。分类组织数据域；业务过程归属数据域。分类本身不能作为模型的数据域。</small>
 			</nav>
 		);
 	}

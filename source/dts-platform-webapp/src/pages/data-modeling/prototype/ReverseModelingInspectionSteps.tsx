@@ -319,11 +319,9 @@ export function ConfirmStep(props: ConfirmStepProps) {
 							</strong>
 						</div>
 					</div>
-					<p>此记录不影响草稿导入；能否建表和试算，以导入后的实际检查结果为准。</p>
 					{summary.technicalOnly > 0 ? (
 						<p>辅助加工节点 {summary.technicalOnly} 个，随相关模型导入，不单独创建业务模型。</p>
 					) : null}
-					{sqlNotices.length ? <p>部分 SQL 将保留原文导入，可在代码模式中编辑。</p> : null}
 					<ReverseModelingDiagnostics
 						groups={[{ title: "导入与后续构建说明", blocking: false, items: notices }]}
 						modelNames={modelNames}

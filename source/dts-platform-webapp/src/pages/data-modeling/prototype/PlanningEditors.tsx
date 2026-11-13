@@ -264,11 +264,6 @@ export function WarehouseLayerForm({
 
 	return (
 		<div className="dmx-planning-editor">
-			{editing ? (
-				<div className="dmx-capability-note">
-					已有分层仅供查看；系统分层由平台维护，自定义分层可按现有规则新建或删除。
-				</div>
-			) : null}
 			<div className="dmx-form-grid">
 				<label>
 					<span className="required">分层编码</span>

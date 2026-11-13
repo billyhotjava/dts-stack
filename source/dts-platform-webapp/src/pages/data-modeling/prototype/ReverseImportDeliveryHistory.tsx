@@ -75,10 +75,7 @@ export function ReverseImportDeliveryHistory({ planId, onOpen }: { planId: strin
 	return (
 		<section className="dmx-panel dmx-import-history" aria-label="导入历史与批次进度">
 			<header>
-				<div>
-					<h2>导入历史与批次进度</h2>
-					<p>展示最近 50 个导入批次，可查看各批次的模型与处理进度。</p>
-				</div>
+				<h2>导入历史与批次进度</h2>
 				<div className="dmx-import-history__actions">
 					{open ? (
 						<Button type="text" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>
