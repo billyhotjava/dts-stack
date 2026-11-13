@@ -1,0 +1,223 @@
+"""Full-ledger reload, amount-unit and business-key regression cases."""
+from pathlib import Path
+import ast
+import csv
+import json
+import re
+import unittest
+from jinja2 import Environment, StrictUndefined
+from test_parsers import ROOT, execute, literal, macros
+
+class Project:
+    def __init__(self, domain, fixtures):
+        self.folder = ROOT / domain / "dbt"
+        self.models = {p.stem: p for p in (self.folder / "models").rglob("*.sql")}
+        self.fixtures = fixtures
+        self.ctes = {}
+        self.env = Environment(undefined=StrictUndefined, keep_trailing_newline=True,
+                               extensions=["jinja2.ext.do"])
+        self.env.globals.update(config=lambda **kw: "", ref=self.ref)
+        definitions = "\n".join(p.read_text() for p in sorted((self.folder / "macros").glob("*.sql"))
+                                if p.stem != "dts_schema_only")
+        module = self.env.from_string(definitions).module
+        self.context = {name: getattr(module, name) for name in dir(module) if not name.startswith("_")}
+
+    def fixture(self, name):
+        columns = ast.literal_eval(re.search(
+            r"dts_columns=(\[.*?\]), dts_primary_keys", self.models[name].read_text()).group(1))
+        rows = self.fixtures.get(name, [])
+        names = ",".join('"' + c["name"] + '"' for c in columns)
+        if not rows:
+            return "SELECT " + ",".join("NULL::" + c["data_type"] + ' AS "' + c["name"] + '"'
+                                      for c in columns) + " WHERE false"
+        values = []
+        for i, row in enumerate(rows, 1):
+            row = dict(id=i, **row)
+            values.append("(" + ",".join(literal(row.get(c["name"])) + "::" + c["data_type"]
+                                        for c in columns) + ")")
+        return "SELECT * FROM (VALUES " + ",".join(values) + ") input(" + names + ")"
+
+    def ref(self, name):
+        if name not in self.ctes:
+            if name.startswith("ods_"):
+                code = self.fixture(name)
+            else:
+                code = self.env.from_string(self.models[name].read_text()).render(**self.context)
+            self.ctes[name] = code.strip().rstrip(";")
+        return '"' + name + '"'
+
+    def run(self, name, tail=None):
+        self.ref(name)
+        sql = "WITH " + ",".join('"' + n + '" AS (' + s + ")" for n, s in self.ctes.items())
+        sql += " SELECT coalesce(jsonb_agg(to_jsonb(result)), '[]'::jsonb) FROM ("
+        sql += tail or 'SELECT * FROM "' + name + '"'
+        return execute(sql + ") result;")[0]
+
+def batch(rows, key, time, task="ledger"):
+    return [dict(row, _dts_batch_id=key, _dts_import_time=time, _dts_task_id=task) for row in rows]
+
+class FullSnapshotTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        execute(str(macros("pjm").ensure_date_helpers()))
+
+    def test_pjm_all_ten_ledgers_replace_only_their_own_scope(self):
+        scopes = {
+            "budget": ("ods_budget_v2", ["project_no", "research_lab", "snapshot_date"],
+                       dict(snapshot_date="2026-11-01", budget_no="B")),
+            "material_info": ("ods_material_info_v2", ["project_no", "dept_owner"], {}),
+            "progress_measure": ("ods_progress_measure_v2", ["project_no"], {}),
+            "project_subject_domain": ("ods_project_subject_domain_v2", ["project_no", "dept"], {}),
+            "quality_issue": ("ods_quality_issue_v2", ["project_no", "dept"], {}),
+            "quality_measure": ("ods_quality_measure_v2", ["project_no", "dept"], {}),
+            "risk_info": ("ods_risk_info_v2", ["project_no", "dept"], {}),
+            "risk_measure": ("ods_risk_measure_v2", ["project_no", "dept"], {}),
+            "tech_state_measure": ("ods_tech_state_measure_v2", ["project_no", "dept"], {}),
+            "tech_state": ("ods_tech_state_v2", ["project_no", "dept"], {}),
+        }
+        for stem, (ods, scope, extra) in scopes.items():
+            with self.subTest(ledger=stem):
+                first = dict({k: "P1" if k == "project_no" else "D1" for k in scope}, **extra)
+                other = dict(first, project_no="P2")
+                rows = batch([first, first], "old", "2026-11-01") + batch(
+                    [first], "new", "2026-11-02") + batch([other], "other", "2026-10-01")
+                name = "stg_pm__" + stem + "_v2"
+                result = Project("pjm", {ods: rows}).run(name)
+                self.assertEqual(len(result), 2, stem)
+
+    def test_finance_all_ledgers_replace_complete_project_or_department(self):
+        fields = {
+            "budget": dict(project_no="P1", dept_name="D", budget_no="B", total_budget="100"),
+            "research_fund": dict(project_model="P1", dept_name="D", total_fund="100"),
+            "contract_balance": dict(subject_code="1123", dept_name="D", balance="100"),
+            "aux_balance_personal": dict(subject_code="1221", employee_dept="D", balance="100"),
+            "research_contract": dict(contract_year="2026", contract_no="C", resp_unit="D", contract_amount="100"),
+        }
+        for name, first in fields.items():
+            with self.subTest(ledger=name):
+                other = dict(first)
+                for key in ["project_no", "project_model", "dept_name", "employee_dept", "resp_unit"]:
+                    if key in other:
+                        other[key] = "OTHER"
+                rows = batch([first, first], "old", "2026-11-01") + batch(
+                    [first], "new", "2026-11-02") + batch([other], "other", "2026-10-01")
+                result = Project("finance", {"ods_finance_" + name: rows}).run("stg_fin__" + name)
+                self.assertEqual(len(result), 2, name)
+
+    def test_equipment_complete_file_removes_missing_device_without_touching_other_task(self):
+        first = dict(device_no="DEVICE-A", resp_unit="D")
+        removed = dict(device_no="DEVICE-B", resp_unit="D")
+        rows = batch([first, removed], "old", "2026-11-01", "TASK-A") + batch(
+            [first], "new", "2026-11-02", "TASK-A") + batch(
+            [dict(device_no="OTHER", resp_unit="D")], "other", "2026-10-01", "TASK-B")
+        result = Project("eqp", {"ods_eqp_project_info": rows}).run("stg_eqp__project_info")
+        self.assertEqual({r["task_no"] for r in result}, {"DEVICE-A", "OTHER"})
+        self.assertEqual(len(result), 2)
+
+    def test_equipment_parent_tree_stays_unique_after_reload(self):
+        once = [dict(device_no="R", resp_unit="D"),
+                dict(device_no="C", parent_device_no="R", resp_unit="D"),
+                dict(device_no="L", parent_device_no="C", resp_unit="D")]
+        rows = batch(once, "old", "2026-11-01") + batch(once, "new", "2026-11-02")
+        result = Project("eqp", {"ods_eqp_project_info": rows}).run("stg_eqp__project_info")
+        self.assertEqual(len(result), 3)
+        self.assertEqual({r["task_no"]: r["level_no"] for r in result}, {"R": 1, "C": 2, "L": 3})
+
+    def test_patent_missing_numbers_and_placeholders_survive_within_latest_snapshot(self):
+        a = dict(patent_name="A", department_name="D", patent_no="-", application_date="2026-01-01")
+        b = dict(patent_name="B", department_name="D", patent_no="", application_date="2026-01-02")
+        c = dict(patent_name="C", department_name="D", patent_no="-", application_date="2026-01-03")
+        rows = batch([a, b, c], "old", "2026-11-01") + batch([a, b, c], "new", "2026-11-02")
+        result = Project("patent", {"ods_patent_register": rows}).run("biz_dwd_patent_register")
+        self.assertEqual(len(result), 3)
+        self.assertEqual({r["patent_name"] for r in result}, {"A", "B", "C"})
+        self.assertTrue(all(r["patent_no"] is None for r in result))
+
+class AmountAndStateTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        execute(str(macros("pjm").ensure_date_helpers()))
+
+    def test_pjm_budget_id_includes_project(self):
+        rows = [dict(project_no=p, budget_no="SAME", research_lab="D",
+                     snapshot_date="2026-11-01", budget_amount_adjusted="100") for p in ["P1", "P2"]]
+        result = Project("pjm", {"ods_budget_v2": batch(rows, "one", "2026-11-02")}).run("biz_dwd_budget_v2")
+        self.assertEqual(len({r["budget_id"] for r in result}), 2)
+
+    def test_amount_units_are_applied_at_actual_staging_calls(self):
+        examples = [
+            ("pjm", "ods_budget_v2", "stg_pm__budget_v2",
+             dict(project_no="P", budget_no="B", snapshot_date="2026-11-01",
+                  budget_amount_adjusted="5000元"), "budget_amount", .5),
+            ("finance", "ods_finance_research_fund", "stg_fin__research_fund",
+             dict(project_model="P", total_fund="1.2亿"), "total_fund", 12000),
+            ("finance", "ods_finance_contract_balance", "stg_fin__contract_balance",
+             dict(subject_code="1123", balance="2万元"), "balance", 20000),
+            ("eqp", "ods_eqp_project_info", "stg_eqp__project_info",
+             dict(device_no="E", contract_amount="1.2亿"), "contract_amount", 12000),
+        ]
+        for domain, ods, name, row, field, expected in examples:
+            with self.subTest(model=name):
+                result = Project(domain, {ods: batch([row], "one", "2026-11-02")}).run(name)
+                self.assertEqual(result[0][field], expected)
+
+    def test_invalid_balance_is_not_settled_or_zero_direction(self):
+        rows = batch([dict(subject_code="1221", balance="invalid", employee_dept="D")],
+                     "one", "2026-11-02")
+        result = Project("finance", {"ods_finance_aux_balance_personal": rows}).run("biz_dwd_aux_balance_personal")[0]
+        self.assertIsNone(result["balance"])
+        self.assertNotEqual(result["attention_code"], "SETTLED")
+        self.assertNotEqual(result["balance_direction"], "zero")
+
+    def test_excel_summary_rows_are_not_budget_facts(self):
+        rows = batch([dict(project_no="P", total_budget="100"),
+                      dict(project_no="合计", total_budget="100"),
+                      dict(project_no="总计", total_budget="100"),
+                      dict(project_no="小计", total_budget="100")], "one", "2026-11-02")
+        result = Project("finance", {"ods_finance_budget": rows}).run("biz_dwd_budget")
+        self.assertEqual(len(result), 1)
+
+    def test_unknown_signature_text_is_not_submitted_requirement(self):
+        rows = batch([dict(project_no="P", dept="D", tech_state_name="change",
+                           change_category="I", change_submit_time="2026-11-01",
+                           file_signature_status="待定")], "one", "2026-11-02")
+        result = Project("pjm", {"ods_tech_state_v2": rows}).run("biz_dws_tech_state_monthly_v2")
+        self.assertEqual(result[0]["requirement_submitted_cnt"], 0)
+
+    def test_budget_current_snapshot_is_chosen_per_project_and_lab(self):
+        rows = [dict(project_no="P1", research_lab="D", budget_no="B", snapshot_date="2026-10-31", budget_amount_adjusted="100"),
+                dict(project_no="P1", research_lab="D", budget_no="B", snapshot_date="2026-11-30", budget_amount_adjusted="110"),
+                dict(project_no="P2", research_lab="D", budget_no="B", snapshot_date="2026-11-01", budget_amount_adjusted="200")]
+        result = Project("pjm", {"ods_budget_v2": batch(rows, "one", "2026-11-02")}).run("biz_dwd_budget_v2")
+        current = [r for r in result if r.get("is_latest_snapshot")]
+        self.assertEqual(sum(r["budget_amount"] for r in current), 310)
+        self.assertEqual(len(result), 3, "business snapshot history must remain queryable")
+
+    def test_quality_age_uses_current_business_date(self):
+        rows = batch([dict(project_no="P", dept="D", issue_name="open",
+                           issue_date="2026-01-01", last_update_time="2026-01-02")],
+                     "one", "2026-11-02")
+        result = Project("pjm", {"ods_quality_issue_v2": rows}).run("biz_dwd_quality_issue_v2")[0]
+        expected = execute("SELECT json_build_object('days', current_date - date '2026-01-01');")[0]["days"]
+        self.assertEqual(result["pending_days"], expected)
+
+    def test_material_overdue_is_not_frozen_at_last_update(self):
+        rows = batch([dict(project_no="P", pbs_no="PBS", dept_owner="D",
+                           contract_delivery_date="2026-04-01", last_update_time="2026-03-01")],
+                     "one", "2026-11-02")
+        result = Project("pjm", {"ods_material_info_v2": rows}).run("biz_dwd_material_delivery_v2")[0]
+        self.assertTrue(result["is_overdue_undelivered"])
+
+    def test_research_fund_screen_keeps_model_wanyuan_unit(self):
+        screen = ROOT.parent / "05-applications/finance/current/s10-fin-research-fund.json"
+        card = next(c for c in json.loads(screen.read_text())["components"]
+                    if "SUM(d.total_fund)" in c.get("dataSource", {}).get("sqlConfig", {}).get("query", ""))
+        query = re.sub(r"\[\[.*?\]\]", "", card["dataSource"]["sqlConfig"]["query"], flags=re.S)
+        query = query.replace("public.biz_ads_research_fund_status", '"biz_ads_research_fund_status"')
+        row = dict(project_model="P", dept_name="D", total_fund="100", cycle="2026.01-2027.12")
+        project = Project("finance", {"ods_finance_research_fund": batch([row], "one", "2026-11-02")})
+        result = project.run("biz_ads_research_fund_status", query)
+        self.assertEqual(result[0]["value"], 100)
+
+if __name__ == "__main__":
+    unittest.main()
