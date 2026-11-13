@@ -76,7 +76,7 @@ def main():
     with zipfile.ZipFile(args.platform_jar) as jar:
         for name in jar.namelist():
             if name.startswith("BOOT-INF/classes/") and not name.endswith("/"):
-                dest = checker / "classes" / name.removeprefix("BOOT-INF/classes/")
+                dest = checker / "classes" / name[len("BOOT-INF/classes/"):]
             elif name.startswith("BOOT-INF/lib/") and name.endswith(".jar"):
                 dest = checker / "lib" / Path(name).name
             else:
