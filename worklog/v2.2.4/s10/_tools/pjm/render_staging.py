@@ -1,23 +1,25 @@
-"""Render PJM staging templates into self-contained SQL for platform 1107."""
+"""Render local model helpers into self-contained SQL for platform 1107."""
 from pathlib import Path
 import argparse
 from jinja2 import Environment, StrictUndefined
+from jinja2.runtime import Macro
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1] / "datagovernance/03-modeling/pjm/dbt"
 TEMPLATES = HERE / "staging-templates"
 
 def render(template, project=PROJECT):
-    env = Environment(undefined=StrictUndefined, keep_trailing_newline=True)
-    definitions = "\n".join((project / "macros" / (name + ".sql")).read_text()
-        for name in ["nullif_placeholder", "parse_numeric_safe", "pjm_parse_date", "dts_latest_snapshot"])
-    # Preserve config/ref for dbt dependency discovery, expand only local cleaning SQL.
+    env = Environment(undefined=StrictUndefined, keep_trailing_newline=True, trim_blocks=True, lstrip_blocks=True,
+                      extensions=["jinja2.ext.do"])
+    definitions = "\n".join(path.read_text() for path in sorted((project / "macros").glob("*.sql"))
+                            if path.stem != "dts_schema_only")
+    # Preserve config/ref for dbt dependency discovery, expand the project's local helpers.
     ref = lambda name: "{{ ref('" + name + "') }}"
     config = lambda **kw: "{{ config(" + ", ".join(k + "=" + repr(v) for k, v in kw.items()) + ") }}"
     env.globals.update(ref=ref, config=config)
     module = env.from_string(definitions).module
-    context = {name: getattr(module, name) for name in
-               ["nullif_placeholder", "parse_numeric_safe", "pjm_parse_date", "dts_latest_snapshot"]}
+    context = {name: getattr(module, name) for name in dir(module)
+               if isinstance(getattr(module, name), Macro)}
     result = env.from_string(template).render(**context)
     return "\n".join(line.rstrip() for line in result.splitlines()) + "\n"
 

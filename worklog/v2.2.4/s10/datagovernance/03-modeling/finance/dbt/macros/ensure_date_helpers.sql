@@ -51,6 +51,16 @@ END;
 {% endset %}
 DO $dts_date_bootstrap$
 BEGIN
+  -- Most builds only validate an existing helper: do not acquire a shared lock.
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid = to_regprocedure('public.dts_try_to_date(text)')
+      AND prosrc = $dts_date_body$
+{{ body }}
+$dts_date_body$
+  ) THEN
+    RETURN;
+  END IF;
   PERFORM pg_advisory_xact_lock(hashtext('DTS_DATE_HELPER'), hashtext('public.dts_try_to_date(text)'));
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_proc

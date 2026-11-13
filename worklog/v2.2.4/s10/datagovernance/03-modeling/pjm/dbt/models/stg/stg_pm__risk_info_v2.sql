@@ -3,709 +3,747 @@
 SELECT
   o.id::bigint AS source_row_id,
   'ods_risk_info_v2'::text AS source_table,
-  COALESCE((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+  COALESCE(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o._dts_source_system as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-), 'excel') AS source_system,
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_system as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_system as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end, 'excel') AS source_system,
   o._dts_import_time AS imported_at,
 
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS project_no,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS project_no,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_name as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS risk_name,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_name as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_name as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS risk_name,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.subsystem as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS subsystem,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.subsystem as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.subsystem as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS subsystem,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.belonging_unit as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS belonging_unit,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.belonging_unit as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.belonging_unit as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS belonging_unit,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_description as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS risk_description,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_description as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_description as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS risk_description,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_phase as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS risk_phase,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_phase as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_phase as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS risk_phase,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.impact_scope as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS impact_scope,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.impact_scope as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.impact_scope as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS impact_scope,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.response_measure as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS response_measure,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.response_measure as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.response_measure as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS response_measure,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.monthly_control_plan as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS monthly_control_plan,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.monthly_control_plan as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.monthly_control_plan as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS monthly_control_plan,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.weekly_release_plan as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS weekly_release_plan,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.weekly_release_plan as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.weekly_release_plan as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS weekly_release_plan,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.progress_situation as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS progress_situation,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.progress_situation as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.progress_situation as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS progress_situation,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.response_owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS response_owner,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.response_owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.response_owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS response_owner,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.control_owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS control_owner,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.control_owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.control_owner as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS control_owner,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS dept,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS dept,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.remark as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS remark,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.remark as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.remark as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS remark,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.filled_by as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS filled_by,
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.filled_by as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.filled_by as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS filled_by,
 
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_category as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS risk_category_raw,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_category as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_category as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS risk_category_raw,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_level as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS risk_level_raw,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_level as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_level as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS risk_level_raw,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.release_plan_synced as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS release_plan_synced_raw,
-  (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.release_plan_synced as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.release_plan_synced as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS release_plan_synced_raw,
+  case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_status as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS risk_status_raw,
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_status as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_status as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS risk_status_raw,
+  case
+    when upper(btrim(regexp_replace(
+      regexp_replace(cast(o.risk_submit_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_submit_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_submit_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end AS risk_submit_time_raw,
+
   (
   select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
-      regexp_replace(cast(o.risk_submit_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) AS risk_submit_time_raw,
-
-
-
-
-(
-  select case
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
-      then replace(n, ',', '')::numeric
-
-
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
-      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
-
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, ',', '')::numeric
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(regexp_replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, '[[:space:]]*(%|天|个|项|条|笔|周)$', '', 'g'), ',', '')::numeric
     else null
   end
   from (
-    select
-
-      s as n, false as has_currency
-
-    from (
-      select case when v ~ '^\(.*\)$'
-                  then '-' || btrim(substring(v from 2 for length(v)-2))
-                  else v end as s
-      from (
-        select translate((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+    select translate(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.new_plan_count as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-),
-          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
-      ) normalized
-    ) accounting
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.new_plan_count as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.new_plan_count as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end,
+      '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
   ) numeric_input
 )::int AS new_plan_count,
-
-
-
-(
+  (
   select case
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
-      then replace(n, ',', '')::numeric
-
-
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
-      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
-
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, ',', '')::numeric
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(regexp_replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, '[[:space:]]*(%|天|个|项|条|笔|周)$', '', 'g'), ',', '')::numeric
     else null
   end
   from (
-    select
-
-      s as n, false as has_currency
-
-    from (
-      select case when v ~ '^\(.*\)$'
-                  then '-' || btrim(substring(v from 2 for length(v)-2))
-                  else v end as s
-      from (
-        select translate((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+    select translate(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_submit_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-),
-          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
-      ) normalized
-    ) accounting
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_submit_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_submit_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end,
+      '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
   ) numeric_input
 )::int AS risk_submit_week,
-
-
-
-(
+  (
   select case
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
-      then replace(n, ',', '')::numeric
-
-
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
-      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
-
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, ',', '')::numeric
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(regexp_replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, '[[:space:]]*(%|天|个|项|条|笔|周)$', '', 'g'), ',', '')::numeric
     else null
   end
   from (
-    select
-
-      s as n, false as has_currency
-
-    from (
-      select case when v ~ '^\(.*\)$'
-                  then '-' || btrim(substring(v from 2 for length(v)-2))
-                  else v end as s
-      from (
-        select translate((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+    select translate(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.final_release_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-),
-          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
-      ) normalized
-    ) accounting
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.final_release_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.final_release_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end,
+      '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
   ) numeric_input
 )::int AS final_release_week,
-
-
-
-(
+  (
   select case
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
-      then replace(n, ',', '')::numeric
-
-
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
-      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
-
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, ',', '')::numeric
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(regexp_replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, '[[:space:]]*(%|天|个|项|条|笔|周)$', '', 'g'), ',', '')::numeric
     else null
   end
   from (
-    select
-
-      s as n, false as has_currency
-
-    from (
-      select case when v ~ '^\(.*\)$'
-                  then '-' || btrim(substring(v from 2 for length(v)-2))
-                  else v end as s
-      from (
-        select translate((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+    select translate(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.progress_stat_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-),
-          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
-      ) normalized
-    ) accounting
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.progress_stat_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.progress_stat_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end,
+      '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
   ) numeric_input
 )::int AS progress_stat_week,
-
-
-
-(
+  (
   select case
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
-      then replace(n, ',', '')::numeric
-
-
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
-      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
-
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, ',', '')::numeric
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(regexp_replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, '[[:space:]]*(%|天|个|项|条|笔|周)$', '', 'g'), ',', '')::numeric
     else null
   end
   from (
-    select
-
-      s as n, false as has_currency
-
-    from (
-      select case when v ~ '^\(.*\)$'
-                  then '-' || btrim(substring(v from 2 for length(v)-2))
-                  else v end as s
-      from (
-        select translate((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+    select translate(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_release_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-),
-          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
-      ) normalized
-    ) accounting
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_release_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_release_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end,
+      '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
   ) numeric_input
 )::int AS risk_release_week,
-
-
-
-(
+  (
   select case
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
-      then replace(n, ',', '')::numeric
-
-
-    when n ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
-      then replace(substring(n from '^([+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)'), ',', '')::numeric
-
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$'
+      then replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, ',', '')::numeric
+    when btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+ ~ '^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(regexp_replace(btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+, '[[:space:]]*(%|天|个|项|条|笔|周)$', '', 'g'), ',', '')::numeric
     else null
   end
   from (
-    select
-
-      s as n, false as has_currency
-
-    from (
-      select case when v ~ '^\(.*\)$'
-                  then '-' || btrim(substring(v from 2 for length(v)-2))
-                  else v end as s
-      from (
-        select translate((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+    select translate(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-),
-          '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
-      ) normalized
-    ) accounting
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.last_update_week as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end,
+      '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
   ) numeric_input
 )::int AS last_update_week,
 
-  public.dts_try_to_date(cast((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+  public.dts_try_to_date(cast(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_submit_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) as text)) AS risk_submit_date,
-  public.dts_try_to_date(cast((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_submit_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_submit_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end as text)) AS risk_submit_date,
+  public.dts_try_to_date(cast(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.final_release_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) as text)) AS final_release_date,
-  public.dts_try_to_date(cast((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.final_release_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.final_release_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end as text)) AS final_release_date,
+  public.dts_try_to_date(cast(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.progress_stat_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) as text)) AS progress_stat_date,
-  public.dts_try_to_date(cast((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.progress_stat_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.progress_stat_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end as text)) AS progress_stat_date,
+  public.dts_try_to_date(cast(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.risk_release_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) as text)) AS risk_release_date,
-  public.dts_try_to_date(cast((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.risk_release_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.risk_release_date as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end as text)) AS risk_release_date,
+  public.dts_try_to_date(cast(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.last_update_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-) as text)) AS last_update_time
-FROM (
-with snapshot_source as (
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.last_update_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.last_update_time as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end as text)) AS last_update_time
+FROM (with snapshot_source as (
   select * from {{ ref('ods_risk_info_v2') }}
 ),
 scoped as (
   select o.*,
-
     coalesce(
-
-      (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-)
-      , '') as snapshot_scope_1,
-
-    coalesce(
-
-      (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
   end
-  from (
-    select btrim(regexp_replace(
+, '') as snapshot_scope_1,
+    coalesce(
+      case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-)
-      , '') as snapshot_scope_2,
-
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end
+, '') as snapshot_scope_2,
     coalesce(
-      nullif((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      nullif(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-), 'package-fixture'),
-      nullif((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end, 'package-fixture'),
+      nullif(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-), (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end, case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-)),
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end),
       o._dts_import_time::text,
       '__legacy_unbatched__'
     ) as snapshot_batch
   from snapshot_source o
 ),
 batches as (
-  select snapshot_scope_1, snapshot_scope_2,
-    snapshot_batch, max(_dts_import_time) as imported_at, max(id) as last_row_id
+  select snapshot_scope_1, snapshot_scope_2,     snapshot_batch, max(_dts_import_time) as imported_at, max(id) as last_row_id
   from scoped
   group by snapshot_scope_1, snapshot_scope_2,  snapshot_batch
 ),
 ranked_batches as (
   select *, row_number() over (
-    partition by snapshot_scope_1, snapshot_scope_2
-    order by imported_at desc nulls last, last_row_id desc
+    partition by snapshot_scope_1, snapshot_scope_2    order by imported_at desc nulls last, last_row_id desc
   ) as batch_rank
   from batches
 )
@@ -714,80 +752,85 @@ from snapshot_source o
 where exists (
   select 1 from ranked_batches b
   where b.batch_rank = 1
-
     and b.snapshot_scope_1 = coalesce(
-
-      (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-)
-      , '')
-
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.project_no as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end
+, '')
     and b.snapshot_scope_2 = coalesce(
-
-      (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-)
-      , '')
-
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o.dept as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end
+, '')
     and b.snapshot_batch = coalesce(
-      nullif((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      nullif(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-), 'package-fixture'),
-      nullif((
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o._dts_execution_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end, 'package-fixture'),
+      nullif(case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-), (
-  select case
-    when upper(s) in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
-      '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
-      or s ~ '^#[A-Z/]+[!?]?$' then null
-    else s
-  end
-  from (
-    select btrim(regexp_replace(
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o._dts_batch_id as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end, case
+    when upper(btrim(regexp_replace(
       regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
-      '[\u3000\r\n\t]', ' ', 'g')) as s
-  ) placeholder_input
-)),
+      '[\u3000\r\n\t]', ' ', 'g')))
+      in ('', '/', '-', '--', '—', 'N/A', 'NA', 'NULL',
+          '#N/A', '#VALUE!', '#DIV/0!', '#REF!', '#NAME?', '#NULL!', '#NUM!')
+      then null
+    when btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g')) ~ '^#[A-Z/]+[!?]?$'
+      then null
+    else btrim(regexp_replace(
+      regexp_replace(cast(o._dts_source_file as text), '[\u00A0\uFEFF\u200B\u200C\u200D]', '', 'g'),
+      '[\u3000\r\n\t]', ' ', 'g'))
+  end),
       o._dts_import_time::text,
       '__legacy_unbatched__'
     )

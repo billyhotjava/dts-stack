@@ -1,30 +1,36 @@
-{% macro parse_numeric_safe(expr) -%}
+{% macro parse_numeric_safe(expr, unit='') -%}
+{# Keep one derived expression: deeper scalar-query nesting is rejected by 1107's parser. #}
+{% set number = '[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?' %}
+{% set scale = {'元': 1, '万元': 10000, '亿元': 100000000} %}
+{% set value %}
+{% if unit in scale %}regexp_replace({% endif %}
+btrim(case when v ~ '^[(].*[)]$'
+      then '-' || btrim(substr(v, 2, length(v)-2))
+      else v end)
+{% if unit in scale %}, '^([+-]?)[¥￥][[:space:]]*', '\1'){% endif %}
+{% endset %}
 (
-  case
-    when {{ nullif_placeholder(expr) }} is null then null
-
-    -- 去除千分位逗号后，标准数值: 123, -456.78
-    when regexp_replace({{ nullif_placeholder(expr) }}, ',', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace({{ nullif_placeholder(expr) }}, ',', '', 'g')::numeric
-
-    -- 百分号: 72.4% → 72.4（保留原始数值，不除以100）
-    when regexp_replace({{ nullif_placeholder(expr) }}, '[,%]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-      then regexp_replace({{ nullif_placeholder(expr) }}, '[,%]', '', 'g')::numeric
-
-    -- 带中文单位: 28天, 36.8亿, 12个 → 提取前面的数值
-    when regexp_replace({{ nullif_placeholder(expr) }}, '[^\d.\-]', '', 'g') ~ '^-?\d+(\.\d+)?$'
-         and {{ nullif_placeholder(expr) }} ~ '^\s*-?\d+\.?\d*\s*[^\d.\s]'
-      then regexp_replace({{ nullif_placeholder(expr) }}, '[^\d.\-]', '', 'g')::numeric
-
-    -- 科学计数法: 1.23E+05, 1.23e5, 1.23E-3
-    when upper({{ nullif_placeholder(expr) }}) ~ '^-?\d+(\.\d+)?[Ee][+\-]?\d+$'
-      then {{ nullif_placeholder(expr) }}::double precision::numeric
-
-    -- 全角数字转半角: ０１２３ → 0123
-    when translate({{ nullif_placeholder(expr) }}, '０１２３４５６７８９．', '0123456789.') ~ '^-?\d+(\.\d+)?$'
-      then translate({{ nullif_placeholder(expr) }}, '０１２３４５６７８９．', '0123456789.')::numeric
-
+  select case
+    when {{ value }} ~ '^{{ number }}$'
+      then replace({{ value }}, ',', '')::numeric
+      {% if unit in scale %}
+        / case when v ~ '^[(]?[[:space:]]*[+-]?[¥￥].*[)]?$' then {{ scale[unit] }}::numeric else 1 end
+      {% endif %}
+    {% if unit in scale %}
+    when {{ value }} ~ '^{{ number }}[[:space:]]*(元|万|万元|亿|亿元)$'
+      then replace(regexp_replace({{ value }}, '[[:space:]]*(元|万|万元|亿|亿元)$', '', 'g'), ',', '')::numeric
+        * case when {{ value }} ~ '(亿|亿元)$' then 100000000::numeric
+               when {{ value }} ~ '(万|万元)$' then 10000::numeric else 1::numeric end
+        / {{ scale[unit] }}::numeric
+    {% else %}
+    when {{ value }} ~ '^{{ number }}[[:space:]]*(%|天|个|项|条|笔|周)$'
+      then replace(regexp_replace({{ value }}, '[[:space:]]*(%|天|个|项|条|笔|周)$', '', 'g'), ',', '')::numeric
+    {% endif %}
     else null
   end
+  from (
+    select translate({{ nullif_placeholder(expr) }},
+      '０１２３４５６７８９．，－＋（）', '0123456789.,-+()') as v
+  ) numeric_input
 )
 {%- endmacro %}
