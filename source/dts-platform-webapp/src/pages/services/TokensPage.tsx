@@ -5,6 +5,7 @@ import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import {} from "@ant-design/icons";
 import { PageHeader } from "@/components/page-header";
+import { writeTextToClipboard } from "@/utils/clipboard";
 import { createToken, deleteToken, listMyTokens } from "@/api/platformApi";
 
 const { Text } = Typography;
@@ -69,10 +70,10 @@ export default function Page() {
 
 	const copyToken = async () => {
 		if (!tokenModal.token) return;
-		try {
-			await navigator.clipboard.writeText(tokenModal.token);
+		const copied = await writeTextToClipboard(tokenModal.token);
+		if (copied) {
 			toast.success("令牌已复制");
-		} catch {
+		} else {
 			toast.error("复制失败，请手动复制令牌");
 		}
 	};

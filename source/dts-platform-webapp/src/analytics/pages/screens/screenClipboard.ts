@@ -1,3 +1,4 @@
+import { writeTextToClipboard } from "@/utils/clipboard";
 import type { ScreenComponent, ScreenConfig, ScreenGlobalVariable } from "./types";
 import { findVariableReferences } from "./variableReferences";
 
@@ -40,11 +41,7 @@ export function writeScreenClipboard(clipboard: ScreenClipboard): void {
 	} catch {
 		// storage unavailable or full: the page clipboard still works
 	}
-	try {
-		void navigator.clipboard?.writeText(text).catch(() => undefined);
-	} catch {
-		// no system clipboard over HTTP
-	}
+	void writeTextToClipboard(text).catch(() => undefined);
 }
 
 export function readScreenClipboard(): ScreenClipboard | null {

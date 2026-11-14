@@ -1,5 +1,6 @@
 import { Alert, Button, Descriptions, Drawer, Input, Modal, message, Space, Tabs, Tag, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { sha256Hex } from "@/utils/sha256";
 import { getGovernanceControlPolicy } from "@/api/governanceControlPolicyApi";
 import {
 	applyClassificationMigrationBatch,
@@ -97,13 +98,7 @@ const lifecycleStatusColor = (status?: string | null) => {
 	return "green";
 };
 
-const digestPayload = async (value: string) => {
-	const bytes = new TextEncoder().encode(value);
-	const digest = await crypto.subtle.digest("SHA-256", bytes);
-	return Array.from(new Uint8Array(digest))
-		.map((part) => part.toString(16).padStart(2, "0"))
-		.join("");
-};
+const digestPayload = (value: string) => sha256Hex(value);
 
 const promptReason = (title: string, relaxed: boolean, warning?: string, irreversible = false) =>
 	new Promise<string>((resolve, reject) => {

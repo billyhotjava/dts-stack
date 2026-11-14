@@ -161,7 +161,7 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                     right: 20,
                     top: 8,
                     style: {
-                        text: categories.at(-1) ?? '',
+                        text: (categories.length > 0 ? categories[categories.length - 1] : '') ?? '',
                         font: `bolder 16px ${fontFamily || t.fontFamily}`,
                         fill: t.textSecondary,
                     },

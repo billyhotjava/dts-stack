@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { analyticsApi, type ExploreSessionItem } from "../api/analyticsApi";
 import { PageHeader } from "@/components/page-header";
+import { writeTextToClipboard } from "@/utils/clipboard";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { SortableHeader } from "../components/SortableHeader";
 import { dateComparator, numberComparator, stringComparator, useTableSort } from "../hooks/useTableSort";
@@ -290,10 +291,8 @@ export default function ExploreSessionsPage() {
 				throw new Error("分享链接创建失败");
 			}
 			const url = `${window.location.origin}/bi/api/explore-session/public/${encodeURIComponent(uuid)}`;
-			if (navigator.clipboard?.writeText) {
-				await navigator.clipboard.writeText(url);
-			}
-			setActionMessage("分享链接已复制");
+			const copied = await writeTextToClipboard(url);
+			setActionMessage(copied ? "分享链接已复制" : `分享链接：${url}`);
 			await loadSelectedSession(toIdString(currentSession.id));
 			await loadSessions();
 		} catch (e) {

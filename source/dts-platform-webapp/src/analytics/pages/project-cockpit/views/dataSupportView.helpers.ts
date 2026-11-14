@@ -60,7 +60,7 @@ export function buildDataSupportSnapshot(
 		batchStatusLabel: BATCH_STATUS_LABELS[batch?.status ?? ""] || "待确认",
 		coverageCount: coverage.length,
 		pendingChecklistCount: missingChecklist.filter((item) => String(item.status ?? "").includes("待")).length,
-		latestSourceName: dataSources.at(-1)?.name ?? "",
+		latestSourceName: (dataSources.length > 0 ? dataSources[dataSources.length - 1]?.name : "") ?? "",
 		issueCount: Number(quality?.issueCount ?? 0),
 		unmappedSubprojectCount: Number(quality?.unmappedSubprojectCount ?? 0),
 		unknownDelayReasonCount: Number(quality?.unknownDelayReasonCount ?? 0),

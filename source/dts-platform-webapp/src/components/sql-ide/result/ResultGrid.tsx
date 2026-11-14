@@ -11,6 +11,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Empty, Pagination, Spin, message } from "antd";
 import { type FC, useEffect, useMemo, useRef, useState } from "react";
 import { getExecutionPage, postCopyAudit, type ColumnMeta, type ResultPage } from "../api/sqlIdeExecution";
+import { writeTextToClipboard } from "@/utils/clipboard";
 import { rowsToTSV } from "./cellCopy";
 import { applyColumnAction, type GridColumnState } from "./columnState";
 
@@ -119,11 +120,11 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
       data.rows,
       visibleColumns.map((c) => c.name),
     );
-    try {
-      await navigator.clipboard.writeText(tsv);
+    const copied = await writeTextToClipboard(tsv);
+    if (copied) {
       void message.success(`已复制 ${data.rows.length} 行 ${visibleColumns.length} 列`);
       void postCopyAudit(executionId, data.rows.length * visibleColumns.length);
-    } catch {
+    } else {
       void message.warning("复制失败");
     }
   };

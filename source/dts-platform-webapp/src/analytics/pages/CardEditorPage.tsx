@@ -13,6 +13,7 @@ import { ChartRenderer, type VisualizationType } from "../components/charts";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { PageHeader } from "@/components/page-header";
+import { writeTextToClipboard } from "@/utils/clipboard";
 import { NotebookEditor } from "../components/query/NotebookEditor";
 import { Input, Spin, Button, Card, Tag, Select, Breadcrumb } from "antd";
 import { getEffectiveLocale, t, type Locale } from "../i18n";
@@ -473,9 +474,7 @@ export default function CardEditorPage() {
 									size="small"
 									onClick={() => {
 										const text = explainState.value.copyJson ?? JSON.stringify(explainState.value.explainCard ?? {}, null, 2);
-										if (navigator.clipboard?.writeText) {
-											void navigator.clipboard.writeText(text);
-										}
+										void writeTextToClipboard(text);
 									}}
 								>
 									Copy JSON

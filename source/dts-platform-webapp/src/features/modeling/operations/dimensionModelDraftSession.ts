@@ -1,4 +1,5 @@
 import type { CreateDimensionModelCommand } from "@/api/modelSpecApi";
+import { sha256Hex } from "@/utils/sha256";
 
 const SCHEMA_VERSION = 2 as const;
 const STORAGE_PREFIX = "dts:dimension-model:v2:";
@@ -45,11 +46,7 @@ const stableValue = (value: unknown): unknown => {
 	return value;
 };
 
-const defaultDigest = async (value: string) => {
-	const bytes = new TextEncoder().encode(value);
-	const digest = await crypto.subtle.digest("SHA-256", bytes);
-	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-};
+const defaultDigest = (value: string) => sha256Hex(value);
 
 export const fingerprintDimensionModelCommand = (
 	command: CreateDimensionModelCommand,

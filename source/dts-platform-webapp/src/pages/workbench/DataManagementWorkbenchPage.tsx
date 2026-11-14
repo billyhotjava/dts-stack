@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Card, Progress, Space, Spin, Tag, Typography } from "antd";
 import { PageHeader } from "@/components/page-header";
+import { writeTextToClipboard } from "@/utils/clipboard";
 import { EmptyState } from "@/components/empty-state";
 import {
 	E2E_DATA_PRODUCT_JOURNEY,
@@ -286,7 +287,7 @@ export default function Page({
 	);
 	const copyAcceptancePackage = async () => {
 		const content = buildAcceptancePackageMarkdown(acceptancePackage);
-		await navigator.clipboard?.writeText(content);
+		await writeTextToClipboard(content);
 	};
 	const printAcceptancePackage = () => {
 		if (typeof window !== "undefined") window.print();

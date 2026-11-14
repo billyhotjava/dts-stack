@@ -65,7 +65,7 @@ export function buildOverviewTrendSnapshot(
 		return (left.healthScore ?? 0) - (right.healthScore ?? 0);
 	});
 	const headlineRiskCard = kpis.find((item) => item.key === "highRiskNodeCount") ?? kpis[0];
-	const lastWeek = weekly.at(-1);
+	const lastWeek = weekly.length > 0 ? weekly[weekly.length - 1] : undefined;
 	return {
 		headlineRiskLabel: headlineRiskCard?.label ?? "",
 		headlineRiskValue: `${headlineRiskCard?.value ?? "0"}${headlineRiskCard?.unit ?? ""}`,

@@ -2,6 +2,7 @@ import { Dropdown, type MenuProps, message } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FC, type PropsWithChildren } from "react";
 import { listColumns } from "../api/sqlIdeCatalog";
+import { writeTextToClipboard } from "@/utils/clipboard";
 import { copyName, generateInsert, generateSelect } from "./sqlGenerators";
 import { useUiModeStore } from "../store/useUiModeStore";
 
@@ -50,8 +51,8 @@ export const TableContextMenu: FC<PropsWithChildren<TableContextMenuProps>> = ({
         break;
       }
       case "copy-name":
-        navigator.clipboard.writeText(copyName(schema, table)).catch(() => {
-          void message.warning("复制失败");
+        void writeTextToClipboard(copyName(schema, table)).then((copied) => {
+          if (!copied) void message.warning("复制失败");
         });
         break;
     }

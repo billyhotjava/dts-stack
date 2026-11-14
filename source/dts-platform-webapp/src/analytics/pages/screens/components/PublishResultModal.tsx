@@ -1,5 +1,6 @@
 import { Modal, Button, ConfigProvider, message, theme as antdTheme } from 'antd';
 import { CopyOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { writeTextToClipboard } from '@/utils/clipboard';
 import { ScreenGrantManager } from './ScreenGrantManager';
 
 type PublishInfo = {
@@ -21,7 +22,10 @@ export function PublishResultModal({ open, onClose, publishInfo, isOwner }: Prop
 	if (!publishInfo) return null;
 
 	const copyUrl = (url: string) => {
-		navigator.clipboard.writeText(url).then(() => message.success('已复制'));
+		void writeTextToClipboard(url).then((copied) => {
+			if (copied) message.success('已复制');
+			else message.error('复制失败，请手动复制');
+		});
 	};
 
 	const LIGHT_TEXT = 'rgba(15, 23, 42, 0.92)';

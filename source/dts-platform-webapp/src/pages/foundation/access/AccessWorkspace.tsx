@@ -113,7 +113,8 @@ export const ACCESS_SORT_FIELDS: Record<string, string> = {
 export default function AccessWorkspace() {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const kind = parseAccessKind(location.pathname.split("/").filter(Boolean).at(-1));
+	const pathSegments = location.pathname.split("/").filter(Boolean);
+	const kind = parseAccessKind(pathSegments[pathSegments.length - 1]);
 	const initialKeyword = accessKeywordFromSearch(location.search);
 	const [rows, setRows] = useState<AccessWorkspaceRow[]>([]);
 	const [loading, setLoading] = useState(false);
