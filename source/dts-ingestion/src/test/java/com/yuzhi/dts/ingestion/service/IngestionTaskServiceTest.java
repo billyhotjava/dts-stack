@@ -2721,7 +2721,7 @@ class IngestionTaskServiceTest {
     void shouldGetExecutionHistory() {
         // Given
         Long taskId = 1L;
-        Pageable pageable = PageRequest.of(0, 20);
+        Pageable pageable = PageRequest.of(0, 20, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id"));
         List<IngestionExecution> executions = List.of(new IngestionExecution());
         Page<IngestionExecution> page = new PageImpl<>(executions, pageable, 1);
 

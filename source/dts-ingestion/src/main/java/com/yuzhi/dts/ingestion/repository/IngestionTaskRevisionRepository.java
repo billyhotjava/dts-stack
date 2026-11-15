@@ -32,4 +32,19 @@ public interface IngestionTaskRevisionRepository extends JpaRepository<Ingestion
 
     @Query("select coalesce(max(r.revisionNumber), 0) from IngestionTaskRevision r where r.task.id = :taskId")
     Integer findMaxRevisionNumber(@Param("taskId") Long taskId);
+    @Query("""
+        select coalesce(max(r.id),0) from IngestionTaskRevision r where r.state<>:legacyState
+            and r.runtimeSnapshot is not null and r.runtimeSnapshotIv is not null
+        """)
+    long findMaxHistoryRevisionId(@Param("legacyState") String legacyState);
+
+    @Query("""
+        select r from IngestionTaskRevision r join fetch r.task
+         where r.id>:afterId and r.id<=:throughId and r.state<>:legacyState
+           and r.runtimeSnapshot is not null and r.runtimeSnapshotIv is not null order by r.id
+        """)
+    List<IngestionTaskRevision> findHistoryBatch(@Param("afterId") long afterId,
+        @Param("throughId") long throughId, @Param("legacyState") String legacyState,
+        org.springframework.data.domain.Pageable pageable);
+
 }

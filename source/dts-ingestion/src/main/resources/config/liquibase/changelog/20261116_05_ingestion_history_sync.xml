@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261116-05-ingestion-history-sync" author="codex">
+        <comment>F2/S3/T04: per-source history observation and bounded page progress; no historical success is invented.</comment>
+        <createTable tableName="ingestion_history_sync">
+            <column name="id" type="bigint" autoIncrement="true"><constraints primaryKey="true" primaryKeyName="pk_ingestion_history_sync" nullable="false"/></column>
+            <column name="task_id" type="bigint"><constraints nullable="false"/></column>
+            <column name="source_key" type="varchar(300)"><constraints nullable="false"/></column>
+            <column name="dag_id" type="varchar(250)"/>
+            <column name="status" type="varchar(32)"><constraints nullable="false"/></column>
+            <column name="checked_at" type="timestamp with time zone"><constraints nullable="false"/></column>
+            <column name="next_offset" type="integer" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="scan_through" type="timestamp with time zone"/>
+        </createTable>
+        <addUniqueConstraint tableName="ingestion_history_sync" columnNames="task_id,source_key" constraintName="uk_ingestion_history_sync_task_source"/>
+        <addForeignKeyConstraint baseTableName="ingestion_history_sync" baseColumnNames="task_id"
+            referencedTableName="ingestion_task" referencedColumnNames="id"
+            constraintName="fk_ingestion_history_sync_task" onDelete="CASCADE"/>
+        <rollback><dropTable tableName="ingestion_history_sync"/></rollback>
+    </changeSet>
+</databaseChangeLog>

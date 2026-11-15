@@ -166,4 +166,60 @@ class AirflowClientTest {
             .hasMessage("AIRFLOW_TASK_STOP_NOT_CONFIGURED");
         server.verify();
     }
+    @Test
+    void historyReadsUseStableIdOrderAndTheFrozenLogicalDateUpperBound() throws Exception {
+        var through=java.time.Instant.parse("2026-11-16T00:00:00Z");
+        server.expect(request -> {
+            assertThat(request.getURI().getPath()).isEqualTo("/api/v1/dags/orders/dagRuns");
+            var params=org.springframework.web.util.UriComponentsBuilder.fromUri(request.getURI()).build().getQueryParams();
+            assertThat(params.getFirst("limit")).isEqualTo("20");
+            assertThat(params.getFirst("offset")).isEqualTo("20");
+            assertThat(params.getFirst("order_by")).isEqualTo("id");
+            assertThat(org.springframework.web.util.UriUtils.decode(params.getFirst("execution_date_lte"),java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo(through.toString());
+        }).andExpect(method(HttpMethod.GET)).andRespond(
+            org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess(
+                "{\"dag_runs\":[{\"dag_id\":\"orders\",\"dag_run_id\":\"native-run-21\"}],\"total_entries\":21}",
+                org.springframework.http.MediaType.APPLICATION_JSON));
+        var result=client.listDagRunsForHistory("orders",20,20,through).orElseThrow();
+        assertThat(result.totalEntries()).isEqualTo(21);
+        assertThat(result.runs()).hasSize(1);
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints={401,500})
+    void failedHistoryRequestCannotBeConvertedIntoAnEmptySuccessfulPage(int status) {
+        server.expect(request -> assertThat(request.getURI().getPath()).endsWith("/dags/orders/dagRuns"))
+            .andRespond(withStatus(HttpStatus.valueOf(status)).body("deliberate external failure body"));
+        assertThatThrownBy(() -> client.listDagRunsForHistory("orders",0,20,java.time.Instant.now()))
+            .isInstanceOf(org.springframework.web.client.HttpStatusCodeException.class);
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"wrong-dag","oversized-page","missing-total","duplicate-run"})
+    void invalidHistoryResponsesCannotAdvanceTheBackgroundCursor(String defect) throws Exception {
+        var runs=new java.util.ArrayList<Map<String,Object>>();
+        int count="oversized-page".equals(defect) ? 21 : ("duplicate-run".equals(defect) ? 2 : 1);
+        for (int i=0;i<count;i++) runs.add(Map.of("dag_id","wrong-dag".equals(defect) ? "unrelated-source" : "orders","dag_run_id","duplicate-run".equals(defect) ? "same-run" : "run-"+i));
+        var body=new java.util.LinkedHashMap<String,Object>();
+        body.put("dag_runs",runs);
+        if (!"missing-total".equals(defect)) body.put("total_entries",count);
+        server.expect(request -> assertThat(request.getURI().getPath()).endsWith("/dags/orders/dagRuns"))
+            .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess(
+                new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(body),org.springframework.http.MediaType.APPLICATION_JSON));
+        assertThatThrownBy(() -> client.listDagRunsForHistory("orders",0,20,java.time.Instant.now()))
+            .isInstanceOf(IllegalStateException.class).hasMessageStartingWith("AIRFLOW_HISTORY_");
+        server.verify();
+    }
+
+    @Test
+    void disabledHistoryConnectionIsReportedAsNotConfiguredWithoutAnHttpCall() {
+        when(settingsService.getSettings(IngestionSettingsService.SERVICE_AIRFLOW))
+            .thenReturn(new IngestionSettingsService.SettingsSnapshot(Map.of("enabled",false)));
+        assertThat(client.listDagRunsForHistory("orders",0,20,java.time.Instant.now())).isEmpty();
+        server.verify();
+    }
+
 }

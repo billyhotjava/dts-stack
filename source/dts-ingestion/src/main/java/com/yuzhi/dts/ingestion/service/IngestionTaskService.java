@@ -52,6 +52,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -2462,117 +2464,6 @@ public class IngestionTaskService {
         return "system";
     }
 
-    private void backfillExecutionsFromAirflow(Long taskId, int limit) {
-        if (taskId == null || limit <= 0) {
-            return;
-        }
-        IngestionTask canonicalTask = taskRepository.findById(taskId).orElse(null);
-        if (canonicalTask == null || !isAirflowEnabled(canonicalTask)) {
-            return;
-        }
-        int inserted = 0;
-        boolean foundRevisionDag = false;
-        if (accessContractService != null) {
-            for (IngestionTaskRevision revision : accessContractService.findTaskRevisionEntities(taskId)) {
-                if (IngestionAccessContractService.REVISION_LEGACY_UNSEALED.equals(revision.getState())
-                    || revision.getRuntimeSnapshot() == null
-                    || revision.getRuntimeSnapshotIv() == null) {
-                    continue;
-                }
-                IngestionTask revisionTask = accessContractService.materializeExecutionTask(canonicalTask, revision.getId());
-                if (!StringUtils.hasText(revisionTask.getAirflowDagId())) {
-                    continue;
-                }
-                foundRevisionDag = true;
-                inserted += backfillExecutionsForDag(canonicalTask, revisionTask, revision, limit);
-            }
-        }
-        // Legacy tasks have no seal that can prove an exact historical plan.
-        // Preserve observability, but intentionally leave revision fields null.
-        if (!foundRevisionDag && StringUtils.hasText(canonicalTask.getAirflowDagId())) {
-            inserted += backfillExecutionsForDag(canonicalTask, canonicalTask, null, limit);
-        }
-        if (inserted > 0) {
-            log.info("Backfilled {} exact execution records for task {} from Airflow", inserted, taskId);
-        }
-    }
-
-    private int backfillExecutionsForDag(
-        IngestionTask canonicalTask,
-        IngestionTask runtimeTask,
-        IngestionTaskRevision revision,
-        int limit
-    ) {
-        String dagId = runtimeTask.getAirflowDagId();
-        Map<String, Object> payload = airflowClient.listDagRuns(dagId, Math.max(limit, 20)).orElse(null);
-        if (payload == null || !(payload.get("dag_runs") instanceof java.util.List<?> dagRuns)) {
-            return 0;
-        }
-        int inserted = 0;
-        for (Object runObj : dagRuns) {
-            if (!(runObj instanceof Map<?, ?> run)) {
-                continue;
-            }
-            Object runIdObj = firstNonBlank(run.get("dag_run_id"), run.get("dagRunId"), run.get("run_id"), run.get("runId"));
-            if (runIdObj == null) {
-                continue;
-            }
-            String runId = runIdObj.toString().trim();
-            if (!StringUtils.hasText(runId)) {
-                continue;
-            }
-            if (executionRepository.findFirstByTaskIdAndAirflowDagIdAndExecutionId(canonicalTask.getId(), dagId, runId).isPresent()) {
-                continue;
-            }
-            IngestionExecution execution = new IngestionExecution();
-            execution.setTask(canonicalTask);
-            execution.setExecutionId(runId);
-            execution.setAirflowDagId(dagId);
-            execution.setTriggerMode("SCHEDULED");
-            execution.setStatus(mapAirflowState(toText(run.get("state"))));
-            IngestionExecutionLineageSnapshot.apply(execution, runtimeTask);
-            if (revision != null) {
-                accessContractService.bindExactRevision(
-                    execution,
-                    canonicalTask,
-                    revision.getId(),
-                    revision.getEffectiveConfigChecksum()
-                );
-            }
-            execution.setStartTime(parseAirflowInstant(firstNonBlank(run.get("start_date"), run.get("execution_date"), run.get("logical_date"))));
-            execution.setEndTime(parseAirflowInstant(run.get("end_date")));
-            if (execution.getStartTime() == null) {
-                execution.setStartTime(Instant.now());
-            }
-            if ("failed".equalsIgnoreCase(execution.getStatus())) {
-                String note = toText(firstNonBlank(run.get("note"), run.get("message")));
-                if (StringUtils.hasText(note)) {
-                    execution.setErrorMessage(note);
-                    String failureCategory = com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier.classify(note);
-                    execution.setFailureCategory(failureCategory);
-                    execution.setFailureAdvice(com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier.advice(failureCategory));
-                }
-            }
-            executionRepository.save(execution);
-            inserted++;
-        }
-        return inserted;
-    }
-
-    private String mapAirflowState(String state) {
-        if (!StringUtils.hasText(state)) {
-            return "running";
-        }
-        String normalized = state.trim().toLowerCase(java.util.Locale.ROOT);
-        if ("success".equals(normalized)) {
-            return "success";
-        }
-        if ("failed".equals(normalized) || "error".equals(normalized)) {
-            return "failed";
-        }
-        return "running";
-    }
-
     private String toText(Object value) {
         if (value == null) {
             return null;
@@ -2686,17 +2577,17 @@ public class IngestionTaskService {
     /**
      * 获取任务的执行历史
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public Page<IngestionExecutionDTO> getExecutions(Long taskId, Pageable pageable) {
         return getExecutions(taskId, pageable, null, null, null);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public Page<IngestionExecutionDTO> getExecutions(Long taskId, Pageable pageable, String status, String failureCategory) {
         return getExecutions(taskId, pageable, status, failureCategory, null);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public Page<IngestionExecutionDTO> getExecutions(
         Long taskId,
         Pageable pageable,
@@ -2714,12 +2605,6 @@ public class IngestionTaskService {
             failureCategory,
             revisionNumber
         );
-        Page<IngestionExecutionDTO> page = queryExecutions(taskId, pageable, status, failureCategory, revisionNumber)
-            .map(executionMapper::toDto);
-        if (page.hasContent()) {
-            return page;
-        }
-        backfillExecutionsFromAirflow(taskId, pageable == null ? 20 : pageable.getPageSize());
         return queryExecutions(taskId, pageable, status, failureCategory, revisionNumber).map(executionMapper::toDto);
     }
 
@@ -2730,6 +2615,10 @@ public class IngestionTaskService {
         String failureCategory,
         Integer revisionNumber
     ) {
+        if (pageable.isPaged() && pageable.getSort().getOrderFor("id")==null) {
+            Sort order=pageable.getSort().isSorted() ? pageable.getSort() : Sort.by(Sort.Direction.DESC,"createdAt");
+            pageable=PageRequest.of(pageable.getPageNumber(),pageable.getPageSize(),order.and(Sort.by(Sort.Direction.DESC,"id")));
+        }
         String normalizedStatus = toText(status);
         List<String> normalizedFailureCategories = parseFailureCategories(failureCategory);
         if (revisionNumber != null) {
@@ -3492,13 +3381,8 @@ public class IngestionTaskService {
     /**
      * 获取最新的执行记录
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public Optional<IngestionExecutionDTO> getLatestExecution(Long taskId) {
-        Optional<IngestionExecutionDTO> latest = executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId).map(executionMapper::toDto);
-        if (latest.isPresent()) {
-            return latest;
-        }
-        backfillExecutionsFromAirflow(taskId, 20);
         return executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId).map(executionMapper::toDto);
     }
 

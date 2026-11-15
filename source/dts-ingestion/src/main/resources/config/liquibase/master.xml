@@ -46,4 +46,6 @@
     <include file="config/liquibase/changelog/20261116_03_ingestion_runtime_control_snapshot.xml"/>
     <include file="config/liquibase/changelog/20261116_04_ingestion_cancellation_poll_index.xml"/>
 
+    <include file="config/liquibase/changelog/20261116_05_ingestion_history_sync.xml"/>
+    <include file="config/liquibase/changelog/20261116_06_ingestion_attempt_order_index.xml"/>
 </databaseChangeLog>

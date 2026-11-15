@@ -47,4 +47,22 @@ public interface IngestionTaskRepository extends JpaRepository<IngestionTask, Lo
      * 根据源数据源ID查询任务
      */
     java.util.List<IngestionTask> findBySourceDataSourceId(java.util.UUID sourceDataSourceId);
+    @Query("""
+        select coalesce(max(t.id),0) from IngestionTask t
+         where t.airflowDagId is not null and trim(t.airflowDagId)<>''
+           and not exists (select r.id from IngestionTaskRevision r where r.task=t
+             and r.state<>:legacyState and r.runtimeSnapshot is not null and r.runtimeSnapshotIv is not null)
+        """)
+    long findMaxLegacyHistoryTaskId(@Param("legacyState") String legacyState);
+
+    @Query("""
+        select t from IngestionTask t where t.id>:afterId and t.id<=:throughId
+           and t.airflowDagId is not null and trim(t.airflowDagId)<>''
+           and not exists (select r.id from IngestionTaskRevision r where r.task=t
+             and r.state<>:legacyState and r.runtimeSnapshot is not null and r.runtimeSnapshotIv is not null)
+         order by t.id
+        """)
+    java.util.List<IngestionTask> findLegacyHistoryBatch(@Param("afterId") long afterId,
+        @Param("throughId") long throughId, @Param("legacyState") String legacyState, Pageable pageable);
+
 }

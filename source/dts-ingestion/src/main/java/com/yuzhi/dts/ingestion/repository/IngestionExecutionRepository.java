@@ -149,9 +149,14 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     /**
      * 查询任务的最新一次执行记录
      */
-    Optional<IngestionExecution> findFirstByTaskIdOrderByCreatedAtDesc(Long taskId);
+    @Query(value = "select * from ingestion_execution where task_id=:taskId order by created_at desc,id desc limit 1", nativeQuery = true)
+    Optional<IngestionExecution> findFirstByTaskIdOrderByCreatedAtDesc(@Param("taskId") Long taskId);
 
-    boolean existsByTaskIdAndIdGreaterThan(Long taskId, Long executionId);
+    @Query(value = """
+        select (select latest.id from ingestion_execution latest where latest.task_id=:taskId
+            order by latest.created_at desc,latest.id desc limit 1) <> :executionId
+        """, nativeQuery = true)
+    boolean existsLaterAttempt(@Param("taskId") Long taskId, @Param("executionId") Long executionId);
 
     /**
      * 删除任务的全部执行记录
@@ -198,4 +203,8 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
         order by e.qualityWorkflowNextRetryAt asc
         """)
     List<IngestionExecution> findDueQualityWorkflowRetries(@Param("now") Instant now, Pageable pageable);
+    @Query("select e.executionId from IngestionExecution e where e.task.id=:taskId and e.airflowDagId=:dagId and e.executionId in :runIds")
+    List<String> findHistoryRunIds(@Param("taskId") Long taskId, @Param("dagId") String dagId,
+        @Param("runIds") java.util.Collection<String> runIds);
+
 }

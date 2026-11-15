@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	type IngestionExecutionDTO,
+	type IngestionHistorySyncDTO,
 	type IngestionExecutionLog,
 	type IngestionIncrementalAuditDTO,
 	type IngestionIncrementalStateDTO,
@@ -52,6 +53,8 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	const [task, setTask] = useState<IngestionTaskDTO | null>(null);
 	const [executions, setExecutions] = useState<IngestionExecutionDTO[]>([]);
 	const [loading, setLoading] = useState(false);
+	const [historySync, setHistorySync] = useState<IngestionHistorySyncDTO | null>(null);
+	const [historySyncUnavailable, setHistorySyncUnavailable] = useState(false);
 	const [pagination, setPagination] = useState({ current: 1, pageSize: 10, total: 0 });
 	const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
 	const [failureCategoryFilter, setFailureCategoryFilter] = useState<string | undefined>(undefined);
@@ -122,6 +125,19 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		};
 	}, []);
 
+	const loadHistorySync = async () => {
+		try {
+			const fact = await ingestionTaskAPI.getHistorySync(taskId);
+			if (!fact || typeof fact.status !== "string" || typeof fact.message !== "string")
+				throw new Error("HISTORY_SYNC_RESPONSE_INVALID");
+			setHistorySync(fact);
+			setHistorySyncUnavailable(false);
+		} catch {
+			// A status-read failure must remain visible while the saved execution page stays usable.
+			setHistorySyncUnavailable(true);
+		}
+	};
+
 	const loadTask = async () => {
 		try {
 			const result = await ingestionTaskAPI.getTask(taskId);
@@ -133,6 +149,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 
 	const loadExecutions = async () => {
 		setLoading(true);
+		void loadHistorySync();
 		try {
 			const result = await ingestionTaskAPI.getExecutions(taskId, {
 				page: pagination.current - 1,
@@ -141,10 +158,15 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 				status: statusFilter,
 				failureCategory: failureCategoryFilter,
 			});
-			const content = Array.isArray(result?.content) ? result.content : [];
-			setExecutions(content);
-			const total = typeof result?.totalElements === "number" ? result.totalElements : content.length;
-			setPagination((prev) => ({ ...prev, total }));
+			if (
+				!result ||
+				!Array.isArray(result.content) ||
+				!Number.isInteger(result.totalElements) ||
+				result.totalElements < 0
+			)
+				throw new Error("运行历史暂时无法读取，请稍后重试。");
+			setExecutions(result.content);
+			setPagination((prev) => ({ ...prev, total: result.totalElements }));
 		} catch (error: any) {
 			message.error("加载执行历史失败: " + (error.message || "未知错误"));
 		} finally {
@@ -964,6 +986,24 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 					</Space>
 				}
 			>
+				<Alert
+					showIcon
+					type={
+						historySyncUnavailable ||
+						["FAILED", "NOT_CONFIGURED", "RUNTIME_BINDING_REQUIRED", "DISABLED", "SOURCE_DISABLED"].includes(
+							historySync?.status || "",
+						)
+							? "warning"
+							: "info"
+					}
+					message={
+						historySyncUnavailable
+							? "历史补齐状态暂时无法读取，当前显示已保存的运行记录。"
+							: historySync?.message || "后台将定期补齐历史，当前显示已保存的运行记录。"
+					}
+					description={historySync?.checkedAt ? `上次检查：${formatTimestamp(historySync.checkedAt)}` : undefined}
+					style={{ marginBottom: 16 }}
+				/>
 				<Space wrap style={{ marginBottom: 16 }}>
 					<Select
 						allowClear

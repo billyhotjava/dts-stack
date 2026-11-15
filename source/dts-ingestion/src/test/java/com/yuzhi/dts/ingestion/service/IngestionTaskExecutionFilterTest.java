@@ -152,7 +152,7 @@ class IngestionTaskExecutionFilterTest {
     @Test
     void getExecutions_shouldApplyStatusAndFailureCategoryFilter() {
         Long taskId = 1L;
-        Pageable pageable = PageRequest.of(0, 20);
+        Pageable pageable = PageRequest.of(0, 20, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id"));
         Page<IngestionExecution> page = new PageImpl<>(List.of(new IngestionExecution()), pageable, 1);
 
         when(executionRepository.findByTaskIdAndStatusIgnoreCaseAndFailureCategoryIgnoreCase(
@@ -178,7 +178,7 @@ class IngestionTaskExecutionFilterTest {
     void getExecutions_shouldApplyTaskRevisionFilter() {
         Long taskId = 13L;
         int revisionNumber = 4;
-        Pageable pageable = PageRequest.of(0, 10);
+        Pageable pageable = PageRequest.of(0, 10, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id"));
         Page<IngestionExecution> page = new PageImpl<>(List.of(new IngestionExecution()), pageable, 1);
 
         when(executionRepository.findByTaskIdAndRevisionNumber(taskId, revisionNumber, pageable)).thenReturn(page);
@@ -195,4 +195,33 @@ class IngestionTaskExecutionFilterTest {
         assertThat(result.getTotalElements()).isEqualTo(1);
         verify(executionRepository).findByTaskIdAndRevisionNumber(taskId, revisionNumber, pageable);
     }
+    @Test
+    void emptyHistoryReadsOnceWithoutAirflowOrMetadataWrites() {
+        var pageable = PageRequest.of(2, 20, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id"));
+        when(executionRepository.findByTaskId(13L, pageable)).thenReturn(Page.empty(pageable));
+        assertThat(ingestionTaskService.getExecutions(13L, pageable)).isEmpty();
+        verify(executionRepository).findByTaskId(13L, pageable);
+        org.mockito.Mockito.verifyNoMoreInteractions(executionRepository);
+        org.mockito.Mockito.verifyNoInteractions(taskRepository, airflowClient, airflowAdapter, airflowDagService);
+    }
+
+    @Test
+    void emptyLatestExecutionReadsOnceWithoutAirflowOrMetadataWrites() {
+        when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(13L)).thenReturn(java.util.Optional.empty());
+        assertThat(ingestionTaskService.getLatestExecution(13L)).isEmpty();
+        verify(executionRepository).findFirstByTaskIdOrderByCreatedAtDesc(13L);
+        org.mockito.Mockito.verifyNoMoreInteractions(executionRepository);
+        org.mockito.Mockito.verifyNoInteractions(taskRepository, airflowClient, airflowAdapter, airflowDagService);
+    }
+
+    @Test
+    void emptyRevisionFilteredHistoryNeverTriggersUnfilteredHistoryImport() {
+        var pageable = PageRequest.of(0, 20, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id"));
+        when(executionRepository.findByTaskIdAndRevisionNumber(13L, 9, pageable)).thenReturn(Page.empty(pageable));
+        assertThat(ingestionTaskService.getExecutions(13L, pageable, null, null, 9)).isEmpty();
+        verify(executionRepository).findByTaskIdAndRevisionNumber(13L, 9, pageable);
+        org.mockito.Mockito.verifyNoMoreInteractions(executionRepository);
+        org.mockito.Mockito.verifyNoInteractions(taskRepository, airflowClient, airflowAdapter, airflowDagService);
+    }
+
 }

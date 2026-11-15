@@ -156,7 +156,7 @@ public class IngestionExecutionCommandService {
                 }
                 return executionMapper.toDto(executionRepository.save(current));
             }
-            boolean hasNewerExecution = executionRepository.existsByTaskIdAndIdGreaterThan(work.taskId(), current.getId());
+            boolean hasNewerExecution = executionRepository.existsLaterAttempt(work.taskId(), current.getId());
             final AtomicModelRefreshService.CommitObservation target;
             try {
                 target = atomicRefresh.observeCommit(runtimeTask, current);

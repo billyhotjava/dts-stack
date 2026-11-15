@@ -1,0 +1,508 @@
+{
+  "scope": "F2/S3/T04 read-only history and background supplementation developer slice",
+  "status": "PASS_DEVELOPER_SLICE_TASK_IN_PROGRESS",
+  "date": "2026-11-16",
+  "environment": {
+    "host": "116.204.84.99",
+    "directory": "/opt/prod/s10/v2.2.4",
+    "branch": "v2.2.4",
+    "sourceFreezeAtUTC": "2026-11-15T22:49:54Z",
+    "baseHeadAtFreeze": "a7655b7e9ab277b878ff3c612c28c06a6f22ee65",
+    "baseHeadDerivedFromReflogAtSecondPrecision": true,
+    "headAtEvidenceGeneration": "4f221faa427ed088e7491fd0709396f2737ce244",
+    "candidateWasUncommitted": true,
+    "architecture": "linux/arm64",
+    "database": "f2_b1_20261115; unique QA schemas and owned peer databases",
+    "credentialsRecorded": false
+  },
+  "sourceHashes": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "f43bd655c30c300b320bf3963b89d47308b04974f43f6f3d81c882d6cdf6e4a4",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java": "77fad5eafeaf0fcebee249ba225e5f8f927e3813cafc0afbc1d5be5dd088ef95",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionTaskRepository.java": "2ffda751ee76ddf1346132f56c4f94dbf4a7295683ee7db6b4b4725017006730",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionTaskRevisionRepository.java": "e43bb0036d6e10a6fed92ea4d3c9c9f0faa65f4f7b558bd1e739e255f1b8479f",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java": "d4b4b222a8abf4d6a1f2a6acb9ade7b0c0b034884daaf574e2fe55aa0dff23ed",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java": "77066ba34deb3085096f25b01a99a0ea4e9a8e8c2d9764d35caa16461b05796a",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowClient.java": "9174d76f80f67979c9e5b3ad76222276c3baf575863812014af4594d34c64940",
+    "source/dts-ingestion/src/main/resources/config/liquibase/master.xml": "31b5b056accf4c5ed085b68842407ac6dca083e78c10980fc87f02b7c538981e",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionHistorySync.java": "cb5f440f24628f321c333c285bdfe8326bd266f81ed93f2b2d2d0b2c566abf95",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionHistorySyncRepository.java": "bf0b53a914332b0b84024850be165c390ce384edbf1835d9a245fb8c3db008f6",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/dto/IngestionHistorySyncDTO.java": "45861b053c302b7b387be40e071a819684b27e20ffcb312bc5e6e1fa77891ff2",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService.java": "587c7b2d734039dc5381cb20b406bf8f516b53ce013e735cb0c9105955bccc42",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionHistorySyncResource.java": "c718bf9523d3c2b92644cace080b0785c50d8e0f6a542604a9c2f99b14321798",
+    "source/dts-ingestion/src/main/resources/config/liquibase/changelog/20261116_05_ingestion_history_sync.xml": "fa0048d28496325e2ae2ba156f1134d80d412a3f05c4cedc6b56a4e71619bbee",
+    "source/dts-ingestion/src/main/resources/config/liquibase/changelog/20261116_06_ingestion_attempt_order_index.xml": "dc58863af3996a3baf4c3522c587074ed7db3b8a090c2469b59dc60aee846e4d",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/config/IngestionHistorySchedulingConfiguration.java": "83eca7e4d928f8bb6f09990c7a02edac4d040ce4208099420c86294b51c8f8c0",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskExecutionFilterTest.java": "5c777c52357fa4de933353ed06396c2db8173453f12fad962c98c7b365aa4820",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java": "d4ccd68cb78160e5dc32d2023ced3a3660579af410d8aa93bbd33257cf65201b",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java": "0f997bec4f649aa3e6fd035295f1f56db4052d95484051594d89b21d4122d561",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java": "2a8c749acbf10d8d3d96ed4b58e4c8214d536b6150eec309152432e36ddeb047",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowClientTest.java": "8ae9529b8984e033bd4f9fe3520c60270ccc4f117ef3fee622121c75064f6bdc",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncMigrationPostgresIT.java": "f2e17bf94329b654b2e5c5171d85c1c95fc415f0e23986a8ab1d02dbb6beeedc",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/IngestionHistorySyncResourceTest.java": "bdf23d75c53d2952f7a52d7ed3c9b2ddaf9318aa8e8d8499d4504e6cde220420",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/config/IngestionHistorySchedulingConfigurationTest.java": "bcc4914e9688b875b3d9770b99b07675ea876d2a6a04af38ed18cb37f76b4eca",
+    "source/dts-platform-webapp/src/api/ingestion.ts": "157c30ebab5bbbae3c8b477afd7280329bd120f06003ec181743d3872ec5a59f",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx": "955af6c26606b518002bb76d779ee87e513745222b8bf0c83dfbaec426456767",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx": "b456b5312032768dce29665db459d94cfe5f62d13b13ac3ff1bcdd055c05cc3c"
+  },
+  "java": {
+    "suites": [
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.ExecutionPollingPostgresIT",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutorTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowExecutionSyncServiceTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.IngestionHistorySyncMigrationPostgresIT",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionCancellationObserverTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskServiceTest",
+        "tests": 97,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.OdsReadinessEvidencePostgresIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiRawLandingServiceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskFullRefreshExecutionTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionPreparationPostgresIT",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.web.rest.IngestionTaskResourceTest",
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.web.rest.IngestionHistorySyncResourceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.ModelFileBatchPostgresIT",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiSourceConfigNormalizerTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowDagServiceTest",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.IncrementalSyncServiceTest",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AddaxJobServiceTest",
+        "tests": 57,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.IncrementalReadSnapshotPostgresIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeControlTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngineTest",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionExecutionCommandServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowClientTest",
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpSourceConnectorTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskAdmissionTransactionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowAdapterTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshPostgresIT",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.config.IngestionHistorySchedulingConfigurationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowPinnedTriggerTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskExecutionFilterTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "totals": {
+      "tests": 485,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "coverage": {
+    "changedLines": [
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+        "executableLines": 3,
+        "coveredLines": 3
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java",
+        "executableLines": 1,
+        "coveredLines": 1
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+        "executableLines": 1,
+        "coveredLines": 1
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowClient.java",
+        "executableLines": 22,
+        "coveredLines": 21
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService.java",
+        "executableLines": 130,
+        "coveredLines": 130
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionHistorySyncResource.java",
+        "executableLines": 2,
+        "coveredLines": 2
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/config/IngestionHistorySchedulingConfiguration.java",
+        "executableLines": 7,
+        "coveredLines": 7
+      }
+    ],
+    "totals": {
+      "executableLines": 166,
+      "coveredLines": 165
+    },
+    "wholeClassCounters": [
+      {
+        "name": "com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService",
+        "counters": [
+          {
+            "type": "BRANCH",
+            "missed": "22",
+            "covered": "80"
+          },
+          {
+            "type": "LINE",
+            "missed": "8",
+            "covered": "144"
+          }
+        ]
+      },
+      {
+        "name": "com/yuzhi/dts/ingestion/service/IngestionTaskService",
+        "counters": [
+          {
+            "type": "BRANCH",
+            "missed": "1137",
+            "covered": "872"
+          },
+          {
+            "type": "LINE",
+            "missed": "1075",
+            "covered": "1686"
+          }
+        ]
+      },
+      {
+        "name": "com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService",
+        "counters": [
+          {
+            "type": "BRANCH",
+            "missed": "126",
+            "covered": "210"
+          },
+          {
+            "type": "LINE",
+            "missed": "111",
+            "covered": "426"
+          }
+        ]
+      },
+      {
+        "name": "com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService",
+        "counters": [
+          {
+            "type": "BRANCH",
+            "missed": "15",
+            "covered": "97"
+          },
+          {
+            "type": "LINE",
+            "missed": "0",
+            "covered": "130"
+          }
+        ]
+      },
+      {
+        "name": "com/yuzhi/dts/ingestion/service/etl/AirflowClient",
+        "counters": [
+          {
+            "type": "BRANCH",
+            "missed": "166",
+            "covered": "72"
+          },
+          {
+            "type": "LINE",
+            "missed": "244",
+            "covered": "141"
+          }
+        ]
+      },
+      {
+        "name": "com/yuzhi/dts/ingestion/config/IngestionHistorySchedulingConfiguration",
+        "counters": [
+          {
+            "type": "LINE",
+            "missed": "0",
+            "covered": "7"
+          }
+        ]
+      },
+      {
+        "name": "com/yuzhi/dts/ingestion/web/rest/IngestionHistorySyncResource",
+        "counters": [
+          {
+            "type": "LINE",
+            "missed": "0",
+            "covered": "2"
+          }
+        ]
+      }
+    ],
+    "note": "Only instrumented executable Java lines are included. Repository SQL, migrations, DTO/entity mapping and TypeScript are verified by their focused tests, not this percentage.",
+    "excludedUninstrumentedPaths": [
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionHistorySync.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/dto/IngestionHistorySyncDTO.java"
+    ]
+  },
+  "frontend": {
+    "reactTests": 9,
+    "rowStatisticsTests": 3,
+    "legacyCssTests": 4,
+    "nodeSourceContractTests": 15,
+    "total": 31,
+    "typescript": "PASS",
+    "biomeFormat": "PASS",
+    "realPageChrome95": "NOT_RUN",
+    "executionAndTypecheckRuntime": {
+      "image": "node:20-bookworm-slim",
+      "imageId": "sha256:6ced300970b1919c3ff96f482c6a342f2bca746922fcdc825e84e3b8f5ab3740",
+      "architecture": "arm64",
+      "nodeVersion": "v20.20.2",
+      "nodeSha256": "05a69ccdcb795f2a8b86c145e71a6a37cce84fccef5aaf25a8fe38bc9423e732"
+    },
+    "sourceContractRuntime": "Node 22.18.0, read-only source checks",
+    "preCommitCommandGates": "Frontend lefthook format and check-types commands executed equivalently on the three owned files; no stage_fixed over other sessions."
+  },
+  "methods": {
+    "postgresql": "real PostgreSQL, short transactions, two concurrent service instances, deferred commit failures and actual Liquibase up/down/reapply",
+    "airflowProtocol": "MockRestServiceServer with installed Airflow 2.9.3 endpoint source inspection; no real scheduling/stop acceptance",
+    "revisionBinding": "runtime materialization stubbed; real bindExactRevision validates persisted sealed revision/checksum/ownership",
+    "scheduler": "actual Spring Boot scheduling context; runtime job executes while dedicated history job is blocked; original scheduler preserved",
+    "frontend": "React DOM in jsdom plus source-contract and legacy CSS tests"
+  },
+  "faultEvidence": {
+    "getSideEffectsBeforeFix": {
+      "tests": 3,
+      "assertionFailures": 3
+    },
+    "timestampTiePagingBeforeFix": {
+      "tests": 2,
+      "assertionFailures": 2
+    },
+    "oldHistorySuppressingCurrentSummaryBeforeFix": {
+      "tests": 1,
+      "assertionFailures": 1
+    },
+    "rowWiseQueriesBeforeFix": {
+      "tests": 1,
+      "assertionFailures": 1,
+      "oneRowQueryCount": 8,
+      "twentyRowsQueryCount": 27,
+      "afterFixFitness": "20 rows query count <= 1 row query count + 2"
+    },
+    "unresolvableRevisionBeforeFix": {
+      "tests": 1,
+      "assertionFailures": 1
+    },
+    "frontendBeforeFix": {
+      "tests": 9,
+      "passed": 6,
+      "failed": 3
+    },
+    "migrationPlannerBeforeFix": "DDL succeeded; execution-plan fitness did not select the intended index for the original join; latest-row query now selects the composite index without disabling sequential scans"
+  },
+  "limits": {
+    "sourceBatchPerQueue": 10,
+    "queues": 2,
+    "rowsPerSourcePage": 20,
+    "defaultPollIntervalMilliseconds": 30000,
+    "historySchedulerThreads": 1,
+    "snapshotPrecision": "microseconds",
+    "sourcePageProgress": "durable; source inventory sweep cursor restarts safely after process restart",
+    "airflowHistoryRetention": "only history still available from the source API can be supplemented",
+    "responseByteBudget": "not validated; S4 remains open"
+  },
+  "graph": {
+    "operationStatus": "PASS",
+    "detectChanges": "graph-history-query-precommit-20261116.json",
+    "globalFlowCoverage": "CAPPED; absent flows or unresolved dynamic edges are not proof of no dependency",
+    "renames": "official GitNexus dry-run/apply used for existsLaterAttempt and findByTaskIdAndSourceKey; rg absent, Java references independently checked",
+    "indexedAt": "2026-11-15T22:59:58.370Z",
+    "indexedCommit": "a7655b7e9ab277b878ff3c612c28c06a6f22ee65",
+    "parseableSourceHashesMatched": 24,
+    "summary": {
+      "changed_count": 156,
+      "affected_count": 10,
+      "changed_files": 42,
+      "risk_level": "high"
+    },
+    "partial": false,
+    "truncated": false,
+    "includesOtherSessionsChanges": true,
+    "fts": "enabled; bigram profile; successful keyword query"
+  },
+  "stages": {
+    "sourceAndDeveloperTests": "PASS",
+    "formalBuildAndDelivery": "NOT_RUN",
+    "imageIdentityVerification": "NOT_RUN",
+    "deployment": "NOT_RUN",
+    "fullHttpAuthenticationAcceptance": "NOT_RUN",
+    "realAirflowSchedulingAndStop": "NOT_RUN",
+    "realPageChrome95": "NOT_RUN",
+    "customerDataReconciliation": "NOT_RUN"
+  },
+  "remaining": [
+    "original identities for scheduled/legacy model histories: S2; keep RUNTIME_BINDING_REQUIRED",
+    "full S4 scheduler, connection and response-byte budget",
+    "S10 retention and recovery operations",
+    "S11 real page and customer acceptance"
+  ]
+}

@@ -687,4 +687,315 @@ class ExecutionPollingPostgresIT {
         assertThat(jdbc.queryForObject("select last_execution_status from ingestion_task where id=?",String.class,task.getId())).isEqualTo("running");
         assertThat(jdbc.queryForObject("select count(*) from " + fixture.writes(),Long.class)).isEqualTo(1L);
     }
+    IngestionHistorySyncService historySync(com.yuzhi.dts.ingestion.service.IngestionAccessContractService contracts,
+        AtomicModelRefreshService atomic) {
+        var repositories=new JpaRepositoryFactory(entityManager);
+        return new IngestionHistorySyncService(tasks,
+            repositories.getRepository(com.yuzhi.dts.ingestion.repository.IngestionTaskRevisionRepository.class),
+            executions,repositories.getRepository(com.yuzhi.dts.ingestion.repository.IngestionHistorySyncRepository.class),
+            contracts,airflow,atomic,transactionManager);
+    }
+
+    Map<String,Object> historyRun(String dag, String run, String state) {
+        return Map.of("dag_id",dag,"dag_run_id",run,"state",state,
+            "execution_date","2026-01-01T00:00:00Z","start_date","2026-01-01T00:00:00Z","end_date","2026-01-01T00:01:00Z");
+    }
+
+    @Test
+    void historyPagesResumeAfterServiceRestartAndRepeatedSweepsNeverDuplicateExecutions() {
+        var contracts=mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class);
+        var atomic=mock(AtomicModelRefreshService.class);
+        var runs=new ArrayList<Map<String,Object>>();
+        for (int i=0;i<45;i++) runs.add(historyRun("poll-dag","history-"+i,"success"));
+        var bounds=new ArrayList<java.time.Instant>();
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),anyInt(),eq(20),any())).thenAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            int offset=call.getArgument(1);
+            bounds.add(call.getArgument(3));
+            return Optional.of(new AirflowClient.DagRunHistoryPage(runs.subList(offset,Math.min(offset+20,runs.size())),45));
+        });
+        var first=historySync(contracts,atomic);
+        first.poll();
+        assertThat(executions.count()).isEqualTo(20);
+        assertThat(jdbc.queryForObject("select next_offset from ingestion_history_sync where task_id=?",Integer.class,task.getId())).isEqualTo(20);
+        assertThat(first.getStatus(task.getId()).orElseThrow().status()).isEqualTo("SCANNING");
+        var restarted=historySync(contracts,atomic);
+        restarted.poll();
+        restarted.poll();
+        assertThat(bounds.get(0)).isEqualTo(bounds.get(1)).isEqualTo(bounds.get(2));
+        assertThat(executions.count()).isEqualTo(45);
+        assertThat(restarted.getStatus(task.getId()).orElseThrow().status()).isEqualTo("CHECKED");
+        assertThat(jdbc.queryForObject("select next_offset from ingestion_history_sync where task_id=?",Integer.class,task.getId())).isZero();
+        restarted.poll();
+        assertThat(executions.count()).isEqualTo(45);
+        assertThat(jdbc.queryForObject("select count(distinct batch_id) from ingestion_execution",Long.class)).isEqualTo(45);
+        assertThat(jdbc.queryForObject("select count(*) from ingestion_execution where task_revision_id is not null",Long.class)).isZero();
+    }
+
+    @Test
+    void failedHistorySourceRemainsVisibleAndDoesNotPreventTheNextTaskFromBeingChecked() {
+        IngestionTask next=transactions.execute(tx -> tasks.saveAndFlush(nextTask("history-next-dag")));
+        Long nextId=next.getId();
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),anyInt(),eq(20),any()))
+            .thenThrow(new IllegalStateException("deliberate external history failure"));
+        when(airflow.listDagRunsForHistory(eq("history-next-dag"),anyInt(),eq(20),any()))
+            .thenReturn(Optional.of(new AirflowClient.DagRunHistoryPage(List.of(historyRun("history-next-dag","other-history","success")),1)));
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+        history.poll();
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("FAILED");
+        assertThat(history.getStatus(nextId).orElseThrow().status()).isEqualTo("CHECKED");
+        assertThat(jdbc.queryForObject("select count(*) from ingestion_execution where task_id=?",Long.class,nextId)).isEqualTo(1L);
+        assertThat(jdbc.queryForObject("select count(*) from ingestion_execution where task_id=?",Long.class,task.getId())).isZero();
+    }
+
+    IngestionTask nextTask(String dag) {
+        var value=new IngestionTask();
+        value.setName(dag);value.setStatus("active");value.setSourceType("postgresql");
+        value.setSyncMode("full_refresh");value.setAirflowEnabled(true);value.setAirflowDagId(dag);
+        return value;
+    }
+
+    @Test
+    void concurrentHistoryObserversCannotCreateDuplicateExecutionsOrAdvanceTheSamePageTwice() throws Exception {
+        var barrier=new java.util.concurrent.CyclicBarrier(2);
+        var runs=new ArrayList<Map<String,Object>>();
+        for (int i=0;i<20;i++) runs.add(historyRun("poll-dag","parallel-history-"+i,"success"));
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any())).thenAnswer(call -> {
+            barrier.await(10,java.util.concurrent.TimeUnit.SECONDS);
+            return Optional.of(new AirflowClient.DagRunHistoryPage(runs,40));
+        });
+        var contracts=mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class);
+        var atomic=mock(AtomicModelRefreshService.class);
+        var first=historySync(contracts,atomic);
+        var second=historySync(contracts,atomic);
+        try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(first::poll);var b=pool.submit(second::poll);
+            a.get(15,java.util.concurrent.TimeUnit.SECONDS);b.get(15,java.util.concurrent.TimeUnit.SECONDS);
+        }
+        assertThat(executions.count()).isEqualTo(20);
+        assertThat(jdbc.queryForObject("select next_offset from ingestion_history_sync where task_id=?",Integer.class,task.getId())).isEqualTo(20);
+    }
+
+    @Test
+    void missingHistoricalModelRuntimeIdentityIsVisibleWithoutInventingASuccessfulBatch() throws Exception {
+        var fixture=modelRefreshExecution();
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any())).thenReturn(Optional.of(
+            new AirflowClient.DagRunHistoryPage(List.of(historyRun("poll-dag","unknown-historical-model-run","success")),1)));
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),fixture.atomic());
+        history.poll();
+        assertThat(executions.count()).isEqualTo(1L);
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("RUNTIME_BINDING_REQUIRED");
+        assertThat(status(fixture.id())).isEqualTo("running");
+        assertThat(jdbc.queryForObject("select content from "+fixture.target(),String.class)).isEqualTo("old");
+        assertThat(jdbc.queryForObject("select count(*) from "+fixture.writes(),Long.class)).isZero();
+    }
+
+    @Test
+    void unconfiguredHistoryIsDifferentFromAnEmptySuccessfulResponse() {
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any())).thenReturn(Optional.empty());
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("PENDING");
+        history.poll();
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("NOT_CONFIGURED");
+        assertThat(executions.count()).isZero();
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any()))
+            .thenReturn(Optional.of(new AirflowClient.DagRunHistoryPage(List.of(),0)));
+        history.poll();
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("CHECKED");
+        assertThat(executions.count()).isZero();
+    }
+
+    @Test
+    void importingAnOlderHistoricalRunCannotSuppressTheCurrentAttemptsTaskSummary() {
+        long current=running();
+        jdbc.update("update ingestion_task set last_execution_status='running' where id=?",task.getId());
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any())).thenReturn(Optional.of(
+            new AirflowClient.DagRunHistoryPage(List.of(historyRun("poll-dag","older-imported-run","success")),1)));
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+        history.poll();
+        assertThat(executions.findFirstByTaskIdOrderByCreatedAtDesc(task.getId()).orElseThrow().getId()).isEqualTo(current);
+        service.syncRunningExecutions();
+        assertThat(status(current)).isEqualTo("success");
+        assertThat(jdbc.queryForObject("select last_execution_status from ingestion_task where id=?",String.class,task.getId())).isEqualTo("success");
+    }
+
+    @Test
+    void invalidHistoryRowRollsBackTheWholePageAndLeavesAVisibleFailure() {
+        var bad=new java.util.LinkedHashMap<>(historyRun("poll-dag","bad-history-time","success"));
+        bad.put("start_date","invalid-source-time");
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any())).thenReturn(Optional.of(
+            new AirflowClient.DagRunHistoryPage(List.of(historyRun("poll-dag","valid-history-row","success"),bad),2)));
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+        history.poll();
+        assertThat(executions.count()).isZero();
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("select next_offset from ingestion_history_sync where task_id=?",Integer.class,task.getId())).isZero();
+    }
+
+    @Test
+    void historyProgressCannotCommitWithoutItsImportedExecutions() {
+        jdbc.execute("create or replace function reject_history_commit() returns trigger language plpgsql as $$ begin "
+            +"if new.status='CHECKED' then raise exception 'deliberate history metadata commit failure'; end if; return new; end $$");
+        jdbc.execute("create constraint trigger reject_history_commit after insert or update on ingestion_history_sync "
+            +"deferrable initially deferred for each row execute function reject_history_commit()");
+        try {
+            when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any())).thenReturn(Optional.of(
+                new AirflowClient.DagRunHistoryPage(List.of(historyRun("poll-dag","history-commit-failure","success")),1)));
+            var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+            history.poll();
+            assertThat(executions.count()).isZero();
+            assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("FAILED");
+            jdbc.execute("drop trigger reject_history_commit on ingestion_history_sync");
+            history.poll();
+            assertThat(executions.count()).isEqualTo(1);
+            assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("CHECKED");
+        } finally {
+            jdbc.execute("drop trigger if exists reject_history_commit on ingestion_history_sync");
+        }
+    }
+
+    @Test
+    void boundedHistorySweepIncludesLaterTasksWithoutLettingNewArrivalsExtendItsCurrentBoundary() {
+        for (int i=0;i<11;i++) {
+            String dag="history-bounded-"+i;
+            transactions.executeWithoutResult(tx -> tasks.saveAndFlush(nextTask(dag)));
+        }
+        var visited=new java.util.ArrayList<String>();
+        when(airflow.listDagRunsForHistory(anyString(),eq(0),eq(20),any())).thenAnswer(call -> {
+            visited.add(call.getArgument(0));
+            return Optional.of(new AirflowClient.DagRunHistoryPage(List.of(),0));
+        });
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+        history.poll();
+        assertThat(visited).hasSize(10);
+        transactions.executeWithoutResult(tx -> tasks.saveAndFlush(nextTask("history-new-arrival")));
+        history.poll();
+        assertThat(visited).hasSize(12).doesNotContain("history-new-arrival");
+        history.poll();
+        history.poll();
+        assertThat(visited).contains("history-new-arrival");
+        assertThat(visited.subList(0,12)).doesNotHaveDuplicates();
+    }
+
+    com.yuzhi.dts.ingestion.domain.IngestionTaskRevision historyRevision(String state,int number) {
+        var value=new com.yuzhi.dts.ingestion.domain.IngestionTaskRevision();
+        value.setTask(task);value.setRevisionNumber(number);value.setState(state);value.setSourceKind("DATABASE");
+        value.setTaskSnapshot(new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode());
+        value.setEffectiveConfig(new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode());
+        value.setEffectiveConfigChecksum((number==1 ? "a" : "b").repeat(64));
+        value.setDefaultPolicyVersion(1);value.setDefaultPolicyChecksum("c".repeat(64));
+        value.setRuntimeSnapshot(new byte[]{1});value.setRuntimeSnapshotIv(new byte[]{2});
+        value.setRuntimeSnapshotKeyVersion("fixture-key");value.setCreatedBy("fixture");value.setCreatedAt(java.time.Instant.now());
+        value.setTargetDatasetId(java.util.UUID.randomUUID());
+        return transactions.execute(tx -> {
+            entityManager.persist(value);
+            entityManager.flush();
+            return value;
+        });
+    }
+
+    @Test
+    void historyDiscoveryBindsEachSealedRevisionAndNeverUsesTheCurrentDraftDag() {
+        var old=historyRevision("SUPERSEDED",1);
+        var active=historyRevision("ACTIVE",2);
+        jdbc.update("update ingestion_task set status='draft',airflow_dag_id='new-draft-dag' where id=?",task.getId());
+        var oldRuntime=nextTask("pinned-old-dag");oldRuntime.setId(task.getId());
+        var activeRuntime=nextTask("pinned-active-dag");activeRuntime.setId(task.getId());
+        var contracts=mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class);
+        var repository=new JpaRepositoryFactory(entityManager).getRepository(com.yuzhi.dts.ingestion.repository.IngestionTaskRevisionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(contracts,"revisionRepository",repository);
+        when(contracts.materializeExecutionTask(any(),eq(old.getId()))).thenReturn(oldRuntime);
+        when(contracts.materializeExecutionTask(any(),eq(active.getId()))).thenReturn(activeRuntime);
+        doCallRealMethod().when(contracts).bindExactRevision(any(),any(),anyLong(),anyString());
+        when(airflow.listDagRunsForHistory(eq("pinned-old-dag"),eq(0),eq(20),any()))
+            .thenReturn(Optional.of(new AirflowClient.DagRunHistoryPage(List.of(historyRun("pinned-old-dag","same-native-run","success")),1)));
+        when(airflow.listDagRunsForHistory(eq("pinned-active-dag"),eq(0),eq(20),any()))
+            .thenReturn(Optional.of(new AirflowClient.DagRunHistoryPage(List.of(historyRun("pinned-active-dag","same-native-run","failed")),1)));
+        historySync(contracts,mock(AtomicModelRefreshService.class)).poll();
+        assertThat(executions.count()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select task_revision_id from ingestion_execution where airflow_dag_id='pinned-old-dag'",Long.class)).isEqualTo(old.getId());
+        assertThat(jdbc.queryForObject("select task_revision_id from ingestion_execution where airflow_dag_id='pinned-active-dag'",Long.class)).isEqualTo(active.getId());
+        assertThat(jdbc.queryForObject("select effective_config_checksum from ingestion_execution where airflow_dag_id='pinned-old-dag'",String.class)).isEqualTo("a".repeat(64));
+        assertThat(jdbc.queryForObject("select status from ingestion_task where id=?",String.class,task.getId())).isEqualTo("draft");
+        assertThat(jdbc.queryForObject("select airflow_dag_id from ingestion_task where id=?",String.class,task.getId())).isEqualTo("new-draft-dag");
+        verify(airflow,never()).listDagRunsForHistory(eq("new-draft-dag"),anyInt(),anyInt(),any());
+    }
+
+    @Test
+    void disabledHistorySynchronizationIsAnExplicitReadOnlyState() {
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(history,"enabled",false);
+        history.poll();
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("DISABLED");
+        assertThat(history.getStatus(-1L)).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from ingestion_history_sync",Long.class)).isZero();
+        verifyNoInteractions(airflow);
+    }
+
+    @Test
+    void aSourceWithExternalSchedulingDisabledIsNeverQueriedAndCanResumeWhenEnabled() {
+        jdbc.update("update ingestion_task set airflow_enabled=false where id=?",task.getId());
+        var history=historySync(mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class),mock(AtomicModelRefreshService.class));
+        history.poll();
+        verifyNoInteractions(airflow);
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("SOURCE_DISABLED");
+        jdbc.update("update ingestion_task set airflow_enabled=true where id=?",task.getId());
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any()))
+            .thenReturn(Optional.of(new AirflowClient.DagRunHistoryPage(List.of(),0)));
+        history.poll();
+        assertThat(history.getStatus(task.getId()).orElseThrow().status()).isEqualTo("CHECKED");
+    }
+
+    @Test
+    void historyPageExistenceChecksDoNotGrowOneQueryPerImportedRow() {
+        var statistics=factoryBean.getObject().unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        var count=new java.util.concurrent.atomic.AtomicInteger(1);
+        when(airflow.listDagRunsForHistory(eq("poll-dag"),eq(0),eq(20),any())).thenAnswer(call -> {
+            var runs=new java.util.ArrayList<Map<String,Object>>();
+            for (int i=0;i<count.get();i++) runs.add(historyRun("poll-dag","batch-query-"+i,"success"));
+            return Optional.of(new AirflowClient.DagRunHistoryPage(runs,count.get()));
+        });
+        var contracts=mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class);
+        var atomic=mock(AtomicModelRefreshService.class);
+        try {
+            statistics.clear();
+            historySync(contracts,atomic).poll();
+            long single=statistics.getQueryExecutionCount();
+            jdbc.update("delete from ingestion_execution where task_id=?",task.getId());
+            jdbc.update("delete from ingestion_history_sync where task_id=?",task.getId());
+            count.set(20);
+            statistics.clear();
+            historySync(contracts,atomic).poll();
+            long page=statistics.getQueryExecutionCount();
+            assertThat(executions.count()).isEqualTo(20);
+            assertThat(page).withFailMessage("History query count grew with rows: one=%d twenty=%d",single,page).isLessThanOrEqualTo(single+2);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+    }
+
+    @Test
+    void anUnresolvableRevisionHasADurableFailureWithoutPreventingTheNextRevisionFromBeingObserved() {
+        var broken=historyRevision("SUPERSEDED",1);
+        var good=historyRevision("ACTIVE",2);
+        var contracts=mock(com.yuzhi.dts.ingestion.service.IngestionAccessContractService.class);
+        var repository=new JpaRepositoryFactory(entityManager).getRepository(com.yuzhi.dts.ingestion.repository.IngestionTaskRevisionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(contracts,"revisionRepository",repository);
+        when(contracts.materializeExecutionTask(any(),eq(broken.getId())))
+            .thenThrow(new IllegalStateException("deliberate runtime decryption failure: private-fixture"));
+        var runtime=nextTask("next-resolvable-dag");runtime.setId(task.getId());
+        when(contracts.materializeExecutionTask(any(),eq(good.getId()))).thenReturn(runtime);
+        doCallRealMethod().when(contracts).bindExactRevision(any(),any(),anyLong(),anyString());
+        when(airflow.listDagRunsForHistory(eq("next-resolvable-dag"),eq(0),eq(20),any()))
+            .thenReturn(Optional.of(new AirflowClient.DagRunHistoryPage(List.of(historyRun("next-resolvable-dag","surviving-history","success")),1)));
+        var history=historySync(contracts,mock(AtomicModelRefreshService.class));
+        assertThatCode(history::poll).doesNotThrowAnyException();
+        var diagnostic=history.getStatus(task.getId()).orElseThrow();
+        assertThat(diagnostic.status()).isEqualTo("FAILED");
+        assertThat(diagnostic.message()).doesNotContain("private-fixture");
+        assertThat(executions.count()).isEqualTo(1);
+        verify(airflow).listDagRunsForHistory(eq("next-resolvable-dag"),eq(0),eq(20),any());
+    }
+
 }

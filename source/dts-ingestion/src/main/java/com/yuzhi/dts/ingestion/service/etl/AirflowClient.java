@@ -317,6 +317,35 @@ public class AirflowClient {
         }
     }
 
+    public record DagRunHistoryPage(java.util.List<Map<String, Object>> runs, long totalEntries) {}
+
+    /** Empty means not configured. Remote/protocol failures propagate to durable history observation. */
+    @SuppressWarnings("unchecked")
+    public Optional<DagRunHistoryPage> listDagRunsForHistory(String dagId, int offset, int limit, java.time.Instant through) {
+        if (!StringUtils.hasText(dagId) || dagId.length() > 250 || !dagId.matches("[A-Za-z0-9_.-]+")
+            || offset < 0 || limit < 1 || limit > 20 || through == null)
+            throw new IllegalArgumentException("AIRFLOW_HISTORY_PAGE_INVALID");
+        AirflowSettings settings = resolveSettings();
+        if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl())) return Optional.empty();
+        URI uri = buildUri(settings, "/dags/" + dagId + "/dagRuns",
+            Map.of("limit", limit, "offset", offset, "order_by", "id", "execution_date_lte", through.toString()));
+        Map<String,Object> body = restTemplate.exchange(uri, HttpMethod.GET,
+            new HttpEntity<Void>(defaultHeaders(settings)), Map.class).getBody();
+        if (body == null || !(body.get("dag_runs") instanceof java.util.List<?> runs)
+            || runs.size() > limit || !(body.get("total_entries") instanceof Number total) || total.longValue() < 0)
+            throw new IllegalStateException("AIRFLOW_HISTORY_RESPONSE_INVALID");
+        var result = new java.util.ArrayList<Map<String,Object>>();
+        var seen = new java.util.HashSet<String>();
+        for (Object value : runs) {
+            if (!(value instanceof Map<?,?> run) || !dagId.equals(run.get("dag_id"))
+                || !(run.get("dag_run_id") instanceof String runId) || !StringUtils.hasText(runId) || runId.length() > 250 || runId.codePoints().anyMatch(Character::isISOControl))
+                throw new IllegalStateException("AIRFLOW_HISTORY_RUN_INVALID");
+            if (!seen.add(runId)) throw new IllegalStateException("AIRFLOW_HISTORY_DUPLICATE_RUN");
+            result.add((Map<String,Object>)run);
+        }
+        return Optional.of(new DagRunHistoryPage(java.util.List.copyOf(result), total.longValue()));
+    }
+
     public Optional<Map<String, Object>> listDagRuns(String dagId, int limit) {
         AirflowSettings settings = resolveSettings();
         if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl()) || !StringUtils.hasText(dagId)) {

@@ -913,6 +913,11 @@ class IngestionTaskAPI {
 		return api.post({ url: `/ingestion/tasks/${id}/dag/rebuild` });
 	}
 
+	/** Read the last persisted background observation; this GET never starts synchronization. */
+	async getHistorySync(taskId: number): Promise<IngestionHistorySyncDTO> {
+		return api.get({ url: `/ingestion/tasks/${taskId}/history-sync` });
+	}
+
 	/**
 	 * 获取任务执行历史
 	 */
@@ -1281,3 +1286,9 @@ export interface StagingErrorSummary {
 }
 
 export const ingestionTaskAPI = new IngestionTaskAPI();
+
+export interface IngestionHistorySyncDTO {
+	status: string;
+	checkedAt: string | null;
+	message: string;
+}

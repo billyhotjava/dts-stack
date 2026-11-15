@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fixture = vi.hoisted(() => ({
 	rows: [] as any[],
+	history: vi.fn(),
+	list: vi.fn(),
 	confirm: undefined as any,
 	cancel: vi.fn(),
 	success: vi.fn(),
@@ -14,7 +16,8 @@ const fixture = vi.hoisted(() => ({
 vi.mock("@/api/ingestion", () => ({
 	ingestionTaskAPI: {
 		getTask: vi.fn(async () => ({ id: 13, name: "订单接入", status: "active", syncMode: "full_refresh" })),
-		getExecutions: vi.fn(async () => ({ content: fixture.rows, totalElements: fixture.rows.length })),
+		getExecutions: fixture.list,
+		getHistorySync: fixture.history,
 		cancelExecution: fixture.cancel,
 	},
 }));
@@ -99,6 +102,14 @@ describe("execution cancellation", () => {
 		vi.clearAllMocks();
 		fixture.confirm = undefined;
 		fixture.cancel.mockReset();
+		fixture.history.mockReset().mockResolvedValue({
+			status: "PENDING",
+			checkedAt: null,
+			message: "后台正在补齐历史，当前显示已保存的运行记录。",
+		});
+		fixture.list
+			.mockReset()
+			.mockImplementation(async () => ({ content: fixture.rows, totalElements: fixture.rows.length }));
 		host = document.createElement("div");
 		document.body.append(host);
 		root = createRoot(host);
@@ -188,5 +199,29 @@ describe("execution cancellation", () => {
 		expect(host.textContent).toContain("本批次是否已生效尚未确认");
 		expect(host.textContent).not.toContain("COMMIT_UNCONFIRMED");
 		expect(buttons("整批重跑")).toHaveLength(0);
+	});
+	it("shows a persisted history synchronization failure while retaining the owned execution", async () => {
+		fixture.history.mockResolvedValue({
+			status: "FAILED",
+			checkedAt: "2026-11-16T00:00:00Z",
+			message: "历史补齐暂不可用，当前显示已保存的运行记录。",
+		});
+		await render();
+		expect(host.textContent).toContain("历史补齐暂不可用");
+		expect(buttons("取消运行")).toHaveLength(1);
+		expect(fixture.error).not.toHaveBeenCalled();
+	});
+	it("keeps loaded executions usable when the history-status request itself fails", async () => {
+		fixture.history.mockRejectedValue(new Error("private-history-service-failure"));
+		await render();
+		expect(host.textContent).toContain("历史补齐状态暂时无法读取");
+		expect(host.textContent).not.toContain("private-history-service-failure");
+		expect(buttons("取消运行")).toHaveLength(1);
+		expect(fixture.error).not.toHaveBeenCalled();
+	});
+	it("does not report a malformed execution page as an ordinary empty history", async () => {
+		fixture.list.mockResolvedValueOnce({ content: null, totalElements: 0 });
+		await render();
+		expect(fixture.error).toHaveBeenCalledWith(expect.stringContaining("运行历史暂时无法读取"));
 	});
 });

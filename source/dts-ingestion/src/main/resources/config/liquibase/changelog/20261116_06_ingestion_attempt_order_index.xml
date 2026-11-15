@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261116-06-ingestion-attempt-order-index" author="codex" runInTransaction="false">
+        <comment>Historical imports must not become newer attempts solely because they receive later row IDs.</comment>
+        <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ingestion_task_attempt_order ON ingestion_execution(task_id,created_at DESC,id DESC)</sql>
+        <sql splitStatements="false"><![CDATA[
+            DO $$ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_index WHERE indexrelid=to_regclass('idx_ingestion_task_attempt_order')
+                    AND indisvalid AND indisready) THEN
+                    RAISE EXCEPTION 'Ingestion attempt order index is not valid; inspect before retrying migration';
+                END IF;
+            END $$;
+        ]]></sql>
+        <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_ingestion_task_attempt_order</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

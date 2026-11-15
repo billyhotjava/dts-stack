@@ -384,7 +384,7 @@ public class AirflowExecutionSyncService {
             return;
         }
         // Read latest-attempt ownership before dirtying the entity: this query must not force an early flush.
-        boolean hasNewerExecution = executionRepository.existsByTaskIdAndIdGreaterThan(execution.getTask().getId(), execution.getId());
+        boolean hasNewerExecution = executionRepository.existsLaterAttempt(execution.getTask().getId(), execution.getId());
         boolean targetAlreadyCommitted = false;
         if (AtomicModelRefreshPlan.required(task)) {
             try {

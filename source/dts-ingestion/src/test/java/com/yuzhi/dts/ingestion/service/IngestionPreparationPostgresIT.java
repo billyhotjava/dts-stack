@@ -704,4 +704,36 @@ class IngestionPreparationPostgresIT {
         assertThat(triggerCount).isZero();
         assertThat(executions.countByTaskIdAndStatusesIgnoreCase(task.getId(), List.of("cancel_requested"))).isEqualTo(1);
     }
+    List<Long> seedTiedHistory() {
+        var ids=new java.util.ArrayList<Long>();
+        for (int i=0;i<3;i++) {
+            var execution=new IngestionExecution();
+            execution.setTask(task);
+            execution.setExecutionId("same-time-history-"+i);
+            execution.setStatus("success");
+            execution.setCreatedAt(java.time.Instant.parse("2026-01-01T00:00:00Z"));
+            execution.setStartTime(execution.getCreatedAt());
+            ids.add(transactions.execute(tx -> executions.saveAndFlush(execution).getId()));
+        }
+        return ids;
+    }
+
+    @Test
+    void equalTimeHistoryHasStableDescendingIdOrderAcrossPages() {
+        var ids=seedTiedHistory();
+        var order=org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt");
+        var first=service.getExecutions(task.getId(),org.springframework.data.domain.PageRequest.of(0,2,order));
+        var second=service.getExecutions(task.getId(),org.springframework.data.domain.PageRequest.of(1,2,order));
+        assertThat(first.getContent()).extracting(com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO::getId)
+            .containsExactly(ids.get(2),ids.get(1));
+        assertThat(second.getContent()).extracting(com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO::getId)
+            .containsExactly(ids.get(0));
+    }
+
+    @Test
+    void latestExecutionUsesTheSameIdTieBreakerAsHistoryPages() {
+        var ids=seedTiedHistory();
+        assertThat(service.getLatestExecution(task.getId()).orElseThrow().getId()).isEqualTo(ids.get(2));
+    }
+
 }
