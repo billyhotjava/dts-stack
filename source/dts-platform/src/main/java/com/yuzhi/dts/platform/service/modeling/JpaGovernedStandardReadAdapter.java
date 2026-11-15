@@ -80,6 +80,12 @@ public class JpaGovernedStandardReadAdapter implements GovernedStandardReadPort 
         return id == null ? Optional.empty() : dataElements.findById(id).map(element -> element.getVersion());
     }
 
+    @Override
+    public Optional<DataElementDefinition> findDataElementDefinition(UUID id) {
+        return id == null ? Optional.empty() : dataElements.findById(id)
+            .map(element -> new DataElementDefinition(element.getVersion(), element.getDataType(), element.getNullable()));
+    }
+
     private StandardAsset standardAsset(DataStandard standard) {
         return new StandardAsset(standard.getId(), standard.getCode());
     }

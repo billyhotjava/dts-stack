@@ -1,0 +1,31 @@
+Changes: 35 files, 113 symbols
+Affected processes: 8
+Risk level: high
+
+Changed symbols:
+  Class IngestionExecution → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Property incrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Method getIncrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Method setIncrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Interface IngestionIncrementalStateRepository → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java
+  Method findForCheckpointUpdate → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java
+  Class IngestionTaskService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method executeAirflowTriggerPhase → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method source → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method loadJdbcIncrementalWork → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method saveIncrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method doExecuteAirflowTriggerPhase → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Class AddaxJobService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java
+  Method applyReaderRuntimeOverridesToJob → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java
+  Method resolvePerTableWhere → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java
+... and 98 more
+
+Affected execution flows:
+  • ExecuteTaskAsync → GetId (8 steps) — changed: validateBackfillWindow
+  • ExecuteTaskAsync → GetSourceType (8 steps) — changed: validateBackfillWindow
+  • ExecuteTaskAsync → Column (8 steps) — changed: validateBackfillWindow
+  • ExecuteTaskAsync → Type (8 steps) — changed: validateBackfillWindow
+  • DoExecuteAirflowTriggerPhase → GetRuntimeSnapshot (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetState (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetTask (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetId (3 steps) — changed: doExecuteAirflowTriggerPhase

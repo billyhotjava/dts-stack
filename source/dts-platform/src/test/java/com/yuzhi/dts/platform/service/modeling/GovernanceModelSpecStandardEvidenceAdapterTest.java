@@ -77,6 +77,7 @@ class GovernanceModelSpecStandardEvidenceAdapterTest {
         MetadataStandard element = new MetadataStandard();
         element.setId(ELEMENT_ID);
         element.setVersion(3);
+        element.setDataType("DECIMAL");
         StdCodeDirectory code = new StdCodeDirectory();
         code.setCodeTypeId("PAYMENT_STATUS");
         code.setVersion("v4");

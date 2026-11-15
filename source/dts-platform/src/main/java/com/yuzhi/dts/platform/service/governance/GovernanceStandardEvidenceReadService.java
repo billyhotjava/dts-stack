@@ -7,6 +7,8 @@ import com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository;
 import com.yuzhi.dts.platform.service.governance.GovernanceStandardEvidenceReadPort.EvidenceState;
 import com.yuzhi.dts.platform.service.governance.MeasurementUnitContract.MeasurementUnitStatus;
 import com.yuzhi.dts.platform.service.modeling.GovernedStandardReadPort;
+import com.yuzhi.dts.platform.service.modeling.GovernedStandardReadPort.DataElementDefinition;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,16 +38,32 @@ public class GovernanceStandardEvidenceReadService implements GovernanceStandard
     }
 
     @Override
-    public EvidenceState dataElement(UUID elementId, int expectedVersion) {
+    public EvidenceState dataElement(UUID elementId, int expectedVersion, String fieldDataType, Boolean fieldNullable) {
         if (elementId == null || expectedVersion <= 0) return EvidenceState.STALE;
         try {
-            Integer currentVersion = governedStandards.findDataElementVersion(elementId).orElse(null);
-            return Integer.valueOf(expectedVersion).equals(currentVersion)
-                ? EvidenceState.CURRENT
-                : EvidenceState.STALE;
+            DataElementDefinition current = governedStandards.findDataElementDefinition(elementId).orElse(null);
+            if (current == null || !Integer.valueOf(expectedVersion).equals(current.version())) return EvidenceState.STALE;
+            String standardType = baseDataType(current.dataType());
+            boolean matches = standardType != null && standardType.equals(baseDataType(fieldDataType)) &&
+                current.nullable() != null && fieldNullable != null && (current.nullable() || !fieldNullable);
+            return matches ? EvidenceState.CURRENT : EvidenceState.STALE;
         } catch (DataAccessException unavailable) {
             return EvidenceState.UNKNOWN;
         }
+    }
+
+    /** Base-type aliases match the manual field-standard mapping check; size/precision are separate constraints. */
+    private static String baseDataType(String value) {
+        if (value == null || value.isBlank()) return null;
+        String base = value.trim().toUpperCase(Locale.ROOT).split("\\(", 2)[0].trim();
+        return switch (base) {
+            case "CHAR", "CHARACTER", "VARCHAR", "TEXT", "STRING" -> "STRING";
+            case "INT", "INTEGER", "INT4" -> "INTEGER";
+            case "BIGINT", "INT8", "LONG" -> "BIGINT";
+            case "DECIMAL", "NUMERIC", "NUMBER" -> "DECIMAL";
+            case "BOOL", "BOOLEAN" -> "BOOLEAN";
+            default -> base;
+        };
     }
 
     @Override

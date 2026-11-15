@@ -1,0 +1,91 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/JpaGovernedStandardReadAdapter.java:JpaGovernedStandardReadAdapter",
+    "name": "JpaGovernedStandardReadAdapter",
+    "type": "Class",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/JpaGovernedStandardReadAdapter.java",
+    "bean": {
+      "framework": "spring",
+      "role": "service",
+      "annotation": "org.springframework.stereotype.Service"
+    }
+  },
+  "direction": "upstream",
+  "impactedCount": 5,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 4,
+    "processes_affected": 0,
+    "modules_affected": 0
+  },
+  "byDepthCounts": {
+    "1": 4,
+    "2": 1
+  },
+  "affected_processes": [],
+  "affected_modules": [],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+        "name": "ModelImportBatchDeliveryService.java",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+        "name": "ModelDefinitionInputsResource.java",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+        "name": "ModelInputInspectionResource.java",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+        "name": "ModelingAccessResource.java",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+        "name": "ModelImportBatchDeliveryResource.java",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 2,
+    "hint": "⚠️ Index is 2 commits behind HEAD. Run analyze tool to update."
+  }
+}

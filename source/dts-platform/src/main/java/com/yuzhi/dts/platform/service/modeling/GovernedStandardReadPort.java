@@ -25,6 +25,10 @@ public interface GovernedStandardReadPort {
 
     Optional<Integer> findDataElementVersion(UUID id);
 
+    Optional<DataElementDefinition> findDataElementDefinition(UUID id);
+
+    record DataElementDefinition(Integer version, String dataType, Boolean nullable) {}
+
     record StandardAsset(UUID id, String code) {}
 
     record GlossaryAsset(UUID id, String code) {}

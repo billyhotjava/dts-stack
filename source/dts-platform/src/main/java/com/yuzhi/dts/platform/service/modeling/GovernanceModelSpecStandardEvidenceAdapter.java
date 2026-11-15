@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.platform.service.governance.GovernanceStandardEvidenceReadPort;
 import com.yuzhi.dts.platform.service.governance.GovernanceStandardEvidenceReadPort.EvidenceState;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelField;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.StandardBinding;
 import org.springframework.stereotype.Component;
@@ -23,10 +24,12 @@ public class GovernanceModelSpecStandardEvidenceAdapter implements ModelSpecStan
         for (StandardBinding binding : modelSpec.standardBindings()) {
             if (!hasDeclaredReference(binding)) continue;
             if (binding.fieldName() == null || binding.fieldName().isBlank() || !declaredFields.add(binding.fieldName()) ||
-                modelSpec.fields().stream().noneMatch(field -> binding.fieldName().equals(field.name())) ||
                 !hasCompleteReference(binding)) return StandardEvidence.STALE;
+            ModelField field = modelSpec.fields().stream()
+                .filter(candidate -> binding.fieldName().equals(candidate.name())).findFirst().orElse(null);
+            if (field == null) return StandardEvidence.STALE;
 
-            EvidenceState state = currentOwnerState(binding);
+            EvidenceState state = currentOwnerState(binding, field);
             if (state == EvidenceState.UNKNOWN) return StandardEvidence.UNKNOWN;
             if (state != EvidenceState.CURRENT) return StandardEvidence.STALE;
         }
@@ -41,10 +44,12 @@ public class GovernanceModelSpecStandardEvidenceAdapter implements ModelSpecStan
         );
     }
 
-    private EvidenceState currentOwnerState(StandardBinding binding) {
+    private EvidenceState currentOwnerState(StandardBinding binding, ModelField field) {
         if (binding.standardElementId() != null) {
             if (binding.standardElementVersion() == null) return EvidenceState.STALE;
-            EvidenceState state = evidence.dataElement(binding.standardElementId(), binding.standardElementVersion());
+            EvidenceState state = evidence.dataElement(
+                binding.standardElementId(), binding.standardElementVersion(), field.dataType(), field.nullable()
+            );
             if (state != EvidenceState.CURRENT) return state;
         }
         if (binding.referenceCode() != null && !binding.referenceCode().isBlank()) {

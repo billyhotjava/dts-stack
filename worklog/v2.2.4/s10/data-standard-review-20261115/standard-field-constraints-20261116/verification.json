@@ -1,0 +1,122 @@
+{
+  "date": "2026-11-16",
+  "branch": "v2.2.4",
+  "developmentDirectory": "/opt/prod/s10/v2.2.4",
+  "firstBatchCommit": "a88e9012856d288f35739bbca7fe885d6f3cdaf1",
+  "firstBatchPushVerified": true,
+  "continuationBaseCommit": "e9fc92c44d27b94b66ee2b5bf6c88ea4d07173ec",
+  "sourceSha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/GovernanceStandardEvidenceReadPort.java": "7ea8a2ae9c2ce7742492a4a644af1e59169d3ed43a9e492ae10ace58d5264578",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/GovernanceStandardEvidenceReadService.java": "95800ba9d9042853f7a44561b72ba3387de6730f63d5d3718c456bc4a56cee41",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/GovernedStandardReadPort.java": "eaaf991def878665a2cb0eb66f7a70a26134b85a13cab2a807ed3c2dbf0d5f3a",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/JpaGovernedStandardReadAdapter.java": "13300521bed1030e46405d8840f2150017eb5293d9072e7dfad2cfffd3b7015c",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/GovernanceModelSpecStandardEvidenceAdapter.java": "12fc0f18df0463684ca37c6efc53a1e97efc68e7f3b274de76816e8a37075cda",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/GovernanceModelSpecStandardEvidenceAdapterTest.java": "c28f6d12aeab9fcddd0542156349cc2deef0361656fb0280c9afdaacf4e91823",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java": "d6899bcaccca1ec70c4aa8311231782bdfec7966b5c38cef1952f75bf57a1df6",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/GovernanceStandardFieldConstraintTest.java": "4908620e37337b07defad466b1372f4b1050772544c34a41e7437e3cad203453",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java": "0377b77202fdda2ec1de22c44c910e817389c621bb20b4d5d2de1e348ef079c7"
+  },
+  "maven": {
+    "result": "PASS",
+    "tests": 105,
+    "suites": [
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.GovernanceStandardFieldConstraintTest",
+        "tests": "20",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.GovernanceModelSpecStandardEvidenceAdapterTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecStageGateServiceTest",
+        "tests": "52",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncServiceTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.catalog.CatalogAssetIdentityResolverTest",
+        "tests": "12",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.LegacyWordAttachmentTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.AttachmentSignatureValidatorTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.DataStandardServiceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.StandardDocumentStorageTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "arguments": [
+      "-o",
+      "-pl",
+      "dts-platform",
+      "-am",
+      "-Dtest=GovernanceStandardFieldConstraintTest,GovernanceModelSpecStandardEvidenceAdapterTest,ModelSpecStageGateServiceTest,CatalogColumnSyncServiceTest,CatalogAssetIdentityResolverTest,LegacyWordAttachmentTest,AttachmentSignatureValidatorTest,DataStandardServiceTest,StandardDocumentStorageTest",
+      "-Dsurefire.failIfNoSpecifiedTests=false",
+      "test"
+    ]
+  },
+  "graph": {
+    "summary": {
+      "changed_count": 113,
+      "affected_count": 8,
+      "changed_files": 52,
+      "risk_level": "high"
+    },
+    "partialReported": false,
+    "truncatedReported": false,
+    "mappedSymbolsByPath": {
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/GovernanceStandardEvidenceReadPort.java": 1,
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/GovernanceStandardEvidenceReadService.java": 3,
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/GovernedStandardReadPort.java": 5,
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/JpaGovernedStandardReadAdapter.java": 3,
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/GovernanceModelSpecStandardEvidenceAdapter.java": 3,
+      "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/GovernanceModelSpecStandardEvidenceAdapterTest.java": 2,
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java": 2,
+      "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/GovernanceStandardFieldConstraintTest.java": 0,
+      "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java": 3
+    },
+    "limitation": "图谱存在异常跨域关联；新增测试文件未映射到索引。已人工核对全部差异和实际引用，未将 UNKNOWN 视作无影响。"
+  },
+  "formalBuildAndDelivery": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "loggedInProductBrowserAcceptance": "NOT_RUN"
+}

@@ -1,0 +1,2836 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "id": "Interface:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/GovernanceStandardEvidenceReadPort.java:GovernanceStandardEvidenceReadPort",
+    "name": "GovernanceStandardEvidenceReadPort",
+    "type": "Interface",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/GovernanceStandardEvidenceReadPort.java",
+    "aop": {
+      "framework": "spring",
+      "behaviors": [
+        {
+          "annotation": "org.springframework.transaction.annotation.Transactional",
+          "behavior": "transactional",
+          "declaredOn": "method",
+          "activation": "unknown",
+          "evidenceId": "Interface:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/GovernanceStandardEvidenceReadPort.java:GovernanceStandardEvidenceReadPort"
+        }
+      ],
+      "advices": [],
+      "resolvedPointcuts": [],
+      "unresolvedPointcuts": []
+    }
+  },
+  "direction": "upstream",
+  "impactedCount": 8075,
+  "risk": "CRITICAL",
+  "riskSharedAxes": "CRITICAL",
+  "riskScale": {
+    "comparableAcrossKinds": false,
+    "unusedAxes": [
+      {
+        "axis": "processes",
+        "reason": "enrichment-truncated"
+      },
+      {
+        "axis": "modules",
+        "reason": "enrichment-truncated"
+      }
+    ]
+  },
+  "epistemic": "exact",
+  "partial": true,
+  "summary": {
+    "direct": 2,
+    "processes_affected": 97,
+    "modules_affected": 20
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 5031,
+    "3": 3042
+  },
+  "affected_processes": [
+    {
+      "name": "renderSpecialChart",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/renderers/echarts/specialCharts.tsx",
+      "affected_process_count": 24,
+      "total_hits": 35,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "HandleSubmitDialog → ReadPositiveNumber",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 22,
+      "total_hits": 32,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DashboardEditorPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/DashboardEditorPage.tsx",
+      "affected_process_count": 16,
+      "total_hits": 26,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "run",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenExportPage.tsx",
+      "affected_process_count": 16,
+      "total_hits": 26,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ScreenCollaborationPanel",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/components/ScreenCollaborationPanel.tsx",
+      "affected_process_count": 16,
+      "total_hits": 26,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "PropertyPanel → FetchThroughGateway",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 23,
+      "total_hits": 23,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AnalysisEditorPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/AnalysisEditorPage.tsx",
+      "affected_process_count": 14,
+      "total_hits": 23,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "CardEditorPage → ReadPositiveNumber",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 21,
+      "total_hits": 21,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DashboardDetailPage → ReadPositiveNumber",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 21,
+      "total_hits": 21,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "PublicScreenPage → ReadPositiveNumber",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 21,
+      "total_hits": 21,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ScreenPreviewPage → ReadPositiveNumber",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 21,
+      "total_hits": 21,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "FieldDetailPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/FieldDetailPage.tsx",
+      "affected_process_count": 15,
+      "total_hits": 15,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DrillDownDrawer",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/project-cockpit/components/DrillDownDrawer.tsx",
+      "affected_process_count": 15,
+      "total_hits": 15,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ScreensPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.tsx",
+      "affected_process_count": 15,
+      "total_hits": 15,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "SemanticCardEditorPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticCardEditorPage.tsx",
+      "affected_process_count": 15,
+      "total_hits": 15,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "SemanticExplorePage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/semantic/SemanticExplorePage.tsx",
+      "affected_process_count": 15,
+      "total_hits": 15,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "CheckVariablesJson → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 11,
+      "total_hits": 11,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "HandlePkiLogin → DeriveAdminVendorBase",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 11,
+      "total_hits": 11,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ScreenExportPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/ScreenExportPage.tsx",
+      "affected_process_count": 10,
+      "total_hits": 10,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "handleImportIntakeSubmit",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.tsx",
+      "affected_process_count": 9,
+      "total_hits": 9,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AccessPlanWizardPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 8,
+      "total_hits": 8,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "GlossaryPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 8,
+      "total_hits": 8,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "OpsInstancesPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 8,
+      "total_hits": 8,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 8,
+      "total_hits": 8,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "WorkbenchPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 8,
+      "total_hits": 8,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AuditEvidencePage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 7,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "TemplatesPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 7,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ApprovalCenterView",
+      "type": "Function",
+      "filePath": "source/dts-admin-webapp/src/admin/views/approval-center.tsx",
+      "affected_process_count": 4,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "UserDetailView",
+      "type": "Function",
+      "filePath": "source/dts-admin-webapp/src/admin/views/user-detail.tsx",
+      "affected_process_count": 4,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "handleThemePackFileChange",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/components/screenHeader/ScreenHeader.tsx",
+      "affected_process_count": 7,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AssetLedgerView",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLedgerView.tsx",
+      "affected_process_count": 7,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "MetricsPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "affected_process_count": 7,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/workbench/WorkflowCenterPage.tsx",
+      "affected_process_count": 7,
+      "total_hits": 7,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ModelingWorkbenchBody",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+      "affected_process_count": 6,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/services/DataProductsPage.tsx",
+      "affected_process_count": 6,
+      "total_hits": 6,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DataPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 5,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DatasetDetailPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 5,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 5,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Content → PickAxisBound",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DataSecurityPage → RemovePx",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "LineageColumnsPage → CsvEscape",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "LineageImpactPage → GetChildren",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AnalysisWorkspace",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/analysis/AnalysisWorkspace.tsx",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "handleUpload",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/components/propertyPanel/BackgroundImageRow.tsx",
+      "affected_process_count": 4,
+      "total_hits": 4,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "IndicatorDashboardPage → Get",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AssetOverviewPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/AssetOverviewPage.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "handleTrigger",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/MetadataPage.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AssetLifecycleWorkbenchDrawer",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "importImportSheet",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSpreadsheet.ts",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ElementsPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "MeasurementUnitsPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/MeasurementUnitsPage.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ReferenceCodesPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/ReferenceCodesPage.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/security/DatasetAccessApprovalPage.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "handleImportMappingBatch",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/security/data-security.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/workbench/DataManagementWorkbenchPage.tsx",
+      "affected_process_count": 3,
+      "total_hits": 3,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "InfraSettingsView → Cn",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ReleaseGovernancePage → Cn",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DataLakeEditorView",
+      "type": "Function",
+      "filePath": "source/dts-admin-webapp/src/admin/views/data-lake-editor.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ConnectionsTab",
+      "type": "Function",
+      "filePath": "source/dts-admin-webapp/src/pages/management/user/profile/connections-tab.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DataSearchPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/DataSearchPage.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AccessDefaultsPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessDefaultsPage.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "continueLogicalModel",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/SubjectAreasPage.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "OpsLogCenterPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/ops/OpsLogCenterPage.tsx",
+      "affected_process_count": 2,
+      "total_hits": 2,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AddGrant → PlatformContext",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "CreatePublicLink → PlatformContext",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "LoginForm → UseUserActions",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "LoginForm → UseUserActions",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "PrepareExport → PlatformContext",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "RenderExport → PlatformContext",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Rollback → PlatformContext",
+      "type": "Function",
+      "filePath": "",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 2
+    },
+    {
+      "name": "AdminGuard",
+      "type": "Function",
+      "filePath": "source/dts-admin-webapp/src/admin/lib/guard.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ingest",
+      "type": "Function",
+      "filePath": "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditIngestResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "query",
+      "type": "Function",
+      "filePath": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/CardResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "createComment",
+      "type": "Function",
+      "filePath": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/ScreenCollaborationResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "heartbeatPresence",
+      "type": "Function",
+      "filePath": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/ScreenCollaborationResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "create",
+      "type": "Function",
+      "filePath": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/ScreenTemplateResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "createFromScreen",
+      "type": "Function",
+      "filePath": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/ScreenTemplateResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "createScreenFromTemplate",
+      "type": "Function",
+      "filePath": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/ScreenTemplateResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "discoverTables",
+      "type": "Function",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "DataProductsPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/DataProductsPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "MetadataManagementPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/MetadataManagementPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "MetadataPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/MetadataPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AssetGovernanceWorkbenchDrawer",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/catalog/assets/AssetGovernanceWorkbenchDrawer.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ModelAssetDeliveryResult",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelAssetDeliveryResult.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "EltConsolePage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/explore/etl/EltConsolePage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ConnectorRegistryPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/ConnectorRegistryPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AccessQualityPanel",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessGovernancePanels.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "AccessPlanDetailPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanDetailPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "ConnectionProfileFormModal",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfileFormModal.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "SubjectAreasPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/SubjectAreasPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "PlatformEventObservabilityPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/ops/PlatformEventObservabilityPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/security/data-security.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "Page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/services/BusinessConsumptionPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "NoMenuAccessPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/sys/error/NoMenuAccessPage.tsx",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "syncApiLandingTargets",
+      "type": "Function",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/OdsTableMappingSyncService.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "synchronizeInTransaction",
+      "type": "Function",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/JdbcCatalogSyncService.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    },
+    {
+      "name": "reconcile",
+      "type": "Function",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java",
+      "affected_process_count": 1,
+      "total_hits": 1,
+      "earliest_broken_step": 1
+    }
+  ],
+  "affected_modules": [
+    {
+      "name": "Governance",
+      "hits": 63,
+      "impact": "direct"
+    },
+    {
+      "name": "Ui",
+      "hits": 55,
+      "impact": "direct"
+    },
+    {
+      "name": "Api",
+      "hits": 41,
+      "impact": "direct"
+    },
+    {
+      "name": "Parson",
+      "hits": 18,
+      "impact": "direct"
+    },
+    {
+      "name": "Views",
+      "hits": 18,
+      "impact": "direct"
+    },
+    {
+      "name": "Screens",
+      "hits": 11,
+      "impact": "direct"
+    },
+    {
+      "name": "Pages",
+      "hits": 9,
+      "impact": "direct"
+    },
+    {
+      "name": "Analysis",
+      "hits": 3,
+      "impact": "direct"
+    },
+    {
+      "name": "Bootstrap",
+      "hits": 3,
+      "impact": "direct"
+    },
+    {
+      "name": "Dashboard",
+      "hits": 3,
+      "impact": "direct"
+    },
+    {
+      "name": "Modeling",
+      "hits": 3,
+      "impact": "direct"
+    },
+    {
+      "name": "Catalog",
+      "hits": 2,
+      "impact": "direct"
+    },
+    {
+      "name": "Components",
+      "hits": 2,
+      "impact": "direct"
+    },
+    {
+      "name": "Infra",
+      "hits": 2,
+      "impact": "direct"
+    },
+    {
+      "name": "Permission",
+      "hits": 2,
+      "impact": "direct"
+    },
+    {
+      "name": "Query",
+      "hits": 2,
+      "impact": "direct"
+    },
+    {
+      "name": "Security",
+      "hits": 2,
+      "impact": "direct"
+    },
+    {
+      "name": "Access",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Actions",
+      "hits": 1,
+      "impact": "direct"
+    },
+    {
+      "name": "Api-e2e-python",
+      "hits": 1,
+      "impact": "direct"
+    }
+  ],
+  "pagination": {
+    "limit": 100,
+    "offset": 0,
+    "truncated": true
+  },
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/GovernanceModelSpecStandardEvidenceAdapter.java:GovernanceModelSpecStandardEvidenceAdapter.GovernanceModelSpecStandardEvidenceAdapter#1",
+        "name": "GovernanceModelSpecStandardEvidenceAdapter",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/GovernanceModelSpecStandardEvidenceAdapter.java",
+        "relationType": "ACCESSES",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "name": "GovernanceStandardEvidenceReadService",
+        "filePath": "",
+        "relationType": "IMPLEMENTS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "\u0002\u0000\u0000ss:s�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000atfo�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000java�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000ts/p�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000ice/�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000elDe�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000Tran�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000java�\u0002\u0000\u0000\u0000\u0000\u0000\u0000�\u0002\u0000\u0000te",
+        "name": "ModelImportBackgroundPreviewRoundTripTest",
+        "filePath": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "#0Method:source/dts-common/src/main/java/com/yuzhi/dts/common/security/PolicyOutcome.java:PolicyOutcome.reasonCode#0Method:source/dts-common/src/main/java/com",
+        "name": "esWorkflowStartA",
+        "filePath": "DefinitionImportResolverTest.javasource/dts-admin/src/main/java/com/yuzhi/dts/admin/domain/enumeration/Per",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "-analytics/src/test/java/com/yuzhi/dts/analytics/web/rest/ScreenResourceImportTest.java:ScreenResourceImportTest.mergeRejectsBadPackage",
+        "name": "latestRun",
+        "filePath": "java/com/yuzhi/dts/analytics/web/rest/ScreenResourceImportTest.javasource/dts-analytics/src/te",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/sources.html�度建模候选/T02-SQL�",
+        "name": "screen-properties.jsscr",
+        "filePath": "��议差距界面补齐与评审/demo/assets/screen-templates.jsworklog/v2.2.4/sprint-109-202611-protoc",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": ".4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-matri",
+        "name": "T04-Lifecycle持久化与乐观锁.md",
+        "filePath": "nDefinitionApi.tssource/dts-platform-webapp/src/api/dimensionDefinitionApi.tssource/dts-platform-webapp/src",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": ".getAuditActionCode#0Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/event/PlatformEventOutbox.java:PlatformEventO",
+        "name": "onIdgetAuditActionC",
+        "filePath": "va/com/yuzhi/dts/platform/domain/event/PlatformEventOutbox.javasource/dts-platform/src/ma",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": ".htmlFile:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面�",
+        "name": "README.md",
+        "filePath": "omainService.tssource/dts-platform-webapp/src/pages/data-modeling/prototype/services/pla",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/DevDataSeeder.java:DevDataSeeder.seedOrganizations#0Method:source/dts-admin/src/main/java/com/yuzhi/dts/admin/config/DevDataSeeder.java:DevD",
+        "name": "getCategoryId",
+        "filePath": "dts/platform/service/goldenchain/modeling/GoldenChainDbtAssetSnapshot.javasource/dts-platform/src/mai",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/com/yuzhi/dts/platform/domain/event/PlatformEventOutbox.java:PlatformEventOutbox.setDispatchedAt#1Method:source/d",
+        "name": "update",
+        "filePath": "/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/event/PlatformEventOutbox.j",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/dto/CatalogClassificationDtos.java:SealRequest.assetType#0Method:source/dts-platform/src/main/java/com/yuzhi/dts/p",
+        "name": "persist",
+        "filePath": "ce/catalog/dto/CatalogClassificationDtos.javasource/dts-platform/src/main/java/com/yu",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/features/F1-协议差距界面补齐与评审/demo/assets/standard-funding-references-ui.jsFile:worklog/v2.2.",
+        "name": "T01-RestClient超时与重试.md",
+        "filePath": "usePlanApi.tssource/dts-platform-webapp/src/api/warehousePlanApi.tssource/dts-platform-webapp/src/api/war",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/governance/ModelFieldIndicatorDraftService.java:CreateDraftRequest.measurementUnitId#0Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/ModelFieldIndicatorDraftService.java:C",
+        "name": "VariantsstringifyClaimacceptsCompleteAtomicContextWit",
+        "filePath": "uzhi/dts/platform/service/governance/ModelFieldIndicatorDraftService.javasource/dts-platform/src/main/java/com/yuzhi/dt",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/infra/InfraManagementService.java:InfraManagementService.isJdbcRequest#1Method:source/dts-platform/src/main/java/com/yuzhi/dts/pla",
+        "name": "questextractP",
+        "filePath": "tService.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/Infra",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/pages/catalog/DatasetDetailSupportTabs.tsx:DatasetFieldsTab.sorter@89:5Function:source",
+        "name": "README.md",
+        "filePath": "s/approval-center.tsxsource/dts-admin-webapp/src/admin/views/approval-center.tsxso",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx:fn@12:10.value@16:10.remove",
+        "name": "README.md",
+        "filePath": "orm-webapp/src/analytics/pages/DashboardEditorPage.tsxsource/dts-platform-webapp/src/ana",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/pages/workbench/DataManagementWorkbenchPage.tsxsource/dts-platform-webapp/src/analytics/pages/",
+        "name": "README.md",
+        "filePath": "api/platformApi.ts:createCatalogLineageFunction:source/dts-platform-webapp/src/api/platfor",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/prototype/PrototypePrimitives.tsxsource/dts-platform-w",
+        "name": "README.md",
+        "filePath": "atorsFunction:source/dts-platform-webapp/src/api/p",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/prototype/services/compileSelectedModels.test.tssource/dts-platform-webapp/src/pages/data-modeling/prototype/serv",
+        "name": "umnLabelsyncFromSourceSensitiveFieldDetec",
+        "filePath": "api/platformApi.ts:applyStandardPackageImportFunction:source/dts-platform-webapp/src/api/platformApi.ts:listS",
+        "relationType": "CALLS",
+        "confidence": 0.7,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/src/layouts/dashboard/index.tsx:DashboardLayoutFunction:source/dts-platform-webapp/src/pages/data-mode",
+        "name": "T01-asset-map-lifecycle-tabs.md",
+        "filePath": "rmHelpers.tssource/dts-platform-webapp/src/pages/foundation/access/shared/ingestionFormHelpers.tss",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/src/main/java/com/yuzhi/dts/platform/service/etl/DbtSourceService.java:DbtSourceRefreshResult.enabled#0Method:source/dts-platform/src/main/jav",
+        "name": "DepartmentSco",
+        "filePath": "ice/etl/DbtSourceService.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/service/et",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/src/main/java/com/yuzhi/dts/platform/service/governance/ModelFieldIndicatorDraftService.java:ModelFieldIndicatorDraftService.rebind#4Method:source/dts-platform",
+        "name": "ementUnitVersi",
+        "filePath": "vernance/ModelFieldIndicatorDraftService.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/servic",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/src/main/java/com/yuzhi/dts/platform/service/governance/ModelFieldIndicatorDraftService.java:ModelFieldIndicatorDraftService.resolveSourceTable#1Method:source/dts-",
+        "name": "onlastUpdatedAtdat",
+        "filePath": "e/governance/ModelFieldIndicatorDraftService.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/se",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/PostgresPhysicalPreviewQueryAdapter.java:PostgresPhysicalPreviewQueryAdapter.sample#4Method:source/dt",
+        "name": "gIdempotencyKeyIsRe",
+        "filePath": "vice/goldenchain/ops/GoldenChainOpsFailureItem.javasource/dts-platform/src/main/java/com/yuzhi/dts/platf",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/src/pages/foundation/access/AccessPlanDetailPage.tsxsource/dts-platform-webapp/src/pages/foundation/access",
+        "name": "nMessagederiveScreenAuthoringI",
+        "filePath": "tform-webapp/src/api/platformApi.ts:createQualityTaskFunction:source/dts-platform-webapp/src/api/platf",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/web/rest/catalog/CatalogSchemaResource.java:CatalogSchemaResource.deleteColumn#1Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogSchemaResource.java:CatalogSch",
+        "name": "ReadsWithoutTheHistoricalWrappersgovernanceQualityR",
+        "filePath": "rce/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogSchemaResource.javasource/dts-",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "/yuzhi/dts/platform/service/catalog/dto/CatalogClassificationDtos.java:SealRequest.evidenceChecksum#0Method:source/dts-pl",
+        "name": "etDispatchSta",
+        "filePath": "os.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/dto/C",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "02611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/file-import.htmlFile:worklog/v2.2.4/sprint-109-2026",
+        "name": "com.yuzhi.dts.metrics.it.MetricArtifactGenerationIT.txt",
+        "filePath": "ModelSourceInventoryDialog.tsxsource/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsxs",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "1-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/security-grants.jsFile:worklog/v2.2",
+        "name": "T03-Repository层与GraphDraft替换.md",
+        "filePath": "ce/dts-platform-webapp/src/analytics/pages/DashboardEditorPage.tsxsource/dts-platform-webapp/src/api/dimensio",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "1-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench-journey.jsFile:worklo",
+        "name": "T01-重启持久性IT证据.md",
+        "filePath": "src/api/warehousePlanApi.tssource/dts-platform-webapp/src/api/warehousePlanApi.tssource/dts-platform-weba",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "1-协议差距界面补齐与评审/demo/assets/workbench.cssFile:worklog/v2.",
+        "name": "README.md",
+        "filePath": "ebapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsxso",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "1Method:source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/domain/AnalyticsReportRegistrationOutbox.java:An",
+        "name": "extAttemptAtgove",
+        "filePath": "ource/dts-analytics/src/main/java/com/yuzhi/dts/analytics/domain/AnalyticsR",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐�",
+        "name": "README.md",
+        "filePath": "pages/data-modeling/prototype/ModelSourceInventoryDialog.tsxsource/dts-platf",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/workbench.jsFile:worklog/v",
+        "name": "com.yuzhi.dts.metrics.it.MetricLifecyclePersistenceIT.txt",
+        "filePath": "urce/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsxsource/dts-platform-webapp/src/",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评",
+        "name": "README.md",
+        "filePath": "ehousePlanApi.tssource/dts-platform-webapp/src/api/warehousePlanApi.tssource",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/modeling-native.htmlFile:worklog/",
+        "name": "T04-frontend-policy-hints.md",
+        "filePath": "rkbenchTabScope.tsxsource/dts-platform-webapp/src/pages/data-modeling/prototype/modelReleaseCandidateS",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": ":InfraJdbcDriverDto.id#0Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/dto/InfraJdbcDriverDto.java:InfraJdbcDriverDto.fileName#0Method:source/dts-platform/src/main/java/com/y",
+        "name": "AndDomainfailsClosedForCrossCategoryDerivedOrCompo",
+        "filePath": "erDto.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/dto/InfraJdbcDriverDto.javasource/dts-",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": ":source/dts-analytics/src/test/java/com/yuzhi/dts/analytics/service/audit/AdminAuditIngestContractTest.java:AdminAuditIngestContractTest.governedAnalysisQueryFallbackEventMatches",
+        "name": "evaluate",
+        "filePath": "c/main/java/com/yuzhi/dts/analytics/domain/AnalyticsReportRegistrationOutbox.javasource/dts-analytics/src/main/java/com/yuzhi",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": ":source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/explore/ResultSet.java:ResultSet.setExpiresAt#1Method:source/dts",
+        "name": "curityLevelMissi",
+        "filePath": "/dts/platform/domain/explore/ResultSet.javasource/dts-platform/src/main/java/com/yuzhi",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": ":source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/sql/SqlSubqueryService.java:SqlSubqueryService.cleanupExpired#0Method:source/dts-platfo",
+        "name": "response",
+        "filePath": "rm/service/modeling/dbtdraft/DbtImplementationDraftContract.javasource/dts-platform/src/main/java/com/yuzhi",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Changes#3Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogSchemaResource.java:CatalogSchemaResource.deleteTable#1Method:source/dts-platform/sr",
+        "name": "turewithVerifiedRelationreadRelat",
+        "filePath": "st/catalog/CatalogSchemaResource.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catal",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminApiResource.java:AdminApiResource",
+        "name": "AdminApiResource",
+        "filePath": "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminApiResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/catalog/CatalogColumnSchema.java:CatalogColumnSchema",
+        "name": "CatalogColumnSchema",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/catalog/CatalogColumnSchema.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovCleansingFunction.java:GovCleansingFunction",
+        "name": "GovCleansingFunction",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovCleansingFunction.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovComplianceBatch.java:GovComplianceBatch",
+        "name": "GovComplianceBatch",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovComplianceBatch.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovComplianceBatchItem.java:GovComplianceBatchItem",
+        "name": "GovComplianceBatchItem",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovComplianceBatchItem.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovComplianceCheck.java:GovComplianceCheck",
+        "name": "GovComplianceCheck",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovComplianceCheck.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_458_heartbeatpresence",
+            "label": "HeartbeatPresence → PlatformContext",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_585_createpubliclink",
+            "label": "CreatePublicLink → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_798_createscreenfromtemp",
+            "label": "CreateScreenFromTemplate → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_746_create",
+            "label": "Create → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_382_createcomment",
+            "label": "CreateComment → PlatformContext",
+            "processType": "intra_community",
+            "step": 3
+          },
+          {
+            "id": "proc_635_prepareexport",
+            "label": "PrepareExport → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_773_createfromscreen",
+            "label": "CreateFromScreen → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_526_addgrant",
+            "label": "AddGrant → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_717_rollback",
+            "label": "Rollback → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_241_query",
+            "label": "Query → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          },
+          {
+            "id": "proc_680_renderexport",
+            "label": "RenderExport → PlatformContext",
+            "processType": "cross_community",
+            "step": 3
+          }
+        ]
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovDimensionDictionary.java:GovDimensionDictionary",
+        "name": "GovDimensionDictionary",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovDimensionDictionary.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovDimensionItem.java:GovDimensionItem",
+        "name": "GovDimensionItem",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovDimensionItem.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIndicatorReference.java:GovIndicatorReference",
+        "name": "GovIndicatorReference",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIndicatorReference.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIndicatorTemplate.java:GovIndicatorTemplate",
+        "name": "GovIndicatorTemplate",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIndicatorTemplate.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIndicatorVersion.java:GovIndicatorVersion",
+        "name": "GovIndicatorVersion",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIndicatorVersion.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIssueAction.java:GovIssueAction",
+        "name": "GovIssueAction",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovIssueAction.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovQualityMetric.java:GovQualityMetric",
+        "name": "GovQualityMetric",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovQualityMetric.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovQualityTask.java:GovQualityTask",
+        "name": "GovQualityTask",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovQualityTask.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovQualityWorkflowRun.java:GovQualityWorkflowRun",
+        "name": "GovQualityWorkflowRun",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovQualityWorkflowRun.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovRule.java:GovRule",
+        "name": "GovRule",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovRule.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovRuleBinding.java:GovRuleBinding",
+        "name": "GovRuleBinding",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovRuleBinding.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovRuleVersion.java:GovRuleVersion",
+        "name": "GovRuleVersion",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/GovRuleVersion.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/StdCodeDirectory.java:StdCodeDirectory",
+        "name": "StdCodeDirectory",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/StdCodeDirectory.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/StdCodeMapping.java:StdCodeMapping",
+        "name": "StdCodeMapping",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/StdCodeMapping.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/StdCodeValue.java:StdCodeValue",
+        "name": "StdCodeValue",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/governance/StdCodeValue.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/infra/InfraOdsTableMapping.java:InfraOdsTableMapping",
+        "name": "InfraOdsTableMapping",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/infra/InfraOdsTableMapping.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/modeling/DataStandardAttachment.java:DataStandardAttachment",
+        "name": "DataStandardAttachment",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/modeling/DataStandardAttachment.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/permission/AssetGrant.java:AssetGrant",
+        "name": "AssetGrant",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/permission/AssetGrant.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/security/SecurityDisasterRecoveryDrill.java:SecurityDisasterRecoveryDrill",
+        "name": "SecurityDisasterRecoveryDrill",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/security/SecurityDisasterRecoveryDrill.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/DbtImplementationDraftRepository.java:DbtImplementationDraftRepository",
+        "name": "DbtImplementationDraftRepository",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/DbtImplementationDraftRepository.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsRebuildRepository.java:OdsRebuildRepository",
+        "name": "OdsRebuildRepository",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsRebuildRepository.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/ConsumerSqlSourceResolver.java:SqlSourceException",
+        "name": "SqlSourceException",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/ConsumerSqlSourceResolver.java",
+        "relationType": "EXTENDS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport",
+        "name": "ModelFieldExpressionSupport",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/validator/ModelPackageValidator.java:BoundedIssueList",
+        "name": "BoundedIssueList",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/validator/ModelPackageValidator.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDeliveryStatusResource.java:ModelDeliveryStatusResource",
+        "name": "Fixture",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDeliveryStatusResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogAssetPortalService.java:AssetSummary.AssetSummary#29",
+        "name": "AssetSummary",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogAssetPortalService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationDependencyService.java:ModelImplementationDependencyService.ModelImplementationDependencyService#1",
+        "name": "ModelImplementationDependencyService",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationDependencyService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Dialog.tsx:ModelPublishFlow.load@195:1Function:source/dts-platform-webapp/src/pages/data-modelin",
+        "name": "dts-platform-2026-05-18.md",
+        "filePath": "tLifecycleWorkbenchDrawer.tsxsource/dts-platform-webapp/src/pages/catalog/assets/AssetLifec",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "EditorPage.tsxsource/dts-platform-webapp/src/analyti",
+        "name": "README.md",
+        "filePath": "on:source/dts-platform-webapp/src/api/platformA",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:builds/dts-admin-webapp/scripts/sync-portal-menus.mjs",
+        "name": "sync-portal-menus.mjs",
+        "filePath": "builds/dts-admin-webapp/scripts/sync-portal-menus.mjs",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:builds/dts-platform-webapp/scripts/export-menu.js",
+        "name": "export-menu.js",
+        "filePath": "builds/dts-platform-webapp/scripts/export-menu.js",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:builds/write-release-metadata.py",
+        "name": "write-release-metadata.py",
+        "filePath": "builds/write-release-metadata.py",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-common/README.md",
+        "name": "README.md",
+        "filePath": "source/dts-common/README.md",
+        "relationType": "IMPORTS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx",
+        "name": "RelationshipGraphPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/modelDataManagementLink.ts",
+        "name": "modelDataManagementLink.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/modelDataManagementLink.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/explore/QueryWorkbenchPage.tsx",
+        "name": "QueryWorkbenchPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/explore/QueryWorkbenchPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/explore/SqlIdePage.tsx",
+        "name": "SqlIdePage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/explore/SqlIdePage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/explore/etl/EltConsolePage.tsx",
+        "name": "EltConsolePage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/explore/etl/EltConsolePage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/JdbcDriversPage.tsx",
+        "name": "JdbcDriversPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/JdbcDriversPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/AccessGovernancePanels.tsx",
+        "name": "AccessGovernancePanels.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessGovernancePanels.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/AccessPlanDetailPage.tsx",
+        "name": "AccessPlanDetailPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanDetailPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+        "name": "AccessPlanWizardPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspace.tsx",
+        "name": "AccessWorkspace.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspace.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfileFormModal.tsx",
+        "name": "ConnectionProfileFormModal.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/ConnectionProfileFormModal.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.tsx",
+        "name": "ModelTargetBindingPicker.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx",
+        "name": "ExecutionHistoryTable.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/shared/modelTargetFileColumns.ts",
+        "name": "modelTargetFileColumns.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/shared/modelTargetFileColumns.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+        "name": "useAccessPlanWizard.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/governance/IndicatorTemplatePage.tsx",
+        "name": "IndicatorTemplatePage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/governance/IndicatorTemplatePage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/governance/SubjectAreasPage.tsx",
+        "name": "SubjectAreasPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/governance/SubjectAreasPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/ops/AuditEvidencePage.tsx",
+        "name": "AuditEvidencePage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/ops/AuditEvidencePage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/ops/OpsOverviewPage.tsx",
+        "name": "OpsOverviewPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/ops/OpsOverviewPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/ops/PlatformEventObservabilityPage.tsx",
+        "name": "PlatformEventObservabilityPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/ops/PlatformEventObservabilityPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/ops/ReleaseGovernancePage.tsx",
+        "name": "ReleaseGovernancePage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/ops/ReleaseGovernancePage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "name": "ModelFileBatch",
+        "filePath": "\u0000\u0000\u0000@\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0003dts/platform/re\u0000ository\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��������\u0000\u0000\u0000\u0000\u0000",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "name": "GoldenChainOdsDbtSourceCandidate",
+        "filePath": "\u0000\u0000��;!\u0000\u0000\u0000\u0000����\u0000\u0000\u0000\u0000@\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0003pository/modeli\u0000g/OdsPr\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "name": "WorkbenchView",
+        "filePath": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "-platform/src/main/java/com/yuzhi/dts/platform/service/iam/dto/SubjectVisibleDto.java:VisibleExpression.datasetName#0Method:source/dts-platform/src/main/j",
+        "name": "processablewithCorre",
+        "filePath": "m/src/main/java/com/yuzhi/dts/platform/service/iam/dto/SubjectVisibleDto.javasource/dts-platform/src/main/java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftContract.java:SourceBundleView.projectChecksum#0Method:sou",
+        "name": "dataset",
+        "filePath": "platform/service/modeling/dbtdraft/DbtImplementationDraftContract.javasource/dts-platform/src/main/java/com/",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "/dts-analytics/src/main/java/com/yuzhi/dts/analytics/domain/AnalyticsReportRegistrationOutbox.java:AnalyticsReportRegistrati",
+        "name": "yFallbackEventMatchesShar",
+        "filePath": "com/yuzhi/dts/analytics/domain/AnalyticsReportRegistrationOutbox.javasource",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "/dts/platform/service/etl/DbtSourceService.java:DbtSourceRefreshResult.path#0Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service",
+        "name": "peresolveVersionwr",
+        "filePath": "ourceService.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtSourceS",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftContract.java:CommitDraftRequest.idempotencyKey#0Method:source/dts-platform/sr",
+        "name": "lvePortalSessionTokenReadsSanit",
+        "filePath": "m/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftContract.javasource/dts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "/yuzhi/dts/common/security/PolicyOutcome.java:PolicyOutcome.allow#2Method:source/dts-common/src/main/java/com/yuzhi/dts/common/security/PolicyOutcome.",
+        "name": "getMapId",
+        "filePath": "sonImportStatus.javasource/dts-admin/src/main/java/com/yuzhi/dts/admin/domain/enumeration/PersonSourceType.j",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiAuthProviderRegistry.java:ApiAuthProviderRegistry",
+        "name": "ApiAuthProviderRegistry",
+        "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiAuthProviderRegistry.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidatePublicationFailureService.java:CandidatePublicationFailureService",
+        "name": "ApplyRequest",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidatePublicationFailureService.java",
+        "relationType": "CALLS",
+        "confidence": 0.61,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DbtRunLifecycleTestEvidenceAdapter.java:DbtRunLifecycleTestEvidenceAdapter",
+        "name": "RetryRequest",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DbtRunLifecycleTestEvidenceAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.61,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Codes#0Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/visualization/dto/BiReportLinkDto.java:BiReportLinkDto.roleCo",
+        "name": "key",
+        "filePath": "ontract.javasource/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplement",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutor.java:ApiIngestionExecutor.ApiIngestionExecutor#1~ApiHttpEngine",
+        "name": "ApiIngestionExecutor",
+        "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutor.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutor.java:ApiIngestionExecutor.ApiIngestionExecutor#2~ApiHttpEngine,ApiRawLandingService",
+        "name": "ApiIngestionExecutor",
+        "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutor.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutor.java:ApiIngestionExecutor.ApiIngestionExecutor#4",
+        "name": "ApiIngestionExecutor",
+        "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutor.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogAssetPortalService.java:AssetSummary.AssetSummary#26",
+        "name": "AssetSummary",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogAssetPortalService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateContract.java:WorkbenchView.WorkbenchView#7",
+        "name": "WorkbenchView",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateContract.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateContract.java:WorkbenchView.WorkbenchView#8",
+        "name": "WorkbenchView",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateContract.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/converter/AdvancedDbtDraftStaticValidator.java:AdvancedDbtDraftStaticValidator.AdvancedDbtDraftStaticValidator#0",
+        "name": "AdvancedDbtDraftStaticValidator",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/converter/AdvancedDbtDraftStaticValidator.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanContract.java:SourceBindingView.SourceBindingView#12",
+        "name": "SourceBindingView",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanContract.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java:ModelInputInspectionResource.ModelInputInspectionResource#5",
+        "name": "ModelInputInspectionResource",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+        "relationType": "ACCESSES",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Count#1Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/domain/explore/ResultSet.java:ResultSet.getPreviewC",
+        "name": "operation",
+        "filePath": "/dts/platform/domain/explore/ResultSet.javasource/dts-platform/src/main/java/com/yuzhi",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.tsx",
+        "name": "ModelFieldSourceDialog.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+        "name": "ModelImplementationBindingFields.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationExecutionFields.tsx",
+        "name": "ModelImplementationExecutionFields.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationExecutionFields.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx",
+        "name": "ModelImplementationForm.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLogicalDependencies.tsx",
+        "name": "ModelLogicalDependencies.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLogicalDependencies.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMaterializationStatus.tsx",
+        "name": "ModelMaterializationStatus.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMaterializationStatus.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataActions.tsx",
+        "name": "ModelMetadataActions.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataActions.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataImportDialog.tsx",
+        "name": "ModelMetadataImportDialog.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataImportDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPartitionFieldSelector.tsx",
+        "name": "ModelPartitionFieldSelector.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPartitionFieldSelector.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.tsx",
+        "name": "ModelProgressStatusLine.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx",
+        "name": "ModelPublishDialog.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx",
+        "name": "ModelReferenceMaintenance.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.tsx",
+        "name": "ModelReleaseProgressDialog.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelServingSyncStatus.tsx",
+        "name": "ModelServingSyncStatus.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelServingSyncStatus.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx",
+        "name": "ModelSourceInventoryDialog.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTargetQualityPanel.tsx",
+        "name": "ModelTargetQualityPanel.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTargetQualityPanel.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelUpstreamSelector.tsx",
+        "name": "ModelUpstreamSelector.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelUpstreamSelector.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+        "name": "ModelVisualTransformationFields.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardEditorActions.tsx",
+        "name": "ModelWizardEditorActions.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardEditorActions.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx",
+        "name": "ModelWizardFrame.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+        "name": "ModelWorkbenchCatalogList.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+        "name": "ModelWorkbenchDialog.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchSummaryCells.tsx",
+        "name": "ModelWorkbenchSummaryCells.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchSummaryCells.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkflowToolbar.tsx",
+        "name": "ModelWorkflowToolbar.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkflowToolbar.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+        "name": "ModelingWorkbenchBody.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx",
+        "name": "ModelingWorkbenchEditor.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+        "name": "ModelingWorkbenchPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/OverviewPage.tsx",
+        "name": "OverviewPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/OverviewPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx",
+        "name": "PlanningEditors.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx",
+        "name": "PlanningPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportBulkSettings.tsx",
+        "name": "ReverseImportBulkSettings.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportBulkSettings.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportClassificationFloors.ts",
+        "name": "ReverseImportClassificationFloors.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportClassificationFloors.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDeliveryDialog.tsx",
+        "name": "ReverseImportDeliveryDialog.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDeliveryDialog.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "name": "ReverseImportSemanticsTable.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceCandidates.tsx",
+        "name": "ReverseImportSourceCandidates.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceCandidates.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceMappingSheet.tsx",
+        "name": "ReverseImportSourceMappingSheet.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceMappingSheet.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceRegistration.tsx",
+        "name": "ReverseImportSourceRegistration.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSourceRegistration.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx",
+        "name": "ReverseModelingInspectionSteps.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx",
+        "name": "ReverseModelingPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx",
+        "name": "ToolsPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/modelReleaseCandidateScope.ts",
+        "name": "modelReleaseCandidateScope.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/modelReleaseCandidateScope.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/modelWorkbenchPresentation.ts",
+        "name": "modelWorkbenchPresentation.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/modelWorkbenchPresentation.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/modelWorkflowAction.ts",
+        "name": "modelWorkflowAction.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/modelWorkflowAction.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/overviewNavigation.ts",
+        "name": "overviewNavigation.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/overviewNavigation.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/compileSelectedModels.ts",
+        "name": "compileSelectedModels.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/compileSelectedModels.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/importSourceMapping.ts",
+        "name": "importSourceMapping.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/importSourceMapping.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/importSourceMappingCsv.ts",
+        "name": "importSourceMappingCsv.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/importSourceMappingCsv.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/indicatorProjectionService.ts",
+        "name": "indicatorProjectionService.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/indicatorProjectionService.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionCreation.ts",
+        "name": "modelDefinitionCreation.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionCreation.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftConfiguration.ts",
+        "name": "modelDraftConfiguration.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftConfiguration.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftCreateCommand.ts",
+        "name": "modelDraftCreateCommand.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftCreateCommand.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts",
+        "name": "modelDraftSaveValidation.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+        "name": "modelFieldExpressions.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+        "name": "modelFieldSources.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelMetadataDraft.ts",
+        "name": "modelMetadataDraft.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelMetadataDraft.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+        "name": "modelTransformationSettings.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "name": "modelWorkbenchService.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningCatalogDomainService.ts",
+        "name": "planningCatalogDomainService.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningCatalogDomainService.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts",
+        "name": "planningProjectionService.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+        "name": "standardsProjectionService.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/upstreamPinAdoption.ts",
+        "name": "upstreamPinAdoption.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/upstreamPinAdoption.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useCatalogActions.ts",
+        "name": "useCatalogActions.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useCatalogActions.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useConceptDimensionWorkflow.ts",
+        "name": "useConceptDimensionWorkflow.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useConceptDimensionWorkflow.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useImportUpstreamFloors.ts",
+        "name": "useImportUpstreamFloors.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useImportUpstreamFloors.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelAuthoringSession.ts",
+        "name": "useModelAuthoringSession.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelAuthoringSession.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelDeliveryStatus.ts",
+        "name": "useModelDeliveryStatus.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelDeliveryStatus.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelDraftFields.ts",
+        "name": "useModelDraftFields.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelDraftFields.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelPlanDepartments.ts",
+        "name": "useModelPlanDepartments.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelPlanDepartments.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelSourceContext.ts",
+        "name": "useModelSourceContext.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelSourceContext.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelingAccess.ts",
+        "name": "useModelingAccess.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelingAccess.ts",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+        "name": "useModelingWorkbenchController.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx",
+        "name": "useStructureBuild.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx",
+        "name": "ScriptStudioPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/ConnectorRegistryPage.tsx",
+        "name": "ConnectorRegistryPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/ConnectorRegistryPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/StandardPackagePage.tsx",
+        "name": "StandardPackagePage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/StandardPackagePage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/AccessDefaultsPage.tsx",
+        "name": "AccessDefaultsPage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessDefaultsPage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+        "name": "AccessWorkspacePage.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspacePage.tsx",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 1,
+    "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+  }
+}

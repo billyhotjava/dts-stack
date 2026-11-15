@@ -302,7 +302,9 @@ public class ModelSpecStageGateService {
             view,
             state,
             "MODEL_SPEC_STANDARD_EVIDENCE",
-            "字段标准的专业主数据证据不可用",
+            state == EvidenceState.UNKNOWN
+                ? "字段标准暂时无法读取，请检查标准服务是否可用"
+                : "字段引用的标准已失效或字段定义不符合标准，请核对标准版本、启用状态、数据类型和是否允许为空",
             "standards",
             blockers
         );

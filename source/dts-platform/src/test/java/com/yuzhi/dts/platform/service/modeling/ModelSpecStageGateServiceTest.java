@@ -1392,6 +1392,73 @@ class ModelSpecStageGateServiceTest {
         return definition;
     }
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"INTEGER, false, true", "DECIMAL, true, true", "DECIMAL, false, false"})
+    void releaseGateChecksCurrentStandardFieldConstraints(String type, boolean nullable, boolean blocked) {
+        UUID elementId = UUID.fromString("60000000-0000-0000-0000-000000000002");
+        GovernedStandardReadPort owner = mock(GovernedStandardReadPort.class);
+        when(owner.findDataElementDefinition(elementId)).thenReturn(Optional.of(
+            new GovernedStandardReadPort.DataElementDefinition(3, "DECIMAL", false)
+        ));
+        ModelSpecView model = spy(releaseReadyFact());
+        List<ModelField> fields = model.fields();
+        when(model.fields()).thenReturn(List.of(
+            new ModelField("organization_id", type, nullable, "source.organization_id", FieldRole.KEY, "INTERNAL"),
+            fields.get(1), fields.get(2)
+        ));
+        when(model.standardBindings()).thenReturn(List.of(
+            new StandardBinding("organization_id", elementId, 3, null, null, null, null, "INTERNAL")
+        ));
+
+        GateView release = releaseGateWithStandardOwner(model, owner);
+        List<ModelSpecStageGateService.GateBlocker> standardBlockers = release.blockers().stream()
+            .filter(blocker -> "MODEL_SPEC_STANDARD_EVIDENCE_STALE".equals(blocker.code())).toList();
+        assertThat(standardBlockers).hasSize(blocked ? 1 : 0);
+        if (blocked) {
+            assertThat(release.status()).isEqualTo(GateStatus.BLOCKED);
+            assertThat(standardBlockers.getFirst().message()).contains("数据类型", "是否允许为空");
+            assertThat(standardBlockers.getFirst().repairRoute()).contains("tab=standards");
+        }
+    }
+
+    @Test
+    void releaseGateDistinguishesUnreadableStandardsFromIncompatibleFields() {
+        UUID elementId = UUID.fromString("60000000-0000-0000-0000-000000000002");
+        GovernedStandardReadPort owner = mock(GovernedStandardReadPort.class);
+        when(owner.findDataElementDefinition(elementId)).thenThrow(
+            new org.springframework.dao.DataAccessResourceFailureException("owner unavailable")
+        );
+        ModelSpecView model = spy(releaseReadyFact());
+        when(model.standardBindings()).thenReturn(List.of(
+            new StandardBinding("organization_id", elementId, 3, null, null, null, null, "INTERNAL")
+        ));
+
+        assertThat(releaseGateWithStandardOwner(model, owner).blockers())
+            .filteredOn(blocker -> "MODEL_SPEC_STANDARD_EVIDENCE_UNKNOWN".equals(blocker.code()))
+            .singleElement().extracting(ModelSpecStageGateService.GateBlocker::message)
+            .asString().contains("暂时无法读取");
+    }
+
+    private static GateView releaseGateWithStandardOwner(ModelSpecView model, GovernedStandardReadPort owner) {
+        ModelSpecApplicationService modelSpecs = mock(ModelSpecApplicationService.class);
+        when(modelSpecs.get("tenant-a", MODEL_ID)).thenReturn(model);
+        ModelGovernancePolicyPort policy = mock(ModelGovernancePolicyPort.class);
+        when(policy.resolve()).thenReturn(ModelGovernancePolicyPort.Policy.available(
+            ModelGovernancePolicyPort.StandardCoverage.NONE, ModelGovernancePolicyPort.QualityGate.ADVISORY
+        ));
+        var standards = new GovernanceModelSpecStandardEvidenceAdapter(
+            new com.yuzhi.dts.platform.service.governance.GovernanceStandardEvidenceReadService(
+                owner,
+                mock(com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository.class),
+                mock(com.yuzhi.dts.platform.repository.governance.MeasurementUnitRepository.class)
+            )
+        );
+        return new ModelSpecStageGateService(
+            modelSpecs, mock(ModelSpecRepository.class), standards, null, null, null, null, null, null, policy
+        ).evaluateAll("tenant-a", MODEL_ID).stream()
+            .filter(gate -> gate.stage() == Stage.RELEASE_READY).findFirst().orElseThrow();
+    }
+
     private static ModelSpecView view(
         ModelType type,
         DimensionProfile profile,
