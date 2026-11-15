@@ -1,0 +1,77 @@
+{
+  "targetedImpact": [
+    {
+      "target": "ModelCompactEditorActions",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "ModelDefinitionPublicationPanel",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "ModelWorkbenchDialog",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "ModelingWorkbenchBody",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "getDefinitionPublication",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "getDefinitionPublications",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "getDefinitionRules",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "publishDefinition",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    },
+    {
+      "target": "withdrawDefinition",
+      "risk": "LOW",
+      "recursivePartialOrTruncated": []
+    }
+  ],
+  "detectChanges": {
+    "staged": {
+      "summary": {
+        "changed_count": 121,
+        "affected_count": 9,
+        "changed_files": 52,
+        "risk_level": "high"
+      },
+      "recursivePartialOrTruncated": []
+    },
+    "all": {
+      "summary": {
+        "changed_count": 276,
+        "affected_count": 10,
+        "changed_files": 87,
+        "risk_level": "high"
+      },
+      "recursivePartialOrTruncated": []
+    }
+  },
+  "global_process_analysis": "UNRESOLVED",
+  "limitations": [
+    "process ranking dropped 20934 of 21134 candidates",
+    "69 walks budget-limited, 3 depth-limited, 6759 callees branch-limited",
+    "package scan cap 20000; Java sibling cap 200 for 677 files",
+    "cross-language properties not fully resolved; absent flow is not unused"
+  ],
+  "review": "UI named targets LOW; aggregate staged HIGH reviewed as original workbench/dialog integration, nine indexed processes; 118 existing/new regression cases pass and five legacy skips unchanged; no menu/route/old release handler replacement"
+}

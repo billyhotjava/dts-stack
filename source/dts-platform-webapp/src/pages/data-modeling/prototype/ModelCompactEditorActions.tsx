@@ -62,7 +62,7 @@ export function ModelCompactEditorActions({
 				title={inspectReason || (!props.canMaintain ? "无版本维护权限" : undefined)}
 				onClick={() => {closeMenu?.();props.onDialog("release");}}
 			>
-				发布版本
+				交付数据
 			</Button>
 			<Button data-model-menu-close disabled={!persisted || busy} onClick={() => {closeMenu?.();props.onDialog("versions");}}>
 				版本记录

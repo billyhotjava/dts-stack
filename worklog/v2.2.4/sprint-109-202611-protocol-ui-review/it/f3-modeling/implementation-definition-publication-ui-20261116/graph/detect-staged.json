@@ -1,0 +1,967 @@
+{
+  "summary": {
+    "changed_count": 121,
+    "affected_count": 9,
+    "changed_files": 52,
+    "risk_level": "high"
+  },
+  "changed_symbols": [
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionModelRef.checksum",
+      "name": "checksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionModelRef.modelSpecId",
+      "name": "modelSpecId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionModelRef.revision",
+      "name": "revision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionModelRef",
+      "name": "DefinitionModelRef",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublication",
+      "name": "DefinitionPublication",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublication.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublication.model",
+      "name": "model",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublication.actorId",
+      "name": "actorId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublication.comment",
+      "name": "comment",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublication.publishedAt",
+      "name": "publishedAt",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact",
+      "name": "DefinitionPublicationFact",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.schemaVersion",
+      "name": "schemaVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.owner",
+      "name": "owner",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.modelSpecId",
+      "name": "modelSpecId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.state",
+      "name": "state",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.savedDefinition",
+      "name": "savedDefinition",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.lastEventId",
+      "name": "lastEventId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.currentPublication",
+      "name": "currentPublication",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.canPublish",
+      "name": "canPublish",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.canWithdraw",
+      "name": "canWithdraw",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationFact.observedAt",
+      "name": "observedAt",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationVersion",
+      "name": "DefinitionPublicationVersion",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationVersion.publication",
+      "name": "publication",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationVersion.withdrawn",
+      "name": "withdrawn",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationVersion.withdrawnAt",
+      "name": "withdrawnAt",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationVersion.canWithdraw",
+      "name": "canWithdraw",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationPage",
+      "name": "DefinitionPublicationPage",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationPage.modelSpecId",
+      "name": "modelSpecId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationPage.content",
+      "name": "content",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationPage.nextBeforePublicationId",
+      "name": "nextBeforePublicationId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionPublicationPage.observedAt",
+      "name": "observedAt",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:PublishDefinitionCommand",
+      "name": "PublishDefinitionCommand",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:PublishDefinitionCommand.revision",
+      "name": "revision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:PublishDefinitionCommand.checksum",
+      "name": "checksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:PublishDefinitionCommand.expectedEventId",
+      "name": "expectedEventId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:PublishDefinitionCommand.idempotencyKey",
+      "name": "idempotencyKey",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:PublishDefinitionCommand.comment",
+      "name": "comment",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:WithdrawDefinitionCommand.comment",
+      "name": "comment",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:WithdrawDefinitionCommand.expectedEventId",
+      "name": "expectedEventId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:WithdrawDefinitionCommand.idempotencyKey",
+      "name": "idempotencyKey",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:WithdrawDefinitionCommand",
+      "name": "WithdrawDefinitionCommand",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionCommandResult",
+      "name": "DefinitionCommandResult",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionCommandResult.command",
+      "name": "command",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionCommandResult.currentFact",
+      "name": "currentFact",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionCommandResult.replayed",
+      "name": "replayed",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionRules.rules",
+      "name": "rules",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionRules.scope",
+      "name": "scope",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:DefinitionRules",
+      "name": "DefinitionRules",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:path",
+      "name": "path",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:getDefinitionPublication",
+      "name": "getDefinitionPublication",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:getDefinitionPublications",
+      "name": "getDefinitionPublications",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:getDefinitionRules",
+      "name": "getDefinitionRules",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:publishDefinition",
+      "name": "publishDefinition",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts:withdrawDefinition",
+      "name": "withdrawDefinition",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCompactEditorActions.tsx:ModelCompactEditorActions",
+      "name": "ModelCompactEditorActions",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCompactEditorActions.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:api",
+      "name": "api",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:fn@28:30.CompactTable@29:1",
+      "name": "CompactTable",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:time",
+      "name": "time",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:version",
+      "name": "version",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:fact",
+      "name": "fact",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:page",
+      "name": "page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:committed",
+      "name": "committed",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:failure",
+      "name": "failure",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:deferred",
+      "name": "deferred",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:deferred.promise@108:10",
+      "name": "promise",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:deferred.resolve@108:19",
+      "name": "resolve",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:host",
+      "name": "host",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:root",
+      "name": "root",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:render",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:button",
+      "name": "button",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:click",
+      "name": "click",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx:comment",
+      "name": "comment",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:Failure",
+      "name": "Failure",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:Operation",
+      "name": "Operation",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:statusOf",
+      "name": "statusOf",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:inaccessible",
+      "name": "inaccessible",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel",
+      "name": "ModelDefinitionPublicationPanel",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.factRequest@51:1",
+      "name": "factRequest",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.historyRequest@51:1",
+      "name": "historyRequest",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.ruleRequest@51:1",
+      "name": "ruleRequest",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.sendingRef@57:1",
+      "name": "sendingRef",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.loadFact@60:1",
+      "name": "loadFact",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.loadFact@60:30.request@61:2",
+      "name": "request",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.loadHistory@85:1",
+      "name": "loadHistory",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.loadHistory@86:2.request@87:3",
+      "name": "request",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.checkRules@136:1",
+      "name": "checkRules",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.checkRules@136:20.request@137:2",
+      "name": "request",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.submit@154:1",
+      "name": "submit",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.submit@154:16.uncertain@170:3",
+      "name": "uncertain",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.beginPublish@208:1",
+      "name": "beginPublish",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.beginWithdrawal@221:1",
+      "name": "beginWithdrawal",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.render@244:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.render@253:35",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.render@257:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.render@259:33",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel.render@263:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:api",
+      "name": "api",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:fn@28:32.ModelPublishDialog@28:41",
+      "name": "ModelPublishDialog",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:fn@29:30.CompactTable@29:39",
+      "name": "CompactTable",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:model",
+      "name": "model",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:host",
+      "name": "host",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:root",
+      "name": "root",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:render",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx:fn@16:45.ModelDefinitionPublicationPanel@16:54",
+      "name": "ModelDefinitionPublicationPanel",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:WorkbenchDialog",
+      "name": "WorkbenchDialog",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog",
+      "name": "ModelWorkbenchDialog",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog.load@73:4",
+      "name": "load",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:DialogContent",
+      "name": "DialogContent",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+      "name": "ModelingWorkbenchBody",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L109:2026-11-16 独立定义发布后端",
+      "name": "2026-11-16 独立定义发布后端",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-publication-contract-20261116.md:L1:2026-11-16：独立定义发布与撤回",
+      "name": "2026-11-16：独立定义发布与撤回",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-publication-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-publication-contract-20261116.md:L39:迁移、审计与交付",
+      "name": "迁移、审计与交付",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-publication-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md:L1:F3/S10/T01：验证状态契约版本并发与权限",
+      "name": "F3/S10/T01：验证状态契约版本并发与权限",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md:L43:2026-11-16 独立定义发布源码子范围",
+      "name": "2026-11-16 独立定义发布源码子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T04-发布与撤回定义不触发计算.md:L1:F3/S3/T04：发布与撤回定义不触发计算",
+      "name": "F3/S3/T04：发布与撤回定义不触发计算",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T04-发布与撤回定义不触发计算.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T04-发布与撤回定义不触发计算.md:L43:2026-11-16 独立定义发布源码子范围",
+      "name": "2026-11-16 独立定义发布源码子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T04-发布与撤回定义不触发计算.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md:L1:F3/S8/T01：完善建模工作台与版本操作",
+      "name": "F3/S8/T01：完善建模工作台与版本操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md:L36:2026-11-15 产品实现子范围",
+      "name": "2026-11-15 产品实现子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L76:2026-11-16 持续实施记录",
+      "name": "2026-11-16 持续实施记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_43_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_44_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_45_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_46_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_71_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseUserInfo",
+      "process_type": "intra_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_127_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+      "process_type": "intra_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_128_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseMenuStore",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_197_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → Open",
+      "process_type": "intra_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_198_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → Button",
+      "process_type": "intra_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    }
+  ]
+}

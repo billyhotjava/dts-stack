@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelWorkbenchDialog.definitionPublication.test.tsx' not found",
+  "target": {
+    "name": "ModelWorkbenchDialog.definitionPublication.test.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

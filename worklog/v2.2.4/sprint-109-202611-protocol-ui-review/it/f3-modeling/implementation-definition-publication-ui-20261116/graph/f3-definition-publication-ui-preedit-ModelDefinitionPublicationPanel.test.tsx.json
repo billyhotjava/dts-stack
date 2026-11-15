@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionPublicationPanel.test.tsx' not found",
+  "target": {
+    "name": "ModelDefinitionPublicationPanel.test.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

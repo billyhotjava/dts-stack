@@ -1,0 +1,10 @@
+{
+  "source/dts-platform-webapp/src/api/modelDefinitionPublicationApi.ts": "64d5653e9aa346b791329d7ad498e2986a00f027dca669825e34a0cbafad58ef",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx": "6306537ec5f56ad580c364ab48ff8c16f7e92560e00e200edff3fc1a947f5012",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx": "c9e07529c9f3137bfd71608c5b2a49c697a1d0fa3f9f07fed6fce00fec02c62a",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx": "1152d9cfdbf56940413212847ef81582e58876b5b012676f3b07341f3bcde0e4",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx": "d174e2b77fec9f9c690042611317cacc984752c9d60aa970bce0a260ab82c6cc",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx": "290b6c4d390d187adb0804e0b93f39f52a1969f5bc3439230101978fb111df42",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCompactEditorActions.tsx": "bfdcb04db09ac2fd03ad1f4c7f9eb5435c3b01b2e827297abd3cd029ed83445f",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx": "1eb325e175ad06504246769a7bb6172bfc130f9ab159ea2d794262902bf9ebd4"
+}

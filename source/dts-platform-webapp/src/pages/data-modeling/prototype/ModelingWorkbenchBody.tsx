@@ -136,6 +136,9 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		: [];
 	const auxiliaryActions=draft ? <div className="dmx-workbench-utilities" aria-label="模型辅助操作">
             <ModelReferenceMaintenanceButton/>
+            {selectedModel && !historical && isModelSpecDraft(draft) ?
+                <Button data-model-menu-close disabled={saving}
+                    title="管理已保存设计的定义发布记录" onClick={() => setDialog("definition-publication")}>定义发布</Button> : null}
             {draft&&isModelSpecDraft(draft)?<ModelMetadataActions portalDialogs={compactHeader} model={selectedModel} canExport={selectedAccess?.canEdit===true}
                 canMaintain={canMaintain&&!saving&&!authoringBusy&&!editorAccess.readOnly&&!draft.codeAuthoritative}
                 onFields={incoming=>{
@@ -392,7 +395,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 				/>
 			) : null}
 
-			<ModelWorkbenchDialog
+			<ModelWorkbenchDialog definitionReadOnly={historical}
 				onOpenRevision={openRevision}
 				canMaintain={canMaintain}
 				dialog={dialog}

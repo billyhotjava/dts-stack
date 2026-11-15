@@ -23,6 +23,7 @@ import type {
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { ModelDefinitionHistory } from "./ModelDefinitionHistory";
+import { ModelDefinitionPublicationPanel } from "./ModelDefinitionPublicationPanel";
 import { ModelLifecycleArtifactsTable } from "./ModelLifecycleArtifactsTable";
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ModelQualityConstraintPanel } from "./ModelQualityConstraintPanel";
@@ -35,6 +36,7 @@ export type WorkbenchDialog =
 	| "build"
 	| "release"
 	| "versions"
+	| "definition-publication"
 	| "releases"
 	| "logs"
 	| "quality"
@@ -51,12 +53,14 @@ type DialogPayload = {
 
 export function ModelWorkbenchDialog({
     onOpenRevision,
+    definitionReadOnly = false,
 	dialog,
 	onClose,
 	model,
 	canMaintain,
 }: {
 	dialog: WorkbenchDialog;
+    definitionReadOnly?: boolean;
     onOpenRevision?:(revision:number)=>void;
 	onClose: () => void;
 	model: ModelSpecView | null;
@@ -69,7 +73,7 @@ export function ModelWorkbenchDialog({
 
     const load=useCallback(async()=>{
         const epoch=++requestEpoch.current;
-        if(!dialog || !model || ["build","release","preview","advanced"].includes(dialog))return;
+        if(!dialog || !model || ["build","release","preview","advanced","definition-publication"].includes(dialog))return;
         setLoading(true);setFailure(null);
         try {
             let next:DialogPayload|null=null;
@@ -97,6 +101,7 @@ export function ModelWorkbenchDialog({
 	const title = {
 		association: "模型关联关系",
 		versions: "版本记录",
+        "definition-publication": "定义发布",
 		releases: "发布记录",
 		logs: "生命周期日志",
 		quality: "质量检查",
@@ -113,8 +118,11 @@ export function ModelWorkbenchDialog({
 			title={title}
 			wide
 		>
+            {dialog === "definition-publication" || dialog === "versions" ?
+                <ModelDefinitionPublicationPanel key={"definition-publication:"+model.id} modelId={model.id}
+                    readOnly={definitionReadOnly} onOpenRevision={onOpenRevision} /> : null}
             {dialog === "versions" ? <ModelDefinitionHistory key={model.id} modelId={model.id} onOpenRevision={onOpenRevision} /> : null}
-			{loading ? (
+            {dialog === "definition-publication" ? null : loading ? (
 				<RequestState description="正在读取服务端事实。" kind="loading" title="正在加载" />
 			) : failure ? (
 				<RequestState
@@ -136,7 +144,7 @@ function DialogContent({
 	model,
 	payload,
 }: {
-	dialog: Exclude<WorkbenchDialog, "build" | "release" | "preview" | null>;
+	dialog: Exclude<WorkbenchDialog, "build" | "release" | "preview" | "definition-publication" | null>;
 	model: ModelSpecView;
 	payload: DialogPayload | null;
     onOpenRevision?:(revision:number)=>void;

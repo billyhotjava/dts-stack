@@ -1,0 +1,231 @@
+{
+  "status": "found",
+  "symbol": {
+    "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+    "name": "ModelingWorkbenchBody",
+    "kind": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+    "startLine": 36,
+    "endLine": 430
+  },
+  "epistemic": "exact",
+  "incoming": {
+    "calls": [
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx:TabPane",
+        "name": "TabPane",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx"
+      }
+    ]
+  },
+  "outgoing": {
+    "calls": [
+      {
+        "uid": "Function:source/dts-platform-webapp/src/api/datasetFields.test.ts:get",
+        "name": "get",
+        "filePath": "source/dts-platform-webapp/src/api/datasetFields.test.ts"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/api/ingestion.latest-execution.test.ts:apiGet",
+        "name": "apiGet",
+        "filePath": "source/dts-platform-webapp/src/api/ingestion.latest-execution.test.ts"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/api/sql-workbench.test.ts:get",
+        "name": "get",
+        "filePath": "source/dts-platform-webapp/src/api/sql-workbench.test.ts"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/catalog/CatalogDatasetGovernanceSummaryEditor.tsx:CatalogDatasetGovernanceSummaryEditor.discard@15:4",
+        "name": "discard",
+        "filePath": "source/dts-platform-webapp/src/pages/catalog/CatalogDatasetGovernanceSummaryEditor.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/catalog/CatalogDatasetGovernanceSummaryEditor.tsx:CatalogDatasetGovernanceSummaryEditor.save@34:4",
+        "name": "save",
+        "filePath": "source/dts-platform-webapp/src/pages/catalog/CatalogDatasetGovernanceSummaryEditor.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/AdvancedDbtWorkspace.tsx:AdvancedDbtWorkspace",
+        "name": "AdvancedDbtWorkspace",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/AdvancedDbtWorkspace.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ConceptDimensionRecordDialog.tsx:ConceptDimensionRecordDialog",
+        "name": "ConceptDimensionRecordDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ConceptDimensionRecordDialog.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelAccessDrawer.tsx:ModelAccessDrawer",
+        "name": "ModelAccessDrawer",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelAccessDrawer.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataActions.tsx:ModelMetadataActions",
+        "name": "ModelMetadataActions",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataActions.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx:ModelPublishDialog",
+        "name": "ModelPublishDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx:ModelReferenceMaintenanceButton",
+        "name": "ModelReferenceMaintenanceButton",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx:ModelReferenceMaintenanceProvider",
+        "name": "ModelReferenceMaintenanceProvider",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTargetQualityPanel.tsx:ModelTargetRuleForm.discard@229:1",
+        "name": "discard",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTargetQualityPanel.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTargetQualityPanel.tsx:ModelTargetRuleForm.saveDraft@233:1",
+        "name": "saveDraft",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTargetQualityPanel.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx:ModelWizardFrame",
+        "name": "ModelWizardFrame",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList",
+        "name": "ModelWorkbenchCatalogList",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog",
+        "name": "ModelWorkbenchDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchHeader.tsx:ModelWorkbenchHeader",
+        "name": "ModelWorkbenchHeader",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchHeader.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchNavigationGuard.tsx:ModelWorkbenchNavigationGuard",
+        "name": "ModelWorkbenchNavigationGuard",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchNavigationGuard.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx:ModelWorkbenchTabs.discardAll@153:1",
+        "name": "discardAll",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx:ModelWorkbenchTabs.saveAll@149:1",
+        "name": "saveAll",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx:ModelingWorkbenchEditor",
+        "name": "ModelingWorkbenchEditor",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:Button",
+        "name": "Button",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:PageHeader",
+        "name": "PageHeader",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:RequestState",
+        "name": "RequestState",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:Status",
+        "name": "Status",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:Toast",
+        "name": "Toast",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/modelDesignSections.ts:designSectionsFor",
+        "name": "designSectionsFor",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/modelDesignSections.ts"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:mergeImportedFields",
+        "name": "mergeImportedFields",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:isConceptDimensionDraft",
+        "name": "isConceptDimensionDraft",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts"
+      }
+    ]
+  },
+  "processes": [
+    {
+      "id": "proc_127_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+      "step_index": 1,
+      "step_count": 4
+    },
+    {
+      "id": "proc_128_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseMenuStore",
+      "step_index": 1,
+      "step_count": 4
+    },
+    {
+      "id": "proc_197_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → Open",
+      "step_index": 1,
+      "step_count": 3
+    },
+    {
+      "id": "proc_198_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → Button",
+      "step_index": 1,
+      "step_count": 3
+    },
+    {
+      "id": "proc_43_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "step_index": 1,
+      "step_count": 6
+    },
+    {
+      "id": "proc_44_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "step_index": 1,
+      "step_count": 6
+    },
+    {
+      "id": "proc_45_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "step_index": 1,
+      "step_count": 6
+    },
+    {
+      "id": "proc_46_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "step_index": 1,
+      "step_count": 6
+    },
+    {
+      "id": "proc_71_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseUserInfo",
+      "step_index": 1,
+      "step_count": 5
+    }
+  ]
+}

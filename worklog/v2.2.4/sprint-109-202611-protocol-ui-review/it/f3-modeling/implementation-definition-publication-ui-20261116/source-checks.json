@@ -1,0 +1,10 @@
+{
+  "vitest": {
+    "exitCode": 0,
+    "log": "/tmp/f3-definition-publication-ui-vitest-final.log"
+  },
+  "tsc": {
+    "exitCode": 0,
+    "log": "/tmp/f3-definition-publication-ui-tsc-final.log"
+  }
+}

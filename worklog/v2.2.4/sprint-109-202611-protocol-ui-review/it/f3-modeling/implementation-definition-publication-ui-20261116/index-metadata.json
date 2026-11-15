@@ -1,0 +1,28 @@
+{
+  "lastCommit": "1576fdd6c21c2054eb94149fa980a1799bd7d2a7",
+  "indexedAt": "2026-11-15T21:11:30.748Z",
+  "stats": {
+    "files": 15849,
+    "nodes": 197660,
+    "edges": 503421,
+    "communities": 4717,
+    "processes": 1046,
+    "embeddings": 0
+  },
+  "capabilities": {
+    "graph": {
+      "provider": "ladybugdb",
+      "status": "available"
+    },
+    "fts": {
+      "provider": "ladybugdb-fts",
+      "status": "unavailable",
+      "skipReason": "disabled-by-flag"
+    },
+    "vectorSearch": {
+      "provider": "ladybugdb-vector",
+      "status": "unavailable",
+      "exactScanLimit": 10000
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "status": "found",
+  "symbol": {
+    "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog",
+    "name": "ModelWorkbenchDialog",
+    "kind": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+    "startLine": 54,
+    "endLine": 139
+  },
+  "epistemic": "exact",
+  "incoming": {
+    "calls": [
+      {
+        "uid": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+        "name": "ModelWorkbenchDialog.history.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx"
+      },
+      {
+        "uid": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx",
+        "name": "ModelWorkbenchDialog.release.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:render",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+        "name": "ModelingWorkbenchBody",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx"
+      }
+    ]
+  },
+  "outgoing": {
+    "calls": [
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx:ModelDefinitionHistory",
+        "name": "ModelDefinitionHistory",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx:ModelDefinitionPublicationPanel",
+        "name": "ModelDefinitionPublicationPanel",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx:ModelPublishDialog",
+        "name": "ModelPublishDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:DialogContent",
+        "name": "DialogContent",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog.load@73:4",
+        "name": "load",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:PhysicalPreviewDialog",
+        "name": "PhysicalPreviewDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:Button",
+        "name": "Button",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:Modal",
+        "name": "Modal",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      },
+      {
+        "uid": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx:RequestState",
+        "name": "RequestState",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PrototypePrimitives.tsx"
+      }
+    ],
+    "uses": [
+      {
+        "uid": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:WorkbenchDialog",
+        "name": "WorkbenchDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+      }
+    ]
+  },
+  "processes": []
+}

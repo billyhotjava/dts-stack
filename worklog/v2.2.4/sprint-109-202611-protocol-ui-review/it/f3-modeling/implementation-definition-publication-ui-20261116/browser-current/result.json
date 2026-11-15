@@ -1,0 +1,292 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "scope": "actual production dialog, definition panel/API methods, history and CompactTable; fixture endpoints only, build/release dependency unrendered stub; authenticated product page NOT_RUN",
+  "frame": {
+    "backdrop": "fixed",
+    "display": "flex",
+    "width": 980
+  },
+  "modalBody": {
+    "height": 706,
+    "scrollHeight": 728,
+    "overflow": "auto"
+  },
+  "checks": [
+    "independent GETs; explicit matching rules; exact revision callback; bounded cursor advances empty authorized batch; real modal/table styles at 1366 and 390",
+    "POST exact saved revision/checksum/expected event/comment; uncertain 500 retains original key/body after saved revision changes; head withdrawal never falls back; older publication withdraws with null head",
+    "409 preserves comment, refreshes exact saved pins and requires explicit new command",
+    "historical readonly overrides server mutation caps; original versions/history preserved despite lifecycle 503; close remains reachable"
+  ],
+  "errors": [],
+  "console_errors": [],
+  "unexpected_network": [],
+  "expected_fixture_failures": [
+    {
+      "status": 500,
+      "url": "http://127.0.0.1:18991/api/modeling/model-specs/model-a/definition-publications"
+    },
+    {
+      "status": 409,
+      "url": "http://127.0.0.1:18991/api/modeling/model-specs/model-a/definition-publications"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18991/api/modeling/model-specs/model-a/lifecycle"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-rules",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20",
+        "beforePublicationId": "pub-2"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20",
+        "beforePublicationId": "pub-1"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "revision": 4,
+        "checksum": "4444444444444444444444444444444444444444444444444444444444444444",
+        "expectedEventId": "event-3",
+        "idempotencyKey": "9dd57276-ffd6-4577-8c49-0596d90686f5",
+        "comment": "确认金额与期次口径"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "revision": 4,
+        "checksum": "4444444444444444444444444444444444444444444444444444444444444444",
+        "expectedEventId": "event-3",
+        "idempotencyKey": "9dd57276-ffd6-4577-8c49-0596d90686f5",
+        "comment": "确认金额与期次口径"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications/pub-4/withdraw",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "expectedEventId": "event-4",
+        "idempotencyKey": "cbc8b7c8-0e32-494d-adea-78bc77d32780",
+        "comment": "确认金额与期次口径"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications/pub-2/withdraw",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "expectedEventId": "withdraw-pub-4",
+        "idempotencyKey": "8cc58a1e-6752-43dd-aaa3-6dc82f232aff",
+        "comment": "确认金额与期次口径"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "revision": 4,
+        "checksum": "4444444444444444444444444444444444444444444444444444444444444444",
+        "expectedEventId": "event-3",
+        "idempotencyKey": "856642eb-b82d-4fea-a5a2-7d0e4c728d92",
+        "comment": "保留冲突前说明"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "revision": 5,
+        "checksum": "5555555555555555555555555555555555555555555555555555555555555555",
+        "expectedEventId": "concurrent-event",
+        "idempotencyKey": "14182e7d-49d8-43ea-9a4f-c5b87e6aee96",
+        "comment": "保留冲突前说明"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    }
+  ]
+}

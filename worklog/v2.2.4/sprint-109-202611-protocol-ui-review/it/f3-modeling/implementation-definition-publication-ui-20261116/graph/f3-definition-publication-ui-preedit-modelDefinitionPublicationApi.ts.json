@@ -1,0 +1,9 @@
+{
+  "error": "Target 'modelDefinitionPublicationApi.ts' not found",
+  "target": {
+    "name": "modelDefinitionPublicationApi.ts"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

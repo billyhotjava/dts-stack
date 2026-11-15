@@ -13,6 +13,8 @@ vi.mock("@/api/modelSpecApi", () => ({
 	getModelSpecStageGates: vi.fn(),
 }));
 vi.mock("./ModelPublishDialog", () => ({ ModelPublishDialog: () => null }));
+// Publication behavior is covered by the dedicated panel and dialog suites.
+vi.mock("./ModelDefinitionPublicationPanel", () => ({ ModelDefinitionPublicationPanel: () => null }));
 vi.mock("@/components/table", () => ({
 	CompactTable: ({
 		columns,
