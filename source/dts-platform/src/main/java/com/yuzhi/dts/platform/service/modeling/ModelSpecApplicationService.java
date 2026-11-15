@@ -1671,6 +1671,26 @@ public class ModelSpecApplicationService {
         return new RevisionPage(current.revision(), List.copyOf(content), nextBefore);
     }
 
+    public record ComparisonVersion(int revision, String checksum) {}
+    public record DefinitionComparison(UUID modelSpecId, String scope, ComparisonVersion fromVersion,
+        ComparisonVersion toVersion, ModelDefinitionDiff.Page differences) {}
+
+    /** Both historical snapshots are authorized and pinned before comparing their logical definitions. */
+    @Transactional(readOnly = true)
+    public DefinitionComparison compareRevisions(String serverTenantId, UUID modelSpecId, int fromRevision,
+        int toRevision, int offset, int limit) {
+        if (fromRevision < 1 || toRevision < 1 || offset < 0 || limit < 1 || limit > 100) {
+            throw new ModelSpecException("MODEL_REVISION_COMPARISON_INVALID",
+                "请选择正修订号，分页起点须为非负数，每页1至100项", ModelSpecException.Kind.BAD_REQUEST);
+        }
+        get(serverTenantId, modelSpecId);
+        ModelSpecView from = revision(serverTenantId, new ModelRevisionRef(modelSpecId, fromRevision));
+        ModelSpecView to = fromRevision == toRevision ? from : revision(serverTenantId, new ModelRevisionRef(modelSpecId, toRevision));
+        return new DefinitionComparison(modelSpecId, "DESIGN_DEFINITION",
+            new ComparisonVersion(from.revision(), from.checksum()), new ComparisonVersion(to.revision(), to.checksum()),
+            ModelDefinitionDiff.between(codec.definitionForComparison(from), codec.definitionForComparison(to), offset, limit));
+    }
+
     @Transactional(readOnly = true)
     public DependencyGraph dependencyGraph(String serverTenantId, UUID modelSpecId) {
         ModelSpecView root = get(serverTenantId, modelSpecId);

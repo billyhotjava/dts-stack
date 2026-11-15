@@ -7,7 +7,7 @@
 
 先完成数仓规划。掌握必要来源元数据后，模型设计与ODS接入并行；模型定义发布、物理结构部署、ELT加工任务部署和数据运行分别推进。各模块维护自己的事实，消费方按当前操作判断条件；质量、资产或接入故障不把整个模型锁在处理中。共享身份、权限、凭据、审计和真实执行期输入约束继续保留。
 
-本Feature共 **15个Story、57个Task：11项IN_PROGRESS、46项DRAFT**。首轮已提供37项计划与F1生命周期Demo；本次按dbt/离线文件讨论新增20项详细产品Task及设计，新增交互已于2026-11-15补入F1静态原型。本批正式产品子范围已有实现及源码级验证，完整能力、正式构建、部署和真实业务验收尚未完成。F1原13 Story/147 Task及原Jira标识、状态保持不变。
+本Feature共 **15个Story、57个Task：12项IN_PROGRESS、45项DRAFT**。首轮已提供37项计划与F1生命周期Demo；本次按dbt/离线文件讨论新增20项详细产品Task及设计，新增交互已于2026-11-15补入F1静态原型。本批正式产品子范围已有实现及源码级验证，完整能力、正式构建、部署和真实业务验收尚未完成。F1原13 Story/147 Task及原Jira标识、状态保持不变。
 
 - [2026-11-15 F1加工与受控工程文件工作区走查](../F1-协议差距界面补齐与评审/assets/modeling-project-review-20261115.md)
 - [本轮静态交互验证](../../it/f3-modeling/prototype-verification-20261115.json)
@@ -80,11 +80,11 @@ F2已有清洗、去重、合并与无代码事项按共同实施表引用同一
 
 ## 逻辑上游设计引用增量（2026-11-15）
 
-上游没有加工实现时，下游可按授权固定修订读取字段、保存及重开设计对应关系。设计引用与运行实现pin分离，保留权限、checksum、密级与事务校验；[本批证据](../../it/f3-modeling/implementation-definition-inputs-20261115/README.md)列出范围与剩余项。当前11项IN_PROGRESS、46项DRAFT，0项DONE。
+上游没有加工实现时，下游可按授权固定修订读取字段、保存及重开设计对应关系。设计引用与运行实现pin分离，保留权限、checksum、密级与事务校验；[本批证据](../../it/f3-modeling/implementation-definition-inputs-20261115/README.md)列出范围与剩余项。当前12项IN_PROGRESS、45项DRAFT，0项DONE。
 
 ## 2026-11-16 结构与数据运行拆分
 
-用户已启用持续goal。本轮对S4/T02、S9/T02实施“结构部署不自动试算”子范围，移除新等待登记及旧定时计算入口，历史WAITING有界结束，保留已启动运行和取消事实；前端同步说明。57项Task目前11项IN_PROGRESS、46项DRAFT，均未标DONE。
+用户已启用持续goal。本轮对S4/T02、S9/T02实施“结构部署不自动试算”子范围，移除新等待登记及旧定时计算入口，历史WAITING有界结束，保留已启动运行和取消事实；前端同步说明。57项Task目前12项IN_PROGRESS、45项DRAFT，均未标DONE。
 
 验证与未完成项见[源码实施证据](../../it/f3-modeling/implementation-structure-decoupling-20261116/README.md)。独立运行计划、定义发布不依赖数据/质量、完整环境事实和正式交付仍继续实施，不以此切片宣称整个生命周期解耦完成。
 
@@ -92,4 +92,10 @@ F2已有清洗、去重、合并与无代码事项按共同实施表引用同一
 
 S3/T01子范围新增设计修订分页API及原版本记录弹窗的设计列表，复用原快照和精确查看接口，不再以生命周期事件充当完整设计历史。默认20/上限100、按历史权限过滤，列表与原事件独立呈现错误。版本差异、恢复和独立定义发布继续实施；不把这个读取能力当作完整版本管理完成。
 
-[接口与边界](assets/definition-history-contract-20261116.md)；[源码和组件验证](../../it/f3-modeling/implementation-version-history-20261116/README.md)。当前57项Task为11项IN_PROGRESS、46项DRAFT、0项DONE。
+[接口与边界](assets/definition-history-contract-20261116.md)；[源码和组件验证](../../it/f3-modeling/implementation-version-history-20261116/README.md)。当前57项Task为12项IN_PROGRESS、45项DRAFT、0项DONE。
+
+## 2026-11-16 设计修订差异
+
+S3/T02子范围已实现任意两个已授权设计修订的只读比较，在原版本记录弹窗呈现字段、引用、标准与元信息差异及需关注原因。比较结果不触发DDL、质量或数据运行。物理部署版/实现配置比较继续等待精确事实接口，不以逻辑差异冒充物理迁移分析。
+
+[接口与比较规则](assets/definition-comparison-contract-20261116.md)；[源码与浏览器组件证据](../../it/f3-modeling/implementation-version-comparison-20261116/README.md)。当前57项为12项IN_PROGRESS、45项DRAFT，0项DONE。

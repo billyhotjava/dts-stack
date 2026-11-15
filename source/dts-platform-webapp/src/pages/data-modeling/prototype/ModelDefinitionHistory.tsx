@@ -6,6 +6,7 @@ import {
 } from "@/api/modelRevisionHistoryApi";
 import { type CompactColumns, CompactTable } from "@/components/table";
 import { statusLabel } from "@/utils/customerDisplayLabels";
+import { ModelDefinitionComparison } from "./ModelDefinitionComparison";
 import { Button, RequestState } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -109,6 +110,12 @@ export function ModelDefinitionHistory({
 							</Button>
 						) : null}
 					</div>
+					<ModelDefinitionComparison
+						key={modelId}
+						modelId={modelId}
+						initialFromRevision={page.content[1]?.revision ?? page.content[0]?.revision ?? page.currentRevision}
+						initialToRevision={page.content[0]?.revision ?? page.currentRevision}
+					/>
 				</>
 			) : null}
 		</section>

@@ -1,0 +1,1243 @@
+{
+  "summary": {
+    "changed_count": 176,
+    "affected_count": 0,
+    "changed_files": 37,
+    "risk_level": "low"
+  },
+  "changed_symbols": [
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:DefinitionValue",
+      "name": "DefinitionValue",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelDefinitionChange",
+      "name": "ModelDefinitionChange",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelDefinitionChange.path",
+      "name": "path",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelDefinitionChange.section",
+      "name": "section",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelDefinitionChange.kind",
+      "name": "kind",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelDefinitionChange.beforeValue",
+      "name": "beforeValue",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelDefinitionChange.afterValue",
+      "name": "afterValue",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelDefinitionChange.attention",
+      "name": "attention",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelRevisionComparison",
+      "name": "ModelRevisionComparison",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelRevisionComparison.modelSpecId",
+      "name": "modelSpecId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelRevisionComparison.scope",
+      "name": "scope",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelRevisionComparison.fromVersion",
+      "name": "fromVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelRevisionComparison.toVersion",
+      "name": "toVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:ModelRevisionComparison.differences",
+      "name": "differences",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts:getModelRevisionComparison",
+      "name": "getModelRevisionComparison",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:api",
+      "name": "api",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:fn@9:30.CompactTable@10:1",
+      "name": "CompactTable",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:answer",
+      "name": "answer",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:host",
+      "name": "host",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:root",
+      "name": "root",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:render",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:click",
+      "name": "click",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:change",
+      "name": "change",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS",
+      "name": "PROPERTY_LABELS",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.name",
+      "name": "name",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.description",
+      "name": "description",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.dataType",
+      "name": "dataType",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.nullable",
+      "name": "nullable",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.role",
+      "name": "role",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.securityLevel",
+      "name": "securityLevel",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.displayName",
+      "name": "displayName",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.revision",
+      "name": "revision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.sourceFieldRef",
+      "name": "sourceFieldRef",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.standardElementId",
+      "name": "standardElementId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.standardElementVersion",
+      "name": "standardElementVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.referenceCode",
+      "name": "referenceCode",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.referenceCodeVersion",
+      "name": "referenceCodeVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.measurementUnitId",
+      "name": "measurementUnitId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.measurementUnitVersion",
+      "name": "measurementUnitVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.fieldsOrder",
+      "name": "fieldsOrder",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.layer",
+      "name": "layer",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.warehouseLayerCode",
+      "name": "warehouseLayerCode",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.materialization",
+      "name": "materialization",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.domainId",
+      "name": "domainId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.planId",
+      "name": "planId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.modelType",
+      "name": "modelType",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.grain",
+      "name": "grain",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.keys",
+      "name": "keys",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.sourceRefs",
+      "name": "sourceRefs",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.dependsOn",
+      "name": "dependsOn",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.dimensionRefs",
+      "name": "dimensionRefs",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.metricRefs",
+      "name": "metricRefs",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.standardBindings",
+      "name": "standardBindings",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.implementationMode",
+      "name": "implementationMode",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.implementationPolicy",
+      "name": "implementationPolicy",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.timeSemantics",
+      "name": "timeSemantics",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.dimensionProfile",
+      "name": "dimensionProfile",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:PROPERTY_LABELS.generationStrategy",
+      "name": "generationStrategy",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:changeLocation",
+      "name": "changeLocation",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:DefinitionValueView",
+      "name": "DefinitionValueView",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison",
+      "name": "ModelDefinitionComparison",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison.choose@105:1",
+      "name": "choose",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison.load@113:1",
+      "name": "load",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison.render@136:36",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison.render@140:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison.render@145:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison.render@150:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison.render@155:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx:ModelDefinitionHistory",
+      "name": "ModelDefinitionHistory",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff",
+      "name": "ModelDefinitionDiff",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.ModelDefinitionDiff#0",
+      "name": "ModelDefinitionDiff",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Enum:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ChangeKind",
+      "name": "ChangeKind",
+      "type": "Enum",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Enum:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:AttentionScope",
+      "name": "AttentionScope",
+      "type": "Enum",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Attention.code#0",
+      "name": "code",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Attention.message#0",
+      "name": "message",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Attention.scope#0",
+      "name": "scope",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Attention",
+      "name": "Attention",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Change.afterValue#0",
+      "name": "afterValue",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Change.beforeValue#0",
+      "name": "beforeValue",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Change.kind#0",
+      "name": "kind",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Change.path#0",
+      "name": "path",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Change.section#0",
+      "name": "section",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Change",
+      "name": "Change",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Change.attention#0",
+      "name": "attention",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page.limit#0",
+      "name": "limit",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page.offset#0",
+      "name": "offset",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page.structureReviewRequired#0",
+      "name": "structureReviewRequired",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page.totalAttentionChanges#0",
+      "name": "totalAttentionChanges",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page.totalChanges#0",
+      "name": "totalChanges",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page",
+      "name": "Page",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page.content#0",
+      "name": "content",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:Page.nextOffset#0",
+      "name": "nextOffset",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.between#4",
+      "name": "between",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.fields#1",
+      "name": "fields",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.ambiguousFields#0",
+      "name": "ambiguousFields",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.diff#4",
+      "name": "diff",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.keys#2",
+      "name": "keys",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.add#4",
+      "name": "add",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.attention#4",
+      "name": "attention",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.attention#3",
+      "name": "attention",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.section#1",
+      "name": "section",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.text#1",
+      "name": "text",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java:ModelDefinitionDiff.escape#1",
+      "name": "escape",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService",
+      "name": "ModelSpecApplicationService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ComparisonVersion.checksum#0",
+      "name": "checksum",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ComparisonVersion.revision#0",
+      "name": "revision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ComparisonVersion",
+      "name": "ComparisonVersion",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionComparison.fromVersion#0",
+      "name": "fromVersion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionComparison.modelSpecId#0",
+      "name": "modelSpecId",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionComparison.scope#0",
+      "name": "scope",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionComparison",
+      "name": "DefinitionComparison",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionComparison.differences#0",
+      "name": "differences",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionComparison.toVersion#0",
+      "name": "toVersion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.compareRevisions#6:1679:org.springframework.transaction.annotation.Transactional:behavior:transactional",
+      "name": "@Transactional",
+      "type": "CodeElement",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.compareRevisions#6",
+      "name": "compareRevisions",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java:ModelSpecSnapshotCodec",
+      "name": "ModelSpecSnapshotCodec",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java:ModelSpecSnapshotCodec.definitionForComparison#1",
+      "name": "definitionForComparison",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource",
+      "name": "ModelSpecResource",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource.compareRevisions#5",
+      "name": "compareRevisions",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest",
+      "name": "ModelDefinitionComparisonServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.TENANT",
+      "name": "TENANT",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.MODEL",
+      "name": "MODEL",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.PLAN",
+      "name": "PLAN",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.DOMAIN",
+      "name": "DOMAIN",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.codec",
+      "name": "codec",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.repository",
+      "name": "repository",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.reader",
+      "name": "reader",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.plans",
+      "name": "plans",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.domains",
+      "name": "domains",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.authorizeCurrentModel#0",
+      "name": "authorizeCurrentModel",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparesTheExactAuthorizedVersionsAndReturnsTheirChecksums#0",
+      "name": "comparesTheExactAuthorizedVersionsAndReturnsTheirChecksums",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.anUnreadableHistoricalDomainDoesNotRevealAComparison#0",
+      "name": "anUnreadableHistoricalDomainDoesNotRevealAComparison",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.aMissingSnapshotCannotBecomeNoDifferencesOrAnAdjacentVersion#0",
+      "name": "aMissingSnapshotCannotBecomeNoDifferencesOrAnAdjacentVersion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparesTheSameRevisionUsingOneSnapshotRead#0",
+      "name": "comparesTheSameRevisionUsingOneSnapshotRead",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.invalidPaginationAndRevisionNumbersFailBeforeAnyRead#0",
+      "name": "invalidPaginationAndRevisionNumbersFailBeforeAnyRead",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparisonProjectionKeepsLabelsAndExcludesLifecycleMetadata#0",
+      "name": "comparisonProjectionKeepsLabelsAndExcludesLifecycleMetadata",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparingOrEditingAProjectionNeverChangesTheStoredModelOrItsHash#0",
+      "name": "comparingOrEditingAProjectionNeverChangesTheStoredModelOrItsHash",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.view#4",
+      "name": "view",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest",
+      "name": "ModelDefinitionDiffTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.mapper",
+      "name": "mapper",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.objectPropertyOrderDoesNotCreateFalseDifferences#0",
+      "name": "objectPropertyOrderDoesNotCreateFalseDifferences",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.descriptionsRemainInformational#0",
+      "name": "descriptionsRemainInformational",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.fieldReorderingDoesNotPretendThatTypesOrNamesChanged#0",
+      "name": "fieldReorderingDoesNotPretendThatTypesOrNamesChanged",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.removedFieldsRequireAnExplicitStructureReview#0",
+      "name": "removedFieldsRequireAnExplicitStructureReview",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.typesNullabilityAndClassificationKeepTheirOwnReasons#0",
+      "name": "typesNullabilityAndClassificationKeepTheirOwnReasons",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.requiredNewFieldsExplainTheExistingDataConcern#0",
+      "name": "requiredNewFieldsExplainTheExistingDataConcern",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.pinnedInputAndStandardChangesAreVisibleWithoutBuildingAnything#0",
+      "name": "pinnedInputAndStandardChangesAreVisibleWithoutBuildingAnything",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.pagingDoesNotHideAttentionBeyondTheVisiblePage#0",
+      "name": "pagingDoesNotHideAttentionBeyondTheVisiblePage",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.pagingDoesNotHideAttentionBeyondTheVisiblePage.newFields@81:8",
+      "name": "newFields",
+      "type": "Variable",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.ambiguousHistoricalFieldNamesCannotBecomeANoChangeResult#0",
+      "name": "ambiguousHistoricalFieldNamesCannotBecomeANoChangeResult",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java:ModelDefinitionDiffTest.compare#2",
+      "name": "compare",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest",
+      "name": "ModelDefinitionComparisonResourceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.model",
+      "name": "model",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.mvc",
+      "name": "mvc",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.comparesExplicitRevisionsInTheServerTenantAndDefaultsToBoundedPages#0",
+      "name": "comparesExplicitRevisionsInTheServerTenantAndDefaultsToBoundedPages",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.preservesAComparisonPageCursor#0",
+      "name": "preservesAComparisonPageCursor",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.missingOrUnreadableRevisionsAreExplicitlyNotFound#0",
+      "name": "missingOrUnreadableRevisionsAreExplicitlyNotFound",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.missingRevisionParametersNeverReadAnySnapshots#0",
+      "name": "missingRevisionParametersNeverReadAnySnapshots",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L6:目标与本轮交付",
+      "name": "目标与本轮交付",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L81:逻辑上游设计引用增量（2026-11-15）",
+      "name": "逻辑上游设计引用增量（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L85:2026-11-16 结构与数据运行拆分",
+      "name": "2026-11-16 结构与数据运行拆分",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L91:2026-11-16 已保存设计版本读取",
+      "name": "2026-11-16 已保存设计版本读取",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L97:2026-11-16 设计修订差异",
+      "name": "2026-11-16 设计修订差异",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-comparison-contract-20261116.md:L1:已保存设计修订比较契约（2026-11-16）",
+      "name": "已保存设计修订比较契约（2026-11-16）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-comparison-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/README.md:L1:S3：不可变版本与定义发布",
+      "name": "S3：不可变版本与定义发布",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T02-比较设计与部署版本差异.md:L1:F3/S3/T02：比较设计与部署版本差异",
+      "name": "F3/S3/T02：比较设计与部署版本差异",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T02-比较设计与部署版本差异.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T02-比较设计与部署版本差异.md:L30:验证与证据",
+      "name": "验证与证据",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T02-比较设计与部署版本差异.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T02-比较设计与部署版本差异.md:L36:2026-11-16 任意设计修订比较子范围",
+      "name": "2026-11-16 任意设计修订比较子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T02-比较设计与部署版本差异.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L76:2026-11-16 持续实施记录",
+      "name": "2026-11-16 持续实施记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-version-comparison-20261116/README.md:L1:2026-11-16：任意设计修订只读比较",
+      "name": "2026-11-16：任意设计修订只读比较",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-version-comparison-20261116/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-version-comparison-20261116/README.md:L5:结果与边界",
+      "name": "结果与边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-version-comparison-20261116/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-version-comparison-20261116/README.md:L11:验证方式",
+      "name": "验证方式",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-version-comparison-20261116/README.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": []
+}

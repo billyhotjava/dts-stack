@@ -1,0 +1,188 @@
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:ModelDefinitionComparison",
+    "name": "ModelDefinitionComparison",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": 9,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 2,
+    "processes_affected": 1,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 3,
+    "3": 4
+  },
+  "affected_processes": [
+    {
+      "name": "ModelingWorkbenchBody",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+      "affected_process_count": 9,
+      "total_hits": 9,
+      "earliest_broken_step": 1
+    }
+  ],
+  "affected_modules": [
+    {
+      "name": "Prototype",
+      "hits": 5,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx:render",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx:ModelDefinitionHistory",
+        "name": "ModelDefinitionHistory",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+        "name": "ModelDefinitionComparison.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx:render",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog",
+        "name": "ModelWorkbenchDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx",
+        "name": "ModelDefinitionHistory.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+        "name": "ModelWorkbenchDialog.history.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx",
+        "name": "ModelWorkbenchDialog.release.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+        "name": "ModelingWorkbenchBody",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_43_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_197_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → Open",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_198_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → Button",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_127_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_45_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_44_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_46_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_71_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → UseUserInfo",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_128_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → UseMenuStore",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      }
+    ]
+  }
+}

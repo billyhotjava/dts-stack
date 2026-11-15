@@ -1,0 +1,153 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java:ModelSpecSnapshotCodec.definitionForComparison#1",
+    "name": "definitionForComparison",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 12,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 3,
+    "processes_affected": 0,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 3,
+    "2": 9
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Rest",
+      "hits": 6,
+      "impact": "direct"
+    },
+    {
+      "name": "Modeling",
+      "hits": 5,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.compareRevisions#6",
+        "name": "compareRevisions",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparingOrEditingAProjectionNeverChangesTheStoredModelOrItsHash#0",
+        "name": "comparingOrEditingAProjectionNeverChangesTheStoredModelOrItsHash",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparisonProjectionKeepsLabelsAndExcludesLifecycleMetadata#0",
+        "name": "comparisonProjectionKeepsLabelsAndExcludesLifecycleMetadata",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource.compareRevisions#5",
+        "name": "compareRevisions",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.aMissingSnapshotCannotBecomeNoDifferencesOrAnAdjacentVersion#0",
+        "name": "aMissingSnapshotCannotBecomeNoDifferencesOrAnAdjacentVersion",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.anUnreadableHistoricalDomainDoesNotRevealAComparison#0",
+        "name": "anUnreadableHistoricalDomainDoesNotRevealAComparison",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparesTheExactAuthorizedVersionsAndReturnsTheirChecksums#0",
+        "name": "comparesTheExactAuthorizedVersionsAndReturnsTheirChecksums",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.comparesTheSameRevisionUsingOneSnapshotRead#0",
+        "name": "comparesTheSameRevisionUsingOneSnapshotRead",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java:ModelDefinitionComparisonServiceTest.invalidPaginationAndRevisionNumbersFailBeforeAnyRead#0",
+        "name": "invalidPaginationAndRevisionNumbersFailBeforeAnyRead",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.comparesExplicitRevisionsInTheServerTenantAndDefaultsToBoundedPages#0",
+        "name": "comparesExplicitRevisionsInTheServerTenantAndDefaultsToBoundedPages",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.missingOrUnreadableRevisionsAreExplicitlyNotFound#0",
+        "name": "missingOrUnreadableRevisionsAreExplicitlyNotFound",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest.preservesAComparisonPageCursor#0",
+        "name": "preservesAComparisonPageCursor",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

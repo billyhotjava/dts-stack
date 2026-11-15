@@ -1,0 +1,50 @@
+src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:65:22 lint/complexity/noUselessFragments  FIXABLE  ━━━━━━━━━━
+
+  i This fragment is unnecessary.
+
+    63 │ }
+    64 │ function DefinitionValueView({ value, missing }: { value: DefinitionValue; missing: boolean }) {
+  > 65 │ 	if (missing) return <>不存在</>;
+       │ 	                    ^^^^^^^^^^^
+    66 │ 	if (value === null) return <>未填写</>;
+    67 │ 	if (typeof value === "object" || (typeof value === "string" && value.length > 120)) {
+
+  i A fragment is redundant if it contains only one child, or if it is the child of a html element, and is not a keyed fragment.
+
+  i Unsafe fix: Remove the Fragment
+
+     63  63 │   }
+     64  64 │   function DefinitionValueView({ value, missing }: { value: DefinitionValue; missing: boolean }) {
+     65     │ - → if·(missing)·return·<>不存在</>;
+         65 │ + → if·(missing)·return·"不存在";
+     66  66 │   	if (value === null) return <>未填写</>;
+     67  67 │   	if (typeof value === "object" || (typeof value === "string" && value.length > 120)) {
+
+
+src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx:66:29 lint/complexity/noUselessFragments  FIXABLE  ━━━━━━━━━━
+
+  i This fragment is unnecessary.
+
+    64 │ function DefinitionValueView({ value, missing }: { value: DefinitionValue; missing: boolean }) {
+    65 │ 	if (missing) return <>不存在</>;
+  > 66 │ 	if (value === null) return <>未填写</>;
+       │ 	                           ^^^^^^^^^^^
+    67 │ 	if (typeof value === "object" || (typeof value === "string" && value.length > 120)) {
+    68 │ 		return (
+
+  i A fragment is redundant if it contains only one child, or if it is the child of a html element, and is not a keyed fragment.
+
+  i Unsafe fix: Remove the Fragment
+
+     64  64 │   function DefinitionValueView({ value, missing }: { value: DefinitionValue; missing: boolean }) {
+     65  65 │   	if (missing) return <>不存在</>;
+     66     │ - → if·(value·===·null)·return·<>未填写</>;
+         66 │ + → if·(value·===·null)·return·"未填写";
+     67  67 │   	if (typeof value === "object" || (typeof value === "string" && value.length > 120)) {
+     68  68 │   		return (
+
+
+Skipped 2 suggested fixes.
+If you wish to apply the suggested (unsafe) fixes, use the command biome check --write --unsafe
+
+Checked 4 files in 24ms. Fixed 1 file.

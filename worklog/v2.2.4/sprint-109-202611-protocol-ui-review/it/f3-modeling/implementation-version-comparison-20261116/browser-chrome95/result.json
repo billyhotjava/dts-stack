@@ -1,0 +1,114 @@
+{
+  "result": "PASS",
+  "browser": "95.0.4638.0",
+  "scope": "actual production versions dialog, history, comparison and CompactTable; isolated API fixtures and unrendered build/release dependency stub, authenticated product page NOT_RUN",
+  "frame": {
+    "backdrop": "fixed",
+    "display": "flex",
+    "width": 980
+  },
+  "modalBody": {
+    "height": 554,
+    "scrollHeight": 1216,
+    "overflow": "auto"
+  },
+  "checks": [
+    "original design list and view callback preserved",
+    "explicit design revision comparison",
+    "global attention totals beyond first page",
+    "next offset from server",
+    "full field definition expansion",
+    "actual page base CSS/theme root, fixed modal frame and visible footer",
+    "1366x768 and 390x844, modal body scrolling and table horizontal scrolling",
+    "403 hides old comparison",
+    "404 never becomes no differences",
+    "same-definition result only after successful read",
+    "GET requests only, no unexpected errors"
+  ],
+  "errors": [],
+  "console_errors": [],
+  "unexpected_network": [],
+  "expected_fixture_failures": [
+    "403 http://127.0.0.1:18989/api/modeling/model-specs/model-a/revision-comparison?fromRevision=1&toRevision=3&offset=20&limit=20",
+    "404 http://127.0.0.1:18989/api/modeling/model-specs/model-a/revision-comparison?fromRevision=99&toRevision=3&offset=0&limit=20"
+  ],
+  "requests": [
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {}
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {}
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revision-comparison",
+      "method": "GET",
+      "params": {
+        "fromRevision": "1",
+        "toRevision": "3",
+        "offset": "0",
+        "limit": "20"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revision-comparison",
+      "method": "GET",
+      "params": {
+        "fromRevision": "1",
+        "toRevision": "3",
+        "offset": "20",
+        "limit": "20"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revision-comparison",
+      "method": "GET",
+      "params": {
+        "fromRevision": "1",
+        "toRevision": "3",
+        "offset": "0",
+        "limit": "20"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revision-comparison",
+      "method": "GET",
+      "params": {
+        "fromRevision": "1",
+        "toRevision": "3",
+        "offset": "20",
+        "limit": "20"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revision-comparison",
+      "method": "GET",
+      "params": {
+        "fromRevision": "99",
+        "toRevision": "3",
+        "offset": "0",
+        "limit": "20"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revision-comparison",
+      "method": "GET",
+      "params": {
+        "fromRevision": "1",
+        "toRevision": "1",
+        "offset": "0",
+        "limit": "20"
+      }
+    }
+  ]
+}

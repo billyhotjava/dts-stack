@@ -78,3 +78,5 @@
 [结构部署与自动试算拆分](implementation-structure-decoupling-20261116/README.md)对应F3/S4/T02、S9/T02子范围。旧自动调度回归按新业务语义替换为“无自动运行、批次上限、保留历史状态与并发取消”；不更改早期静态Demo报告，也不关闭完整Task。
 
 [2026-11-16 设计版本读取](implementation-version-history-20261116/README.md)：补齐未构建设计修订列表，原生命周期记录仍保留；完整版本管理和发布解耦未完成。
+
+[2026-11-16 任意设计修订比较](implementation-version-comparison-20261116/README.md)：F3/S3/T02子范围；不把设计字段差异当成实际部署/数据迁移执行。

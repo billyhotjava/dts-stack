@@ -1,0 +1,27 @@
+{
+  "pre_edit_class_risk": {
+    "ModelSpecApplicationService": "CRITICAL",
+    "ModelSpecSnapshotCodec": "HIGH"
+  },
+  "exact_method_risk": {
+    "ModelDefinitionDiff.between": "LOW",
+    "ModelSpecApplicationService.compareRevisions": "MEDIUM",
+    "ModelSpecSnapshotCodec.definitionForComparison": "LOW",
+    "ModelSpecResource.compareRevisions": "UNKNOWN",
+    "getModelRevisionComparison": "LOW",
+    "ModelDefinitionComparison": "LOW"
+  },
+  "partial_or_truncated_flags": [],
+  "global_process_analysis": "UNRESOLVED",
+  "global_limitations": [
+    "package directory cap 20000",
+    "Java sibling wildcard attribution limited at 200; 667 affected files",
+    "process entry/ranking/depth/trace caps",
+    "cross-language HTTP/framework dispatch not resolved"
+  ],
+  "confirmed_chain": "ModelDefinitionHistory -> ModelDefinitionComparison -> GET revision-comparison -> ModelSpecResource.compareRevisions -> ModelSpecApplicationService.compareRevisions -> exact authorized revision snapshots -> definitionForComparison -> ModelDefinitionDiff.between",
+  "unknown_resource_confirmation": "Spring GetMapping and MockMvc HTTP tests; no incoming static callers does not mean unused",
+  "affected_process_zero": "No proof of no impact; global index caps remain",
+  "all_scope_includes_parallel_work": true,
+  "f3_markdown_broken_links": 0
+}

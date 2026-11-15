@@ -179,6 +179,18 @@ public class ModelSpecResource {
             .body(ApiResponses.ok(service.revisions(serverTenantId, id, beforeRevision, limit)));
     }
 
+    @GetMapping("/{id}/revision-comparison")
+    public ResponseEntity<ApiResponse<ModelSpecApplicationService.DefinitionComparison>> compareRevisions(
+        @PathVariable UUID id,
+        @RequestParam int fromRevision,
+        @RequestParam int toRevision,
+        @RequestParam(defaultValue = "0") int offset,
+        @RequestParam(defaultValue = "20") int limit
+    ) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(ApiResponses.ok(service.compareRevisions(serverTenantId, id, fromRevision, toRevision, offset, limit)));
+    }
+
     @GetMapping("/{id}/revisions/{revision}")
     public ResponseEntity<ApiResponse<ModelSpecView>> revision(
         @PathVariable UUID id,

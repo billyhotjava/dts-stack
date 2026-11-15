@@ -51,6 +51,15 @@ public class ModelSpecSnapshotCodec {
         return contentChecksum(ModelSpecContract.asCreate(command));
     }
 
+    /** Fresh business-definition projection for review; lifecycle and server-managed fields are excluded. */
+    public JsonNode definitionForComparison(ModelSpecView view) {
+        com.fasterxml.jackson.databind.node.ObjectNode definition = objectMapper.valueToTree(view);
+        definition.remove(java.util.List.of(
+            "id", "contractVersion", "status", "revision", "checksum", "createdAt", "updatedAt", "compatibilityMode", "legacyRefs"
+        ));
+        return definition;
+    }
+
     public String contentChecksum(ModelSpecView view) {
         return sha256(writeCanonical(content(view)));
     }

@@ -1,0 +1,13 @@
+{
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java": "6894403a806416f60a14b50ee62d09c04a5bd283e00a4bebcebe55bef24c5a4b",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java": "6c55930c10748380d9b903289404cac11a30b50c740a87132ceb25d34e0dc198",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java": "4262b0c61c6cfd100b0af67fa850ebab6729fa415d72e5b8d9788e8372ef1b6c",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiff.java": "232be53e069dbdd59bbc3a721c62bbbb24707a95e54b43ebcb2e26e0c69f4859",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionDiffTest.java": "dab9d01c4e7c8fd4c9875698c3236e349bee1cb0b064dd4c5ef2b66e7156b8da",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionComparisonServiceTest.java": "973f93437b145392b3b567047fa9b38132396191a5c120120b5778bb14993ee6",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java": "79358b822d4c15eda50257dcca0ed5cd018bdf64861b9662aa1c8a6fb4b2a838",
+  "source/dts-platform-webapp/src/api/modelRevisionComparisonApi.ts": "5458293bd3c5587ef4576c03e811aff3420d08977774f448396890638208616a",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.tsx": "63dd6ed18a2d52055cf593168b719703d4ff1af028970d9d712f3e64c284fd4a",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx": "4e758efea170696be66296b8cdd52e5eb3ed025fe8e78546a2d8b6e5fe45f79c",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx": "1e970c4c2e7f3ba7973f225f792f6f5178d30e62e0ce49693bf30d0473042e0e"
+}
