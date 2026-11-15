@@ -158,6 +158,20 @@ export type ModelImplementationAggregation = {
 	distinct: boolean;
 };
 
+export type ModelImplementationDeduplication = {
+	orderBy: Array<{ field: string; direction: "ASC" | "DESC"; nulls: "FIRST" | "LAST" }>;
+	tieBreakers: string[];
+};
+
+export type ModelFieldExpressionNode =
+	| { kind: "INPUT" }
+	| { kind: "LITERAL"; value: string }
+	| { kind: "CALL"; function: string; arguments: ModelFieldExpressionNode[] };
+export type ModelFieldExpressions = {
+	version: 1;
+	fields: Array<{ targetField: string; expression: ModelFieldExpressionNode }>;
+};
+
 type ModelImplementationWriteBase = {
 	projectKey: string;
 	dbtUniqueId: string;
@@ -228,6 +242,7 @@ export type ModelImplementationCapabilities = {
 	settingKeys: string[];
 	partitionFieldsSupported: boolean;
 	incrementalKeyRequired: boolean;
+	fieldExpressionFunctions?: Array<{ code: string; label: string; argumentCount: number }>;
 };
 
 export type ModelImplementationBlocker = {

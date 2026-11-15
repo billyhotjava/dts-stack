@@ -186,7 +186,7 @@ export function ModelImplementationBindingFields({
 
 	if (definitionOnly && draft.createKind !== "fact" && draft.createKind !== "application") return null;
 	return (
-		<section className="dmx-editor-panel">
+		<section className="dmx-editor-panel" data-processing-section="input">
 			<h3>{definitionOnly ? "业务说明" : "数据来源与加工方式"}</h3>
 			<div className="dmx-workbench-editor__basic-grid">
 				{!definitionOnly ? (

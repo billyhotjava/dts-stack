@@ -8,6 +8,8 @@ import type {
 	ModelImplementationFilterValueType,
 	ModelImplementationJoin,
 } from "@/features/modeling/contracts/modelImplementationContract";
+import { ModelDeduplicationFields } from "./ModelDeduplicationFields";
+import { ModelFieldCleaning } from "./ModelFieldCleaning";
 import { Button } from "./PrototypePrimitives";
 import type { ModelSpecDraft, ModelWorkbenchContext } from "./services/modelWorkbenchService";
 import { implementationInputs } from "./services/modelWorkbenchService";
@@ -135,7 +137,12 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 	const directory = useModelSourceFields(draft, context);
 	const sourceLabels = aliases.map((input) => input.label);
 	const namedFields = draft.fields.filter((field) => field.name.trim());
-	const patch = (next: Partial<ModelSpecDraft>) => onChange({ ...draft, ...next });
+	const patch = (next: Partial<ModelSpecDraft>) =>
+		onChange({
+			...draft,
+			...next,
+			...(next.deduplicateBy && !next.deduplicateBy.length ? { deduplication: null } : {}),
+		});
 	const canEdit = Boolean(draft.implementationInputMode) && draft.implementationInputMode !== "GENERATED";
 	const directoryResolved =
 		!directory.loading &&
@@ -273,7 +280,7 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 			)}
 			{aliases.length > 1 ? (
 				// S10DC-109: joins decide which inputs the field mappings can use, so they come first.
-				<div className="dmx-visual-transform__block">
+				<div className="dmx-visual-transform__block" data-processing-section="join">
 					<strong>关联关系</strong>
 					<small>每个附加输入必须连接到一个更早的输入；仅开放 INNER 和 LEFT。</small>
 					{aliases.slice(1).map((input) => {
@@ -310,13 +317,14 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 				</div>
 			) : null}
 
-			<div className="dmx-visual-transform__table-wrap">
+			<div className="dmx-visual-transform__table-wrap" data-processing-section="mapping">
 				<table className="dmx-visual-transform__table">
 					<thead>
 						<tr>
 							<th>目标字段</th>
 							<th>来源字段</th>
 							<th>类型转换</th>
+							<th>字段清洗</th>
 							<th>去重键</th>
 							<th>分组字段</th>
 							<th>聚合</th>
@@ -356,6 +364,14 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 												</option>
 											))}
 										</select>
+									</td>
+									<td>
+										<ModelFieldCleaning
+											draft={draft}
+											fieldName={field.name}
+											capabilities={context.implementationCapabilities}
+											onChange={onChange}
+										/>
 									</td>
 									<td>
 										<input
@@ -433,7 +449,7 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 				</table>
 			</div>
 
-			<div className="dmx-visual-transform__block">
+			<div className="dmx-visual-transform__block" data-processing-section="filter">
 				<div className="dmx-visual-transform__heading">
 					<div>
 						<strong>过滤条件</strong>
@@ -516,6 +532,11 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 				{!draft.filters.length ? <small>未配置过滤条件。</small> : null}
 			</div>
 
+			<ModelDeduplicationFields
+				draft={draft}
+				supported={context.implementationCapabilities.settingKeys.includes("deduplication")}
+				onChange={onChange}
+			/>
 			{validationMessage ? (
 				<small className="dmx-workbench-editor__validation" role="alert">
 					{validationMessage}

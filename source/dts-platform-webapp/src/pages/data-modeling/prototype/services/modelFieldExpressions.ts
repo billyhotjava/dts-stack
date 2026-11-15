@@ -1,0 +1,118 @@
+import type {
+	ModelFieldExpressionNode,
+	ModelFieldExpressions,
+} from "@/features/modeling/contracts/modelImplementationContract";
+import type { ModelSpecDraft } from "./modelWorkbenchService";
+
+export type TextCleaningStep = { function: string; value?: string };
+const object = (value: unknown): value is Record<string, unknown> =>
+	Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const keys = (value: Record<string, unknown>, expected: string[]) =>
+	Object.keys(value).length === expected.length && expected.every((key) => key in value);
+const nodeIssue = (value: unknown, depth = 0): string | null => {
+	if (depth > 8) return "清洗规则最多支持8层函数";
+	if (!object(value)) return "清洗表达式格式无效";
+	if (value.kind === "INPUT" && keys(value, ["kind"])) return null;
+	if (
+		value.kind !== "CALL" ||
+		!keys(value, ["kind", "function", "arguments"]) ||
+		typeof value.function !== "string" ||
+		!Array.isArray(value.arguments) ||
+		value.arguments.length < 1 ||
+		value.arguments.length > 2
+	)
+		return "清洗表达式格式无效";
+	const inputIssue = nodeIssue(value.arguments[0], depth + 1);
+	if (inputIssue) return inputIssue;
+	if (value.arguments.length === 2) {
+		const literal = value.arguments[1];
+		if (
+			!object(literal) ||
+			!keys(literal, ["kind", "value"]) ||
+			literal.kind !== "LITERAL" ||
+			typeof literal.value !== "string" ||
+			literal.value.length > 1024 ||
+			literal.value.includes("\u0000") ||
+			/\{[{%#]/.test(literal.value)
+		)
+			return "清洗默认文本无效，不能包含模板标记，且最多1024个字符";
+	}
+	return null;
+};
+const configIssue = (value: unknown): string | null => {
+	if (
+		!object(value) ||
+		!keys(value, ["version", "fields"]) ||
+		value.version !== 1 ||
+		!Array.isArray(value.fields) ||
+		!value.fields.length ||
+		value.fields.length > 200
+	)
+		return "已保存的字段清洗格式或版本无效";
+	const seen = new Set<string>();
+	for (const binding of value.fields) {
+		if (
+			!object(binding) ||
+			!keys(binding, ["targetField", "expression"]) ||
+			typeof binding.targetField !== "string" ||
+			!/^[A-Za-z_][A-Za-z0-9_]*$/.test(binding.targetField) ||
+			seen.has(binding.targetField)
+		)
+			return "清洗目标字段无效或重复";
+		seen.add(binding.targetField);
+		const issue = nodeIssue(binding.expression);
+		if (issue) return `${binding.targetField}：${issue}`;
+	}
+	return null;
+};
+export const fieldExpressionsFromSettings = (settings?: Record<string, unknown>): ModelFieldExpressions | null => {
+	const value = settings?.fieldExpressions;
+	if (value == null) return null;
+	const issue = configIssue(value);
+	if (issue) throw new Error(issue);
+	return JSON.parse(JSON.stringify(value)) as ModelFieldExpressions;
+};
+export const fieldExpressionIssue = (draft: ModelSpecDraft): string | null => {
+	if (!draft.fieldExpressions) return null;
+	const issue = configIssue(draft.fieldExpressions);
+	if (issue) return issue;
+	if (draft.aggregations.length) return "字段清洗暂不支持与聚合同时配置，请先拆成独立模型";
+	if (draft.implementationInputMode === "GENERATED") return "生成类输入暂不支持字段清洗";
+	const names = new Set(draft.fields.map((field) => field.name));
+	return draft.fieldExpressions.fields.some((binding) => !names.has(binding.targetField))
+		? "清洗目标字段不存在，请调整规则"
+		: null;
+};
+export const expressionFromSteps = (steps: TextCleaningStep[]): ModelFieldExpressionNode =>
+	steps.reduce<ModelFieldExpressionNode>(
+		(expression, step) => ({
+			kind: "CALL",
+			function: step.function,
+			arguments:
+				step.function === "COALESCE" ? [expression, { kind: "LITERAL", value: step.value ?? "" }] : [expression],
+		}),
+		{ kind: "INPUT" },
+	);
+export const expressionSteps = (node: ModelFieldExpressionNode): TextCleaningStep[] | null => {
+	if (nodeIssue(node)) return null;
+	if (node.kind === "INPUT") return [];
+	if (node.kind !== "CALL") return null;
+	const before = expressionSteps(node.arguments[0]);
+	if (!before) return null;
+	if (node.arguments.length === 2) {
+		const literal = node.arguments[1];
+		return node.function === "COALESCE" && literal.kind === "LITERAL"
+			? [...before, { function: node.function, value: literal.value }]
+			: null;
+	}
+	return node.function === "COALESCE" ? null : [...before, { function: node.function }];
+};
+export const replaceFieldExpression = (
+	config: ModelFieldExpressions | null | undefined,
+	targetField: string,
+	expression: ModelFieldExpressionNode | null,
+): ModelFieldExpressions | null => {
+	const fields = (config?.fields || []).filter((binding) => binding.targetField !== targetField);
+	if (expression) fields.push({ targetField, expression });
+	return fields.length ? { version: 1, fields } : null;
+};

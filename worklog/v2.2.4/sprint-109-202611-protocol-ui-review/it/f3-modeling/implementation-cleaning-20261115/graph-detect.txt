@@ -1,0 +1,23 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 42 files, 162 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  TypeAlias ModelImplementationDeduplication → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  Property orderBy → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  Property tieBreakers → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  TypeAlias ModelFieldExpressionNode → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  Property fields → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  Property version → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  TypeAlias ModelFieldExpressions → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  TypeAlias ModelImplementationWriteBase → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  Property projectKey → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  Property dbtUniqueId → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  TypeAlias ModelImplementationBlocker → source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts
+  Function ModelImplementationBindingFields → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx
+  Function ModelImplementationForm → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx
+  Function ModelVisualTransformationFields → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx
+  Function patch → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx
+... and 147 more

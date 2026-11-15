@@ -1,0 +1,21 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "checks": [
+    "existing seven-step navigation",
+    "capability-driven function selector with fixed test catalogue",
+    "three text operations compose in the canonical AST",
+    "literal 0001 survives save and reopen",
+    "reordering preserves default text",
+    "deduplication remains editable in the same draft",
+    "readonly disables text and deduplication edits",
+    "1366x768 and 390x844 no page overflow",
+    "explicit removal deletes expression setting",
+    "no browser errors or backend requests"
+  ],
+  "errors": [],
+  "console_errors": [],
+  "network_errors": [],
+  "backend_requests": [],
+  "scope": "actual production components, isolated fixed-data harness; authenticated product page NOT_RUN"
+}

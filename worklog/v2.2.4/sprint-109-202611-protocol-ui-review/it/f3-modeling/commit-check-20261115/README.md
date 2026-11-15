@@ -1,0 +1,9 @@
+# F3 提交前检查（2026-11-15）
+
+本记录更新前一批“新增文件未纳入差异，提交门禁未解决”的结论。先按已核验清单暂存F3文件，再在远程开发目录重建根索引。新增Java/TS实现已入图，取得staged与all两份原始detect_changes结果：均非partial、非truncated，分别映射61文件/291符号和80文件/357符号，风险均为HIGH。
+
+命名impact覆盖`renderEphemeralStg`、`validatedSettings`、`ModelFieldCleaning`、`expressionFromSteps`和`buildImplementationCommand`，均非UNKNOWN、partial或truncated。保留`validatedSettings`的CRITICAL及保存命令的HIGH告警；校验在原SaveImplementationCommand边界运行，前端作者快照、保存及验证继续使用同一命令构造器。验证依据为前批后端88、前端102项及9组旧完整编译产物一致性，27个源码/测试SHA与受测快照一致。
+
+索引仍有全仓流程枚举上限和动态/跨语言解析限制，不能声称全仓没有影响。detect列出的6条Lineage流程均通过改动测试文件的局部`click`辅助函数命名回退命中；该辅助函数仅在测试中使用，没有加入产品模块依赖。此事实不能消除共享保存/校验入口本身的HIGH/CRITICAL风险，因此仍保留相关回归与后续验证边界。
+
+本批只提交核验过的F3代码/文档/证据，不包含另一session的F2与其他页面改动。测试日志仅去除行尾空格和末尾空行以满足Git检查；未改变测试事件或结论。以上是源码提交检查，正式构建、交付包、部署与真实业务验收仍NOT_RUN。提交SHA与push结果由Git记录及后续工作记录承接。

@@ -2,6 +2,7 @@ import { ModelDimensionHistoryFields } from "./ModelDimensionHistoryFields";
 import { ModelImplementationBindingFields } from "./ModelImplementationBindingFields";
 import { ModelImplementationExecutionFields } from "./ModelImplementationExecutionFields";
 import type { ModelingWorkbenchEditorProps } from "./ModelingWorkbenchEditor";
+import { ModelProcessingFlow } from "./ModelProcessingFlow";
 import { Button } from "./PrototypePrimitives";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 
@@ -56,7 +57,17 @@ export function ModelImplementationForm(props: ModelingWorkbenchEditorProps & { 
 	}
 	return (
 		<>
-			<section className="dmx-editor-panel">
+			<ModelProcessingFlow draft={draft} />
+
+			<ModelImplementationBindingFields
+				implementationOnly
+				context={context}
+				draft={draft}
+				onChange={onChange}
+				onSourcesChanged={props.onSourcesChanged}
+				validationErrors={validationErrors}
+			/>
+			<section className="dmx-editor-panel" data-processing-section="output">
 				<h3>目标与加载</h3>
 				<div className="dmx-workbench-editor__basic-grid">
 					<label>
@@ -78,14 +89,6 @@ export function ModelImplementationForm(props: ModelingWorkbenchEditorProps & { 
 				</div>
 			</section>
 			{draft.createKind === "dimension-table" ? <ModelDimensionHistoryFields draft={draft} onChange={patch} /> : null}
-			<ModelImplementationBindingFields
-				implementationOnly
-				context={context}
-				draft={draft}
-				onChange={onChange}
-				onSourcesChanged={props.onSourcesChanged}
-				validationErrors={validationErrors}
-			/>
 		</>
 	);
 }

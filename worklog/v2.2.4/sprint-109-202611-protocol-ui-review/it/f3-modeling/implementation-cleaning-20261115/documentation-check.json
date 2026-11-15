@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "checked_links": 391,
+  "broken": [],
+  "task_count": 57,
+  "IN_PROGRESS": 6,
+  "DRAFT": 51,
+  "DONE": 0,
+  "source_hashes_verified": 27,
+  "diff_whitespace": "PASS; core.whitespace=cr-at-eol preserves existing CSV CRLF"
+}

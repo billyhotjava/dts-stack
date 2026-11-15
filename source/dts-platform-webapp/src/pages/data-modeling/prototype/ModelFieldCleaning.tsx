@@ -1,0 +1,117 @@
+import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+import {
+	expressionFromSteps,
+	expressionSteps,
+	replaceFieldExpression,
+	type TextCleaningStep,
+} from "./services/modelFieldExpressions";
+import type { ModelSpecDraft } from "./services/modelWorkbenchService";
+
+export function ModelFieldCleaning({
+	draft,
+	fieldName,
+	capabilities,
+	onChange,
+}: {
+	draft: ModelSpecDraft;
+	fieldName: string;
+	capabilities?: ModelImplementationCapabilities;
+	onChange: (draft: ModelSpecDraft) => void;
+}) {
+	const binding = draft.fieldExpressions?.fields.find((item) => item.targetField === fieldName);
+	const steps = binding ? expressionSteps(binding.expression) : [];
+	const functions = capabilities?.fieldExpressionFunctions || [];
+	const available = Boolean(capabilities?.settingKeys.includes("fieldExpressions")) && functions.length > 0;
+	const supported = steps?.every((step) => functions.some((f) => f.code === step.function));
+	const editable =
+		available && supported && !draft.aggregations.length && draft.implementationInputMode !== "GENERATED";
+	const change = (next: TextCleaningStep[]) =>
+		onChange({
+			...draft,
+			fieldExpressions: replaceFieldExpression(
+				draft.fieldExpressions,
+				fieldName,
+				next.length ? expressionFromSteps(next) : null,
+			),
+		});
+	return (
+		<details className="dmx-field-cleaning">
+			<summary aria-label={`清洗规则 ${fieldName}`}>
+				{binding ? `已配置 ${steps?.length ?? ""} 步清洗` : "配置清洗"}
+			</summary>
+			<p>按顺序处理来源字段，再执行类型转换。过滤条件仍使用原始来源值。</p>
+			{!available ? <p>当前执行目标尚未提供字段清洗能力。</p> : null}
+			{available && !supported ? <p>当前规则包含此编辑器未支持的表达式，已保留原配置。</p> : null}
+			{draft.aggregations.length ? <p>清洗与聚合请分为独立模型。</p> : null}
+			{editable ? (
+				<>
+					{(steps || []).map((step, index) => (
+						<div className="dmx-field-cleaning__step" key={`${index}-${step.function}`}>
+							<span>{index + 1}</span>
+							<select
+								aria-label={`清洗函数 ${fieldName} ${index + 1}`}
+								value={step.function}
+								onChange={(event) =>
+									change(
+										(steps || []).map((row, i) =>
+											i === index
+												? { function: event.target.value, ...(event.target.value === "COALESCE" ? { value: "" } : {}) }
+												: row,
+										),
+									)
+								}
+							>
+								{functions.map((f) => (
+									<option key={f.code} value={f.code}>
+										{f.label}
+									</option>
+								))}
+							</select>
+							{step.function === "COALESCE" ? (
+								<input
+									aria-label={`默认文本 ${fieldName} ${index + 1}`}
+									value={step.value ?? ""}
+									maxLength={1024}
+									onChange={(event) =>
+										change((steps || []).map((row, i) => (i === index ? { ...row, value: event.target.value } : row)))
+									}
+								/>
+							) : null}
+							<button
+								type="button"
+								aria-label={`上移清洗 ${fieldName} ${index + 1}`}
+								disabled={index === 0}
+								onClick={() => {
+									const next = [...(steps || [])];
+									[next[index - 1], next[index]] = [next[index], next[index - 1]];
+									change(next);
+								}}
+							>
+								上移
+							</button>
+							<button
+								type="button"
+								aria-label={`删除清洗 ${fieldName} ${index + 1}`}
+								onClick={() => change((steps || []).filter((_, i) => i !== index))}
+							>
+								删除
+							</button>
+						</div>
+					))}
+					<button
+						type="button"
+						disabled={(steps?.length || 0) >= 8}
+						onClick={() => change([...(steps || []), { function: functions[0].code }])}
+					>
+						添加清洗步骤
+					</button>
+				</>
+			) : null}
+			{binding ? (
+				<button type="button" onClick={() => change([])}>
+					清除该字段清洗
+				</button>
+			) : null}
+		</details>
+	);
+}

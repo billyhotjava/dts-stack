@@ -1,0 +1,137 @@
+{
+  "created_at": "2026-11-15T14:49:30.099219+00:00",
+  "feature": "F3",
+  "result": "PARTIAL_VERIFIED",
+  "development_directory": "root@116.204.84.99:/opt/prod/s10/v2.2.4",
+  "head": "a7c73aac720b56453d047794956146e8bbf8b2d7",
+  "scope": "Bounded text-cleaning AST in existing implementation settings/compiler/form; save-time target checks for ordered deduplication; explicit permission wiring in unit fixtures",
+  "worktree": "Uncommitted F3 source; peer work preserved. No F2 files edited.",
+  "backend": {
+    "selected_tests_passed": 88,
+    "failed": 0,
+    "whole_project_test_suite": "NOT_RUN",
+    "previous_six_input_policy_failures": "RESOLVED_IN_TEST_FIXTURE; production authorization unchanged",
+    "coverage": {
+      "com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport": {
+        "INSTRUCTION": {
+          "covered": 464,
+          "missed": 42
+        },
+        "BRANCH": {
+          "covered": 66,
+          "missed": 22
+        },
+        "LINE": {
+          "covered": 55,
+          "missed": 1
+        },
+        "COMPLEXITY": {
+          "covered": 33,
+          "missed": 22
+        },
+        "METHOD": {
+          "covered": 9,
+          "missed": 0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0
+        }
+      },
+      "com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings": {
+        "INSTRUCTION": {
+          "covered": 376,
+          "missed": 28
+        },
+        "BRANCH": {
+          "covered": 55,
+          "missed": 23
+        },
+        "LINE": {
+          "covered": 53,
+          "missed": 0
+        },
+        "COMPLEXITY": {
+          "covered": 22,
+          "missed": 23
+        },
+        "METHOD": {
+          "covered": 6,
+          "missed": 0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0
+        }
+      }
+    }
+  },
+  "frontend": {
+    "selected_tests_passed": 102,
+    "failed": 0,
+    "typecheck": "PASS",
+    "biome": "PASS",
+    "browser_components": {
+      "Chrome156": "10 checks PASS",
+      "Chromium95": "10 checks PASS"
+    },
+    "full_authenticated_page": "NOT_RUN",
+    "browser_console_network": "PASS; both browsers, no console errors, page exceptions, failed or HTTP>=400 resource responses, or backend requests"
+  },
+  "postgres": {
+    "result": "PASS",
+    "engine": "postgres:17.6; dedicated development test container",
+    "scope": "four actual compiled queries, four temporary input rows, independent expected assertions, ROLLBACK",
+    "performance_at_customer_scale": "NOT_RUN"
+  },
+  "legacy_complete_artifact_comparisons": {
+    "passed": 9,
+    "comparison": "same baseline hashes as previous implementation evidence; full artifact bytes, not SQL fragments"
+  },
+  "graph_analysis": {
+    "pre_edit": "HIGH/CRITICAL shared paths warned; UNKNOWN new helper callers confirmed by text references",
+    "root_detect": "42 changed tracked files / 162 indexed symbols / reported risk low; no partial/truncated warning; untracked-file scope gap retained",
+    "remaining_gap": "Untracked new files are outside git diff until staged; some full-index class callers are inconsistent. Whole-change commit gate remains UNRESOLVED; no commit/push claimed."
+  },
+  "not_implemented": [
+    "CASE, regex, string combination, amount/date tolerant parsing, code mappings and abnormal-row SQL routing",
+    "cleaning and aggregation in the same model",
+    "arbitrary DAG or multiple outputs",
+    "runtime tie-key uniqueness and business-conflict validation",
+    "budget-enforced node preview",
+    "lifecycle publication/structure/run/quality/assets decoupling"
+  ],
+  "formal_build_package": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "business_acceptance": "NOT_RUN",
+  "commit_push": "NOT_RUN",
+  "inputs_sha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java": "5f9b39431da084cb26ee81e87cc25d8ebc703389fe89cf1cc6b31ab4858aa951",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java": "455c82df017760448c5ba04e2b20858f04938d9005e725c7a81d84cb28275878",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java": "29e816344ed730173492c52cb499a82a89cde7bc297c30a9ae8408b835f48931",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java": "16a24334803748508ff79f19ea5c88aca89fb4028e7a8e7ed019f4f658acc318",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java": "e34620517c9120c729e8555b695867de548ff010cdba5f00727d58897d0e4542",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java": "6c4fac2351aecda51da968714e395286ef4107013b1bfa0a5bf9993fd7f541a9",
+    "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts": "5e819fcd5776e92b94f98e6f17804e26910034b2b9553daa6f583584ed9a2160",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx": "299ab723ca38b023874eae52cc71bbabba1c4dc85dee6be142b87fbeb70e65ac",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx": "7043e362f0b35441c09b44dcbc65cf37def9b1296780d29166b822e75a5e3e2d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx": "1a3d116d32df7b1c00a1bc05619cea30f4c67ebcf7b44fda51e50984173ce1b8",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.source-contract.test.ts": "55dd5b10a2e7f0ee0d5d82ed54aa72859abef6ffc9b6fae61ef3e6316950beea",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx": "742dee95c0ca7f6a4341f1cf92a371e37597f5103fd2a05a1a0e563b4594fdc3",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.tsx": "9c94074d49bd490841bfe84d9be9a9fbc6bbf1b3084ff9afa7a3c3266beb0daf",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx": "d9f607361ae08ca250d7624b7da5c94a412cfc820c34c9d1e133e5625df39c30",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/model-processing-flow.css": "024bb24a643a37bd5dd9ea4d2efa4c40439416aa3052282463ea48cbc4867156",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts": "8f7a4162c56abe61f49919cf52da70358a99b3639c91e45d000206aa019590aa",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts": "a36af87fa4f1ff81bde4148c6d940f1d4c92219ef5dfacf1b5d922ba14cb177d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts": "91160f9c7424fee8fd8abb576eb1c570d81791475a19fe31336802e25939b4d9",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java": "874dda036202af30184af2ea7f30a882c69eb25c03c093b2652efbddb41e1907",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java": "4c65f0ffbc08b556c56ab6a65765fbc52330705e27267373dd6298241b5a8ad7",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java": "c8d45ef47ba57dad3ce756c25f5cec58b91c8f601223ed9a1b2d1373da6265bb",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java": "395ea7f2ced56e60304bdeda3c2353fa3fcf03b804f8ccc09fe77a1969741106",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx": "515af0aecf75c610be3f745076107b7804c45182ba92850c9fc3c5eb2cf93121",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx": "cea5a3d30140553a419dde058243dba699702379394e7dfe44520cfda6155eca",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts": "95ddea72acfc71f1c9200dd90d854a553c18873092cfe4d23b9683e85e916c84",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts": "762f335a181a8c0141e7bb6fab6ef8f62b6029238d8f491c2915e3c2a0953bb8",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts": "cd63a230f7c50b7bdf4a2ab22ce0594685e24ff59d2117d5dccfa8681fa589a1"
+  }
+}

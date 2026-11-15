@@ -1,11 +1,11 @@
-import { modelInputIds } from "./modelInputIdentity";
 import api from "@/api/apiClient";
-import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
 import type {
 	ModelImplementationFieldMapping,
 	ModelImplementationInput,
 	ModelImplementationInputMode,
 } from "@/features/modeling/contracts/modelImplementationContract";
+import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { modelInputIds } from "./modelInputIdentity";
 import type { ModelSpecDraft } from "./modelWorkbenchService";
 
 export type DefinitionInputs = {
@@ -146,6 +146,12 @@ export function removeFieldReferences(draft: ModelSpecDraft, name: string): Mode
 		...draft,
 		fieldMappings: draft.fieldMappings.filter((mapping) => mapping.targetField !== name),
 		casts,
+		fieldExpressions: draft.fieldExpressions?.fields.some((binding) => binding.targetField !== name)
+			? {
+					...draft.fieldExpressions,
+					fields: draft.fieldExpressions.fields.filter((binding) => binding.targetField !== name),
+				}
+			: null,
 		filters: draft.filters.filter((filter) => filter.field !== name),
 		groupBy: draft.groupBy.filter((field) => field !== name),
 		deduplicateBy: draft.deduplicateBy.filter((field) => field !== name),

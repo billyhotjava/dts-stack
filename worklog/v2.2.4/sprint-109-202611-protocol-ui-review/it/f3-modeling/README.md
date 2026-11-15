@@ -64,3 +64,7 @@
 - [总报告与证据校验和](verification-20261114.json)、[当前浏览器](browser-current/result.json)、[Chromium95](browser-chromium95/result.json)、[实际窄屏运行抽屉](browser-current/mobile-run-viewport.png)。完整导航和相关回归在regression下按浏览器保留。
 - GitNexus影响/变更分析无可用索引，仍为UNRESOLVED，详见[图分析限制](text-reference-review.md)。旧32套结果保留为历史，不能视作本轮全套通过；原隐式计算/发布前构建断言与目标流程不同，由本专项的显式动作验证承接。
 - 静态记录和成功反馈不执行真实SQL/DDL/计算。F3正式产品测试、构建/包、容器部署、真实业务验收、客户现场特定Chrome95均NOT_RUN；共同设计评审PENDING，现有管理端/公共页等全平台缺口仍GAP。
+
+## 文本清洗源码增量（2026-11-15）
+
+[本批验证](implementation-cleaning-20261115/README.md)：后端88、前端102项选择性测试通过，实际编译SQL在临时表事务中验证并回滚，Chrome156/Chromium95各10项新增组件检查通过。前批6项来源策略单元夹具失败已修复；生产权限未改。完整F3测试、已登录完整页面、正式构建/包、部署及业务验收仍未完成，以上历史静态结果不改写。

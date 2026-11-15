@@ -66,12 +66,12 @@ class ModelImplementationInputPolicyTest {
         ModelSpecApplicationService models = mock(ModelSpecApplicationService.class);
         ModelSpecRepository repository = mock(ModelSpecRepository.class);
         ModelLifecycleRepository lifecycle = mock(ModelLifecycleRepository.class);
-        ModelImplementationInputPolicy adapter = new ModelImplementationInputPolicy(
+        ModelImplementationInputPolicy adapter = withScope(new ModelImplementationInputPolicy(
             models,
             repository,
             lifecycle,
             mock(ModelSpecSourceValidationPort.class)
-        );
+        ));
         UUID upstreamId = UUID.randomUUID();
         ModelSpecView owner = owner(ModelType.APPLICATION);
         assertThat(adapter.validate(TENANT, owner, upstream(OWNER_ID, 1)).code()).isEqualTo("MODEL_IMPLEMENTATION_SELF_REFERENCE");
@@ -107,12 +107,12 @@ class ModelImplementationInputPolicyTest {
         ModelSpecApplicationService models = mock(ModelSpecApplicationService.class);
         ModelSpecRepository repository = mock(ModelSpecRepository.class);
         ModelLifecycleRepository lifecycle = mock(ModelLifecycleRepository.class);
-        ModelImplementationInputPolicy policy = new ModelImplementationInputPolicy(
+        ModelImplementationInputPolicy policy = withScope(new ModelImplementationInputPolicy(
             models,
             repository,
             lifecycle,
             mock(ModelSpecSourceValidationPort.class)
-        );
+        ));
         UUID upstreamId = UUID.randomUUID();
         ModelRevisionRef upstreamRef = new ModelRevisionRef(upstreamId, 1);
         when(models.revision(TENANT, upstreamRef)).thenThrow(
@@ -132,12 +132,12 @@ class ModelImplementationInputPolicyTest {
         ModelSpecApplicationService models = mock(ModelSpecApplicationService.class);
         ModelSpecRepository repository = mock(ModelSpecRepository.class);
         ModelLifecycleRepository lifecycle = mock(ModelLifecycleRepository.class);
-        ModelImplementationInputPolicy policy = new ModelImplementationInputPolicy(
+        ModelImplementationInputPolicy policy = withScope(new ModelImplementationInputPolicy(
             models,
             repository,
             lifecycle,
             mock(ModelSpecSourceValidationPort.class)
-        );
+        ));
         UUID upstreamId = UUID.randomUUID();
         UUID dependencyId = UUID.randomUUID();
         ModelRevisionRef upstreamRef = new ModelRevisionRef(upstreamId, 1);
@@ -163,12 +163,12 @@ class ModelImplementationInputPolicyTest {
         ModelSpecApplicationService models = mock(ModelSpecApplicationService.class);
         ModelSpecRepository repository = mock(ModelSpecRepository.class);
         ModelLifecycleRepository lifecycle = mock(ModelLifecycleRepository.class);
-        ModelImplementationInputPolicy policy = new ModelImplementationInputPolicy(
+        ModelImplementationInputPolicy policy = withScope(new ModelImplementationInputPolicy(
             models,
             repository,
             lifecycle,
             mock(ModelSpecSourceValidationPort.class)
-        );
+        ));
         UUID upstreamId = UUID.randomUUID();
         UUID missingDependencyId = UUID.randomUUID();
         ModelRevisionRef upstreamRef = new ModelRevisionRef(upstreamId, 1);
@@ -190,13 +190,30 @@ class ModelImplementationInputPolicyTest {
             .isEqualTo("MODEL_IMPLEMENTATION_INPUT_STALE");
     }
 
+    @Test
+    void delegatesSourceAuthorizationAndPropagatesDenialBeforeResolvingInputs() {
+        var policy = adapter(mock(ModelSpecSourceValidationPort.class));
+        var guard = mock(ModelingSourceScopeGuard.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(policy, "sourceScope", guard);
+        UUID upstreamId = UUID.randomUUID();
+        var denial = new IllegalStateException("source permission denied");
+        doThrow(denial).when(guard).requireModels(TENANT, PLAN_ID, List.of(upstreamId));
+        assertThatThrownBy(() -> policy.validate(TENANT, owner(ModelType.SUMMARY), upstream(upstreamId, 1))).isSameAs(denial);
+        org.mockito.Mockito.verify(guard).requireModels(TENANT, PLAN_ID, List.of(upstreamId));
+    }
+
+    private static ModelImplementationInputPolicy withScope(ModelImplementationInputPolicy policy) {
+        org.springframework.test.util.ReflectionTestUtils.setField(policy, "sourceScope", mock(ModelingSourceScopeGuard.class));
+        return policy;
+    }
+
     private static ModelImplementationInputPolicy adapter(ModelSpecSourceValidationPort sourceValidation) {
-        return new ModelImplementationInputPolicy(
+        return withScope(new ModelImplementationInputPolicy(
             mock(ModelSpecApplicationService.class),
             mock(ModelSpecRepository.class),
             mock(ModelLifecycleRepository.class),
             sourceValidation
-        );
+        ));
     }
 
     private static ModelSpecView owner(ModelType type) {

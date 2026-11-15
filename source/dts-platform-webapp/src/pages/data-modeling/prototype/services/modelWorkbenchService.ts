@@ -1,4 +1,3 @@
-import { hydrateDefinitionInputs, loadDefinitionInputs } from "./modelFieldSources";
 import { listDataMarts } from "@/api/dataMartApi";
 import type { ModelAuthoringSnapshot, ModelAuthoringSnapshotInput } from "@/api/dbtImplementationDraftApi";
 import {
@@ -34,6 +33,7 @@ import type {
 	DimensionDefinitionReuseScope,
 	DimensionDefinitionView,
 } from "@/features/modeling/contracts/dimensionDefinitionContract";
+import type { ModelImplementationDeduplication } from "@/features/modeling/contracts/modelImplementationContract";
 import {
 	type GeneratedImplementationInput,
 	type ModelImplementationAggregation,
@@ -69,7 +69,15 @@ import {
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { copyDimensionProfile, dimensionProfileForSave, implementationConfiguration } from "./modelDraftConfiguration";
 import { createCommandForDraft } from "./modelDraftCreateCommand";
+import { fieldExpressionIssue, fieldExpressionsFromSettings } from "./modelFieldExpressions";
+import { hydrateDefinitionInputs, loadDefinitionInputs } from "./modelFieldSources";
 import { modelInputIds } from "./modelInputIdentity";
+import {
+	deduplicationFromSettings,
+	deduplicationIssue,
+	modelTransformationSettings,
+	renameDeduplicationField,
+} from "./modelTransformationSettings";
 import { summaryMeasureFields } from "./summaryMeasureFields";
 
 export type ModelCreateKind = "dimension" | "dimension-table" | "source" | "fact" | "summary" | "application";
@@ -147,6 +155,8 @@ export type ModelSpecDraft = {
 	casts: Record<string, ModelImplementationCastType>;
 	filters: ModelImplementationFilter[];
 	deduplicateBy: string[];
+	deduplication?: ModelImplementationDeduplication | null;
+	fieldExpressions?: import("@/features/modeling/contracts/modelImplementationContract").ModelFieldExpressions | null;
 	joins: ModelImplementationJoin[];
 	groupBy: string[];
 	aggregations: ModelImplementationAggregation[];
@@ -528,6 +538,8 @@ export function modelDraftFromView(
 		casts: implementationCasts(structuredImplementation),
 		filters: implementationFilters(structuredImplementation),
 		deduplicateBy: implementationStringList(structuredImplementation, "deduplicateBy"),
+		deduplication: deduplicationFromSettings(structuredImplementation?.settings),
+		fieldExpressions: fieldExpressionsFromSettings(structuredImplementation?.settings),
 		joins: implementationJoins(structuredImplementation),
 		groupBy: implementationStringList(structuredImplementation, "groupBy"),
 		aggregations: implementationAggregations(structuredImplementation),
@@ -762,6 +774,16 @@ export function applyModelDraftFieldPatch(
 		),
 		groupBy: (draft.groupBy || []).map((name) => (name === oldName ? nextName : name)),
 		deduplicateBy: (draft.deduplicateBy || []).map((name) => (name === oldName ? nextName : name)),
+		deduplication: renameDeduplicationField(draft.deduplication, oldName, nextName),
+		fieldExpressions: draft.fieldExpressions
+			? {
+					...draft.fieldExpressions,
+					fields: draft.fieldExpressions.fields.map((binding) => ({
+						...binding,
+						targetField: binding.targetField === oldName ? nextName : binding.targetField,
+					})),
+				}
+			: draft.fieldExpressions,
 		aggregations: (draft.aggregations || []).map((item) => ({
 			...item,
 			targetField: item.targetField === oldName ? nextName : item.targetField,
@@ -1014,6 +1036,10 @@ export const SUMMARY_MEASURE_GUIDANCE =
 	"汇总表需要配置分组和至少一个聚合（如 COUNT、SUM），或在字段管理中把汇总结果字段设为“度量”；不做聚合的去重明细请使用明细表（DWD）建模。";
 
 const validateDesignerTransformations = (draft: ModelSpecDraft): string | null => {
+	const cleaningIssue = fieldExpressionIssue(draft);
+	if (cleaningIssue) return cleaningIssue;
+	const orderIssue = deduplicationIssue(draft);
+	if (orderIssue) return orderIssue;
 	const inputCount = draft.sourceRefs.length + draft.dependsOn.length + (draft.dimensionRefs?.length ?? 0);
 	const outputFields = new Set(draft.fields.map((field) => field.name.trim()).filter(Boolean));
 	const fieldMappings = draft.fieldMappings ?? [];
@@ -1310,22 +1336,7 @@ const buildImplementationCommand = (
 	if (!materialization || (allowedMaterializations && !allowedMaterializations.includes(materialization))) {
 		throw new Error("当前加载策略不支持所选存储方式，请重新选择");
 	}
-	const controlledSettingKeys = new Set([
-		"casts",
-		"deduplicateBy",
-		"dedupBy",
-		"filters",
-		"joins",
-		"groupBy",
-		"aggregations",
-	]);
 	const retainedVisual = retainedVisualImplementation(draft.implementationBase);
-	const supportedSettingKeys = capabilities ? new Set(capabilities.settingKeys) : null;
-	const retainedSettings = Object.fromEntries(
-		Object.entries(retainedVisual?.settings || draft.implementationBase?.settings || {}).filter(
-			([key]) => !controlledSettingKeys.has(key) && (!supportedSettingKeys || supportedSettingKeys.has(key)),
-		),
-	);
 	const identity =
 		implementationIdentityOf(retainedVisual) ||
 		implementationIdentityOf(draft.implementationBase) ||
@@ -1337,19 +1348,11 @@ const buildImplementationCommand = (
 			sourceField: mapping.sourceField.trim(),
 			targetField: mapping.targetField.trim(),
 		})),
-		settings: {
-			...retainedSettings,
-			targetPhysicalName: draft.physicalName.trim(),
-			loadStrategy: draft.loadStrategy,
-			partitionFields: parsePartitionFields(draft.partitionFields),
-			...(Object.keys(draft.casts).length ? { casts: draft.casts } : {}),
-			...(draft.filters.length ? { filters: draft.filters } : {}),
-			...(draft.deduplicateBy.length ? { deduplicateBy: draft.deduplicateBy } : {}),
-			...(draft.joins.length ? { joins: draft.joins } : {}),
-			...(draft.aggregations.length
-				? { ...(draft.groupBy.length ? { groupBy: draft.groupBy } : {}), aggregations: draft.aggregations }
-				: {}),
-		},
+		settings: modelTransformationSettings(
+			draft,
+			retainedVisual?.settings || draft.implementationBase?.settings || {},
+			capabilities,
+		),
 		ownership: model.implementationMode,
 		materialization,
 		projectKey: identity?.projectKey || "system-managed",

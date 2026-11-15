@@ -45,7 +45,8 @@ public final class ModelImplementationExecutionPlanner {
             SUPPORTED_MATERIALIZATIONS,
             ModelLifecycleContract.IMPLEMENTATION_SETTING_KEYS.stream().sorted().toList(),
             PARTITION_FIELDS_SUPPORTED,
-            INCREMENTAL_KEY_REQUIRED
+            INCREMENTAL_KEY_REQUIRED,
+            ModelFieldExpressionSupport.functions()
         );
     }
 
@@ -54,6 +55,21 @@ public final class ModelImplementationExecutionPlanner {
         SaveImplementationCommand command,
         String dbtUniqueId
     ) {
+        if (owner != null && command != null) {
+            List<String> fields = owner.fields().stream().map(ModelSpecContract.ModelField::name).toList();
+            if (ModelDeduplicationSettings.unknownField(command.settings(), fields) != null) {
+                return invalid("IMPLEMENTATION_DEDUPLICATION_FIELD_UNKNOWN", "settings.deduplication",
+                    "去重规则引用了不存在的目标字段", "UPDATE_DEDUPLICATION_FIELDS");
+            }
+            if (ModelFieldExpressionSupport.unknownTarget(command.settings(), fields) != null) {
+                return invalid("IMPLEMENTATION_FIELD_EXPRESSION_TARGET_UNKNOWN", "settings.fieldExpressions",
+                    "清洗规则引用了不存在的目标字段", "UPDATE_FIELD_EXPRESSIONS");
+            }
+            if (command.settings().containsKey("fieldExpressions") && command.inputMode() == InputMode.GENERATED) {
+                return invalid("IMPLEMENTATION_FIELD_EXPRESSION_GENERATED_UNSUPPORTED", "settings.fieldExpressions",
+                    "生成类输入暂不支持字段清洗", "REMOVE_FIELD_EXPRESSIONS");
+            }
+        }
         List<String> keyFields = owner == null || owner.fields() == null
             ? List.of()
             : owner
@@ -300,13 +316,21 @@ public final class ModelImplementationExecutionPlanner {
         Map<String, List<String>> materializationsByLoadStrategy,
         List<String> settingKeys,
         boolean partitionFieldsSupported,
-        boolean incrementalKeyRequired
+        boolean incrementalKeyRequired,
+        List<ModelFieldExpressionSupport.FunctionDefinition> fieldExpressionFunctions
     ) {
+        public ImplementationCapabilities(String adapter, Map<ModelType, List<InputMode>> inputModesByModelType,
+            List<String> loadStrategies, Map<String, List<String>> materializationsByLoadStrategy,
+            List<String> settingKeys, boolean partitionFieldsSupported, boolean incrementalKeyRequired) {
+            this(adapter, inputModesByModelType, loadStrategies, materializationsByLoadStrategy, settingKeys,
+                partitionFieldsSupported, incrementalKeyRequired, List.of());
+        }
         public ImplementationCapabilities {
             inputModesByModelType = Map.copyOf(inputModesByModelType);
             loadStrategies = List.copyOf(loadStrategies);
             materializationsByLoadStrategy = Map.copyOf(materializationsByLoadStrategy);
             settingKeys = List.copyOf(settingKeys);
+            fieldExpressionFunctions = List.copyOf(fieldExpressionFunctions);
         }
     }
 }

@@ -1,0 +1,2121 @@
+{
+  "summary": {
+    "changed_count": 291,
+    "affected_count": 6,
+    "changed_files": 61,
+    "risk_level": "high"
+  },
+  "changed_symbols": [
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelImplementationDeduplication",
+      "name": "ModelImplementationDeduplication",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelImplementationDeduplication.orderBy",
+      "name": "orderBy",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelImplementationDeduplication.tieBreakers",
+      "name": "tieBreakers",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelFieldExpressionNode",
+      "name": "ModelFieldExpressionNode",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelFieldExpressions",
+      "name": "ModelFieldExpressions",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelFieldExpressions.version",
+      "name": "version",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelFieldExpressions.fields",
+      "name": "fields",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelImplementationCapabilities",
+      "name": "ModelImplementationCapabilities",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:ModelImplementationCapabilities.fieldExpressionFunctions",
+      "name": "fieldExpressionFunctions",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx:Props.draft",
+      "name": "draft",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx:Props.onChange",
+      "name": "onChange",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx:Props.supported",
+      "name": "supported",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx:Props",
+      "name": "Props",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx:ModelDeduplicationFields",
+      "name": "ModelDeduplicationFields",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx:ModelDeduplicationFields.patch@13:1",
+      "name": "patch",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:cleanup",
+      "name": "cleanup",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:capabilities",
+      "name": "capabilities",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.draw@32:1",
+      "name": "draw",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.click@49:1",
+      "name": "click",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.current@55:23",
+      "name": "current",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.click@55:16",
+      "name": "click",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.host@55:10",
+      "name": "host",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:ModelFieldCleaning",
+      "name": "ModelFieldCleaning",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:ModelFieldCleaning.change@27:1",
+      "name": "change",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx:ModelImplementationBindingFields",
+      "name": "ModelImplementationBindingFields",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx:ModelImplementationForm",
+      "name": "ModelImplementationForm",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.source-contract.test.ts:source",
+      "name": "source",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.source-contract.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:fn@7:34.useModelSourceFields@8:1",
+      "name": "useModelSourceFields",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:fn@7:34.ModelSourceFieldInput@9:1",
+      "name": "ModelSourceFieldInput",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:roots",
+      "name": "roots",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:context",
+      "name": "context",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:render",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:render.onChange@54:1",
+      "name": "onChange",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:render.draw@58:1",
+      "name": "draw",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:render.el@68:10",
+      "name": "el",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx:render.onChange@68:14",
+      "name": "onChange",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.tsx:ModelProcessingFlow",
+      "name": "ModelProcessingFlow",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx:ModelVisualTransformationFields",
+      "name": "ModelVisualTransformationFields",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx:ModelVisualTransformationFields.patch@139:1",
+      "name": "patch",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts:expression",
+      "name": "expression",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts:draft",
+      "name": "draft",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:TextCleaningStep.function",
+      "name": "function",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:TextCleaningStep.value",
+      "name": "value",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:TextCleaningStep",
+      "name": "TextCleaningStep",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:object",
+      "name": "object",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:keys",
+      "name": "keys",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:nodeIssue",
+      "name": "nodeIssue",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:configIssue",
+      "name": "configIssue",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:fieldExpressionsFromSettings",
+      "name": "fieldExpressionsFromSettings",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:fieldExpressionIssue",
+      "name": "fieldExpressionIssue",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:expressionFromSteps",
+      "name": "expressionFromSteps",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:expressionSteps",
+      "name": "expressionSteps",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:replaceFieldExpression",
+      "name": "replaceFieldExpression",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:removeFieldReferences",
+      "name": "removeFieldReferences",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:removeFieldReferences.fieldExpressions@148:2",
+      "name": "fieldExpressions",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts:rule",
+      "name": "rule",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts:draft",
+      "name": "draft",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts:fn@29:46.fn@45:63.deduplication@46:19",
+      "name": "deduplication",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:deduplicationFromSettings",
+      "name": "deduplicationFromSettings",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:deduplicationFromSettings.orderBy@15:10",
+      "name": "orderBy",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:deduplicationFromSettings.tieBreakers@15:65",
+      "name": "tieBreakers",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:deduplicationIssue",
+      "name": "deduplicationIssue",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:renameDeduplicationField",
+      "name": "renameDeduplicationField",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:modelTransformationSettings",
+      "name": "modelTransformationSettings",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:modelTransformationSettings.targetPhysicalName@87:2",
+      "name": "targetPhysicalName",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:modelTransformationSettings.loadStrategy@88:2",
+      "name": "loadStrategy",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:modelTransformationSettings.partitionFields@89:2",
+      "name": "partitionFields",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:ModelSpecDraft",
+      "name": "ModelSpecDraft",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:ModelSpecDraft.deduplication",
+      "name": "deduplication",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:ModelSpecDraft.fieldExpressions",
+      "name": "fieldExpressions",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftFromView",
+      "name": "modelDraftFromView",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftFromView.deduplication@540:2",
+      "name": "deduplication",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftFromView.fieldExpressions@541:2",
+      "name": "fieldExpressions",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:applyModelDraftFieldPatch",
+      "name": "applyModelDraftFieldPatch",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:applyModelDraftFieldPatch.deduplication@776:2",
+      "name": "deduplication",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:applyModelDraftFieldPatch.fieldExpressions@777:2",
+      "name": "fieldExpressions",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateDesignerTransformations",
+      "name": "validateDesignerTransformations",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:buildImplementationCommand",
+      "name": "buildImplementationCommand",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:buildImplementationCommand.settings@1350:2",
+      "name": "settings",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings",
+      "name": "ModelDeduplicationSettings",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.IDENTIFIER",
+      "name": "IDENTIFIER",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.ModelDeduplicationSettings#0",
+      "name": "ModelDeduplicationSettings",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.validate#1",
+      "name": "validate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.validate.rawTies@22:8",
+      "name": "rawTies",
+      "type": "Variable",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.unknownField#2",
+      "name": "unknownField",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.orderSql#2",
+      "name": "orderSql",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.field#1",
+      "name": "field",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java:ModelDeduplicationSettings.fail#1",
+      "name": "fail",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport",
+      "name": "ModelFieldExpressionSupport",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.IDENTIFIER",
+      "name": "IDENTIFIER",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.FUNCTIONS",
+      "name": "FUNCTIONS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.ModelFieldExpressionSupport#0",
+      "name": "ModelFieldExpressionSupport",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:FunctionDefinition.argumentCount#0",
+      "name": "argumentCount",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:FunctionDefinition.code#0",
+      "name": "code",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:FunctionDefinition.label#0",
+      "name": "label",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:FunctionDefinition",
+      "name": "FunctionDefinition",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.functions#0",
+      "name": "functions",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.validate#1",
+      "name": "validate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.validateNode#4",
+      "name": "validateNode",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.unknownTarget#2",
+      "name": "unknownTarget",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.expressions#1",
+      "name": "expressions",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.render#2",
+      "name": "render",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java:ModelFieldExpressionSupport.fail#2",
+      "name": "fail",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java:ModelImplementationExecutionPlanner",
+      "name": "ModelImplementationExecutionPlanner",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java:ModelImplementationExecutionPlanner.capabilities#0",
+      "name": "capabilities",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java:ModelImplementationExecutionPlanner.plan#3",
+      "name": "plan",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java:ImplementationCapabilities",
+      "name": "ImplementationCapabilities",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java:ImplementationCapabilities.incrementalKeyRequired#0",
+      "name": "incrementalKeyRequired",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java:ImplementationCapabilities.fieldExpressionFunctions#0",
+      "name": "fieldExpressionFunctions",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java:ImplementationCapabilities.ImplementationCapabilities#7",
+      "name": "ImplementationCapabilities",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract",
+      "name": "ModelImplementationSettingsContract",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.IDENTIFIER",
+      "name": "IDENTIFIER",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.PHYSICAL_NAME",
+      "name": "PHYSICAL_NAME",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.SOURCE_FIELD",
+      "name": "SOURCE_FIELD",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.CAST_TYPES",
+      "name": "CAST_TYPES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.KEYS",
+      "name": "KEYS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.LOAD_STRATEGIES",
+      "name": "LOAD_STRATEGIES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.JOIN_TYPES",
+      "name": "JOIN_TYPES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.JOIN_KEYS",
+      "name": "JOIN_KEYS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.FILTER_KEYS",
+      "name": "FILTER_KEYS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.FILTER_OPERATORS",
+      "name": "FILTER_OPERATORS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.FILTER_VALUE_TYPES",
+      "name": "FILTER_VALUE_TYPES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.AGGREGATION_KEYS",
+      "name": "AGGREGATION_KEYS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.AGGREGATION_FUNCTIONS",
+      "name": "AGGREGATION_FUNCTIONS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.ModelImplementationSettingsContract#0",
+      "name": "ModelImplementationSettingsContract",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validate#1",
+      "name": "validate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateJoinShape#1",
+      "name": "validateJoinShape",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateFilterShape#1",
+      "name": "validateFilterShape",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateFilterValue#3",
+      "name": "validateFilterValue",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateFilterScalar#2",
+      "name": "validateFilterScalar",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateAggregationShape#1",
+      "name": "validateAggregationShape",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateAggregationCoverage#1",
+      "name": "validateAggregationCoverage",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.textValue#1",
+      "name": "textValue",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.requiredText#2",
+      "name": "requiredText",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.requiredIdentifier#2",
+      "name": "requiredIdentifier",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.requiredSourceField#2",
+      "name": "requiredSourceField",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateIdentifierList#2",
+      "name": "validateIdentifierList",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java:ModelImplementationSettingsContract.validateIdentifierList#3",
+      "name": "validateIdentifierList",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer",
+      "name": "ModelImplementationSqlRenderer",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.IDENTIFIER",
+      "name": "IDENTIFIER",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.SOURCE_FIELD",
+      "name": "SOURCE_FIELD",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.POSTGRES_CAST_TYPES",
+      "name": "POSTGRES_CAST_TYPES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.JOIN_TYPES",
+      "name": "JOIN_TYPES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.FILTER_OPERATORS",
+      "name": "FILTER_OPERATORS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.FILTER_VALUE_TYPES",
+      "name": "FILTER_VALUE_TYPES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.AGGREGATION_FUNCTIONS",
+      "name": "AGGREGATION_FUNCTIONS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.DATE_DIMENSION_CONFIG_KEYS",
+      "name": "DATE_DIMENSION_CONFIG_KEYS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.DATE_DIMENSION_MAX_DAYS",
+      "name": "DATE_DIMENSION_MAX_DAYS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.DATE_DIMENSION_EXPRESSIONS",
+      "name": "DATE_DIMENSION_EXPRESSIONS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.ModelImplementationSqlRenderer#0",
+      "name": "ModelImplementationSqlRenderer",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.renderEphemeralStg#2",
+      "name": "renderEphemeralStg",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.renderDateDimensionInput#2",
+      "name": "renderDateDimensionInput",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.dateDimensionRange#1",
+      "name": "dateDimensionRange",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.configuredDate#2",
+      "name": "configuredDate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.configuredYear#2",
+      "name": "configuredYear",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:DateRange.endExpression#0",
+      "name": "endExpression",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:DateRange.startExpression#0",
+      "name": "startExpression",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:DateRange",
+      "name": "DateRange",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.sourceFrom#1",
+      "name": "sourceFrom",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.requireImplementationSources#1",
+      "name": "requireImplementationSources",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.validateMultiSourceMappings#2",
+      "name": "validateMultiSourceMappings",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.joins#2",
+      "name": "joins",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.sourceIndex#1",
+      "name": "sourceIndex",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.text#1",
+      "name": "text",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:JoinSpec.inputIndex#0",
+      "name": "inputIndex",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:JoinSpec.leftField#0",
+      "name": "leftField",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:JoinSpec.rightField#0",
+      "name": "rightField",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:JoinSpec.type#0",
+      "name": "type",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:JoinSpec",
+      "name": "JoinSpec",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:JoinSpec.sqlType#0",
+      "name": "sqlType",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.mappingsByTarget#1",
+      "name": "mappingsByTarget",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.casts#1",
+      "name": "casts",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.renderCleanedColumn#5",
+      "name": "renderCleanedColumn",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.renderMappedColumn#3",
+      "name": "renderMappedColumn",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.mappedExpression#3",
+      "name": "mappedExpression",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.castExpression#2",
+      "name": "castExpression",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.castToPostgresType#2",
+      "name": "castToPostgresType",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.renderProjectedColumn#4",
+      "name": "renderProjectedColumn",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.filters#3",
+      "name": "filters",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.renderFilter#4",
+      "name": "renderFilter",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.sqlLiteral#2",
+      "name": "sqlLiteral",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.requireTextValue#1",
+      "name": "requireTextValue",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.validTimestamp#1",
+      "name": "validTimestamp",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.quote#1",
+      "name": "quote",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.aggregations#4",
+      "name": "aggregations",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.groupByExpressions#4",
+      "name": "groupByExpressions",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.sourceExpression#4",
+      "name": "sourceExpression",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:AggregationSpec.distinct#0",
+      "name": "distinct",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:AggregationSpec.function#0",
+      "name": "function",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:AggregationSpec.sourceField#0",
+      "name": "sourceField",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:AggregationSpec",
+      "name": "AggregationSpec",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:AggregationSpec.sqlExpression#0",
+      "name": "sqlExpression",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.settingValues#2",
+      "name": "settingValues",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.identifier#1",
+      "name": "identifier",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.notBlank#1",
+      "name": "notBlank",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.sourceNamespace#1",
+      "name": "sourceNamespace",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java:ModelImplementationSqlRenderer.sourceName#1",
+      "name": "sourceName",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java:ModelLifecycleContract",
+      "name": "ModelLifecycleContract",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java:ModelLifecycleContract.IDENTIFIER",
+      "name": "IDENTIFIER",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java:ModelLifecycleContract.IMPLEMENTATION_SETTING_KEYS",
+      "name": "IMPLEMENTATION_SETTING_KEYS",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java:ModelLifecycleContract.validatedSettings#1",
+      "name": "validatedSettings",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler",
+      "name": "ModelingDbtCompiler",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.POSTGRES_CAST_TYPES",
+      "name": "POSTGRES_CAST_TYPES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.compile#1~ModelSpecCompilerProjection.ImplementationProjection",
+      "name": "compile",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.renderModelSql#5",
+      "name": "renderModelSql",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.text#1",
+      "name": "text",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest",
+      "name": "ModelDeduplicationCompilationTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest.rule#0",
+      "name": "rule",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest.projection#1",
+      "name": "projection",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest.compilesBusinessPriorityAndStableTieBreakerIntoTheExistingStagingModel#0",
+      "name": "compilesBusinessPriorityAndStableTieBreakerIntoTheExistingStagingModel",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest.rejectsUnknownTargetFieldsInsteadOfIgnoringTheOrdering#0",
+      "name": "rejectsUnknownTargetFieldsInsteadOfIgnoringTheOrdering",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest.rejectsMissingTieBreakerAndSqlFragments#0",
+      "name": "rejectsMissingTieBreakerAndSqlFragments",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest.acceptsAndFreezesTheSameRuleThroughTheExistingSaveCommandAndCapabilities#0",
+      "name": "acceptsAndFreezesTheSameRuleThroughTheExistingSaveCommandAndCapabilities",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java:ModelDeduplicationCompilationTest.rejectsASecondRuleConfigurationWithoutDeduplicationKeysAtTheSaveBoundary#0",
+      "name": "rejectsASecondRuleConfigurationWithoutDeduplicationKeysAtTheSaveBoundary",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest",
+      "name": "ModelImplementationInputPolicyTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest.rejectsStaleCrossPlanSelfAndCyclicUpstreamInput#0",
+      "name": "rejectsStaleCrossPlanSelfAndCyclicUpstreamInput",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest.convertsOnlyExpectedDomainUnavailabilityAndPropagatesInfrastructureFailures#0",
+      "name": "convertsOnlyExpectedDomainUnavailabilityAndPropagatesInfrastructureFailures",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest.propagatesInfrastructureFailuresWhileWalkingTheUpstreamGraph#0",
+      "name": "propagatesInfrastructureFailuresWhileWalkingTheUpstreamGraph",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest.missingTransitiveDependencyIsReportedAsStaleInsteadOfSelfReference#0",
+      "name": "missingTransitiveDependencyIsReportedAsStaleInsteadOfSelfReference",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest.delegatesSourceAuthorizationAndPropagatesDenialBeforeResolvingInputs#0",
+      "name": "delegatesSourceAuthorizationAndPropagatesDenialBeforeResolvingInputs",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest.withScope#1",
+      "name": "withScope",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java:ModelImplementationInputPolicyTest.adapter#1",
+      "name": "adapter",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationInputPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest",
+      "name": "ModelTextCleaningCompilationTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.input#0",
+      "name": "input",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.literal#1",
+      "name": "literal",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.call",
+      "name": "call",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.cleaning#1",
+      "name": "cleaning",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.projection#1",
+      "name": "projection",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.composesTextCleaningBeforeExistingCastAndDeduplication#0",
+      "name": "composesTextCleaningBeforeExistingCastAndDeduplication",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.rejectsUnknownFunctionsArgumentsAndUnboundedTrees#0",
+      "name": "rejectsUnknownFunctionsArgumentsAndUnboundedTrees",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.quotesSqlLiteralAndRejectsTemplateEvaluation#0",
+      "name": "quotesSqlLiteralAndRejectsTemplateEvaluation",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.rejectsUnknownTargetAndAggregationInsteadOfDroppingTheRule#0",
+      "name": "rejectsUnknownTargetAndAggregationInsteadOfDroppingTheRule",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.advertisesOnlyFunctionsTheCompilerAcceptsAndFreezesOnSave#0",
+      "name": "advertisesOnlyFunctionsTheCompilerAcceptsAndFreezesOnSave",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.rejectsMissingDeduplicationAndCleaningTargetsAtThePlannerBoundary#0",
+      "name": "rejectsMissingDeduplicationAndCleaningTargetsAtThePlannerBoundary",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.preservesExplicitMappingAndCastAndKeepsFiltersOnRawValues#0",
+      "name": "preservesExplicitMappingAndCastAndKeepsFiltersOnRawValues",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.boundsAndValidatesExpressionsBeforeFreezingTheSaveCommand#0",
+      "name": "boundsAndValidatesExpressionsBeforeFreezingTheSaveCommand",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.serializesTheFunctionCatalogueAsPublicCapabilityMetadata#0",
+      "name": "serializesTheFunctionCatalogueAsPublicCapabilityMetadata",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java:ModelTextCleaningCompilationTest.rejectsUnknownCleaningTargetsBeforeSaveAndRejectsGeneratedInputsBeforeSqlRendering#0",
+      "name": "rejectsUnknownCleaningTargetsBeforeSaveAndRejectsGeneratedInputsBeforeSqlRendering",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md:L1:Sprint 109：协议差距界面评审与数据集成完善计划",
+      "name": "Sprint 109：协议差距界面评审与数据集成完善计划",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L6:目标与本轮交付",
+      "name": "目标与本轮交付",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L29:当前实施边界（2026-11-15）",
+      "name": "当前实施边界（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L33:Story与详细Task",
+      "name": "Story与详细Task",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md:L1:文本清洗当前契约与验证边界（2026-11-15）",
+      "name": "文本清洗当前契约与验证边界（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md:L5:唯一配置与职责",
+      "name": "唯一配置与职责",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md:L13:首批IR与SQL语义",
+      "name": "首批IR与SQL语义",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md:L46:有界与失败行为",
+      "name": "有界与失败行为",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md:L56:实际证据与剩余工作",
+      "name": "实际证据与剩余工作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/text-cleaning-contract-and-verification-20261115.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md:L1:S11：离线数据清洗与异常处理",
+      "name": "S11：离线数据清洗与异常处理",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md:L13:Task与共同依赖",
+      "name": "Task与共同依赖",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md:L24:完成标准",
+      "name": "完成标准",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md:L1:F3/S11/T01：定义可组合清洗表达式与函数边界",
+      "name": "F3/S11/T01：定义可组合清洗表达式与函数边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md:L43:Ready与实际结果",
+      "name": "Ready与实际结果",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md:L49:当前源码子范围（2026-11-15）",
+      "name": "当前源码子范围（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md:L1:F3/S11/T04：编译清洗配置并验证结果一致性",
+      "name": "F3/S11/T04：编译清洗配置并验证结果一致性",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md:L43:Ready与实际结果",
+      "name": "Ready与实际结果",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md:L49:当前源码子范围（2026-11-15）",
+      "name": "当前源码子范围（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L59:2026-11-14 本轮结果",
+      "name": "2026-11-14 本轮结果",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L68:文本清洗源码增量（2026-11-15）",
+      "name": "文本清洗源码增量（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/README.md:L1:F3 文本清洗子范围实现与验证（2026-11-15）",
+      "name": "F3 文本清洗子范围实现与验证（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:assert",
+      "name": "assert",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:fs",
+      "name": "fs",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:fn@2:1.backend@2:242",
+      "name": "backend",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:fn@2:1.consoleErrors@2:242",
+      "name": "consoleErrors",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:fn@2:1.errors@2:242",
+      "name": "errors",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:fn@2:1.networkErrors@2:242",
+      "name": "networkErrors",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:fn@2:1.fields@9:59",
+      "name": "fields",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs:fn@2:1.version@9:49",
+      "name": "version",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial",
+      "name": "initial",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.aggregations",
+      "name": "aggregations",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.casts",
+      "name": "casts",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.deduplicateBy",
+      "name": "deduplicateBy",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.deduplication",
+      "name": "deduplication",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.dependsOn",
+      "name": "dependsOn",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.dimensionRefs",
+      "name": "dimensionRefs",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.fieldMappings",
+      "name": "fieldMappings",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.fields",
+      "name": "fields",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.filters",
+      "name": "filters",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.groupBy",
+      "name": "groupBy",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.implementationInputMode",
+      "name": "implementationInputMode",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.joins",
+      "name": "joins",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.loadStrategy",
+      "name": "loadStrategy",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.partitionFields",
+      "name": "partitionFields",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.physicalName",
+      "name": "physicalName",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:initial.sourceRefs",
+      "name": "sourceRefs",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:capabilities",
+      "name": "capabilities",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:capabilities.fieldExpressionFunctions",
+      "name": "fieldExpressionFunctions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:capabilities.settingKeys",
+      "name": "settingKeys",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx:Review",
+      "name": "Review",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-cleaning-20261115/component-fixture.tsx",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_32_lineagecolumnspage",
+      "name": "LineageColumnsPage → GetChildren",
+      "process_type": "cross_community",
+      "step_count": 7,
+      "changed_steps": [
+        {
+          "symbol": "click",
+          "step": 5
+        }
+      ]
+    },
+    {
+      "id": "proc_33_lineagecolumnspage",
+      "name": "LineageColumnsPage → ResolveRegionCode",
+      "process_type": "cross_community",
+      "step_count": 7,
+      "changed_steps": [
+        {
+          "symbol": "click",
+          "step": 5
+        }
+      ]
+    },
+    {
+      "id": "proc_44_lineagecolumnspage",
+      "name": "LineageColumnsPage → Click",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "click",
+          "step": 6
+        }
+      ]
+    },
+    {
+      "id": "proc_305_lineageimpactpage",
+      "name": "LineageImpactPage → GetChildren",
+      "process_type": "cross_community",
+      "step_count": 7,
+      "changed_steps": [
+        {
+          "symbol": "click",
+          "step": 5
+        }
+      ]
+    },
+    {
+      "id": "proc_306_lineageimpactpage",
+      "name": "LineageImpactPage → ResolveRegionCode",
+      "process_type": "cross_community",
+      "step_count": 7,
+      "changed_steps": [
+        {
+          "symbol": "click",
+          "step": 5
+        }
+      ]
+    },
+    {
+      "id": "proc_311_lineageimpactpage",
+      "name": "LineageImpactPage → Click",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "click",
+          "step": 6
+        }
+      ]
+    }
+  ]
+}
