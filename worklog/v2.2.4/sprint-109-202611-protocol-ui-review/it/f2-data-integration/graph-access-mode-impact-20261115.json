@@ -1,0 +1,709 @@
+[
+  {
+    "name": "ApiHttpSourceConnector",
+    "result": {
+      "target": {
+        "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiHttpSourceConnector.java:ApiHttpSourceConnector",
+        "name": "ApiHttpSourceConnector",
+        "type": "Class",
+        "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiHttpSourceConnector.java",
+        "bean": {
+          "framework": "spring",
+          "role": "component",
+          "annotation": "org.springframework.stereotype.Component"
+        }
+      },
+      "direction": "upstream",
+      "impactedCount": 0,
+      "risk": "UNKNOWN",
+      "riskSharedAxes": "UNKNOWN",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "epistemic": "exact",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {},
+      "affected_processes": [],
+      "affected_modules": [],
+      "byDepth": {}
+    }
+  },
+  {
+    "name": "buildAccessPlanApiSourceConfig",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildAccessPlanApiSourceConfig",
+        "name": "buildAccessPlanApiSourceConfig",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 4,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1,
+        "3": 2
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Access",
+          "hits": 3,
+          "impact": "direct"
+        },
+        {
+          "name": "Api",
+          "hits": 1,
+          "impact": "indirect"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildApiRequest",
+            "name": "buildApiRequest",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildAccessPlanCreateRequest",
+            "name": "buildAccessPlanCreateRequest",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ],
+        "3": [
+          {
+            "depth": 3,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildAccessPlanUpdateDTO",
+            "name": "buildAccessPlanUpdateDTO",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 3,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts:saveAccessPlan",
+            "name": "saveAccessPlan",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "buildSync",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildSync",
+        "name": "buildSync",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 6,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 3,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "byDepthCounts": {
+        "1": 3,
+        "2": 1,
+        "3": 2
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Access",
+          "hits": 5,
+          "impact": "direct"
+        },
+        {
+          "name": "Api",
+          "hits": 1,
+          "impact": "indirect"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildApiRequest",
+            "name": "buildApiRequest",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildDatabaseRequest",
+            "name": "buildDatabaseRequest",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildFileRequest",
+            "name": "buildFileRequest",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildAccessPlanCreateRequest",
+            "name": "buildAccessPlanCreateRequest",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ],
+        "3": [
+          {
+            "depth": 3,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildAccessPlanUpdateDTO",
+            "name": "buildAccessPlanUpdateDTO",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 3,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts:saveAccessPlan",
+            "name": "saveAccessPlan",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "buildAccessPlanUpdateDTO",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildAccessPlanUpdateDTO",
+        "name": "buildAccessPlanUpdateDTO",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 5,
+      "risk": "HIGH",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 3
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1,
+        "3": 3
+      },
+      "affected_processes": [
+        {
+          "name": "AccessPlanWizardPage",
+          "type": "Function",
+          "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+          "affected_process_count": 8,
+          "total_hits": 8,
+          "earliest_broken_step": 2
+        }
+      ],
+      "affected_modules": [
+        {
+          "name": "Governance",
+          "hits": 3,
+          "impact": "indirect"
+        },
+        {
+          "name": "Api",
+          "hits": 1,
+          "impact": "direct"
+        },
+        {
+          "name": "Sql-ide",
+          "hits": 1,
+          "impact": "indirect"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts:saveAccessPlan",
+            "name": "saveAccessPlan",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts:useAccessPlanWizard.submit@656:1",
+            "name": "submit",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "3": [
+          {
+            "depth": 3,
+            "id": "Function:source/dts-platform-webapp/src/components/sql-ide/SqlIde.tsx:SqlIde.handleExecute@237:2",
+            "name": "handleExecute",
+            "filePath": "source/dts-platform-webapp/src/components/sql-ide/SqlIde.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          },
+          {
+            "depth": 3,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx:AccessPlanWizardPage.submit@131:1",
+            "name": "submit",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          },
+          {
+            "depth": 3,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts:useAccessPlanWizard",
+            "name": "useAccessPlanWizard",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+            "relationType": "USES",
+            "confidence": 0.85,
+            "processes": [
+              {
+                "id": "proc_81_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → NormalizeText",
+                "processType": "intra_community",
+                "step": 2
+              },
+              {
+                "id": "proc_472_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ApiGet",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_32_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → PushWithoutDataPrefix",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_314_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_54_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ResolveWrappedResponse",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_918_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_82_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → InferAccessKind",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_418_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → UseUserInfo",
+                "processType": "cross_community",
+                "step": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "LandingScheduleStep",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx:LandingScheduleStep",
+        "name": "LandingScheduleStep",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 1,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1
+      },
+      "affected_processes": [
+        {
+          "name": "AccessPlanWizardPage",
+          "type": "Function",
+          "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+          "affected_process_count": 8,
+          "total_hits": 8,
+          "earliest_broken_step": 1
+        }
+      ],
+      "affected_modules": [
+        {
+          "name": "Governance",
+          "hits": 1,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx:AccessPlanWizardPage",
+            "name": "AccessPlanWizardPage",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": [
+              {
+                "id": "proc_418_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → UseUserInfo",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_918_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_82_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → InferAccessKind",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_32_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → PushWithoutDataPrefix",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_314_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_54_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ResolveWrappedResponse",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_81_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → NormalizeText",
+                "processType": "intra_community",
+                "step": 1
+              },
+              {
+                "id": "proc_472_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ApiGet",
+                "processType": "cross_community",
+                "step": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "ApiAccessStep",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/ApiAccessStep.tsx:ApiAccessStep",
+        "name": "ApiAccessStep",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/ApiAccessStep.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 1,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1
+      },
+      "affected_processes": [
+        {
+          "name": "AccessPlanWizardPage",
+          "type": "Function",
+          "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+          "affected_process_count": 8,
+          "total_hits": 8,
+          "earliest_broken_step": 1
+        }
+      ],
+      "affected_modules": [
+        {
+          "name": "Governance",
+          "hits": 1,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx:AccessPlanWizardPage",
+            "name": "AccessPlanWizardPage",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": [
+              {
+                "id": "proc_81_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → NormalizeText",
+                "processType": "intra_community",
+                "step": 1
+              },
+              {
+                "id": "proc_472_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ApiGet",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_54_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ResolveWrappedResponse",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_918_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_418_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → UseUserInfo",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_82_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → InferAccessKind",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_32_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → PushWithoutDataPrefix",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_314_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "FileAccessStep",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx:FileAccessStep",
+        "name": "FileAccessStep",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 1,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1
+      },
+      "affected_processes": [
+        {
+          "name": "AccessPlanWizardPage",
+          "type": "Function",
+          "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+          "affected_process_count": 8,
+          "total_hits": 8,
+          "earliest_broken_step": 1
+        }
+      ],
+      "affected_modules": [
+        {
+          "name": "Governance",
+          "hits": 1,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx:AccessPlanWizardPage",
+            "name": "AccessPlanWizardPage",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanWizardPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": [
+              {
+                "id": "proc_54_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ResolveWrappedResponse",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_418_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → UseUserInfo",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_81_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → NormalizeText",
+                "processType": "intra_community",
+                "step": 1
+              },
+              {
+                "id": "proc_472_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → ApiGet",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_32_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → PushWithoutDataPrefix",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_314_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_918_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → Get",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_82_accessplanwizardpage",
+                "label": "AccessPlanWizardPage → InferAccessKind",
+                "processType": "cross_community",
+                "step": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

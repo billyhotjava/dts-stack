@@ -1,0 +1,87 @@
+{
+  "source_root": "/opt/prod/s10/v2.2.4",
+  "source_sha": "4cabec8b7ba5b37995a712464e867fe1fda2d385",
+  "date": "2026-11-14",
+  "review_mode": "源码事实/文档补充；没有执行产品测试或部署",
+  "snapshot_files_verified": 692,
+  "local_source_differences": 0,
+  "graph": {
+    "root": "/tmp/s109-etl-elt-audit-efl31fqc",
+    "scope": "692文件的隔离索引，仅关键正向调用用于核验",
+    "nodes": 22255,
+    "edges": 59956,
+    "process_enumeration_truncated": true,
+    "main_index_query_invalid": true,
+    "document_impact": "UNKNOWN，已补查引用，不代表低风险"
+  },
+  "files": [
+    {
+      "path": "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py",
+      "sha256": "2ae350a02949d46281a25033403f8ba742ecb00fe4ad714cd19150aa16cacc70"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java",
+      "sha256": "b23236c907bbac2e6d2e391a74fe6019c6cebefe5add6f96f3c4027f28b8f98e"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshService.java",
+      "sha256": "1ae780ae2630db9539a8b88004b7aad2aa49063767d8914a556a6c24aff0fa76"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelFileBatch.java",
+      "sha256": "3e6b71e09b705a646dceba63b1cb3513e7faa8b898b139da110ad171ca69cebc"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutor.java",
+      "sha256": "792800489642ca6fa76b63ae18e46c187c42c61c12677b06966c0a15b5f80419"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java",
+      "sha256": "0793fb5f089f4ffef54fbac0dcc8ca2ab97d95b5a74de44db2b9ae24875d7f7e"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/development/ScriptStudioService.java",
+      "sha256": "63c49ea3932e069135d3808f1ad8f0fd97847d4d67d9fe8cd59fd39d9bc2eaf3"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CanonicalModelLifecycleCompilerAdapter.java",
+      "sha256": "ff333d9822d44943815c7ec6d6a8ce35e57f6f6fa96be5b96da371c037cea835"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "sha256": "def356775bf9f597aee0ffd626759a87ec67c8d37b3720721f4425bd3fc1d1a0"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java",
+      "sha256": "bd0c161674268097066578f41136d090a186b5ddc546f1e7c61b34785d1137d7"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "sha256": "4c0c71a6a7220be27774935dc6f8629ba699ccf1170d4cbe2e852bd892314c1b"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/components/workflow/WorkflowCanvas.tsx",
+      "sha256": "9bc5e1e4a2145de91c30be034cc7bc3e060a23d35443ad609ae7c8edc1660c69"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts",
+      "sha256": "c01fd3593ad2b8953fe90d3abd7c2f2388aabc5089294eba1cb9cb997610b30a"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+      "sha256": "853554eaeb6bf28b7be2b4d43641492f9d4fe52c7cec8656c708be5723acafcb"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+      "sha256": "2b1cddce4c45fe0b525d0577dc5f7b4d3f0d4303c8690e720f7c3784424f2afe"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/explore/etl/EltConsolePage.tsx",
+      "sha256": "93ccb481dd4daced0b0804224048e522ad18053ee36e3eda2c4442102f3bf39c"
+    }
+  ],
+  "product_tests": "NOT_RUN",
+  "formal_package": "NOT_RUN",
+  "container_deployment": "NOT_RUN",
+  "real_page_acceptance": "NOT_RUN"
+}

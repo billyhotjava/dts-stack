@@ -1,0 +1,17 @@
+原事项,能力,当前程度,源码事实,剩余差距,F2任务,源码定位,实现验证状态
+PG-016,输入,已具备受控输入和源码链路,来源绑定、已固定上游模型修订、source/ref输入可生成SQL；另有真实采集服务。,图形输入节点到来源/字段/版本的完整执行证据不足；来源元数据与数据就绪不能混同。,F2/S13/T02,ModelVisualTransformationFields.tsx:75；ModelingDbtCompiler.java:269,源码核查；产品执行NOT_RUN
+PG-017,输出,已有受控目标生成,模型可生成table/view/incremental及明确目标名；接入可建贴源表或写绑定目标。,需要图形输出节点对应真实目标、提交批次与权限的验证；不把保存或只建空表当写入成功。,F2/S13/T02,ModelingDbtCompiler.java:180；ModelImplementationExecutionPlanner.java:29,源码核查；产品执行NOT_RUN
+PG-018,查询,已有字段/条件及SQL加工基础,接入reader条件与模型SQL查询存在，受控字段/过滤可生成SQL。,图形查询配置到真实执行与独立等价查询的对账仍需完成；不能用代码输入框替代全部无代码要求。,F2/S13/T02,AddaxJobService.java:191；ModelingDbtCompiler.java:274,源码核查；产品执行NOT_RUN
+PG-019,转换,已有类型转换，非完整清洗配方,前端和编译器支持7类cast，非文本转换有trim/空串归NULL；字段映射可配置。,金额单位、复杂日期/码表等通用配方由S6补齐；原值和异常不可丢失，转换精度需真实验证。,F2/S13/T02,ModelVisualTransformationFields.tsx:31；ModelingDbtCompiler.java:557,源码核查；产品执行NOT_RUN
+PG-020,去重,已实现按键去重，但保留规则不充分,生成row_number() over(partition by 去重键 order by 同一组去重键)。,组内排序值相同，无法确定保留最新或哪一条；需补排序/稳定tie-break和保留规则，不能记为全无或全通过。,F2/S13/T03,ModelingDbtCompiler.java:290-299,源码核查；产品执行NOT_RUN
+PG-021,合并,受控图形契约缺口,当前结构化settings提供joins而非UNION/UNION ALL；普通编译链多输入按关联处理。,新增合并语义/字段对齐/类型规则并接入既有编译执行；连接不等于行集合合并。,F2/S13/T04,ModelLifecycleContract.java:30；ModelingDbtCompiler.java:275,源码核查；产品执行NOT_RUN
+PG-022,拆分,受控条件分支/多输出缺口,Addax splitPerTable只拆源/目标表配对作业；模型普通实现按一个目标生成结果。,需条件路由、输出身份、重叠/未命中与分支失败规则；文件多Sheet或任务拆表不能替代数据拆分算子。,F2/S13/T04,AddaxJobService.java:408；ModelingDbtCompiler.java:102,源码核查；产品执行NOT_RUN
+PG-023,过滤,已有可视化条件和WHERE编译,支持EQ/NE/范围/集合/空值等11类操作符，多个条件按AND生成。,真实NULL/边界/类型与执行结果需对账；复杂条件是否扩展由实际场景确定，不臆造协议要求。,F2/S13/T02,ModelVisualTransformationFields.tsx:41；ModelingDbtCompiler.java:280,源码核查；产品执行NOT_RUN
+PG-024,连接,已有受控INNER/LEFT关联,来源别名、左右字段与INNER/LEFT由界面配置并生成JOIN SQL。,需一对多、空键、跨来源已落地数据与版本的真实对账；协议未因此被追加要求所有JOIN类型。,F2/S13/T02,"ModelVisualTransformationFields.tsx:275；ModelingDbtCompiler.java:40,275",源码核查；产品执行NOT_RUN
+PG-025,统计,已有分组与6类聚合编译,SUM/COUNT/COUNT_DISTINCT/MIN/MAX/AVG和groupBy已进入受控配置与SQL。,核对粒度、NULL、重复关联及decimal精度；COUNT_DISTINCT不代表去重保留规则已完成。,F2/S13/T02,ModelVisualTransformationFields.tsx:63；ModelingDbtCompiler.java:284,源码核查；产品执行NOT_RUN
+PG-026,排序,受控排序配置/结果语义缺口,当前settings白名单无orderBy/sort；去重窗口内部排序不是最终结果排序。,定义字段/方向/NULL/tie-break，并在查询或导出读取处保证顺序；不承诺物理表天然有序。,F2/S13/T03,ModelLifecycleContract.java:30；ModelingDbtCompiler.java:290,源码核查；产品执行NOT_RUN
+PG-027,批量加载,已有接入批量写与模型加载基础,Addax Reader/Writer、目标原子替换和dbt FULL/INCREMENTAL代码已存在。,图形加载配置、空批次、错误行、幂等重跑和目标提交仍需端到端验证；接入水位与模型增量键分开。,F2/S13/T02,AddaxJobService.java:142；AtomicModelRefreshService.java:43；ModelImplementationExecutionPlanner.java:29,源码核查；产品执行NOT_RUN
+PG-028,脚本真实执行,明确功能缺陷：仍模拟,ScriptStudioService.executeRun使用sleep及内容关键字判断后写模拟运行完成/SUCCESS。,接入经批准类型的真实受控执行器，真实输出、异常、超时、取消和脚本版本可核验。,F2/S13/T05,ScriptStudioService.java:213-245,源码核查；产品执行NOT_RUN
+PG-030,规则匹配后的清洗执行,基础转换与质量处置均不等于完整清洗,SQL转换存在，S6规划可预览/版本化配方，尚不能凭规则名称或检测报告证明已改正数据。,S6/T03～T04负责配方/异常，S13验证规则版本、模型字段和实际数据变化；不改变接入已提交事实。,F2/S13/T06,ModelingDbtCompiler.java:557；F2/S6/T03～T04,源码核查；产品执行NOT_RUN
+PG-078,无需编程配置,部分已有表单，完整图形链待补,模型有结构化来源/字段/过滤/关联/聚合表单；组件库有WorkflowCanvas/DSL。,本次未在业务pages/routes找到WorkflowCanvas接入；组件存在与可保存DSL不能证明业务图形配置可执行。,F2/S13/T06,ModelImplementationBindingFields.tsx:395；components/workflow/WorkflowCanvas.tsx:56,源码核查；产品执行NOT_RUN
+PG-120,ETL工具或服务,已有真实采集与ELT执行基础，未形成完整验收证据,Addax/API负责采集，Airflow调度，dbt运行在受管dts-dbt；执行器使用真实进程与退出码。,需原协议样本、实际版本/部署/输入输出证据；ELT架构名称不能关闭ETL相关事项，SQL/dbt存在不等于12算子完成。,F2/S13/T06,dbt_task_factory.py:783-855；F1/S4/T17,源码核查；产品执行NOT_RUN

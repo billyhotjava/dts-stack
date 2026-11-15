@@ -1,0 +1,90 @@
+{
+  "capturedAt": "2026-11-15T14:08:46.013897+00:00",
+  "sourceBase": "4cabec8b7ba5b37995a712464e867fe1fda2d385",
+  "scope": "F2采集模式一致性的首批子切片，不等于F2累计能力完成",
+  "files": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiHttpSourceConnector.java": "208b8d5dfa67b692abb974db6d001eb8ec84d5b4c16b2eb705c35e9b17c9263b",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiHttpSourceConnectorTest.java": "2df5564d5e8447a331c67d9011806d9766d5a065add0f2e44b108962d1506913",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutorTest.java": "a4909f521b36efd6c44bd13dbcb2838c60d2fab7398db094b0f3741d28a1c64b",
+    "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts": "9d91f39daca5d14cbd4fe7a18b2d58dde40c2d744096eb06ca3350304241ff46",
+    "source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx": "f8c72b009859d4517849c8c9fe77a654ca48d49abe185192e74625b31e927fa7",
+    "source/dts-platform-webapp/src/pages/foundation/access/ApiAccessStep.tsx": "e66e992144dcfa139005425bd1860de4996298659ca11fe04c07eea09070bbca",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx": "c8938d78c0e944388d1111aad7dcfeabf14beb3cc3b258d82277556f0d1619e3",
+    "source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.test.ts": "48f932e69701f6b64502182ff5c1801f068cd94dfb41acc83cd7dbc9e6dac7ce",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanSteps.test.tsx": "446580944d329bf74be2255247767ab06f4884eed48534982dc6914375f7974a"
+  },
+  "frontend": {
+    "regressionFiles": 6,
+    "passed": 100,
+    "typecheck": "PASS",
+    "fileSourceContractsPassed": 3,
+    "newBehaviorTests": 8
+  },
+  "backend": {
+    "java": "Maven 3.9.9 / Temurin 21 工具镜像",
+    "suites": [
+      {
+        "name": "ApiHttpSourceConnectorTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiSourceConfigNormalizerTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiHttpEngineTest",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiIngestionExecutorTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiRawLandingServiceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "passed": 71,
+    "newBehaviorTests": 4,
+    "databaseWrites": "未执行真实目标PG写入，原始落库组件用mock JDBC；HTTP用本地测试服务"
+  },
+  "graph": {
+    "fullRebuild": "PASS",
+    "fourCoreContextIdentity": "PASS",
+    "preCommitAll": {
+      "changed_count": 142,
+      "affected_count": 0,
+      "changed_files": 36,
+      "risk_level": "low"
+    },
+    "partial": false,
+    "truncated": false,
+    "apiConnectorClassRisk": "UNKNOWN；Spring接口分派已补查注册与调用，未按unused处理",
+    "editTaskSaveRisk": "HIGH；编辑/来源切换/密级封存回归包含在100项中"
+  },
+  "legacyContractGap": {
+    "file": "FileClassificationAdmission.source-contract.test.ts",
+    "baselineRequestMarkerDistance": 1410,
+    "assertedMaximum": 1200,
+    "precheckAutomaticAdmission": "旧断言与HEAD实现不符，本轮未修改该测试或准入流程"
+  },
+  "formalBuildPackage": "NOT_RUN",
+  "containerDeployment": "NOT_RUN",
+  "realPageAndChrome95Acceptance": "NOT_RUN",
+  "featureComplete": false
+}

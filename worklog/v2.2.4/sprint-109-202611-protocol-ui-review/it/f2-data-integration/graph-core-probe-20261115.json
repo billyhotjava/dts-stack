@@ -1,0 +1,2252 @@
+{
+  "head": "4cabec8b7ba5b37995a712464e867fe1fda2d385",
+  "targets": [
+    {
+      "name": "ModelIngestionTargetService",
+      "contextValid": true,
+      "context": {
+        "status": "found",
+        "symbol": {
+          "uid": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService",
+          "name": "ModelIngestionTargetService",
+          "kind": "Class",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java",
+          "startLine": 14,
+          "endLine": 156,
+          "bean": {
+            "framework": "spring",
+            "role": "service",
+            "annotation": "org.springframework.stereotype.Service"
+          }
+        },
+        "epistemic": "exact",
+        "incoming": {
+          "calls": [
+            {
+              "uid": "Constructor:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java:BoundTargetFixture.BoundTargetFixture#0",
+              "name": "BoundTargetFixture",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java:ModelIngestionTargetPostgresIT.prepare#0",
+              "name": "prepare",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java:ModelIngestionTargetServiceTest.bindingAnArchivedModelNamesTheArchiveInsteadOfAPermissionProblem#0",
+              "name": "bindingAnArchivedModelNamesTheArchiveInsteadOfAPermissionProblem",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java:ModelIngestionTargetServiceTest.executionCannotResolveAcrossEnvironmentsWhenTheBindingOmitsItsEnvironment#0",
+              "name": "executionCannotResolveAcrossEnvironmentsWhenTheBindingOmitsItsEnvironment",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java:ModelIngestionTargetServiceTest.listsOnlyTheSourceModelsTheActorMayBindAndKeepsArchivedOnesForDisplay#0",
+              "name": "listsOnlyTheSourceModelsTheActorMayBindAndKeepsArchivedOnesForDisplay",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java"
+            }
+          ],
+          "imports": [
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "name": "ModelImportBatchDeliveryService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "name": "ModelDefinitionInputsResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java",
+              "name": "ModelIngestionTargetResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "name": "ModelInputInspectionResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "name": "ModelingAccessResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java"
+            }
+          ],
+          "accesses": [
+            {
+              "uid": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java:OdsIngestionReadinessReconciler.OdsIngestionReadinessReconciler#4",
+              "name": "OdsIngestionReadinessReconciler",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java"
+            },
+            {
+              "uid": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java:ModelIngestionTargetResource.ModelIngestionTargetResource#3",
+              "name": "ModelIngestionTargetResource",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java"
+            }
+          ]
+        },
+        "outgoing": {
+          "has_method": [
+            {
+              "uid": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.ModelIngestionTargetService#6",
+              "name": "ModelIngestionTargetService",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.candidatesForUser#2",
+              "name": "candidatesForUser",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.current#5",
+              "name": "current",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.failure#2",
+              "name": "failure",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.resolveForUser#4",
+              "name": "resolveForUser",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            }
+          ],
+          "has_property": [
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.access",
+              "name": "access",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.candidates",
+              "name": "candidates",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.evidence",
+              "name": "evidence",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.implementations",
+              "name": "implementations",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService.models",
+              "name": "models",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java"
+            }
+          ]
+        },
+        "typed_properties": [
+          {
+            "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java:OdsIngestionReadinessReconciler.targets",
+            "name": "targets",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java",
+            "declaredType": "ModelIngestionTargetService"
+          },
+          {
+            "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java:ModelIngestionTargetResource.service",
+            "name": "service",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java",
+            "declaredType": "ModelIngestionTargetService"
+          },
+          {
+            "uid": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java:ModelIngestionTargetPostgresIT.service",
+            "name": "service",
+            "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java",
+            "declaredType": "ModelIngestionTargetService"
+          },
+          {
+            "uid": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java:BoundTargetFixture.service",
+            "name": "service",
+            "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java",
+            "declaredType": "ModelIngestionTargetService"
+          }
+        ],
+        "processes": []
+      },
+      "impact": {
+        "target": {
+          "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java:ModelIngestionTargetService",
+          "name": "ModelIngestionTargetService",
+          "type": "Class",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java",
+          "bean": {
+            "framework": "spring",
+            "role": "service",
+            "annotation": "org.springframework.stereotype.Service"
+          }
+        },
+        "direction": "upstream",
+        "impactedCount": 8,
+        "risk": "MEDIUM",
+        "riskSharedAxes": "MEDIUM",
+        "riskScale": {
+          "comparableAcrossKinds": true,
+          "unusedAxes": []
+        },
+        "epistemic": "exact",
+        "summary": {
+          "direct": 7,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "byDepthCounts": {
+          "1": 7,
+          "2": 1
+        },
+        "affected_processes": [],
+        "affected_modules": [],
+        "byDepth": {
+          "1": [
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java:OdsIngestionReadinessReconciler.OdsIngestionReadinessReconciler#4",
+              "name": "OdsIngestionReadinessReconciler",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java:ModelIngestionTargetResource.ModelIngestionTargetResource#3",
+              "name": "ModelIngestionTargetResource",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "name": "ModelImportBatchDeliveryService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "name": "ModelDefinitionInputsResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java",
+              "name": "ModelIngestionTargetResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "name": "ModelInputInspectionResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "name": "ModelingAccessResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            }
+          ],
+          "2": [
+            {
+              "depth": 2,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+              "name": "ModelImportBatchDeliveryResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ModelStructureBuildService",
+      "contextValid": true,
+      "context": {
+        "status": "found",
+        "symbol": {
+          "uid": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService",
+          "name": "ModelStructureBuildService",
+          "kind": "Class",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java",
+          "startLine": 42,
+          "endLine": 362,
+          "bean": {
+            "framework": "spring",
+            "role": "service",
+            "annotation": "org.springframework.stereotype.Service"
+          }
+        },
+        "epistemic": "exact",
+        "incoming": {
+          "calls": [
+            {
+              "uid": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildServiceTest.java:ModelStructureBuildServiceTest.setUp#0",
+              "name": "setUp",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildServiceTest.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java:ModelingBuildReviewRegressionTest.aMissingUpstreamIsIncludedInTheStructureBuildButOnlyTheRootWaitsForATrial#0",
+              "name": "aMissingUpstreamIsIncludedInTheStructureBuildButOnlyTheRootWaitsForATrial",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java:ModelingBuildReviewRegressionTest.inspect#4",
+              "name": "inspect",
+              "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java"
+            }
+          ],
+          "imports": [
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java",
+              "name": "ModelCheckService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java",
+              "name": "ModelReleaseProgressService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "name": "ModelImportBatchDeliveryService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "name": "ModelDefinitionInputsResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "name": "ModelInputInspectionResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+            }
+          ],
+          "accesses": [
+            {
+              "uid": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java:ModelCheckService.ModelCheckService#5",
+              "name": "ModelCheckService",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java"
+            },
+            {
+              "uid": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java:ModelReleaseProgressService.ModelReleaseProgressService#6",
+              "name": "ModelReleaseProgressService",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+            }
+          ]
+        },
+        "outgoing": {
+          "has_method": [
+            {
+              "uid": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.ModelStructureBuildService#8",
+              "name": "ModelStructureBuildService",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.inspectTargets#2",
+              "name": "inspectTargets",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.inspectTargets#4",
+              "name": "inspectTargets",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.invalid#1",
+              "name": "invalid",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.key#2",
+              "name": "key",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            }
+          ],
+          "has_property": [
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.DEFAULT_REASON",
+              "name": "DEFAULT_REASON",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.LOG",
+              "name": "LOG",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.MAX_MODELS",
+              "name": "MAX_MODELS",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.access",
+              "name": "access",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            },
+            {
+              "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService.commands",
+              "name": "commands",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java"
+            }
+          ]
+        },
+        "typed_properties": [
+          {
+            "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java:ModelCheckService.structures",
+            "name": "structures",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java",
+            "declaredType": "ModelStructureBuildService"
+          },
+          {
+            "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java:ModelReleaseProgressService.structures",
+            "name": "structures",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java",
+            "declaredType": "ModelStructureBuildService"
+          },
+          {
+            "uid": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java:ModelReleaseCandidateResource.structureBuilds",
+            "name": "structureBuilds",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+            "declaredType": "ModelStructureBuildService"
+          },
+          {
+            "uid": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCheckServiceTest.java:ModelCheckServiceTest.structures",
+            "name": "structures",
+            "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCheckServiceTest.java",
+            "declaredType": "ModelStructureBuildService"
+          },
+          {
+            "uid": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseOrderedPublicationTest.java:ModelReleaseOrderedPublicationTest.structures",
+            "name": "structures",
+            "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseOrderedPublicationTest.java",
+            "declaredType": "ModelStructureBuildService"
+          }
+        ],
+        "processes": []
+      },
+      "impact": {
+        "target": {
+          "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java:ModelStructureBuildService",
+          "name": "ModelStructureBuildService",
+          "type": "Class",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java",
+          "bean": {
+            "framework": "spring",
+            "role": "service",
+            "annotation": "org.springframework.stereotype.Service"
+          }
+        },
+        "direction": "upstream",
+        "impactedCount": 55,
+        "risk": "MEDIUM",
+        "riskSharedAxes": "MEDIUM",
+        "riskScale": {
+          "comparableAcrossKinds": true,
+          "unusedAxes": []
+        },
+        "epistemic": "exact",
+        "summary": {
+          "direct": 9,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "byDepthCounts": {
+          "1": 9,
+          "2": 4,
+          "3": 42
+        },
+        "affected_processes": [],
+        "affected_modules": [],
+        "byDepth": {
+          "1": [
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java:ModelCheckService.ModelCheckService#5",
+              "name": "ModelCheckService",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java:ModelReleaseProgressService.ModelReleaseProgressService#6",
+              "name": "ModelReleaseProgressService",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java",
+              "name": "ModelCheckService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java",
+              "name": "ModelReleaseProgressService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "name": "ModelImportBatchDeliveryService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "name": "ModelDefinitionInputsResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "name": "ModelInputInspectionResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "name": "ModelingAccessResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            }
+          ],
+          "2": [
+            {
+              "depth": 2,
+              "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java:ModelCheckService.ModelCheckService#4",
+              "name": "ModelCheckService",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java",
+              "relationType": "CALLS",
+              "confidence": 0.85,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+              "name": "ModelImportBatchDeliveryResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+              "name": "implementation-handoff-20261114.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            }
+          ],
+          "3": [
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-lifecycle-review-20261114.md",
+              "name": "modeling-lifecycle-review-20261114.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-lifecycle-review-20261114.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+              "name": "T01-提供接入事实查询与消费判断接口.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+              "name": "T02-按已部署物理版本维护接入目标绑定.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+              "name": "T03-验证模块故障隔离与状态消费边界.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+              "name": "T01-核定ETL与ELT边界及算子执行契约.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+              "name": "T02-贯通已有图形配置到真实加工结果.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+              "name": "T03-补齐确定性去重与结果排序.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+              "name": "T04-补齐合并与条件拆分执行.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+              "name": "T05-替换脚本模拟运行并接入受控执行.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+              "name": "T06-验收ETL服务与无代码加工完整链路.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+              "name": "dbt-elt-ownership-and-slices-20261114.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md",
+              "name": "T01-定义可组合清洗表达式与函数边界.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T01-定义可组合清洗表达式与函数边界.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T02-定义容错解析与异常行去向.md",
+              "name": "T02-定义容错解析与异常行去向.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T02-定义容错解析与异常行去向.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T03-固定日期数值与参考码表语义.md",
+              "name": "T03-固定日期数值与参考码表语义.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T03-固定日期数值与参考码表语义.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md",
+              "name": "T04-编译清洗配置并验证结果一致性.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T04-编译清洗配置并验证结果一致性.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T01-定义去重保留顺序与冲突规则.md",
+              "name": "T01-定义去重保留顺序与冲突规则.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T01-定义去重保留顺序与冲突规则.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T02-按已提交批次固定可见输入快照.md",
+              "name": "T02-按已提交批次固定可见输入快照.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T02-按已提交批次固定可见输入快照.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T03-实现更正删除与局部增量重算语义.md",
+              "name": "T03-实现更正删除与局部增量重算语义.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T03-实现更正删除与局部增量重算语义.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T04-验证确定性幂等与并发更正.md",
+              "name": "T04-验证确定性幂等与并发更正.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T04-验证确定性幂等与并发更正.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T01-扩展统一步骤图与旧配置规范化.md",
+              "name": "T01-扩展统一步骤图与旧配置规范化.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T01-扩展统一步骤图与旧配置规范化.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T02-编译多步骤CTE与受支持算子.md",
+              "name": "T02-编译多步骤CTE与受支持算子.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T02-编译多步骤CTE与受支持算子.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T03-完善原工作台步骤编辑与字段传播.md",
+              "name": "T03-完善原工作台步骤编辑与字段传播.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T03-完善原工作台步骤编辑与字段传播.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T04-区分步骤边界输出模型与多目标结果.md",
+              "name": "T04-区分步骤边界输出模型与多目标结果.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T04-区分步骤边界输出模型与多目标结果.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T05-沿用代码归属与受限可视化切换.md",
+              "name": "T05-沿用代码归属与受限可视化切换.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T05-沿用代码归属与受限可视化切换.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T01-分离静态检查受限编译与数据探测.md",
+              "name": "T01-分离静态检查受限编译与数据探测.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T01-分离静态检查受限编译与数据探测.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T02-按节点子图生成有扫描预算的预览.md",
+              "name": "T02-按节点子图生成有扫描预算的预览.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T02-按节点子图生成有扫描预算的预览.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T03-定位坏行并区分模型错误与质量结果.md",
+              "name": "T03-定位坏行并区分模型错误与质量结果.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T03-定位坏行并区分模型错误与质量结果.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T04-完善预览过期缓存取消与页面反馈.md",
+              "name": "T04-完善预览过期缓存取消与页面反馈.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T04-完善预览过期缓存取消与页面反馈.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T01-从已落地ODS定位来源并发起模型草稿.md",
+              "name": "T01-从已落地ODS定位来源并发起模型草稿.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T01-从已落地ODS定位来源并发起模型草稿.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T02-在原关系图确认星型关系与测试意图.md",
+              "name": "T02-在原关系图确认星型关系与测试意图.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T02-在原关系图确认星型关系与测试意图.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T03-分开展示设计依赖部署与运行影响.md",
+              "name": "T03-分开展示设计依赖部署与运行影响.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T03-分开展示设计依赖部署与运行影响.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-queue.md",
+              "name": "sprint-queue.md",
+              "filePath": "worklog/v2.2.4/sprint-queue.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ModelingDbtCompiler",
+      "contextValid": true,
+      "context": {
+        "status": "found",
+        "symbol": {
+          "uid": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler",
+          "name": "ModelingDbtCompiler",
+          "kind": "Class",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+          "startLine": 20,
+          "endLine": 989
+        },
+        "epistemic": "exact",
+        "incoming": {
+          "imports": [
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java",
+              "name": "DbtImplementationDraftService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "name": "ModelImportBatchDeliveryService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "name": "ModelDefinitionInputsResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "name": "ModelInputInspectionResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+            },
+            {
+              "uid": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "name": "ModelingAccessResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java"
+            }
+          ]
+        },
+        "outgoing": {
+          "has_method": [
+            {
+              "uid": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.ModelingDbtCompiler#0",
+              "name": "ModelingDbtCompiler",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.addNonBlank#2",
+              "name": "addNonBlank",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.aggregations#4",
+              "name": "aggregations",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.appendUniqueTest#2",
+              "name": "appendUniqueTest",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java"
+            },
+            {
+              "uid": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler.castExpression#2",
+              "name": "castExpression",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java"
+            }
+          ]
+        },
+        "processes": []
+      },
+      "impact": {
+        "target": {
+          "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java:ModelingDbtCompiler",
+          "name": "ModelingDbtCompiler",
+          "type": "Class",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java"
+        },
+        "direction": "upstream",
+        "impactedCount": 12,
+        "risk": "MEDIUM",
+        "riskSharedAxes": "MEDIUM",
+        "riskScale": {
+          "comparableAcrossKinds": true,
+          "unusedAxes": []
+        },
+        "epistemic": "exact",
+        "summary": {
+          "direct": 5,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "byDepthCounts": {
+          "1": 5,
+          "2": 4,
+          "3": 3
+        },
+        "affected_processes": [],
+        "affected_modules": [],
+        "byDepth": {
+          "1": [
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java",
+              "name": "DbtImplementationDraftService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "name": "ModelImportBatchDeliveryService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "name": "ModelDefinitionInputsResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "name": "ModelInputInspectionResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "name": "ModelingAccessResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            }
+          ],
+          "2": [
+            {
+              "depth": 2,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringDraftService.java",
+              "name": "ModelAuthoringDraftService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringDraftService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringMigrationService.java",
+              "name": "ModelAuthoringMigrationService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringMigrationService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DbtImplementationDraftResource.java",
+              "name": "DbtImplementationDraftResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DbtImplementationDraftResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+              "name": "ModelImportBatchDeliveryResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            }
+          ],
+          "3": [
+            {
+              "depth": 3,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeliveryStatusQueryService.java",
+              "name": "ModelDeliveryStatusQueryService.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeliveryStatusQueryService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringDraftResource.java",
+              "name": "ModelAuthoringDraftResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringDraftResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringMigrationResource.java",
+              "name": "ModelAuthoringMigrationResource.java",
+              "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringMigrationResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "IngestionTaskService",
+      "contextValid": true,
+      "context": {
+        "status": "found",
+        "symbol": {
+          "uid": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService",
+          "name": "IngestionTaskService",
+          "kind": "Class",
+          "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+          "startLine": 96,
+          "endLine": 4822,
+          "bean": {
+            "framework": "spring",
+            "role": "service",
+            "annotation": "org.springframework.stereotype.Service"
+          },
+          "aop": {
+            "framework": "spring",
+            "proxied": "possible",
+            "behaviors": [
+              {
+                "annotation": "org.springframework.transaction.annotation.Transactional",
+                "behavior": "transactional",
+                "declaredOn": "class",
+                "activation": "unknown",
+                "evidenceId": "CodeElement:spring-aop:Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService:97:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+              }
+            ],
+            "advices": [],
+            "resolvedPointcuts": [],
+            "unresolvedPointcuts": []
+          }
+        },
+        "epistemic": "exact",
+        "incoming": {
+          "calls": [
+            {
+              "uid": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskExecutionFilterTest.java:IngestionTaskExecutionFilterTest.setUp#0",
+              "name": "setUp",
+              "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskExecutionFilterTest.java"
+            },
+            {
+              "uid": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.setUp#0",
+              "name": "setUp",
+              "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java"
+            },
+            {
+              "uid": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java:IngestionTaskServiceTest.setup#0",
+              "name": "setup",
+              "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java"
+            }
+          ],
+          "imports": [
+            {
+              "uid": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+              "name": "AirflowExecutionSyncService.java",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java"
+            },
+            {
+              "uid": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+              "name": "IngestionRetryService.java",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java"
+            },
+            {
+              "uid": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+              "name": "InternalApiIngestionResource.java",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java"
+            },
+            {
+              "uid": "File:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryServiceTest.java",
+              "name": "IngestionRetryServiceTest.java",
+              "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryServiceTest.java"
+            },
+            {
+              "uid": "File:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/infra/IngestionIntegrationFailureMessageTest.java",
+              "name": "IngestionIntegrationFailureMessageTest.java",
+              "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/infra/IngestionIntegrationFailureMessageTest.java"
+            }
+          ],
+          "accesses": [
+            {
+              "uid": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java:IngestionExecutionSubmissionService.IngestionExecutionSubmissionService#3",
+              "name": "IngestionExecutionSubmissionService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java"
+            },
+            {
+              "uid": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java:IngestionTaskDesignService.IngestionTaskDesignService#5",
+              "name": "IngestionTaskDesignService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java"
+            },
+            {
+              "uid": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java:IngestionRetryService.IngestionRetryService#5",
+              "name": "IngestionRetryService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java"
+            },
+            {
+              "uid": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java:IngestionTaskResource.IngestionTaskResource#16",
+              "name": "IngestionTaskResource",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java"
+            },
+            {
+              "uid": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java:InternalApiIngestionResource.InternalApiIngestionResource#2",
+              "name": "InternalApiIngestionResource",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java"
+            }
+          ]
+        },
+        "outgoing": {
+          "has_method": [
+            {
+              "uid": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.IngestionTaskService#26",
+              "name": "IngestionTaskService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+            },
+            {
+              "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.addSourceTable#2",
+              "name": "addSourceTable",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+            },
+            {
+              "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.admit#3",
+              "name": "admit",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+            },
+            {
+              "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.apiDagMigrationItem#5",
+              "name": "apiDagMigrationItem",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+            },
+            {
+              "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.appendManagedFileLandingAuditMeta#2",
+              "name": "appendManagedFileLandingAuditMeta",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+            }
+          ],
+          "advised_by": [
+            {
+              "uid": "CodeElement:spring-aop:Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService:97:org.springframework.transaction.annotation.Transactional:behavior:transactional",
+              "name": "@Transactional",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+            }
+          ]
+        },
+        "typed_properties": [
+          {
+            "uid": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java:IngestionExecutionSubmissionService.taskService",
+            "name": "taskService",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java",
+            "declaredType": "IngestionTaskService"
+          },
+          {
+            "uid": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java:IngestionTaskDesignService.taskService",
+            "name": "taskService",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java",
+            "declaredType": "IngestionTaskService"
+          },
+          {
+            "uid": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.ingestionTaskService",
+            "name": "ingestionTaskService",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+            "declaredType": "IngestionTaskService"
+          },
+          {
+            "uid": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java:IngestionRetryService.taskService",
+            "name": "taskService",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+            "declaredType": "IngestionTaskService"
+          },
+          {
+            "uid": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java:IngestionTaskResource.ingestionTaskService",
+            "name": "ingestionTaskService",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+            "declaredType": "IngestionTaskService"
+          }
+        ],
+        "processes": []
+      },
+      "impact": {
+        "target": {
+          "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService",
+          "name": "IngestionTaskService",
+          "type": "Class",
+          "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+          "bean": {
+            "framework": "spring",
+            "role": "service",
+            "annotation": "org.springframework.stereotype.Service"
+          },
+          "aop": {
+            "framework": "spring",
+            "proxied": "possible",
+            "behaviors": [
+              {
+                "annotation": "org.springframework.transaction.annotation.Transactional",
+                "behavior": "transactional",
+                "declaredOn": "class",
+                "activation": "unknown",
+                "evidenceId": "CodeElement:spring-aop:Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService:97:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+              }
+            ],
+            "advices": [],
+            "resolvedPointcuts": [],
+            "unresolvedPointcuts": []
+          }
+        },
+        "direction": "upstream",
+        "impactedCount": 89,
+        "risk": "MEDIUM",
+        "riskSharedAxes": "MEDIUM",
+        "riskScale": {
+          "comparableAcrossKinds": true,
+          "unusedAxes": []
+        },
+        "epistemic": "exact",
+        "summary": {
+          "direct": 11,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "byDepthCounts": {
+          "1": 11,
+          "2": 3,
+          "3": 75
+        },
+        "affected_processes": [],
+        "affected_modules": [],
+        "byDepth": {
+          "1": [
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java:IngestionExecutionSubmissionService.IngestionExecutionSubmissionService#3",
+              "name": "IngestionExecutionSubmissionService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java:IngestionTaskDesignService.IngestionTaskDesignService#5",
+              "name": "IngestionTaskDesignService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java:IngestionRetryService.IngestionRetryService#5",
+              "name": "IngestionRetryService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java:IngestionTaskResource.IngestionTaskResource#16",
+              "name": "IngestionTaskResource",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java:InternalApiIngestionResource.InternalApiIngestionResource#2",
+              "name": "InternalApiIngestionResource",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+              "name": "AirflowExecutionSyncService.java",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+              "name": "IngestionRetryService.java",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+              "name": "InternalApiIngestionResource.java",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+              "relationType": "IMPORTS",
+              "confidence": 1,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:worklog/v2.2.3/audit/2026-09-12-01-architecture-audit.md",
+              "name": "2026-09-12-01-architecture-audit.md",
+              "filePath": "worklog/v2.2.3/audit/2026-09-12-01-architecture-audit.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+              "name": "02-data-ingestion-stability-review-20261113.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 1,
+              "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.setIngestionTaskService#1",
+              "name": "setIngestionTaskService",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+              "relationType": "ACCESSES",
+              "confidence": 1,
+              "processes": []
+            }
+          ],
+          "2": [
+            {
+              "depth": 2,
+              "id": "File:worklog/v2.2.3/audit/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.3/audit/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+              "name": "capability-and-design.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 2,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            }
+          ],
+          "3": [
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+              "name": "implementation-handoff-20261114.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+              "name": "T01-建立接入规模与可验证环境基线.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+              "name": "T02-确认执行状态与接入业务规则.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+              "name": "T03-制定测试矩阵和资源预算.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+              "name": "T01-冻结并持久化本次抽取边界.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+              "name": "T02-处理同水位迟提交和增量更新去重.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+              "name": "T03-统一源库时区与补数字面量.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+              "name": "T04-执行增量补数及恢复对账.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+              "name": "T01-按归属和留存策略回收一次性运行文件.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+              "name": "T02-补齐接入诊断指标审计与运行手册.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+              "name": "T03-验证重启停机及长期运行退化.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+              "name": "T01-执行跨Story集成和功能回归.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+              "name": "T02-执行资源预算与并发稳定性验收.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+              "name": "T03-准备正式构建离线交付与回退方案.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+              "name": "T04-完成真实业务验收与需求关闭核对.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+              "name": "T01-提供接入事实查询与消费判断接口.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+              "name": "T02-按已部署物理版本维护接入目标绑定.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+              "name": "T03-验证模块故障隔离与状态消费边界.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+              "name": "T01-核定ETL与ELT边界及算子执行契约.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+              "name": "T02-贯通已有图形配置到真实加工结果.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+              "name": "T03-补齐确定性去重与结果排序.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+              "name": "T04-补齐合并与条件拆分执行.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+              "name": "T05-替换脚本模拟运行并接入受控执行.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+              "name": "T06-验收ETL服务与无代码加工完整链路.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+              "name": "T01-拆分触发准备阶段长事务.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+              "name": "T02-确认底层停止后完成取消.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+              "name": "T03-统一活动执行检查与目标冲突控制.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+              "name": "T04-处理异步投递拒绝与准备记录恢复.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+              "name": "T05-验证触发取消与重试竞态.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+              "name": "T01-按单执行隔离状态同步事务.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+              "name": "T02-保留目标提交幂等并补齐跨库恢复.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+              "name": "T03-隔离血缘质量及重试后续动作.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+              "name": "T04-去除执行历史查询中的同步回填副作用.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+              "name": "T01-隔离定时任务并验证调度公平性.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+              "name": "T02-为已支持数据库配置分层超时.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+              "name": "T03-协调任务队列连接池与过载反馈.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+              "name": "T01-合并上传解析并统一能力上限.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+              "name": "T02-复用执行前解密校验结果.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+              "name": "T03-验证上传保密边界与资源释放.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+              "name": "T01-定义并实现期次覆盖与重复导入规则.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+              "name": "T02-保留贴源原值并衔接业务类型映射.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+              "name": "T03-实现可预览且可追溯的清洗配方.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+              "name": "T04-隔离异常行并维持发布完整性.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+              "name": "T05-在现有接入向导展示批次与清洗结果.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+              "name": "T01-按页有界落库并一致推进检查点.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+              "name": "T02-统一API执行资源与超时终止.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+              "name": "T03-验证通用REST采集与恢复边界.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+              "name": "T01-补齐MQ采集和消费恢复.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+              "name": "T02-补齐JSON文件离线采集.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+              "name": "T03-补齐日志文件离线采集.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+              "name": "T04-形成可交付实时采集方案与恢复链路.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+              "name": "T01-验收通用文件定时批量与数据库矩阵.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+              "name": "T02-完成ERP实际接入联调与对账.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+              "name": "T03-完成PLM实际接入联调与对账.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+              "name": "T04-完成QMIS实际接入联调与对账.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+              "name": "T05-完成人员组织接入联调与边界验证.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+              "name": "T06-联通接入批次与既有质量处置.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+              "name": "T07-衔接已批准批次到分析与源文件更新.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            },
+            {
+              "depth": 3,
+              "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+              "name": "README.md",
+              "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+              "relationType": "IMPORTS",
+              "confidence": 0.8,
+              "processes": []
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "sourceChanged": false
+}

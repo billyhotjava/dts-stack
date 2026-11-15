@@ -1,0 +1,68 @@
+{
+  "environment": "开发服务器116.204.84.99，不代表模拟现场/客户规模",
+  "capturedAt": "2026-11-15T13:57:13.249477+00:00",
+  "readOnly": true,
+  "containers": [
+    {
+      "name": "dts-stack_dts-ingestion_1",
+      "image": "dts-ingestion:1.0.0",
+      "imageId": "sha256:94fcd66ed428ddacad56c7f8ffe8f6a64b6dc4b5b643f91e1fda8a8e0a268dc3",
+      "running": true,
+      "memoryLimitBytes": 0,
+      "nanoCpus": 0,
+      "explicitResourceEnvironment": {}
+    },
+    {
+      "name": "dts-stack_dts-platform_1",
+      "image": "dts-platform:1.0.0",
+      "imageId": "sha256:80a7f9a3f1d092041574dbce95ea5efbf1a7962273ba32b1ddf5be2c0e9a1ebf",
+      "running": true,
+      "memoryLimitBytes": 0,
+      "nanoCpus": 0,
+      "explicitResourceEnvironment": {}
+    },
+    {
+      "name": "dts-airflow-scheduler",
+      "image": "dts-airflow-om:2.9.3-om",
+      "imageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "running": true,
+      "memoryLimitBytes": 0,
+      "nanoCpus": 0,
+      "explicitResourceEnvironment": {}
+    },
+    {
+      "name": "dts-stack_dts-pg_1",
+      "image": "postgres:17.6",
+      "imageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "running": true,
+      "memoryLimitBytes": 0,
+      "nanoCpus": 0,
+      "explicitResourceEnvironment": {}
+    }
+  ],
+  "gaps": [
+    "Hikari有效连接池指标未取得，未设置环境变量不表示实际默认值",
+    "千万级现场样本、迟提交窗口与业务分布未完成，仍GAP",
+    "PG行数为统计估计，不是精确计数或性能证据",
+    "本次PG仅探查默认postgres库，未覆盖业务ODS数据库；0个ODS样本不代表业务库不存在ODS。"
+  ],
+  "postgresProbeExit": 0,
+  "postgres": [
+    {
+      "database": "postgres",
+      "serverVersion": "17.6 (Debian 17.6-2.pgdg13+1)",
+      "maxConnections": "300",
+      "statementTimeout": "0",
+      "timezone": "Asia/Shanghai"
+    },
+    {
+      "odsTables": []
+    }
+  ],
+  "airflow": {
+    "core.parallelism": 32,
+    "core.max_active_tasks_per_dag": 16,
+    "core.max_active_runs_per_dag": 16,
+    "scheduler.max_tis_per_query": 16
+  }
+}
