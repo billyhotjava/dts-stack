@@ -106,7 +106,7 @@ class IngestionPreparationPostgresIT {
             new AddaxJobService.AddaxJobResult("prepared", "/task-owned/job.json", Map.of()));
         when(addax.toContainerJobPath(any())).thenReturn("/opt/addax/job.json");
         when(dags.rebuildDagForTask(any(), any())).thenAnswer(call -> call.<IngestionTask>getArgument(0).getAirflowDagId());
-        workers = new ArrayList<>();
+        workers = new CopyOnWriteArrayList<>();
         transactionObservations = new ArrayList<>();
         triggerCount = 0;
         doAnswer(call -> {
@@ -389,6 +389,101 @@ class IngestionPreparationPostgresIT {
         assertThat(status(id)).isEqualTo("cancelled");
         assertThat(triggerCount).isZero();
         assertThat(jdbc.queryForObject("select end_time from ingestion_execution where id=?", java.sql.Timestamp.class, id)).isNotNull();
+    }
+
+    void configureConcurrency(int limit, String rejectPolicy) {
+        task.setSyncConfig(new ObjectMapper().createObjectNode().set("governance",
+            new ObjectMapper().createObjectNode().put("maxConcurrentRuns", limit).put("rejectPolicy", rejectPolicy)));
+        task = transactions.execute(status -> tasks.saveAndFlush(task));
+    }
+
+    void existingAttempt(String status, java.time.Instant createdAt) {
+        var attempt = new IngestionExecution();
+        attempt.setTask(task);
+        attempt.setExecutionId("existing-" + UUID.randomUUID());
+        attempt.setStatus(status);
+        attempt.setCreatedAt(createdAt);
+        transactions.executeWithoutResult(tx -> executions.saveAndFlush(attempt));
+    }
+
+    @Test
+    void latestFailedAttemptCannotHideAnOlderRunningExecutionDuringAdmission() {
+        configureConcurrency(1, "REJECT");
+        existingAttempt("running", java.time.Instant.now().minusSeconds(60));
+        existingAttempt("failed", java.time.Instant.now());
+        assertThatThrownBy(() -> service.validateAsyncExecutionRequest(task.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void cancellationPendingStillConsumesTheConfiguredExecutionSlot() {
+        configureConcurrency(1, "REJECT");
+        existingAttempt("cancel_requested", java.time.Instant.now().minusSeconds(60));
+        existingAttempt("failed", java.time.Instant.now());
+        assertThatThrownBy(() -> service.validateAsyncExecutionRequest(task.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void theThirdExecutionIsRejectedWhenBothConfiguredSlotsAreOccupied() {
+        configureConcurrency(2, "REJECT");
+        existingAttempt("running", java.time.Instant.now().minusSeconds(60));
+        existingAttempt("preparing", java.time.Instant.now());
+        assertThatThrownBy(() -> service.validateAsyncExecutionRequest(task.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void oneActiveExecutionDoesNotDisableTheSecondConfiguredSlot() {
+        configureConcurrency(2, "REJECT");
+        existingAttempt("running", java.time.Instant.now());
+        assertThatCode(() -> service.validateAsyncExecutionRequest(task.getId())).doesNotThrowAnyException();
+    }
+
+    @Test
+    void queuePolicyCanAcceptAnAttemptWhileTheRunningQuotaIsOccupied() {
+        configureConcurrency(1, "QUEUE");
+        existingAttempt("running", java.time.Instant.now());
+        var result = service.execute(task.getId());
+        assertThat(result.getStatus()).isEqualTo("preparing");
+        assertThat(workers).hasSize(1);
+    }
+
+    @Test
+    void aTaskWithCancellationPendingCannotBeRetiredAsIfItWereIdle() {
+        existingAttempt("cancel_requested", java.time.Instant.now());
+        assertThatThrownBy(() -> service.delete(task.getId())).isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("select status from ingestion_task where id=?", String.class, task.getId())).isEqualTo("active");
+    }
+
+    @Test
+    void concurrentSubmissionsRespectTwoSlotsWithoutASingleExecutionGlobalLock() throws Exception {
+        configureConcurrency(2, "REJECT");
+        var start = new CyclicBarrier(3);
+        var pool = Executors.newFixedThreadPool(3);
+        try {
+            var submissions = new ArrayList<Future<com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO>>();
+            for (int i = 0; i < 3; i++) {
+                submissions.add(pool.submit(() -> {
+                    start.await(10, TimeUnit.SECONDS);
+                    return service.execute(task.getId());
+                }));
+            }
+            int accepted = 0, rejected = 0;
+            for (var submission : submissions) {
+                try {
+                    assertThat(submission.get(10, TimeUnit.SECONDS).getStatus()).isEqualTo("preparing");
+                    accepted++;
+                } catch (ExecutionException failure) {
+                    assertThat(failure.getCause()).isInstanceOf(IllegalStateException.class)
+                        .hasMessageContaining("并发已达上限(2)");
+                    rejected++;
+                }
+            }
+            assertThat(accepted).isEqualTo(2);
+            assertThat(rejected).isEqualTo(1);
+            assertThat(jdbc.queryForObject("select count(*) from ingestion_execution where task_id=?", Integer.class, task.getId())).isEqualTo(2);
+            assertThat(workers).hasSize(2);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @AfterAll

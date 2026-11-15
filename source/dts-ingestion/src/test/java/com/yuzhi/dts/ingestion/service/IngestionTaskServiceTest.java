@@ -1798,7 +1798,7 @@ class IngestionTaskServiceTest {
         task.setStatus("active");
 
         when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(task));
-        when(executionRepository.countByTaskIdAndStatusesIgnoreCase(taskId, List.of("running", "preparing", "queued")))
+        when(executionRepository.countByTaskIdAndStatusesIgnoreCase(taskId, List.of("running", "preparing", "queued", "cancel_requested")))
             .thenReturn(1L);
 
         assertThatThrownBy(() -> ingestionTaskService.delete(taskId))
@@ -1939,13 +1939,13 @@ class IngestionTaskServiceTest {
 
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
-        when(executionRepository.countByTaskIdAndStatusesIgnoreCase(taskId, List.of("running", "preparing", "queued")))
+        when(executionRepository.countByTaskIdAndStatusesIgnoreCase(taskId, List.of("running", "preparing", "queued", "cancel_requested")))
             .thenReturn(1L);
-        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued")))
+        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued", "cancel_requested")))
             .thenReturn(List.of());
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
         var preparing = new java.util.concurrent.atomic.AtomicBoolean(false);
-        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued"))).thenAnswer(invocation -> {
+        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued", "cancel_requested"))).thenAnswer(invocation -> {
             if (preparing.get()) task.setStatus("draft");
             return List.of();
         });
@@ -2553,7 +2553,6 @@ class IngestionTaskServiceTest {
             taskId, exactDagId, "scheduled__api-r12"
         )).thenReturn(Optional.empty(), Optional.of(winner));
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
-        when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId)).thenReturn(Optional.empty());
         when(accessContractService.materializeExecutionTask(task, 12L)).thenReturn(task);
         when(executionRepository.saveAndFlush(any(IngestionExecution.class)))
             .thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate api callback"));
@@ -2820,15 +2819,15 @@ class IngestionTaskServiceTest {
         task.setId(taskId);
         task.setStatus("active");
 
-        IngestionExecution latestExecution = new IngestionExecution();
-        latestExecution.setStatus("running");
-
+        task.setSyncConfig(objectMapper.createObjectNode().set("governance",
+            objectMapper.createObjectNode().put("maxConcurrentRuns", 1).put("rejectPolicy", "REJECT")));
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
-        when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId)).thenReturn(Optional.of(latestExecution));
+        when(executionRepository.countByTaskIdAndStatusesIgnoreCase(taskId,
+            List.of("running", "preparing", "queued", "cancel_requested"))).thenReturn(1L);
 
         assertThatThrownBy(() -> ingestionTaskService.validateAsyncExecutionRequest(taskId))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("任务仍在运行中");
+            .hasMessageContaining("任务并发已达上限(1)");
         verify(taskRepository).findByIdForUpdate(taskId);
     }
 
@@ -3031,7 +3030,6 @@ class IngestionTaskServiceTest {
 
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(executionRepository.findById(executionId)).thenReturn(Optional.of(failed));
-        when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId)).thenReturn(Optional.of(failed));
 
         ingestionTaskService.retryExecution(taskId, executionId, "FAILED_ONLY");
 

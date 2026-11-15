@@ -178,7 +178,6 @@ class IngestionTaskFullRefreshExecutionTest {
             });
 
         org.mockito.Mockito.lenient().when(airflowAdapter.isEnabled()).thenReturn(false);
-        when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(any(Long.class))).thenReturn(Optional.empty());
         when(taskRepository.save(any(IngestionTask.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // Track saved executions so findById can return them in the async trigger phase

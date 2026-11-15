@@ -103,7 +103,7 @@ public class IngestionTaskService {
     private static final ZoneId GOVERNANCE_DEFAULT_ZONE = ZoneId.of("Asia/Shanghai");
     private static final Duration GOVERNANCE_QUEUE_MAX_WAIT = Duration.ofSeconds(30);
     private static final Duration GOVERNANCE_QUEUE_POLL_INTERVAL = Duration.ofSeconds(2);
-    private static final List<String> IN_PROGRESS_STATUSES = List.of("running", "preparing", "queued");
+    private static final List<String> IN_PROGRESS_STATUSES = List.of("running", "preparing", "queued", "cancel_requested");
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
@@ -2040,12 +2040,9 @@ public class IngestionTaskService {
         if (!isWithinExecutionWindow(policy)) {
             throw new IllegalStateException("不在允许执行窗口内，当前策略窗口: " + policy.windowDisplay());
         }
-        Optional<IngestionExecution> latestExecution = executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId);
-        if (latestExecution.isPresent()
-            && ("running".equalsIgnoreCase(latestExecution.get().getStatus())
-                || "preparing".equalsIgnoreCase(latestExecution.get().getStatus()))
-            && policy.maxConcurrentRuns() <= 1) {
-            throw new IllegalStateException("任务仍在运行中，请稍后重试");
+        long activeExecutions = executionRepository.countByTaskIdAndStatusesIgnoreCase(taskId, IN_PROGRESS_STATUSES);
+        if (activeExecutions >= policy.maxConcurrentRuns() && !"QUEUE".equalsIgnoreCase(policy.rejectPolicy())) {
+            throw new IllegalStateException("任务并发已达上限(" + policy.maxConcurrentRuns() + ")，请等待已有执行完成");
         }
         return task;
     }

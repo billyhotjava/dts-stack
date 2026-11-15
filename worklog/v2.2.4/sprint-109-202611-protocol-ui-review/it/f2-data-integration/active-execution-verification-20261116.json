@@ -1,0 +1,279 @@
+{
+  "date": "2026-11-16",
+  "task": "F2/S2/T03",
+  "taskStatus": "IN_PROGRESS",
+  "scope": "同任务活动额度及取消占用；不是共享目标/全部排队治理完成",
+  "baseCommit": "3e2975bab89d8ad504fed50cbb2220403c243f81",
+  "testedSource": "remote working tree; verify final commit using sourceSha256",
+  "sourceSha256": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "dec5b9fbf82afbbde618e50ce306b32d2c20209e4e2637370f3241d4d36d1171",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java": "d47773089f17e152d17b7edc9c337c78cab3b58eaffbeb7dcaf82fcbb48ed8c5",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java": "40f2d1fa8f8750dba82e52b1994238f4e247c30eea6e6f1d849984b05f81d9e2",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java": "348958d41d186ff076f8c1f284aa41989a9c7168910043f81f55f0445934b5f6"
+  },
+  "environment": {
+    "host": "116.204.84.99",
+    "directory": "/opt/prod/s10/v2.2.4",
+    "branch": "v2.2.4",
+    "architecture": "arm64",
+    "java": "21",
+    "postgres": "17.6",
+    "databaseScope": "task-owned f2_ database and unique schemas"
+  },
+  "command": "./mvnw -o -q -pl dts-ingestion -am -Dtest=ExecutionPollingPostgresIT,ApiIngestionExecutorTest,AirflowExecutionSyncServiceTest,IngestionTaskServiceTest,OdsReadinessEvidencePostgresIT,ApiRawLandingServiceTest,IngestionTaskFullRefreshExecutionTest,IngestionPreparationPostgresIT,IngestionTaskResourceTest,ModelFileBatchPostgresIT,ApiSourceConfigNormalizerTest,IncrementalSyncServiceTest,AddaxJobServiceTest,IncrementalReadSnapshotPostgresIT,ApiHttpEngineTest,IngestionExecutionCommandServiceTest,ApiHttpSourceConnectorTest,IngestionTaskAdmissionTransactionTest,AirflowAdapterTest,AtomicModelRefreshPostgresIT,AirflowPinnedTriggerTest,IngestionTaskExecutionFilterTest -Dsurefire.failIfNoSpecifiedTests=false test",
+  "exitCode": 0,
+  "tests": 378,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.ExecutionPollingPostgresIT",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.002"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutorTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.114"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AirflowExecutionSyncServiceTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.042"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionTaskServiceTest",
+      "tests": "97",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.614"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.OdsReadinessEvidencePostgresIT",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.117"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiRawLandingServiceTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.168"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionTaskFullRefreshExecutionTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.792"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionPreparationPostgresIT",
+      "tests": "18",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "6.695"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.web.rest.IngestionTaskResourceTest",
+      "tests": "35",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.993"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.ModelFileBatchPostgresIT",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.127"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiSourceConfigNormalizerTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.006"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.IncrementalSyncServiceTest",
+      "tests": "21",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.168"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AddaxJobServiceTest",
+      "tests": "57",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.436"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.IncrementalReadSnapshotPostgresIT",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.13"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngineTest",
+      "tests": "40",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.805"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionExecutionCommandServiceTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.007"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpSourceConnectorTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.007"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionTaskAdmissionTransactionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "5.685"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AirflowAdapterTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.004"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshPostgresIT",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.858"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AirflowPinnedTriggerTest",
+      "tests": "10",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.008"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionTaskExecutionFilterTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.01"
+    }
+  ],
+  "red": {
+    "tests": "17",
+    "failures": "4",
+    "errors": "1",
+    "cases": [
+      {
+        "name": "cancellationPendingStillConsumesTheConfiguredExecutionSlot",
+        "failure": "\nExpecting code to raise a throwable."
+      },
+      {
+        "name": "aTaskWithCancellationPendingCannotBeRetiredAsIfItWereIdle",
+        "failure": "\nExpecting code to raise a throwable."
+      },
+      {
+        "name": "latestFailedAttemptCannotHideAnOlderRunningExecutionDuringAdmission",
+        "failure": "\nExpecting code to raise a throwable."
+      },
+      {
+        "name": "theThirdExecutionIsRejectedWhenBothConfiguredSlotsAreOccupied",
+        "failure": "\nExpecting code to raise a throwable."
+      }
+    ]
+  },
+  "concurrency": {
+    "submittedSimultaneously": 3,
+    "configuredSlots": 2,
+    "accepted": 2,
+    "rejected": 1,
+    "persistence": "real JPA transactions and task row lock"
+  },
+  "gaps": [
+    "cross-task shared target append/replace conflicts",
+    "larger queue fairness and reservation",
+    "full manual/scheduled/retry concurrency acceptance",
+    "customer capacity/production EXPLAIN and real deployment"
+  ],
+  "stages": {
+    "sourceAndDeveloperTests": "PASS within stated scope",
+    "formalBuildAndDelivery": "NOT_RUN",
+    "containerDeployment": "NOT_RUN",
+    "realPageAndBusinessAcceptance": "NOT_RUN"
+  },
+  "graph": {
+    "scope": "all",
+    "file": "graph-active-execution-precommit-20261116.json",
+    "partial": false,
+    "truncated": false,
+    "summary": {
+      "changed_count": 118,
+      "affected_count": 4,
+      "changed_files": 34,
+      "risk_level": "medium"
+    },
+    "indexedCommit": "3e2975bab89d8ad504fed50cbb2220403c243f81",
+    "preEditImpact": {
+      "target": {
+        "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.loadExecutableTask#1",
+        "name": "loadExecutableTask",
+        "type": "Method",
+        "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+      },
+      "risk": "HIGH",
+      "impactedCount": 15,
+      "summary": {
+        "direct": 4,
+        "processes_affected": 1,
+        "modules_affected": 3
+      }
+    },
+    "globalProcessEnumeration": "capped; absent flows do not imply absence of callers",
+    "otherSessionsIncludedInAllScope": true
+  }
+}
