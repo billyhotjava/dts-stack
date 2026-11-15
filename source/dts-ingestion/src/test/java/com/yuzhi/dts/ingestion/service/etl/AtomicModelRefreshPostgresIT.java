@@ -91,6 +91,9 @@ class AtomicModelRefreshPostgresIT {
  @Test void successfulEmptyBatchClearsOldDataWithoutDroppingTheTable() throws Exception {
   jdbc.execute("delete from "+stage);execution.setRowsRead(0L);execution.setRowsWritten(0L);
   service.commit(task,execution);
+  execution.setRowsRead(null);execution.setRowsWritten(null);execution.setRowsFailed(null);
+  service.commit(task,execution);
+  assertThat(execution.getRowsRead()).isZero();assertThat(execution.getRowsWritten()).isZero();
   assertThat(jdbc.queryForObject("select count(*) from "+target,Long.class)).isZero();
   assertThat(jdbc.queryForObject("select ?::regclass::oid::bigint",Long.class,target)).isEqualTo(binding.path("objectId").asLong());
  }
@@ -158,4 +161,27 @@ class AtomicModelRefreshPostgresIT {
   assertThat(jdbc.queryForObject("select id from "+target+" where content='more'",Long.class)).isGreaterThan(Math.max(2L,issued));
  }
  private void assertOld(){assertThat(jdbc.queryForList("select content from "+target,String.class)).containsExactly("old");}
+
+ @Test void committedBatchCanReplayAfterANewerExecutionWasAdmitted() throws Exception {
+  service.commit(task,execution);
+  jdbc.execute("insert into ingestion_execution(id,task_id,task_revision_id) values(11,1,1)");
+  service.commit(task,execution);
+  assertThat(jdbc.queryForList("select content from "+target,String.class)).containsExactly("new");
+  assertThat(jdbc.queryForObject("select ?::regclass::oid::bigint",Long.class,target)).isEqualTo(binding.path("objectId").asLong());
+ }
+ @Test void committedBatchCanBeRecognizedAfterCancellationIntentWonTheMetadataLock() throws Exception {
+  service.commit(task,execution);
+  jdbc.update("update ingestion_execution set status='cancel_requested' where id=10");
+  service.commit(task,execution);
+  assertThat(jdbc.queryForList("select content from "+target,String.class)).containsExactly("new");
+ }
+ @Test void committedBatchRestoresStatisticsWithoutDependingOnAirflowLogs() throws Exception {
+  service.commit(task,execution);
+  execution.setRowsRead(null);execution.setRowsWritten(null);execution.setRowsFailed(null);
+  service.commit(task,execution);
+  assertThat(execution.getRowsRead()).isEqualTo(1L);
+  assertThat(execution.getRowsWritten()).isEqualTo(1L);
+  assertThat(execution.getRowsFailed()).isZero();
+  assertThat(jdbc.queryForObject("select content from "+AtomicModelRefreshPlan.quote(schema)+".stg_demo",String.class)).isEqualTo("new");
+ }
 }

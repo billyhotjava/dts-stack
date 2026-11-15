@@ -172,4 +172,21 @@ describe("execution cancellation", () => {
 		expect(fixture.success).not.toHaveBeenCalled();
 		expect(fixture.info).toHaveBeenCalledWith("运行状态已更新，请查看执行记录");
 	});
+
+	it("shows an unconfirmed target batch as a readable diagnostic without allowing rerun", async () => {
+		fixture.rows = [
+			{
+				...row("running"),
+				failureCategory: "COMMIT_UNCONFIRMED",
+				errorMessage: "MODEL_REFRESH_COMMIT_UNCONFIRMED：本批次是否已生效尚未确认，请保留暂存记录。",
+			},
+		];
+		await act(async () => {
+			root.render(<ExecutionHistoryTable taskId={13} />);
+		});
+		expect(host.textContent).toContain("批次待核查");
+		expect(host.textContent).toContain("本批次是否已生效尚未确认");
+		expect(host.textContent).not.toContain("COMMIT_UNCONFIRMED");
+		expect(buttons("整批重跑")).toHaveLength(0);
+	});
 });

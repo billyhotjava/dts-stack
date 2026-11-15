@@ -2,6 +2,10 @@ package com.yuzhi.dts.ingestion.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
+import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshService;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO;
 import com.yuzhi.dts.ingestion.service.etl.AirflowClient;
@@ -27,6 +31,8 @@ public class IngestionExecutionCommandService {
     private final IngestionExecutionMapper executionMapper;
     private final AirflowClient airflowClient;
     private final IngestionRuntimeControl runtimeControl;
+    private final AtomicModelRefreshService atomicRefresh;
+    private final IngestionAccessContractService accessContracts;
     private final TransactionTemplate transactions;
 
     public IngestionExecutionCommandService(
@@ -34,12 +40,16 @@ public class IngestionExecutionCommandService {
         IngestionExecutionMapper executionMapper,
         AirflowClient airflowClient,
         IngestionRuntimeControl runtimeControl,
+        AtomicModelRefreshService atomicRefresh,
+        IngestionAccessContractService accessContracts,
         PlatformTransactionManager transactionManager
     ) {
         this.executionRepository = executionRepository;
         this.executionMapper = executionMapper;
         this.airflowClient = airflowClient;
         this.runtimeControl = runtimeControl;
+        this.atomicRefresh = atomicRefresh;
+        this.accessContracts = accessContracts;
         this.transactions = new TransactionTemplate(transactionManager);
         this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -52,6 +62,7 @@ public class IngestionExecutionCommandService {
     public IngestionExecutionDTO cancel(Long taskId, Long executionId) {
         CancellationWork work = transactions.execute(tx -> requestCancellation(taskId, executionId));
         if (!"cancel_requested".equals(normalize(work.response().getStatus()))) return work.response();
+        boolean signalUnconfirmed = false;
         try {
             requireSnapshotIdentity(work);
             if (work.snapshot() != null) runtimeControl.requestCancellation(work.snapshot());
@@ -63,14 +74,18 @@ public class IngestionExecutionCommandService {
                 }
                 airflowClient.setDagRunStateStrict(work.dagId(), work.runId(), "failed");
             }
-            return reconcile(work);
         } catch (RuntimeException failure) {
-            // This is the API command boundary. Intent is already durable; expose the
-            // unconfirmed signal without silently changing it into cancellation success.
+            // The cancellation intent is durable; a signal failure cannot hide a target commit.
+            signalUnconfirmed = true;
             LOG.warn("event=ingestion_cancel_unconfirmed execution={} error_type={}",
                 executionId, failure.getClass().getSimpleName());
+        }
+        IngestionExecutionDTO result = reconcileCancellation(taskId, executionId);
+        if (signalUnconfirmed && "cancel_requested".equals(normalize(result.getStatus()))
+            && (result.getErrorMessage() == null || !result.getErrorMessage().startsWith("MODEL_REFRESH_COMMIT_UNCONFIRMED"))) {
             return savePendingReason(work, "CANCEL_SIGNAL_UNCONFIRMED：取消请求已保留，暂时无法确认数据写入已停止，可重新请求取消并查看日志。");
         }
+        return result;
     }
 
     /** Scheduled observers use the same proof path without issuing another external signal. */
@@ -110,23 +125,95 @@ public class IngestionExecutionCommandService {
     }
 
     private IngestionExecutionDTO reconcile(CancellationWork work) {
-        requireSnapshotIdentity(work);
-        if (work.snapshot() == null)
-            return savePendingReason(work, "CANCEL_STOP_PROOF_REQUIRED：取消请求已提交，尚未确认数据写入停止，请联系运维核查本次运行。");
-        if (!runtimeControl.stopped(work.snapshot()))
-            return savePendingReason(work, "CANCEL_WAITING_FOR_RUNTIME_STOP：取消请求已提交，等待所有写入进程停止。");
-        if (work.snapshot().path("requiresCommitRecovery").asBoolean(false))
-            return savePendingReason(work, "MODEL_REFRESH_COMMIT_RECONCILIATION_REQUIRED：数据写入已停止，仍需核对本批次是否已生效，请联系运维核查。");
+        boolean stopped = false;
+        String stopReason = "CANCEL_STOP_PROOF_REQUIRED：取消请求已提交，尚未确认数据写入停止，请联系运维核查本次运行。";
+        try {
+            requireSnapshotIdentity(work);
+            if (work.snapshot() != null) {
+                stopped = runtimeControl.stopped(work.snapshot());
+                stopReason = "CANCEL_WAITING_FOR_RUNTIME_STOP：取消请求已提交，等待所有写入进程停止。";
+            }
+        } catch (RuntimeException failure) {
+            LOG.warn("event=ingestion_cancel_stop_observation_failed execution={} error_type={}",
+                work.executionId(), failure.getClass().getSimpleName());
+            stopReason = "CANCEL_STOP_PROOF_UNCONFIRMED：暂时无法确认数据写入已停止，系统将继续核查。";
+        }
+        final boolean stopConfirmed = stopped;
+        final String pendingStopReason = stopReason;
         return transactions.execute(tx -> {
             IngestionExecution current = requireOwnedExecution(work.taskId(), work.executionId(), true);
-            if (samePendingRun(current, work)) {
-                current.setStatus("cancelled");
-                current.setEndTime(Instant.now());
-                current.setErrorMessage(null);
+            if (!samePendingRun(current, work)) return executionMapper.toDto(current);
+            IngestionTask runtimeTask = accessContracts.materializeExecutionTask(current.getTask(), current.getTaskRevisionId());
+            if (!atomicRefresh.requiresCommitRecovery(runtimeTask)) {
+                if (stopConfirmed) {
+                    current.setStatus("cancelled");
+                    current.setEndTime(Instant.now());
+                    current.setErrorMessage(null);
+                    current.setFailureCategory(null);
+                    current.setFailureAdvice(null);
+                } else {
+                    current.setErrorMessage(pendingStopReason);
+                }
+                return executionMapper.toDto(executionRepository.save(current));
+            }
+            boolean hasNewerExecution = executionRepository.existsByTaskIdAndIdGreaterThan(work.taskId(), current.getId());
+            final AtomicModelRefreshService.CommitObservation target;
+            try {
+                target = atomicRefresh.observeCommit(runtimeTask, current);
+            } catch (Exception failure) {
+                LOG.warn("event=cancel_target_observation_failed execution={} error_type={}",
+                    current.getId(), failure.getClass().getSimpleName());
+                current.setErrorMessage("MODEL_REFRESH_COMMIT_UNCONFIRMED：暂时无法核对本批次是否已生效，请保留暂存记录并核查日志。");
+                current.setFailureCategory("COMMIT_UNCONFIRMED");
+                current.setFailureAdvice("请保留本次运行的暂存记录，由系统继续核查批次提交结果。");
+                return executionMapper.toDto(executionRepository.save(current));
+            }
+            if (target.state() == AtomicModelRefreshService.CommitState.UNKNOWN) {
+                current.setErrorMessage("MODEL_REFRESH_COMMIT_UNCONFIRMED：缺少本批次提交证据，继续等待核查。");
+                current.setFailureCategory("COMMIT_UNCONFIRMED");
+                current.setFailureAdvice("请保留本次运行的暂存记录，由系统继续核查批次提交结果。");
+                return executionMapper.toDto(executionRepository.save(current));
+            }
+            boolean committed = target.state() == AtomicModelRefreshService.CommitState.COMMITTED;
+            if (!committed && !stopConfirmed) {
                 current.setFailureCategory(null);
                 current.setFailureAdvice(null);
-                executionRepository.save(current);
+                current.setErrorMessage(pendingStopReason);
+                return executionMapper.toDto(executionRepository.save(current));
             }
+            current.setStatus(committed ? "success" : "cancelled");
+            current.setEndTime(Instant.now());
+            current.setRowsWritten(committed ? target.rowsWritten() : 0L);
+            if (committed) {
+                LOG.info("event=model_refresh_commit_recovered execution={} rows={} source=cancel_reconciliation",
+                    current.getId(), target.rowsWritten());
+                current.setRowsRead(target.rowsWritten());
+                current.setRowsFailed(0L);
+                if (StringUtils.hasText(current.getQualityPolicyRef()) && !StringUtils.hasText(current.getQualityWorkflowId())
+                    && !StringUtils.hasText(current.getQualityWorkflowStatus())) {
+                    current.setQualityWorkflowStatus("PENDING");
+                    current.setQualityWorkflowNextRetryAt(Instant.now());
+                }
+            }
+            current.setErrorMessage(null);
+            current.setFailureCategory(null);
+            current.setFailureAdvice(null);
+            executionRepository.save(current);
+            if (!hasNewerExecution) {
+                current.getTask().setLastExecutionStatus(current.getStatus());
+                if (committed) current.getTask().setLastExecutedAt(current.getEndTime());
+            }
+            if (stopConfirmed) TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    try {
+                        atomicRefresh.cleanup(runtimeTask, current.getId());
+                    } catch (Exception cleanupFailure) {
+                        // Publication/cancellation is committed. Preserve that result and its identifiable stage.
+                        LOG.warn("event=cancel_stage_cleanup_failed execution={} error_type={}",
+                            current.getId(), cleanupFailure.getClass().getSimpleName());
+                    }
+                }
+            });
             return executionMapper.toDto(current);
         });
     }

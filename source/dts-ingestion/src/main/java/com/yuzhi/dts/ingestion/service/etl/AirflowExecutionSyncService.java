@@ -383,10 +383,37 @@ public class AirflowExecutionSyncService {
             // Only the cancellation observer can confirm container exit and target commit facts.
             return;
         }
+        // Read latest-attempt ownership before dirtying the entity: this query must not force an early flush.
+        boolean hasNewerExecution = executionRepository.existsByTaskIdAndIdGreaterThan(execution.getTask().getId(), execution.getId());
+        boolean targetAlreadyCommitted = false;
+        if (AtomicModelRefreshPlan.required(task)) {
+            try {
+                var target = atomicRefresh.observeCommit(task, execution);
+                if (target.state() == AtomicModelRefreshService.CommitState.UNKNOWN) {
+                    retainUnconfirmedRefresh(execution);
+                    return;
+                }
+                if (target.state() == AtomicModelRefreshService.CommitState.COMMITTED) {
+                    targetAlreadyCommitted = true;
+                    LOG.info("event=model_refresh_commit_recovered execution={} rows={} source=target_marker",
+                        execution.getId(), target.rowsWritten());
+                    status = "success";
+                    errorMessage = null;
+                    execution.setRowsRead(target.rowsWritten());
+                    execution.setRowsWritten(target.rowsWritten());
+                    execution.setRowsFailed(0L);
+                }
+            } catch (Exception failure) {
+                LOG.warn("event=model_refresh_observation_failed execution={} cause={}",
+                    execution.getId(), failure.getClass().getSimpleName());
+                retainUnconfirmedRefresh(execution);
+                return;
+            }
+        }
         if (status.equalsIgnoreCase(execution.getStatus())) {
             return;
         }
-        if ("success".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status)) {
+        if (!targetAlreadyCommitted && ("success".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status))) {
             if (statistics != null) {
                 execution.setRowsRead(statistics.totalRecords());
                 execution.setRowsWritten(statistics.writtenRecords());
@@ -410,14 +437,37 @@ public class AirflowExecutionSyncService {
                 errorMessage = "暂存阶段：" + (StringUtils.hasText(errorMessage) ? errorMessage : "接入未完成")
                     + " 本批次未提交到模型表，原数据已保留。";
         }
-        if ("success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task)) {
+        if ("success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task) && !targetAlreadyCommitted) {
             try {
                 atomicRefresh.commit(task, execution);
             } catch (Exception failure) {
-                status = "failed";
-                execution.setRowsWritten(null);
-                errorMessage = "MODEL_REFRESH_COMMIT_UNCONFIRMED：整批接入未确认成功，请检查接入日志";
-                LOG.warn("event=model_refresh_commit_failed execution={} cause={}", execution.getId(), failure.getClass().getSimpleName(), failure);
+                LOG.warn("event=model_refresh_commit_failed execution={} cause={}", execution.getId(), failure.getClass().getSimpleName());
+                // A lost target COMMIT response is not evidence of rollback.
+                final AtomicModelRefreshService.CommitObservation target;
+                try {
+                    target = atomicRefresh.observeCommit(task, execution);
+                } catch (Exception observationFailure) {
+                    LOG.warn("event=model_refresh_recovery_observation_failed execution={} cause={}",
+                        execution.getId(), observationFailure.getClass().getSimpleName());
+                    retainUnconfirmedRefresh(execution);
+                    return;
+                }
+                if (target.state() == AtomicModelRefreshService.CommitState.UNKNOWN) {
+                    retainUnconfirmedRefresh(execution);
+                    return;
+                }
+                if (target.state() == AtomicModelRefreshService.CommitState.COMMITTED) {
+                    LOG.info("event=model_refresh_commit_recovered execution={} rows={} source=lost_commit_response",
+                        execution.getId(), target.rowsWritten());
+                    execution.setRowsRead(target.rowsWritten());
+                    execution.setRowsWritten(target.rowsWritten());
+                    execution.setRowsFailed(0L);
+                    errorMessage = null;
+                } else {
+                    status = "failed";
+                    execution.setRowsWritten(0L);
+                    errorMessage = "MODEL_REFRESH_NOT_COMMITTED：本批次未提交到模型表，原数据已保留，请查看执行日志。";
+                }
             }
         }
         execution.setStatus(status);
@@ -451,11 +501,11 @@ public class AirflowExecutionSyncService {
         }
 
         IngestionTask canonicalTask = execution.getTask() != null ? execution.getTask() : task;
-        canonicalTask.setLastExecutionStatus(status);
-        if ("success".equalsIgnoreCase(status)) {
-            canonicalTask.setLastExecutedAt(execution.getEndTime());
+        if (!hasNewerExecution) {
+            canonicalTask.setLastExecutionStatus(status);
+            if ("success".equalsIgnoreCase(status)) canonicalTask.setLastExecutedAt(execution.getEndTime());
+            taskRepository.save(canonicalTask);
         }
-        taskRepository.save(canonicalTask);
         cleanModelRefreshStageAfterCommit(task, execution);
         LOG.info("[airflow] synced execution {} status={}", execution.getId(), status);
         try {
@@ -505,6 +555,14 @@ public class AirflowExecutionSyncService {
         }
     }
 
+    private void retainUnconfirmedRefresh(IngestionExecution execution) {
+        execution.setEndTime(null);
+        execution.setErrorMessage("MODEL_REFRESH_COMMIT_UNCONFIRMED：本批次是否已生效尚未确认，系统将继续核查；请检查原目标与暂存记录。");
+        execution.setFailureCategory("COMMIT_UNCONFIRMED");
+        execution.setFailureAdvice("核对原执行的目标提交标记，确认前不要清理暂存记录或重新替换目标数据。");
+        executionRepository.save(execution);
+    }
+
     private void cleanModelRefreshStageAfterCommit(IngestionTask task, IngestionExecution execution) {
         if (!AtomicModelRefreshPlan.required(task)) return;
         Runnable cleanup = () -> {
@@ -512,7 +570,7 @@ public class AirflowExecutionSyncService {
                 atomicRefresh.cleanup(task, execution.getId());
             } catch (Exception failure) {
                 LOG.warn("event=model_refresh_stage_cleanup_failed execution={} cause={}",
-                    execution.getId(), failure.getClass().getSimpleName(), failure);
+                    execution.getId(), failure.getClass().getSimpleName());
             }
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

@@ -286,6 +286,15 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 				terminal: true,
 			};
 		}
+		if (normalized === "running" && execution.failureCategory === "COMMIT_UNCONFIRMED") {
+			return {
+				percent: 85,
+				status: "active",
+				stage: "批次待核查",
+				detail: executionExplanation(execution.errorMessage) || "正在核对本批次是否已生效，请勿重复运行。",
+				terminal: false,
+			};
+		}
 		if (normalized === "cancel_requested") {
 			return {
 				percent: 85,
@@ -845,10 +854,10 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 					return "-";
 				}
 				const normalized = normalizeText(record.failureCategory).toUpperCase();
-				const color = normalized.startsWith("GOVERNANCE") ? "warning" : "error";
+				const color = normalized.startsWith("GOVERNANCE") || normalized === "COMMIT_UNCONFIRMED" ? "warning" : "error";
 				return (
 					<Tooltip title={normalizeText(record.failureAdvice) || undefined}>
-						<Tag color={color}>{record.failureCategory}</Tag>
+						<Tag color={color}>{normalized === "COMMIT_UNCONFIRMED" ? "批次待核查" : record.failureCategory}</Tag>
 					</Tooltip>
 				);
 			},
@@ -906,6 +915,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		{ label: "治理拒绝", value: "GOVERNANCE_LIMIT" },
 		{ label: "治理队列超时", value: "GOVERNANCE_QUEUE_TIMEOUT" },
 		{ label: "运行时错误", value: "RUNTIME_ERROR" },
+		{ label: "批次待核查", value: "COMMIT_UNCONFIRMED" },
 	];
 
 	if (!task) {

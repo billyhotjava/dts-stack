@@ -45,6 +45,8 @@ class IngestionPreparationPostgresIT {
     IngestionTask task;
     AirflowAdapter adapter;
     AirflowClient airflow;
+    AtomicModelRefreshService commandAtomic;
+    IngestionAccessContractService commandContracts;
     AirflowDagService dags;
     TargetTableProvisioner target;
     AddaxJobService addax;
@@ -98,6 +100,8 @@ class IngestionPreparationPostgresIT {
         task = transactions.execute(status -> tasks.saveAndFlush(task));
         adapter = mock(AirflowAdapter.class);
         airflow = mock(AirflowClient.class);
+        commandAtomic = mock(AtomicModelRefreshService.class);
+        commandContracts = mock(IngestionAccessContractService.class);
         dags = mock(AirflowDagService.class);
         target = mock(TargetTableProvisioner.class);
         addax = mock(AddaxJobService.class);
@@ -200,7 +204,7 @@ class IngestionPreparationPostgresIT {
         var worker = executor.submit(this::drain);
         try {
             assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
-            var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow, new IngestionRuntimeControl(), transactionManager);
+            var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow, new IngestionRuntimeControl(), commandAtomic, commandContracts, transactionManager);
             var cancelled = transactions.execute(tx -> command.cancel(task.getId(), id));
             assertThat(cancelled.getStatus()).isEqualTo("cancel_requested");
             verify(airflow, never()).setDagRunStateStrict(anyString(), anyString(), anyString());
@@ -522,7 +526,7 @@ class IngestionPreparationPostgresIT {
     }
 
     IngestionExecutionCommandService commandService() {
-        var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow, new IngestionRuntimeControl(), transactionManager);
+        var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow, new IngestionRuntimeControl(), commandAtomic, commandContracts, transactionManager);
         var proxy = new ProxyFactory(command);
         proxy.setProxyTargetClass(true);
         proxy.addAdvice(new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
@@ -571,13 +575,17 @@ class IngestionPreparationPostgresIT {
     }
 
     @Test
-    void fullRefreshTargetCommitMustBeReconciledBeforeCancellationTerminalState() {
+    void fullRefreshTargetCommitMustBeReconciledBeforeCancellationTerminalState() throws Exception {
         long id = submit();
         drain();
         enroll(id, true);
+        when(commandAtomic.requiresCommitRecovery(any())).thenReturn(true);
+        when(commandContracts.materializeExecutionTask(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(commandAtomic.observeCommit(any(), any())).thenReturn(new AtomicModelRefreshService.CommitObservation(
+            AtomicModelRefreshService.CommitState.UNKNOWN, null));
         var response = commandService().cancel(task.getId(), id);
         assertThat(response.getStatus()).isEqualTo("cancel_requested");
-        assertThat(response.getErrorMessage()).contains("MODEL_REFRESH_COMMIT_RECONCILIATION_REQUIRED");
+        assertThat(response.getErrorMessage()).contains("MODEL_REFRESH_COMMIT_UNCONFIRMED");
     }
 
     @Test
@@ -602,7 +610,7 @@ class IngestionPreparationPostgresIT {
         java.nio.file.Files.writeString(java.nio.file.Path.of(snapshot.path("directory").asText()).resolve("start-" + "a".repeat(32) + ".json"), "{");
         var response = commandService().cancel(task.getId(), id);
         assertThat(response.getStatus()).isEqualTo("cancel_requested");
-        assertThat(response.getErrorMessage()).contains("CANCEL_SIGNAL_UNCONFIRMED");
+        assertThat(response.getErrorMessage()).contains("CANCEL_STOP_PROOF_UNCONFIRMED");
         assertThat(status(id)).isEqualTo("cancel_requested");
     }
 

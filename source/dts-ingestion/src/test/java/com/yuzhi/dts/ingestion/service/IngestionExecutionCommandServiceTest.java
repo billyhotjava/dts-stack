@@ -36,6 +36,8 @@ class IngestionExecutionCommandServiceTest {
             executionRepository,
             new IngestionExecutionMapper(),
             airflowClient, new com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeControl(),
+            org.mockito.Mockito.mock(com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshService.class),
+            org.mockito.Mockito.mock(IngestionAccessContractService.class),
             transactionManager()
         );
     }

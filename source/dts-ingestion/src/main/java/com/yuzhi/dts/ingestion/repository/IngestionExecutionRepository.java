@@ -151,6 +151,8 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
      */
     Optional<IngestionExecution> findFirstByTaskIdOrderByCreatedAtDesc(Long taskId);
 
+    boolean existsByTaskIdAndIdGreaterThan(Long taskId, Long executionId);
+
     /**
      * 删除任务的全部执行记录
      */

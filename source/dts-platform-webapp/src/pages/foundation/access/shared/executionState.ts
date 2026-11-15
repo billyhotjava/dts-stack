@@ -25,4 +25,4 @@ export const isExecutionInProgress = (status?: string) =>
 	["pending", "preparing", "queued", "running", "cancel_requested"].includes(normalize(status));
 
 export const executionExplanation = (message?: string | null) =>
-	String(message || "").replace(/^(?:CANCEL_[A-Z_]+|MODEL_REFRESH_COMMIT_RECONCILIATION_REQUIRED)[:：]\s*/, "");
+	String(message || "").replace(/^(?:CANCEL_[A-Z_]+|MODEL_REFRESH_[A-Z_]+)[:：]\s*/, "");

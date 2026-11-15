@@ -91,6 +91,8 @@ class AirflowExecutionSyncServiceTest {
         task.setSyncMode("full_refresh");task.setSourceType("csv");
         var config=new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();config.putObject("modelTarget").put("schemaVersion",1);task.setDestinationConfig(config);
         var execution = runningExecution(501L,"manual__refresh",task);
+        when(atomicRefresh.observeCommit(task, execution)).thenReturn(new AtomicModelRefreshService.CommitObservation(
+            AtomicModelRefreshService.CommitState.NOT_COMMITTED, null));
         pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-refresh","manual__refresh"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200,Map.of("state","success")));

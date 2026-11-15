@@ -1,0 +1,466 @@
+{
+  "scope": "F2/S3/T02 developer implementation verification",
+  "date": "2026-11-16",
+  "status": "PASS_SOURCE_AND_DEV_TESTS",
+  "environment": {
+    "host": "116.204.84.99",
+    "directory": "/opt/prod/s10/v2.2.4",
+    "branch": "v2.2.4",
+    "testedBaseCommit": "6fc9d647126b1e93a3bf4e7d001ad1f345837389",
+    "candidateWasUncommitted": true,
+    "architecture": "linux/arm64",
+    "metadataDatabase": "f2_b1_20261115",
+    "targetDatabase": "isolated f2_target_<uuid> in process-exit test; unique QA schemas otherwise",
+    "credentialsRecorded": false
+  },
+  "sourceHashes": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java": "421e1487e1c4030a88fa17da110351719e28c6a427370eab974a3c46d1c5ab0a",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java": "25b1564c4baf7687c4c83e1a0fadc907feda539a406e83ba2264ab4b0c12907a",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java": "dc697730cea9e0d1aff1664b59a5936d6e8426bf9871f2d7d7fdbedba683e51b",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshService.java": "5f98ece8b99b2ea179d629ee01646775f34f5934014b0351eabf43c0492a4d3f",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandServiceTest.java": "81a2ba4fa3f53401e01f86194b2a37ecebe2a244503c8270b48d4e4cc916dda8",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java": "f8a652bc8ae247d55fa5d5c04a2b3401925c5a0aebae161fc5057dc08933ec6f",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java": "24f2d11e01fda3117dd298b89a811ef67a870772e9409200347eba1740dc79c9",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshPostgresIT.java": "3386259ecf3a5323409dbb64fc7b20d448e48f5eaae6aabb9a3ba5a5ddf39c8b",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java": "88d36f94b6d84a34f6bb32eac80336f6f50ad983bfca19f337e275c091cb68f6",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/CommitRecoveryCrashProbe.java": "7d58e2946510419a5faa6b444494e1d51635d01b269d0e0670b1880bc71f3a8e",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/executionState.ts": "117e6614b369fd8b4fc0f8c3b6012c2d45d0b3a5360f92db5cc3f322f10ac937",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx": "f3d921593e214b787c7c9b6ce52e3646b8b1652329e0db4b9ab2c0824a43c295",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx": "746f020b2bddd3f8cf56c9ad6813184895e2fb99ea29fae686707b114a9aee77"
+  },
+  "java": {
+    "suiteCount": 26,
+    "totals": {
+      "tests": 450,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.ExecutionPollingPostgresIT",
+        "tests": 23,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutorTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowExecutionSyncServiceTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionCancellationObserverTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskServiceTest",
+        "tests": 97,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.OdsReadinessEvidencePostgresIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiRawLandingServiceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskFullRefreshExecutionTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionPreparationPostgresIT",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.web.rest.IngestionTaskResourceTest",
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.ModelFileBatchPostgresIT",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiSourceConfigNormalizerTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowDagServiceTest",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.IncrementalSyncServiceTest",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AddaxJobServiceTest",
+        "tests": 57,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.IncrementalReadSnapshotPostgresIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeControlTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngineTest",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionExecutionCommandServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowClientTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpSourceConnectorTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskAdmissionTransactionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowAdapterTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshPostgresIT",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.etl.AirflowPinnedTriggerTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "com.yuzhi.dts.ingestion.service.IngestionTaskExecutionFilterTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "command": "Maven Java21 isolated tool container; ./mvnw -o -q -pl dts-ingestion -am -Dtest=AddaxJobServiceTest,AirflowAdapterTest,AirflowClientTest,AirflowDagServiceTest,AirflowExecutionSyncServiceTest,AirflowPinnedTriggerTest,ApiHttpEngineTest,ApiHttpSourceConnectorTest,ApiIngestionExecutorTest,ApiRawLandingServiceTest,ApiSourceConfigNormalizerTest,AtomicModelRefreshPostgresIT,ExecutionPollingPostgresIT,IncrementalReadSnapshotPostgresIT,IncrementalSyncServiceTest,IngestionCancellationObserverTest,IngestionExecutionCommandServiceTest,IngestionPreparationPostgresIT,IngestionRuntimeControlTest,IngestionTaskAdmissionTransactionTest,IngestionTaskExecutionFilterTest,IngestionTaskFullRefreshExecutionTest,IngestionTaskResourceTest,IngestionTaskServiceTest,ModelFileBatchPostgresIT,OdsReadinessEvidencePostgresIT -Dsurefire.failIfNoSpecifiedTests=false test",
+    "coverage": {
+      "tool": "JaCoCo 0.8.13",
+      "changedLines": [
+        {
+          "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java",
+          "executableLines": 78,
+          "coveredLines": 71
+        },
+        {
+          "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+          "executableLines": 56,
+          "coveredLines": 53
+        },
+        {
+          "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshService.java",
+          "executableLines": 52,
+          "coveredLines": 51
+        }
+      ],
+      "wholeClassCounters": [
+        {
+          "name": "com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService",
+          "counters": [
+            {
+              "type": "BRANCH",
+              "missed": "22",
+              "covered": "80"
+            },
+            {
+              "type": "LINE",
+              "missed": "8",
+              "covered": "144"
+            }
+          ]
+        },
+        {
+          "name": "com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService",
+          "counters": [
+            {
+              "type": "BRANCH",
+              "missed": "126",
+              "covered": "210"
+            },
+            {
+              "type": "LINE",
+              "missed": "111",
+              "covered": "426"
+            }
+          ]
+        },
+        {
+          "name": "com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshService",
+          "counters": [
+            {
+              "type": "BRANCH",
+              "missed": "29",
+              "covered": "63"
+            },
+            {
+              "type": "LINE",
+              "missed": "5",
+              "covered": "151"
+            }
+          ]
+        }
+      ],
+      "note": "Line coverage includes executable lines only. Whole-class older branches are not all covered."
+    }
+  },
+  "frontend": {
+    "reactTests": 6,
+    "rowStatisticsTests": 3,
+    "legacyCssTests": 4,
+    "nodeSourceContractTests": 15,
+    "total": 28,
+    "typescript": "PASS",
+    "biomeFormat": "PASS",
+    "fullPageChrome95": "NOT_RUN"
+  },
+  "faults": {
+    "originalTargetRed": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 3,
+      "type": "domain rejections before fix"
+    },
+    "originalPollingRed": {
+      "tests": 3,
+      "failures": 3,
+      "errors": 0
+    },
+    "missingOrDamagedStopProtocolRed": {
+      "tests": 2,
+      "failures": 2,
+      "errors": 0
+    },
+    "processExit": {
+      "separateTargetDatabase": true,
+      "childExitCode": 23,
+      "metadataTransactionWasNotCommitted": true,
+      "targetWritesAfterRecovery": 1,
+      "targetOidPreserved": true
+    },
+    "lostCommitReply": "real Connection.commit succeeds then proxy raises SQL08006",
+    "lostReplyAndFailedReobservation": "remains active with COMMIT_UNCONFIRMED then recovers original success",
+    "stopReceipts": "synthetic matching protocol files; not a real Docker stop acceptance"
+  },
+  "graph": {
+    "impact": [
+      {
+        "target": "IngestionExecutionCommandService",
+        "risk": "MEDIUM",
+        "summary": {
+          "direct": 3,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "directCallers": [
+          {
+            "depth": 1,
+            "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionCancellationObserver.java:IngestionCancellationObserver.IngestionCancellationObserver#2",
+            "name": "IngestionCancellationObserver",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionCancellationObserver.java",
+            "relationType": "ACCESSES",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+            "name": "02-data-ingestion-stability-review-20261113.md",
+            "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+            "relationType": "IMPORTS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java:IngestionTaskResource.setExecutionCommandService#1",
+            "name": "setExecutionCommandService",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+            "relationType": "ACCESSES",
+            "confidence": 1,
+            "processes": []
+          }
+        ],
+        "riskNote": null
+      },
+      {
+        "target": "AtomicModelRefreshService",
+        "risk": "MEDIUM",
+        "summary": {
+          "direct": 3,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "directCallers": [
+          {
+            "depth": 1,
+            "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java:IngestionExecutionCommandService.IngestionExecutionCommandService#7",
+            "name": "IngestionExecutionCommandService",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java",
+            "relationType": "ACCESSES",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java",
+            "name": "IngestionExecutionCommandService.java",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+            "name": "02-data-ingestion-stability-review-20261113.md",
+            "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+            "relationType": "IMPORTS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ],
+        "riskNote": null
+      },
+      {
+        "target": "ExecutionPollingPostgresIT",
+        "risk": "UNKNOWN",
+        "summary": {
+          "direct": 0,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "directCallers": [],
+        "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+      },
+      {
+        "target": "IngestionPreparationPostgresIT",
+        "risk": "UNKNOWN",
+        "summary": {
+          "direct": 0,
+          "processes_affected": 0,
+          "modules_affected": 0
+        },
+        "directCallers": [],
+        "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+      }
+    ],
+    "detectChanges": "graph-commit-recovery-precommit-20261116.json",
+    "operationStatus": "PASS",
+    "globalFlowCoverage": "CAPPED; absent flow is not proof of no dependency",
+    "indexedAt": "2026-11-15T21:23:27.732Z",
+    "indexedCommit": "6fc9d647126b1e93a3bf4e7d001ad1f345837389",
+    "sourceHashMatches": 13,
+    "summary": {
+      "changed_count": 190,
+      "affected_count": 1,
+      "changed_files": 42,
+      "risk_level": "medium"
+    },
+    "partial": false,
+    "truncated": false,
+    "includesOtherSessionsChanges": true
+  },
+  "stages": {
+    "sourceAndDeveloperTests": "PASS",
+    "formalBuildAndDelivery": "NOT_RUN",
+    "imageIdentityVerification": "NOT_RUN",
+    "deployment": "NOT_RUN",
+    "realAirflowAddaxStop": "NOT_RUN",
+    "realPageAndChrome95": "NOT_RUN",
+    "customerDataReconciliation": "NOT_RUN"
+  },
+  "remaining": [
+    "F2/S3/T03 after-action isolation",
+    "F2/S3/T04 read-only queries",
+    "F2/S2 remaining protocols/shared target exclusion",
+    "F2/S10 retained stage/runtime cleanup",
+    "real production profile and business acceptance"
+  ]
+}

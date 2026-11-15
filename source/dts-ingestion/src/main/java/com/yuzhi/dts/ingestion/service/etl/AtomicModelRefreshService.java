@@ -40,28 +40,99 @@ public class AtomicModelRefreshService {
         }
     }
 
-    @org.springframework.transaction.annotation.Transactional
-    public void commit(IngestionTask task,IngestionExecution execution) throws Exception {
-        if(!AtomicModelRefreshPlan.required(task)) return;
-        if(execution.getRowsRead()==null || execution.getRowsWritten()==null || execution.getRowsFailed()==null
+
+    public boolean requiresCommitRecovery(IngestionTask task) {
+        return AtomicModelRefreshPlan.required(task);
+    }
+
+    public enum CommitState { COMMITTED, NOT_COMMITTED, UNKNOWN }
+    public record CommitObservation(CommitState state, Long rowsWritten) {}
+
+    /**
+     * Target observation is used while the caller owns this execution's metadata lock.
+     * The target/stage lock order matches replacement and drains an in-flight target
+     * transaction before absence of a commit marker can be trusted.
+     */
+    public CommitObservation observeCommit(IngestionTask task, IngestionExecution execution) throws Exception {
+        if (!AtomicModelRefreshPlan.required(task)) throw new IllegalArgumentException("MODEL_REFRESH_REQUIRED");
+        JsonNode binding = task.getDestinationConfig().path("modelTarget");
+        var info = sources.resolveJdbcInfo(UUID.fromString(binding.path("dataSourceId").asText()));
+        return observeCommit(info, binding, execution.getId());
+    }
+
+    private CommitObservation observeCommit(JdbcMetadataService.JdbcConnectionInfo info, JsonNode binding, Long executionId)
+        throws Exception {
+        try (Connection connection = metadata.openConnection(info); var sql = connection.createStatement()) {
+            if (!connection.getCatalog().equals(binding.path("databaseName").asText()))
+                throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
+            connection.setAutoCommit(false);
+            sql.setQueryTimeout(10);
+            sql.execute("SET LOCAL lock_timeout='5s'");
+            sql.execute("SET LOCAL statement_timeout='10s'");
+            String target = AtomicModelRefreshPlan.quote(binding.path("schemaName").asText()) + "."
+                + AtomicModelRefreshPlan.quote(binding.path("tableName").asText());
+            String stage = AtomicModelRefreshPlan.quote(binding.path("schemaName").asText()) + "."
+                + AtomicModelRefreshPlan.quote(AtomicModelRefreshPlan.stageName(executionId));
+            sql.execute("LOCK TABLE " + target + " IN SHARE ROW EXCLUSIVE MODE");
+            boolean exists;
+            try (var query = connection.prepareStatement("select to_regclass(?) is not null")) {
+                query.setQueryTimeout(10);
+                query.setString(1, stage);
+                try (var row = query.executeQuery()) { row.next(); exists = row.getBoolean(1); }
+            }
+            CommitObservation observation;
+            if (!exists) {
+                observation = new CommitObservation(CommitState.UNKNOWN, null);
+            } else {
+                sql.execute("LOCK TABLE " + stage + " IN ACCESS EXCLUSIVE MODE");
+                if (requireStageOwner(connection, stage, binding, executionId)) {
+                    try (var row = sql.executeQuery("select count(*) from " + stage)) {
+                        row.next();
+                        observation = new CommitObservation(CommitState.COMMITTED, row.getLong(1));
+                    }
+                } else {
+                    observation = new CommitObservation(CommitState.NOT_COMMITTED, null);
+                }
+            }
+            connection.rollback(); // Read-only observation: release both locks before returning.
+            return observation;
+        }
+    }
+
+    // Domain rejections occur before publication or after the target transaction has rolled back.
+    // The metadata caller can therefore persist their failure without a rollback-only marker.
+    @org.springframework.transaction.annotation.Transactional(noRollbackFor = IllegalStateException.class)
+    public void commit(IngestionTask task, IngestionExecution execution) throws Exception {
+        if (!AtomicModelRefreshPlan.required(task)) return;
+        String status = ledger.queryForObject("select status from ingestion_execution where id=? for update", String.class, execution.getId());
+        JsonNode binding = task.getDestinationConfig().path("modelTarget");
+        var connectionInfo = sources.resolveJdbcInfo(UUID.fromString(binding.path("dataSourceId").asText()));
+        CommitObservation observation = observeCommit(connectionInfo, binding, execution.getId());
+        if (observation.state() == CommitState.COMMITTED) {
+            // The original target transaction already checked complete counts and zero rejected rows.
+            // Recover that original attempt even if its log statistics or local status were lost.
+            execution.setRowsRead(observation.rowsWritten());
+            execution.setRowsWritten(observation.rowsWritten());
+            execution.setRowsFailed(0L);
+            return;
+        }
+        if (!"running".equalsIgnoreCase(status)) throw new IllegalStateException("MODEL_REFRESH_EXECUTION_NOT_RUNNING");
+        if (observation.state() == CommitState.UNKNOWN) throw new IllegalStateException("MODEL_REFRESH_COMMIT_UNCONFIRMED");
+        if (execution.getRowsRead()==null || execution.getRowsWritten()==null || execution.getRowsFailed()==null
             || execution.getRowsFailed()!=0 || execution.getRowsWritten()<0
             || !execution.getRowsRead().equals(execution.getRowsWritten()))
             throw new IllegalStateException("MODEL_REFRESH_INCOMPLETE_BATCH：接入行数未完整核对，原数据已保留");
-        String status = ledger.queryForObject("select status from ingestion_execution where id=? for update", String.class, execution.getId());
-        if (!"running".equalsIgnoreCase(status))
-            throw new IllegalStateException("MODEL_REFRESH_EXECUTION_NOT_RUNNING");
-        JsonNode binding=task.getDestinationConfig().path("modelTarget");
         platform.validateModelIngestionTarget(binding);
-        var connectionInfo=sources.resolveJdbcInfo(UUID.fromString(binding.path("dataSourceId").asText()));
-        try(Connection connection=metadata.openConnection(connectionInfo)) {
+        // Reuse the same resolved endpoint for observation and replacement.
+        try (Connection connection = metadata.openConnection(connectionInfo)) {
             connection.setAutoCommit(false);
-            boolean committed=false;
+            boolean committed = false;
             try {
-                replace(connection,task,binding,execution);
+                replace(connection, task, binding, execution);
                 connection.commit();
-                committed=true;
+                committed = true;
             } finally {
-                if(!committed) connection.rollback();
+                if (!committed) connection.rollback();
             }
         }
     }
@@ -137,6 +208,7 @@ public class AtomicModelRefreshService {
             sql.execute("SET LOCAL lock_timeout='5s'");
             sql.execute("SET LOCAL statement_timeout='60s'");
             sql.execute("LOCK TABLE "+target+" IN SHARE ROW EXCLUSIVE MODE");
+            if (requireStageOwner(connection,stage,binding,execution.getId())) return;
             try(var query=connection.prepareStatement("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=? and c.relname=? and c.relkind='r'")) {
                 query.setString(1,schema);query.setString(2,table);
                 try(var row=query.executeQuery()) {
@@ -153,7 +225,6 @@ public class AtomicModelRefreshService {
                 """,Long.class,binding.path("modelSpecId").asText(),binding.path("physicalVersion").asText(),binding.path("objectId").asText(),
                 fileBatch==null?null:task.getId(),fileBatch==null?null:task.getId());
             if(newer==null || newer>execution.getId()) throw new IllegalStateException("MODEL_REFRESH_SUPERSEDED：已有更新接入批次，本批次未替换原数据");
-            if (requireStageOwner(connection,stage,binding,execution.getId())) return;
             try(var rows=sql.executeQuery("select count(*) from "+stage)) {
                 rows.next();
                 if(rows.getLong(1)!=execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH：暂存行数不一致，原数据已保留");
