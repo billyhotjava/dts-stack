@@ -1,0 +1,25 @@
+{
+  "baseline": {
+    "exit": 1,
+    "errors": 2,
+    "warnings": 1,
+    "diagnostic_categories": {
+      "lint/complexity/noUselessFragments:information": 1,
+      "suppressions/unused:warning": 1,
+      "assist/source/organizeImports:error": 1,
+      "format:error": 1
+    }
+  },
+  "current": {
+    "exit": 1,
+    "errors": 2,
+    "warnings": 1,
+    "diagnostic_categories": {
+      "lint/complexity/noUselessFragments:information": 1,
+      "suppressions/unused:warning": 1,
+      "assist/source/organizeImports:error": 1,
+      "format:error": 1
+    }
+  },
+  "new_diagnostics": false
+}

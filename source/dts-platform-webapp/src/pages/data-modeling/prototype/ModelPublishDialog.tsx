@@ -616,7 +616,7 @@ function ModelPublishFlow({
 			) : null}
 			{structure.dropped.length ? (
 				<div className="dmx-inline-error" role="alert">
-					未能自动试算：{structure.dropped.join("；")}
+					旧等待已结束：{structure.dropped.join("；")}
 				</div>
 			) : null}
 			{structure.failure ? (

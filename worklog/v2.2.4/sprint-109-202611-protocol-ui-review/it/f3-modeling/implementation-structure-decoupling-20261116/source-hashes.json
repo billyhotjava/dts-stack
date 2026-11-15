@@ -1,0 +1,20 @@
+{
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelBuildWaitRepository.java": "9cf1d727743a93b08a55c06689e4104bb7970594bb67089bbc37eb91cdd16e29",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitService.java": "0c545ef87b2baf243c363c3bc97429daa944cdedc8cf8cee94500b048b6940dc",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java": "90d5956a79962d1d041ea2f9eff52d3c5fe5a03bbb69870a75a8237cb3281a94",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java": "443ae77faf4ca8adf28a13cd7ef944d165618af4b8aeb045aeed36e859968971",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java": "64e381f01dd054b0a6597cbbfcdf915230f1112c44e6f515711863f97fa68a4f",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java": "0a09d7df55ede28260bd67229f8dd2fb0b848b01bc29a407f027db560a17a92f",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java": "f060162401603538d48c8ea626b697f72348b6644123e0f0a7a5f63edc1f797a",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java": "589ba39eb4862040e984a13ddf620c28c8bf1115fcf42e3068bb6d514639096c",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildServiceTest.java": "194f035ed52ffdae4763a95d183c7815d16d1f9f4dd7605cfd2db864544380b4",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java": "4c95f3f48f85f87e5c36de97c849c7ad919117f7ace4c2ace53d407d75851410",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLegacyOdsBuildRecoveryTest.java": "da151f0aee6d365b117a03d49b7f3de200a0e3b9d31f6ef0e4b4b643afe650f5",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.test.tsx": "2ff59737f542b1c5c4e533562e018a48df3572c0a7af0222384d8de003278fe9",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.tsx": "b2b98d29977ae959c3189c277ee894f9995050a27bb84d87db545dab52b03031",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx": "5bed3ba51ccd4ccf0b33161904b209cc19d0d249830b5d7391c2ac79fc6f5a2d",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.test.tsx": "fa26448bbd9fab81c7b96f0159d3b3faf9d7656178ae45bd18b12a319ed5a481",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.tsx": "f0ee38c95fe63cc35f9da81653e24ef55f3f6284ecbe6ae664095735211d4fdb",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.test.tsx": "5ab9fb5324d0e682f0aee080ee4b578d0aef7b88ae26c83834b88b7bf4362e62",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx": "def806d5bdf11c04c0f731219520cfffa43b9c0fdf956d6cae7e47ebf36bfe6b"
+}

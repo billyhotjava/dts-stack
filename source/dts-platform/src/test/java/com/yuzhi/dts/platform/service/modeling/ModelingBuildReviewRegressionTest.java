@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.*;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.*;
@@ -39,7 +38,7 @@ class ModelingBuildReviewRegressionTest {
     }
 
     @Test
-    void aMissingUpstreamIsIncludedInTheStructureBuildButOnlyTheRootWaitsForATrial() {
+    void includesMissingUpstreamsWithoutSchedulingDataRuns() {
         var access = mock(ModelReleaseCandidateApplicationService.class);
         var repository = mock(ModelReleaseCandidateRepository.class);
         var commands = mock(ModelReleaseCandidateService.class);
@@ -47,8 +46,7 @@ class ModelingBuildReviewRegressionTest {
         var deps = mock(ModelImplementationDependencyService.class);
         var ods = mock(OdsPreparationService.class);
         var schemas = mock(OdsTargetSchemaInspector.class);
-        var waits = mock(ModelBuildWaitRepository.class);
-        var service = new ModelStructureBuildService(access, repository, commands, starts, deps, ods, schemas, waits);
+        var service = new ModelStructureBuildService(access, repository, commands, starts, deps, ods, schemas);
         var root = node(GOOD, "dwd_review", "text", "table");
         var upstream = node(BAD, "dim_review", "text", "table");
         when(repository.findByIdempotencyKey(anyString(), anyString())).thenReturn(Optional.empty());
@@ -75,7 +73,7 @@ class ModelingBuildReviewRegressionTest {
         var command = ArgumentCaptor.forClass(CreateCandidateCommand.class);
         verify(commands).createStructureBuild(eq(TENANT), eq(ACTOR), command.capture());
         assertThat(command.getValue().entries()).extracting(ScopeEntryCommand::modelSpecId).containsExactlyInAnyOrder(GOOD, BAD);
-        assertThat(result.waiting()).isEqualTo(1);
+        assertThat(result.waiting()).isZero();
     }
 
     @Test
@@ -93,63 +91,19 @@ class ModelingBuildReviewRegressionTest {
         assertThat(inspect("text", "text", "view", "TABLE")).isEqualTo(TargetAction.REBUILD);
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
-    void anInvalidModelDoesNotDropAnIndependentHealthyTrial(boolean rejectedByPreview) {
-        var waits = mock(ModelBuildWaitRepository.class);
-        var deps = mock(ModelImplementationDependencyService.class);
-        var candidates = mock(ModelReleaseCandidateApplicationService.class);
-        var repository = mock(ModelReleaseCandidateRepository.class);
-        var builds = mock(ModelReleaseCandidateBuildService.class);
-        var auth = mock(ModelingExecutionAuthorization.class);
-        var transactionManager = mock(org.springframework.transaction.PlatformTransactionManager.class);
-        when(transactionManager.getTransaction(any())).thenAnswer(call -> new org.springframework.transaction.support.SimpleTransactionStatus());
-        var service = new ModelBuildWaitService(waits, deps, candidates, repository, builds, auth, transactionManager);
-        var group = new ModelBuildWaitRepository.Group(TENANT, PLAN, "dev");
-        var goodWait = wait(GOOD);
-        var badWait = wait(BAD);
-        when(waits.waiting(group)).thenReturn(List.of(goodWait, badWait));
-        when(waits.lockWaiting(eq(group), any())).thenAnswer(call -> List.of(goodWait, badWait).stream()
-            .filter(row -> row.id().equals(call.getArgument(1))).findFirst());
-        when(waits.matchesBuild(any(), any())).thenReturn(true);
-        when(waits.markStarted(anyList(), any())).thenReturn(1);
-        when(repository.listActiveForPlan(TENANT, PLAN)).thenReturn(List.of());
-        var goodNode = node(GOOD, "dim_good", "text", "table");
-        var badNode = node(BAD, "dim_bad", "text", "table");
-        when(deps.resolvePlan(eq(TENANT), eq(PLAN), anyList())).thenReturn(new PlanResolution(List.of(GOOD, BAD),
-            Map.of(GOOD, goodNode, BAD, badNode), Map.of()));
-        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenAnswer(call -> {
-            PreviewCommand command = call.getArgument(3);
-            var preview = mock(Preview.class);
-            when(preview.blockers()).thenReturn(rejectedByPreview && command.requestedModelSpecIds().contains(BAD)
-                ? List.of(new Blocker("MODEL_SQL_READ_SET_VIOLATION", BAD, "invalid SQL on bad model", Map.of())) : List.of());
-            return preview;
-        });
-        UUID candidateId = UUID.randomUUID();
-        when(builds.build(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any())).thenAnswer(call -> {
-            ModelReleaseCandidateBuildService.BuildCommand command = call.getArgument(4);
-            if (command.entries().stream().anyMatch(entry -> entry.modelSpecId().equals(BAD))) {
-                throw new ModelReleaseCandidateException("MODEL_MATERIALIZATION_PLAN_BLOCKED", "invalid SQL on bad model",
-                    ModelReleaseCandidateException.Kind.UNPROCESSABLE, Map.of("blockerCodes", List.of("MODEL_SQL_READ_SET_VIOLATION")));
-            }
-            return result(candidate(candidateId, DeliveryStatus.BUILDING));
-        });
-
-        var result = service.advance(group);
-
-        assertThat(result.startedCandidates()).containsExactly(candidateId);
-        verify(waits).markStarted(List.of(goodWait.id()), candidateId);
-        verify(waits, never()).markDropped(argThat(ids -> ids.contains(goodWait.id())), anyString(), anyString());
-    }
-
     private static TargetAction inspect(String expected, String actual, String materialization, String kind) {
         var schemas = mock(OdsTargetSchemaInspector.class);
-        var service = new ModelStructureBuildService(null, null, null, null, null, null, schemas, null);
+        var service = new ModelStructureBuildService(null, null, null, null, null, null, schemas);
         var table = new OdsSchemaDiff.Table(true, kind, 1L,
             List.of(OdsSchemaDiff.Column.observed("value", actual, true, false, "NONE", null)), List.of());
         when(schemas.inspect(anyList())).thenReturn(Map.of("target_review",
             new OdsTargetSchemaInspector.Observation("db", "public", "target_review", "checksum", Instant.EPOCH, table)));
-        return service.inspectTargets(List.of(node(GOOD, "target_review", expected, materialization)), Map.of()).getFirst().action();
+        var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
+        var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
+        properties.setExecutionTargetKey("pg-review");
+        service.useBuildRecords(records, properties);
+        when(records.builtRelations(eq(TENANT), eq("dev"), eq("pg-review"), any())).thenReturn(Map.of(GOOD, "target_review"));
+        return service.inspectTargets(TENANT, "dev", List.of(node(GOOD, "target_review", expected, materialization)), Map.of()).getFirst().action();
     }
 
     private static ResolvedModel node(UUID id, String name, String type, String materialization) {
@@ -164,11 +118,6 @@ class ModelingBuildReviewRegressionTest {
         when(implementation.settings()).thenReturn(Map.of()); when(implementation.inputs()).thenReturn(List.of());
         when(implementation.materialization()).thenReturn(materialization);
         return new ResolvedModel(model, implementation, null);
-    }
-
-    private static ModelBuildWaitRepository.Wait wait(UUID model) {
-        return new ModelBuildWaitRepository.Wait(UUID.randomUUID(), TENANT, PLAN, "dev", model, 1, 1,
-            "WITH_MISSING_UPSTREAMS", ACTOR, null, ModelBuildWaitRepository.Status.WAITING, null, null, null, null, 0, Instant.now(), Instant.now());
     }
 
     private static CandidateView candidate(UUID id, DeliveryStatus status) {

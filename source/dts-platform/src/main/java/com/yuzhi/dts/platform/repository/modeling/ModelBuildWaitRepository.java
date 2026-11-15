@@ -98,6 +98,22 @@ public class ModelBuildWaitRepository {
         }
     }
 
+    /** Retire at most limit pending legacy requests, skipping rows held by a concurrent cancel or worker. */
+    public int retireAutomaticTrials(int limit, String code, String message) {
+        return jdbc.update(
+            """
+            with pending as (
+                select id from modeling_build_wait where status='WAITING'
+                 order by created_at,id limit ? for update skip locked
+            )
+            update modeling_build_wait w set status='DROPPED',outcome_code=?,outcome_message=?,
+                waiting_for=null,updated_at=current_timestamp
+             from pending p where w.id=p.id and w.status='WAITING'
+            """,
+            limit, code, truncate(message)
+        );
+    }
+
     /** Round-robin over plans that still have waiting models. */
     public Optional<Group> nextGroup(Group after) {
         List<Group> groups = jdbc.query(

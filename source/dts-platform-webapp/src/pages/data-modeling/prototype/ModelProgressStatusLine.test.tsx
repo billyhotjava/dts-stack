@@ -156,7 +156,7 @@ it("points a model that waits for ODS data to data access", async () => {
 
 	const link = document.body.querySelector("a");
 	expect(link?.getAttribute("href")).toBe("/foundation/data-sources");
-	expect(text()).toContain("r3·表已建·等待ods_patent_register接入数据，接入后自动试算");
+	expect(text()).toContain("r3·表已建·等待ods_patent_register接入数据，接入后需单独发起数据运行");
 });
 
 it("says unsaved or unsubmitted changes before any progress", async () => {

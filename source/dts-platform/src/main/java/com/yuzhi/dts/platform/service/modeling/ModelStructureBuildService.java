@@ -1,6 +1,5 @@
 package com.yuzhi.dts.platform.service.modeling;
 
-import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
@@ -31,7 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Stage 4 of the modeling flow: create the tables of the selected models without reading upstream data.
+ * Deploy the selected model structures without scheduling a subsequent data run.
  *
  * <p>ODS tables are created or migrated by the platform and reused by dbt, so their data is never touched. For the
  * other layers only missing tables are created (dbt run --empty --full-refresh); existing tables with matching
@@ -43,7 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ModelStructureBuildService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModelStructureBuildService.class);
-    private static final String DEFAULT_REASON = "建表：只建结构，不读取上游数据";
+    private static final String DEFAULT_REASON = "结构部署：不安排数据运行";
     private static final int MAX_MODELS = 100;
 
     public enum TargetAction {
@@ -57,11 +56,7 @@ public class ModelStructureBuildService {
         KEEP,
     }
 
-    /** {@code strategy} is used for the trial builds that follow once ODS has data; null means with missing upstreams. */
-    /**
-     * {@code waitFor} names the models whose trial build should follow; null means every requested model. Upstream
-     * tables built along with a selection are listed in {@code modelSpecIds} only: their data comes with the trial.
-     */
+    /** Strategy selects the structure dependency scope. Legacy waitFor requests require a separate data action. */
     public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
         List<UUID> waitFor) {
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy) {
@@ -83,10 +78,7 @@ public class ModelStructureBuildService {
         }
     }
 
-    /**
-     * {@code build} is null when every selected table already exists with the model's columns. {@code waiting} models
-     * get a trial build as soon as their ODS tables have data (see {@link ModelBuildWaitService}).
-     */
+    /** build is null when all targets are kept. waiting remains zero: structure actions never schedule trials. */
     public record StructureBuildResult(CandidateView build, List<TargetView> targets, boolean replayed, int waiting) {
         public StructureBuildResult(CandidateView build, List<TargetView> targets, boolean replayed) {
             this(build, targets, replayed, 0);
@@ -100,7 +92,6 @@ public class ModelStructureBuildService {
     private final ModelImplementationDependencyService dependencies;
     private final OdsPreparationService odsPreparation;
     private final OdsTargetSchemaInspector schemas;
-    private final ModelBuildWaitRepository waits;
     private com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository observations;
     private com.yuzhi.dts.platform.config.ModelMaterializationProperties materialization;
 
@@ -121,8 +112,7 @@ public class ModelStructureBuildService {
         ModelMaterializationStartService starts,
         ModelImplementationDependencyService dependencies,
         OdsPreparationService odsPreparation,
-        OdsTargetSchemaInspector schemas,
-        ModelBuildWaitRepository waits
+        OdsTargetSchemaInspector schemas
     ) {
         this.access = access;
         this.repository = repository;
@@ -131,7 +121,6 @@ public class ModelStructureBuildService {
         this.dependencies = dependencies;
         this.odsPreparation = odsPreparation;
         this.schemas = schemas;
-        this.waits = waits;
     }
 
     @Transactional
@@ -145,6 +134,10 @@ public class ModelStructureBuildService {
         if (planId == null) throw invalid("planId is required");
         if (command == null || command.environment() == null || command.environment().isBlank()) {
             throw invalid("environment is required");
+        }
+        if (command.waitFor() != null && !command.waitFor().isEmpty()) {
+            throw new ModelReleaseCandidateException("MODEL_STRUCTURE_TRIAL_REQUIRES_EXPLICIT_ACTION",
+                "结构部署不安排自动试算；请单独规划并发起数据运行", Kind.BAD_REQUEST);
         }
         List<UUID> requested = command.modelSpecIds() == null ? List.of()
             : command.modelSpecIds().stream().filter(Objects::nonNull).distinct().sorted().toList();
@@ -218,8 +211,7 @@ public class ModelStructureBuildService {
             .map(TargetView::modelSpecId).sorted().toList();
         if (build.isEmpty()) {
             LOG.info("event=model_structure_build_skipped plan={} models={}", planId, requested.size());
-            int waiting = registerWaits(tenantId, actorId, planId, command, models, null);
-            return new StructureBuildResult(null, List.copyOf(targets), false, waiting);
+            return new StructureBuildResult(null, List.copyOf(targets), false);
         }
         List<ScopeEntryCommand> entries = new ArrayList<>();
         for (int index = 0; index < build.size(); index++) {
@@ -234,25 +226,9 @@ public class ModelStructureBuildService {
         var started = starts.startWithBuild(
             tenantId, actorId, draft.candidate().id(), draft.candidate().version(), key(intent, "start"), reason
         );
-        int waiting = registerWaits(tenantId, actorId, planId, command, models, draft.candidate().id());
         LOG.info("event=model_structure_build_started plan={} candidate={} models={} kept={}", planId,
             draft.candidate().id(), build.size(), requested.size() - build.size());
-        return new StructureBuildResult(started.command().candidate(), List.copyOf(targets), false, waiting);
-    }
-
-    /** Every selected model waits for its trial build; the wait job starts it once the tables and ODS data are there. */
-    private int registerWaits(String tenantId, String actorId, UUID planId, StructureBuildCommand command,
-        List<ResolvedModel> models, UUID structureCandidateId) {
-        if (waits == null) return 0;
-        Strategy strategy = command.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : command.strategy();
-        Set<UUID> waitFor = Set.copyOf(command.waitFor() == null ? command.modelSpecIds() : command.waitFor());
-        List<ModelBuildWaitRepository.NewWait> rows = models.stream()
-            .filter(model -> waitFor.contains(model.model().id()))
-            .map(model -> new ModelBuildWaitRepository.NewWait(model.model().id(), model.model().revision(),
-                model.implementation().implementationRevision())).toList();
-        if (rows.isEmpty()) return 0;
-        waits.register(tenantId, planId, command.environment().trim(), strategy.name(), actorId, structureCandidateId, rows);
-        return rows.size();
+        return new StructureBuildResult(started.command().candidate(), List.copyOf(targets), false);
     }
 
     /**

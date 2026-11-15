@@ -100,12 +100,13 @@ class ModelReleaseProgressServiceTest {
 
         var view = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD, DWS));
 
-        assertThat(view.models()).extracting(ModelProgress::data).containsExactly(DataState.WAITING_DATA, DataState.TRIAL_BUILT);
+        assertThat(view.models()).extracting(ModelProgress::data).containsExactly(DataState.NONE, DataState.TRIAL_BUILT);
         assertThat(view.models()).extracting(ModelProgress::structure).containsExactly(StructureState.READY, StructureState.READY);
-        assertThat(view.models().getFirst().waitingFor()).containsExactly("ods_order", "ods_customer");
+        assertThat(view.models().getFirst().waitingFor()).isEmpty();
+        assertThat(view.models().getFirst().note()).contains("单独规划");
         assertThat(view.primary().action()).isEqualTo(PrimaryAction.RUN_QUALITY);
         assertThat(view.primary().candidateId()).isEqualTo(RELEASE);
-        assertThat(view.summary()).contains("已试算待质量检查 1 个", "等数据 1 个");
+        assertThat(view.summary()).contains("已试算待质量检查 1 个");
         assertThat(view.candidates()).singleElement().satisfies(release -> assertThat(release.modelSpecIds()).containsExactly(DWS));
     }
 
@@ -196,14 +197,28 @@ class ModelReleaseProgressServiceTest {
     }
 
     @Test
-    void aQueuedTrialShowsAsRunningUntilTheWaitJobLooksAtIt() {
+    void legacyWaitsDoNotClaimThatADataRunIsQueued() {
         when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of(wait(DWD, 3, Status.WAITING, null)));
 
         var view = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD));
 
-        assertThat(view.models().getFirst().data()).isEqualTo(DataState.QUEUED);
+        assertThat(view.models().getFirst().data()).isEqualTo(DataState.NONE);
+        assertThat(view.models().getFirst().note()).contains("单独规划");
+        assertThat(view.primary().action()).isEqualTo(PrimaryAction.BUILD);
+    }
+
+    @Test
+    void deployedStructuresNeedASeparateDataActionAndDoNotRepeatDeployment() {
+        when(lookups.latestStructureBuilds(eq(TENANT), eq(PLAN), eq("dev"), any()))
+            .thenReturn(Map.of(DWD, new StructureBuild(STRUCTURE, "STRUCTURE_READY", null)));
+        var view = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD));
+        assertThat(view.models().getFirst().data()).isEqualTo(DataState.NONE);
         assertThat(view.primary().action()).isEqualTo(PrimaryAction.NONE);
-        assertThat(view.primary().label()).isEqualTo("构建中…");
+        assertThat(view.primary().hint()).contains("单独规划");
+        var result = service.build(TENANT, ACTOR, PLAN, "already-deployed",
+            new ModelReleaseProgressService.BuildCommand("dev", List.of(DWD), null));
+        assertThat(result.started()).isFalse();
+        verify(structures, never()).start(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -222,7 +237,7 @@ class ModelReleaseProgressServiceTest {
             new BlockerView("MATERIALIZATION_DISPATCH_FAILED", "派发失败"));
 
         var primary = ModelReleaseProgressService.primary(
-            List.of(row(DWD, DataState.TRIAL_FAILED, RELEASE), row(DWS, DataState.NONE, null)), List.of(release));
+            List.of(row(DWD, DataState.TRIAL_FAILED, RELEASE), new ModelProgress(DWS, "dws_order_day", 3, StructureState.NONE, DataState.NONE, List.of(), null, null)), List.of(release));
 
         assertThat(primary.action()).isEqualTo(PrimaryAction.BUILD);
     }
@@ -268,7 +283,7 @@ class ModelReleaseProgressServiceTest {
             new BlockerView(ModelingSqlReadSetGuard.CODE, "SQL 读取了未声明的表"));
         var rejected = row(DWD, DataState.TRIAL_FAILED, RELEASE);
 
-        var both = ModelReleaseProgressService.primary(List.of(rejected, row(DWS, DataState.NONE, null)), List.of(release));
+        var both = ModelReleaseProgressService.primary(List.of(rejected, new ModelProgress(DWS, "dws_order_day", 3, StructureState.NONE, DataState.NONE, List.of(), null, null)), List.of(release));
         var alone = ModelReleaseProgressService.primary(List.of(rejected), List.of(release));
 
         assertThat(both.action()).isEqualTo(PrimaryAction.BUILD);
@@ -315,7 +330,7 @@ class ModelReleaseProgressServiceTest {
         // dwd_order changed after its build; dws_order_day did not, but closing their release drops its trial too.
         // Upstream tables are added by the structure build itself.
         assertThat(command.getValue().modelSpecIds()).containsExactly(DWD, DWS);
-        assertThat(command.getValue().waitFor()).containsExactly(DWD, DWS);
+        assertThat(command.getValue().waitFor()).isNull();
     }
 
     @Test
@@ -335,13 +350,15 @@ class ModelReleaseProgressServiceTest {
 
     @Test
     void buildDoesNothingOnceTheBuildIsUnderWay() {
-        when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of(wait(DWD, 3, Status.WAITING, "ods_order")));
+        when(lookups.latestStructureBuilds(eq(TENANT), eq(PLAN), eq("dev"), any()))
+            .thenReturn(Map.of(DWD, new StructureBuild(STRUCTURE, "BUILDING", null)));
 
         var result = service.build(TENANT, ACTOR, PLAN, "intent-3",
             new ModelReleaseProgressService.BuildCommand("dev", List.of(DWD), null));
 
         assertThat(result.started()).isFalse();
-        assertThat(result.progress().models().getFirst().data()).isEqualTo(DataState.WAITING_DATA);
+        assertThat(result.progress().models().getFirst().data()).isEqualTo(DataState.NONE);
+        assertThat(result.progress().models().getFirst().structure()).isEqualTo(StructureState.BUILDING);
         verify(structures, never()).start(any(), any(), any(), any(), any());
     }
 
@@ -411,7 +428,7 @@ class ModelReleaseProgressServiceTest {
         ArgumentCaptor<StructureBuildCommand> command = ArgumentCaptor.forClass(StructureBuildCommand.class);
         order.verify(structures).start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), command.capture());
         assertThat(command.getValue().modelSpecIds()).containsExactly(DWD);
-        assertThat(command.getValue().waitFor()).containsExactly(DWD);
+        assertThat(command.getValue().waitFor()).isNull();
     }
 
     @Test

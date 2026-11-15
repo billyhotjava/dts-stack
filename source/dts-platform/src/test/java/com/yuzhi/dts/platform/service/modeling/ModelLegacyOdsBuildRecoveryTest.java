@@ -69,6 +69,6 @@ class ModelLegacyOdsBuildRecoveryTest {
         order.verify(candidates).cancel(eq(tenant), eq(actor), eq(planId), eq(releaseId), eq(3), anyString(), anyString());
         order.verify(structures).start(eq(tenant), eq(actor), eq(planId), anyString(),
             eq(new StructureBuildCommand("dev", List.of(modelId), ModelReleaseProgressService.REASON,
-                ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS, List.of(modelId))));
+                ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS)));
     }
 }

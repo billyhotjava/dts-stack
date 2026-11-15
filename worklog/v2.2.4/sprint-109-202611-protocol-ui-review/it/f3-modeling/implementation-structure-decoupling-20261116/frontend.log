@@ -1,0 +1,304 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.4/source/dts-platform-webapp
+
+stdout | src/pages/data-modeling/prototype/ModelProgressStatusLine.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+stdout | src/pages/data-modeling/prototype/useStructureBuild.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+ ✓ src/pages/data-modeling/prototype/useStructureBuild.test.tsx (10 tests) 82ms
+stdout | src/pages/data-modeling/prototype/ModelPublishDialog.permissions.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+stdout | src/pages/data-modeling/prototype/ModelReleaseProgressDialog.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+ ✓ src/pages/data-modeling/prototype/ModelProgressStatusLine.test.tsx (11 tests) 748ms
+   ✓ reads the progress of the open model and opens the dialog from the line  468ms
+ ✓ src/pages/data-modeling/prototype/ModelPublishDialog.permissions.test.tsx (4 tests) 462ms
+   ✓ does not report a missing permission before the capability is known (error=true)  422ms
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ ✓ src/pages/data-modeling/prototype/ModelReleaseProgressDialog.test.tsx (26 tests) 5192ms
+   ✓ shows the three steps and builds the selected models with the server's one action  1003ms
+   ✓ starts the quality check of a SINGLE_MODEL_INTENT release through its own endpoint  314ms
+
+ Test Files  4 passed (4)
+      Tests  51 passed (51)
+   Start at  01:06:28
+   Duration  10.29s (transform 1.87s, setup 0ms, import 12.74s, tests 6.48s, environment 3.74s)

@@ -53,13 +53,11 @@ class ModelStructureBuildServiceTest {
     private final ModelImplementationDependencyService dependencies = mock(ModelImplementationDependencyService.class);
     private final OdsPreparationService ods = mock(OdsPreparationService.class);
     private final OdsTargetSchemaInspector schemas = mock(OdsTargetSchemaInspector.class);
-    private final com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository waits =
-        mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
     private ModelStructureBuildService service;
 
     @BeforeEach
     void setUp() {
-        service = new ModelStructureBuildService(access, repository, commands, starts, dependencies, ods, schemas, waits);
+        service = new ModelStructureBuildService(access, repository, commands, starts, dependencies, ods, schemas);
         when(repository.findByIdempotencyKey(eq(TENANT), anyString())).thenReturn(Optional.empty());
     }
 
@@ -78,8 +76,7 @@ class ModelStructureBuildServiceTest {
             .isEqualTo(TargetAction.KEEP);
         verify(access).requireMaintainer(TENANT, ACTOR, PLAN);
         verifyNoInteractions(commands, starts);
-        assertThat(result.waiting()).isEqualTo(1);
-        verify(waits).register(eq(TENANT), eq(PLAN), eq("dev"), eq("WITH_MISSING_UPSTREAMS"), eq(ACTOR), eq(null), anyList());
+        assertThat(result.waiting()).isZero();
     }
 
     @Test
@@ -128,30 +125,17 @@ class ModelStructureBuildServiceTest {
                 org.assertj.core.groups.Tuple.tuple(DWS, TargetAction.CREATE),
                 org.assertj.core.groups.Tuple.tuple(DIM, TargetAction.KEEP)
             );
-        // Every selected model, kept tables included, waits for its trial build after this structure build.
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.NewWait>> registered =
-            ArgumentCaptor.forClass(List.class);
-        verify(waits).register(eq(TENANT), eq(PLAN), eq("dev"), eq("WITH_MISSING_UPSTREAMS"), eq(ACTOR), eq(draftId),
-            registered.capture());
-        assertThat(registered.getValue()).extracting(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.NewWait::modelSpecId)
-            .containsExactlyInAnyOrder(ODS, DWD, DWS, DIM);
-        assertThat(result.waiting()).isEqualTo(4);
+        // A structure deployment never reserves a later data calculation.
+        assertThat(result.waiting()).isZero();
     }
 
     @Test
-    void onlyTheNamedModelsWaitForATrialBuild() {
-        resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id", "name")));
-        when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of());
-        recorded(Map.of(DWD, "dwd_patent"));
-        var existing = table("dwd_patent", true, "ID", "name");
-        when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
-
-        var result = service.start(TENANT, ACTOR, PLAN, "intent-5",
-            new StructureBuildCommand("dev", List.of(DWD), null, null, List.of(DWS)));
-
-        assertThat(result.waiting()).isZero();
-        verifyNoInteractions(waits);
+    void rejectsAutomaticTrialRequestsDuringStructureDeployment() {
+        // Legacy combined structure/trial requests must fail before any deployment side effect.
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "legacy-trial-request",
+            new StructureBuildCommand("dev", List.of(DWD), null, null, List.of(DWS))))
+            .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("单独规划");
+        verifyNoInteractions(access, repository, commands, starts, dependencies, ods, schemas);
     }
 
     @Test
@@ -194,7 +178,7 @@ class ModelStructureBuildServiceTest {
                 assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
                 assertThat(failure.getMessage()).contains("dwd_patent", "保留", "数据", "结构");
             });
-        verifyNoInteractions(commands, starts, waits);
+        verifyNoInteractions(commands, starts);
         verify(ods, never()).approve(anyString(), any(), anyList(), anyString());
     }
 
@@ -211,7 +195,7 @@ class ModelStructureBuildServiceTest {
                 assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
                 assertThat(failure.getMessage()).contains("dwd_patent", "保留", "数据", "归属");
             });
-        verifyNoInteractions(commands, starts, waits);
+        verifyNoInteractions(commands, starts);
     }
 
     @Test
@@ -230,7 +214,7 @@ class ModelStructureBuildServiceTest {
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "missing-record-dependencies",
             new StructureBuildCommand("dev", List.of(DWD), null)))
             .isInstanceOf(ModelReleaseCandidateException.class);
-        verifyNoInteractions(commands, starts, waits);
+        verifyNoInteractions(commands, starts);
     }
 
     @Test
@@ -249,7 +233,7 @@ class ModelStructureBuildServiceTest {
                 assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
                 assertThat(failure.getMessage()).contains("dim_type", "保留", "数据");
             });
-        verifyNoInteractions(commands, starts, waits);
+        verifyNoInteractions(commands, starts);
     }
 
     @Test
@@ -262,7 +246,7 @@ class ModelStructureBuildServiceTest {
 
         assertThat(result.replayed()).isTrue();
         assertThat(result.build()).isSameAs(existing);
-        verifyNoInteractions(dependencies, commands, starts, waits);
+        verifyNoInteractions(dependencies, commands, starts);
     }
 
     @Test

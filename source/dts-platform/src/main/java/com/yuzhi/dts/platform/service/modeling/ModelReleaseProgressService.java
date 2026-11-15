@@ -441,11 +441,11 @@ public class ModelReleaseProgressService {
         }
         List<UUID> toBuild = ids.stream().filter(rebuild::contains).toList();
 
-        // The structure build adds the tables of missing upstreams itself; only the selected models wait for a trial.
+        // The structure action may add required upstream tables; data execution is a separate action.
         StructureBuildResult structure;
         try {
             structure = structures.start(tenantId, actorId, planId, key(intent, "structure"),
-                new StructureBuildCommand(env, toBuild, REASON, strategy, toBuild));
+                new StructureBuildCommand(env, toBuild, REASON, strategy));
         } catch (ModelReleaseCandidateException failure) {
             if (!ACTIVE_EXISTS.equals(failure.code())) throw failure;
             throw new ModelReleaseCandidateException(ACTIVE_EXISTS,
@@ -470,14 +470,12 @@ public class ModelReleaseProgressService {
             if (data == DataState.TRIAL_FAILED && workspace.primaryBlocker() != null) note = workspace.primaryBlocker().message();
         }
         List<String> waitingFor = List.of();
-        if (wait != null && wait.status() == ModelBuildWaitRepository.Status.WAITING && wait.modelRevision() == model.revision() &&
-            Set.of(DataState.NONE, DataState.OUTDATED, DataState.TRIAL_FAILED).contains(data)) {
-            note = null;
-            waitingFor = wait.waitingFor() == null || wait.waitingFor().isBlank() ? List.of()
-                : Arrays.stream(wait.waitingFor().split(",")).map(String::trim).filter(value -> !value.isEmpty()).toList();
-            data = waitingFor.isEmpty() ? DataState.QUEUED : DataState.WAITING_DATA;
-        } else if (wait != null && wait.status() == ModelBuildWaitRepository.Status.DROPPED && data == DataState.NONE) {
-            note = wait.outcomeMessage();
+        if (wait != null && data == DataState.NONE) {
+            if (wait.status() == ModelBuildWaitRepository.Status.WAITING) {
+                note = ModelBuildWaitService.EXPLICIT_ACTION_MESSAGE;
+            } else if (wait.status() == ModelBuildWaitRepository.Status.DROPPED) {
+                note = wait.outcomeMessage();
+            }
         }
         StructureState structure = StructureState.NONE;
         if (structureBuild != null) {
@@ -517,7 +515,8 @@ public class ModelReleaseProgressService {
      * for a reason a new build can fix. Failures the release can retry itself, and failures of the model content, are not.
      */
     static boolean needsBuild(ModelProgress row, Map<UUID, CandidateProgress> releases) {
-        if (row.data() == DataState.NONE || row.data() == DataState.OUTDATED) return true;
+        if (row.data() == DataState.NONE) return row.structure() != StructureState.READY;
+        if (row.data() == DataState.OUTDATED) return true;
         if (row.structure() == StructureState.FAILED && row.data() != DataState.WAITING_DATA && row.data() != DataState.QUEUED) return true;
         if (row.data() != DataState.TRIAL_FAILED) return false;
         CandidateProgress release = releases.get(row.candidateId());
@@ -541,7 +540,7 @@ public class ModelReleaseProgressService {
     static Primary primary(List<ModelProgress> rows, List<CandidateProgress> releases) {
         if (rows.stream().anyMatch(row -> row.structure() == StructureState.BUILDING || row.data() == DataState.TRIAL_RUNNING ||
             row.data() == DataState.QUEUED)) {
-            return new Primary(PrimaryAction.NONE, "构建中…", "建表和试算完成后自动刷新", null, null);
+            return new Primary(PrimaryAction.NONE, "构建中…", "操作完成后自动刷新", null, null);
         }
         Map<UUID, CandidateProgress> byId = byId(releases);
         // Models without a usable build come first: the build also closes failed releases of the selection
@@ -550,7 +549,7 @@ public class ModelReleaseProgressService {
             boolean again = rows.stream().anyMatch(row -> needsBuild(row, byId) && row.data() != DataState.NONE ||
                 row.structure() == StructureState.FAILED);
             return new Primary(PrimaryAction.BUILD, again ? "重新构建" : "开始构建",
-                "先建表，ODS 有数据的模型接着试算，其余等数据到了自动试算", null, null);
+                "部署所选模型的表结构；数据运行需要单独发起", null, null);
         }
         // A failed trial the release can repeat by itself.
         for (ModelProgress row : rows) {
@@ -605,8 +604,8 @@ public class ModelReleaseProgressService {
         if (rows.stream().anyMatch(row -> row.data() == DataState.WAITING_DATA)) {
             Set<String> tables = new TreeSet<>();
             rows.forEach(row -> tables.addAll(row.waitingFor()));
-            return new Primary(PrimaryAction.NONE, "开始构建", tables.isEmpty() ? "等待 ODS 接入数据，接入后自动试算"
-                : "等待 " + String.join("、", tables) + " 接入数据，接入后自动试算", null, null);
+            return new Primary(PrimaryAction.NONE, "开始构建", tables.isEmpty() ? "等待 ODS 接入数据，接入后需单独发起数据运行"
+                : "等待 " + String.join("、", tables) + " 接入数据，接入后需单独发起数据运行", null, null);
         }
         Set<String> upstreams = new LinkedHashSet<>();
         for (CandidateProgress release : releases) {
@@ -624,6 +623,9 @@ public class ModelReleaseProgressService {
         }
         if (rows.stream().anyMatch(row -> row.data() == DataState.REVIEWING)) {
             return new Primary(PrimaryAction.NONE, "审核中", "需要另一位有审核职责的人员审核，提交人不能审核自己提交的发布单", null, null);
+        }
+        if (rows.stream().anyMatch(row -> row.structure() == StructureState.READY && row.data() == DataState.NONE)) {
+            return new Primary(PrimaryAction.NONE, "结构已部署", "表结构已就绪；数据运行需要单独规划并发起", null, null);
         }
         return new Primary(PrimaryAction.NONE, "发布", "当前没有可执行的操作", null, null);
     }

@@ -27,24 +27,20 @@ export function describeBuildWaits(waits: BuildWait[], names: Map<string, string
 	if (waiting.length) {
 		parts.push(
 			tables.length
-				? `${waiting.length} 个模型等待 ${tables.join("、")} 接入数据，数据到了自动试算`
-				: `${waiting.length} 个模型等待试算，正在检查 ODS 数据`,
+				? `${waiting.length} 个模型等待 ${tables.join("、")} 接入数据，接入后需单独发起数据运行`
+				: `${waiting.length} 个模型保留了旧试算等待，需单独发起数据运行`,
 		);
 	}
 	const dropped = waits
 		.filter((wait) => wait.status === "DROPPED")
 		.map(
 			(wait) =>
-				`${names.get(wait.modelSpecId) || wait.modelSpecId}：${wait.outcomeMessage || wait.outcomeCode || "未能自动试算"}`,
+				`${names.get(wait.modelSpecId) || wait.modelSpecId}：${wait.outcomeMessage || wait.outcomeCode || "旧等待已结束"}`,
 		);
 	return { summary: parts.length ? `${parts.join("；")}。` : "", dropped, waiting: waiting.length };
 }
 
-/**
- * Stage 4 "建表" and the stage 5 wait for ODS data. One click creates the missing tables without upstream data and
- * records every selected model as waiting; the server starts the trial build of each model as soon as its ODS tables
- * have data. Progress is read here and shown in the build dialog.
- */
+/** Deploys table structures and reads legacy wait history; data runs require a separate explicit request. */
 export function useStructureBuild({
 	planId,
 	environment,
@@ -220,7 +216,7 @@ export function useStructureBuild({
 		state === "starting"
 			? "正在检查并发起建表…"
 			: state === "running"
-				? `建表中：${built} 张表${counts.KEEP ? `，${counts.KEEP} 张已存在且字段一致，保留原有数据` : ""}。建好后自动试算。`
+				? `建表中：${built} 张表${counts.KEEP ? `，${counts.KEEP} 张已存在且字段一致，保留原有数据` : ""}。数据运行需要单独发起。`
 				: state === "ready"
 					? `表已建好（${built} 张）。`
 					: state === "kept"

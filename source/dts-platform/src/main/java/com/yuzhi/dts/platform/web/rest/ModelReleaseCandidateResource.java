@@ -312,7 +312,7 @@ public class ModelReleaseCandidateResource {
 
     public record ProgressRequest(String environment, List<UUID> modelSpecIds) {}
 
-    /** The build button: closes releases that cannot go on, builds the missing tables and queues the trial builds. */
+    /** Builds the selected structures without scheduling a data run. */
     @PostMapping("/progress/build")
     @PreAuthorize(RELEASE_DUTY_EXPRESSION)
     public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildResult>> buildFromProgress(
@@ -328,7 +328,6 @@ public class ModelReleaseCandidateResource {
         var result = progress.build(tenant, actor, planId, key,
             new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildCommand(
                 body.environment(), body.modelSpecIds(), body.strategy()));
-        if (result.started() && buildWaits != null) buildWaits.prioritize(tenant, planId, body.environment().trim());
         // Read after the build committed, so the page shows the new state right away.
         var view = progress.progress(tenant, actor, planId, body.environment(), body.modelSpecIds());
         return ResponseEntity.ok(ApiResponses.ok(new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildResult(

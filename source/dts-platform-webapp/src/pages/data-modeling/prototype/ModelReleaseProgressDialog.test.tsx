@@ -113,7 +113,7 @@ const release = (patch: Partial<ReleaseProgressCandidate> = {}): ReleaseProgress
 });
 const progress = (patch: Partial<ReleaseProgress> = {}): ReleaseProgress => ({
 	environment: "dev",
-	summary: "未构建 2 个。先建表，ODS 有数据的模型接着试算，其余等数据到了自动试算",
+	summary: "未构建 2 个。部署所选模型的表结构；数据运行需要单独发起",
 	primary: {
 		action: "BUILD",
 		label: "开始构建",
@@ -225,11 +225,35 @@ it("shows the three steps and builds the selected models with the server's one a
 	await click("开始构建");
 
 	expect(api.build).toHaveBeenCalledWith(PLAN, "idem-1", { environment: "dev", modelSpecIds: [dwd.id, dws.id] });
-	expect(text()).toContain("已开始构建");
+	expect(text()).toContain("已开始部署表结构");
+	expect(text()).toContain("数据运行需要单独发起");
+	expect(text()).not.toContain("数据到了自动试算");
 	expect(text()).toContain("建表中");
 	expect(text()).toContain("排队试算");
 	expect(text()).toContain("等待 ods_patent 接入数据");
 	expect(button("构建中…")?.disabled).toBe(true);
+});
+
+it("shows the server explanation when structures are already deployed without suggesting an active calculation", async () => {
+	api.build.mockResolvedValue({
+		started: false,
+		structureBuild: null,
+		progress: progress({
+			primary: {
+				action: "NONE",
+				label: "结构已部署",
+				hint: "表结构已就绪；数据运行需要单独规划并发起",
+				candidateId: null,
+				candidateVersion: null,
+			},
+			models: [row(dwd, { structure: "READY", data: "NONE" })],
+		}),
+	});
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd]} onClose={vi.fn()} />);
+	await click("开始构建");
+	expect(text()).toContain("表结构已就绪；数据运行需要单独规划并发起");
+	expect(text()).not.toContain("构建已在进行中");
+	expect(text()).not.toContain("自动试算");
 });
 
 it("keeps the build intent key for a retry after a failed request", async () => {
@@ -249,7 +273,7 @@ it("keeps the build intent key for a retry after a failed request", async () => 
 	await click("开始构建");
 
 	expect(api.build.mock.calls.map((call) => call[1])).toEqual(["idem-1", "idem-1"]);
-	expect(text()).toContain("构建已在进行中");
+	expect(text()).toContain("构建中…");
 });
 
 it("opens at the check step and keeps the build closed while a model has to change", async () => {
@@ -417,11 +441,11 @@ it("does not let a reader start a build", async () => {
 it("puts rare actions under 更多 and asks before closing a release", async () => {
 	api.progress.mockResolvedValue(
 		progress({
-			summary: "等数据 1 个，已试算 1 个。等待 ods_patent 接入数据，接入后自动试算",
+			summary: "等数据 1 个，已试算 1 个。等待 ods_patent 接入数据，接入后需单独发起数据运行",
 			primary: {
 				action: "NONE",
 				label: "开始构建",
-				hint: "等待 ods_patent 接入数据，接入后自动试算",
+				hint: "等待 ods_patent 接入数据，接入后需单独发起数据运行",
 				candidateId: null,
 				candidateVersion: null,
 			},
@@ -434,7 +458,7 @@ it("puts rare actions under 更多 and asks before closing a release", async () 
 	);
 	await render(<ModelReleaseProgressDialog canMaintain models={[dwd, dws]} onClose={vi.fn()} />);
 
-	expect(text().split("等待 ods_patent 接入数据，接入后自动试算")).toHaveLength(2);
+	expect(text().split("等待 ods_patent 接入数据，接入后需单独发起数据运行")).toHaveLength(2);
 	expect(button("开始构建")?.disabled).toBe(true);
 	await click("取消等待（1 个模型）");
 	expect(api.cancelWaits).toHaveBeenCalledWith(PLAN, { environment: "dev", modelSpecIds: [dwd.id] });

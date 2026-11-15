@@ -1,0 +1,149 @@
+{
+  "backend": [
+    {
+      "class": "ModelStructureBuildServiceTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "stopsWhenAnOdsTargetNeedsAttentionFirst",
+        "missingBuildRecordDependenciesCannotMakeAnExistingTableKeepable",
+        "targetTablePrefersTheVisualNameThenSettingsThenTheDbtName",
+        "aMatchingTableIsKeptOnlyWhenABuildOfThisPlatformRecordedIt",
+        "keepsTablesThatAlreadyHaveTheModelColumnsAndStartsNothing",
+        "refusesToOverwriteAnExistingTableWithoutABuildRecord",
+        "structureOutcomesAreTerminalAndReleaseTheModel",
+        "rejectsAutomaticTrialRequestsDuringStructureDeployment",
+        "buildsOdsMissingAndChangedTablesInOneStructureCandidate",
+        "rejectsRequestsWithoutModelsOrKey",
+        "refusesToRebuildAnExistingTableWhoseColumnsChanged",
+        "replaysTheSameIntentWithoutResolvingAgain",
+        "refusesAnAutomaticallyIncludedUpstreamThatWouldBeRebuilt"
+      ]
+    },
+    {
+      "class": "ModelReleaseProgressServiceTest",
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "aFailedReleaseOfOneModelDoesNotHoldBackTheBuildOfTheOthers",
+        "aBuiltDataCandidateWithoutVerifiedRelationEvidenceDoesNotProveReady",
+        "legacyWaitsDoNotClaimThatADataRunIsQueued",
+        "buildClosesTheDriftedReleaseAndWaitsOnlyForTheSelectedModels",
+        "buildDoesNothingOnceTheBuildIsUnderWay",
+        "aRejectedModelDoesNotHoldBackTheOthers",
+        "buildClosesAFailedReleaseOfTheSelectionAndBuildsItsModelsAgain",
+        "mapsEveryCandidateStatus",
+        "anEnvironmentFailureIsRetriedByTheRelease",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[1]",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[2]",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[3]",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[4]",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[5]",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[6]",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[7]",
+        "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[8]",
+        "buildDoesNotCloseAReleaseThatHoldsUnselectedModels",
+        "theDirectStructureFailureKeepsItsSpecificDiagnostic",
+        "progressIncludesTheSameCurrentStatusWithoutChangingCommandStates",
+        "anUnstartedDraftCanBeClosedAndBuiltInsteadOfWaitingForever",
+        "aRunningDataTrialDoesNotProveThatItsTableStructureIsAlreadyReady",
+        "aDependencySkipStaysUnbuiltAndExplainsWhyItDidNotRun",
+        "aTrialThatStoppedForMissingDataIsBuiltAgain",
+        "anOlderBuiltDataCandidateCannotHideTheLatestStructureFailure",
+        "anUpstreamReleaseOutsideTheSelectionIsExplained",
+        "changedProcessingShowsOutdatedEvenWhenTheModelRevisionDidNotChange",
+        "mapsEachModelAndOffersTheQualityCheckOfTheBuiltRelease",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[1]",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[2]",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[3]",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[4]",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[5]",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[6]",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[7]",
+        "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(DeliveryStatus, WorkspaceAction, DataState, PrimaryAction)[8]",
+        "deployedStructuresNeedASeparateDataActionAndDoNotRepeatDeployment",
+        "everythingPublishedLeavesNothingToDo",
+        "aModelChangedAfterItsBuildIsBuiltAgain"
+      ]
+    },
+    {
+      "class": "ModelingBuildReviewRegressionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "equalColumnNamesWithDifferentTypesNeedARebuild",
+        "equivalentPostgresTypeNamesPreserveTheExistingTable",
+        "springCanCreateTheCheckServiceUsingItsProductionConstructor",
+        "includesMissingUpstreamsWithoutSchedulingDataRuns",
+        "changingTheMaterializationFromTableToViewNeedsARebuild"
+      ]
+    },
+    {
+      "class": "ModelBuildWaitServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "readsHistoricalStartedRunsWithoutChangingTheirFacts",
+        "cancelsOnlyTheRequestedTenantPlanEnvironmentAndModels",
+        "rejectsAnEmptyCancellationScope",
+        "deniedReadNeverAccessesWaitRecords",
+        "scheduledMaintenanceOnlyRetiresABoundedBatchOfLegacyRequests",
+        "maintenanceFailuresRemainVisibleInsteadOfBecomingSuccessfulCleanup",
+        "deniedCancelNeverChangesWaitRecords"
+      ]
+    },
+    {
+      "class": "ModelBuildWaitPostgresIT",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "respectsTheBatchBoundAcrossTenantsAndEnvironments",
+        "aConcurrentCancellationRemainsCancelledAfterRetirement",
+        "retiresOnlyWaitingRequestsAndPreservesStartedCancelledAndDroppedFacts",
+        "skipsALockedPendingRequestAndRetiresItOnTheNextTick"
+      ]
+    },
+    {
+      "class": "ModelReleaseOrderedPublicationTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "aDependencyOutranksTheLayerAndACycleKeepsTheSelectionOrder",
+        "theProgressListsUpstreamsFirstAndNamesTheUnpublishedUpstreamOfARetry",
+        "refusesWhenNothingIsReadyToPublish",
+        "publishesEveryReadyReleaseUpstreamFirstOneAfterAnother",
+        "ordersTheSelectionUpstreamFirstWhateverOrderItWasPickedIn",
+        "stopsAtTheFirstReleaseThatDoesNotPublishAndKeepsWhatWasDone",
+        "thePrimaryNamesTheOrderedPublicationWhenSeveralReleasesWait"
+      ]
+    },
+    {
+      "class": "ModelLegacyOdsBuildRecoveryTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        "closesTheOdsBlockedReleaseBeforeStartingStructures"
+      ]
+    }
+  ],
+  "backend_total": 76,
+  "frontend_total": 51,
+  "typescript": "PASS (direct tsc --noEmit exit 0)",
+  "formal_build": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "authenticated_page": "NOT_RUN"
+}

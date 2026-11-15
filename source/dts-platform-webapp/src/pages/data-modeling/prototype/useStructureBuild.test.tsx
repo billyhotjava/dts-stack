@@ -102,7 +102,7 @@ it("builds the tables, then shows which models started and which ODS table the o
 		environment: "dev",
 		modelSpecIds: ["ods", "dim", "dwd"],
 	});
-	expect(container.textContent).toContain("建表中：2 张表，1 张已存在且字段一致，保留原有数据。建好后自动试算。");
+	expect(container.textContent).toContain("建表中：2 张表，1 张已存在且字段一致，保留原有数据。数据运行需要单独发起。");
 	expect(hook.label).toBe("建表中…");
 
 	mocks.waits.mockResolvedValue([
@@ -114,7 +114,7 @@ it("builds the tables, then shows which models started and which ODS table the o
 	await act(async () => vi.advanceTimersByTimeAsync(0));
 
 	expect(container.textContent).toContain(
-		"表已建好（2 张）。2 个模型已开始试算；1 个模型等待 ods_patent 接入数据，数据到了自动试算。",
+		"表已建好（2 张）。2 个模型已开始试算；1 个模型等待 ods_patent 接入数据，接入后需单独发起数据运行。",
 	);
 	expect(mocks.trialStarted).toHaveBeenCalledTimes(2);
 	expect(hook.waiting).toBe(1);
@@ -128,7 +128,9 @@ it("shows existing waits when the dialog opens without treating old trial builds
 	]);
 	await mount();
 
-	expect(container.textContent).toBe("1 个模型已开始试算；1 个模型等待 ods_a、ods_b 接入数据，数据到了自动试算。");
+	expect(container.textContent).toBe(
+		"1 个模型已开始试算；1 个模型等待 ods_a、ods_b 接入数据，接入后需单独发起数据运行。",
+	);
 	expect(mocks.trialStarted).not.toHaveBeenCalled();
 });
 

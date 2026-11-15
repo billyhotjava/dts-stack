@@ -317,8 +317,8 @@ export function ModelReleaseProgressDialog({
 				setChosenStep(null);
 				setNotice(
 					result.started
-						? "已开始构建：先建表，ODS 有数据的模型接着试算，其余等数据到了自动试算。"
-						: "构建已在进行中。",
+						? "已开始部署表结构，数据运行需要单独发起。"
+						: result.progress.primary.hint || result.progress.primary.label,
 				);
 				onChanged?.();
 				return;

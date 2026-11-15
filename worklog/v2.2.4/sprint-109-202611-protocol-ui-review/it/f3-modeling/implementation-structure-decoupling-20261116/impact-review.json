@@ -1,0 +1,474 @@
+{
+  "impacts": [
+    {
+      "target": "advance",
+      "risk": "HIGH",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 22,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "reconcile",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitService.java"
+        },
+        {
+          "name": "aConcurrentCancelCannotSucceedOnceTheTrialOwnsTheWait",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "aDifferentImplementationPinRollsBackTheBuildBeforeDroppingTheWait",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "aSuccessfulCancellationAfterTheSnapshotPreventsAnyBuild",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "failingToRecordStartedRollsBackTheCandidateAndKeepsTheWaitRetryable",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "replacingARequestAfterTheSnapshotCannotStartItsOldIntent",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "theCandidateAndStartedWaitCommitTogether",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "aSameDefinitionWithNewProcessingMayUseItsKeptTableAndStartTheCurrentDataTrial",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "aVerifiedStructureStillWaitsForOdsDataInsteadOfBecomingATrialSuccess",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "dropsAModelChangedWhileWaitingInsteadOfBuildingTheNewRevision",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "dropsTheWaitsOfAFailedStructureBuild",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "evenAReadyBatchCannotStartAnUnverifiedNode",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "givesUpAfterRepeatedTemporaryFailures",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "keepsWaitingWhenNoModelHasDataYet",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "leavesAModelThatAnotherReleaseAlreadyBuilds",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "repeatedTemporaryPreviewFailuresEventuallyDropOnlyThatWait",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "retriesATemporaryPlanBlockAndDropsAModelProblem",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "startsTheModelsWithDataAndKeepsTheOthersWaitingForTheirOdsTable",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "stopsWaitingWhenTheRequesterLostAccess",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "theVerifiedNodeOfAFailedStructureBatchMayStartItsOwnDataTrial",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "waitsWhileTheStructureBuildIsStillRunning",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "anInvalidModelDoesNotDropAnIndependentHealthyTrial",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java"
+        }
+      ]
+    },
+    {
+      "target": "ModelBuildWaitRepository",
+      "risk": "HIGH",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 27,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "SnapshotWaitRepository",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "ModelBuildWaitService",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitService.java"
+        },
+        {
+          "name": "ModelReleaseProgressService",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        },
+        {
+          "name": "SnapshotWaitRepository",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "ModelBuildWaitService.java",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitService.java"
+        },
+        {
+          "name": "ModelDeliveryStatusQueryService.java",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeliveryStatusQueryService.java"
+        },
+        {
+          "name": "ModelReleaseProgressService.java",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        },
+        {
+          "name": "ModelAssetRegistrationInboxServiceTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelAssetRegistrationInboxServiceTest.java"
+        },
+        {
+          "name": "ModelBuildWaitPostgresIT.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java"
+        },
+        {
+          "name": "ModelBuildWaitServiceTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java"
+        },
+        {
+          "name": "ModelIngestionTargetDeploymentTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetDeploymentTest.java"
+        },
+        {
+          "name": "ModelIngestionTargetServiceTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java"
+        },
+        {
+          "name": "ModelLegacyOdsBuildRecoveryTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLegacyOdsBuildRecoveryTest.java"
+        },
+        {
+          "name": "ModelReleaseOrderedPublicationTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseOrderedPublicationTest.java"
+        },
+        {
+          "name": "ModelReleaseProgressServiceTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "ModelingBuildReviewRegressionTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java"
+        },
+        {
+          "name": "OdsRebuildGateTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsRebuildGateTest.java"
+        },
+        {
+          "name": "PlanExecutionDeploymentServiceTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanExecutionDeploymentServiceTest.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryDbTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryDbTest.java"
+        },
+        {
+          "name": "ModelImportBatchReadActionsTest.java",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchReadActionsTest.java"
+        },
+        {
+          "name": "useStructureProgress",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeliveryStatusQueryService.java"
+        },
+        {
+          "name": "aKeptModelMayUseEarlierVerifiedEvidenceWhenItWasNotAnEntryOfTheNewStructureBuild",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelStructureEvidencePostgresIT.java"
+        },
+        {
+          "name": "aNewModelRevisionKeepsPhysicalOwnershipWithoutClaimingCurrentBuildReadiness",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelStructureEvidencePostgresIT.java"
+        },
+        {
+          "name": "aNewProcessingRevisionOrChecksumInvalidatesOldStructureEvidenceWithoutChangingModelRevision",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelStructureEvidencePostgresIT.java"
+        },
+        {
+          "name": "aSelectedNodesLatestFailedAttemptCannotUseAnEarlierSuccessfulAttempt",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelStructureEvidencePostgresIT.java"
+        },
+        {
+          "name": "aWaiterCannotUseARecordedRelationWhenItsPipelineFailed",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelStructureEvidencePostgresIT.java"
+        },
+        {
+          "name": "aWaiterMayUseItsVerifiedNodeEvenWhenTheStructureBatchFailed",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelStructureEvidencePostgresIT.java"
+        }
+      ]
+    },
+    {
+      "target": "row",
+      "risk": "LOW",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "progress",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        }
+      ]
+    },
+    {
+      "target": "needsBuild",
+      "risk": "MEDIUM",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 3,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "build",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        },
+        {
+          "name": "primary",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        },
+        {
+          "name": "aRejectedModelDoesNotHoldBackTheOthers",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        }
+      ]
+    },
+    {
+      "target": "primary-resolved",
+      "risk": "MEDIUM",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 13,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "build",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        },
+        {
+          "name": "progress",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        },
+        {
+          "name": "publish",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java"
+        },
+        {
+          "name": "thePrimaryNamesTheOrderedPublicationWhenSeveralReleasesWait",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseOrderedPublicationTest.java"
+        },
+        {
+          "name": "view",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseOrderedPublicationTest.java"
+        },
+        {
+          "name": "aCandidateCommandDoesNotIncludeModelsOutsideTheSelection",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "aFailedReleaseOfOneModelDoesNotHoldBackTheBuildOfTheOthers",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "aRejectedModelDoesNotHoldBackTheOthers",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "aTrialThatStoppedForMissingDataIsBuiltAgain",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "anEnvironmentFailureIsRetriedByTheRelease",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "everythingPublishedLeavesNothingToDo",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java"
+        },
+        {
+          "name": "pendingHistoryShowsPublishInTheProgressPrimaryWhenBackendAllowsIt",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseReviewPolicyTest.java"
+        }
+      ]
+    },
+    {
+      "target": "describeBuildWaits",
+      "risk": "LOW",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "useStructureBuild.test.tsx",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.test.tsx"
+        },
+        {
+          "name": "useStructureBuild",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx"
+        }
+      ]
+    },
+    {
+      "target": "ModelProgressStatusLine",
+      "risk": "LOW",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 2,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "ModelCompactEditorActions",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelCompactEditorActions.tsx"
+        },
+        {
+          "name": "render",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.test.tsx"
+        }
+      ]
+    },
+    {
+      "target": "ModelReleaseProgressDialog",
+      "risk": "LOW",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 3,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "ModelReleaseProgressDialog.test.tsx",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.test.tsx"
+        },
+        {
+          "name": "ModelReleaseReviewActions.test.tsx",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseReviewActions.test.tsx"
+        },
+        {
+          "name": "ModelPublishDialog",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx"
+        }
+      ]
+    },
+    {
+      "target": "ModelPublishDialog",
+      "risk": "MEDIUM",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 6,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "ModelPublishDialog.permissions.test.tsx",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.permissions.test.tsx"
+        },
+        {
+          "name": "ModelReleaseProgressDialog.test.tsx",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseProgressDialog.test.tsx"
+        },
+        {
+          "name": "ModelWorkbenchDialog.release.test.tsx",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx"
+        },
+        {
+          "name": "ModelWizardFrame",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardFrame.tsx"
+        },
+        {
+          "name": "ModelWorkbenchDialog",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+        },
+        {
+          "name": "ModelingWorkbenchBody",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx"
+        }
+      ]
+    },
+    {
+      "target": "build-resource-resolved",
+      "risk": "UNKNOWN",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "callers": []
+    },
+    {
+      "target": "legacy-test-impact",
+      "risk": "UNKNOWN",
+      "partial": false,
+      "truncated": false,
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "callers": []
+    }
+  ],
+  "unknown_review": "HTTP entrypoint uses @PostMapping(/progress/build); test entrypoints use @Test, confirmed source text. Do not interpret absent graph callers as unused. Legacy scheduler and repository HIGH risks retained. No process list is treated as proof of absence.",
+  "rename_limit": "Tool graph edits applied, rg supplement unavailable; unique test definitions confirmed separately."
+}

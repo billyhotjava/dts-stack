@@ -1,0 +1,41 @@
+Checked 6 files in 45ms. No fixes applied.
+src/pages/data-modeling/prototype/ModelReleaseProgressDialog.test.tsx:599:27 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    597 │ 	await click("取消等待（2 个模型）");
+    598 │
+  > 599 │ 	expect(text()).toContain("已取消 " + cancelled + " 个模型的等待");
+        │ 	                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    600 │ 	expect(text()).toContain("其余模型状态已变化");
+    601 │ 	expect(text()).not.toContain("这些模型不会再自动试算");
+
+  i Unsafe fix: Use a template literal.
+
+    597 597 │   	await click("取消等待（2 个模型）");
+    598 598 │
+    599     │ - → expect(text()).toContain("已取消·"·+·cancelled·+·"·个模型的等待");
+        599 │ + → expect(text()).toContain(`已取消·${cancelled}·个模型的等待`);
+    600 600 │   	expect(text()).toContain("其余模型状态已变化");
+    601 601 │   	expect(text()).not.toContain("这些模型不会再自动试算");
+
+
+src/pages/data-modeling/prototype/useStructureBuild.test.tsx:230:42 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    228 │ 	// A successful request does not imply every local WAITING row was cancelled.
+    229 │ 	expect(hook.waiting).toBe(2);
+  > 230 │ 	expect(container.textContent).toContain("已取消 " + cancelled + " 个模型的等待");
+        │ 	                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    231 │ 	expect(container.textContent).toContain("其余模型状态已变化");
+    232 │ 	await act(async () => vi.advanceTimersByTimeAsync(0));
+
+  i Unsafe fix: Use a template literal.
+
+    228 228 │   	// A successful request does not imply every local WAITING row was cancelled.
+    229 229 │   	expect(hook.waiting).toBe(2);
+    230     │ - → expect(container.textContent).toContain("已取消·"·+·cancelled·+·"·个模型的等待");
+        230 │ + → expect(container.textContent).toContain(`已取消·${cancelled}·个模型的等待`);
+    231 231 │   	expect(container.textContent).toContain("其余模型状态已变化");
+    232 232 │   	await act(async () => vi.advanceTimersByTimeAsync(0));

@@ -1,0 +1,331 @@
+[INFO] Scanning for projects...
+[WARNING]
+[WARNING] Some problems were encountered while building the effective model for com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+[WARNING] 'build.plugins.plugin.(groupId:artifactId)' must be unique but found duplicate declaration of plugin org.apache.maven.plugins:maven-compiler-plugin @ line 525, column 21
+[WARNING]
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING]
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING]
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO]
+[INFO] DTS Common Audit                                                   [jar]
+[INFO] Dts Platform                                                       [jar]
+[INFO]
+[INFO] ------------------< com.yuzhi.dts.common:dts-common >-------------------
+[INFO] Building DTS Common Audit 2.2.3-SNAPSHOT                           [1/2]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ dts-common ---
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ dts-common ---
+[INFO] Recompiling the module because of added or removed source files.
+[INFO] Compiling 16 source files with javac [debug parameters release 21] to target/classes
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ dts-common ---
+[INFO] skip non existing resourceDirectory /workspace/dts-common/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ dts-common ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 9 source files with javac [debug parameters release 21] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ dts-common ---
+[INFO]
+[INFO] ----------------< com.yuzhi.dts.platform:dts-platform >-----------------
+[INFO] Building Dts Platform 2.2.3-SNAPSHOT                               [2/2]
+[INFO]   from /workspace/dts-platform/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] 2 problems were encountered while building the effective model for org.apache.yetus:audience-annotations:jar:0.5.0 during dependency collection step for project (use -X to see details)
+[INFO]
+[INFO] --- enforcer:3.5.0:enforce (enforce-versions) @ dts-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO]
+[INFO] --- enforcer:3.5.0:enforce (enforce-dependencyConvergence) @ dts-platform ---
+[WARNING] Rule 0: org.apache.maven.enforcer.rules.dependency.DependencyConvergence failed with message:
+Failed while enforcing releasability.
+
+Dependency convergence error for org.apache.poi:poi-ooxml:jar:4.1.2 paths to dependency are:
++-com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+  +-com.alibaba:easyexcel:jar:3.3.2:compile
+    +-com.alibaba:easyexcel-core:jar:3.3.2:compile
+      +-org.apache.poi:poi-ooxml:jar:4.1.2:compile
+and
++-com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+  +-org.apache.poi:poi-ooxml:jar:5.3.0:compile
+
+[INFO]
+[INFO] --- properties:1.2.1:read-project-properties (default) @ dts-platform ---
+[INFO] Loading 30 properties from File: /workspace/dts-platform/sonar-project.properties
+[INFO]
+[INFO] --- jacoco:0.8.13:prepare-agent (pre-unit-tests) @ dts-platform ---
+[INFO] argLine set to -javaagent:/root/.m2/repository/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/workspace/dts-platform/target/jacoco.exec,excludes=net.sf.jsqlparser.parser.* -Djava.security.egd=file:/dev/./urandom -Xmx1G
+[INFO]
+[INFO] --- build-helper:3.6.0:add-source (attach-audit-common-sources) @ dts-platform ---
+[INFO] Source directory: /workspace/dts-platform/../dts-common/src/main/java/com/yuzhi/dts/common/audit added.
+[INFO]
+[INFO] --- spotless:2.44.4:apply (spotless) @ dts-platform ---
+[INFO] Spotless.Java is keeping 2607 files clean - 0 were changed to be clean, 1 were already clean, 2606 were skipped because caching determined they were already clean
+[INFO]
+[INFO] --- build-helper:3.6.0:add-resource (attach-audit-common-resources) @ dts-platform ---
+[INFO]
+[INFO] --- spring-boot:3.4.5:build-info (build-info) @ dts-platform ---
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ dts-platform ---
+[INFO] Copying 6 resources from src/main/resources to target/classes
+[INFO] Copying 322 resources from src/main/resources to target/classes
+[INFO] Copying 1 resource from ../dts-common/src/main/resources/config to target/classes/config
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ dts-platform ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1689 source files with javac [debug parameters release 21] to target/classes
+[INFO] Hibernate compile-time tooling 6.6.13.Final
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/support/AdminGatewayTransport.java:[37,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/support/AdminGatewayTransport.java:[37,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java:[28,24] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java:[29,25] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/audit/AdminAuditGateway.java:[54,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/audit/AdminAuditGateway.java:[54,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/openmetadata/OpenMetadataClient.java:[32,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/openmetadata/OpenMetadataClient.java:[32,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/HiveConnectionService.java:[393,31] <T>doAs(javax.security.auth.Subject,java.security.PrivilegedExceptionAction<T>) in javax.security.auth.Subject has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/AirflowClient.java:[37,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/AirflowClient.java:[37,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[70,13] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[77,40] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[78,44] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[79,46] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/integration/ScreenSyncClient.java:[50,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/integration/ScreenSyncClient.java:[51,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/keycloak/KeycloakAuthService.java:[51,48] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/keycloak/KeycloakAuthService.java:[51,89] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionQuiescenceClient.java:[25,24] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionQuiescenceClient.java:[26,25] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/AnalyticsSemanticPublishClient.java:[36,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/AnalyticsSemanticPublishClient.java:[37,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphInboundModelReader.java:[245,41] non-varargs call of varargs method with inexact argument type for last parameter;
+  cast to java.lang.Object for a varargs call
+  cast to java.lang.Object[] for a non-varargs call and to suppress this warning
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalLinkResource.java:[63,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalLinkResource.java:[63,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[INFO] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java: Some input files use or override a deprecated API.
+[INFO] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java: Recompile with -Xlint:deprecation for details.
+[INFO] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java: Some input files use unchecked or unsafe operations.
+[INFO] /workspace/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ dts-platform ---
+[INFO] Copying 39 resources from src/test/resources to target/test-classes
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ dts-platform ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 919 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] Hibernate compile-time tooling 6.6.13.Final
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/security/ModelGovernanceUserSessionVerifierTest.java:[51,56] non-varargs call of varargs method with inexact argument type for last parameter;
+  cast to java.lang.Object for a varargs call
+  cast to java.lang.Object[] for a non-varargs call and to suppress this warning
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[INFO] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelAssetRegistrationTaskRepositoryPostgresTest.java: Some input files use or override a deprecated API.
+[INFO] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelAssetRegistrationTaskRepositoryPostgresTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java: Some input files additionally use or override a deprecated API that is marked for removal.
+[INFO] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/config/SqlTestContainersSpringContextCustomizerFactory.java: Some input files use unchecked or unsafe operations.
+[INFO] /workspace/dts-platform/src/test/java/com/yuzhi/dts/platform/config/SqlTestContainersSpringContextCustomizerFactory.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ dts-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+SLF4J(W): Class path contains multiple SLF4J providers.
+SLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@600b0b7]
+SLF4J(W): Found provider [org.slf4j.reload4j.Reload4jServiceProvider@345e5a17]
+SLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J(I): Actual provider is of type [ch.qos.logback.classic.spi.LogbackServiceProvider@600b0b7]
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelBuildWaitPostgresIT
+Running Changeset: config/liquibase/changelog/20261102_05_model_build_wait.xml::20261102-05-model-build-wait::claude
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261102_05_model_build_wait.xml::20261102-05-model-build-wait::claude
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261102_05_model_build_wait.xml::20261102-05-model-build-wait::claude
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261102_05_model_build_wait.xml::20261102-05-model-build-wait::claude
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.686 s -- in com.yuzhi.dts.platform.service.modeling.ModelBuildWaitPostgresIT
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelBuildWaitServiceTest
+2026-11-15T17:06:15.104Z  INFO  --- [           main] c.y.d.p.s.m.ModelBuildWaitService        : event=model_build_wait_cancelled plan=79489e37-01cf-4899-a39e-d7294cd0a42e models=1 cancelled=1
+2026-11-15T17:06:15.133Z  INFO  --- [           main] c.y.d.p.s.m.ModelBuildWaitService        : event=model_automatic_trial_waits_retired count=100 code=MODEL_TRIAL_REQUIRES_EXPLICIT_ACTION
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.356 s -- in com.yuzhi.dts.platform.service.modeling.ModelBuildWaitServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelLegacyOdsBuildRecoveryTest
+2026-11-15T17:06:15.902Z  INFO  --- [           main] c.y.d.p.s.m.ModelReleaseProgressService  : event=model_release_progress_build plan=4637abeb-7046-4baa-a5cf-94158c5264a2 models=1 tables=0 structureBuild=null
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.777 s -- in com.yuzhi.dts.platform.service.modeling.ModelLegacyOdsBuildRecoveryTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelReleaseOrderedPublicationTest
+2026-11-15T17:06:16.119Z  INFO  --- [           main] c.y.d.p.s.m.ModelReleaseProgressService  : event=model_release_progress_publish plan=00000000-0000-0000-0000-0000000000a1 published=2 stopped=false
+2026-11-15T17:06:16.142Z  INFO  --- [           main] c.y.d.p.s.m.ModelReleaseProgressService  : event=model_release_progress_publish plan=00000000-0000-0000-0000-0000000000a1 published=1 stopped=true
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.223 s -- in com.yuzhi.dts.platform.service.modeling.ModelReleaseOrderedPublicationTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressServiceTest
+2026-11-15T17:06:16.215Z  INFO  --- [           main] c.y.d.p.s.m.ModelReleaseProgressService  : event=model_release_progress_build plan=00000000-0000-0000-0000-0000000000a1 models=2 tables=0 structureBuild=null
+2026-11-15T17:06:16.248Z  INFO  --- [           main] c.y.d.p.s.m.ModelReleaseProgressService  : event=model_release_progress_build plan=00000000-0000-0000-0000-0000000000a1 models=2 tables=0 structureBuild=null
+2026-11-15T17:06:16.410Z  INFO  --- [           main] c.y.d.p.s.m.ModelReleaseProgressService  : event=model_release_progress_build plan=00000000-0000-0000-0000-0000000000a1 models=1 tables=0 structureBuild=null
+[INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.377 s -- in com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelStructureBuildServiceTest
+2026-11-15T17:06:17.519Z  INFO  --- [           main] c.y.d.p.s.m.ModelStructureBuildService   : event=model_structure_build_skipped plan=00000000-0000-0000-0000-0000000000a1 models=1
+2026-11-15T17:06:17.595Z  INFO  --- [           main] c.y.d.p.s.m.ModelStructureBuildService   : event=model_structure_build_started plan=00000000-0000-0000-0000-0000000000a1 candidate=00000000-0000-0000-0000-0000000000c1 models=3 kept=1
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.082 s -- in com.yuzhi.dts.platform.service.modeling.ModelStructureBuildServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelingBuildReviewRegressionTest
+2026-11-15T17:06:18.183Z  INFO  --- [           main] c.y.d.p.s.m.ModelStructureBuildService   : event=model_structure_build_started plan=ccc4840b-90de-4ad5-b040-20b2e7ebe267 candidate=9d1a4bbc-e090-42e3-9c6e-cc755437017c models=2 kept=-1
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.571 s -- in com.yuzhi.dts.platform.service.modeling.ModelingBuildReviewRegressionTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 76, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jacoco:0.8.13:report (post-unit-test) @ dts-platform ---
+[INFO] Loading execution data file /workspace/dts-platform/target/jacoco.exec
+[INFO] Analyzed bundle 'Dts Platform' with 3569 classes
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for DTS Common Audit 2.2.3-SNAPSHOT:
+[INFO]
+[INFO] DTS Common Audit ................................... SUCCESS [  3.096 s]
+[INFO] Dts Platform ....................................... SUCCESS [01:02 min]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:06 min
+[INFO] Finished at: 2026-11-15T17:06:24Z
+[INFO] ------------------------------------------------------------------------

@@ -154,7 +154,7 @@ export function ModelProgressStatusLine({
 				<Link title="到数据接入配置或运行接入任务" to="/foundation/data-sources">
 					{prefix} · {phrase}
 				</Link>
-				<span className="dmx-table-muted">，接入后自动试算</span>
+				<span className="dmx-table-muted">，接入后需单独发起数据运行</span>
 			</>
 		);
 	} else if (phrase) {
