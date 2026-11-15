@@ -54,6 +54,8 @@ type DialogPayload = {
 export function ModelWorkbenchDialog({
     onOpenRevision,
     definitionReadOnly = false,
+    restoreBlockedReason,
+    onOpenCurrent,
 	dialog,
 	onClose,
 	model,
@@ -61,6 +63,8 @@ export function ModelWorkbenchDialog({
 }: {
 	dialog: WorkbenchDialog;
     definitionReadOnly?: boolean;
+    restoreBlockedReason?: string;
+    onOpenCurrent?: () => void;
     onOpenRevision?:(revision:number)=>void;
 	onClose: () => void;
 	model: ModelSpecView | null;
@@ -121,7 +125,8 @@ export function ModelWorkbenchDialog({
             {dialog === "definition-publication" || dialog === "versions" ?
                 <ModelDefinitionPublicationPanel key={"definition-publication:"+model.id} modelId={model.id}
                     readOnly={definitionReadOnly} onOpenRevision={onOpenRevision} /> : null}
-            {dialog === "versions" ? <ModelDefinitionHistory key={model.id} modelId={model.id} onOpenRevision={onOpenRevision} /> : null}
+            {dialog === "versions" ? <ModelDefinitionHistory key={model.id} modelId={model.id} onOpenRevision={onOpenRevision}
+                    canRestore={canMaintain && !definitionReadOnly} restoreBlockedReason={restoreBlockedReason} onOpenCurrent={onOpenCurrent} /> : null}
             {dialog === "definition-publication" ? null : loading ? (
 				<RequestState description="正在读取服务端事实。" kind="loading" title="正在加载" />
 			) : failure ? (

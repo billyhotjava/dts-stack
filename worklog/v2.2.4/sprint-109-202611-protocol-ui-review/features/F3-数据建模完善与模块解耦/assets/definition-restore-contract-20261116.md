@@ -35,3 +35,9 @@ public恢复边界在30秒本地事务内完成规范CAS写入、不可变快照
 Platform master追加20261116_02_model_definition_restore.xml；不回填或改写旧版本。无恢复事实可回滚此扩展表；已有事实时拒绝会丢失来源的schema回滚，保留扩展表供应用二进制回退。新应用仍须按正式迁移/交付流程上线。
 
 [真实PostgreSQL、HTTP与回归证据](../../../it/f3-modeling/implementation-definition-restore-20261116/README.md)。正式构建/包、部署、认证完整页面及真实业务/规模验收均未完成。
+
+## 2026-11-16 历史恢复前台操作
+
+原版本记录嵌入新草稿和按需来源读取。明确来源/current双pin与ModelSpec范围；409重新观察后再次显式确认，网络/5xx保留原pin只读核对expectedRevision+1，不进行无幂等凭据的自动重试。匹配来源记录只证明该修订存在此来源关系，不能单独证明原请求已执行；404不等于没有恢复记录，成功HTTP的null才表示当前可读修订没有独立恢复来源。
+
+已提交回执与列表刷新失败分开，显式打开当前设计复用工作台刷新/未保存保护。服务端授权、当前DRAFT/PUBLISHED与静态维护方边界仍有效。见[界面和行为证据](../../../it/f3-modeling/implementation-definition-restore-ui-20261116/README.md)。

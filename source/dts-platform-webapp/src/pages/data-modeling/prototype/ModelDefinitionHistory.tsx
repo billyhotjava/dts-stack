@@ -7,6 +7,8 @@ import {
 import { type CompactColumns, CompactTable } from "@/components/table";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { ModelDefinitionComparison } from "./ModelDefinitionComparison";
+import { ModelDefinitionRestorePanel } from "./ModelDefinitionRestorePanel";
+import { ModelDefinitionRestoreSource } from "./ModelDefinitionRestoreSource";
 import { Button, RequestState } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -14,10 +16,18 @@ import { normalizeModelingRequestFailure } from "./services/planningProjectionSe
 export function ModelDefinitionHistory({
 	modelId,
 	onOpenRevision,
+	canRestore = false,
+	restoreBlockedReason,
+	onOpenCurrent,
 }: {
 	modelId: string;
+	canRestore?: boolean;
+	restoreBlockedReason?: string;
+	onOpenCurrent?: () => void;
 	onOpenRevision?: (revision: number) => void;
 }) {
+	const [source, setSource] = useState<ModelRevisionSummary | null>(null);
+	const [restoring, setRestoring] = useState(false);
 	const [page, setPage] = useState<ModelRevisionHistoryPage | null>(null);
 	const [busy, setBusy] = useState(true);
 	const [failure, setFailure] = useState<ReturnType<typeof normalizeModelingRequestFailure> | null>(null);
@@ -33,7 +43,14 @@ export function ModelDefinitionHistory({
 				const result = await getModelRevisionHistory(modelId, before);
 				if (request === epoch.current) setPage(result);
 			} catch (error) {
-				if (request === epoch.current) setFailure(normalizeModelingRequestFailure(error, "设计版本读取失败，请重试。"));
+				if (request === epoch.current) {
+					setFailure(normalizeModelingRequestFailure(error, "设计版本读取失败，请重试。"));
+					const status = Number((error as { response?: { status?: number } })?.response?.status || 0);
+					if ([401, 403, 404].includes(status)) {
+						setPage(null);
+						setSource(null);
+					}
+				}
 			} finally {
 				if (request === epoch.current) setBusy(false);
 			}
@@ -43,6 +60,8 @@ export function ModelDefinitionHistory({
 
 	useEffect(() => {
 		setPage(null);
+		setSource(null);
+		setRestoring(false);
 		void load(null);
 		return () => {
 			epoch.current++;
@@ -65,7 +84,8 @@ export function ModelDefinitionHistory({
 		{
 			title: "设计状态",
 			key: "status",
-			render: (_, row) => `${statusLabel(row.status)}${row.revision === page?.currentRevision ? " · 当前版本" : ""}`,
+			render: (_, row) =>
+				`${statusLabel(row.status)}${row.revision === page?.currentRevision && !busy && !failure ? " · 当前版本" : ""}`,
 		},
 		{
 			title: "内容校验值",
@@ -76,6 +96,23 @@ export function ModelDefinitionHistory({
 			title: "保存时间",
 			dataIndex: "savedAt",
 			render: (value: string) => new Date(value).toLocaleString("zh-CN", { hour12: false }),
+		},
+		{
+			title: "操作",
+			key: "actions",
+			render: (_, row) => (
+				<>
+					<Button disabled={!canRestore || busy || Boolean(failure) || restoring} onClick={() => setSource(row)}>
+						基于此版创建草稿
+					</Button>
+					<ModelDefinitionRestoreSource
+						key={`${modelId}:${row.revision}`}
+						modelId={modelId}
+						revision={row.revision}
+						onOpenRevision={onOpenRevision}
+					/>
+				</>
+			),
 		},
 	];
 	return (
@@ -91,6 +128,21 @@ export function ModelDefinitionHistory({
 					onRetry={failure.kind === "request" ? () => void load(requestedCursor.current) : undefined}
 				/>
 			) : null}
+			{source ? (
+				<ModelDefinitionRestorePanel
+					key={`${modelId}:${source.revision}:${source.checksum}`}
+					modelId={modelId}
+					source={source}
+					blockedReason={
+						!canRestore ? "当前仅可查看历史设计；请从可维护的当前设计打开版本记录。" : restoreBlockedReason
+					}
+					onCreated={() => void load(null)}
+					onBack={() => setSource(null)}
+					onSendingChange={setRestoring}
+					onOpenRevision={onOpenRevision}
+					onOpenCurrent={onOpenCurrent}
+				/>
+			) : null}
 			{page ? (
 				<>
 					{!page.content.length ? <RequestState kind="empty" title="本页暂无可显示的设计版本" /> : null}
@@ -101,11 +153,11 @@ export function ModelDefinitionHistory({
 						rowKey="revision"
 					/>
 					<div>
-						<Button disabled={busy} onClick={() => void load(null)}>
+						<Button disabled={busy || restoring} onClick={() => void load(null)}>
 							返回最新版本
 						</Button>
 						{page.nextBeforeRevision != null ? (
-							<Button disabled={busy} onClick={() => void load(page.nextBeforeRevision)}>
+							<Button disabled={busy || restoring} onClick={() => void load(page.nextBeforeRevision)}>
 								查看更早版本
 							</Button>
 						) : null}

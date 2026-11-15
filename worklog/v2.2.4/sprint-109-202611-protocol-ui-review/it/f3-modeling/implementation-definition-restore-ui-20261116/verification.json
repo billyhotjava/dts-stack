@@ -1,0 +1,34 @@
+{
+  "source": "PASS",
+  "vitest": {
+    "suites": 12,
+    "passed": 136,
+    "failed": 0,
+    "skippedExisting": 5,
+    "newTests": 18
+  },
+  "finalLayoutRegression": {
+    "suites": 5,
+    "passed": 29,
+    "failed": 0,
+    "overlapsFullRegression": true
+  },
+  "tscExit": 0,
+  "biomeFiles": 6,
+  "biomeErrors": 0,
+  "browserChrome156": "PASS",
+  "browserChromium95": "PASS",
+  "desktop": "1366x768",
+  "narrow": "390x844",
+  "temporaryFixtureServer": "STOPPED",
+  "formalBuild": "NOT_RUN",
+  "deliveryPackage": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "authenticatedFullPage": "NOT_RUN",
+  "businessAcceptance": "NOT_RUN",
+  "tasks": {
+    "DRAFT": 38,
+    "IN_PROGRESS": 19
+  },
+  "linksBroken": []
+}

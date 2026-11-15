@@ -396,6 +396,8 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 			) : null}
 
 			<ModelWorkbenchDialog definitionReadOnly={historical}
+                restoreBlockedReason={unsavedChanges ? "请先保存或放弃工作台中尚未保存的修改。" : saving || authoringBusy ? "工作台正在保存，请稍后再创建草稿。" : undefined}
+                onOpenCurrent={() => { setDialog(null); void refresh(); }}
 				onOpenRevision={openRevision}
 				canMaintain={canMaintain}
 				dialog={dialog}

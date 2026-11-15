@@ -1,0 +1,14 @@
+[
+  "src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWizardEditorActions.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchNavigationGuard.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkflowToolbar.test.tsx",
+  "src/pages/data-modeling/prototype/ModelingWorkbenchEditor.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx"
+]

@@ -129,3 +129,9 @@ S3/T03及S9/T01开始历史定义派生和可保留来源的扩展schema子范�
 ## 2026-11-16 历史设计恢复后端
 
 S3/T03、S9/T01源码子范围已实现：精确历史设计派生新草稿，记录恢复来源，CAS/外键/严格审计保证本地一致；代码与离线/导入ODS字段结构保护继续生效。最终355项回归含53项真实PostgreSQL通过；[契约](assets/definition-restore-contract-20261116.md)与[证据](../../it/f3-modeling/implementation-definition-restore-20261116/README.md)明确范围。前台继续实施，正式交付与业务验收未完成；19项IN_PROGRESS、38项DRAFT、0项DONE。
+
+## 2026-11-16 历史恢复前台操作
+
+原版本记录已提供基于指定历史设计创建新草稿、精确来源读取与显式打开设计。409保留选择/说明，未知结果只读核对、不自动重试，现有未保存修改和历史只读保护保留。恢复仅ModelSpec，不包含加工映射/项目文件。136项前端通过，排版后29项相关回归通过；Chrome156/95真实组件固定接口验证通过，不是登录完整页面验收。
+
+[源码与界面证据](../../it/f3-modeling/implementation-definition-restore-ui-20261116/README.md)。57项仍19项IN_PROGRESS、38项DRAFT、0项DONE；完整运行消费者、现代输入的不可变历史、存量状态迁移与正式交付继续推进。

@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionHistory.restore.test' not found",
+  "target": {
+    "name": "ModelDefinitionHistory.restore.test"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

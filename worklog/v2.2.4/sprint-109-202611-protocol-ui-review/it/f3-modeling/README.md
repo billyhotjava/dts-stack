@@ -90,3 +90,7 @@
 - 2026-11-16：[设计保存的来源元数据校验](implementation-definition-source-metadata-20261116/README.md)，312项回归含29项真实PostgreSQL通过；不代表完整来源迁移、历史恢复或正式交付完成。
 
 - 2026-11-16：[历史设计恢复后端](implementation-definition-restore-20261116/README.md)，355项回归含53项真实PostgreSQL通过；前台继续实施，不能视作完整版本管理或正式交付完成。
+
+## 2026-11-16 历史恢复前台操作
+
+[源码与组件证据](implementation-definition-restore-ui-20261116/README.md)：原版本记录中精确历史恢复、按需来源、冲突/未知结果和未保存保护。136项前端通过，排版后29项相关回归通过；两浏览器真实组件固定接口验证通过。不是完整登录产品页或正式交付验收。57项仍19项IN_PROGRESS、38项DRAFT、0项DONE。

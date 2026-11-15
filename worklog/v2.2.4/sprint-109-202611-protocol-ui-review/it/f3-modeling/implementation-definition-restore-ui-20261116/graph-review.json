@@ -1,0 +1,375 @@
+{
+  "specificImpacts": [
+    {
+      "name": "ModelDefinitionHistory",
+      "risk": "LOW",
+      "flags": [],
+      "direct": 3,
+      "processes": 1,
+      "callers": [
+        {
+          "name": "render",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx"
+        },
+        {
+          "name": "render",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx"
+        },
+        {
+          "name": "ModelWorkbenchDialog",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ModelWorkbenchDialog",
+      "risk": "LOW",
+      "flags": [],
+      "direct": 4,
+      "processes": 1,
+      "callers": [
+        {
+          "name": "ModelWorkbenchDialog.history.test.tsx",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx"
+        },
+        {
+          "name": "ModelWorkbenchDialog.release.test.tsx",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx"
+        },
+        {
+          "name": "render",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx"
+        },
+        {
+          "name": "ModelingWorkbenchBody",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ModelingWorkbenchBody",
+      "risk": "LOW",
+      "flags": [],
+      "direct": 1,
+      "processes": 0,
+      "callers": [
+        {
+          "name": "TabPane",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ModelDefinitionRestorePanel",
+      "risk": "LOW",
+      "flags": [],
+      "direct": 2,
+      "processes": 1,
+      "callers": [
+        {
+          "name": "ModelDefinitionHistory",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx"
+        },
+        {
+          "name": "render",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ModelDefinitionRestoreSource",
+      "risk": "LOW",
+      "flags": [],
+      "direct": 1,
+      "processes": 0,
+      "callers": [
+        {
+          "name": "render",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx"
+        }
+      ]
+    },
+    {
+      "name": "restoreModelDefinition",
+      "risk": "LOW",
+      "flags": [],
+      "direct": 1,
+      "processes": 0,
+      "callers": [
+        {
+          "name": "create",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "getModelDefinitionRestoreSource",
+      "risk": "LOW",
+      "flags": [],
+      "direct": 2,
+      "processes": 0,
+      "callers": [
+        {
+          "name": "verify",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx"
+        },
+        {
+          "name": "read",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestoreSource.tsx"
+        }
+      ]
+    }
+  ],
+  "changeAnalysis": {
+    "staged": {
+      "summary": {
+        "changed_count": 129,
+        "affected_count": 9,
+        "changed_files": 61,
+        "risk_level": "high"
+      },
+      "affectedProcesses": [
+        {
+          "id": "proc_43_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_44_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_45_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_46_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_73_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → UseUserInfo",
+          "process_type": "cross_community",
+          "step_count": 5,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_130_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+          "process_type": "cross_community",
+          "step_count": 4,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_131_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → UseMenuStore",
+          "process_type": "cross_community",
+          "step_count": 4,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_206_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → Open",
+          "process_type": "intra_community",
+          "step_count": 3,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_207_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → Button",
+          "process_type": "intra_community",
+          "step_count": 3,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        }
+      ],
+      "flags": []
+    },
+    "all": {
+      "summary": {
+        "changed_count": 195,
+        "affected_count": 9,
+        "changed_files": 80,
+        "risk_level": "high"
+      },
+      "affectedProcesses": [
+        {
+          "id": "proc_43_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_44_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_45_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_46_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → RouterPush",
+          "process_type": "cross_community",
+          "step_count": 6,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_73_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → UseUserInfo",
+          "process_type": "cross_community",
+          "step_count": 5,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_130_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+          "process_type": "cross_community",
+          "step_count": 4,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_131_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → UseMenuStore",
+          "process_type": "cross_community",
+          "step_count": 4,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_206_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → Open",
+          "process_type": "intra_community",
+          "step_count": 3,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "id": "proc_207_modelingworkbenchbod",
+          "name": "ModelingWorkbenchBody → Button",
+          "process_type": "intra_community",
+          "step_count": 3,
+          "changed_steps": [
+            {
+              "symbol": "ModelingWorkbenchBody",
+              "step": 1
+            }
+          ]
+        }
+      ],
+      "flags": []
+    }
+  },
+  "preeditExistingSymbols": "LOW",
+  "preeditNewSymbols": "UNKNOWN: targets absent; confirmed no existing files before creation, later resolved by indexed impact",
+  "globalProcessAnalysis": "UNRESOLVED",
+  "globalLimits": [
+    "package-directory scan cap20000",
+    "Java sibling injection200 affects681 files",
+    "callable flow cap32",
+    "entry ranking200 and branch/depth/trace budget caps",
+    "cross-language property resolution incomplete"
+  ],
+  "review": "HIGH batch risk retained. Nine affected processes start at ModelingWorkbenchBody and reach original RouterPush/UserInfo/TabScope/MenuStore/Open/Button. Body changes only pass existing unsaved/saving/authoring state and explicit existing refresh callback. No navigation/controller/permissions/menu implementation changed. Existing navigation guard, editor, toolbar, version/release/publication regression included in 136; full authenticated page NOT_RUN.",
+  "sourceHashesUnchanged": true
+}

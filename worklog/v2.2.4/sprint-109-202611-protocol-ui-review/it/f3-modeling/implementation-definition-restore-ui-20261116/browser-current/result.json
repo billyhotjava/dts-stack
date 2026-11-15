@@ -1,0 +1,399 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "scope": "actual ModelWorkbenchDialog, history, restore/provenance panels, API helpers and CompactTable/styles with fixed HTTP fixtures; only unrendered old build dialog stub; NOT authenticated full product page",
+  "frame": {
+    "backdrop": "fixed",
+    "display": "flex",
+    "width": 980
+  },
+  "modalBody": {
+    "height": 706,
+    "scrollHeight": 1818,
+    "overflow": "auto"
+  },
+  "checks": [
+    "original version modal/table/styles; no automatic provenance GET or POST; exact source/current pins; explicit current editor callback only; readonly new/source revision links; 1366/390 layout",
+    "409 preserves chosen source and comment; fresh observed pins require explicit second click",
+    "503 does not auto retry; verifies original expected+1 provenance with explicit qualification; 404 remains unknown rather than empty success",
+    "history refresh 503 cannot rewrite successful receipt; old lifecycle 503 does not gate own restore; unsaved edits and historical permissions block writes; footer close reachable"
+  ],
+  "errors": [],
+  "console_errors": [],
+  "unexpected_network": [],
+  "expected_fixture_failures": [
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 409,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/revisions/3/restore"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/revisions/3/restore"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/revisions/5/restore-source"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/revisions?limit=20"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:18992/api/modeling/model-specs/model-a/lifecycle"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/3/restore",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "sourceChecksum": "3333333333333333333333333333333333333333333333333333333333333333",
+        "expectedRevision": 4,
+        "expectedChecksum": "4444444444444444444444444444444444444444444444444444444444444444",
+        "comment": "确认字段、粒度与来源范围后恢复。"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/5/restore-source",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/3/restore",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "sourceChecksum": "3333333333333333333333333333333333333333333333333333333333333333",
+        "expectedRevision": 4,
+        "expectedChecksum": "4444444444444444444444444444444444444444444444444444444444444444",
+        "comment": "保留冲突前说明"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/3/restore",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "sourceChecksum": "3333333333333333333333333333333333333333333333333333333333333333",
+        "expectedRevision": 6,
+        "expectedChecksum": "6666666666666666666666666666666666666666666666666666666666666666",
+        "comment": "保留冲突前说明"
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/3/restore",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "sourceChecksum": "3333333333333333333333333333333333333333333333333333333333333333",
+        "expectedRevision": 4,
+        "expectedChecksum": "4444444444444444444444444444444444444444444444444444444444444444",
+        "comment": ""
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/5/restore-source",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/5/restore-source",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions/3/restore",
+      "method": "POST",
+      "params": {},
+      "body": {
+        "sourceChecksum": "3333333333333333333333333333333333333333333333333333333333333333",
+        "expectedRevision": 4,
+        "expectedChecksum": "4444444444444444444444444444444444444444444444444444444444444444",
+        "comment": ""
+      }
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publication",
+      "method": "GET",
+      "params": {},
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/definition-publications",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/revisions",
+      "method": "GET",
+      "params": {
+        "limit": "20"
+      },
+      "body": null
+    },
+    {
+      "path": "/api/modeling/model-specs/model-a/lifecycle",
+      "method": "GET",
+      "params": {},
+      "body": null
+    }
+  ]
+}

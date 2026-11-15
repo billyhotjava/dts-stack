@@ -1,0 +1,1023 @@
+{
+  "summary": {
+    "changed_count": 129,
+    "affected_count": 9,
+    "changed_files": 61,
+    "risk_level": "high"
+  },
+  "changed_symbols": [
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:RestoreModelDefinitionCommand",
+      "name": "RestoreModelDefinitionCommand",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:RestoreModelDefinitionCommand.sourceChecksum",
+      "name": "sourceChecksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:RestoreModelDefinitionCommand.expectedRevision",
+      "name": "expectedRevision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:RestoreModelDefinitionCommand.expectedChecksum",
+      "name": "expectedChecksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:RestoreModelDefinitionCommand.comment",
+      "name": "comment",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance",
+      "name": "ModelDefinitionRestoreProvenance",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.modelSpecId",
+      "name": "modelSpecId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.revision",
+      "name": "revision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.checksum",
+      "name": "checksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.sourceRevision",
+      "name": "sourceRevision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.sourceChecksum",
+      "name": "sourceChecksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.actorId",
+      "name": "actorId",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.comment",
+      "name": "comment",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreProvenance.createdAt",
+      "name": "createdAt",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreResult",
+      "name": "ModelDefinitionRestoreResult",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreResult.modelSpec",
+      "name": "modelSpec",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:ModelDefinitionRestoreResult.restoredFrom",
+      "name": "restoredFrom",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:revisionPath",
+      "name": "revisionPath",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:restoreModelDefinition",
+      "name": "restoreModelDefinition",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts:getModelDefinitionRestoreSource",
+      "name": "getModelDefinitionRestoreSource",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:api",
+      "name": "api",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:fn@14:39.ModelDefinitionComparison@14:48",
+      "name": "ModelDefinitionComparison",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:fn@15:30.CompactTable@16:1",
+      "name": "CompactTable",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:host",
+      "name": "host",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:root",
+      "name": "root",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:page",
+      "name": "page",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:render",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx:click",
+      "name": "click",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx:ModelDefinitionHistory",
+      "name": "ModelDefinitionHistory",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx:ModelDefinitionHistory.load@35:1",
+      "name": "load",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx:ModelDefinitionHistory.render@86:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx:ModelDefinitionHistory.render@102:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:api",
+      "name": "api",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:source",
+      "name": "source",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:source.checksum",
+      "name": "checksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:source.revision",
+      "name": "revision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:source.savedAt",
+      "name": "savedAt",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:source.status",
+      "name": "status",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:current",
+      "name": "current",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:provenance",
+      "name": "provenance",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:failure",
+      "name": "failure",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:deferred",
+      "name": "deferred",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:deferred.promise@37:10",
+      "name": "promise",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:deferred.resolve@37:19",
+      "name": "resolve",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:host",
+      "name": "host",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:root",
+      "name": "root",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:onBack",
+      "name": "onBack",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:onCreated",
+      "name": "onCreated",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:onOpenCurrent",
+      "name": "onOpenCurrent",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:onOpenRevision",
+      "name": "onOpenRevision",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:render",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:button",
+      "name": "button",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:click",
+      "name": "click",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx:comment",
+      "name": "comment",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel",
+      "name": "ModelDefinitionRestorePanel",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.checkingRef@46:1",
+      "name": "checkingRef",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.headRequest@46:1",
+      "name": "headRequest",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.sendingRef@46:1",
+      "name": "sendingRef",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.readHead@50:1",
+      "name": "readHead",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.readHead@50:30.request@51:2",
+      "name": "request",
+      "type": "Const",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.create@94:1",
+      "name": "create",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.create@94:16.sourceChecksum@98:3",
+      "name": "sourceChecksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.create@94:16.expectedRevision@99:3",
+      "name": "expectedRevision",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.create@94:16.expectedChecksum@100:3",
+      "name": "expectedChecksum",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.create@94:16.comment@101:3",
+      "name": "comment",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx:ModelDefinitionRestorePanel.verify@131:1",
+      "name": "verify",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestoreSource.tsx:ModelDefinitionRestoreSource",
+      "name": "ModelDefinitionRestoreSource",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestoreSource.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestoreSource.tsx:ModelDefinitionRestoreSource.read@34:1",
+      "name": "read",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestoreSource.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog",
+      "name": "ModelWorkbenchDialog",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+      "name": "ModelingWorkbenchBody",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L129:2026-11-16 历史设计恢复后端",
+      "name": "2026-11-16 历史设计恢复后端",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L133:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-restore-contract-20261116.md:L1:2026-11-16：历史设计派生新草稿",
+      "name": "2026-11-16：历史设计派生新草稿",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-restore-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-restore-contract-20261116.md:L29:本地事务与可回退扩展",
+      "name": "本地事务与可回退扩展",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-restore-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-restore-contract-20261116.md:L39:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-restore-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md:L1:验证、容量与交付约束",
+      "name": "验证、容量与交付约束",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md:L39:本次dbt补充的可执行验证条件（2026-11-14）",
+      "name": "本次dbt补充的可执行验证条件（2026-11-14）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md:L54:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md:L1:F3/S10/T01：验证状态契约版本并发与权限",
+      "name": "F3/S10/T01：验证状态契约版本并发与权限",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md:L49:2026-11-16 定义发布前台子范围",
+      "name": "2026-11-16 定义发布前台子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md:L53:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md:L1:F3/S3/T03：从历史版本创建新草稿",
+      "name": "F3/S3/T03：从历史版本创建新草稿",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md:L41:2026-11-16 后端源码子范围",
+      "name": "2026-11-16 后端源码子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md:L45:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md:L1:F3/S8/T01：完善建模工作台与版本操作",
+      "name": "F3/S8/T01：完善建模工作台与版本操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md:L42:2026-11-16 定义发布界面子范围",
+      "name": "2026-11-16 定义发布界面子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md:L46:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L76:2026-11-16 持续实施记录",
+      "name": "2026-11-16 持续实施记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L94:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/README.md:L1:历史设计派生草稿：前台操作切片（2026-11-16）",
+      "name": "历史设计派生草稿：前台操作切片（2026-11-16）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/README.md:L15:验证",
+      "name": "验证",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/README.md:L26:文件",
+      "name": "文件",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:assert",
+      "name": "assert",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fs",
+      "name": "fs",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.checks@6:1",
+      "name": "checks",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.consoleErrors@6:1",
+      "name": "consoleErrors",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.expected@6:1",
+      "name": "expected",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.networkErrors@6:1",
+      "name": "networkErrors",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.requests@6:1",
+      "name": "requests",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.hash@11:1",
+      "name": "hash",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.ref@11:1",
+      "name": "ref",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.didConflict@12:1",
+      "name": "didConflict",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.historyFailed@12:1",
+      "name": "historyFailed",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.mode@12:1",
+      "name": "mode",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.record@12:1",
+      "name": "record",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.sourceFailed@12:1",
+      "name": "sourceFailed",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.reset@13:1",
+      "name": "reset",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.fn@14:51.body@15:2",
+      "name": "body",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.fn@14:51.method@15:2",
+      "name": "method",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.fn@14:51.u@15:2",
+      "name": "u",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.fn@14:51.send@17:2",
+      "name": "send",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.history@35:1",
+      "name": "history",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.panel@36:1",
+      "name": "panel",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.open@37:1",
+      "name": "open",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.select@38:1",
+      "name": "select",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs:fn@2:1.posts@39:1",
+      "name": "posts",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/browser-check.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs:fs",
+      "name": "fs",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs:r",
+      "name": "r",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Const:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs:root",
+      "name": "root",
+      "type": "Const",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs:setup@6:38#1",
+      "name": "setup",
+      "type": "Method",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/bundle.cjs",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/nowatch-vitest.config.mts:fn@1:15.server@3:19",
+      "name": "server",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/nowatch-vitest.config.mts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx:Review",
+      "name": "Review",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx:Review.checksum@7:65",
+      "name": "checksum",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx:Review.id@7:14",
+      "name": "id",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx:Review.name@7:27",
+      "name": "name",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx:Review.revision@7:54",
+      "name": "revision",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx:Review.status@7:89",
+      "name": "status",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-restore-ui-20261116/fixture/review.tsx",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_43_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_44_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_45_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_46_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_73_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseUserInfo",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_130_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_131_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseMenuStore",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_206_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → Open",
+      "process_type": "intra_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_207_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → Button",
+      "process_type": "intra_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "ModelingWorkbenchBody",
+          "step": 1
+        }
+      ]
+    }
+  ]
+}

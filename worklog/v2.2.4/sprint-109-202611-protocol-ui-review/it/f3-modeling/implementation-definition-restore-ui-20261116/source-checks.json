@@ -1,0 +1,19 @@
+{
+  "sourceHashesUnchanged": true,
+  "docsChecked": [
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-\u6570\u636e\u5efa\u6a21\u5b8c\u5584\u4e0e\u6a21\u5757\u89e3\u8026/README.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-\u6570\u636e\u5efa\u6a21\u5b8c\u5584\u4e0e\u6a21\u5757\u89e3\u8026/assets/definition-restore-contract-20261116.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-\u6570\u636e\u5efa\u6a21\u5b8c\u5584\u4e0e\u6a21\u5757\u89e3\u8026/assets/verification-and-delivery.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-\u6570\u636e\u5efa\u6a21\u5b8c\u5584\u4e0e\u6a21\u5757\u89e3\u8026/stories/S3-\u4e0d\u53ef\u53d8\u7248\u672c\u4e0e\u5b9a\u4e49\u53d1\u5e03/T03-\u4ece\u5386\u53f2\u7248\u672c\u521b\u5efa\u65b0\u8349\u7a3f.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-\u6570\u636e\u5efa\u6a21\u5b8c\u5584\u4e0e\u6a21\u5757\u89e3\u8026/stories/S8-\u73b0\u6709\u9875\u9762\u4e0e\u8de8\u6a21\u5757\u64cd\u4f5c\u4f53\u9a8c/T01-\u5b8c\u5584\u5efa\u6a21\u5de5\u4f5c\u53f0\u4e0e\u7248\u672c\u64cd\u4f5c.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-\u6570\u636e\u5efa\u6a21\u5b8c\u5584\u4e0e\u6a21\u5757\u89e3\u8026/stories/S10-\u5206\u5c42\u9a8c\u8bc1\u4e0e\u8054\u5408\u9a8c\u6536/T01-\u9a8c\u8bc1\u72b6\u6001\u5951\u7ea6\u7248\u672c\u5e76\u53d1\u4e0e\u6743\u9650.md"
+  ],
+  "brokenLinks": [],
+  "taskCount": 57,
+  "taskStates": {
+    "DRAFT": 38,
+    "IN_PROGRESS": 19
+  },
+  "noF1F2Changes": true
+}

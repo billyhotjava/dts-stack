@@ -1,0 +1,175 @@
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx:ModelWorkbenchDialog",
+    "name": "ModelWorkbenchDialog",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": 7,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 4,
+    "processes_affected": 1,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 4,
+    "2": 2,
+    "3": 1
+  },
+  "affected_processes": [
+    {
+      "name": "ModelingWorkbenchBody",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+      "affected_process_count": 9,
+      "total_hits": 9,
+      "earliest_broken_step": 1
+    }
+  ],
+  "affected_modules": [
+    {
+      "name": "Prototype",
+      "hits": 4,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+        "name": "ModelWorkbenchDialog.history.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx",
+        "name": "ModelWorkbenchDialog.release.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx:render",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+        "name": "ModelingWorkbenchBody",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_130_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_206_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → Open",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_43_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_73_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → UseUserInfo",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_131_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → UseMenuStore",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_44_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_207_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → Button",
+            "processType": "intra_community",
+            "step": 1
+          },
+          {
+            "id": "proc_45_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_46_modelingworkbenchbod",
+            "label": "ModelingWorkbenchBody → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+        "name": "ModelWorkbenchDialog.definitionPublication.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx:TabPane",
+        "name": "TabPane",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx:ModelWorkbenchTabs",
+        "name": "ModelWorkbenchTabs",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 1,
+    "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+  }
+}

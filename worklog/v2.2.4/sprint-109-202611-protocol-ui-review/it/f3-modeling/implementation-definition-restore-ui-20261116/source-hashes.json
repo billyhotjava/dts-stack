@@ -1,0 +1,10 @@
+{
+  "source/dts-platform-webapp/src/api/modelDefinitionRestoreApi.ts": "41b4e54cf34f646eaf8272424fd3112c0c6ada3143ddef2992dde0855edabd54",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx": "36bfd4180f7f24056b753d617b1974318684ba38d72e34e1fdc980b45b73222e",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx": "4058ce091c9a9a2a68a3a427b67e668024eccd597cc04464e45163fd2ae1deac",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestoreSource.tsx": "5af527efeac96e3c17a8c2fbd94b8c887f7e75e775d68bb858a7981e8130a073",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx": "c5f07a0017a26143085b2d0fd56a1fecf0abb57868c17c0cd11c8136fa44e381",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx": "1a05fd7964bd2433af727a5f071ea53cbab0a11d5bd7e3672ba02ce99e12749a",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx": "f00431a84bb0db3e9b518456a2e14b9ae11e78422e7ed0af2cfdb618032e66d0",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx": "91f7b7da48901a1c59bf5b3a2ec6fef0580e264e4d3ab20eecd6d60e0655ff3f"
+}
