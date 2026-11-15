@@ -86,3 +86,5 @@
 - 2026-11-16：[独立定义发布后端与迁移验证](implementation-definition-publication-20261116/README.md)，不代表前台、正式交付或真实业务验收完成。
 
 - 2026-11-16：[独立定义发布前台与双浏览器组件验证](implementation-definition-publication-ui-20261116/README.md)，源码/组件PASS不代表正式交付或认证完整页面验收。
+
+- 2026-11-16：[设计保存的来源元数据校验](implementation-definition-source-metadata-20261116/README.md)，312项回归含29项真实PostgreSQL通过；不代表完整来源迁移、历史恢复或正式交付完成。

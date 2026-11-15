@@ -116,6 +116,7 @@ class ModelSpecApplicationServiceTest {
         lenient().when(repository.lockDomainBinding(TENANT, PLAN_ID, DOMAIN_ID))
             .thenReturn(Optional.of(new DomainBindingState(DOMAIN_ID, "CONFIRMED")));
         lenient().when(sourceValidation.isCurrentBinding(eq(TENANT), eq(PLAN_ID), eq(ACTOR), any())).thenReturn(true);
+        lenient().when(sourceValidation.isDefinitionBinding(eq(TENANT), eq(PLAN_ID), eq(ACTOR), any())).thenReturn(true);
         lenient().when(domainResolution.resolve(DOMAIN_ID))
             .thenReturn(new DomainResolution(DOMAIN_ID, CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE, "Customers", "CUSTOMER", "owner", null));
         lenient().when(domainWriteAccess.canMaintain(DOMAIN_ID)).thenReturn(true);
@@ -1323,10 +1324,10 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
-    void rejectsUnavailableSourceBindingsBeforeAnyModelWrite() {
+    void rejectsInvalidSourceMetadataBeforeInteractiveModelCreate() {
         CreateModelSpecCommand command = command("source-invalid", "customer_detail");
         when(repository.findByIdempotencyKey(TENANT, "source-invalid")).thenReturn(Optional.empty());
-        when(sourceValidation.isCurrentBinding(TENANT, PLAN_ID, ACTOR, command.sourceRefs().getFirst())).thenReturn(false);
+        when(sourceValidation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, command.sourceRefs().getFirst())).thenReturn(false);
 
         assertThatThrownBy(() -> service.create(TENANT, ACTOR, command))
             .isInstanceOf(ModelSpecException.class)
@@ -1337,6 +1338,49 @@ class ModelSpecApplicationServiceTest {
             });
         verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
         verify(repository, never()).insertV2Revision(any(), any(), any(), any());
+    }
+
+    @Test
+    void interactiveDesignCreateDoesNotRequireSourceDataAvailability() {
+        CreateModelSpecCommand command = command("metadata-design-create", "customer_metadata");
+        when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
+        ModelSpecView created = service.create(TENANT, ACTOR, command).modelSpec();
+        assertThat(created.status()).isEqualTo(ModelStatus.DRAFT);
+        assertThat(created.revision()).isEqualTo(1);
+        assertThat(created.sourceRefs()).isEqualTo(command.sourceRefs());
+        verify(sourceValidation).isDefinitionBinding(TENANT, PLAN_ID, ACTOR, command.sourceRefs().getFirst());
+        verify(sourceValidation, never()).isCurrentBinding(any(), any(), any(), any());
+    }
+
+    @Test
+    void savedDefinitionAdvancesWithMetadataWhileLiveSourceChecksRemainSeparate() {
+        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("before-metadata", "customer_before"), NOW);
+        UpdateModelSpecCommand changed = update(command("ignored", "customer_after"));
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
+        when(compatibilityReader.read(any())).thenReturn(current);
+        when(repository.compareAndSetV2(eq(TENANT), eq(ACTOR), eq(1), eq(current.checksum()), any(), anyString())).thenReturn(1);
+        ModelSpecView saved = service.updateDefinition(TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, 1, current.checksum()), changed);
+        assertThat(saved.revision()).isEqualTo(2);
+        assertThat(saved.name()).isEqualTo("customer_after");
+        assertThat(saved.status()).isEqualTo(ModelStatus.DRAFT);
+        assertThat(saved.sourceRefs()).isEqualTo(changed.sourceRefs());
+        verify(repository).insertV2Revision(eq(TENANT), eq(ACTOR), eq(saved), anyString());
+        verify(sourceValidation, never()).isCurrentBinding(any(), any(), any(), any());
+    }
+
+    @Test
+    void definitionUpdateRejectsInvalidMetadataBeforeAppendingAnyRevision() {
+        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("before-invalid-metadata", "customer_before"), NOW);
+        UpdateModelSpecCommand changed = update(command("ignored", "customer_after"));
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
+        when(compatibilityReader.read(any())).thenReturn(current);
+        when(sourceValidation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, changed.sourceRefs().getFirst())).thenReturn(false);
+        assertThatThrownBy(() -> service.updateDefinition(TENANT, ACTOR, MODEL_ID,
+            new ExpectedVersion(MODEL_ID, 1, current.checksum()), changed))
+            .isInstanceOfSatisfying(ModelSpecException.class, e -> assertThat(e.code()).isEqualTo("MODEL_SPEC_SOURCE_BINDING_INVALID"));
+        verify(repository, never()).compareAndSetV2(any(), any(), anyInt(), anyString(), any(), anyString());
+        verify(repository, never()).insertV2Revision(any(), any(), any(), any());
+        verify(sourceValidation, never()).isCurrentBinding(any(), any(), any(), any());
     }
 
     @Test

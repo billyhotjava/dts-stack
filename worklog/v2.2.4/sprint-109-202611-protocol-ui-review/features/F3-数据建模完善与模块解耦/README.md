@@ -117,3 +117,7 @@ S1/T02、S3/T04、S10/T01源码子范围：定义发布、撤回和分页记录�
 S3/T04、S8/T01、S10/T01子范围接入独立定义发布、撤回和记录，区分已保存设计与选中发布版本；保留原数据交付入口及版本/生命周期历史。未知结果同键显式重试、冲突重新读取后显式提交、历史只读及旧接口故障隔离已验证。
 
 [源码、118项前端回归及双浏览器组件证据](../../it/f3-modeling/implementation-definition-publication-ui-20261116/README.md)。正式构建/部署、认证完整页面及业务验收仍NOT_RUN；结构/任务消费者和旧发布迁移继续实施。当前57项仍17项IN_PROGRESS、40项DRAFT、0项DONE。
+
+## 2026-11-16 设计保存不等待来源数据可用
+
+S2/T01、T02子范围：交互创建和定义保存核对已确认来源元数据、固定版本及授权，不再调用实时来源解析。编译、执行及原导入等实时路径保留。新增11项关键行为测试，最终312项回归含29项真实PostgreSQL全通过；[契约](assets/definition-source-metadata-contract-20261116.md)和[证据](../../it/f3-modeling/implementation-definition-source-metadata-20261116/README.md)明确范围。历史恢复动作继续实施，正式交付与业务验收未完成；57项仍17项IN_PROGRESS、40项DRAFT、0项DONE。

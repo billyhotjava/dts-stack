@@ -1,0 +1,7 @@
+{
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java": "a986d64a4ff915c8a8e9ff2c36613263ba82fb247cfee74675e9330013953af4",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationPort.java": "325c323095663821577049f19c57f152e4a802a4308af5f45fa0cdf9be15c454",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java": "d135631010d7d232c8825439c9e2d1ec39005317411ffd117e83dae1eee62cb4",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java": "c85b70e4d37b1c64f9960897a51568a6435712ea5aeab30026c9ff62eb618fc4",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java": "cd4ce0e0e716d617cbb9738a63511cbbe400374a6c38b83a0f12f20e91106aec"
+}

@@ -74,6 +74,18 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
     }
 
     @Override
+    public boolean isDefinitionBinding(String tenantId, UUID planId, String actorId, SourceRef sourceRef) {
+        if (isBlank(tenantId) || planId == null || isBlank(actorId) || sourceRef == null || sourceRef.sourceBindingId() == null) return false;
+        WarehousePlanActor actor = actorProvider.currentActor();
+        if (actor == null || !Objects.equals(actorId, actor.ownerId()) || !planWriteAccess.canMaintain(tenantId, planId, actorId)) return false;
+        SourceBindingState binding = repository.lockSourceBinding(tenantId, planId, sourceRef.sourceBindingId()).orElse(null);
+        SourceLocator locator = confirmedLocator(sourceRef, binding);
+        if (locator == null) return false;
+        sourceScope.requireSource(tenantId, planId, sourceType(binding.sourceType()), locator);
+        return true;
+    }
+
+    @Override
     public boolean isCurrentBindingForGate(String tenantId, UUID planId, SourceRef sourceRef) {
         if (isBlank(tenantId) || planId == null || sourceRef == null || sourceRef.sourceBindingId() == null) return false;
         try {
@@ -260,24 +272,9 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
         SourceBindingState binding,
         boolean backgroundExecution
     ) {
-        if (
-            binding == null ||
-            !"CONFIRMED".equals(binding.confirmationStatus()) ||
-            !sourceKindMatches(sourceRef.kind(), binding.sourceType()) ||
-            !Objects.equals(sourceRef.ref(), binding.sourceId()) ||
-            !Objects.equals(sourceRef.resolvedVersion(), binding.sourceVersion())
-        ) {
-            return false;
-        }
-
+        SourceLocator locator = confirmedLocator(sourceRef, binding);
+        if (locator == null) return false;
         SourceType sourceType = sourceType(binding.sourceType());
-        SourceLocator locator = readLocator(binding, sourceType);
-        if (sourceType == null || locator == null) return false;
-        try {
-            if (!Objects.equals(binding.sourceId(), WarehousePlanContract.canonicalSourceId(sourceType, locator))) return false;
-        } catch (IllegalArgumentException exception) {
-            return false;
-        }
 
         UUID targetPlan = repositoryPlanId(tenantId, binding.id());
         sourceScope.requireSource(tenantId, targetPlan, sourceType, locator);
@@ -295,6 +292,29 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
         !isBlank(resolved.resolvedVersion()) &&
         Objects.equals(binding.sourceVersion(), resolved.resolvedVersion()) &&
         Objects.equals(sourceRef.resolvedVersion(), resolved.resolvedVersion());
+    }
+
+    private SourceLocator confirmedLocator(SourceRef sourceRef, SourceBindingState binding) {
+        if (
+            binding == null ||
+            !"CONFIRMED".equals(binding.confirmationStatus()) ||
+            !sourceKindMatches(sourceRef.kind(), binding.sourceType()) ||
+            !Objects.equals(sourceRef.ref(), binding.sourceId()) ||
+            !Objects.equals(sourceRef.resolvedVersion(), binding.sourceVersion())
+        ) {
+            return null;
+        }
+
+        SourceType sourceType = sourceType(binding.sourceType());
+        SourceLocator locator = readLocator(binding, sourceType);
+        if (sourceType == null || locator == null) return null;
+        try {
+            if (!Objects.equals(binding.sourceId(), WarehousePlanContract.canonicalSourceId(sourceType, locator))) return null;
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+
+        return locator;
     }
 
     @Override

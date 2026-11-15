@@ -322,6 +322,79 @@ class ModelSpecSourceValidationAdapterTest {
         assertThat(validation.isCurrentBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isTrue();
     }
 
+    @Test
+    void definitionWritesUseConfirmedMetadataWithoutResolvingLiveData() {
+        when(repository.lockSourceBinding(TENANT, PLAN_ID, BINDING_ID)).thenReturn(Optional.of(confirmedBinding("v1", LOCATOR_JSON)));
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isTrue();
+        var scope = (ModelingSourceScopeGuard) org.springframework.test.util.ReflectionTestUtils.getField(validation, "sourceScope");
+        verify(scope).requireSource(TENANT, PLAN_ID, SourceType.CATALOG_TABLE, new SourceLocator(ASSET_ID, null, null, null, null, null, null));
+        org.mockito.Mockito.verifyNoInteractions(resolver);
+    }
+
+    @Test
+    void definitionWritesRejectChangedOrForgedMetadataTokens() {
+        when(repository.lockSourceBinding(TENANT, PLAN_ID, BINDING_ID)).thenReturn(Optional.of(confirmedBinding("v1", LOCATOR_JSON)));
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source("forged", "v1"))).isFalse();
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v2"))).isFalse();
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR,
+            new SourceRef(SourceKind.DATASET, ASSET_ID.toString(), Layer.ODS, SourceRole.PRIMARY, null, null, null, 0, BINDING_ID, "v1"))).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(resolver);
+    }
+
+    @Test
+    void definitionWritesPropagateSourceScopeDenial() {
+        when(repository.lockSourceBinding(TENANT, PLAN_ID, BINDING_ID)).thenReturn(Optional.of(confirmedBinding("v1", LOCATOR_JSON)));
+        var scope = (ModelingSourceScopeGuard) org.springframework.test.util.ReflectionTestUtils.getField(validation, "sourceScope");
+        var denied = new ModelSpecException("SOURCE_SCOPE_DENIED", "来源不在当前授权范围", ModelSpecException.Kind.FORBIDDEN);
+        org.mockito.Mockito.doThrow(denied).when(scope).requireSource(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isSameAs(denied);
+        org.mockito.Mockito.verifyNoInteractions(resolver);
+    }
+
+    @Test
+    void definitionWritesPropagateIdentityLookupFailure() {
+        var unavailable = new IllegalStateException("身份目录不可用");
+        when(actorProvider.currentActor()).thenThrow(unavailable);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isSameAs(unavailable);
+        org.mockito.Mockito.verifyNoInteractions(repository, resolver);
+    }
+
+    @Test
+    void definitionWritesPropagateMetadataReadFailure() {
+        var unavailable = new IllegalStateException("元数据事务失败");
+        when(repository.lockSourceBinding(TENANT, PLAN_ID, BINDING_ID)).thenThrow(unavailable);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isSameAs(unavailable);
+        org.mockito.Mockito.verifyNoInteractions(resolver);
+    }
+
+    @Test
+    void definitionWritesRejectMalformedLocatorMetadata() {
+        when(repository.lockSourceBinding(TENANT, PLAN_ID, BINDING_ID)).thenReturn(Optional.of(confirmedBinding("v1", "{")));
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(resolver);
+    }
+
+    @Test
+    void definitionWritesRequireAnExistingConfirmedBinding() {
+        when(repository.lockSourceBinding(TENANT, PLAN_ID, BINDING_ID))
+            .thenReturn(Optional.empty(), Optional.of(new SourceBindingState(BINDING_ID, "CATALOG_TABLE",
+                ASSET_ID.toString(), "v1", "DRAFT", LOCATOR_JSON, ACTOR, DEPARTMENT)));
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isFalse();
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(resolver);
+    }
+
+    @Test
+    void definitionWritesRejectImpersonationBeforeMetadataAccess() {
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("another-actor", DEPARTMENT));
+        assertThat(validation.isDefinitionBinding(TENANT, PLAN_ID, ACTOR, source(ASSET_ID.toString(), "v1"))).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(repository, resolver);
+    }
+
     private static SourceBindingState confirmedBinding(String version, String locatorJson) {
         return new SourceBindingState(
             BINDING_ID,

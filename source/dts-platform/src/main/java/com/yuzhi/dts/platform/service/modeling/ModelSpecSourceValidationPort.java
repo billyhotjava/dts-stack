@@ -4,9 +4,12 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.SourceRef;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Validates a submitted source token against the locked, live warehouse-plan source. */
+/** Separates confirmed design metadata validation from live compilation and execution validation. */
 public interface ModelSpecSourceValidationPort {
     boolean isCurrentBinding(String tenantId, UUID planId, String actorId, SourceRef sourceRef);
+
+    /** Validates confirmed source metadata and actor scope without resolving data availability. */
+    boolean isDefinitionBinding(String tenantId, UUID planId, String actorId, SourceRef sourceRef);
 
     /** Re-resolves immutable gate evidence with the persisted plan owner context, independent of the viewer. */
     boolean isCurrentBindingForGate(String tenantId, UUID planId, SourceRef sourceRef);

@@ -1,0 +1,49 @@
+{
+  "tests": "8",
+  "failures": "4",
+  "errors": "4",
+  "skipped": "0",
+  "stage": "explicit false implementation scaffold; not a baseline failure",
+  "cases": [
+    {
+      "name": "definitionWritesRejectImpersonationBeforeMetadataAccess",
+      "result": "error",
+      "message": "\nUnnecessary stubbings detected.\nClean & maintainable test code requires zero unnecessary code.\nFollowing stubbings are unnecessary (click to navigate to relevant line of code):\n  1. -> at com.yuzhi.dts.platform.service.modeling.ModelSpecSourceValidationAdapterTest.definitionWritesRejectImpersonationBeforeMetadataAccess(ModelSpecSourceValidationAdapterTest.java:393)\nPlease remove unnecessary stubbings or use 'lenient' strictness. More info: javadoc for UnnecessaryStubbingException class."
+    },
+    {
+      "name": "definitionWritesPropagateSourceScopeDenial",
+      "result": "failure",
+      "message": "\nExpecting code to raise a throwable."
+    },
+    {
+      "name": "definitionWritesPropagateIdentityLookupFailure",
+      "result": "failure",
+      "message": "\nExpecting code to raise a throwable."
+    },
+    {
+      "name": "definitionWritesPropagateMetadataReadFailure",
+      "result": "failure",
+      "message": "\nExpecting code to raise a throwable."
+    },
+    {
+      "name": "definitionWritesRejectMalformedLocatorMetadata",
+      "result": "error",
+      "message": "\nUnnecessary stubbings detected.\nClean & maintainable test code requires zero unnecessary code.\nFollowing stubbings are unnecessary (click to navigate to relevant line of code):\n  1. -> at com.yuzhi.dts.platform.service.modeling.ModelSpecSourceValidationAdapterTest.definitionWritesRejectMalformedLocatorMetadata(ModelSpecSourceValidationAdapterTest.java:376)\nPlease remove unnecessary stubbings or use 'lenient' strictness. More info: javadoc for UnnecessaryStubbingException class."
+    },
+    {
+      "name": "definitionWritesRequireAnExistingConfirmedBinding",
+      "result": "error",
+      "message": "\nUnnecessary stubbings detected.\nClean & maintainable test code requires zero unnecessary code.\nFollowing stubbings are unnecessary (click to navigate to relevant line of code):\n  1. -> at com.yuzhi.dts.platform.service.modeling.ModelSpecSourceValidationAdapterTest.definitionWritesRequireAnExistingConfirmedBinding(ModelSpecSourceValidationAdapterTest.java:383)\nPlease remove unnecessary stubbings or use 'lenient' strictness. More info: javadoc for UnnecessaryStubbingException class."
+    },
+    {
+      "name": "definitionWritesUseConfirmedMetadataWithoutResolvingLiveData",
+      "result": "failure",
+      "message": "\nExpecting value to be true but was false"
+    },
+    {
+      "name": "definitionWritesRejectChangedOrForgedMetadataTokens",
+      "result": "error",
+      "message": "\nUnnecessary stubbings detected.\nClean & maintainable test code requires zero unnecessary code.\nFollowing stubbings are unnecessary (click to navigate to relevant line of code):\n  1. -> at com.yuzhi.dts.platform.service.modeling.ModelSpecSourceValidationAdapterTest.definitionWritesRejectChangedOrForgedMetadataTokens(ModelSpecSourceValidationAdapterTest.java:336)\nPlease remove unnecessary stubbings or use 'lenient' strictness. More info: javadoc for UnnecessaryStubbingException class."
+    }
+  ]
+}

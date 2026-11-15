@@ -1,0 +1,242 @@
+{
+  "summary": {
+    "changed_count": 33,
+    "affected_count": 0,
+    "changed_files": 17,
+    "risk_level": "low"
+  },
+  "changed_symbols": [
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService",
+      "name": "ModelSpecApplicationService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.createInternal#4",
+      "name": "createInternal",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.updateInternal#7",
+      "name": "updateInternal",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.validateDefinitionSources#4",
+      "name": "validateDefinitionSources",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java:ModelSpecSourceValidationAdapter",
+      "name": "ModelSpecSourceValidationAdapter",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java:ModelSpecSourceValidationAdapter.isDefinitionBinding#4",
+      "name": "isDefinitionBinding",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java:ModelSpecSourceValidationAdapter.isCurrentResolvedBinding#6",
+      "name": "isCurrentResolvedBinding",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java:ModelSpecSourceValidationAdapter.confirmedLocator#2",
+      "name": "confirmedLocator",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Interface:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationPort.java:ModelSpecSourceValidationPort",
+      "name": "ModelSpecSourceValidationPort",
+      "type": "Interface",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationPort.java:ModelSpecSourceValidationPort.isDefinitionBinding#4",
+      "name": "isDefinitionBinding",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest",
+      "name": "ModelSpecApplicationServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.setUp#0",
+      "name": "setUp",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.rejectsInvalidSourceMetadataBeforeInteractiveModelCreate#0",
+      "name": "rejectsInvalidSourceMetadataBeforeInteractiveModelCreate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.interactiveDesignCreateDoesNotRequireSourceDataAvailability#0",
+      "name": "interactiveDesignCreateDoesNotRequireSourceDataAvailability",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.savedDefinitionAdvancesWithMetadataWhileLiveSourceChecksRemainSeparate#0",
+      "name": "savedDefinitionAdvancesWithMetadataWhileLiveSourceChecksRemainSeparate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.definitionUpdateRejectsInvalidMetadataBeforeAppendingAnyRevision#0",
+      "name": "definitionUpdateRejectsInvalidMetadataBeforeAppendingAnyRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest",
+      "name": "ModelSpecSourceValidationAdapterTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesUseConfirmedMetadataWithoutResolvingLiveData#0",
+      "name": "definitionWritesUseConfirmedMetadataWithoutResolvingLiveData",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesRejectChangedOrForgedMetadataTokens#0",
+      "name": "definitionWritesRejectChangedOrForgedMetadataTokens",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesPropagateSourceScopeDenial#0",
+      "name": "definitionWritesPropagateSourceScopeDenial",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesPropagateIdentityLookupFailure#0",
+      "name": "definitionWritesPropagateIdentityLookupFailure",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesPropagateMetadataReadFailure#0",
+      "name": "definitionWritesPropagateMetadataReadFailure",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesRejectMalformedLocatorMetadata#0",
+      "name": "definitionWritesRejectMalformedLocatorMetadata",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesRequireAnExistingConfirmedBinding#0",
+      "name": "definitionWritesRequireAnExistingConfirmedBinding",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java:ModelSpecSourceValidationAdapterTest.definitionWritesRejectImpersonationBeforeMetadataAccess#0",
+      "name": "definitionWritesRejectImpersonationBeforeMetadataAccess",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSourceValidationAdapterTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L115:2026-11-16 原工作台定义发布动作",
+      "name": "2026-11-16 原工作台定义发布动作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md:L1:F3/S2/T01：并行开展模型设计与ODS接入",
+      "name": "F3/S2/T01：并行开展模型设计与ODS接入",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md:L36:当前实现子范围（2026-11-15）",
+      "name": "当前实现子范围（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md:L1:F3/S2/T02：保存模型定义并执行离线校验",
+      "name": "F3/S2/T02：保存模型定义并执行离线校验",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md:L36:当前实现子范围（2026-11-15）",
+      "name": "当前实现子范围（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L76:2026-11-16 持续实施记录",
+      "name": "2026-11-16 持续实施记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": []
+}

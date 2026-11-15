@@ -298,7 +298,8 @@ public class ModelSpecApplicationService {
             command.businessProcessId(),
             command.subjectDomainId()
         );
-        validateSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
+        if (previewedModelSpecId == null) validateDefinitionSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
+        else validateSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
         validateDimensionDefinition(
             serverTenantId,
             command.modelType(),
@@ -495,7 +496,8 @@ public class ModelSpecApplicationService {
             replacement.businessProcessId(),
             replacement.subjectDomainId()
         );
-        validateSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
+        if (definitionOnly) validateDefinitionSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
+        else validateSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
         validateDimensionDefinition(
             serverTenantId,
             replacement.modelType(),
@@ -2000,6 +2002,12 @@ public class ModelSpecApplicationService {
         }
         activeModelIds.remove(referencedModelId);
         path.remove(path.size() - 1);
+    }
+
+    private void validateDefinitionSources(String tenantId, String actorId, UUID planId, List<ModelSpecContract.SourceRef> sourceRefs) {
+        for (var sourceRef : sourceRefs) {
+            if (!sourceValidation.isDefinitionBinding(tenantId, planId, actorId, sourceRef)) throw sourceBindingInvalid();
+        }
     }
 
     private void validateSources(String tenantId, String actorId, UUID planId, List<ModelSpecContract.SourceRef> sourceRefs) {

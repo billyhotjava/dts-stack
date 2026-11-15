@@ -1,0 +1,24 @@
+{
+  "source": "PASS",
+  "platformTests": 302,
+  "commonTests": 10,
+  "realPostgresTests": 29,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "initialGreenTests": 119,
+  "newAdapterTests": 8,
+  "newApplicationTests": 3,
+  "formalBuild": "NOT_RUN",
+  "deliveryPackage": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "authenticatedFullPage": "NOT_RUN",
+  "largeDataAcceptance": "NOT_RUN",
+  "frontendChanges": false,
+  "restoreHistoricalAction": "NOT_IMPLEMENTED_IN_THIS_SLICE",
+  "tasks": {
+    "IN_PROGRESS": 17,
+    "DRAFT": 40,
+    "DONE": 0
+  }
+}
