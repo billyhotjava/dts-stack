@@ -1,0 +1,219 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.4/source/dts-platform-webapp
+
+stdout | src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+stdout | src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+stdout | src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+ ✓ src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx (2 tests) 653ms
+   ✓ keeps saved designs readable when lifecycle records are unavailable  594ms
+ ✓ src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx (6 tests) 775ms
+   ✓ shows saved design revisions without any build or lifecycle event  593ms
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ ✓ src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx (8 tests | 5 skipped) 1214ms
+     ✓ shows a member of a shared release and requires batch scope confirmation for commands  688ms
+     ✓ binds submit check to DESIGNED instead of future RELEASE_READY blockers  460ms
+
+ Test Files  3 passed (3)
+      Tests  11 passed | 5 skipped (16)
+   Start at  01:41:38
+   Duration  8.78s (transform 1.37s, setup 0ms, import 17.14s, tests 2.64s, environment 3.98s)

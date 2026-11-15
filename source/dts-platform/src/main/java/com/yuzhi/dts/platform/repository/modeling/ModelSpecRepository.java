@@ -405,6 +405,34 @@ public class ModelSpecRepository {
             .findFirst();
     }
 
+    public record RevisionSnapshot(StoredModelSpec model, Instant savedAt) {}
+
+    /** One bounded page of persisted definition snapshots; access is checked for each decoded revision by the owner. */
+    public List<RevisionSnapshot> listRevisionSnapshots(String tenantId, UUID modelSpecId, int throughRevision, Integer beforeRevision, int limit) {
+        List<Object> arguments = new ArrayList<>(List.of(tenantId, modelSpecId, throughRevision));
+        String cursor = "";
+        if (beforeRevision != null) {
+            cursor = " and r.revision < ?";
+            arguments.add(beforeRevision);
+        }
+        arguments.add(limit);
+        return jdbcTemplate.query(
+            """
+            select false as current_head, r.contract_version, r.tenant_id, s.id, s.plan_id,
+                   cast(r.snapshot_json ->> 'domainId' as uuid) as domain_id, r.status, r.revision,
+                   null as current_checksum, r.content_checksum as revision_checksum,
+                   r.snapshot_json::text as current_snapshot,
+                   s.idempotency_key, s.idempotency_request_hash,
+                   s.idempotency_response_snapshot::text as idempotency_response_snapshot,
+                   s.created_date, r.created_date as revision_saved_at, coalesce(r.last_modified_date, r.created_date) as last_modified_date
+              from modeling_model_spec_revision r
+              join modeling_model_spec s on s.id=r.model_spec_id and s.tenant_id=r.tenant_id
+             where r.tenant_id=? and r.model_spec_id=? and r.revision<=? and r.contract_version=2 and s.contract_version=2
+            """ + cursor + " order by r.revision desc limit ?",
+            (row, index) -> new RevisionSnapshot(mapStored(row, index), row.getTimestamp("revision_saved_at").toInstant()), arguments.toArray()
+        );
+    }
+
     /**
      * Bounded exact-revision projection used only by the relationship graph.
      *

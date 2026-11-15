@@ -1,0 +1,13 @@
+{
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java": "e60ba302370b542d211b55e6df1204378037c0179e97bc9b28b5be5808de79c7",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java": "72e4f2e08bf69935000ef0f9d4d30b9d20e081dbdd21875e4fee96e3058b3a52",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java": "ccf0f87a2971b96f6da703c1dd08cec1966e86b2724b0ac50ca4e81e96ff48f6",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java": "e3968ab2b883c57cd54231cecc895eae4cfe2707a25364a72b0aa1ada94d9dc6",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelRevisionHistoryResourceTest.java": "adb6ce511896c06686b9eb33cbab4898808e0d0d6343799b618de40839ecb498",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelRevisionHistoryPostgresIT.java": "77c67e65ea72d249c5e01b04bd60fe6670dcdcd943de2248bfa1f4b0c9572a1b",
+  "source/dts-platform-webapp/src/api/modelRevisionHistoryApi.ts": "a9eab1cf4c9a448cfe3fdc17acce149cfe451e6bac5d604edfc3fe6989ae05c1",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx": "c451f3fa354bd65af4017fa2e3a8467eb41545f19609f0fa16b7cf0e4c7618de",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx": "9d4b7dd98f11dab7144d89446ef3fed123191d0f79fe0b7d26cafea3cda523bd",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx": "35230a25fbaaa1f60caa09f75f9fe235a6714ddc811b5e44e54bde5e1e2ba308",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx": "12999d05484d02ab8d66dd806a37bdcac753214655b8b22fbb112f29f70400e9"
+}

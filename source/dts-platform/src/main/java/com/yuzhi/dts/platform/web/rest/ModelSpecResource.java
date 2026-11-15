@@ -169,6 +169,16 @@ public class ModelSpecResource {
         return ResponseEntity.ok().eTag(ModelSpecApplicationService.etag(view)).body(ApiResponses.ok(view));
     }
 
+    @GetMapping("/{id}/revisions")
+    public ResponseEntity<ApiResponse<ModelSpecApplicationService.RevisionPage>> revisions(
+        @PathVariable UUID id,
+        @RequestParam(required = false) Integer beforeRevision,
+        @RequestParam(defaultValue = "20") int limit
+    ) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(ApiResponses.ok(service.revisions(serverTenantId, id, beforeRevision, limit)));
+    }
+
     @GetMapping("/{id}/revisions/{revision}")
     public ResponseEntity<ApiResponse<ModelSpecView>> revision(
         @PathVariable UUID id,

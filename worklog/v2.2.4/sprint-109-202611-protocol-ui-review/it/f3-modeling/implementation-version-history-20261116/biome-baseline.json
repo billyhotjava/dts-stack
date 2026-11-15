@@ -1,0 +1,19 @@
+{
+  "baseline": {
+    "exit": 1,
+    "errors": 1,
+    "warnings": 0,
+    "categories": {
+      "format:error": 1
+    }
+  },
+  "current": {
+    "exit": 1,
+    "errors": 1,
+    "warnings": 0,
+    "categories": {
+      "format:error": 1
+    }
+  },
+  "new_diagnostics": false
+}

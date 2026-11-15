@@ -22,6 +22,7 @@ import type {
 } from "@/features/modeling/contracts/modelRepresentationContract";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { statusLabel } from "@/utils/customerDisplayLabels";
+import { ModelDefinitionHistory } from "./ModelDefinitionHistory";
 import { ModelLifecycleArtifactsTable } from "./ModelLifecycleArtifactsTable";
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ModelQualityConstraintPanel } from "./ModelQualityConstraintPanel";
@@ -112,6 +113,7 @@ export function ModelWorkbenchDialog({
 			title={title}
 			wide
 		>
+            {dialog === "versions" ? <ModelDefinitionHistory key={model.id} modelId={model.id} onOpenRevision={onOpenRevision} /> : null}
 			{loading ? (
 				<RequestState description="正在读取服务端事实。" kind="loading" title="正在加载" />
 			) : failure ? (

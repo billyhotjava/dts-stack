@@ -1,0 +1,228 @@
+{
+  "pre_edit_core_risks": {
+    "ModelSpecRepository": "CRITICAL",
+    "ModelSpecApplicationService": "CRITICAL",
+    "ModelSpecResource": "LOW",
+    "ModelWorkbenchDialog": "LOW"
+  },
+  "refreshed_method_and_change_queries": [
+    {
+      "name": "detect-all",
+      "risk": null,
+      "summary": {
+        "changed_count": 178,
+        "affected_count": 0,
+        "changed_files": 57,
+        "risk_level": "low"
+      },
+      "partial": false,
+      "truncated": false,
+      "riskNote": null,
+      "callers": []
+    },
+    {
+      "name": "detect-staged",
+      "risk": null,
+      "summary": {
+        "changed_count": 112,
+        "affected_count": 0,
+        "changed_files": 38,
+        "risk_level": "low"
+      },
+      "partial": false,
+      "truncated": false,
+      "riskNote": null,
+      "callers": []
+    },
+    {
+      "name": "impact-ModelDefinitionHistory",
+      "risk": "LOW",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "partial": false,
+      "truncated": false,
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "render",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx"
+        },
+        {
+          "name": "ModelWorkbenchDialog",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "impact-getModelRevisionHistory",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "partial": false,
+      "truncated": false,
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "load",
+          "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionHistory.tsx"
+        }
+      ]
+    },
+    {
+      "name": "impact-revisions-resource",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "partial": false,
+      "truncated": false,
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "callers": []
+    },
+    {
+      "name": "impact-revisions",
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 12,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "partial": false,
+      "truncated": false,
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "revisions",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java"
+        },
+        {
+          "name": "anInvalidStoredSnapshotIsNotSkippedAsAnEmptyPage",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "deniedCurrentModelNeverReadsItsRevisionPage",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "doesNotRevealAHistoricalRevisionFromAnUnreadableDomain",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "rejectsUnboundedOrInvalidPagination",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "returnsSavedDefinitionsWithoutAnyLifecycleOrImplementationEvidence",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "unavailableHistoryIsNotReportedAsNoVersions",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "usesAStrictRevisionCursorAndOneLookaheadRow",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "deniedOrMissingModelsRemainNotFound",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelRevisionHistoryResourceTest.java"
+        },
+        {
+          "name": "forwardsARevisionCursorInsteadOfAnOffset",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelRevisionHistoryResourceTest.java"
+        },
+        {
+          "name": "invalidPageLimitsRemainClientErrors",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelRevisionHistoryResourceTest.java"
+        },
+        {
+          "name": "usesTheServerTenantAndDefaultsToTwentyDefinitions",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelRevisionHistoryResourceTest.java"
+        }
+      ]
+    },
+    {
+      "name": "impact-listRevisionSnapshots",
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 11,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "partial": false,
+      "truncated": false,
+      "riskNote": null,
+      "callers": [
+        {
+          "name": "revisions",
+          "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java"
+        },
+        {
+          "name": "appliesAStrictCursorWithoutRepeatingTheLastRevision",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelRevisionHistoryPostgresIT.java"
+        },
+        {
+          "name": "doesNotWriteOrRequireAnyLifecycleTables",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelRevisionHistoryPostgresIT.java"
+        },
+        {
+          "name": "excludesRevisionsAppendedAfterTheReadWindowWasPinned",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelRevisionHistoryPostgresIT.java"
+        },
+        {
+          "name": "scopesTheQueryByTenantModelAndCanonicalContract",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelRevisionHistoryPostgresIT.java"
+        },
+        {
+          "name": "sortsSavedRevisionsDescendingAndPreservesGaps",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelRevisionHistoryPostgresIT.java"
+        },
+        {
+          "name": "anInvalidStoredSnapshotIsNotSkippedAsAnEmptyPage",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "doesNotRevealAHistoricalRevisionFromAnUnreadableDomain",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "returnsSavedDefinitionsWithoutAnyLifecycleOrImplementationEvidence",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "unavailableHistoryIsNotReportedAsNoVersions",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        },
+        {
+          "name": "usesAStrictRevisionCursorAndOneLookaheadRow",
+          "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRevisionHistoryServiceTest.java"
+        }
+      ]
+    }
+  ],
+  "index_limits": [
+    "{\"level\":40,\"time\":1794764148413,\"name\":\"gitnexus\",\"msg\":\"[node] package.json scan of /opt/prod/s10/v2.2.4 hit the 20000-directory cap; workspace packages below it will not resolve\"}",
+    "{\"level\":40,\"time\":1794764192383,\"name\":\"gitnexus\",\"msg\":\"[java-package-siblings] sibling injection truncated at 200 per file for 663 file(s); wildcard attribution disabled for those files (raise or unset GITNEXUS_MAX_INJECTED_SIBLINGS to widen, 0 for unbounded)\"}",
+    "{\"level\":40,\"time\":1794764254282,\"name\":\"gitnexus\",\"msg\":\"[scope-resolution] 12606 property read/write site(s) name a field that IS defined in this workspace, but only in another language, so per-language inference declined to link them. Queries for these fields return an empty result that does NOT mean \\\"unused\\\" — it means the definition anchor is in a different language. Affected: after (java/javascript/typescript), base (java/javascript/typescript), border (typescript), calls (java/javascript/typescript), checksum (java/javascript/typescript), container (typescript), context (java/javascript/typescript), ctes (java), current (java/javascript/typescript), env (java/javascript/typescript), …\"}",
+    "{\"level\":40,\"time\":1794764261771,\"name\":\"gitnexus\",\"truncation\":{\"truncated\":true,\"entryPointCandidatesDropped\":20793,\"entryPointsUnexplored\":0,\"walksCutByBudget\":71,\"tracesDepthCapped\":3,\"calleesDropped\":6732,\"processesDropped\":0},\"msg\":\"[processes] 1053 flows reported, but whole flows are MISSING: 20793 of 20993 candidate entry point(s) never ranked in, 0 ranked entry point(s) never traced, 0 deduplicated flow(s) dropped at maxProcesses, 3 trace(s) cut at maxTraceDepth, 6732 callee(s) skipped at maxBranching, 71 walk(s) cut by the per-entry trace budget. An absent flow does NOT mean the code path does not exist.\"}"
+  ],
+  "global_process_analysis": "UNRESOLVED: global entry-point ranking, trace budgets and binding limits remain; zero reported affected processes is not evidence of no flows.",
+  "scope_review": "Keep the pre-edit CRITICAL core-class risks; do not waive them using lower per-method or shared-axis ratings. Exact new caller chain is Resource.revisions -> ApplicationService.revisions -> Repository.listRevisionSnapshots. API routing/Java-TS links are dynamic, validated with the REST and component tests and source annotation.",
+  "source_review": [
+    "Only additive read methods/DTOs/route in the three core classes; existing methods unchanged",
+    "Current model and historical snapshot visibility checked through existing owner policy",
+    "Missing/corrupt/unavailable history is not replaced by empty success",
+    "No DDL, dbt, quality or catalog write calls",
+    "Strict cursor, current-revision ceiling and limit+1 bounded reads",
+    "Original lifecycle/artifact UI retained, independent UI error paths",
+    "No source migrations or global event/status enum changes"
+  ]
+}

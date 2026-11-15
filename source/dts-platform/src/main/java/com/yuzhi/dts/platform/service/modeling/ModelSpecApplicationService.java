@@ -1649,6 +1649,28 @@ public class ModelSpecApplicationService {
         return view;
     }
 
+    public record RevisionSummary(int revision, String checksum, ModelStatus status, Instant savedAt) {}
+    public record RevisionPage(int currentRevision, List<RevisionSummary> content, Integer nextBeforeRevision) {}
+
+    /** Reads saved design revisions independently of compilation, materialization and lifecycle events. */
+    @Transactional(readOnly = true)
+    public RevisionPage revisions(String serverTenantId, UUID modelSpecId, Integer beforeRevision, int limit) {
+        if (limit < 1 || limit > 100 || beforeRevision != null && beforeRevision < 1) {
+            throw new ModelSpecException("MODEL_REVISION_PAGE_INVALID",
+                "版本页大小须为1至100，游标须为正修订号", ModelSpecException.Kind.BAD_REQUEST);
+        }
+        ModelSpecView current = get(serverTenantId, modelSpecId);
+        List<ModelSpecRepository.RevisionSnapshot> snapshots = repository.listRevisionSnapshots(serverTenantId, modelSpecId, current.revision(), beforeRevision, limit + 1);
+        int count = Math.min(snapshots.size(), limit);
+        List<RevisionSummary> content = new ArrayList<>();
+        for (var snapshot : snapshots.subList(0, count)) {
+            ModelSpecView view = compatibilityReader.read(snapshot.model());
+            if (canRead(view)) content.add(new RevisionSummary(view.revision(), view.checksum(), view.status(), snapshot.savedAt()));
+        }
+        Integer nextBefore = snapshots.size() > limit ? snapshots.get(count - 1).model().revision() : null;
+        return new RevisionPage(current.revision(), List.copyOf(content), nextBefore);
+    }
+
     @Transactional(readOnly = true)
     public DependencyGraph dependencyGraph(String serverTenantId, UUID modelSpecId) {
         ModelSpecView root = get(serverTenantId, modelSpecId);
