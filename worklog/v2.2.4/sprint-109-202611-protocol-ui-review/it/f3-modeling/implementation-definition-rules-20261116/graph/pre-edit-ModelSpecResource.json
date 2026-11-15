@@ -1,0 +1,83 @@
+{
+  "target": {
+    "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource",
+    "name": "ModelSpecResource",
+    "type": "Class",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+    "bean": {
+      "framework": "spring",
+      "role": "rest-controller",
+      "annotation": "org.springframework.web.bind.annotation.RestController"
+    }
+  },
+  "direction": "upstream",
+  "impactedCount": 4,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 4,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 4
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Modeling",
+      "hits": 1,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java:ModelDefinitionComparisonResourceTest",
+        "name": "ModelDefinitionComparisonResourceTest",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionComparisonResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelRevisionHistoryResourceTest.java:ModelRevisionHistoryResourceTest",
+        "name": "ModelRevisionHistoryResourceTest",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelRevisionHistoryResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecOfflineFieldStructureTest.java:ModelSpecOfflineFieldStructureTest",
+        "name": "ModelSpecOfflineFieldStructureTest",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecOfflineFieldStructureTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecReservedIdempotencyBoundaryTest.java:ModelSpecReservedIdempotencyBoundaryTest.rejectsTheInternalCompositeIdempotencyNamespaceBeforeCallingThePublicService#0",
+        "name": "rejectsTheInternalCompositeIdempotencyNamespaceBeforeCallingThePublicService",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecReservedIdempotencyBoundaryTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 1,
+    "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+  }
+}

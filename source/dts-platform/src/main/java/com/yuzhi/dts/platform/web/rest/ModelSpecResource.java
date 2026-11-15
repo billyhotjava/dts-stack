@@ -179,6 +179,16 @@ public class ModelSpecResource {
             .body(ApiResponses.ok(service.revisions(serverTenantId, id, beforeRevision, limit)));
     }
 
+    public record DefinitionRulesView(String scope, GateView rules) {}
+
+    /** Read-only definition checks; this is not an authorization or runtime readiness decision. */
+    @GetMapping("/{id}/definition-rules")
+    public ResponseEntity<ApiResponse<DefinitionRulesView>> definitionRules(@PathVariable UUID id) {
+        ModelSpecView model = service.get(serverTenantId, id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(ApiResponses.ok(new DefinitionRulesView("DEFINITION_RULES", stageGates.evaluateDefinitionRules(serverTenantId, model))));
+    }
+
     @GetMapping("/{id}/revision-comparison")
     public ResponseEntity<ApiResponse<ModelSpecApplicationService.DefinitionComparison>> compareRevisions(
         @PathVariable UUID id,

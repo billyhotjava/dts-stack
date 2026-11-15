@@ -1,0 +1,381 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.withStandardPolicy#3",
+    "name": "withStandardPolicy",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 37,
+  "risk": "MEDIUM",
+  "riskSharedAxes": "MEDIUM",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 2,
+    "processes_affected": 0,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 6,
+    "3": 29
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Modeling",
+      "hits": 35,
+      "impact": "direct"
+    },
+    {
+      "name": "Rest",
+      "hits": 2,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.evaluateDefinitionRules#2",
+        "name": "evaluateDefinitionRules",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.withGovernancePolicy#4",
+        "name": "withGovernancePolicy",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.evaluateAll#2",
+        "name": "evaluateAll",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource.definitionRules#1",
+        "name": "definitionRules",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.codes#1",
+        "name": "codes",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.validDefinitionsDoNotReadOrFabricateRuntimeEvidence#0",
+        "name": "validDefinitionsDoNotReadOrFabricateRuntimeEvidence",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.aDefinitionBlockerIsReturnedWithoutClaimingAnExecutionFailure#0",
+        "name": "aDefinitionBlockerIsReturnedWithoutClaimingAnExecutionFailure",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.evaluatesOnlyTheAuthorizedDefinitionInTheServerTenant#0",
+        "name": "evaluatesOnlyTheAuthorizedDefinitionInTheServerTenant",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleService.java:ModelLifecycleService.requireGate#3",
+        "name": "requireGate",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource.stageGates#1",
+        "name": "stageGates",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.aRetiredDimensionDefinitionStillPreventsPublication#0",
+        "name": "aRetiredDimensionDefinitionStillPreventsPublication",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.configuredStandardCoverageIsStillEnforced#0",
+        "name": "configuredStandardCoverageIsStillEnforced",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.declaredStandardsMustRemainValidEvenWhenCoverageIsNone#0",
+        "name": "declaredStandardsMustRemainValidEvenWhenCoverageIsNone",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.fieldAndGrainRulesRemainRequiredWithoutAnImplementation#0",
+        "name": "fieldAndGrainRulesRemainRequiredWithoutAnImplementation",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.invalidDeclaredClassificationIsDistinctFromOptionalMissingClassification#0",
+        "name": "invalidDeclaredClassificationIsDistinctFromOptionalMissingClassification",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.relaxedPolicyStillValidatesAnExplicitStandard#0",
+        "name": "relaxedPolicyStillValidatesAnExplicitStandard",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.requiredBusinessContextIsStillPartOfTheDefinition#0",
+        "name": "requiredBusinessContextIsStillPartOfTheDefinition",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.unavailablePolicyDoesNotBecomeAnImplicitPass#0",
+        "name": "unavailablePolicyDoesNotBecomeAnImplicitPass",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleServiceTest.java:ModelLifecycleServiceTest.auditsClaimAndCompileUsingPersistedRevisionBoundFacts#0",
+        "name": "auditsClaimAndCompileUsingPersistedRevisionBoundFacts",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleServiceTest.java:ModelLifecycleServiceTest.rejectsDbtCompilationWhenTheImportedArtifactSetContainsUnexpectedTypes#0",
+        "name": "rejectsDbtCompilationWhenTheImportedArtifactSetContainsUnexpectedTypes",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.crossPlanReferencesMustRemainPublishedToCountAsCurrentGateEvidence#0",
+        "name": "crossPlanReferencesMustRemainPublishedToCountAsCurrentGateEvidence",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.dbtReleaseGateAcceptsSupportedImportMetadataButRejectsUnknownArtifactSlots#0",
+        "name": "dbtReleaseGateAcceptsSupportedImportMetadataButRejectsUnknownArtifactSlots",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.implementationGate#1",
+        "name": "implementationGate",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.implementationGateLoadsPinnedDependenciesAndRejectsAnInvalidOwnerMatrix#0",
+        "name": "implementationGateLoadsPinnedDependenciesAndRejectsAnInvalidOwnerMatrix",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.implementationGateRejectsCanonicalLayerUpstreamsWithHistoricalTypePollution#0",
+        "name": "implementationGateRejectsCanonicalLayerUpstreamsWithHistoricalTypePollution",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.implementationGateRejectsNonCanonicalDimensionTargetsAtThePinnedRevision#0",
+        "name": "implementationGateRejectsNonCanonicalDimensionTargetsAtThePinnedRevision",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.implementationGateUsesLiveSourceEvidenceAndFailsClosedWhenItIsUnavailable#0",
+        "name": "implementationGateUsesLiveSourceEvidenceAndFailsClosedWhenItIsUnavailable",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.referencedModelLookupFailuresBecomeStaleEvidenceInsteadOfEscapingTheGateApi#0",
+        "name": "referencedModelLookupFailuresBecomeStaleEvidenceInsteadOfEscapingTheGateApi",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateAppliesKeyAndMeasureCoverageWithoutOwningGovernanceQuality#0",
+        "name": "releaseGateAppliesKeyAndMeasureCoverageWithoutOwningGovernanceQuality",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateChecksDeclaredStandardOutsideKeyAndMeasureCoverage#0",
+        "name": "releaseGateChecksDeclaredStandardOutsideKeyAndMeasureCoverage",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateDoesNotTreatSecurityOnlyBindingsAsCurrentStandards#0",
+        "name": "releaseGateDoesNotTreatSecurityOnlyBindingsAsCurrentStandards",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateReportsRequiredBindingMissingAndDeclaredOutsideBindingStaleTogether#0",
+        "name": "releaseGateReportsRequiredBindingMissingAndDeclaredOutsideBindingStaleTogether",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateRequiresStandardsButLeavesGovernanceQualityToTheCandidateControlPlane#0",
+        "name": "releaseGateRequiresStandardsButLeavesGovernanceQualityToTheCandidateControlPlane",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateUsesProfessionalOwnerEvidenceForVersionedBindings#0",
+        "name": "releaseGateUsesProfessionalOwnerEvidenceForVersionedBindings",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateWithNoneCoverageSkipsEmptyStandardEvidenceButChecksDeclaredBindings#0",
+        "name": "releaseGateWithNoneCoverageSkipsEmptyStandardEvidenceButChecksDeclaredBindings",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java:ModelSpecStageGateServiceTest.releaseGateWithStandardOwner#2",
+        "name": "releaseGateWithStandardOwner",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateServiceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecResourceTest.java:ModelSpecResourceTest.returnsServerOwnedStageGateDecisions#0",
+        "name": "returnsServerOwnedStageGateDecisions",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

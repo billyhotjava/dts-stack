@@ -1,0 +1,466 @@
+{
+  "summary": {
+    "changed_count": 65,
+    "affected_count": 0,
+    "changed_files": 16,
+    "risk_level": "low"
+  },
+  "changed_symbols": [
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService",
+      "name": "ModelSpecStageGateService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.evaluateDefinitionRules#2:211:org.springframework.transaction.annotation.Transactional:behavior:transactional",
+      "name": "@Transactional",
+      "type": "CodeElement",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.evaluateDefinitionRules#2",
+      "name": "evaluateDefinitionRules",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.validateDeclaredClassification#4",
+      "name": "validateDeclaredClassification",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.withGovernancePolicy#4",
+      "name": "withGovernancePolicy",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java:ModelSpecStageGateService.withStandardPolicy#3",
+      "name": "withStandardPolicy",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource",
+      "name": "ModelSpecResource",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:DefinitionRulesView.rules#0",
+      "name": "rules",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:DefinitionRulesView.scope#0",
+      "name": "scope",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:DefinitionRulesView",
+      "name": "DefinitionRulesView",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java:ModelSpecResource.definitionRules#1",
+      "name": "definitionRules",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest",
+      "name": "ModelDefinitionRulesTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.models",
+      "name": "models",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.repository",
+      "name": "repository",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.standards",
+      "name": "standards",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.lifecycle",
+      "name": "lifecycle",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.sources",
+      "name": "sources",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.dimensions",
+      "name": "dimensions",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.domains",
+      "name": "domains",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.inputPolicy",
+      "name": "inputPolicy",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.classification",
+      "name": "classification",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.policies",
+      "name": "policies",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.gates",
+      "name": "gates",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.validDefinitionsDoNotReadOrFabricateRuntimeEvidence#0",
+      "name": "validDefinitionsDoNotReadOrFabricateRuntimeEvidence",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.requiredBusinessContextIsStillPartOfTheDefinition#0",
+      "name": "requiredBusinessContextIsStillPartOfTheDefinition",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.fieldAndGrainRulesRemainRequiredWithoutAnImplementation#0",
+      "name": "fieldAndGrainRulesRemainRequiredWithoutAnImplementation",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.configuredStandardCoverageIsStillEnforced#0",
+      "name": "configuredStandardCoverageIsStillEnforced",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.declaredStandardsMustRemainValidEvenWhenCoverageIsNone#0",
+      "name": "declaredStandardsMustRemainValidEvenWhenCoverageIsNone",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.unavailablePolicyDoesNotBecomeAnImplicitPass#0",
+      "name": "unavailablePolicyDoesNotBecomeAnImplicitPass",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.invalidDeclaredClassificationIsDistinctFromOptionalMissingClassification#0",
+      "name": "invalidDeclaredClassificationIsDistinctFromOptionalMissingClassification",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.aRetiredDimensionDefinitionStillPreventsPublication#0",
+      "name": "aRetiredDimensionDefinitionStillPreventsPublication",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.relaxedPolicyStillValidatesAnExplicitStandard#0",
+      "name": "relaxedPolicyStillValidatesAnExplicitStandard",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.codes#1",
+      "name": "codes",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.policy#1",
+      "name": "policy",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.withStandard#0",
+      "name": "withStandard",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java:ModelDefinitionRulesTest.model#0",
+      "name": "model",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest",
+      "name": "ModelDefinitionRulesResourceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.models",
+      "name": "models",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.gates",
+      "name": "gates",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.mvc",
+      "name": "mvc",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.evaluatesOnlyTheAuthorizedDefinitionInTheServerTenant#0",
+      "name": "evaluatesOnlyTheAuthorizedDefinitionInTheServerTenant",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.aDefinitionBlockerIsReturnedWithoutClaimingAnExecutionFailure#0",
+      "name": "aDefinitionBlockerIsReturnedWithoutClaimingAnExecutionFailure",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java:ModelDefinitionRulesResourceTest.unreadableDefinitionsAreRejectedBeforeAnyRuleReads#0",
+      "name": "unreadableDefinitionsAreRejectedBeforeAnyRuleReads",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L6:目标与本轮交付",
+      "name": "目标与本轮交付",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L81:逻辑上游设计引用增量（2026-11-15）",
+      "name": "逻辑上游设计引用增量（2026-11-15）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L85:2026-11-16 结构与数据运行拆分",
+      "name": "2026-11-16 结构与数据运行拆分",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L91:2026-11-16 已保存设计版本读取",
+      "name": "2026-11-16 已保存设计版本读取",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L97:2026-11-16 设计修订差异",
+      "name": "2026-11-16 设计修订差异",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L103:2026-11-16 独立定义规则接口",
+      "name": "2026-11-16 独立定义规则接口",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md:L1:2026-11-16：独立定义规则校验",
+      "name": "2026-11-16：独立定义规则校验",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md:L5:现有接口中的增量",
+      "name": "现有接口中的增量",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md:L13:明确不读取的证据",
+      "name": "明确不读取的证据",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md:L19:后续动作边界",
+      "name": "后续动作边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-rules-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/README.md:L1:S2：模型设计与分级校验",
+      "name": "S2：模型设计与分级校验",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T03-保留关系标准与字段密级语义.md:L1:F3/S2/T03：保留关系标准与字段密级语义",
+      "name": "F3/S2/T03：保留关系标准与字段密级语义",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T03-保留关系标准与字段密级语义.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T03-保留关系标准与字段密级语义.md:L30:验证与证据",
+      "name": "验证与证据",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T03-保留关系标准与字段密级语义.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T03-保留关系标准与字段密级语义.md:L36:2026-11-16 源码子范围",
+      "name": "2026-11-16 源码子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T03-保留关系标准与字段密级语义.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T04-区分定义检查编译检查与受控试算.md:L1:F3/S2/T04：区分定义检查编译检查与受控试算",
+      "name": "F3/S2/T04：区分定义检查编译检查与受控试算",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T04-区分定义检查编译检查与受控试算.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T04-区分定义检查编译检查与受控试算.md:L36:2026-11-14 dbt讨论补充：检查分层",
+      "name": "2026-11-14 dbt讨论补充：检查分层",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T04-区分定义检查编译检查与受控试算.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T04-区分定义检查编译检查与受控试算.md:L42:2026-11-16 源码子范围",
+      "name": "2026-11-16 源码子范围",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T04-区分定义检查编译检查与受控试算.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L76:2026-11-16 持续实施记录",
+      "name": "2026-11-16 持续实施记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-rules-20261116/README.md:L1:2026-11-16：独立定义规则校验",
+      "name": "2026-11-16：独立定义规则校验",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-definition-rules-20261116/README.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": []
+}

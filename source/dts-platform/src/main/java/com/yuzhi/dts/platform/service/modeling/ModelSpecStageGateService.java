@@ -204,6 +204,39 @@ public class ModelSpecStageGateService {
         );
     }
 
+    /**
+     * Shared definition rules only. The caller owns authorization, exact reference validation and the publication write.
+     * No implementation, source availability, compilation, test, quality or asset-registration evidence is read here.
+     */
+    @Transactional(readOnly = true)
+    public GateView evaluateDefinitionRules(String tenantId, ModelSpecView view) {
+        GateView designed = evaluate(view, Stage.DESIGNED, GateEvidence.unknownFor(view));
+        LinkedHashMap<String, GateBlocker> blockers = new LinkedHashMap<>();
+        for (GateBlocker blocker : designed.blockers()) add(blockers, blocker);
+        if (view.contractVersion() == ModelSpecContract.CONTRACT_VERSION &&
+            view.compatibilityMode() == ModelSpecContract.CompatibilityMode.CANONICAL) {
+            for (FieldIssue issue : ModelSpecContract.validateView(view)) {
+                add(blockers, blocker(view, issue.code(), issue.field(), issue.message(), repairTab(issue.field())));
+            }
+        }
+        validateImplementationKeyContract(view, blockers);
+        for (ModelField field : view.fields()) {
+            if (field != null) validateDeclaredClassification(view, field.securityLevel(), "fields." + field.name(), blockers);
+        }
+        for (StandardBinding binding : view.standardBindings()) {
+            if (binding != null) validateDeclaredClassification(view, binding.securityLevel(), "standardBindings." + binding.fieldName(), blockers);
+        }
+        GateView definition = withDimensionDefinitionEvidence(tenantId, view, gateWithBlockers(designed, blockers));
+        return withStandardPolicy(tenantId, view, definition);
+    }
+
+    private static void validateDeclaredClassification(ModelSpecView view, String level, String field,
+        LinkedHashMap<String, GateBlocker> blockers) {
+        if (notBlank(level) && com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel.parse(level) == null) {
+            add(blockers, blocker(view, "MODEL_DEFINITION_CLASSIFICATION_INVALID", field, "声明的字段密级无效，请选择平台支持的密级", "fields"));
+        }
+    }
+
     private GateView withGovernancePolicy(
         String tenantId,
         ModelSpecView view,
@@ -215,6 +248,10 @@ public class ModelSpecStageGateService {
         )) {
             return gate;
         }
+        return withStandardPolicy(tenantId, view, gate);
+    }
+
+    private GateView withStandardPolicy(String tenantId, ModelSpecView view, GateView gate) {
         ModelGovernancePolicyPort.Policy policy = resolveGovernancePolicy();
         if (!policy.available() && !governanceProperties.isRelaxed()) {
             LinkedHashMap<String, GateBlocker> unavailable = blockersWithoutGovernanceEvidence(gate);

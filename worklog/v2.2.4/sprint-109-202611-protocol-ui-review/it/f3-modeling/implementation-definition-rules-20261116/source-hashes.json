@@ -1,0 +1,6 @@
+{
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java": "1cc40073f90141b9868f63580e68fbcbd84cba22d38618e4a2c6b1a74a52753c",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java": "b0b93f8b42d7d3586e61bc0c22b1fe8c0a72dd2bcc8b45e8a88840a3f7d905a0",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRulesTest.java": "cd84c195707c9229865fee6056c262f4c5d37533902766cf58041ea8c6b836e3",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRulesResourceTest.java": "816094bcfde6e0bbdeda45ac73943bfffe720c7edbf486cbed0e8d948ce1ad20"
+}

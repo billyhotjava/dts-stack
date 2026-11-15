@@ -1,0 +1,32 @@
+{
+  "source_tests": 195,
+  "pre_edit_class_risk": "CRITICAL",
+  "exact_method_risk": {
+    "evaluateDefinitionRules": "MEDIUM",
+    "withStandardPolicy": "MEDIUM",
+    "ModelSpecResource.definitionRules": "UNKNOWN"
+  },
+  "partial_or_truncated": [],
+  "global_process_analysis": "UNRESOLVED",
+  "confirmed_http_chain": "GET definition-rules -> ModelSpecResource.definitionRules -> authorized ModelSpec get -> evaluateDefinitionRules -> shared contract/design/dimension/standard rules",
+  "unknown_confirmation": "GetMapping and MockMvc tests; not interpreted as unused",
+  "index": {
+    "nodes": 197123,
+    "edges": 501564,
+    "clusters": 4690,
+    "flows": 1046,
+    "serial_refresh": "PASS",
+    "own_overlapping_refresh": "STOPPED exit143",
+    "shared_collision": "Concurrent analysis removed a graph CSV; single full refresh restored successfully",
+    "limitations": [
+      "package directory cap20000",
+      "669 Java files sibling wildcard attribution capped200",
+      "callable target cap32",
+      "process rank cap200 of21074; depth/branch/trace budget limits",
+      "cross-language property links unresolved"
+    ]
+  },
+  "all_scope_includes_other_sessions": true,
+  "f3_markdown_broken_links": 0,
+  "source_hashes": "PASS"
+}
