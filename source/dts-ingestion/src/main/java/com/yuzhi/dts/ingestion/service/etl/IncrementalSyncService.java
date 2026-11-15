@@ -22,7 +22,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -63,53 +62,93 @@ public class IncrementalSyncService {
         this.objectMapper = objectMapper;
     }
 
-    public Map<String, Object> buildReaderRuntimeOverrides(
-        IngestionTask task,
-        IngestionSourceResolver.ResolvedSource resolvedSource
-    ) {
-        if (!isIncrementalTask(task)) {
-            return Map.of();
-        }
-        if (isFileSourceType(task.getSourceType())) {
-            throw new IllegalStateException("文件源不支持增量同步，请改为全量同步");
+    /** Captured outside the ingestion metadata transaction, then persisted before the external run starts. */
+    public void prepareReadSnapshot(IngestionTask task, IngestionSourceResolver.ResolvedSource source,
+        IngestionExecution execution) throws Exception {
+        if (!isIncrementalTask(task) || isBackfill(execution)) return;
+        if (isFileSourceType(task.getSourceType())) throw new IllegalStateException("文件源不支持增量同步，请改为全量同步");
+        if (execution.getIncrementalReadSnapshot() != null) {
+            readSnapshot(task, execution);
+            return;
         }
         IncrementalConfig config = parseConfig(task);
-        if (!StringUtils.hasText(config.column())) {
-            throw new IllegalStateException("增量同步缺少增量列配置");
+        if (!StringUtils.hasText(config.column())) throw new IllegalStateException("增量同步缺少增量列配置");
+        if (task.getSourceDataSourceId() == null) throw new IllegalStateException("增量同步缺少源数据源");
+        if (hasQuerySql(task, source)) throw new IllegalStateException("增量同步暂不支持 querySql，请改为表模式并配置 readerWhere");
+        List<String> tables = resolveSourceTables(task, source);
+        if (tables.isEmpty()) throw new IllegalStateException("增量同步缺少源表配置");
+        String baseWhere = resolveBaseWhere(task, source);
+        var jdbcInfo = sourceResolver.resolveJdbcInfo(task.getSourceDataSourceId());
+        List<ReadRange> ranges = new ArrayList<>();
+        for (String table : tables) {
+            var state = stateRepository.findByTaskIdAndSourceTableIgnoreCase(task.getId(), table).orElse(null);
+            String checkpoint = state == null ? null : normalize(state.getLastSuccessWatermark());
+            String lower = checkpoint == null ? normalize(config.initialWatermark()) : checkpoint;
+            String lowerWhere = lower == null ? null : config.column() + " > " + formatLiteral(config.type(), lower);
+            String queryWhere = combineWhere(baseWhere, lowerWhere);
+            String upper = querySourceMaxWatermark(jdbcInfo, table, config.column(), queryWhere);
+            String boundedWhere = upper == null ? "1=0" : combineWhere(lowerWhere,
+                config.column() + " <= " + formatLiteral(config.type(), upper));
+            ranges.add(new ReadRange(table, checkpoint, lower, upper, combineWhere(baseWhere, boundedWhere)));
         }
-        if (hasQuerySql(task, resolvedSource)) {
-            throw new IllegalStateException("增量同步暂不支持 querySql，请改为表模式并配置 readerWhere");
+        execution.setIncrementalReadSnapshot(objectMapper.valueToTree(new ReadSnapshot(1, task.getId(),
+            task.getSourceDataSourceId(), execution.getTaskRevisionId(), execution.getEffectiveConfigChecksum(),
+            config.column(), config.type(), Instant.now().toString(), ranges)));
+    }
+
+    public Map<String, Object> buildReaderRuntimeOverrides(IngestionTask task,
+        IngestionSourceResolver.ResolvedSource source, IngestionExecution execution) {
+        if (!isIncrementalTask(task)) return Map.of();
+        if (isFileSourceType(task.getSourceType())) throw new IllegalStateException("文件源不支持增量同步，请改为全量同步");
+        ReadSnapshot snapshot = readSnapshot(task, execution);
+        var expectedTables = snapshot.tables().stream().map(ReadRange::sourceTable).collect(java.util.stream.Collectors.toSet());
+        if (!expectedTables.equals(new java.util.HashSet<>(resolveSourceTables(task, source)))) {
+            throw new IllegalStateException("INCREMENTAL_READ_SCOPE_CHANGED：本次源表范围与已保存的抽取范围不一致");
         }
-        List<String> sourceTables = resolveSourceTables(task, resolvedSource);
-        if (sourceTables.isEmpty()) {
-            return Map.of();
-        }
-        String baseWhere = resolveBaseWhere(task, resolvedSource);
         Map<String, String> perTableWhere = new java.util.LinkedHashMap<>();
-        for (String sourceTable : sourceTables) {
-            String watermark = resolveWatermark(task.getId(), sourceTable, config.initialWatermark());
-            if (!StringUtils.hasText(watermark)) {
-                continue;
-            }
-            String incrementalCondition = config.column() + " > " + formatLiteral(config.type(), watermark);
-            String combinedWhere = StringUtils.hasText(baseWhere)
-                ? "(" + baseWhere + ") AND (" + incrementalCondition + ")"
-                : incrementalCondition;
-            perTableWhere.put(sourceTable, combinedWhere);
-            perTableWhere.put(sourceTable.toLowerCase(Locale.ROOT), combinedWhere);
-            String stripped = stripSchema(sourceTable);
-            if (StringUtils.hasText(stripped)) {
-                perTableWhere.put(stripped, combinedWhere);
-                perTableWhere.put(stripped.toLowerCase(Locale.ROOT), combinedWhere);
-            }
+        Map<String, Set<String>> aliases = new java.util.LinkedHashMap<>();
+        for (ReadRange range : snapshot.tables()) {
+            String table = range.sourceTable();
+            perTableWhere.put(table, range.where());
+            perTableWhere.put(table.toLowerCase(Locale.ROOT), range.where());
+            String stripped = stripSchema(table);
+            aliases.computeIfAbsent(stripped, key -> new LinkedHashSet<>()).add(range.where());
+            aliases.computeIfAbsent(stripped.toLowerCase(Locale.ROOT), key -> new LinkedHashSet<>()).add(range.where());
         }
-        if (perTableWhere.isEmpty()) {
-            LOG.info("[incremental] no watermark available task={}, skip runtime where", task.getId());
-            return Map.of();
-        }
-        LOG.info("[incremental] runtime where prepared task={} tables={}", task.getId(), sourceTables.size());
+        aliases.forEach((alias, conditions) -> {
+            if (conditions.size() == 1) perTableWhere.putIfAbsent(alias, conditions.iterator().next());
+        });
         return Map.of("_perTableWhere", perTableWhere);
     }
+
+    private ReadSnapshot readSnapshot(IngestionTask task, IngestionExecution execution) {
+        JsonNode raw = execution.getIncrementalReadSnapshot();
+        if (raw == null) throw new IllegalStateException("INCREMENTAL_READ_SNAPSHOT_REQUIRED：缺少已保存的增量抽取范围，请重新执行");
+        ReadSnapshot snapshot = objectMapper.convertValue(raw, ReadSnapshot.class);
+        if (snapshot.schemaVersion() != 1 || !java.util.Objects.equals(task.getId(), snapshot.taskId()) ||
+            !java.util.Objects.equals(task.getSourceDataSourceId(), snapshot.dataSourceId()) ||
+            !java.util.Objects.equals(execution.getTaskRevisionId(), snapshot.taskRevisionId()) ||
+            !java.util.Objects.equals(execution.getEffectiveConfigChecksum(), snapshot.configChecksum()) ||
+            snapshot.tables() == null || snapshot.tables().isEmpty()) {
+            throw new IllegalStateException("INCREMENTAL_READ_SNAPSHOT_INVALID：增量抽取范围与执行版本不一致");
+        }
+        return snapshot;
+    }
+
+    private boolean isBackfill(IngestionExecution execution) {
+        return execution != null && "BACKFILL_RANGE".equalsIgnoreCase(normalize(execution.getTriggerMode()));
+    }
+
+    private String combineWhere(String first, String second) {
+        if (!StringUtils.hasText(first)) return second;
+        if (!StringUtils.hasText(second)) return first;
+        return "(" + first + ") AND (" + second + ")";
+    }
+
+    public record ReadRange(String sourceTable, String checkpointWatermark, String lowerWatermark,
+        String upperWatermark, String where) {}
+    public record ReadSnapshot(int schemaVersion, Long taskId, java.util.UUID dataSourceId, Long taskRevisionId,
+        String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables) {}
 
     public String validateBackfillWindow(IngestionTask task, String column, Instant windowStart, Instant windowEnd) {
         if (task == null || task.getId() == null) {
@@ -188,64 +227,46 @@ public class IncrementalSyncService {
         return Map.of("_perTableWhere", perTableWhere);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void updateCheckpointOnSuccess(IngestionTask task, IngestionExecution execution) {
-        if (!isIncrementalTask(task) || task == null || task.getSourceDataSourceId() == null) {
-            return;
-        }
-        if (execution != null && "BACKFILL_RANGE".equalsIgnoreCase(normalize(execution.getTriggerMode()))) {
-            LOG.info("[incremental] skip checkpoint update for backfill execution task={} execution={}", task.getId(), execution.getId());
-            return;
-        }
-        if (isFileSourceType(task.getSourceType())) {
-            return;
-        }
-        try {
-            IncrementalConfig config = parseConfig(task);
-            if (!StringUtils.hasText(config.column())) {
-                return;
+        if (!isIncrementalTask(task) || execution == null || !"success".equalsIgnoreCase(execution.getStatus()) ||
+            isBackfill(execution) || isFileSourceType(task.getSourceType())) return;
+        if (execution.getIncrementalReadSnapshot() == null) {
+            if (StringUtils.hasText(parseConfig(task).column())) {
+                LOG.warn("[incremental] checkpoint not advanced code=INCREMENTAL_READ_SNAPSHOT_REQUIRED task={} execution={}; verify or rerun the historical execution",
+                    task.getId(), execution.getId());
             }
-            IngestionSourceResolver.ResolvedSource resolvedSource = sourceResolver.resolve(task.getSourceDataSourceId(), List.of());
-            List<String> sourceTables = resolveSourceTables(task, resolvedSource);
-            if (sourceTables.isEmpty()) {
-                return;
-            }
-            int updated = 0;
-            for (String sourceTable : sourceTables) {
-                String watermark = querySourceMaxWatermark(task.getSourceDataSourceId(), sourceTable, config.column());
-                if (!StringUtils.hasText(watermark)) {
-                    continue;
-                }
-                IngestionIncrementalState state = stateRepository
-                    .findByTaskIdAndSourceTableIgnoreCase(task.getId(), sourceTable)
-                    .orElseGet(IngestionIncrementalState::new);
-                String beforeWatermark = state.getLastSuccessWatermark();
+            return;
+        }
+        ReadSnapshot snapshot = readSnapshot(task, execution);
+        for (ReadRange range : snapshot.tables()) {
+            if (!StringUtils.hasText(range.upperWatermark())) continue;
+            var existing = stateRepository.findForCheckpointUpdate(task.getId(), range.sourceTable());
+            var state = existing.orElseGet(IngestionIncrementalState::new);
+            String before = normalize(state.getLastSuccessWatermark());
+            if (StringUtils.hasText(execution.getExecutionId()) &&
+                java.util.Objects.equals(state.getLastRunId(), execution.getExecutionId()) &&
+                java.util.Objects.equals(before, range.upperWatermark())) continue;
+            String after = before;
+            if (java.util.Objects.equals(before, range.checkpointWatermark())) {
                 if (state.getId() == null) {
-                    state.setTaskId(task.getId());
-                    state.setSourceTable(sourceTable);
-                    state.setCreatedAt(Instant.now());
+                    state.setTaskId(task.getId()); state.setSourceTable(range.sourceTable()); state.setCreatedAt(Instant.now());
                 }
-                state.setLastSuccessWatermark(watermark);
-                state.setLastRunId(execution == null ? null : execution.getExecutionId());
+                after = range.upperWatermark();
+                state.setLastSuccessWatermark(after);
+                state.setLastRunId(execution.getExecutionId());
                 state.setUpdatedAt(Instant.now());
                 stateRepository.save(state);
-                IngestionIncrementalAudit audit = new IngestionIncrementalAudit();
-                audit.setTaskId(task.getId());
-                audit.setExecutionId(execution == null ? null : execution.getId());
-                audit.setExecutionRunId(execution == null ? null : execution.getExecutionId());
-                audit.setSourceTable(sourceTable);
-                audit.setIncrementalColumn(config.column());
-                audit.setBeforeWatermark(beforeWatermark);
-                audit.setAfterWatermark(watermark);
-                audit.setAdvanced(!java.util.Objects.equals(normalize(beforeWatermark), normalize(watermark)));
-                audit.setCreatedAt(Instant.now());
-                auditRepository.save(audit);
-                updated++;
+            } else {
+                LOG.warn("[incremental] checkpoint preserved code=INCREMENTAL_CHECKPOINT_CHANGED task={} execution={} table={}",
+                    task.getId(), execution.getId(), range.sourceTable());
             }
-            if (updated > 0) {
-                LOG.info("[incremental] checkpoint updated task={} tables={}", task.getId(), updated);
-            }
-        } catch (Exception ex) {
-            LOG.warn("[incremental] checkpoint update skipped task={} err={}", task == null ? null : task.getId(), ex.getMessage());
+            IngestionIncrementalAudit audit = new IngestionIncrementalAudit();
+            audit.setTaskId(task.getId()); audit.setExecutionId(execution.getId());
+            audit.setExecutionRunId(execution.getExecutionId()); audit.setSourceTable(range.sourceTable());
+            audit.setIncrementalColumn(snapshot.column()); audit.setBeforeWatermark(before); audit.setAfterWatermark(after);
+            audit.setAdvanced(!java.util.Objects.equals(before, after)); audit.setCreatedAt(Instant.now());
+            auditRepository.save(audit);
         }
     }
 
@@ -445,28 +466,13 @@ public class IncrementalSyncService {
         return normalize(resolvedSource.readerConfig().get("where"));
     }
 
-    private String resolveWatermark(Long taskId, String sourceTable, String initialWatermark) {
-        if (taskId == null || !StringUtils.hasText(sourceTable)) {
-            return normalize(initialWatermark);
-        }
-        Optional<IngestionIncrementalState> state = stateRepository.findByTaskIdAndSourceTableIgnoreCase(taskId, sourceTable);
-        if (state.isPresent() && StringUtils.hasText(state.get().getLastSuccessWatermark())) {
-            return state.get().getLastSuccessWatermark().trim();
-        }
-        return normalize(initialWatermark);
-    }
-
-    private String querySourceMaxWatermark(java.util.UUID dataSourceId, String sourceTable, String column) throws Exception {
-        if (dataSourceId == null || !StringUtils.hasText(sourceTable) || !StringUtils.hasText(column)) {
-            return null;
-        }
+    private String querySourceMaxWatermark(JdbcMetadataService.JdbcConnectionInfo jdbcInfo, String sourceTable, String column, String where) throws Exception {
         if (!SAFE_SQL_IDENTIFIER.matcher(sourceTable).matches() || !SAFE_SQL_IDENTIFIER.matcher(column).matches()) {
             throw new IllegalStateException("增量表名或列名包含非法字符");
         }
-        JdbcMetadataService.JdbcConnectionInfo jdbcInfo = sourceResolver.resolveJdbcInfo(dataSourceId);
         try (Connection connection = jdbcMetadataService.openConnection(jdbcInfo);
              Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT MAX(" + column + ") FROM " + sourceTable)) {
+             ResultSet rs = stmt.executeQuery("SELECT MAX(" + column + ") FROM " + sourceTable + (StringUtils.hasText(where) ? " WHERE " + where : ""))) {
             if (!rs.next()) {
                 return null;
             }
@@ -476,12 +482,9 @@ public class IncrementalSyncService {
     }
 
     private List<String> resolveSourceTables(IngestionTask task, IngestionSourceResolver.ResolvedSource resolvedSource) {
-        List<String> tables = new ArrayList<>();
-        tables.addAll(extractSourceTablesFromMapping(task == null ? null : task.getTableMapping()));
-        tables.addAll(extractTables(jsonToMap(task == null ? null : task.getSourceConfig())));
-        if (resolvedSource != null) {
-            tables.addAll(extractTables(resolvedSource.readerConfig()));
-        }
+        List<String> tables = extractSourceTablesFromMapping(task == null ? null : task.getTableMapping());
+        if (tables.isEmpty()) tables = extractTables(jsonToMap(task == null ? null : task.getSourceConfig()));
+        if (tables.isEmpty() && resolvedSource != null) tables = extractTables(resolvedSource.readerConfig());
         return tables.stream()
             .map(this::normalize)
             .filter(StringUtils::hasText)
@@ -623,7 +626,8 @@ public class IncrementalSyncService {
         if (value == null) {
             return null;
         }
-        String text = value.toString().trim();
+        String raw = value instanceof JsonNode node ? node.asText(null) : value.toString();
+        String text = raw == null ? null : raw.trim();
         return StringUtils.hasText(text) ? text : null;
     }
 

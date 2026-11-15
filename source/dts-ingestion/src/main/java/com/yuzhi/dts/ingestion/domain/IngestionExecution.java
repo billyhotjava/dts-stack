@@ -137,6 +137,10 @@ public class IngestionExecution {
     private String droppedTables;
 
     @Type(JsonType.class)
+    @Column(name = "incremental_read_snapshot", columnDefinition = "jsonb")
+    private JsonNode incrementalReadSnapshot;
+
+    @Type(JsonType.class)
     @Column(name = "source_tables", columnDefinition = "jsonb")
     private JsonNode sourceTables;
 
@@ -163,6 +167,10 @@ public class IngestionExecution {
     private Instant createdAt = Instant.now();
 
     // Getters and Setters
+
+    public JsonNode getIncrementalReadSnapshot() { return incrementalReadSnapshot; }
+
+    public void setIncrementalReadSnapshot(JsonNode value) { this.incrementalReadSnapshot = value; }
 
     public Long getId() {
         return id;

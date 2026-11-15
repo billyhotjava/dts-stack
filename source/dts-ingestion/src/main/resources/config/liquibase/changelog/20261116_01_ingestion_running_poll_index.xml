@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261116-01-ingestion-running-poll-index" author="codex" runInTransaction="false">
+        <comment>F2/S3/T01: bound running execution polling by id without scanning execution history.</comment>
+        <sql>CREATE INDEX CONCURRENTLY idx_ingestion_execution_running_poll ON ingestion_execution (id) WHERE lower(status) = 'running'</sql>
+        <rollback>
+            <sql>DROP INDEX CONCURRENTLY idx_ingestion_execution_running_poll</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

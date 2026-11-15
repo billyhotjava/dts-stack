@@ -22,6 +22,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import org.springframework.data.domain.PageRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -31,6 +33,9 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
@@ -49,6 +54,9 @@ public class AirflowExecutionSyncService {
     private final PlatformInfraClient platformInfraClient;
     private final IncrementalSyncService incrementalSyncService;
     private final AuditService auditService;
+    private final TransactionTemplate executionTransactions;
+    private long pollAfterId;
+    private long pollThroughId;
     private IngestionAccessContractService accessContractService;
     private IngestionTaskService ingestionTaskService;
     private RollbackRecoveryService rollbackRecoveryService;
@@ -65,7 +73,8 @@ public class AirflowExecutionSyncService {
         IngestionSettingsService settingsService,
         PlatformInfraClient platformInfraClient,
         IncrementalSyncService incrementalSyncService,
-        AuditService auditService
+        AuditService auditService,
+        PlatformTransactionManager transactionManager
     ) {
         this.executionRepository = executionRepository;
         this.taskRepository = taskRepository;
@@ -75,6 +84,8 @@ public class AirflowExecutionSyncService {
         this.platformInfraClient = platformInfraClient;
         this.incrementalSyncService = incrementalSyncService;
         this.auditService = auditService;
+        this.executionTransactions = new TransactionTemplate(transactionManager);
+        this.executionTransactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Autowired
@@ -193,87 +204,98 @@ public class AirflowExecutionSyncService {
     }
 
     @Scheduled(fixedDelayString = "${dts.airflow.execution-poll-interval-ms:15000}")
-    @Transactional
     public void syncRunningExecutions() {
         reconcileAdmissionDags();
         IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_AIRFLOW);
-        boolean enabled = settings.getBoolean("executionPollEnabled", properties.isExecutionPollEnabled());
-        if (!enabled) {
+        if (!settings.getBoolean("executionPollEnabled", properties.isExecutionPollEnabled())) {
             return;
         }
         int batchSize = settings.getInteger("executionPollBatchSize", properties.getExecutionPollBatchSize());
         if (batchSize <= 0) {
             return;
         }
-        List<IngestionExecution> runningExecutions = executionRepository.findByStatusWithTask("running");
-        if (runningExecutions.isEmpty()) {
+        if (pollAfterId >= pollThroughId) {
+            pollAfterId = 0;
+            pollThroughId = executionRepository.findMaxRunningExecutionId();
+        }
+        List<IngestionExecution> batch = executionRepository.findRunningPollBatch(
+            pollAfterId, pollThroughId, PageRequest.of(0, batchSize)
+        );
+        if (batch.isEmpty()) {
+            pollAfterId = pollThroughId;
             return;
         }
-        // Apply batch limit
-        List<IngestionExecution> batch = runningExecutions.size() > batchSize
-            ? runningExecutions.subList(0, batchSize)
-            : runningExecutions;
-
-        int syncedCount = 0;
-        int errorCount = 0;
-
-        for (IngestionExecution execution : batch) {
-            // Stop polling if we've hit too many consecutive errors (circuit breaker is open)
-            if (errorCount >= 3) {
-                LOG.warn("[airflow-sync] stopping poll after {} consecutive errors, {} remaining executions skipped",
-                    errorCount, batch.size() - syncedCount);
+        int connectivityErrors = 0;
+        for (IngestionExecution candidate : batch) {
+            if (connectivityErrors >= 3) {
+                LOG.warn("[airflow-sync] stopping poll after {} consecutive connectivity errors", connectivityErrors);
                 break;
             }
-
-            IngestionTask canonicalTask = execution.getTask();
-            IngestionTask task = materializeExecutionTask(execution, canonicalTask);
-            if (task == null || !Boolean.TRUE.equals(task.getAirflowEnabled())) {
-                continue;
-            }
-            String dagId = StringUtils.hasText(execution.getAirflowDagId())
-                ? execution.getAirflowDagId()
-                : task.getAirflowDagId();
-            String dagRunId = execution.getExecutionId();
-            if (!StringUtils.hasText(dagId) || !StringUtils.hasText(dagRunId)) {
-                continue;
-            }
-            // Skip executions still in "preparing" phase — they haven't triggered Airflow yet
-            if (dagRunId.startsWith("preparing-")) {
-                continue;
-            }
-
-            AirflowClient.DagRunLookupResult dagRunLookup = airflowClient.getDagRunLookup(dagId, dagRunId);
-
-            // Track Airflow connectivity errors for early termination
-            if (dagRunLookup.statusCode() < 0 || dagRunLookup.statusCode() >= 500) {
-                errorCount++;
-                continue;
-            }
-            errorCount = 0; // reset on successful API call
-
-            if (!dagRunLookup.found()) {
-                if (dagRunLookup.notFound() && shouldFailMissingDagRun(execution)) {
-                    String failureMessage = resolveMissingDagRunMessage(dagId, dagRunId, dagRunLookup.message());
-                    markExecution(execution, task, "failed", failureMessage, dagId, dagRunId);
+            // Advance only over visited records. New arrivals wait for the next bounded sweep.
+            pollAfterId = candidate.getId();
+            try {
+                IngestionTask task = materializeExecutionTask(candidate, candidate.getTask());
+                if (task == null || !Boolean.TRUE.equals(task.getAirflowEnabled())) {
+                    continue;
                 }
-                syncedCount++;
-                continue;
+                String dagId = StringUtils.hasText(candidate.getAirflowDagId())
+                    ? candidate.getAirflowDagId() : task.getAirflowDagId();
+                String runId = candidate.getExecutionId();
+                if (!StringUtils.hasText(dagId) || !StringUtils.hasText(runId) || runId.startsWith("preparing-")) {
+                    continue;
+                }
+                AirflowClient.DagRunLookupResult lookup = airflowClient.getDagRunLookup(dagId, runId);
+                if (lookup.statusCode() < 0 || lookup.statusCode() >= 500) {
+                    connectivityErrors++;
+                    continue;
+                }
+                connectivityErrors = 0;
+                TerminalObservation observation = observeTerminalState(candidate, dagId, runId, lookup);
+                if (observation == null) {
+                    continue;
+                }
+                executionTransactions.executeWithoutResult(transaction -> {
+                    IngestionExecution current = executionRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+                    if (current == null || !"running".equalsIgnoreCase(current.getStatus())) {
+                        return;
+                    }
+                    IngestionTask currentTask = materializeExecutionTask(current, current.getTask());
+                    String currentDag = StringUtils.hasText(current.getAirflowDagId())
+                        ? current.getAirflowDagId() : currentTask.getAirflowDagId();
+                    if (!Boolean.TRUE.equals(currentTask.getAirflowEnabled())
+                        || !Objects.equals(runId, current.getExecutionId()) || !Objects.equals(dagId, currentDag)) {
+                        return;
+                    }
+                    applyObservedExecution(current, currentTask, observation.status(), observation.message(),
+                        dagId, runId, observation.statistics());
+                });
+            } catch (RuntimeException failure) {
+                // The transaction has ended here, including commit-time JPA failures. Other records can still converge.
+                LOG.warn("event=execution_sync_failed execution={} cause={}", candidate.getId(),
+                    failure.getClass().getSimpleName(), failure);
             }
-            Map<String, Object> dagRun = dagRunLookup.dagRun();
-            String state = toText(dagRun.get("state"));
-            if (!StringUtils.hasText(state)) {
-                syncedCount++;
-                continue;
-            }
-            String normalized = state.trim().toLowerCase(Locale.ROOT);
-            if ("success".equals(normalized)) {
-                markExecution(execution, task, "success", null, dagId, dagRunId);
-            } else if ("failed".equals(normalized) || "error".equals(normalized)) {
-                String failureMessage = resolveAirflowFailureMessage(dagId, dagRunId, state);
-                markExecution(execution, task, "failed", failureMessage, dagId, dagRunId);
-            }
-            syncedCount++;
         }
+    }
+
+    private record TerminalObservation(String status, String message, AddaxRunStatistics statistics) {}
+
+    private TerminalObservation observeTerminalState(
+        IngestionExecution execution, String dagId, String runId, AirflowClient.DagRunLookupResult lookup
+    ) {
+        if (!lookup.found()) {
+            return lookup.notFound() && shouldFailMissingDagRun(execution)
+                ? new TerminalObservation("failed", resolveMissingDagRunMessage(dagId, runId, lookup.message()), null)
+                : null;
+        }
+        String state = normalize(toText(lookup.dagRun().get("state")));
+        if ("success".equals(state)) {
+            return new TerminalObservation("success", null, resolveAddaxStatistics(dagId, runId));
+        }
+        if ("failed".equals(state) || "error".equals(state)) {
+            return new TerminalObservation("failed", resolveAirflowFailureMessage(dagId, runId, state),
+                resolveAddaxStatistics(dagId, runId));
+        }
+        return null;
     }
 
     /**
@@ -348,6 +370,15 @@ public class AirflowExecutionSyncService {
         String dagId,
         String dagRunId
     ) {
+        applyObservedExecution(execution, task, status, errorMessage, dagId, dagRunId,
+            ("success".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status))
+                ? resolveAddaxStatistics(dagId, dagRunId) : null);
+    }
+
+    private void applyObservedExecution(
+        IngestionExecution execution, IngestionTask task, String status, String errorMessage,
+        String dagId, String dagRunId, AddaxRunStatistics statistics
+    ) {
         if ("cancelled".equalsIgnoreCase(execution.getStatus())) {
             return;
         }
@@ -359,7 +390,6 @@ public class AirflowExecutionSyncService {
             return;
         }
         if ("success".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status)) {
-            AddaxRunStatistics statistics = resolveAddaxStatistics(dagId, dagRunId);
             if (statistics != null) {
                 execution.setRowsRead(statistics.totalRecords());
                 execution.setRowsWritten(statistics.writtenRecords());

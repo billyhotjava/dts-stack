@@ -1063,8 +1063,32 @@ public class IngestionTaskService {
             executeApiTriggerPhase(apiWork, policy, governanceBlockedReason);
             return;
         }
+        JdbcIncrementalWork initial = txTemplate.execute(status -> loadJdbcIncrementalWork(taskId, executionId));
+        final JdbcIncrementalWork prepared;
+        if (initial == null) {
+            prepared = null;
+        } else {
+            try {
+                requireActiveProductionTask(initial.task());
+                restrictFailedRetryScope(initial.task(), initial.execution());
+                var source = resolveSource(initial.task(), null);
+                incrementalSyncService.prepareReadSnapshot(initial.task(), source, initial.execution());
+                Boolean saved = txTemplate.execute(status -> saveIncrementalReadSnapshot(taskId, executionId,
+                    initial.execution()));
+                if (!Boolean.TRUE.equals(saved)) return;
+                prepared = new JdbcIncrementalWork(initial.task(), initial.execution(), source);
+            } catch (Exception failure) {
+                log.error("Incremental preparation failed task={} execution={}", taskId, executionId, failure);
+                txTemplate.executeWithoutResult(status -> executionRepository.findById(executionId).ifPresent(execution -> {
+                    if (statusEquals(execution.getStatus(), "preparing")) {
+                        markExecutionFailed(execution, execution.getTask(), extractFailureMessage(failure));
+                    }
+                }));
+                return;
+            }
+        }
         txTemplate.executeWithoutResult(txStatus -> {
-            doExecuteAirflowTriggerPhase(taskId, executionId, policy, governanceBlockedReason);
+            doExecuteAirflowTriggerPhase(taskId, executionId, policy, governanceBlockedReason, prepared);
         });
     }
 
@@ -1197,19 +1221,48 @@ public class IngestionTaskService {
         return runtime == null ? canonicalTask : runtime;
     }
 
+    private record JdbcIncrementalWork(IngestionTask task, IngestionExecution execution,
+        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source) {}
+
+    private JdbcIncrementalWork loadJdbcIncrementalWork(Long taskId, Long executionId) {
+        var execution = executionRepository.findById(executionId).orElse(null);
+        var canonical = taskRepository.findById(taskId).orElse(null);
+        if (execution == null || canonical == null || !statusEquals(execution.getStatus(), "preparing") ||
+            isBackfillExecution(execution)) return null;
+        var task = accessContractService == null ? snapshot(canonical)
+            : accessContractService.materializeExecutionTask(canonical, execution.getTaskRevisionId());
+        return "incremental".equalsIgnoreCase(task.getSyncMode())
+            ? new JdbcIncrementalWork(task, execution, null) : null;
+    }
+
+    private boolean saveIncrementalReadSnapshot(Long taskId, Long executionId, IngestionExecution prepared) {
+        var execution = executionRepository.findByIdForUpdate(executionId).orElse(null);
+        if (execution == null || !statusEquals(execution.getStatus(), "preparing")) return false;
+        var task = taskRepository.findById(taskId).orElseThrow(() -> new IllegalStateException("任务不存在"));
+        requireActiveProductionTask(task);
+        if (execution.getIncrementalReadSnapshot() != null) return true;
+        execution.setIncrementalReadSnapshot(prepared.getIncrementalReadSnapshot());
+        execution.setSourceTables(prepared.getSourceTables());
+        execution.setTargetTables(prepared.getTargetTables());
+        execution.setTargetDatasetId(prepared.getTargetDatasetId());
+        executionRepository.saveAndFlush(execution);
+        return true;
+    }
+
     private void doExecuteAirflowTriggerPhase(
         Long taskId,
         Long executionId,
         GovernancePolicy policy,
-        String governanceBlockedReason
+        String governanceBlockedReason,
+        JdbcIncrementalWork prepared
     ) {
         IngestionExecution execution = executionRepository.findById(executionId).orElse(null);
         if (execution == null) {
             log.error("[async-trigger] execution {} not found, aborting", executionId);
             return;
         }
-        if (statusEquals(execution.getStatus(), "cancelled") || statusEquals(execution.getStatus(), "cancel_requested")) {
-            log.info("[async-trigger] execution {} was cancelled before Airflow trigger", executionId);
+        if (!statusEquals(execution.getStatus(), "preparing")) {
+            log.info("[async-trigger] execution {} is no longer preparing before Airflow trigger", executionId);
             return;
         }
         // Load task directly from repository — not via execution.getTask() lazy proxy,
@@ -1219,14 +1272,14 @@ public class IngestionTaskService {
             markExecutionFailed(execution, null, "任务不存在");
             return;
         }
-        IngestionTask task = accessContractService == null
+        IngestionTask task = prepared != null ? prepared.task() : accessContractService == null
             ? snapshot(canonicalTask)
             : accessContractService.materializeExecutionTask(canonicalTask, execution.getTaskRevisionId());
 
         boolean airflowTriggered = false;
         try {
             requireActiveProductionTask(task);
-            restrictFailedRetryScope(task, execution);
+            if (prepared == null) restrictFailedRetryScope(task, execution);
             // Governance queue wait (if applicable)
             if (StringUtils.hasText(governanceBlockedReason) && "QUEUE".equalsIgnoreCase(policy.rejectPolicy())) {
                 boolean ready = waitForGovernanceSlot(task, policy, execution.getId(), GOVERNANCE_QUEUE_MAX_WAIT, GOVERNANCE_QUEUE_POLL_INTERVAL);
@@ -1243,7 +1296,7 @@ public class IngestionTaskService {
             verifyManagedFileTask(task);
 
             boolean airflowEnabled = isAirflowEnabled(task);
-            com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source = resolveSource(task, null);
+            com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source = prepared == null ? resolveSource(task, null) : prepared.source();
             Map<String, Object> runtimeReaderOverrides = isBackfillExecution(execution)
                 ? incrementalSyncService.buildBackfillReaderRuntimeOverrides(
                     task,
@@ -1252,7 +1305,7 @@ public class IngestionTaskService {
                     execution.getBackfillWindowStart(),
                     execution.getBackfillWindowEnd()
                 )
-                : incrementalSyncService.buildReaderRuntimeOverrides(task, source);
+                : incrementalSyncService.buildReaderRuntimeOverrides(task, source, execution);
             validateExcelFormulaOrFail(task);
             validateUploadedFileColumnsOrFail(task);
             Map<String, Object> runtimeContext = buildExecutionRuntimeContext(task, execution);

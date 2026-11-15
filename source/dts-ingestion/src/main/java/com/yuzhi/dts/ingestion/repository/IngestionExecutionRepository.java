@@ -121,6 +121,18 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     @Query("select e from IngestionExecution e join fetch e.task t where lower(e.status) = lower(:status)")
     List<IngestionExecution> findByStatusWithTask(@Param("status") String status);
 
+    @Query("select coalesce(max(e.id), 0) from IngestionExecution e where lower(e.status) = 'running'")
+    long findMaxRunningExecutionId();
+
+    @Query("""
+        select e from IngestionExecution e join fetch e.task
+        where lower(e.status) = 'running' and e.id > :afterId and e.id <= :throughId
+        order by e.id
+        """)
+    List<IngestionExecution> findRunningPollBatch(
+        @Param("afterId") long afterId, @Param("throughId") long throughId, Pageable pageable
+    );
+
     /**
      * 查询任务的最新一次执行记录
      */

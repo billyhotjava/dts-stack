@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261115-01-ingestion-incremental-read-snapshot" author="codex">
+        <comment>F2/S1/T01: persist the per-execution read bounds before triggering ingestion; historical runs stay null.</comment>
+        <addColumn tableName="ingestion_execution">
+            <column name="incremental_read_snapshot" type="jsonb"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="ingestion_execution" columnName="incremental_read_snapshot"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

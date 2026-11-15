@@ -208,23 +208,28 @@ public class AddaxJobService {
         }
         Object jobObj = jobConfig.get("job");
         if (!(jobObj instanceof Map<?, ?> jobMap)) {
+            if (!perTableWhere.isEmpty()) throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNMATCHED：作业缺少表读取配置");
             return;
         }
         Object contentObj = jobMap.get("content");
         if (!(contentObj instanceof List<?> contentList)) {
+            if (!perTableWhere.isEmpty()) throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNMATCHED：作业缺少表读取配置");
             return;
         }
         int applied = 0;
         for (Object item : contentList) {
             if (!(item instanceof Map<?, ?> contentMap)) {
+                if (!perTableWhere.isEmpty()) throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNMATCHED：作业缺少表读取配置");
                 continue;
             }
             Object readerObj = contentMap.get("reader");
             if (!(readerObj instanceof Map<?, ?> readerMap)) {
+                if (!perTableWhere.isEmpty()) throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNMATCHED：作业缺少表读取配置");
                 continue;
             }
             Object parameterObj = readerMap.get("parameter");
             if (!(parameterObj instanceof Map<?, ?> parameterMap)) {
+                if (!perTableWhere.isEmpty()) throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNMATCHED：作业缺少表读取配置");
                 continue;
             }
             Map<String, Object> params = new java.util.LinkedHashMap<>();
@@ -233,9 +238,25 @@ public class AddaxJobService {
                     params.put(k.toString(), v);
                 }
             });
-            String table = extractTables(params).stream().findFirst().orElse(null);
-            String where = resolvePerTableWhere(perTableWhere, table);
-            if (!StringUtils.hasText(where)) {
+            List<String> tables = extractTables(params);
+            String where;
+            if (!perTableWhere.isEmpty()) {
+                if (hasReaderQuerySql(params) || tables.isEmpty()) {
+                    throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNSUPPORTED：当前读取配置无法应用逐表范围，请使用表模式");
+                }
+                Set<String> conditions = new java.util.LinkedHashSet<>();
+                for (String table : tables) {
+                    String condition = resolvePerTableWhere(perTableWhere, table);
+                    if (!StringUtils.hasText(condition)) {
+                        throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNMATCHED：源表没有匹配的已保存范围，请核对表映射");
+                    }
+                    conditions.add(condition);
+                }
+                if (conditions.size() != 1) {
+                    throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNSUPPORTED：逐表范围不同，请按表映射配置读取");
+                }
+                where = conditions.iterator().next();
+            } else {
                 where = globalWhere;
             }
             if (!StringUtils.hasText(where)) {
@@ -244,9 +265,27 @@ public class AddaxJobService {
             ((Map<Object, Object>) parameterMap).put("where", where);
             applied++;
         }
+        if (!perTableWhere.isEmpty() && applied == 0) {
+            throw new IllegalStateException("INCREMENTAL_READ_RANGE_UNMATCHED：作业缺少表读取配置");
+        }
         if (applied > 0) {
             LOG.info("Applied runtime reader where override to {} content block(s)", applied);
         }
+    }
+
+    private boolean hasReaderQuerySql(Map<?, ?> config) {
+        Object queries = config.get("querySql");
+        if (queries instanceof Iterable<?> values) {
+            for (Object value : values) if (StringUtils.hasText(normalizeText(value))) return true;
+        } else if (StringUtils.hasText(normalizeText(queries))) {
+            return true;
+        }
+        Object connections = config.get("connection");
+        if (connections instanceof Map<?, ?> connection) return hasReaderQuerySql(connection);
+        if (connections instanceof Iterable<?> values) {
+            for (Object value : values) if (value instanceof Map<?, ?> connection && hasReaderQuerySql(connection)) return true;
+        }
+        return false;
     }
 
     private String resolvePerTableWhere(Map<String, String> perTableWhere, String table) {
@@ -640,10 +679,9 @@ public class AddaxJobService {
             StringUtils.hasText(normalizeText(nodeMap.get("name"))) ? normalizeText(nodeMap.get("name")) : pluginType,
             key
         );
-        if (StringUtils.hasText(normalizedPlugin) && nodeMap instanceof Map<?, ?>) {
-            @SuppressWarnings("unchecked")
-            Map<Object, Object> mutable = (Map<Object, Object>) nodeMap;
-            mutable.put("name", normalizedPlugin);
+        Map<Object, Object> resolvedNode = new LinkedHashMap<>(nodeMap);
+        if (StringUtils.hasText(normalizedPlugin)) {
+            resolvedNode.put("name", normalizedPlugin);
         }
         if (fallbackConfig != null && !fallbackConfig.isEmpty()) {
             mergeMissing(params, fallbackConfig, "jdbcUrl");
@@ -672,11 +710,10 @@ public class AddaxJobService {
             ensureWriterConnection(pluginType, params);
             stripDestinationMetadata(params);
         }
-        if (nodeMap instanceof Map<?, ?>) {
-            @SuppressWarnings("unchecked")
-            Map<Object, Object> mutable = (Map<Object, Object>) nodeMap;
-            mutable.put("parameter", params);
-        }
+        resolvedNode.put("parameter", params);
+        @SuppressWarnings("unchecked")
+        Map<Object, Object> resolvedContent = (Map<Object, Object>) contentMap;
+        resolvedContent.put(key, resolvedNode);
     }
 
     private void stripDestinationMetadata(Map<String, Object> writerConfig) {

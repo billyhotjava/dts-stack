@@ -1,0 +1,2083 @@
+{
+  "summary": {
+    "changed_count": 289,
+    "affected_count": 4,
+    "changed_files": 46,
+    "risk_level": "medium"
+  },
+  "changed_symbols": [
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution",
+      "name": "IngestionExecution",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution.incrementalReadSnapshot",
+      "name": "incrementalReadSnapshot",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution.getIncrementalReadSnapshot#0",
+      "name": "getIncrementalReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution.setIncrementalReadSnapshot#1",
+      "name": "setIncrementalReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Interface:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java:IngestionExecutionRepository",
+      "name": "IngestionExecutionRepository",
+      "type": "Interface",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java:IngestionExecutionRepository.findMaxRunningExecutionId#0",
+      "name": "findMaxRunningExecutionId",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java:IngestionExecutionRepository.findRunningPollBatch#3",
+      "name": "findRunningPollBatch",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Interface:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java:IngestionIncrementalStateRepository",
+      "name": "IngestionIncrementalStateRepository",
+      "type": "Interface",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java:IngestionIncrementalStateRepository.findForCheckpointUpdate#2",
+      "name": "findForCheckpointUpdate",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService",
+      "name": "IngestionTaskService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeAirflowTriggerPhase#4",
+      "name": "executeAirflowTriggerPhase",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:JdbcIncrementalWork.execution#0",
+      "name": "execution",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:JdbcIncrementalWork.task#0",
+      "name": "task",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:JdbcIncrementalWork",
+      "name": "JdbcIncrementalWork",
+      "type": "Record",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:JdbcIncrementalWork.source#0",
+      "name": "source",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.loadJdbcIncrementalWork#2",
+      "name": "loadJdbcIncrementalWork",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.saveIncrementalReadSnapshot#3",
+      "name": "saveIncrementalReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.doExecuteAirflowTriggerPhase#5",
+      "name": "doExecuteAirflowTriggerPhase",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java:AddaxJobService",
+      "name": "AddaxJobService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java:AddaxJobService.applyReaderRuntimeOverridesToJob#2",
+      "name": "applyReaderRuntimeOverridesToJob",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java:AddaxJobService.hasReaderQuerySql#1",
+      "name": "hasReaderQuerySql",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java:AddaxJobService.applyNodeDefaults#4",
+      "name": "applyNodeDefaults",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService",
+      "name": "AirflowExecutionSyncService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.executionTransactions",
+      "name": "executionTransactions",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.pollAfterId",
+      "name": "pollAfterId",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.pollThroughId",
+      "name": "pollThroughId",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.AirflowExecutionSyncService#9",
+      "name": "AirflowExecutionSyncService",
+      "type": "Constructor",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.syncRunningExecutions#0",
+      "name": "syncRunningExecutions",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:TerminalObservation.message#0",
+      "name": "message",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:TerminalObservation.statistics#0",
+      "name": "statistics",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:TerminalObservation.status#0",
+      "name": "status",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:TerminalObservation",
+      "name": "TerminalObservation",
+      "type": "Record",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.observeTerminalState#4",
+      "name": "observeTerminalState",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.markExecution#6",
+      "name": "markExecution",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.applyObservedExecution#7",
+      "name": "applyObservedExecution",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService",
+      "name": "IncrementalSyncService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.prepareReadSnapshot#3",
+      "name": "prepareReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.buildReaderRuntimeOverrides#3",
+      "name": "buildReaderRuntimeOverrides",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.readSnapshot#2",
+      "name": "readSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.isBackfill#1",
+      "name": "isBackfill",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.combineWhere#2",
+      "name": "combineWhere",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.checkpointWatermark#0",
+      "name": "checkpointWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.lowerWatermark#0",
+      "name": "lowerWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.sourceTable#0",
+      "name": "sourceTable",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange",
+      "name": "ReadRange",
+      "type": "Record",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.upperWatermark#0",
+      "name": "upperWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.where#0",
+      "name": "where",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.dataSourceId#0",
+      "name": "dataSourceId",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.schemaVersion#0",
+      "name": "schemaVersion",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.taskId#0",
+      "name": "taskId",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.taskRevisionId#0",
+      "name": "taskRevisionId",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot",
+      "name": "ReadSnapshot",
+      "type": "Record",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.capturedAt#0",
+      "name": "capturedAt",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.column#0",
+      "name": "column",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.configChecksum#0",
+      "name": "configChecksum",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.tables#0",
+      "name": "tables",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.type#0",
+      "name": "type",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.updateCheckpointOnSuccess#2:230:org.springframework.transaction.annotation.Transactional:behavior:transactional",
+      "name": "@Transactional",
+      "type": "CodeElement",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.updateCheckpointOnSuccess#2",
+      "name": "updateCheckpointOnSuccess",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.querySourceMaxWatermark#4",
+      "name": "querySourceMaxWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.resolveSourceTables#2",
+      "name": "resolveSourceTables",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.normalize#1",
+      "name": "normalize",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest",
+      "name": "IngestionTaskFullRefreshExecutionTest",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.setUp#0",
+      "name": "setUp",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.execute_fullRefreshNonFile_shouldProvisionAndRecordDroppedTables#0",
+      "name": "execute_fullRefreshNonFile_shouldProvisionAndRecordDroppedTables",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.execute_airflowEnabledWithInvalidContainerJobPath_shouldFailReadable#0",
+      "name": "execute_airflowEnabledWithInvalidContainerJobPath_shouldFailReadable",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.incrementalRangeIsCommittedBeforeTargetPreparationStarts#0",
+      "name": "incrementalRangeIsCommittedBeforeTargetPreparationStarts",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.cancellationWhileCapturingTheRangeDoesNotGenerateOrTriggerAJob#0",
+      "name": "cancellationWhileCapturingTheRangeDoesNotGenerateOrTriggerAJob",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.aRangeQueryFailureIsVisibleAndNeverStartsTargetPreparation#0",
+      "name": "aRangeQueryFailureIsVisibleAndNeverStartsTargetPreparation",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.aRepeatedPreparationCannotOverwriteThePersistedRange#0",
+      "name": "aRepeatedPreparationCannotOverwriteThePersistedRange",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.aRevokedProductionSealStopsRangeCaptureBeforeSourceAccess#0",
+      "name": "aRevokedProductionSealStopsRangeCaptureBeforeSourceAccess",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.theSelectedTableLineageIsSavedWithItsFrozenRange#0",
+      "name": "theSelectedTableLineageIsSavedWithItsFrozenRange",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest",
+      "name": "AddaxJobServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest.boundedReaderJob#1",
+      "name": "boundedReaderJob",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest$1",
+      "name": "AddaxJobServiceTest$1",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest.frozenRangesAreAppliedToEachReaderContent#0",
+      "name": "frozenRangesAreAppliedToEachReaderContent",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest.multiTableConfigurationSplitsBeforeEachFrozenRangeIsApplied#0",
+      "name": "multiTableConfigurationSplitsBeforeEachFrozenRangeIsApplied",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest$2",
+      "name": "AddaxJobServiceTest$2",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest.anUnmatchedFrozenRangeCannotBeIgnored#0",
+      "name": "anUnmatchedFrozenRangeCannotBeIgnored",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest.querySqlCannotIgnoreTheFrozenTablePredicate#0",
+      "name": "querySqlCannotIgnoreTheFrozenTablePredicate",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java:AddaxJobServiceTest$3",
+      "name": "AddaxJobServiceTest$3",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest",
+      "name": "AirflowExecutionSyncServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.setUp#0",
+      "name": "setUp",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.aRejectedModelRefreshNeverCommitsItsAcceptedScratchRows#0",
+      "name": "aRejectedModelRefreshNeverCommitsItsAcceptedScratchRows",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.shouldMarkFailureWithDetailedMessageAndAudit#0",
+      "name": "shouldMarkFailureWithDetailedMessageAndAudit",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.shouldUpdateCheckpointWhenDagSucceeded#0",
+      "name": "shouldUpdateCheckpointWhenDagSucceeded",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.shouldPersistPendingAndDispatchOfficialQualityWorkflowAfterCommit#0",
+      "name": "shouldPersistPendingAndDispatchOfficialQualityWorkflowAfterCommit",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.shouldNotTreatSourceConnectionAsQualityDataset#0",
+      "name": "shouldNotTreatSourceConnectionAsQualityDataset",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.shouldMarkExecutionFailedWhenDagRunIsMissingBeyondGraceWindow#0",
+      "name": "shouldMarkExecutionFailedWhenDagRunIsMissingBeyondGraceWindow",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.s10dc168_shouldNotReportSuccessWhenAddaxRejectedDirtyRecords#0",
+      "name": "s10dc168_shouldNotReportSuccessWhenAddaxRejectedDirtyRecords",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.s10dc168_shouldRecordExecutorCountsForCleanSuccess#0",
+      "name": "s10dc168_shouldRecordExecutorCountsForCleanSuccess",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.s10dc168_shouldKeepCountsUnknownWhenExecutorPrintedNoStatistics#0",
+      "name": "s10dc168_shouldKeepCountsUnknownWhenExecutorPrintedNoStatistics",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest.pollBatch#1",
+      "name": "pollBatch",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT",
+      "name": "ExecutionPollingPostgresIT",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.password",
+      "name": "password",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.schema",
+      "name": "schema",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.url",
+      "name": "url",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.user",
+      "name": "user",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.jdbc",
+      "name": "jdbc",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.factoryBean",
+      "name": "factoryBean",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.entityManager",
+      "name": "entityManager",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.transactionManager",
+      "name": "transactionManager",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.transactions",
+      "name": "transactions",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.tasks",
+      "name": "tasks",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.executions",
+      "name": "executions",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.airflow",
+      "name": "airflow",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.platform",
+      "name": "platform",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.settings",
+      "name": "settings",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.task",
+      "name": "task",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.observed",
+      "name": "observed",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.openFixture#0",
+      "name": "openFixture",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.seed#0",
+      "name": "seed",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.setBatchSize#1",
+      "name": "setBatchSize",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.running#0",
+      "name": "running",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.status#1",
+      "name": "status",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.airflowStateStatisticsAndLogsAreReadWithoutMetadataTransaction#0",
+      "name": "airflowStateStatisticsAndLogsAreReadWithoutMetadataTransaction",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.deferredCommitFailureDoesNotRollBackAnotherExecutionAndCanBeReconciled#0",
+      "name": "deferredCommitFailureDoesNotRollBackAnotherExecutionAndCanBeReconciled",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.deferredCommitFailureDoesNotRollBackAnotherExecutionAndCanBeReconciled.second@149:8",
+      "name": "second",
+      "type": "Variable",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.aJpaVersionConflictAtCommitDoesNotPoisonTheNextTransaction#0",
+      "name": "aJpaVersionConflictAtCommitDoesNotPoisonTheNextTransaction",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.aJpaVersionConflictAtCommitDoesNotPoisonTheNextTransaction.second@167:8",
+      "name": "second",
+      "type": "Variable",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT$1",
+      "name": "ExecutionPollingPostgresIT$1",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT$1.beforeCommit#1",
+      "name": "beforeCommit",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.aCancellationCommittedWhileAirflowIsQueriedCannotBeOverwritten#0",
+      "name": "aCancellationCommittedWhileAirflowIsQueriedCannotBeOverwritten",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.aRunningFirstBatchCannotStarveLaterExecutionsOrNewArrivals#0",
+      "name": "aRunningFirstBatchCannotStarveLaterExecutionsOrNewArrivals",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.aRunningFirstBatchCannotStarveLaterExecutionsOrNewArrivals.second@205:8",
+      "name": "second",
+      "type": "Variable",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.aRunningFirstBatchCannotStarveLaterExecutionsOrNewArrivals.third@205:8",
+      "name": "third",
+      "type": "Variable",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.pollQueryHonorsBothCursorBoundsAndTheConfiguredLimit#0",
+      "name": "pollQueryHonorsBothCursorBoundsAndTheConfiguredLimit",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.pollQueryHonorsBothCursorBoundsAndTheConfiguredLimit.fourth@224:8",
+      "name": "fourth",
+      "type": "Variable",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.pollQueryHonorsBothCursorBoundsAndTheConfiguredLimit.second@224:8",
+      "name": "second",
+      "type": "Variable",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.pollQueryHonorsBothCursorBoundsAndTheConfiguredLimit.third@224:8",
+      "name": "third",
+      "type": "Variable",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.runningPollIndexMigrationIsValidRepeatableAndReversible#0",
+      "name": "runningPollIndexMigrationIsValidRepeatableAndReversible",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT.closeFixture#0",
+      "name": "closeFixture",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT",
+      "name": "IncrementalReadSnapshotPostgresIT",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.password",
+      "name": "password",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.schema",
+      "name": "schema",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.url",
+      "name": "url",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.user",
+      "name": "user",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.dataSource",
+      "name": "dataSource",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.jdbc",
+      "name": "jdbc",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.factoryBean",
+      "name": "factoryBean",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.entityManager",
+      "name": "entityManager",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.transactions",
+      "name": "transactions",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.states",
+      "name": "states",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.audits",
+      "name": "audits",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.tasks",
+      "name": "tasks",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.executions",
+      "name": "executions",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.metadata",
+      "name": "metadata",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.task",
+      "name": "task",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.execution",
+      "name": "execution",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.json",
+      "name": "json",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.openFixture#0",
+      "name": "openFixture",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.seed#0",
+      "name": "seed",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.newExecution#0",
+      "name": "newExecution",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.freezeAndReload#0",
+      "name": "freezeAndReload",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.readToTarget#0",
+      "name": "readToTarget",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.settle#0",
+      "name": "settle",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.checkpoint#0",
+      "name": "checkpoint",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.rowsArrivingAfterTheReadAreFetchedByTheNextExecution#0",
+      "name": "rowsArrivingAfterTheReadAreFetchedByTheNextExecution",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.anEmptyFrozenReadCannotPickUpRowsInsertedBeforeReaderStart#0",
+      "name": "anEmptyFrozenReadCannotPickUpRowsInsertedBeforeReaderStart",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.metadataFailureRollsBackCheckpointAndCanRecoverFromThePersistedRange#0",
+      "name": "metadataFailureRollsBackCheckpointAndCanRecoverFromThePersistedRange",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.checkpointUpdateLocksTheRowUntilItsMetadataTransactionCompletes#0",
+      "name": "checkpointUpdateLocksTheRowUntilItsMetadataTransactionCompletes",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.nullableSnapshotMigrationPreservesHistoricalExecutionsAndCanRollBack#0",
+      "name": "nullableSnapshotMigrationPreservesHistoricalExecutionsAndCanRollBack",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java:IncrementalReadSnapshotPostgresIT.closeFixture#0",
+      "name": "closeFixture",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest",
+      "name": "IncrementalSyncServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.mapper",
+      "name": "mapper",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.states",
+      "name": "states",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.audits",
+      "name": "audits",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.sources",
+      "name": "sources",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.metadata",
+      "name": "metadata",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.task",
+      "name": "task",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.execution",
+      "name": "execution",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.state",
+      "name": "state",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.prepare#0",
+      "name": "prepare",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.aSuccessfulLegacyExecutionWithoutFrozenRangeCannotAdvanceFromTheCurrentSourceMax#0",
+      "name": "aSuccessfulLegacyExecutionWithoutFrozenRangeCannotAdvanceFromTheCurrentSourceMax",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.readerMustUseAFrozenUpperBoundAsWellAsThePreviousWatermark#0",
+      "name": "readerMustUseAFrozenUpperBoundAsWellAsThePreviousWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.capture#0",
+      "name": "capture",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.settlementNeverReadsANewerSourceMax#0",
+      "name": "settlementNeverReadsANewerSourceMax",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.aRestoredExecutionReusesThePersistedRangeWithoutQueryingTheSource#0",
+      "name": "aRestoredExecutionReusesThePersistedRangeWithoutQueryingTheSource",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.anEmptyRangeStaysEmptyWhenRowsArriveBeforeTheReaderStarts#0",
+      "name": "anEmptyRangeStaysEmptyWhenRowsArriveBeforeTheReaderStarts",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.initialWatermarkIsUsedOnlyAsTheReadLowerBound#0",
+      "name": "initialWatermarkIsUsedOnlyAsTheReadLowerBound",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.mappedRetryScopeCannotAdvanceUnselectedSourceTables#0",
+      "name": "mappedRetryScopeCannotAdvanceUnselectedSourceTables",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.sourceFailureLeavesNoPartialMultiTableSnapshot#0",
+      "name": "sourceFailureLeavesNoPartialMultiTableSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.unsuccessfulExecutionsNeverAdvanceWatermarks#1",
+      "name": "unsuccessfulExecutionsNeverAdvanceWatermarks",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.backfillSuccessKeepsTheNormalCheckpoint#0",
+      "name": "backfillSuccessKeepsTheNormalCheckpoint",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.anOlderCompletionCannotMoveANewerCheckpointBackwards#0",
+      "name": "anOlderCompletionCannotMoveANewerCheckpointBackwards",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.replayingTheSameSuccessfulExecutionDoesNotDuplicateItsCheckpointOrAudit#0",
+      "name": "replayingTheSameSuccessfulExecutionDoesNotDuplicateItsCheckpointOrAudit",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.persistenceFailurePropagatesForTransactionRecovery#0",
+      "name": "persistenceFailurePropagatesForTransactionRecovery",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.aSnapshotFromAnotherRevisionCannotBeUsedForReadingOrSettlement#0",
+      "name": "aSnapshotFromAnotherRevisionCannotBeUsedForReadingOrSettlement",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.changingTheTableScopeCannotSilentlyFallBackToAnUnboundedRead#0",
+      "name": "changingTheTableScopeCannotSilentlyFallBackToAnUnboundedRead",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.fullRefreshDoesNotCaptureOrRequireAnIncrementalSnapshot#0",
+      "name": "fullRefreshDoesNotCaptureOrRequireAnIncrementalSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java:IncrementalSyncServiceTest.differentSchemasCannotOverwriteAnAmbiguousUnqualifiedTableAlias#0",
+      "name": "differentSchemasCannotOverwriteAnAmbiguousUnqualifiedTableAlias",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md:L1:F1：协议差距界面补齐与评审",
+      "name": "F1：协议差距界面补齐与评审",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md:L6:目标和本期边界",
+      "name": "目标和本期边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md:L25:2026-11-15 建模加工与工程文件原型",
+      "name": "2026-11-15 建模加工与工程文件原型",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md:L75:当前完整界面完善进度",
+      "name": "当前完整界面完善进度",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md:L107:与F2数据集成待办的分工",
+      "name": "与F2数据集成待办的分工",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md:L113:2026-11-14 模型版本、部署与运行补充",
+      "name": "2026-11-14 模型版本、部署与运行补充",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md:L119:2026-11-14 ETL / ELT 加工静态交互补齐",
+      "name": "2026-11-14 ETL / ELT 加工静态交互补齐",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-baseline.md:L1:数据建模完整静态界面复核",
+      "name": "数据建模完整静态界面复核",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-baseline.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-baseline.md:L48:验证和待确认",
+      "name": "验证和待确认",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-baseline.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-baseline.md:L54:2026-11-14 独立生命周期补充",
+      "name": "2026-11-14 独立生命周期补充",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/assets/modeling-baseline.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/demo-session.js:fn@0:1.fn@39:8.value@39:23",
+      "name": "value",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/demo-session.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/editors.js:fn@0:1.showOperator@306:2",
+      "name": "showOperator",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/editors.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/editors.js:fn@0:1.runSample@361:2",
+      "name": "runSample",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/editors.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.datasetVersions@1:160",
+      "name": "datasetVersions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.deliveries@1:122",
+      "name": "deliveries",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.deployments@1:206",
+      "name": "deployments",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.executions@1:179",
+      "name": "executions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.history@1:149",
+      "name": "history",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.initialized@1:104",
+      "name": "initialized",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.jobs@1:221",
+      "name": "jobs",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.lifecycleInitialized@1:262",
+      "name": "lifecycleInitialized",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.moduleFacts@1:229",
+      "name": "moduleFacts",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.previewRecords@1:244",
+      "name": "previewRecords",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.published@1:136",
+      "name": "published",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.revisions@1:193",
+      "name": "revisions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.L@1:14",
+      "name": "L",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.S@1:14",
+      "name": "S",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.state@1:14",
+      "name": "state",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.asOf@16:691",
+      "name": "asOf",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:1349",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:1388",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:416",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:609",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:907",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.identity@16:718",
+      "name": "identity",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:1358",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:1420",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:647",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:916",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:1309",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:1380",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:408",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:586",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:879",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.warning@16:618",
+      "name": "warning",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-workbench.js:fn@0:1.fn@5:18.fn@5:111.present@5:127",
+      "name": "present",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-workbench.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-workbench.js:fn@0:1.fn@5:18.fn@5:111.catalog@5:127",
+      "name": "catalog",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-workbench.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-relationships-ui.js:fn@0:1.fn@22:8.fn@27:491.to@27:506",
+      "name": "to",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-relationships-ui.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js:fn@0:1.fn@7:19.fields@8:2",
+      "name": "fields",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js:fn@0:1.fn@7:19.generated@8:2",
+      "name": "generated",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js:fn@0:1.fn@7:19.native@8:2",
+      "name": "native",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js:fn@0:1.fn@7:19.readonly@8:2",
+      "name": "readonly",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js:fn@0:1.fn@7:19.sourceFields@8:2",
+      "name": "sourceFields",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js:fn@0:1.fn@7:19.sources@8:2",
+      "name": "sources",
+      "type": "Variable",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/modeling-transform.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md:L1:S4：图形加工与模型脚本",
+      "name": "S4：图形加工与模型脚本",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md:L35:完成标准",
+      "name": "完成标准",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md:L39:ETL/ELT与现有实现复核（2026-11-14）",
+      "name": "ETL/ELT与现有实现复核（2026-11-14）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md:L1:T17：界面评审：验收提供ETL工具或服务",
+      "name": "T17：界面评审：验收提供ETL工具或服务",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md:L49:正式开发准备",
+      "name": "正式开发准备",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md:L53:2026-11-14 ETL/ELT事实与实施承接",
+      "name": "2026-11-14 ETL/ELT事实与实施承接",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md:L1:F2：数据集成完善与稳定性治理（Feature / EPIC）",
+      "name": "F2：数据集成完善与稳定性治理（Feature / EPIC）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md:L12:数量、容量与范围选择",
+      "name": "数量、容量与范围选择",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md:L31:Story与任务",
+      "name": "Story与任务",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md:L109:2026-11-15 首批前后台实现记录",
+      "name": "2026-11-15 首批前后台实现记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md:L113:2026-11-15 已部署目标绑定子切片",
+      "name": "2026-11-15 已部署目标绑定子切片",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md:L1:F2 实施session交接（2026-11-14）",
+      "name": "F2 实施session交接（2026-11-14）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md:L62:2026-11-15 首批前后台实现记录",
+      "name": "2026-11-15 首批前后台实现记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/nfr-budget.md:L1:F2 资源预算与可执行验证计划",
+      "name": "F2 资源预算与可执行验证计划",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/nfr-budget.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/nfr-budget.md:L28:S13图形加工与脚本的预算补充（未测，GAP）",
+      "name": "S13图形加工与脚本的预算补充（未测，GAP）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/nfr-budget.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md:L1:S1：数据库增量与补数准确性",
+      "name": "S1：数据库增量与补数准确性",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md:L10:业务规则与边界",
+      "name": "业务规则与边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md:L22:Task与依赖",
+      "name": "Task与依赖",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md:L31:执行和测试安排",
+      "name": "执行和测试安排",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md:L37:Story完成标准",
+      "name": "Story完成标准",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md:L1:T01：冻结并持久化本次抽取边界",
+      "name": "T01：冻结并持久化本次抽取边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md:L36:Ready与完成标准",
+      "name": "Ready与完成标准",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md:L42:实际结果",
+      "name": "实际结果",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md:L1:S3：状态同步与跨库恢复",
+      "name": "S3：状态同步与跨库恢复",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md:L10:业务规则与边界",
+      "name": "业务规则与边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md:L21:Task与依赖",
+      "name": "Task与依赖",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md:L30:执行和测试安排",
+      "name": "执行和测试安排",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md:L36:Story完成标准",
+      "name": "Story完成标准",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md:L1:T01：按单执行隔离状态同步事务",
+      "name": "T01：按单执行隔离状态同步事务",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md:L36:Ready与完成标准",
+      "name": "Ready与完成标准",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md:L42:实际结果",
+      "name": "实际结果",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L1:静态原型检查与评审状态",
+      "name": "静态原型检查与评审状态",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L227:2026-11-13 全量静态原型核查与回归修复",
+      "name": "2026-11-13 全量静态原型核查与回归修复",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L234:2026-11-14 ETL / ELT 加工静态交互",
+      "name": "2026-11-14 ETL / ELT 加工静态交互",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L238:2026-11-14 F3模型生命周期设计与F1界面补充",
+      "name": "2026-11-14 F3模型生命周期设计与F1界面补充",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L246:2026-11-15 F3加工与工程文件工作区静态评审",
+      "name": "2026-11-15 F3加工与工程文件工作区静态评审",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md:L1:F2 数据集成测试与验收计划",
+      "name": "F2 数据集成测试与验收计划",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md:L22:测试条件",
+      "name": "测试条件",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md:L80:证据目录与阶段结论",
+      "name": "证据目录与阶段结论",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md:L118:2026-11-15 已部署目标绑定开发验证",
+      "name": "2026-11-15 已部署目标绑定开发验证",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-queue.md:L1:v2.2.4 Sprint队列",
+      "name": "v2.2.4 Sprint队列",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-queue.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_249_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetRuntimeSnapshot",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_250_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetState",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_251_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetTask",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_402_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetId",
+      "process_type": "intra_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    }
+  ]
+}

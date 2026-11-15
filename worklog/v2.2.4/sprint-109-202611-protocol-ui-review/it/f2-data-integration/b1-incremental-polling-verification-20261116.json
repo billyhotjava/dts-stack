@@ -1,0 +1,275 @@
+{
+  "date": "2026-11-16",
+  "tasks": [
+    "F2/S1/T01",
+    "F2/S3/T01"
+  ],
+  "scope": "后台源码及开发验证；不是Story或Feature业务验收",
+  "baseCommit": "fc4fba590d8b06a294dc834726b7b0c5a3efb168",
+  "branch": "v2.2.4",
+  "testedSource": "remote working tree; verify sourceSha256 against final commit",
+  "sourceSha256": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java": "0b61306ab3199725f08a269c5338857c66df02a16afbb31c3b2963f03b71797d",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java": "11f2441aa578cee8bf506c66eb225aa1805fe3ef40cd4846ba2d0d32fb839dce",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java": "b9fbcfde4011f584cec0dfd98f58cae9577ac9aa1974d56f1505bf4a6e2b01ce",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "5fbedce42e483b4a38667529808d4d050066ab651197f3ea47c7d72e43089a03",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "312c027679e20d0fa15920da5b9df8998b777408fdea565502f7d2fbc739d5d3",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java": "2eb11e4332c46fa5a64b990ac90e4a89525aaec34be74bc7853b167306c13c4b",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java": "20fa53e8678b645c0d752f80fa82736f2246437c69e69a19583020f87189f537",
+    "source/dts-ingestion/src/main/resources/config/liquibase/master.xml": "37a7c4481d09a972dae813d976cfd0c6983878dd50b297b7139b41a499ce3d06",
+    "source/dts-ingestion/src/main/resources/config/liquibase/changelog/20261115_01_ingestion_incremental_read_snapshot.xml": "5410a3c9bf9bcc64c62217ad4964603d8740ec6c898bd351e0182d0b9d935d87",
+    "source/dts-ingestion/src/main/resources/config/liquibase/changelog/20261116_01_ingestion_running_poll_index.xml": "a68cabfbabeb720d6c5a404ba69925e4680a2ccce64d02cfd5b492f289b4a3de",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java": "f051c021203bd0849a1d03b2648a8018033d675d441432aa6b31a5dab43f92f9",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobServiceTest.java": "4fd34da1ebf17848ed81ad30119db029f1052b9a2f8d5379827fd423a03318c7",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java": "916b1b80dd1ae20fa0a25a01c20bef757e2ecdd976dffa2367f1f18b5e342c1e",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java": "b697e38ab4d547ff565cf5c6129422612b8f954d02aef6a296591da7f74213e3",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalReadSnapshotPostgresIT.java": "87f1a9478f322d26e4f2961e484a518054826569221a472f11e8899e02d2c8bc",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java": "b0e3c07798cbe408e335645cffeed57f6aa6d5d24585e3de867e528eeea60acc"
+  },
+  "environment": {
+    "host": "116.204.84.99",
+    "directory": "/opt/prod/s10/v2.2.4",
+    "arch": "linux/arm64",
+    "java": "21",
+    "maven": "3.9.9",
+    "postgres": "17.6",
+    "databaseScope": "task-owned f2_ database and unique schemas in existing isolated fixture",
+    "network": "fixture container network; offline Maven dependencies"
+  },
+  "command": "./mvnw -o -q -pl dts-ingestion -am -Dtest=ExecutionPollingPostgresIT,ApiIngestionExecutorTest,AirflowExecutionSyncServiceTest,OdsReadinessEvidencePostgresIT,ApiRawLandingServiceTest,IngestionTaskFullRefreshExecutionTest,ModelFileBatchPostgresIT,ApiSourceConfigNormalizerTest,IncrementalSyncServiceTest,AddaxJobServiceTest,IncrementalReadSnapshotPostgresIT,ApiHttpEngineTest,ApiHttpSourceConnectorTest,IngestionTaskAdmissionTransactionTest,AtomicModelRefreshPostgresIT,IngestionTaskExecutionFilterTest -Dsurefire.failIfNoSpecifiedTests=false test",
+  "exitCode": 0,
+  "tests": 212,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.ExecutionPollingPostgresIT",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "4.813"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutorTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.129"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AirflowExecutionSyncServiceTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.062"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.OdsReadinessEvidencePostgresIT",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.135"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiRawLandingServiceTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.202"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionTaskFullRefreshExecutionTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.773"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.ModelFileBatchPostgresIT",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.159"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiSourceConfigNormalizerTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.007"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.IncrementalSyncServiceTest",
+      "tests": "21",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.181"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AddaxJobServiceTest",
+      "tests": "57",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.597"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.IncrementalReadSnapshotPostgresIT",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.383"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngineTest",
+      "tests": "40",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.116"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.api.ApiHttpSourceConnectorTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.01"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionTaskAdmissionTransactionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "5.383"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshPostgresIT",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.123"
+    },
+    {
+      "name": "com.yuzhi.dts.ingestion.service.IngestionTaskExecutionFilterTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.029"
+    }
+  ],
+  "criticalCases": {
+    "IncrementalReadSnapshotPostgresIT": [
+      "anEmptyFrozenReadCannotPickUpRowsInsertedBeforeReaderStart",
+      "metadataFailureRollsBackCheckpointAndCanRecoverFromThePersistedRange",
+      "checkpointUpdateLocksTheRowUntilItsMetadataTransactionCompletes",
+      "rowsArrivingAfterTheReadAreFetchedByTheNextExecution",
+      "nullableSnapshotMigrationPreservesHistoricalExecutionsAndCanRollBack"
+    ],
+    "ExecutionPollingPostgresIT": [
+      "aRunningFirstBatchCannotStarveLaterExecutionsOrNewArrivals",
+      "deferredCommitFailureDoesNotRollBackAnotherExecutionAndCanBeReconciled",
+      "aCancellationCommittedWhileAirflowIsQueriedCannotBeOverwritten",
+      "runningPollIndexMigrationIsValidRepeatableAndReversible",
+      "aJpaVersionConflictAtCommitDoesNotPoisonTheNextTransaction",
+      "pollQueryHonorsBothCursorBoundsAndTheConfiguredLimit",
+      "airflowStateStatisticsAndLogsAreReadWithoutMetadataTransaction"
+    ]
+  },
+  "red": {
+    "incremental": {
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "log": "/tmp/f2-b1-red.log"
+    },
+    "polling": {
+      "tests": "5",
+      "failures": "5",
+      "errors": "0",
+      "cases": [
+        {
+          "name": "aRunningFirstBatchCannotStarveLaterExecutionsOrNewArrivals",
+          "failure": "\nExpecting ArrayList:\n  [1L, 2L]\nto contain:\n  [3L]\nbut could not find the following element(s):\n  [3L]\n"
+        },
+        {
+          "name": "deferredCommitFailureDoesNotRollBackAnotherExecutionAndCanBeReconciled",
+          "failure": "\nExpecting code not to raise a throwable but caught\n  \"org.springframework.orm.jpa.JpaSystemException: Unable to commit against JDBC Connection\n at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:348)\n at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:256)\n at org.spring"
+        },
+        {
+          "name": "aCancellationCommittedWhileAirflowIsQueriedCannotBeOverwritten",
+          "failure": "\nExpecting code not to raise a throwable but caught\n  \"org.springframework.orm.ObjectOptimisticLockingFailureException: Row was updated or deleted by another transaction (or unsaved-value mapping was incorrect): [com.yuzhi.dts.ingestion.domain.IngestionExecution#7]\n at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:329)\n at org.sprin"
+        },
+        {
+          "name": "aJpaVersionConflictAtCommitDoesNotPoisonTheNextTransaction",
+          "failure": "\nExpecting code not to raise a throwable but caught\n  \"org.springframework.orm.ObjectOptimisticLockingFailureException: Row was updated or deleted by another transaction (or unsaved-value mapping was incorrect): [com.yuzhi.dts.ingestion.domain.IngestionExecution#8]\n at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:329)\n at org.sprin"
+        },
+        {
+          "name": "airflowStateStatisticsAndLogsAreReadWithoutMetadataTransaction",
+          "failure": "\nExpecting value to be false but was true"
+        }
+      ]
+    }
+  },
+  "commitFailuresObserved": [
+    "JpaSystemException from deferred PostgreSQL commit constraint",
+    "ObjectOptimisticLockingFailureException from Hibernate version mismatch at commit"
+  ],
+  "realDependencies": [
+    "PostgreSQL source/target SQL",
+    "Hibernate/JPA repositories and transactions",
+    "checkpoint pessimistic locks",
+    "Liquibase update/reapply/rollback"
+  ],
+  "testDoubles": [
+    "Airflow HTTP client",
+    "platform lineage/quality callbacks",
+    "connection discovery (actual JDBC source connections)",
+    "selected orchestration dependencies"
+  ],
+  "limitations": [
+    "No real Addax/Airflow execution or process-termination acceptance",
+    "No late-commit/update/delete policy or deterministic dedup in this slice",
+    "No source timezone/precision or vendor driver matrix acceptance",
+    "No target/metadata cross-database atomicity guarantee",
+    "Lineage and subsequent action isolation remains S3/T03",
+    "Startup recovery/preparing sweep transaction changes remain outside this slice",
+    "No customer-scale capacity, production EXPLAIN or deployment acceptance"
+  ],
+  "stages": {
+    "sourceAndDeveloperTests": "PASS within stated scope",
+    "formalBuildAndDelivery": "NOT_RUN",
+    "containerDeployment": "NOT_RUN",
+    "realPageAndCustomerAcceptance": "NOT_RUN"
+  },
+  "graph": {
+    "scope": "all",
+    "file": "graph-incremental-b1-precommit-20261116.json",
+    "partial": false,
+    "truncated": false,
+    "summary": {
+      "changed_count": 289,
+      "affected_count": 4,
+      "changed_files": 46,
+      "risk_level": "medium"
+    },
+    "indexedCommit": "fc4fba590d8b06a294dc834726b7b0c5a3efb168",
+    "indexedAt": "2026-11-15T16:41:16.231Z",
+    "allWorkingTreeChangesIncludeOtherSessions": true,
+    "globalProcessEnumeration": "capped by GitNexus; absent flows do not establish absence of callers"
+  }
+}

@@ -166,19 +166,43 @@ class IngestionTaskFullRefreshExecutionTest {
         org.mockito.Mockito.lenient().when(transactionManager.getTransaction(any()))
             .thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
 
-        when(airflowAdapter.isEnabled()).thenReturn(false);
+        org.mockito.Mockito.lenient().when(taskRepository.findByIdForUpdate(any(Long.class)))
+            .thenAnswer(inv -> taskRepository.findById(inv.getArgument(0)));
+
+        org.mockito.Mockito.lenient().when(addaxJobService.createJobFromTask(any(), any(), any(), any(), any()))
+            .thenAnswer(inv -> {
+                IngestionTask runtime = inv.getArgument(0);
+                if (runtime == null) return null; // Mockito matcher placeholders during a test-specific override.
+                String path = taskRepository.findById(runtime.getId()).orElseThrow().getAddaxJobPath();
+                return new AddaxJobService.AddaxJobResult(runtime.getName(), path, Map.of());
+            });
+
+        org.mockito.Mockito.lenient().when(airflowAdapter.isEnabled()).thenReturn(false);
         when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(any(Long.class))).thenReturn(Optional.empty());
         when(taskRepository.save(any(IngestionTask.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // Track saved executions so findById can return them in the async trigger phase
         java.util.Map<Long, IngestionExecution> savedExecutions = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.Map<Long, com.fasterxml.jackson.databind.JsonNode> committedSnapshots = new java.util.concurrent.ConcurrentHashMap<>();
         when(executionRepository.save(any(IngestionExecution.class))).thenAnswer(inv -> {
             IngestionExecution execution = inv.getArgument(0);
             if (execution.getId() == null) {
                 execution.setId(900L);
             }
             savedExecutions.put(execution.getId(), execution);
+            if (execution.getIncrementalReadSnapshot() == null) committedSnapshots.remove(execution.getId());
+            else committedSnapshots.put(execution.getId(), execution.getIncrementalReadSnapshot().deepCopy());
             return execution;
+        });
+        org.mockito.Mockito.lenient().when(executionRepository.saveAndFlush(any())).thenAnswer(inv ->
+            executionRepository.save(inv.getArgument(0)));
+        org.mockito.Mockito.lenient().when(executionRepository.findByIdForUpdate(any(Long.class))).thenAnswer(inv -> {
+            IngestionExecution saved = savedExecutions.get((Long) inv.getArgument(0));
+            if (saved == null) return Optional.empty();
+            IngestionExecution reloaded = new IngestionExecution();
+            org.springframework.beans.BeanUtils.copyProperties(saved, reloaded);
+            reloaded.setIncrementalReadSnapshot(committedSnapshots.get(saved.getId()));
+            return Optional.of(reloaded);
         });
         org.mockito.Mockito.lenient().when(executionRepository.findById(any(Long.class))).thenAnswer(inv -> {
             Long id = inv.getArgument(0);
@@ -199,8 +223,6 @@ class IngestionTaskFullRefreshExecutionTest {
         task.setAddaxJobPath(Files.createTempFile("addax-job", ".json").toString());
 
         when(taskRepository.findById(101L)).thenReturn(Optional.of(task));
-        when(addaxJobService.needsJobRebuild(any())).thenReturn(false);
-        when(addaxJobService.isJobConfigMalformed(any(java.nio.file.Path.class))).thenReturn(false);
         when(addaxJobService.listWriterTablesFromJob(task.getAddaxJobPath())).thenReturn(List.of("public.t1", "public.t2"));
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
 
@@ -364,8 +386,6 @@ class IngestionTaskFullRefreshExecutionTest {
 
         when(taskRepository.findById(103L)).thenReturn(Optional.of(task));
         when(airflowAdapter.isEnabled()).thenReturn(true);
-        when(addaxJobService.needsJobRebuild(any())).thenReturn(false);
-        when(addaxJobService.isJobConfigMalformed(any(java.nio.file.Path.class))).thenReturn(false);
         when(addaxJobService.splitJobIntoPerTableFiles(any())).thenReturn(List.of());
         when(airflowDagService.rebuildDagForTask(any(), any())).thenReturn("task_test");
         when(addaxJobService.toContainerJobPath(any())).thenReturn(null);
@@ -384,6 +404,128 @@ class IngestionTaskFullRefreshExecutionTest {
                 && e.getErrorMessage() != null
                 && e.getErrorMessage().contains("Addax 作业路径无效"));
         assertThat(hasFailed).isTrue();
+    }
+
+
+    @Test
+    void incrementalRangeIsCommittedBeforeTargetPreparationStarts() throws Exception {
+        var task = baseTask(201L, "mysqlreader", "incremental");
+        task.setAddaxJobPath(Files.createTempFile("incremental-job", ".json").toString());
+        when(taskRepository.findById(201L)).thenReturn(Optional.of(task));
+        org.mockito.Mockito.doAnswer(inv -> {
+            IngestionExecution execution = inv.getArgument(2);
+            execution.setIncrementalReadSnapshot(objectMapper.createObjectNode().put("schemaVersion", 1));
+            return null;
+        }).when(incrementalSyncService).prepareReadSnapshot(any(), any(), any());
+
+        service.execute(201L);
+        org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+            .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+
+        var order = org.mockito.Mockito.inOrder(incrementalSyncService, executionRepository,
+            transactionManager, targetTableProvisioner);
+        order.verify(incrementalSyncService).prepareReadSnapshot(any(), any(), any());
+        order.verify(executionRepository).saveAndFlush(any());
+        order.verify(transactionManager).commit(any());
+        order.verify(targetTableProvisioner).ensureTargetTables(any(), any(), any());
+    }
+
+    @Test
+    void cancellationWhileCapturingTheRangeDoesNotGenerateOrTriggerAJob() throws Exception {
+        var task = baseTask(202L, "mysqlreader", "incremental");
+        when(taskRepository.findById(202L)).thenReturn(Optional.of(task));
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((IngestionExecution) inv.getArgument(2)).setStatus("cancelled");
+            return null;
+        }).when(incrementalSyncService).prepareReadSnapshot(any(), any(), any());
+
+        service.execute(202L);
+        org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+            .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+
+        verify(executionRepository, never()).saveAndFlush(any());
+        verify(addaxJobService, never()).createJobFromTask(any(), any(), any(), any(), any());
+        org.mockito.Mockito.verifyNoInteractions(targetTableProvisioner);
+    }
+
+    @Test
+    void aRangeQueryFailureIsVisibleAndNeverStartsTargetPreparation() throws Exception {
+        var task = baseTask(203L, "mysqlreader", "incremental");
+        when(taskRepository.findById(203L)).thenReturn(Optional.of(task));
+        org.mockito.Mockito.doThrow(new java.sql.SQLException("source unavailable"))
+            .when(incrementalSyncService).prepareReadSnapshot(any(), any(), any());
+
+        service.execute(203L);
+        org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+            .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+
+        var current = executionRepository.findById(900L).orElseThrow();
+        assertThat(current.getStatus()).isEqualTo("failed");
+        assertThat(current.getErrorMessage()).contains("source unavailable");
+        verify(addaxJobService, never()).createJobFromTask(any(), any(), any(), any(), any());
+        org.mockito.Mockito.verifyNoInteractions(targetTableProvisioner);
+    }
+
+    @Test
+    void aRepeatedPreparationCannotOverwriteThePersistedRange() {
+        var task = baseTask(204L, "mysqlreader", "incremental");
+        when(taskRepository.findById(204L)).thenReturn(Optional.of(task));
+        service.execute(204L);
+        var current = executionRepository.findById(900L).orElseThrow();
+        var original = objectMapper.createObjectNode().put("upperWatermark", "20");
+        current.setIncrementalReadSnapshot(original);
+        executionRepository.saveAndFlush(current);
+        org.mockito.Mockito.clearInvocations(executionRepository);
+
+        var laterPreparation = new IngestionExecution();
+        laterPreparation.setIncrementalReadSnapshot(objectMapper.createObjectNode().put("upperWatermark", "100"));
+        Boolean accepted = org.springframework.test.util.ReflectionTestUtils.invokeMethod(service,
+            "saveIncrementalReadSnapshot", 204L, 900L, laterPreparation);
+
+        assertThat(accepted).isTrue();
+        assertThat(current.getIncrementalReadSnapshot()).isEqualTo(original);
+        verify(executionRepository, never()).saveAndFlush(any());
+    }
+
+
+    @Test
+    void aRevokedProductionSealStopsRangeCaptureBeforeSourceAccess() throws Exception {
+        var task = baseTask(205L, "mysqlreader", "incremental");
+        when(taskRepository.findById(205L)).thenReturn(Optional.of(task));
+        var checks = new java.util.concurrent.atomic.AtomicInteger();
+        org.mockito.Mockito.doAnswer(inv -> {
+            if (checks.incrementAndGet() > 1) throw new IllegalStateException("classification revoked");
+            return null;
+        }).when(classificationSealGuard).requireProductionSeal(any());
+
+        service.execute(205L);
+        org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+            .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+
+        verify(incrementalSyncService, never()).prepareReadSnapshot(any(), any(), any());
+        verify(addaxJobService, never()).createJobFromTask(any(), any(), any(), any(), any());
+        assertThat(executionRepository.findById(900L).orElseThrow().getStatus()).isEqualTo("failed");
+    }
+
+    @Test
+    void theSelectedTableLineageIsSavedWithItsFrozenRange() {
+        var task = baseTask(206L, "mysqlreader", "incremental");
+        when(taskRepository.findById(206L)).thenReturn(Optional.of(task));
+        service.execute(206L);
+        var prepared = new IngestionExecution();
+        prepared.setIncrementalReadSnapshot(objectMapper.createObjectNode().put("upperWatermark", "20"));
+        prepared.setSourceTables(objectMapper.createArrayNode().add("selected_source"));
+        prepared.setTargetTables(objectMapper.createArrayNode().add("selected_target"));
+        prepared.setTargetDatasetId(java.util.UUID.randomUUID());
+
+        Boolean accepted = org.springframework.test.util.ReflectionTestUtils.invokeMethod(service,
+            "saveIncrementalReadSnapshot", 206L, 900L, prepared);
+
+        assertThat(accepted).isTrue();
+        var stored = executionRepository.findById(900L).orElseThrow();
+        assertThat(stored.getSourceTables()).isEqualTo(prepared.getSourceTables());
+        assertThat(stored.getTargetTables()).isEqualTo(prepared.getTargetTables());
+        assertThat(stored.getTargetDatasetId()).isEqualTo(prepared.getTargetDatasetId());
     }
 
     private IngestionTask baseTask(Long id, String sourceType, String syncMode) {

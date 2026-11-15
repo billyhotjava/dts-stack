@@ -72,7 +72,8 @@ class AirflowExecutionSyncServiceTest {
             settingsService,
             platformInfraClient,
             incrementalSyncService,
-            auditService
+            auditService,
+            org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
         syncService.setPostIngestionQualityWorkflowService(postIngestionQualityWorkflowService);
         org.springframework.test.util.ReflectionTestUtils.setField(syncService, "atomicRefresh", atomicRefresh);
@@ -90,7 +91,7 @@ class AirflowExecutionSyncServiceTest {
         task.setSyncMode("full_refresh");task.setSourceType("csv");
         var config=new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();config.putObject("modelTarget").put("schemaVersion",1);task.setDestinationConfig(config);
         var execution = runningExecution(501L,"manual__refresh",task);
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-refresh","manual__refresh"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200,Map.of("state","success")));
         when(airflowClient.listTaskInstances("dag-refresh","manual__refresh"))
@@ -109,7 +110,7 @@ class AirflowExecutionSyncServiceTest {
     void shouldMarkFailureWithDetailedMessageAndAudit() {
         IngestionTask task = task(10L, "task-demo", "dag-demo");
         IngestionExecution execution = runningExecution(101L, "manual__001", task);
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-demo", "manual__001"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "failed")));
 
@@ -147,7 +148,7 @@ class AirflowExecutionSyncServiceTest {
     void shouldUpdateCheckpointWhenDagSucceeded() {
         IngestionTask task = task(20L, "task-success", "dag-success");
         IngestionExecution execution = runningExecution(202L, "manual__002", task);
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-success", "manual__002"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
 
@@ -164,7 +165,7 @@ class AirflowExecutionSyncServiceTest {
         task.setQualityPreCheckEnabled(true);
         IngestionExecution execution = runningExecution(203L, "manual__quality", task);
         execution.setQualityPolicyRef("dataset:00000000-0000-0000-0000-000000000021");
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-quality", "manual__quality"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
         when(postIngestionQualityWorkflowService.trigger(203L)).thenReturn(
@@ -201,7 +202,7 @@ class AirflowExecutionSyncServiceTest {
         IngestionTask task = task(22L, "task-no-policy", "dag-no-policy");
         task.setSourceDataSourceId(java.util.UUID.fromString("00000000-0000-0000-0000-000000000022"));
         IngestionExecution execution = runningExecution(204L, "manual__no_policy", task);
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-no-policy", "manual__no_policy"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
 
@@ -217,7 +218,7 @@ class AirflowExecutionSyncServiceTest {
         IngestionExecution execution = runningExecution(303L, "manual__404", task);
         execution.setStartTime(Instant.now().minusSeconds(10 * 60));
 
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-missing", "manual__404"))
             .thenReturn(AirflowClient.DagRunLookupResult.notFound(404, "DAGRun not found"));
 
@@ -258,7 +259,7 @@ class AirflowExecutionSyncServiceTest {
     void s10dc168_shouldNotReportSuccessWhenAddaxRejectedDirtyRecords() {
         IngestionTask task = task(30L, "node-plan-import", "dag-dirty");
         IngestionExecution execution = runningExecution(303L, "manual__dirty", task);
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-dirty", "manual__dirty"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
         stubAddaxTaskLog("dag-dirty", "manual__dirty", AddaxRunStatisticsTest.DIRTY_RUN_LOG);
@@ -286,7 +287,7 @@ class AirflowExecutionSyncServiceTest {
     void s10dc168_shouldRecordExecutorCountsForCleanSuccess() {
         IngestionTask task = task(31L, "node-plan-import", "dag-clean");
         IngestionExecution execution = runningExecution(304L, "manual__clean", task);
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-clean", "manual__clean"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
         stubAddaxTaskLog("dag-clean", "manual__clean", AddaxRunStatisticsTest.CLEAN_RUN_LOG);
@@ -305,7 +306,7 @@ class AirflowExecutionSyncServiceTest {
     void s10dc168_shouldKeepCountsUnknownWhenExecutorPrintedNoStatistics() {
         IngestionTask task = task(32L, "api-task", "dag-api");
         IngestionExecution execution = runningExecution(305L, "manual__api", task);
-        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-api", "manual__api"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
         stubAddaxTaskLog("dag-api", "manual__api", "INFO - API landing finished");
@@ -316,6 +317,13 @@ class AirflowExecutionSyncServiceTest {
         assertThat(execution.getRowsRead()).isNull();
         assertThat(execution.getRowsWritten()).isNull();
         assertThat(execution.getRowsFailed()).isNull();
+    }
+
+    private void pollBatch(IngestionExecution execution) {
+        when(executionRepository.findMaxRunningExecutionId()).thenReturn(execution.getId());
+        when(executionRepository.findRunningPollBatch(eq(0L), eq(execution.getId()), any()))
+            .thenReturn(List.of(execution));
+        when(executionRepository.findByIdForUpdate(execution.getId())).thenReturn(Optional.of(execution));
     }
 
     private void stubAddaxTaskLog(String dagId, String runId, String log) {

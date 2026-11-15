@@ -1887,4 +1887,66 @@ class AddaxJobServiceTest {
             assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(path))).isEqualTo("rw-r-----");
         }
     }
+    private Map<String, Object> boundedReaderJob(java.util.List<String> tables) {
+        Map<String, Object> reader = Map.of("name", "mysqlreader", "parameter",
+            Map.of("username", "test", "password", "test", "column", java.util.List.of("seq"),
+                "connection", java.util.List.of(Map.of("jdbcUrl", java.util.List.of("jdbc:mysql://localhost/source"), "table", tables))));
+        Map<String, Object> writer = Map.of("name", "postgresqlwriter", "parameter",
+            Map.of("username", "test", "password", "test", "column", java.util.List.of("seq"),
+                "connection", java.util.List.of(Map.of("jdbcUrl", "jdbc:postgresql://localhost/target", "table", java.util.List.of("ods_orders")))));
+        return objectMapper.convertValue(Map.of("job", Map.of("content", java.util.List.of(Map.of("reader", reader, "writer", writer)))),
+            new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+    }
+
+    @Test
+    void frozenRangesAreAppliedToEachReaderContent() {
+        var first = boundedReaderJob(java.util.List.of("a.orders"));
+        var second = boundedReaderJob(java.util.List.of("b.orders"));
+        var content = (java.util.List<Object>) ((Map<?, ?>) first.get("job")).get("content");
+        content.add(((java.util.List<?>) ((Map<?, ?>) second.get("job")).get("content")).get(0));
+        var result = addaxJobService.createJob("bounded-read", "mysqlreader", Map.of(), "postgresqlwriter",
+            Map.of(), first, "incremental", Map.of("_perTableWhere",
+                Map.of("a.orders", "seq > 10 AND seq <= 20", "b.orders", "seq > 100 AND seq <= 200")));
+        var json = objectMapper.valueToTree(result.jobConfig());
+        assertThat(json.at("/job/content/0/reader/parameter/where").asText()).isEqualTo("seq > 10 AND seq <= 20");
+        assertThat(json.at("/job/content/1/reader/parameter/where").asText()).isEqualTo("seq > 100 AND seq <= 200");
+    }
+
+    @Test
+    void multiTableConfigurationSplitsBeforeEachFrozenRangeIsApplied() {
+        var job = boundedReaderJob(java.util.List.of("a.orders", "b.orders"));
+        var tree = objectMapper.valueToTree(job);
+        ((ObjectNode) tree.at("/job/content/0/writer/parameter/connection/0"))
+            .putArray("table").add("ods_a_orders").add("ods_b_orders");
+        var result = addaxJobService.createJob("split-bounded-read", "mysqlreader", Map.of(),
+            "postgresqlwriter", Map.of(), objectMapper.convertValue(tree,
+                new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}), "incremental",
+            Map.of("_perTableWhere", Map.of("a.orders", "seq <= 20", "b.orders", "seq <= 200")));
+        var output = objectMapper.valueToTree(result.jobConfig());
+        assertThat(output.at("/job/content").size()).isEqualTo(2);
+        assertThat(output.at("/job/content/0/reader/parameter/where").asText()).isEqualTo("seq <= 20");
+        assertThat(output.at("/job/content/1/reader/parameter/where").asText()).isEqualTo("seq <= 200");
+    }
+
+    @Test
+    void anUnmatchedFrozenRangeCannotBeIgnored() {
+        assertThatThrownBy(() -> addaxJobService.createJob("unmatched-range", "mysqlreader", Map.of(),
+            "postgresqlwriter", Map.of(), boundedReaderJob(java.util.List.of("orders")), "incremental",
+            Map.of("_perTableWhere", Map.of("other_orders", "seq <= 20"))))
+            .hasMessageContaining("INCREMENTAL_READ_RANGE");
+    }
+
+    @Test
+    void querySqlCannotIgnoreTheFrozenTablePredicate() {
+        var job = boundedReaderJob(java.util.List.of("orders"));
+        var tree = objectMapper.valueToTree(job);
+        ((ObjectNode) tree.at("/job/content/0/reader/parameter/connection/0"))
+            .putArray("querySql").add("select * from orders");
+        assertThatThrownBy(() -> addaxJobService.createJob("query-range", "mysqlreader", Map.of(),
+            "postgresqlwriter", Map.of(), objectMapper.convertValue(tree,
+                new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}), "incremental",
+            Map.of("_perTableWhere", Map.of("orders", "seq <= 20"))))
+            .hasMessageContaining("INCREMENTAL_READ_RANGE");
+    }
+
 }

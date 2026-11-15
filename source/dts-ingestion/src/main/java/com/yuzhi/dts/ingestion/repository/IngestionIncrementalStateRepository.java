@@ -20,6 +20,11 @@ public interface IngestionIncrementalStateRepository extends JpaRepository<Inges
         @Param("sourceTable") String sourceTable
     );
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from IngestionIncrementalState s where s.taskId = :taskId and upper(s.sourceTable) = upper(:sourceTable)")
+    Optional<IngestionIncrementalState> findForCheckpointUpdate(@Param("taskId") Long taskId,
+        @Param("sourceTable") String sourceTable);
+
     List<IngestionIncrementalState> findByTaskIdOrderByUpdatedAtDescSourceTableAsc(Long taskId);
 
     void deleteByTaskId(Long taskId);
