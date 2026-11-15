@@ -80,46 +80,51 @@ public class ModelIngestionTargetService {
         if (model.modelType() != ModelSpecContract.ModelType.SOURCE || model.layer() != ModelSpecContract.Layer.ODS) {
             throw failure("MODEL_INGESTION_TARGET_REQUIRES_ODS", Kind.UNPROCESSABLE);
         }
-        var implementation = implementations.findImplementation(tenant, id)
-            .orElseThrow(() -> failure("MODEL_INGESTION_TARGET_NOT_MATERIALIZED", Kind.CONFLICT));
-        if (implementation.revision() != model.revision() || !Objects.equals(implementation.modelChecksum(), model.checksum())) {
-            throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
-        }
-        // A saved binding keeps the build that proved its table. A later trial of the same table is not a rebind.
+        // The deployed candidate owns the write contract; design and implementation heads may advance independently.
         var selected = boundCandidateId == null
-            ? candidates.findLatestForIngestionTarget(tenant, model.planId(), id, model.revision(), model.checksum(),
-                implementation.id(), implementation.implementationRevision(), implementation.implementationChecksum(), environment)
+            ? candidates.findLatestForIngestionTarget(tenant, model.planId(), id, environment)
             : candidates.find(tenant, boundCandidateId);
         var candidate = selected
             .filter(item -> model.planId().equals(item.planId()) && environment.equals(item.environment()))
-            .filter(item -> item.entries().stream().anyMatch(entry -> id.equals(entry.modelSpecId()) && entry.revision() == model.revision() &&
-                Objects.equals(entry.checksum(), model.checksum()) && Objects.equals(entry.implementationId(), implementation.id())))
+            .filter(item -> item.entries().stream().anyMatch(entry -> id.equals(entry.modelSpecId())))
             .orElseThrow(() -> failure(boundCandidateId == null ? "MODEL_INGESTION_TARGET_NOT_MATERIALIZED" : "MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT));
+        var entry = candidate.entries().stream().filter(item -> id.equals(item.modelSpecId())).findFirst().orElseThrow();
+        var deployed = model.revision() == entry.revision() && Objects.equals(model.checksum(), entry.checksum())
+            ? model : snapshots.revision(tenant, new ModelSpecContract.ModelRevisionRef(id, entry.revision()));
+        if (!Objects.equals(deployed.id(), id) || !Objects.equals(deployed.planId(), candidate.planId()) ||
+            deployed.revision() != entry.revision() || !Objects.equals(deployed.checksum(), entry.checksum()) ||
+            deployed.modelType() != ModelSpecContract.ModelType.SOURCE || deployed.layer() != ModelSpecContract.Layer.ODS) {
+            throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
+        }
         var physical = evidence.requireCurrentForModel(candidate, id, false);
-        if (physical.implementationRevision() != implementation.implementationRevision() ||
-            !Objects.equals(physical.implementationChecksum(), implementation.implementationChecksum()) ||
-            physical.relationType() == null || !"TABLE".equals(physical.relationType().name())) {
+        if (physical.modelRevision() != entry.revision() || !Objects.equals(physical.modelChecksum(), entry.checksum()) ||
+            physical.relationType() != PhysicalRelationInspector.ExpectedRelationType.TABLE) {
             throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
         }
         var target = targets.resolve(candidate);
         Long objectId=null;UUID physicalVersion=null;
-        if(odsTargets!=null && schemas!=null && OdsPreparationService.structure(model,implementation)) {
+        if(odsTargets!=null && schemas!=null) {
             var registered=odsTargets.targets(target.sourceId(),physical.databaseName(),physical.schemaName(),List.of(physical.identifier()))
                 .stream().filter(t->tenant.equals(t.tenantId())&&id.equals(t.modelId())&&candidate.executionTargetKey().equals(t.executionTargetKey())).findFirst();
             if(registered.isPresent()) {
                 var current=schemas.inspect(List.of(physical.identifier())).get(physical.identifier());
                 var owned=registered.orElseThrow();
-                if(!Objects.equals(owned.objectId(),current.structure().objectId()) || !owned.fingerprint().equals(current.fingerprint()))
+                if(current==null || !Objects.equals(owned.objectId(),current.structure().objectId()) || !owned.fingerprint().equals(current.fingerprint()))
                     throw failure("MODEL_INGESTION_TARGET_STALE",Kind.CONFLICT);
                 objectId=owned.objectId();physicalVersion=owned.physicalVersion();
             }
         }
-        return new Target(1, id, model.revision(), model.checksum(), implementation.implementationRevision(), implementation.implementationChecksum(),
+        var observedColumns = physical.actualColumns().stream().collect(
+            java.util.stream.Collectors.toMap(PhysicalRelationInspector.PhysicalColumn::name, column -> column));
+        var columns = deployed.fields().stream().map(field -> {
+            var observed = observedColumns.get(field.name());
+            if (observed == null) throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
+            return new Column(field.name(), OdsSchemaDiff.physicalType(observed.dataType()), observed.nullable(),
+                field.role() == ModelSpecContract.FieldRole.KEY);
+        }).toList();
+        return new Target(1, id, deployed.revision(), deployed.checksum(), physical.implementationRevision(), physical.implementationChecksum(),
             environment, candidate.id(), physical.pipelineRunGroupId(), target.sourceId(), physical.databaseName(), physical.schemaName(), physical.identifier(),
-            OdsPreparationService.structure(model,implementation)
-                ? OdsPreparationService.columns(model,implementation,implementations).stream().map(field -> new Column(field.name(),field.dataType(),field.nullable(),field.primaryKey())).toList()
-                : model.fields().stream().map(field -> new Column(field.name(), ModelFieldPhysicalTypeContract.requireSupported(field.dataType()).postgresType(),
-                    field.nullable(), field.role() == ModelSpecContract.FieldRole.KEY)).toList(),objectId,physicalVersion);
+            columns,objectId,physicalVersion);
     }
 
     /** Shown as is on the binding page and in failed ingestion runs, so each reason names what to do next. */
@@ -128,7 +133,7 @@ public class ModelIngestionTargetService {
             case "MODEL_INGESTION_TARGET_FORBIDDEN" -> "只能关联本部门的模型表；院级数据角色可以关联全部模型表";
             case "MODEL_INGESTION_TARGET_ARCHIVED" -> "绑定的模型已归档，请改绑当前可用的模型表，或改为新建目标表";
             case "MODEL_INGESTION_TARGET_NOT_MATERIALIZED" -> "该模型还没有可用的贴源表，请先在数据建模中构建贴源表，并确认执行环境";
-            case "MODEL_INGESTION_TARGET_STALE" -> "模型版本或贴源表已变化，请重新选择模型表";
+            case "MODEL_INGESTION_TARGET_STALE" -> "模型表的部署记录或实际结构已变化，请重新选择已部署的模型表";
             case "MODEL_INGESTION_TARGET_REQUIRES_ODS" -> "只能关联贴源层（ODS）的模型表";
             case "ODS_TARGET_REBUILDING" -> "贴源表正在重建，请完成后再试";
             default -> "模型目标不存在、版本已变化或不满足接入条件，请重新选择已物化贴源表";

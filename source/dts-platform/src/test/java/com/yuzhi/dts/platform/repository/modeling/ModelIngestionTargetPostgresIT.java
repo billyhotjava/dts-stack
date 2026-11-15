@@ -96,7 +96,11 @@ class ModelIngestionTargetPostgresIT {
         implementation = mock(ModelLifecycleContract.ImplementationView.class);
         when(model.id()).thenReturn(modelId); when(model.planId()).thenReturn(plan);
         when(model.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE); when(model.layer()).thenReturn(ModelSpecContract.Layer.ODS);
-        when(model.revision()).thenReturn(1); when(model.checksum()).thenReturn(MODEL); when(model.fields()).thenReturn(List.of());
+        when(model.revision()).thenReturn(1); when(model.checksum()).thenReturn(MODEL);
+        var key = mock(ModelSpecContract.ModelField.class);
+        when(key.name()).thenReturn("id"); when(key.dataType()).thenReturn("bigint");
+        when(key.role()).thenReturn(ModelSpecContract.FieldRole.KEY); when(key.nullable()).thenReturn(false);
+        when(model.fields()).thenReturn(List.of(key));
         when(models.get(TENANT, modelId)).thenReturn(model); when(snapshots.get(TENANT, modelId)).thenReturn(model);
         when(implementation.id()).thenReturn(implementationId); when(implementation.revision()).thenReturn(1);
         when(implementation.modelChecksum()).thenReturn(MODEL); when(implementation.implementationRevision()).thenReturn(1);
@@ -202,7 +206,9 @@ class ModelIngestionTargetPostgresIT {
         when(actualTable.objectId()).thenReturn(oid + 1);
         stale(binding);
         when(actualTable.objectId()).thenReturn(oid);
-        when(implementation.implementationRevision()).thenReturn(2);
+        jdbc.update("update modeling_model_release_candidate_entry set implementation_revision=2");
+        jdbc.update("update modeling_pipeline_run set implementation_revision=2");
+        jdbc.update("update modeling_physical_relation_observation set implementation_revision=2");
         stale(binding);
     }
 
@@ -260,6 +266,37 @@ class ModelIngestionTargetPostgresIT {
         assertThatThrownBy(() -> service.resolveForUser(TENANT, "writer", modelId, "dev"))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
                 failure -> assertThat(failure.code()).isEqualTo("MODEL_INGESTION_TARGET_NOT_MATERIALIZED"));
+    }
+
+    @Test
+    void newerModelAndImplementationDraftsKeepTheDeployedBindingAndColumnContract() {
+        var binding = service.resolveForUser(TENANT, "writer", modelId, "dev");
+        var deployed = mock(ModelSpecContract.ModelSpecView.class);
+        when(deployed.id()).thenReturn(modelId); when(deployed.planId()).thenReturn(plan);
+        when(deployed.revision()).thenReturn(1); when(deployed.checksum()).thenReturn(MODEL);
+        when(deployed.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
+        when(deployed.layer()).thenReturn(ModelSpecContract.Layer.ODS);
+        var deployedFields = model.fields();
+        when(deployed.fields()).thenReturn(deployedFields);
+        var snapshots = (ModelSpecReader) ReflectionTestUtils.getField(service, "snapshots");
+        when(snapshots.revision(TENANT, new ModelSpecContract.ModelRevisionRef(modelId, 1))).thenReturn(deployed);
+        when(model.revision()).thenReturn(2); when(model.checksum()).thenReturn("c".repeat(64));
+        when(implementation.revision()).thenReturn(2); when(implementation.modelChecksum()).thenReturn("c".repeat(64));
+        when(implementation.implementationRevision()).thenReturn(2);
+        when(implementation.implementationChecksum()).thenReturn("d".repeat(64));
+
+        assertThat(binding.columns()).containsExactly(new ModelIngestionTargetService.Column("id", "bigint", false, true));
+        assertThat(service.validateForExecution(TENANT, binding)).isEqualTo(binding);
+        assertThat(service.resolveForUser(TENANT, "writer", modelId, "dev")).isEqualTo(binding);
+    }
+
+    @Test
+    void editingAnOlderCandidateDoesNotMakeItTheLatestDeployment() {
+        UUID trial = UUID.randomUUID();
+        addEvidence(trial, addCandidate(trial, "SINGLE_MODEL_INTENT", "BUILT", 5));
+        jdbc.update("update modeling_model_release_candidate set last_modified_date=current_timestamp + interval '1 day' where id=?",
+            structureCandidate);
+        assertThat(service.resolveForUser(TENANT, "writer", modelId, "dev").candidateId()).isEqualTo(trial);
     }
 
     private void partialStructure() {

@@ -1,0 +1,131 @@
+{
+  "date": "2026-11-15",
+  "task": "F2/S12/T02",
+  "status": "IN_PROGRESS",
+  "scope": "deployed target binding source/component/SQL slice; cumulative task and feature incomplete",
+  "base_commit": "a7c73aac720b56453d047794956146e8bbf8b2d7",
+  "source_sha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java": "bb6d5eb5b61a303c0cdeb9dd5feb5c8ca7faafaafac5875b345b52ecfe418ba9",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelReleaseCandidateRepository.java": "6b8e24558be30ff40d1e570d0f857c85fb65bdd644919016cb202e88f58ac4ad",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java": "f822733d395ef12a15b2587157ef7487ee38bc40db801c923c9ed0a28f104994",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java": "e24b85de49f104d9074cac7dbebd40babe2c02ac2c4c19f4280f7b4098abe755",
+    "source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.tsx": "0f15f089d42dc91e9308f68b623caf20b96b30bb2217a50861a1a8b66497f0f3",
+    "source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.test.tsx": "24e44794b2a82ab0dbc7790a6c85130a7e5fa3bae517590b4c4f5ab8f1f2b913",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetDeploymentTest.java": "26792c10ae82a57f1cf2f7e7ee0fa22c8c9d9fa75584fa4dc607f57d63aeba1c"
+  },
+  "red": {
+    "backend": {
+      "tests": 14,
+      "failures": 1,
+      "errors": 3
+    },
+    "frontend": {
+      "new_tests": 2,
+      "failures": 2
+    }
+  },
+  "backend_suites": [
+    {
+      "suite": "ModelIngestionTargetServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ModelIngestionTargetDeploymentTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ModelIngestionTargetPostgresIT",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "OdsRebuildGateTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ModelingIdentityFilterTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "ModelTargetGuardTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "backend_total": 61,
+  "frontend": {
+    "files": 6,
+    "passed": 102,
+    "failed": 0,
+    "typecheck": "PASS",
+    "biome_format": "PASS"
+  },
+  "browser_components": [
+    {
+      "result": "PASS",
+      "browser": "156.0.8078.4",
+      "checks": [
+        "saved deployed revision retained on load",
+        "draft and write versions separately displayed",
+        "selection preserves server deployment pins",
+        "1366x768 no horizontal overflow",
+        "390x844 no horizontal overflow",
+        "no page errors or failed requests"
+      ],
+      "scope": "actual production component in temporary fixed-data harness; authenticated full product page NOT_RUN",
+      "errors": [],
+      "failed": [],
+      "evidence": "deployed-target-browser-20261115/f2-b0-browser-current"
+    },
+    {
+      "result": "PASS",
+      "browser": "95.0.4638.0",
+      "checks": [
+        "saved deployed revision retained on load",
+        "draft and write versions separately displayed",
+        "selection preserves server deployment pins",
+        "1366x768 no horizontal overflow",
+        "390x844 no horizontal overflow",
+        "no page errors or failed requests"
+      ],
+      "scope": "actual production component in temporary fixed-data harness; authenticated full product page NOT_RUN",
+      "errors": [],
+      "failed": [],
+      "evidence": "deployed-target-browser-20261115/f2-b0-browser-chromium95"
+    }
+  ],
+  "postgres_scope": "real repository SQL in disposable f2_ database on an existing isolated fixture; ModelSpecReader and physical schema inspector explicitly mocked",
+  "graph": {
+    "incremental_refresh": "Rejected: missing IDs/inconsistent edges and failed FTS",
+    "force_rebuild": "PASS",
+    "impact_file": "graph-deployed-target-impact-20261115.json",
+    "precommit_file": "graph-deployed-target-precommit-20261115.json",
+    "global_process_enumeration": "capped; absent flows do not prove absence"
+  },
+  "formal_build_delivery": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "authenticated_full_page_acceptance": "NOT_RUN",
+  "customer_chrome95_acceptance": "NOT_RUN",
+  "remaining": [
+    "real target DDL/write rejection and concurrent design changes",
+    "legacy binding classification/migration preview",
+    "other B0 fact-query tasks and complete B1 stabilization",
+    "formal build/package/deploy and business acceptance"
+  ]
+}

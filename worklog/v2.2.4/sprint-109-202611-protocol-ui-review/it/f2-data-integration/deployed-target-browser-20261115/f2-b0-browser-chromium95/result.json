@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "browser": "95.0.4638.0",
+  "checks": [
+    "saved deployed revision retained on load",
+    "draft and write versions separately displayed",
+    "selection preserves server deployment pins",
+    "1366x768 no horizontal overflow",
+    "390x844 no horizontal overflow",
+    "no page errors or failed requests"
+  ],
+  "scope": "actual production component in temporary fixed-data harness; authenticated full product page NOT_RUN",
+  "errors": [],
+  "failed": []
+}

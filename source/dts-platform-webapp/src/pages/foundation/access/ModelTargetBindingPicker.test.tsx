@@ -252,7 +252,7 @@ it("updates the form and bound callback only after resolving the newly selected 
 it("shows the current model revision without silently changing a saved older target revision", async () => {
 	api.list.mockResolvedValue([model(oldTarget.modelSpecId, { name: "现有专利模型", revision: 5 })]);
 	await renderPicker(oldTarget);
-	expect(container.textContent).toContain("现有专利模型 · r5 · 草稿");
+	expect(container.textContent).toContain("现有专利模型 · 写入 r2 · 当前定义 r5 · 草稿");
 	expect(container.textContent).toContain("写入 biadmin.ods.patent_register（r2）");
 	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
 	expect(api.target).not.toHaveBeenCalled();
@@ -284,4 +284,24 @@ it("lets a database or API task clear its binding, which also lifts the archived
 	expect(form.getFieldValue("modelTargetArchived")).toBe(false);
 	expect(onLabelsChange).toHaveBeenLastCalledWith({});
 	expect(api.target).not.toHaveBeenCalled();
+});
+
+it("shows the deployed write version separately from a newer model draft and preserves the saved pins", async () => {
+	api.list.mockResolvedValue([model(oldTarget.modelSpecId, { name: "专利登记", revision: 5 })]);
+	await renderPicker(oldTarget);
+	expect(container.textContent).toContain("专利登记 · 写入 r2 · 当前定义 r5 · 草稿");
+	expect(container.textContent).toContain("当前模型定义为 r5，本任务继续写入已部署的 r2");
+	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
+	expect(form.getFieldValue("modelTargetArchived")).toBeFalsy();
+	expect(api.target).not.toHaveBeenCalled();
+});
+
+it("keeps the deployed version returned by the server when selecting a model with a newer draft", async () => {
+	api.list.mockResolvedValue([model(oldTarget.modelSpecId, { name: "专利登记", revision: 5 })]);
+	api.target.mockResolvedValue(oldTarget);
+	await renderPicker();
+	await chooseModel("专利登记");
+	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
+	expect(container.textContent).toContain("当前模型定义为 r5，本任务继续写入已部署的 r2");
+	expect(container.textContent).toContain("写入 biadmin.ods.patent_register（r2）");
 });

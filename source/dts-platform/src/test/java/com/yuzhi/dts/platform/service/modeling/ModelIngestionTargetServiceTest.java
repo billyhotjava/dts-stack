@@ -38,7 +38,7 @@ class ModelIngestionTargetServiceTest {
         var snapshots = mock(ModelSpecReader.class);
         var id = UUID.randomUUID(); var plan = UUID.randomUUID(); var implementationId = UUID.randomUUID();
         when(snapshots.get("tenant", id)).thenReturn(model);
-        when(model.planId()).thenReturn(plan); when(model.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
+        when(model.id()).thenReturn(id); when(model.planId()).thenReturn(plan); when(model.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
         when(model.layer()).thenReturn(ModelSpecContract.Layer.ODS); when(model.revision()).thenReturn(3);
         when(model.checksum()).thenReturn("model-checksum"); when(model.fields()).thenReturn(List.of());
         when(access.ingestionBindable("tenant", List.of(id), "writer")).thenReturn(java.util.Set.of(id));
@@ -46,14 +46,14 @@ class ModelIngestionTargetServiceTest {
         when(implementation.id()).thenReturn(implementationId); when(implementation.revision()).thenReturn(3);
         when(implementation.modelChecksum()).thenReturn("model-checksum");
         when(implementation.implementationRevision()).thenReturn(2); when(implementation.implementationChecksum()).thenReturn("implementation-checksum");
-        when(candidates.findLatestForIngestionTarget("tenant", plan, id, 3, "model-checksum", implementationId, 2,
-            "implementation-checksum", "dev")).thenReturn(java.util.Optional.of(candidate));
+        when(candidates.findLatestForIngestionTarget("tenant", plan, id, "dev")).thenReturn(java.util.Optional.of(candidate));
         when(candidate.planId()).thenReturn(plan); when(candidate.environment()).thenReturn("dev");
         when(candidate.entries()).thenReturn(List.of(entry)); when(entry.modelSpecId()).thenReturn(id);
         when(entry.revision()).thenReturn(3); when(entry.checksum()).thenReturn("model-checksum");
         when(entry.implementationId()).thenReturn(implementationId);
         when(evidence.requireCurrentForModel(candidate, id, false)).thenReturn(physical);
-        when(physical.modelSpecId()).thenReturn(id); when(physical.implementationRevision()).thenReturn(2);
+        when(physical.modelSpecId()).thenReturn(id);
+        when(physical.modelRevision()).thenReturn(3); when(physical.modelChecksum()).thenReturn("model-checksum"); when(physical.implementationRevision()).thenReturn(2);
         when(physical.implementationChecksum()).thenReturn("implementation-checksum");
         when(physical.relationType()).thenReturn(PhysicalRelationInspector.ExpectedRelationType.TABLE);
         when(physical.identifier()).thenReturn("orders"); when(targets.resolve(candidate)).thenReturn(target);
@@ -63,7 +63,7 @@ class ModelIngestionTargetServiceTest {
         verify(candidates, never()).listForWorkbench(anyString(), any());
         verify(access, never()).canEdit(anyString(), any(), anyString());
         verify(access, never()).canMaintain(anyString(), any(), anyString());
-        when(physical.implementationRevision()).thenReturn(1);
+        when(physical.modelRevision()).thenReturn(2);
         assertThatThrownBy(() -> service.resolveForUser("tenant", "writer", id, "dev"))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
                 error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_STALE"));
@@ -216,6 +216,7 @@ class ModelIngestionTargetServiceTest {
             when(candidates.findLatestForModelCurrentRevision("tenant", plan, id, 3, "model-checksum", "dev"))
                 .thenReturn(java.util.Optional.of(bound));
             when(physical.modelSpecId()).thenReturn(id);
+        when(physical.modelRevision()).thenReturn(3); when(physical.modelChecksum()).thenReturn("model-checksum");
             when(physical.implementationRevision()).thenReturn(2);
             when(physical.implementationChecksum()).thenReturn("implementation-checksum");
             when(physical.relationType()).thenReturn(PhysicalRelationInspector.ExpectedRelationType.TABLE);

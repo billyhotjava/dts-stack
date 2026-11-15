@@ -693,6 +693,32 @@ public class ModelReleaseCandidateRepository {
         return updated;
     }
 
+
+    /** Uses verified deployment evidence even when the model or implementation has a newer draft. */
+    public Optional<CandidateView> findLatestForIngestionTarget(String tenantId, UUID planId, UUID modelSpecId,
+        String environment) {
+        requireTenantAndId(tenantId, planId);
+        return queryCandidatesWithOrder(
+            HEADER_SELECTION + """
+             where tenant_id = ? and plan_id = ? and environment = ?
+               and id = (
+                 select c.id from modeling_model_release_candidate c
+                   join modeling_model_release_candidate_entry e on e.tenant_id=c.tenant_id and e.candidate_id=c.id
+                   join lateral (%s) latest on true
+                   join modeling_pipeline_run pr on pr.tenant_id=c.tenant_id and pr.id=latest.pipeline_run_id
+                   join lateral (%s) o on true
+                  where e.tenant_id=? and e.plan_id=? and e.model_spec_id=? and c.environment=?
+                    and e.status=c.status
+                  order by pr.created_date desc, o.created_date desc, pr.id desc
+                  limit 1
+               )
+            """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+                CandidatePublicationEvidenceRepository.INGESTION_OBSERVATION_SQL),
+            "c.last_modified_date desc, c.id", tenantId.trim(), planId, environment,
+            tenantId.trim(), planId, modelSpecId, environment
+        ).stream().findFirst();
+    }
+
     /** Successful physical evidence for an ingestion target, including automatically added ODS structure entries.
      * Delivery/workbench selection deliberately continues to exclude STRUCTURE_BUILD in its existing query.
      */

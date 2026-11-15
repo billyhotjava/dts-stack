@@ -100,6 +100,19 @@ export function ModelTargetBindingPicker({
 	const boundModel = models.find((model) => model.id === boundModelId);
 	const archivedBinding = boundModel?.status === "ARCHIVED";
 	const missingBinding = Boolean(binding && listState === "ready" && !boundModel);
+	const newerDefinition = Boolean(
+		binding && boundModel && !archivedBinding && boundModel.revision > binding.modelRevision,
+	);
+	const bindingDescription = binding
+		? [
+				newerDefinition
+					? `当前模型定义为 r${boundModel?.revision}，本任务继续写入已部署的 r${binding.modelRevision}。`
+					: "",
+				compact ? "" : `字段：${binding.columns.map((column) => `${column.name} ${column.dataType}`).join("，")}`,
+			]
+				.filter(Boolean)
+				.join(" ") || undefined
+		: undefined;
 	// Saving waits until an archived binding is rebound or dropped; the wizard reads this flag.
 	useEffect(() => {
 		if (listState !== "ready") return;
@@ -118,7 +131,7 @@ export function ModelTargetBindingPicker({
 	for (const model of available) names.set(model.name, (names.get(model.name) || 0) + 1);
 	const baseOptions = available.map((model) => ({
 		value: model.id,
-		label: `${model.name} · r${model.revision} · ${statusLabel(model.status)}${(names.get(model.name) || 0) > 1 ? ` · 更新于 ${formatDateTime(model.updatedAt)}` : ""}`,
+		label: `${model.name} · ${model.id === boundModelId && newerDefinition ? `写入 r${binding?.modelRevision} · 当前定义 r${model.revision}` : `r${model.revision}`} · ${statusLabel(model.status)}${(names.get(model.name) || 0) > 1 ? ` · 更新于 ${formatDateTime(model.updatedAt)}` : ""}`,
 		disabled: false,
 	}));
 	const labels = new Map<string, number>();
@@ -189,11 +202,7 @@ export function ModelTargetBindingPicker({
 					type="info"
 					showIcon
 					message={`写入 ${binding.databaseName}.${binding.schemaName}.${binding.tableName}（r${binding.modelRevision}）`}
-					description={
-						compact
-							? undefined
-							: `字段：${binding.columns.map((column) => `${column.name} ${column.dataType}`).join("，")}`
-					}
+					description={bindingDescription}
 				/>
 			) : null}
 		</div>
