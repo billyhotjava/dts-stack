@@ -1,0 +1,241 @@
+"""Stop proofs must refer to actual containers, never merely an Airflow state."""
+import importlib.util
+import json
+import logging
+from pathlib import Path
+import sys
+import tempfile
+from types import ModuleType, SimpleNamespace
+import unittest
+from unittest import mock
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "dts_runtime" / "ingestion_operator.py"
+
+
+class FakeDockerOperator:
+    def __init__(self, task_id="writer", **kwargs):
+        self.task_id = task_id
+        self.container = None
+        self.cli = mock.Mock()
+        self.log = logging.getLogger("ingestion-test")
+        self.base_calls = 0
+
+    def execute(self, context):
+        self.base_calls += 1
+        self.container = {"Id": "a" * 64}
+        return "finished"
+
+    def on_kill(self):
+        if self.container:
+            self.cli.stop(self.container["Id"])
+
+
+class FakeNotFound(Exception):
+    pass
+
+
+class RuntimeStopProtocolTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        docker_operator = ModuleType("airflow.providers.docker.operators.docker")
+        docker_operator.DockerOperator = FakeDockerOperator
+        errors = ModuleType("docker.errors")
+        errors.NotFound = FakeNotFound
+        errors.APIError = type("APIError", (Exception,), {})
+        cls.dependencies = mock.patch.dict(sys.modules, {
+            "airflow.providers.docker.operators.docker": docker_operator,
+            "docker.errors": errors,
+        })
+        cls.dependencies.start()
+        spec = importlib.util.spec_from_file_location("ingestion_operator", MODULE_PATH)
+        cls.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.module)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dependencies.stop()
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.manifest = {
+            "schemaVersion": 1, "dagId": "dag1", "runId": "run1",
+            "nonce": "c" * 32, "writerTaskIds": ["writer"], "requiresCommitRecovery": False,
+        }
+        self.control_dir = self.module.control_directory(self.root / "ingest.py", "dag1", "run1")
+        self.control_dir.mkdir(parents=True)
+        (self.control_dir / "manifest.json").write_text(json.dumps(self.manifest))
+        self.context = {
+            "dag": SimpleNamespace(dag_id="dag1", fileloc=str(self.root / "ingest.py")),
+            "run_id": "run1", "ti": SimpleNamespace(map_index=-1, try_number=1),
+            "dag_run": SimpleNamespace(conf={"dts_stop_protocol": 1}),
+        }
+        self.operator = self.module.DtsIngestionDockerOperator(task_id="writer")
+        self.operator.cli.inspect_container.return_value = {"State": {"Running": False, "Restarting": False}}
+
+    def starts(self):
+        return list(self.control_dir.glob("start-*.json"))
+
+    def stops(self):
+        return list(self.control_dir.glob("stop-*.json"))
+
+    def test_success_records_start_before_launch_and_stop_after_container_exit(self):
+        def launch(context):
+            self.assertEqual(len(self.starts()), 1)
+            self.assertEqual(self.stops(), [])
+            self.operator.container = {"Id": "a" * 64}
+            return "finished"
+        with mock.patch.object(FakeDockerOperator, "execute", side_effect=launch):
+            self.assertEqual(self.operator.execute(self.context), "finished")
+        start = json.loads(self.starts()[0].read_text())
+        stop = json.loads(self.stops()[0].read_text())
+        self.assertEqual(start["attemptId"], stop["attemptId"])
+        self.assertEqual(stop["containerId"], "a" * 64)
+        self.assertEqual(stop["nonce"], self.manifest["nonce"])
+
+    def test_cancel_marker_prevents_new_container_and_records_not_started(self):
+        (self.control_dir / "cancel.json").write_text(json.dumps(self.manifest))
+        with self.assertRaisesRegex(RuntimeError, "CANCEL_REQUESTED"):
+            self.operator.execute(self.context)
+        self.assertEqual(self.operator.base_calls, 0)
+        self.assertEqual(json.loads(self.stops()[0].read_text())["reason"], "not_started")
+        self.operator.cli.inspect_container.assert_not_called()
+
+    def test_missing_manifest_fails_before_container_creation(self):
+        (self.control_dir / "manifest.json").unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.operator.execute(self.context)
+        self.assertEqual(self.operator.base_calls, 0)
+        self.assertEqual(self.starts(), [])
+
+    def test_wrong_run_or_untracked_writer_rejected_before_launch(self):
+        for key, value in [("runId", "other"), ("writerTaskIds", ["other"])]:
+            manifest = dict(self.manifest, **{key: value})
+            (self.control_dir / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "RUNTIME_CONTROL_IDENTITY"):
+                self.operator.execute(self.context)
+            self.assertEqual(self.operator.base_calls, 0)
+
+    def test_live_or_restarting_container_never_gets_stop_proof(self):
+        for state in [{"Running": True, "Restarting": False}, {"Running": False, "Restarting": True}, {}]:
+            with self.subTest(state=state):
+                self.operator.cli.inspect_container.return_value = {"State": state}
+                self.operator.execute(self.context)
+                self.assertEqual(self.stops(), [])
+
+    def test_kill_waits_for_docker_stop_then_confirms_exact_container(self):
+        self.operator.cli.inspect_container.return_value = {"State": {"Running": True, "Restarting": False}}
+        self.operator.execute(self.context)
+        self.assertEqual(self.stops(), [])
+        self.operator.cli.inspect_container.return_value = {"State": {"Running": False, "Restarting": False}}
+        self.operator.on_kill()
+        self.operator.cli.stop.assert_called_once_with("a" * 64)
+        self.assertEqual(len(self.stops()), 1)
+
+    def test_known_removed_container_is_stopped_but_unknown_creation_is_not(self):
+        self.operator.cli.inspect_container.side_effect = FakeNotFound()
+        self.operator.execute(self.context)
+        self.assertEqual(len(self.stops()), 1)
+        for path in self.starts() + self.stops():
+            path.unlink()
+        with mock.patch.object(FakeDockerOperator, "execute", side_effect=RuntimeError("create response lost")):
+            self.operator.container = None
+            with self.assertRaisesRegex(RuntimeError, "create response lost"):
+                self.operator.execute(self.context)
+        self.assertEqual(len(self.starts()), 1)
+        self.assertEqual(self.stops(), [])
+
+    def test_stop_receipt_failure_does_not_relabel_successful_write(self):
+        with mock.patch.object(self.module.RunControl, "write_stop", side_effect=OSError("full")):
+            self.assertEqual(self.operator.execute(self.context), "finished")
+        self.assertEqual(self.stops(), [])
+
+    def test_failed_docker_stop_does_not_create_stop_receipt(self):
+        self.operator.cli.inspect_container.return_value = {"State": {"Running": True, "Restarting": False}}
+        self.operator.execute(self.context)
+        self.operator.cli.stop.side_effect = self.module.APIError("unavailable")
+        with self.assertRaises(self.module.APIError):
+            self.operator.on_kill()
+        self.assertEqual(self.stops(), [])
+
+    def test_attempts_are_unique_and_stop_is_idempotent(self):
+        self.operator.execute(self.context)
+        self.operator.on_kill()
+        self.assertEqual(len(self.starts()), 1)
+        self.assertEqual(len(self.stops()), 1)
+        self.operator.execute(self.context)
+        self.assertEqual(len(self.starts()), 2)
+        self.assertEqual(len(self.stops()), 2)
+
+    def test_symlink_and_oversized_manifest_are_rejected(self):
+        path = self.control_dir / "manifest.json"
+        path.unlink()
+        outside = self.root / "outside"
+        outside.write_text(json.dumps(self.manifest))
+        path.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "RUNTIME_CONTROL_PATH"):
+            self.operator.execute(self.context)
+        path.unlink()
+        path.write_text(" " * 65537)
+        with self.assertRaisesRegex(ValueError, "RUNTIME_CONTROL_SIZE"):
+            self.operator.execute(self.context)
+        self.assertEqual(self.operator.base_calls, 0)
+
+    def test_dag_directory_symlink_is_rejected(self):
+        actual = self.root / "actual"
+        actual.mkdir()
+        alias = self.root / "alias"
+        alias.symlink_to(actual, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "RUNTIME_CONTROL_PATH"):
+            self.module.control_directory(alias / "dag.py", "dag1", "run1")
+
+    def test_unenrolled_scheduled_run_preserves_existing_runtime_without_claiming_proof(self):
+        (self.control_dir / "manifest.json").unlink()
+        self.context["dag_run"].conf = {}
+        self.assertEqual(self.operator.execute(self.context), "finished")
+        self.assertEqual(self.operator.base_calls, 1)
+        self.assertEqual(self.starts(), [])
+        self.assertEqual(self.stops(), [])
+
+    def test_cancel_arriving_after_registration_still_prevents_launch(self):
+        original = self.module.RunControl.start
+        def register_then_cancel(control, *args):
+            attempt = original(control, *args)
+            (self.control_dir / "cancel.json").write_text(json.dumps(self.manifest))
+            return attempt
+        with mock.patch.object(self.module.RunControl, "start", register_then_cancel):
+            with self.assertRaisesRegex(RuntimeError, "CANCEL_REQUESTED"):
+                self.operator.execute(self.context)
+        self.assertEqual(self.operator.base_calls, 0)
+        self.assertEqual(len(self.stops()), 1)
+
+    def test_receipt_failure_preserves_the_original_data_failure(self):
+        def fail(context):
+            self.operator.container = {"Id": "a" * 64}
+            raise RuntimeError("Addax exit 7")
+        with mock.patch.object(FakeDockerOperator, "execute", side_effect=fail), mock.patch.object(
+                self.module.RunControl, "write_stop", side_effect=OSError("full")):
+            with self.assertRaisesRegex(RuntimeError, "Addax exit 7"):
+                self.operator.execute(self.context)
+        self.assertEqual(self.stops(), [])
+
+    def test_malformed_protocol_header_never_starts_a_writer(self):
+        for key, value in [("nonce", "z" * 32), ("writerTaskIds", "writer"),
+                           ("requiresCommitRecovery", "false")]:
+            with self.subTest(key=key):
+                (self.control_dir / "manifest.json").write_text(json.dumps(dict(self.manifest, **{key: value})))
+                with self.assertRaisesRegex(ValueError, "RUNTIME_CONTROL_IDENTITY"):
+                    self.operator.execute(self.context)
+                self.assertEqual(self.operator.base_calls, 0)
+
+    def test_cancel_identity_mismatch_never_launches(self):
+        (self.control_dir / "cancel.json").write_text(json.dumps(dict(self.manifest, nonce="d" * 32)))
+        with self.assertRaisesRegex(ValueError, "RUNTIME_CONTROL_IDENTITY"):
+            self.operator.execute(self.context)
+        self.assertEqual(self.operator.base_calls, 0)
+        self.assertEqual(self.stops(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

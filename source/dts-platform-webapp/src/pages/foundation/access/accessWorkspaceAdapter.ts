@@ -73,6 +73,7 @@ const resolveHealth = (
 	if (["failed", "failure", "error", "timeout", "cancelled", "canceled"].includes(runStatus)) {
 		return { health: "attention", healthReason: "最近一次运行异常" };
 	}
+	if (runStatus === "cancel_requested") return { health: "running", healthReason: "取消中，等待写入停止确认" };
 	if (["preparing", "queued", "running"].includes(runStatus)) {
 		return { health: "running", healthReason: "任务正在运行" };
 	}

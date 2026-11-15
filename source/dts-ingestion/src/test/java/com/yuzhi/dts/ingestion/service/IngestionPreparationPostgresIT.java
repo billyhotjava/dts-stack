@@ -200,7 +200,7 @@ class IngestionPreparationPostgresIT {
         var worker = executor.submit(this::drain);
         try {
             assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
-            var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow);
+            var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow, new IngestionRuntimeControl(), transactionManager);
             var cancelled = transactions.execute(tx -> command.cancel(task.getId(), id));
             assertThat(cancelled.getStatus()).isEqualTo("cancel_requested");
             verify(airflow, never()).setDagRunStateStrict(anyString(), anyString(), anyString());
@@ -490,5 +490,210 @@ class IngestionPreparationPostgresIT {
     void closeFixture() {
         if (factoryBean != null) factoryBean.destroy();
         if (schema != null) new JdbcTemplate(new DriverManagerDataSource(url, user, password)).execute("drop schema " + schema + " cascade");
+    }
+
+    @Test
+    void cancellationCommitsRequestBeforeExternalSignalAndNeverTrustsDagStateAlone() {
+        long id = submit();
+        drain();
+        var observed = new ArrayList<Boolean>();
+        doAnswer(call -> {
+            observed.add(TransactionSynchronizationManager.isActualTransactionActive());
+            assertThat(jdbc.queryForObject("select status from ingestion_execution where id=?", String.class, id))
+                .isEqualTo("cancel_requested");
+            return null;
+        }).when(airflow).setDagRunStateStrict(anyString(), anyString(), eq("failed"));
+        var command = commandService();
+        var response = command.cancel(task.getId(), id);
+        assertThat(observed).containsExactly(false);
+        assertThat(response.getStatus()).isEqualTo("cancel_requested");
+        assertThat(status(id)).isEqualTo("cancel_requested");
+    }
+
+    @Test
+    void failedCancellationSignalCannotRollBackDurableRequest() {
+        long id = submit();
+        drain();
+        doThrow(new IllegalStateException("AIRFLOW_UNREACHABLE"))
+            .when(airflow).setDagRunStateStrict(anyString(), anyString(), eq("failed"));
+        assertThatCode(() -> commandService().cancel(task.getId(), id)).doesNotThrowAnyException();
+        assertThat(status(id)).isEqualTo("cancel_requested");
+        assertThat(jdbc.queryForObject("select end_time from ingestion_execution where id=?", Object.class, id)).isNull();
+    }
+
+    IngestionExecutionCommandService commandService() {
+        var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow, new IngestionRuntimeControl(), transactionManager);
+        var proxy = new ProxyFactory(command);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
+        return (IngestionExecutionCommandService) proxy.getProxy();
+    }
+
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path controlRoot;
+
+    com.fasterxml.jackson.databind.JsonNode enroll(long id, boolean commitRecovery) {
+        var control = new IngestionRuntimeControl();
+        var snapshot = (com.fasterxml.jackson.databind.node.ObjectNode) control.snapshot(
+            controlRoot.resolve("runtime.py"), jdbc.queryForObject("select airflow_dag_id from ingestion_execution where id=?", String.class, id), "ingestion_execution_" + id, List.of("writer"));
+        snapshot.put("requiresCommitRecovery", commitRecovery);
+        transactions.executeWithoutResult(tx -> {
+            var execution = executions.findByIdForUpdate(id).orElseThrow();
+            execution.setRuntimeControlSnapshot(snapshot);
+            executions.save(execution);
+        });
+        control.publish(snapshot);
+        return snapshot;
+    }
+
+    @Test
+    void cancellationObserverRequiresAllContainerReceiptsBeforeReleasingExecution() throws Exception {
+        long id = submit();
+        drain();
+        var snapshot = enroll(id, false);
+        var directory = java.nio.file.Path.of(snapshot.path("directory").asText());
+        var attempt = new ObjectMapper().createObjectNode().put("schemaVersion", 1)
+            .put("nonce", snapshot.path("nonce").asText()).put("taskId", "writer")
+            .put("attemptId", "a".repeat(32)).put("mapIndex", -1).put("tryNumber", 1);
+        var json = new ObjectMapper();
+        java.nio.file.Files.writeString(directory.resolve("start-" + "a".repeat(32) + ".json"), json.writeValueAsString(attempt));
+        assertThat(commandService().cancel(task.getId(), id).getStatus()).isEqualTo("cancel_requested");
+        verify(airflow).failTaskInstanceStrict(snapshot.path("dagId").asText(), "ingestion_execution_" + id, "writer");
+        assertThat(status(id)).isEqualTo("cancel_requested");
+        assertThat(executions.findMaxCancelRequestedExecutionId()).isEqualTo(id);
+        assertThat(executions.findCancellationPollBatch(0, id, org.springframework.data.domain.PageRequest.of(0, 50)))
+            .extracting(IngestionExecution::getId).containsExactly(id);
+        java.nio.file.Files.writeString(directory.resolve("stop-" + "a".repeat(32) + ".json"),
+            json.writeValueAsString(attempt.deepCopy().put("reason", "container_stopped").put("containerId", "b".repeat(64))));
+        new IngestionCancellationObserver(executions, commandService()).observe();
+        assertThat(status(id)).isEqualTo("cancelled");
+        assertThat(jdbc.queryForObject("select end_time is not null from ingestion_execution where id=?", Boolean.class, id)).isTrue();
+        assertThat(executions.findMaxCancelRequestedExecutionId()).isZero();
+    }
+
+    @Test
+    void fullRefreshTargetCommitMustBeReconciledBeforeCancellationTerminalState() {
+        long id = submit();
+        drain();
+        enroll(id, true);
+        var response = commandService().cancel(task.getId(), id);
+        assertThat(response.getStatus()).isEqualTo("cancel_requested");
+        assertThat(response.getErrorMessage()).contains("MODEL_REFRESH_COMMIT_RECONCILIATION_REQUIRED");
+    }
+
+    @Test
+    void cancellationCannotOverwriteConcurrentTerminalCommit() {
+        long id = submit();
+        drain();
+        enroll(id, false);
+        doAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            jdbc.update("update ingestion_execution set status='success' where id=?", id);
+            return null;
+        }).when(airflow).failTaskInstanceStrict(anyString(), anyString(), anyString());
+        assertThat(commandService().cancel(task.getId(), id).getStatus()).isEqualTo("success");
+        assertThat(status(id)).isEqualTo("success");
+    }
+
+    @Test
+    void corruptStopEvidenceRemainsPendingWithVisibleDiagnostic() throws Exception {
+        long id = submit();
+        drain();
+        var snapshot = enroll(id, false);
+        java.nio.file.Files.writeString(java.nio.file.Path.of(snapshot.path("directory").asText()).resolve("start-" + "a".repeat(32) + ".json"), "{");
+        var response = commandService().cancel(task.getId(), id);
+        assertThat(response.getStatus()).isEqualTo("cancel_requested");
+        assertThat(response.getErrorMessage()).contains("CANCEL_SIGNAL_UNCONFIRMED");
+        assertThat(status(id)).isEqualTo("cancel_requested");
+    }
+
+    @Test
+    void stopProtocolSnapshotIsCommittedBeforeTriggerAndManifestIoIsOutsideTransaction() {
+        long id = submit();
+        when(dags.runtimeControlSnapshot(any(), anyString())).thenAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            return new IngestionRuntimeControl().snapshot(controlRoot.resolve("runtime.py"),
+                call.<IngestionTask>getArgument(0).getAirflowDagId(), call.getArgument(1), List.of("writer"));
+        });
+        var control = spy(new IngestionRuntimeControl());
+        doAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            assertThat(jdbc.queryForObject("select runtime_control_snapshot is not null from ingestion_execution where id=?", Boolean.class, id)).isTrue();
+            return call.callRealMethod();
+        }).when(control).publish(any());
+        org.springframework.test.util.ReflectionTestUtils.setField(rawService, "runtimeControl", control);
+        drain();
+        assertThat(status(id)).isEqualTo("running");
+        verify(control).publish(any());
+        var snapshot = transactions.execute(tx -> executions.findById(id).orElseThrow().getRuntimeControlSnapshot());
+        assertThat(java.nio.file.Files.exists(java.nio.file.Path.of(snapshot.path("directory").asText()).resolve("manifest.json"))).isTrue();
+        verify(adapter).triggerIfRequested(any(), argThat(conf -> Integer.valueOf(1).equals(conf.get("dts_stop_protocol"))), eq(true), eq("ingestion_execution_" + id));
+    }
+
+    @Test
+    void foreignRunSnapshotCannotCancelOrConfirmAnUnrelatedRun() {
+        long id = submit();
+        drain();
+        var snapshot = (com.fasterxml.jackson.databind.node.ObjectNode) enroll(id, false);
+        snapshot.put("runId", "other-run");
+        transactions.executeWithoutResult(tx -> {
+            var execution = executions.findByIdForUpdate(id).orElseThrow();
+            execution.setRuntimeControlSnapshot(snapshot);
+        });
+        assertThat(commandService().cancel(task.getId(), id).getStatus()).isEqualTo("cancel_requested");
+        verify(airflow, never()).failTaskInstanceStrict(anyString(), anyString(), anyString());
+        verify(airflow, never()).setDagRunStateStrict(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void runtimeSnapshotAndCancellationIndexMigrationsPreserveHistoryAndRollBack() throws Exception {
+        String isolated = "qa_stop_migration_" + UUID.randomUUID().toString().replace("-", "");
+        jdbc.execute("create schema " + isolated);
+        var dataSource = new DriverManagerDataSource(url + "?currentSchema=" + isolated, user, password);
+        var sql = new JdbcTemplate(dataSource);
+        sql.execute("create table ingestion_execution(id bigint primary key,status text)");
+        sql.execute("insert into ingestion_execution values(1,'success'),(2,'cancel_requested')");
+        try {
+            for (String file : List.of("20261116_03_ingestion_runtime_control_snapshot.xml", "20261116_04_ingestion_cancellation_poll_index.xml")) {
+                try (var connection = dataSource.getConnection()) {
+                    var database = liquibase.database.DatabaseFactory.getInstance()
+                        .findCorrectDatabaseImplementation(new liquibase.database.jvm.JdbcConnection(connection));
+                    database.setDefaultSchemaName(isolated);
+                    database.setLiquibaseSchemaName(isolated);
+                    try (var migration = new liquibase.Liquibase("config/liquibase/changelog/" + file,
+                        new liquibase.resource.ClassLoaderResourceAccessor(), database)) {
+                        migration.update(new liquibase.Contexts(), new liquibase.LabelExpression());
+                        migration.update(new liquibase.Contexts(), new liquibase.LabelExpression());
+                        assertThat(sql.queryForObject("select count(*) from ingestion_execution", Integer.class)).isEqualTo(2);
+                        if (file.contains("snapshot")) {
+                            assertThat(sql.queryForObject("select count(*) from ingestion_execution where runtime_control_snapshot is not null or preparation_claim_required is not null", Integer.class)).isZero();
+                        } else {
+                            assertThat(sql.queryForObject("select indexdef from pg_indexes where schemaname=? and indexname='idx_ingestion_cancel_poll'", String.class, isolated))
+                                .contains("WHERE", "cancel_requested");
+                        }
+                        migration.rollback(1, "");
+                        assertThat(sql.queryForObject("select status from ingestion_execution where id=1", String.class)).isEqualTo("success");
+                        if (file.contains("snapshot")) {
+                            assertThat(sql.queryForObject("select count(*) from information_schema.columns where table_schema=? and table_name='ingestion_execution' and column_name in ('runtime_control_snapshot','preparation_claim_required')", Integer.class, isolated)).isZero();
+                        } else {
+                            assertThat(sql.queryForObject("select count(*) from pg_indexes where schemaname=? and indexname='idx_ingestion_cancel_poll'", Integer.class, isolated)).isZero();
+                        }
+                    }
+                }
+            }
+        } finally {
+            jdbc.execute("drop schema " + isolated + " cascade");
+        }
+    }
+
+    @Test
+    void legacyPreparingWithoutNewAdmissionProofRemainsActiveAfterCancellation() {
+        long id = submit();
+        assertThat(jdbc.queryForObject("select preparation_claim_required from ingestion_execution where id=?", Boolean.class, id)).isTrue();
+        jdbc.update("update ingestion_execution set preparation_claim_required=null where id=?", id);
+        assertThat(commandService().cancel(task.getId(), id).getStatus()).isEqualTo("cancel_requested");
+        drain();
+        assertThat(status(id)).isEqualTo("cancel_requested");
+        assertThat(triggerCount).isZero();
+        assertThat(executions.countByTaskIdAndStatusesIgnoreCase(task.getId(), List.of("cancel_requested"))).isEqualTo(1);
     }
 }

@@ -135,4 +135,35 @@ class AirflowClientTest {
         assertThat(result.message()).doesNotContain("line-secret", "client_secret");
         server.verify();
     }
+
+    @Test
+    void taskStopTargetsExactlyOneRunAndDisablesEveryExpansionAndDryRun() {
+        server.expect(requestTo("http://airflow.example/api/v1/dags/orders/updateTaskInstancesState"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.content().json("""
+                {"task_id":"writer_a","dag_run_id":"manual__2026-11-16T00:00:00Z",
+                 "new_state":"failed","dry_run":false,"include_upstream":false,"include_downstream":false,
+                 "include_future":false,"include_past":false}
+                """, true))
+            .andRespond(withStatus(HttpStatus.OK).contentType(org.springframework.http.MediaType.APPLICATION_JSON).body("{}"));
+        client.failTaskInstanceStrict("orders", "manual__2026-11-16T00:00:00Z", "writer_a");
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {401, 403, 404, 500})
+    void taskStopFailurePropagatesToCancellationCommandBoundary(int status) {
+        server.expect(requestTo("http://airflow.example/api/v1/dags/orders/updateTaskInstancesState"))
+            .andExpect(method(HttpMethod.POST)).andRespond(withStatus(HttpStatus.valueOf(status)));
+        assertThatThrownBy(() -> client.failTaskInstanceStrict("orders", "run-one", "writer"))
+            .isInstanceOf(org.springframework.web.client.HttpStatusCodeException.class);
+        server.verify();
+    }
+
+    @Test
+    void taskStopRejectsMissingIdentityBeforeAnyHttpRequest() {
+        assertThatThrownBy(() -> client.failTaskInstanceStrict("orders", "", "writer"))
+            .hasMessage("AIRFLOW_TASK_STOP_NOT_CONFIGURED");
+        server.verify();
+    }
 }

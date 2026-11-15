@@ -35,13 +35,15 @@ class IngestionExecutionCommandServiceTest {
         service = new IngestionExecutionCommandService(
             executionRepository,
             new IngestionExecutionMapper(),
-            airflowClient
+            airflowClient, new com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeControl(),
+            transactionManager()
         );
     }
 
     @Test
     void cancelPreparingExecutionPreventsBackgroundClaimWithoutCallingArbitraryDag() {
         IngestionExecution execution = execution("preparing", "preparing-1", null);
+        execution.setPreparationClaimRequired(true);
         when(executionRepository.findByIdForUpdate(90L)).thenReturn(Optional.of(execution));
         when(executionRepository.save(execution)).thenReturn(execution);
 
@@ -53,7 +55,7 @@ class IngestionExecutionCommandServiceTest {
     }
 
     @Test
-    void cancelRunningExecutionMarksOnlyItsOwnedAirflowRunFailedThenConvergesCancelled() {
+    void cancelRunningExecutionWithoutStopProofRemainsPending() {
         IngestionExecution execution = execution("running", "manual__2026-08-28T00:00:00Z", "ingestion_task_13_r4");
         when(executionRepository.findByIdForUpdate(90L)).thenReturn(Optional.of(execution));
         when(executionRepository.save(execution)).thenReturn(execution);
@@ -65,7 +67,16 @@ class IngestionExecutionCommandServiceTest {
             "manual__2026-08-28T00:00:00Z",
             "failed"
         );
-        assertThat(cancelled.getStatus()).isEqualTo("cancelled");
+        assertThat(cancelled.getStatus()).isEqualTo("cancel_requested");
+        assertThat(cancelled.getEndTime()).isNull();
+        assertThat(cancelled.getErrorMessage()).contains("CANCEL_STOP_PROOF_REQUIRED");
+    }
+
+    private org.springframework.transaction.PlatformTransactionManager transactionManager() {
+        var manager = org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class);
+        org.mockito.Mockito.lenient().when(manager.getTransaction(org.mockito.ArgumentMatchers.any()))
+            .thenAnswer(call -> new org.springframework.transaction.support.SimpleTransactionStatus());
+        return manager;
     }
 
     @Test
@@ -94,5 +105,16 @@ class IngestionExecutionCommandServiceTest {
         execution.setExecutionId(executionId);
         execution.setAirflowDagId(dagId);
         return execution;
+    }
+
+    @Test
+    void legacyPreparingWithoutClaimCannotBeReportedAsStopped() {
+        IngestionExecution execution = execution("preparing", "preparing-legacy", null);
+        when(executionRepository.findByIdForUpdate(90L)).thenReturn(Optional.of(execution));
+        when(executionRepository.save(execution)).thenReturn(execution);
+        var result = service.cancel(13L, 90L);
+        assertThat(result.getStatus()).isEqualTo("cancel_requested");
+        assertThat(result.getEndTime()).isNull();
+        verify(airflowClient, never()).setDagRunStateStrict(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 }

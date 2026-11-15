@@ -379,12 +379,9 @@ public class AirflowExecutionSyncService {
         IngestionExecution execution, IngestionTask task, String status, String errorMessage,
         String dagId, String dagRunId, AddaxRunStatistics statistics
     ) {
-        if ("cancelled".equalsIgnoreCase(execution.getStatus())) {
+        if ("cancelled".equalsIgnoreCase(execution.getStatus()) || "cancel_requested".equalsIgnoreCase(execution.getStatus())) {
+            // Only the cancellation observer can confirm container exit and target commit facts.
             return;
-        }
-        if ("cancel_requested".equalsIgnoreCase(execution.getStatus()) && "failed".equalsIgnoreCase(status)) {
-            status = "cancelled";
-            errorMessage = null;
         }
         if (status.equalsIgnoreCase(execution.getStatus())) {
             return;
@@ -406,10 +403,6 @@ public class AirflowExecutionSyncService {
                     );
                 }
             }
-        }
-        if ("cancel_requested".equalsIgnoreCase(execution.getStatus()) && AtomicModelRefreshPlan.required(task)) {
-            status = "cancelled";
-            errorMessage = null;
         }
         if (!"success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task)) {
             execution.setRowsWritten(0L); // Accepted scratch rows were never committed to the model table.

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261116-03-ingestion-runtime-control-snapshot" author="codex">
+        <comment>F2/S2/T02: freeze the enrolled run identity and shared-volume stop protocol; historical executions stay null; only new controlled preparation can prove claim-before-write.</comment>
+        <addColumn tableName="ingestion_execution">
+            <column name="runtime_control_snapshot" type="jsonb"/>
+            <column name="preparation_claim_required" type="boolean"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="ingestion_execution" columnName="runtime_control_snapshot"/>
+            <dropColumn tableName="ingestion_execution" columnName="preparation_claim_required"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

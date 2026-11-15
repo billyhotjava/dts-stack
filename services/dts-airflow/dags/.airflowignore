@@ -7,3 +7,5 @@
 ^.*\.xls$
 ^.*\.parquet$
 ^.*/exchange/.*$
+
+^.*/\.dts-runtime/.*$

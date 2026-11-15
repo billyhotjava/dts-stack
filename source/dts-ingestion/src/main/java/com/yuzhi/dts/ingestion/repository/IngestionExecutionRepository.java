@@ -124,6 +124,19 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     @Query("select coalesce(max(e.id), 0) from IngestionExecution e where lower(e.status) = 'running'")
     long findMaxRunningExecutionId();
 
+    @Query("select coalesce(max(e.id), 0) from IngestionExecution e where lower(e.status) = 'cancel_requested'")
+    long findMaxCancelRequestedExecutionId();
+
+    @Query("""
+        select e from IngestionExecution e join fetch e.task
+        where lower(e.status) = 'cancel_requested' and e.id > :afterId and e.id <= :throughId
+        order by e.id
+        """)
+    List<IngestionExecution> findCancellationPollBatch(
+        @Param("afterId") long afterId, @Param("throughId") long throughId, Pageable pageable
+    );
+
+
     @Query("""
         select e from IngestionExecution e join fetch e.task
         where lower(e.status) = 'running' and e.id > :afterId and e.id <= :throughId

@@ -974,6 +974,7 @@ public class IngestionTaskService {
         IngestionExecution execution = new IngestionExecution();
         execution.setTask(canonicalTask);
         execution.setStatus("preparing");
+        if (!isApiSourceTask(task)) execution.setPreparationClaimRequired(true);
         execution.setCreatedAt(Instant.now());
         execution.setReplaceMode(resolveReplaceMode(task, triggerMode));
         execution.setTriggerMode(normalizeTriggerMode(triggerMode));
@@ -1262,6 +1263,9 @@ public class IngestionTaskService {
         return new TriggerPreparationWork(task, execution);
     }
 
+    @Autowired
+    private com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeControl runtimeControl;
+
     private void doExecuteAirflowTriggerPhase(
         Long taskId, Long executionId, GovernancePolicy policy, String governanceBlockedReason, JdbcIncrementalWork prepared
     ) {
@@ -1314,9 +1318,15 @@ public class IngestionTaskService {
                 if (airflowEnabled) task = prepareExecutionDag(task, execution);
                 conf = airflowEnabled ? buildAirflowExecutionConf(task, execution, policy) : Map.of();
                 if (airflowEnabled) {
+                    execution.setRuntimeControlSnapshot(airflowDagService.runtimeControlSnapshot(task, runId));
                     final IngestionTask intentTask = task;
                     Boolean saved = txTemplate.execute(status -> saveTriggerIntent(intentTask, execution, runId));
-                    if (!Boolean.TRUE.equals(saved) || !isTriggerPreparationActive(executionId, claimId)) return;
+                    if (!Boolean.TRUE.equals(saved)) return;
+                    if (execution.getRuntimeControlSnapshot() != null) {
+                        runtimeControl.publish(execution.getRuntimeControlSnapshot());
+                        conf.put("dts_stop_protocol", 1);
+                    }
+                    if (!isTriggerPreparationActive(executionId, claimId)) return;
                 }
             } catch (Exception failure) {
                 log.error("event=execution_preparation_failed execution={}", executionId, failure);
@@ -1401,6 +1411,7 @@ public class IngestionTaskService {
         requireActiveProductionTask(current.getTask());
         current.setAirflowDagId(task.getAirflowDagId());
         current.setExecutionId(runId);
+        current.setRuntimeControlSnapshot(prepared.getRuntimeControlSnapshot());
         current.setStartTime(Instant.now());
         current.setDroppedTables(prepared.getDroppedTables());
         current.setSourceTables(prepared.getSourceTables());

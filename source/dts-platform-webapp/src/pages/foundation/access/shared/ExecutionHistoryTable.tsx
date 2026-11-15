@@ -31,11 +31,12 @@ import { CompactTable } from "@/components/table";
 import { formatTimestamp } from "@/utils/format";
 import { normalizeText } from "@/utils/textUtils";
 import { formatExecutorCount, rejectedRowsNotice } from "./executionRowStats";
+import { executionExplanation, executionStatusPresentation, isExecutionInProgress } from "./executionState";
 import { resolveAsyncRunSubmitFeedback } from "./transformCreateAsyncRun.helpers";
 
 type ExecutionProgressView = {
 	percent: number;
-	status: "active" | "success" | "exception";
+	status: "active" | "normal" | "success" | "exception";
 	stage: string;
 	detail: string;
 	terminal: boolean;
@@ -63,6 +64,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	const [logKeyword, setLogKeyword] = useState("");
 	const [logScope, setLogScope] = useState<"single" | "all">("single");
 	const [executeSubmitting, setExecuteSubmitting] = useState(false);
+	const [cancellingExecutionId, setCancellingExecutionId] = useState<number | null>(null);
 	const [executeProgressOpen, setExecuteProgressOpen] = useState(false);
 	const [executeProgress, setExecuteProgress] = useState<ExecutionProgressView>({
 		percent: 0,
@@ -145,10 +147,46 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			setPagination((prev) => ({ ...prev, total }));
 		} catch (error: any) {
 			message.error("加载执行历史失败: " + (error.message || "未知错误"));
-			setExecutions([]);
 		} finally {
 			setLoading(false);
 		}
+	};
+
+	useEffect(() => {
+		if (!executions.some((execution) => normalizeText(execution.status).toLowerCase() === "cancel_requested")) return;
+		const timer = window.setTimeout(() => {
+			void loadExecutions();
+		}, 5000);
+		return () => window.clearTimeout(timer);
+	}, [executions]);
+
+	const handleCancelExecution = (record: IngestionExecutionDTO) => {
+		const pending = normalizeText(record.status).toLowerCase() === "cancel_requested";
+		Modal.confirm({
+			title: pending ? "重新请求取消本次运行？" : "取消本次运行？",
+			content: "系统将请求停止本次运行。停止确认前仍显示取消中，已写入的数据按本次接入方式保留。",
+			okText: pending ? "重新请求取消" : "取消运行",
+			cancelText: "返回",
+			onOk: async () => {
+				let result: IngestionExecutionDTO;
+				setCancellingExecutionId(record.id);
+				try {
+					result = await ingestionTaskAPI.cancelExecution(taskId, record.id);
+				} catch (error: any) {
+					message.error("提交取消请求失败：" + (error.message || "请稍后重试"));
+					throw error; // Keep the confirmation dialog open after a rejected command.
+				} finally {
+					setCancellingExecutionId(null);
+				}
+				setExecutions((rows) => rows.map((row) => (row.id === result.id ? result : row)));
+				const status = normalizeText(result.status).toLowerCase();
+				if (status === "cancelled") message.success("本次运行已取消，写入已停止");
+				else if (status === "cancel_requested") message.info("取消请求已提交，等待写入停止确认");
+				else message.info("运行状态已更新，请查看执行记录");
+				// Refresh failures are presented by loadExecutions; they do not change the command outcome.
+				void loadExecutions();
+			},
+		});
 	};
 
 	const loadIncrementalStates = async (tid: number, silent?: boolean) => {
@@ -245,6 +283,24 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 				status: "exception",
 				stage: "执行失败",
 				detail: normalizeText(execution.errorMessage) || "执行失败，请查看日志。",
+				terminal: true,
+			};
+		}
+		if (normalized === "cancel_requested") {
+			return {
+				percent: 85,
+				status: "active",
+				stage: "取消中",
+				detail: executionExplanation(execution.errorMessage) || "取消请求已提交，等待写入停止确认。",
+				terminal: false,
+			};
+		}
+		if (normalized === "cancelled" || normalized === "canceled") {
+			return {
+				percent: 100,
+				status: "normal",
+				stage: "已取消",
+				detail: "本次运行已取消，写入已停止。",
 				terminal: true,
 			};
 		}
@@ -458,13 +514,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	};
 
 	const renderStatus = (status: string) => {
-		const statusMap: Record<string, { color: string; text: string }> = {
-			preparing: { color: "processing", text: "准备中" },
-			running: { color: "processing", text: "运行中" },
-			success: { color: "success", text: "成功" },
-			failed: { color: "error", text: "失败" },
-		};
-		const config = statusMap[status] || { color: "default", text: status };
+		const config = executionStatusPresentation(status);
 		return <Tag color={config.color}>{config.text}</Tag>;
 	};
 
@@ -804,16 +854,16 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			},
 		},
 		{
-			title: "错误信息",
+			title: "运行说明",
 			dataIndex: "errorMessage",
 			key: "errorMessage",
 			ellipsis: true,
-			render: (text: string) => text || "-",
+			render: (text: string) => executionExplanation(text) || "-",
 		},
 		{
-			title: "日志",
+			title: "操作",
 			key: "log",
-			width: 220,
+			width: 360,
 			render: (_: any, record: IngestionExecutionDTO) => (
 				<Space size={4}>
 					<Button
@@ -823,12 +873,21 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 					>
 						查看日志
 					</Button>
+					{isExecutionInProgress(record.status) ? (
+						<Button
+							size="small"
+							loading={cancellingExecutionId === record.id}
+							onClick={() => handleCancelExecution(record)}
+						>
+							{normalizeText(record.status).toLowerCase() === "cancel_requested" ? "重新请求取消" : "取消运行"}
+						</Button>
+					) : null}
 					{normalizeText(record.status).toLowerCase() === "failed" ? (
 						<Button size="small" onClick={() => submitRetry(record, "FAILED_ONLY")}>
 							失败重试
 						</Button>
 					) : null}
-					{!["running", "preparing"].includes(normalizeText(record.status).toLowerCase()) ? (
+					{!isExecutionInProgress(record.status) ? (
 						<Button size="small" onClick={() => handleFullRerun(record)}>
 							整批重跑
 						</Button>
@@ -904,6 +963,8 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 						options={[
 							{ label: "准备中", value: "preparing" },
 							{ label: "运行中", value: "running" },
+							{ label: "取消中", value: "cancel_requested" },
+							{ label: "已取消", value: "cancelled" },
 							{ label: "成功", value: "success" },
 							{ label: "失败", value: "failed" },
 							{ label: "错误", value: "error" },

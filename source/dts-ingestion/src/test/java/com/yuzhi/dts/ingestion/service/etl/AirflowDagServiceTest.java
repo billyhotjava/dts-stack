@@ -401,4 +401,39 @@ class AirflowDagServiceTest {
     private String readDag(String dagId) throws Exception {
         return Files.readString(tempDir.resolve(dagId + ".py"));
     }
+
+    @Test
+    void generatedDatabaseDagDeclaresEveryContainerWriterInFrozenRunProtocol() throws Exception {
+        var task = task("manual", "stop_protocol_db");
+        dagService.rebuildDagForTask(task);
+        var snapshot = dagService.runtimeControlSnapshot(task, "run-one");
+        assertThat(snapshot.path("dagId").asText()).isEqualTo("stop_protocol_db");
+        assertThat(snapshot.path("runId").asText()).isEqualTo("run-one");
+        assertThat(snapshot.path("writerTaskIds").toString()).isEqualTo("[\"addax_run\"]");
+        assertThat(readDag("stop_protocol_db")).contains("DtsIngestionDockerOperator as DockerOperator");
+        assertThat(snapshot.path("requiresCommitRecovery").asBoolean()).isFalse();
+    }
+
+    @Test
+    void legacyAndFileSqlDagsNeverClaimCompleteStopTracking() throws Exception {
+        var task = task("manual", "legacy_stop");
+        Files.writeString(tempDir.resolve("legacy_stop.py"), "# old DockerOperator\n");
+        assertThat(dagService.runtimeControlSnapshot(task, "old-run")).isNull();
+        task.setSourceType("txtfilereader");
+        dagService.rebuildDagForTask(task);
+        assertThat(dagService.runtimeControlSnapshot(task, "new-file-run")).isNull();
+    }
+
+    @Test
+    void multiTableDagDeclaresSeparateWriterTaskIdentities() throws Exception {
+        var task = task("manual", "multi_stop");
+        var jobs = List.of(
+            new AddaxJobService.PerTableJob("a", "/opt/addax/a.json", "/tmp/a.json"),
+            new AddaxJobService.PerTableJob("b", "/opt/addax/b.json", "/tmp/b.json")
+        );
+        dagService.rebuildDagForTask(task, jobs);
+        var snapshot = dagService.runtimeControlSnapshot(task, "multi-run");
+        assertThat(snapshot.path("writerTaskIds").size()).isEqualTo(2);
+        assertThat(snapshot.path("writerTaskIds").get(0).asText()).isNotEqualTo(snapshot.path("writerTaskIds").get(1).asText());
+    }
 }

@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const fixture = vi.hoisted(() => ({
+	rows: [] as any[],
+	confirm: undefined as any,
+	cancel: vi.fn(),
+	success: vi.fn(),
+	info: vi.fn(),
+	error: vi.fn(),
+}));
+vi.mock("@/api/ingestion", () => ({
+	ingestionTaskAPI: {
+		getTask: vi.fn(async () => ({ id: 13, name: "订单接入", status: "active", syncMode: "full_refresh" })),
+		getExecutions: vi.fn(async () => ({ content: fixture.rows, totalElements: fixture.rows.length })),
+		cancelExecution: fixture.cancel,
+	},
+}));
+vi.mock("@/components/table", () => ({
+	CompactTable: ({ columns, dataSource }: any) => (
+		<table>
+			<tbody>
+				{dataSource.map((row: any) => (
+					<tr key={row.id}>
+						{columns.map((column: any, index: number) => (
+							<td key={column.key || index}>
+								{column.render ? column.render(row[column.dataIndex], row) : String(row[column.dataIndex] ?? "")}
+							</td>
+						))}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	),
+}));
+vi.mock("antd", () => {
+	const Box = ({ children }: any) => <div>{children}</div>;
+	const Input: any = ({ value, onChange }: any) => <input value={value || ""} onChange={onChange} />;
+	Input.Search = Input;
+	const Form: any = Box;
+	Form.useForm = () => [{ resetFields: vi.fn() }];
+	Form.Item = Box;
+	return {
+		Alert: ({ message, description }: any) => (
+			<div>
+				{message}
+				{description}
+			</div>
+		),
+		Button: ({ children, onClick, disabled, loading }: any) => (
+			<button disabled={disabled || loading} onClick={onClick}>
+				{children}
+			</button>
+		),
+		Card: Box,
+		DatePicker: { RangePicker: Box },
+		Drawer: ({ open, children }: any) => (open ? <div>{children}</div> : null),
+		Form,
+		Input,
+		Modal: Object.assign(({ open, children }: any) => (open ? <div>{children}</div> : null), {
+			confirm: (options: any) => {
+				fixture.confirm = options;
+			},
+		}),
+		message: { success: fixture.success, info: fixture.info, error: fixture.error, warning: vi.fn() },
+		Progress: Box,
+		Segmented: Box,
+		Select: Box,
+		Space: Box,
+		Spin: Box,
+		Tag: Box,
+		Tooltip: Box,
+		Typography: { Text: Box, Paragraph: Box, Title: Box },
+	};
+});
+import ExecutionHistoryTable from "./ExecutionHistoryTable";
+
+describe("execution cancellation", () => {
+	let host: HTMLDivElement;
+	let root: Root;
+	const row = (status: string) => ({
+		id: 90,
+		executionId: "ingestion_execution_90",
+		taskId: 13,
+		status,
+		triggerMode: "MANUAL",
+	});
+	const buttons = (text: string) =>
+		Array.from(host.querySelectorAll("button")).filter((button) => button.textContent === text);
+	const render = async (status = "running") => {
+		fixture.rows = [row(status)];
+		await act(async () => {
+			root.render(<ExecutionHistoryTable taskId={13} />);
+		});
+	};
+	beforeEach(() => {
+		vi.clearAllMocks();
+		fixture.confirm = undefined;
+		fixture.cancel.mockReset();
+		host = document.createElement("div");
+		document.body.append(host);
+		root = createRoot(host);
+		(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+	});
+	afterEach(async () => {
+		await act(async () => root.unmount());
+		host.remove();
+	});
+	it("submits an owned execution only after confirmation and keeps pending distinct from stopped", async () => {
+		await render();
+		expect(buttons("取消运行")).toHaveLength(1);
+		await act(async () => buttons("取消运行")[0].click());
+		expect(fixture.cancel).not.toHaveBeenCalled();
+		fixture.cancel.mockImplementation(async () => {
+			const result = {
+				...row("cancel_requested"),
+				errorMessage: "CANCEL_WAITING_FOR_RUNTIME_STOP：等待所有写入进程停止。",
+			};
+			fixture.rows = [result];
+			return result;
+		});
+		await act(async () => fixture.confirm.onOk());
+		expect(fixture.cancel).toHaveBeenCalledWith(13, 90);
+		expect(host.textContent).toContain("取消中");
+		expect(host.textContent).toContain("等待所有写入进程停止");
+		expect(host.textContent).not.toContain("CANCEL_WAITING");
+		expect(buttons("整批重跑")).toHaveLength(0);
+		expect(fixture.success).not.toHaveBeenCalled();
+		expect(fixture.info).toHaveBeenCalledWith(expect.stringContaining("等待"));
+	});
+	it("announces completion only when the backend confirms cancelled", async () => {
+		await render();
+		fixture.cancel.mockImplementation(async () => {
+			fixture.rows = [row("cancelled")];
+			return fixture.rows[0];
+		});
+		await act(async () => buttons("取消运行")[0].click());
+		await act(async () => fixture.confirm.onOk());
+		expect(host.textContent).toContain("已取消");
+		expect(buttons("取消运行")).toHaveLength(0);
+		expect(buttons("整批重跑")).toHaveLength(1);
+		expect(fixture.success).toHaveBeenCalledWith("本次运行已取消，写入已停止");
+	});
+	it("keeps a rejected command visible and does not misreport successful cancellation", async () => {
+		await render();
+		fixture.cancel.mockRejectedValue(new Error("没有取消权限"));
+		await act(async () => buttons("取消运行")[0].click());
+		await act(async () => {
+			await expect(fixture.confirm.onOk()).rejects.toThrow("没有取消权限");
+		});
+		expect(host.textContent).toContain("运行中");
+		expect(fixture.error).toHaveBeenCalledWith(expect.stringContaining("没有取消权限"));
+		expect(fixture.success).not.toHaveBeenCalled();
+	});
+	it("lets an unconfirmed cancellation be requested again and prevents rerun", async () => {
+		await render("cancel_requested");
+		expect(buttons("重新请求取消")).toHaveLength(1);
+		expect(buttons("整批重跑")).toHaveLength(0);
+		expect(buttons("失败重试")).toHaveLength(0);
+	});
+	it("does not call a concurrent success a successful cancellation", async () => {
+		await render();
+		fixture.cancel.mockImplementation(async () => {
+			fixture.rows = [row("success")];
+			return fixture.rows[0];
+		});
+		await act(async () => buttons("取消运行")[0].click());
+		await act(async () => fixture.confirm.onOk());
+		expect(host.textContent).toContain("成功");
+		expect(fixture.success).not.toHaveBeenCalled();
+		expect(fixture.info).toHaveBeenCalledWith("运行状态已更新，请查看执行记录");
+	});
+});

@@ -253,6 +253,20 @@ public class AirflowClient {
         }
     }
 
+
+    /** Airflow 2.9 native endpoint: exact run only, no past/future/upstream/downstream expansion. */
+    public void failTaskInstanceStrict(String dagId, String dagRunId, String taskId) {
+        AirflowSettings settings = resolveSettings();
+        if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl())
+            || !StringUtils.hasText(dagId) || !StringUtils.hasText(dagRunId) || !StringUtils.hasText(taskId))
+            throw new IllegalStateException("AIRFLOW_TASK_STOP_NOT_CONFIGURED");
+        URI uri = buildUri(settings, "/dags/" + encodePathSegment(dagId) + "/updateTaskInstancesState", null);
+        Map<String, Object> body = Map.of(
+            "dag_run_id", dagRunId, "task_id", taskId, "new_state", "failed", "dry_run", false,
+            "include_upstream", false, "include_downstream", false, "include_future", false, "include_past", false);
+        restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(body, defaultHeaders(settings)), Map.class);
+    }
+
     private static void sleepQuietly(long millis) {
         try {
             Thread.sleep(millis);

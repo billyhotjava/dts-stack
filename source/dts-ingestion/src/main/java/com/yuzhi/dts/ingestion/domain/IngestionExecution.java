@@ -39,6 +39,9 @@ public class IngestionExecution {
     @Column(name = "preparation_claimed_at")
     private Instant preparationClaimedAt;
 
+    @Column(name = "preparation_claim_required")
+    private Boolean preparationClaimRequired;
+
     @Column(name = "task_revision_id")
     private Long taskRevisionId;
 
@@ -147,6 +150,10 @@ public class IngestionExecution {
     private JsonNode incrementalReadSnapshot;
 
     @Type(JsonType.class)
+    @Column(name = "runtime_control_snapshot", columnDefinition = "jsonb")
+    private JsonNode runtimeControlSnapshot;
+
+    @Type(JsonType.class)
     @Column(name = "source_tables", columnDefinition = "jsonb")
     private JsonNode sourceTables;
 
@@ -181,6 +188,14 @@ public class IngestionExecution {
     public Instant getPreparationClaimedAt() { return preparationClaimedAt; }
 
     public void setPreparationClaimedAt(Instant value) { this.preparationClaimedAt = value; }
+
+    public Boolean getPreparationClaimRequired() { return preparationClaimRequired; }
+
+    public void setPreparationClaimRequired(Boolean value) { this.preparationClaimRequired = value; }
+
+    public JsonNode getRuntimeControlSnapshot() { return runtimeControlSnapshot; }
+
+    public void setRuntimeControlSnapshot(JsonNode value) { this.runtimeControlSnapshot = value; }
 
     public JsonNode getIncrementalReadSnapshot() { return incrementalReadSnapshot; }
 

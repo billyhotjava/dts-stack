@@ -727,7 +727,7 @@ public class AirflowDagService {
             from airflow import DAG
             from airflow.models import Variable
             from airflow.utils.template import literal
-            from airflow.providers.docker.operators.docker import DockerOperator
+            from dts_runtime.ingestion_operator import DtsIngestionDockerOperator as DockerOperator
             from docker.types import Mount
             %s
             ADDAX_IMAGE = os.getenv("ADDAX_IMAGE", "%s")
@@ -805,13 +805,41 @@ public class AirflowDagService {
             %s
             """.formatted(extraImports, addaxImage, addaxJobDir, defaultJobPath, buildAddaxCredentialSupportBlock(), lineageSupport,
                 dagId, scheduleLiteral, sourceTag, nameTag,
-                defaultJobPath, initTableBlock, taskId, lineageCallbacks, dependencyBlock);
+                defaultJobPath, initTableBlock, taskId, lineageCallbacks, dependencyBlock) + (fileSource ? "" : runtimeControlMarker(List.of(taskId)));
     }
 
     /**
      * Generate a DAG with one DockerOperator per table.
      * Each operator runs Addax with its own per-table job JSON file.
      */
+
+    private String runtimeControlMarker(List<String> writers) {
+        try {
+            return "\n# DTS_RUNTIME_CONTROL_WRITERS=" + JSON.writeValueAsString(writers) + "\n";
+        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+            throw new IllegalStateException("RUNTIME_CONTROL_WRITERS", failure);
+        }
+    }
+
+    /** Only a generated DAG declaring every writer can opt into the stop protocol. */
+    public JsonNode runtimeControlSnapshot(IngestionTask task, String runId) {
+        Path dagFile = resolveDagFile(resolveDagDir(task), task.getAirflowDagId());
+        try {
+            if (Files.size(dagFile) > 2 * 1024 * 1024) throw new IllegalStateException("RUNTIME_CONTROL_DAG_SIZE");
+            String prefix = "# DTS_RUNTIME_CONTROL_WRITERS=";
+            String declaration = Files.readAllLines(dagFile).stream().filter(line -> line.startsWith(prefix))
+                .findFirst().orElse(null);
+            if (declaration == null) return null; // Legacy/API/untracked SQL DAGs have no stop-proof capability.
+            List<String> writers = JSON.readValue(declaration.substring(prefix.length()),
+                new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {});
+            com.fasterxml.jackson.databind.node.ObjectNode snapshot = (com.fasterxml.jackson.databind.node.ObjectNode) new IngestionRuntimeControl().snapshot(dagFile, task.getAirflowDagId(), runId, writers);
+            snapshot.put("requiresCommitRecovery", AtomicModelRefreshPlan.required(task));
+            return snapshot;
+        } catch (IOException failure) {
+            throw new IllegalStateException("RUNTIME_CONTROL_DAG_READ_FAILED", failure);
+        }
+    }
+
     private String buildMultiTaskDagSource(String dagId, IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs) {
         String sourceTag = sanitizeTag(task == null ? null : task.getSourceType(), "source");
         String nameTag = sanitizeTag(task == null ? null : task.getName(), "ingestion");
@@ -828,7 +856,7 @@ public class AirflowDagService {
         sb.append("from airflow import DAG\n");
         sb.append("from airflow.models import Variable\n");
         sb.append("from airflow.utils.template import literal\n");
-        sb.append("from airflow.providers.docker.operators.docker import DockerOperator\n");
+        sb.append("from dts_runtime.ingestion_operator import DtsIngestionDockerOperator as DockerOperator\n");
         sb.append("from docker.types import Mount\n\n");
         sb.append(String.format("ADDAX_IMAGE = os.getenv(\"ADDAX_IMAGE\", \"%s\")\n", addaxImage));
         sb.append(String.format("ADDAX_JOB_DIR = os.getenv(\"ADDAX_JOB_DIR\", \"%s\")\n", addaxJobDir));
@@ -910,7 +938,7 @@ public class AirflowDagService {
             sb.append("    )\n\n");
         }
 
-        return sb.toString();
+        return sb.toString() + (isFileSourceType(task) ? "" : runtimeControlMarker(taskIds));
     }
 
     /** Shared by DAG generation and failed-table retry selection. */

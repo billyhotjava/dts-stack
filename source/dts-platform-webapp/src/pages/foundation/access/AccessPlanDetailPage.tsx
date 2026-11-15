@@ -29,6 +29,7 @@ import {
 } from "./accessSingleFlight";
 import { accessTargetMappings, isModelBoundAccess } from "./accessTargetSummary";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
+import { executionStatusPresentation } from "./shared/executionState";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
 
 const CHANGE_TYPE_LABELS: Record<string, string> = {
@@ -55,13 +56,7 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 	failed: "异常",
 };
 
-const EXECUTION_STATUS_COLORS: Record<string, string> = {
-	SUCCESS: "success",
-	RUNNING: "processing",
-	QUEUED: "blue",
-	FAILED: "error",
-	TIMEOUT: "warning",
-};
+
 
 const statusTag = (status?: string) => {
 	const normalized = String(status || "")
@@ -75,10 +70,8 @@ const statusTag = (status?: string) => {
 };
 
 const executionStatusTag = (status?: string) => {
-	const normalized = String(status || "")
-		.trim()
-		.toUpperCase();
-	return <Tag color={EXECUTION_STATUS_COLORS[normalized]}>{normalized || "未记录"}</Tag>;
+    const presentation = executionStatusPresentation(status);
+    return <Tag color={presentation.color}>{presentation.text}</Tag>;
 };
 
 const changeStatusTag = (status?: string) => {

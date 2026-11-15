@@ -1,0 +1,424 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-16",
+  "feature": "F2",
+  "task": "F2/S2/T02",
+  "taskStatus": "IN_PROGRESS",
+  "scope": {
+    "implemented": [
+      "new manual database Addax DAG stop protocol",
+      "durable cancellation intent before external signals",
+      "exact DAG/run/task stop requests",
+      "immutable per-attempt start/stop receipts",
+      "bounded cancellation observer",
+      "new controlled preparation evidence; legacy null remains uncertain",
+      "existing execution history cancellation actions and status"
+    ],
+    "remaining": [
+      "scheduled/legacy/API/file SQL writer enrollment",
+      "full-refresh target commit reconciliation (F2/S3/T02)",
+      "shared-target exclusion and queue fairness (F2/S2/T03)",
+      "orphan preparation recovery (F2/S2/T04)",
+      "real Airflow/Addax target row-count stop acceptance",
+      "formal delivery and actual page acceptance"
+    ]
+  },
+  "stages": {
+    "sourceTests": "PASS",
+    "postgresDevelopmentIntegration": "PASS",
+    "nativeOperatorConstructionSerialization": "PASS",
+    "realDockerStopAcceptance": "NOT_RUN",
+    "formalBuildDelivery": "NOT_RUN",
+    "deployment": "NOT_RUN",
+    "chrome95ActualPage": "NOT_RUN",
+    "businessAcceptance": "NOT_RUN"
+  },
+  "redEvidence": [
+    {
+      "kind": "existing defect",
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "artifact": "/tmp/f2-stop-pg-red.log",
+      "expectation": "Cancellation is committed before external signal; signal failure retains request",
+      "observed": "Signal ran in metadata transaction; exception rejected and rolled back cancellation"
+    },
+    {
+      "kind": "existing defect",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "artifact": "/tmp/f2-stop-legacy-red.log",
+      "expectation": "Legacy preparing without admission proof stays cancel_requested",
+      "observed": "cancelled"
+    },
+    {
+      "kind": "existing missing UI behavior",
+      "tests": 5,
+      "failed": 5,
+      "artifact": "/tmp/f2-stop-ui-red.log",
+      "observed": "Cancellation actions absent; pending cancellation could be rerun"
+    },
+    {
+      "kind": "new capability absent; not counted as product regression",
+      "tests": 0,
+      "setupErrors": 1,
+      "artifact": "/tmp/f2-stop-python-red.log",
+      "observed": "New operator module did not exist"
+    }
+  ],
+  "python": {
+    "ownTests": 17,
+    "statementCoveragePercent": 98,
+    "totalStatements": 120,
+    "missedStatements": 3,
+    "allExtraTests": 71,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "actualDependencyEnvironment": "isolated apache/airflow:slim-2.9.3-python3.12",
+    "dockerApi": "substituted in unit tests; no actual process-stop claim"
+  },
+  "frontend": {
+    "reactInteractions": 5,
+    "rowStatistics": 3,
+    "legacyCssFallbacks": 4,
+    "projectionAndPageContracts": 15,
+    "typeCheck": "PASS",
+    "actualPage": "NOT_RUN",
+    "browserPolicy": "Chrome 95; formal legacy build and real page checks still pending"
+  },
+  "budgets": {
+    "maxRecordBytes": 65536,
+    "maxDirectoryEntriesPerExecution": 4096,
+    "maxWriters": 1024,
+    "maxWriterIdentityCharacters": 250,
+    "cancellationBatchSize": 50
+  },
+  "nativeApi": {
+    "version": "Airflow 2.9.3",
+    "dockerProvider": "3.12.2",
+    "stopPath": "POST /dags/{dag_id}/updateTaskInstancesState",
+    "payload": {
+      "dag_run_id": "exact owned run",
+      "task_id": "one declared writer",
+      "new_state": "failed",
+      "dry_run": false,
+      "include_upstream": false,
+      "include_downstream": false,
+      "include_future": false,
+      "include_past": false
+    },
+    "source": "read-only inspection of installed OpenAPI and endpoint schema; MockRest request validation"
+  },
+  "graph": {
+    "indexRebuilt": true,
+    "productRuntimeIncludedViaGitnexusignore": true,
+    "preEditRisks": {
+      "IngestionExecution": "CRITICAL",
+      "AirflowClient": "HIGH",
+      "IngestionExecutionRepository": "HIGH",
+      "IngestionTaskService": "MEDIUM",
+      "IngestionExecutionCommandService": "MEDIUM",
+      "AirflowDagService": "MEDIUM",
+      "AirflowExecutionSyncService": "MEDIUM"
+    },
+    "changeAnalysis": "PASS",
+    "globalLimitations": [
+      "execution flow ranking/branch/depth budgets truncate global flow enumeration",
+      "cross-language property access and dynamic imports can remain unresolved",
+      "empty callers or absent process is not proof of no use"
+    ],
+    "scope": "all",
+    "partial": false,
+    "truncated": false,
+    "flagsDefaultedFromAbsence": true,
+    "rawResult": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/graph-runtime-stop-precommit-20261116.json",
+    "rawSha256": "5f7389a9eac3cee6c93d8e9281b9fb75abbb30b045b87365e090907532673b85",
+    "summary": {
+      "changed_count": 393,
+      "affected_count": 5,
+      "changed_files": 70,
+      "risk_level": "medium"
+    },
+    "indexIndexedAt": "2026-11-15T19:30:24.788Z",
+    "indexCommit": "b845be103524f634e6dc21c07245e476790d7d29",
+    "indexedSourceCount": 22,
+    "indexedSourceHashesMatch": true,
+    "sharedIndexRecovery": "Own final rebuild lost staging CSV during concurrent analysis; verified the subsequently completed shared index with no in-progress marker and all 22 parseable owned-source hashes matching tested bytes.",
+    "pythonDynamicDispatch": "UNKNOWN callers: generated single/multi DAG imports confirmed by literal search; actual Airflow/Docker subclass construction and serialization passed. Zero callers not treated as unused.",
+    "includesOtherSessionChanges": true
+  },
+  "toolingFailuresNotCountedAsProductDefects": [
+    "host Python 3.7 cannot parse existing tests",
+    "plain Python image lacks Airflow dependency",
+    "host Biome requires newer glibc; isolated formatting passed",
+    "test fixture PerTableJob constructor/throws fixes",
+    "concurrent Maven rebuild made a shared class temporarily unavailable; rerun after other build ended",
+    "first Vitest command used unsupported minWorkers option; rerun with installed Vitest 4 option"
+  ],
+  "commands": {
+    "java": "flock -w 30 /tmp/dts-v224-maven-test.lock docker run --rm --network container:dts-model-fixes-test-20261113 --memory 2g --security-opt seccomp=unconfined --ulimit core=0 -e MAVEN_OPTS=-Xmx768m --env-file /tmp/f2-b1-pg.env -v /opt/prod/s10/v2.2.4:/workspace -v /root/.m2:/root/.m2 -w /workspace/source maven:3.9.9-eclipse-temurin-21 ./mvnw -o -q -pl dts-ingestion -am -Dtest=IncrementalSyncServiceTest,IngestionTaskFullRefreshExecutionTest,AirflowExecutionSyncServiceTest,AddaxJobServiceTest,IngestionTaskExecutionFilterTest,IngestionTaskAdmissionTransactionTest,ApiHttpSourceConnectorTest,ApiSourceConfigNormalizerTest,ApiHttpEngineTest,ApiIngestionExecutorTest,ApiRawLandingServiceTest,AtomicModelRefreshPostgresIT,ModelFileBatchPostgresIT,OdsReadinessEvidencePostgresIT,IncrementalReadSnapshotPostgresIT,ExecutionPollingPostgresIT,IngestionPreparationPostgresIT,AirflowPinnedTriggerTest,AirflowAdapterTest,IngestionExecutionCommandServiceTest,IngestionTaskServiceTest,IngestionTaskResourceTest,IngestionRuntimeControlTest,IngestionCancellationObserverTest,AirflowClientTest,AirflowDagServiceTest -Dsurefire.failIfNoSpecifiedTests=false test",
+    "python": "docker run --rm --network none --memory 1g --user 0:0 --security-opt seccomp=unconfined -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/home/airflow/.local/lib/python3.12/site-packages -e AIRFLOW_HOME=/tmp/f2-airflow-unit -v /opt/prod/s10/v2.2.4:/workspace:ro -w /workspace --entrypoint python apache/airflow:slim-2.9.3-python3.12 -B -m unittest discover -s services/dts-airflow/extra/tests",
+    "vitest": "/opt/agent-tools/node/bin/node node_modules/vitest/vitest.mjs run src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx src/pages/foundation/access/shared/executionRowStats.test.ts tools/postcss/legacy-css-fallbacks.test.ts --maxWorkers=1",
+    "nodeTests": "/opt/agent-tools/node/bin/node --experimental-strip-types --test src/pages/foundation/access/accessWorkspaceAdapter.test.ts src/pages/foundation/access/AccessPlanDetailPage.source-contract.test.ts src/pages/foundation/access/DataIntegrationMenu.source-contract.test.ts",
+    "types": "/opt/agent-tools/node/bin/node --max-old-space-size=2048 node_modules/typescript/bin/tsc --noEmit --pretty false",
+    "index": "node .gitnexus/run.cjs analyze --index-only --force"
+  },
+  "secrets": "No credential values recorded; development fixture connection read from protected env file",
+  "logs": [
+    "/tmp/f2-stop-regression.log",
+    "/tmp/f2-stop-airflow-python312-regression.log",
+    "/tmp/f2-stop-python-final.log",
+    "/tmp/f2-stop-python-coverage.txt",
+    "/tmp/f2-stop-native-operator-smoke.log",
+    "/tmp/f2-stop-ui-final.log",
+    "/tmp/f2-stop-ui-regression.log",
+    "/tmp/f2-stop-ui-types.log",
+    "/tmp/f2-stop-source-frozen-index.log"
+  ],
+  "testedSource": {
+    "baseCommit": "b845be103524f634e6dc21c07245e476790d7d29",
+    "workingTreeTests": true,
+    "sha256": {
+      ".gitnexusignore": "c0cd1e62af4b3564140fddfa9903c573e83fac1296600f9585e582bef53f7f88",
+      "services/dts-airflow/dags/.airflowignore": "e4bdf4095d1c38c4bf1837e4e774a2fd3d356f7180d596aca3ea90e857cc5d9d",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java": "ac5538beae4707a77bf0bf46b81a301b05a1d14980b8fc2899090e8f79f24d6d",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java": "d97c09245f8e1275e8fffbf8bd1c1e776345df308ac0117ad77ad98542e1f948",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java": "eac4a82dd36af978a1589572439061fd06b7df70da31f9fbcd9007a0bf3ff343",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "e3a2f43a7cafe362effa7c4768bcd671a37c6ae14541336279b6e4096bc62b80",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowClient.java": "87be870923918d19ced7818c2803f0342ea9584a8ab9bf22968fbe9272a29f09",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java": "0f4ce0c0c1ae221293bcbf0b707351aadd4b1761ec8fcc8ac29debeef3693ada",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java": "4570ceeea73b1b8e0abb1aa94670e997093a9c4ead2fd0e16405e6f4038acc78",
+      "source/dts-ingestion/src/main/resources/config/liquibase/master.xml": "4ad99317ca1a420747e3a1b8a6c7af9c775fc8d8c67a3bd7029552991f23dc02",
+      "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandServiceTest.java": "319638fd533b6a67f1cd5da188da266f0773d00944a571bb6846d84dcb6cdd9a",
+      "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java": "91e758fdfadd4f462789482aa92ca3ebde5578a1390ea462058678a6589f29dc",
+      "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowClientTest.java": "db2a05dfa8edbbb24563fe21a9ec9d71874208eaca3989d3ac9dc8257881ba24",
+      "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagServiceTest.java": "5620d8d7587e7981b9b9755288403bc4d95e39301f8ec81e3c29dbabab2c3b36",
+      "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanDetailPage.tsx": "da71b23e8cbe34bce5e45bf8eaabea71a2708df7892de57ef7d6a47ca8b0a828",
+      "source/dts-platform-webapp/src/pages/foundation/access/accessWorkspaceAdapter.ts": "3f056ce5802c304777c98a57833342536c9bba8adce309cc6719b5e97f61b689",
+      "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx": "ea6299ebb0f5b044912320d13ab1053d78e3e174a4c82c2bc6f13a35fb6a659a",
+      "services/dts-airflow/extra/dts_runtime/ingestion_operator.py": "324c34141ce23a4951357253d86f23df34e14ed3b92a1a7a6f8764c24d3ab63a",
+      "services/dts-airflow/extra/tests/test_ingestion_operator.py": "2914be16f015f8b2f2ff3a8981bf318ece5db19eab46637c75be98299715b76e",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeControl.java": "a9dedd2c2e387981dbaa1098f391942c3baad81456170ee86c28f1712db3fbea",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionCancellationObserver.java": "67778c8e348a13efc2b430eb9c06fdfbdd6c4b50035c0c7a646057ec41b50ede",
+      "source/dts-ingestion/src/main/resources/config/liquibase/changelog/20261116_03_ingestion_runtime_control_snapshot.xml": "9e9008f2f32ffb7510f890c96e4eecee42a9fbc413cdf57f12dae143de475408",
+      "source/dts-ingestion/src/main/resources/config/liquibase/changelog/20261116_04_ingestion_cancellation_poll_index.xml": "e0a34aeef22ddb8887e7d61646d0076e721395c10f49b708ab88b3db04f66778",
+      "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeControlTest.java": "768ceb84f24d903cb272b5cbe0b1871928b75cb92c91937c2a25fc1706078af8",
+      "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionCancellationObserverTest.java": "aee003648e4c1bd902d296ad725f29e08c9b5cef61874e54ff45a2afff00224d",
+      "source/dts-platform-webapp/src/pages/foundation/access/shared/executionState.ts": "78a1551886b9778c322aea4068fe81ae26f870e72f72e57a7d69061be3036b24",
+      "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx": "3b9335122b0edc868afd2d35b77008536eb6713475a35365eb555e5a304b609c"
+    }
+  },
+  "java": {
+    "suites": 26,
+    "totals": {
+      "tests": 431,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "rows": [
+      {
+        "name": "IncrementalSyncServiceTest",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionTaskFullRefreshExecutionTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AirflowExecutionSyncServiceTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AddaxJobServiceTest",
+        "tests": 57,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionTaskExecutionFilterTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionTaskAdmissionTransactionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiHttpSourceConnectorTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiSourceConfigNormalizerTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiHttpEngineTest",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiIngestionExecutorTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ApiRawLandingServiceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AtomicModelRefreshPostgresIT",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ModelFileBatchPostgresIT",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "OdsReadinessEvidencePostgresIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IncrementalReadSnapshotPostgresIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "ExecutionPollingPostgresIT",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionPreparationPostgresIT",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AirflowPinnedTriggerTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AirflowAdapterTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionExecutionCommandServiceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionTaskServiceTest",
+        "tests": 97,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionTaskResourceTest",
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionRuntimeControlTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "IngestionCancellationObserverTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AirflowClientTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AirflowDagServiceTest",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "nativeOperatorSmoke": {
+    "airflow": "2.9.3",
+    "dockerProvider": "3.12.2",
+    "nativeSubclassConstructed": true,
+    "serialized": true,
+    "dockerStarted": false
+  },
+  "logSha256": {
+    "/tmp/f2-stop-regression.log": "a60d69d547479378e676a80e3251bd3622caee8fde57a5af85420ba4427d561d",
+    "/tmp/f2-stop-airflow-python312-regression.log": "8d0723df098cde6d2476cfd1414b9d24cb3ffa4b38407b88955fec471baf03dd",
+    "/tmp/f2-stop-python-final.log": "0153458ef8ef291e3a970817721a6a0542b31d10cccdcd4b96c33e0dc32715e1",
+    "/tmp/f2-stop-python-coverage.txt": "40f26e8cc0eac2a48a9f0714faa2ed8cc7202906e2d809dfe73f5623a81697cf",
+    "/tmp/f2-stop-native-operator-smoke.log": "2c51fd74a8eaede834b2db42751977855275f6ee9fb4179064c73e8f6635fedb",
+    "/tmp/f2-stop-ui-final.log": "fb4608b1cb3ce1fd71cfee05adb064d2b67055d767930f3fd1d02adddf2035b8",
+    "/tmp/f2-stop-ui-regression.log": "907abf1adda44773842d64c14e7c514473a846ed01dc61f8ea0883063dc87d65",
+    "/tmp/f2-stop-ui-types.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/tmp/f2-stop-source-frozen-index.log": "d6916285d2f3e0e7b03a4e5749c00ca553b966a4be297ad98f0a01e949d37667"
+  }
+}

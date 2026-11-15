@@ -1,2 +1,5 @@
-# Vendored OpenMetadata/Airflow runtime copy; DTS product sources live under source/.
-services/dts-airflow/extra/
+# Keep vendored OpenMetadata/Airflow dependencies out of the product graph.
+services/dts-airflow/extra/*
+# DTS-owned execution helpers and their tests are product sources.
+!services/dts-airflow/extra/dts_runtime/
+!services/dts-airflow/extra/tests/
