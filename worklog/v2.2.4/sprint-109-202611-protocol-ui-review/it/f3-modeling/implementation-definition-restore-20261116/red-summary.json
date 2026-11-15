@@ -1,0 +1,84 @@
+[
+  {
+    "file": "f3-definition-restore-red.xml",
+    "tests": "6",
+    "failures": "3",
+    "errors": "2",
+    "skipped": "0",
+    "cases": [
+      {
+        "name": "strictAuditFailureRollsBackTheHeadSnapshotAndRestoreLink",
+        "result": "failure",
+        "message": "\nExpecting actual throwable to be an instance of:\n  java.lang.IllegalStateException\nbut was:\n  java.lang.UnsupportedOperationException: Red-phase scaffold: historical definition restore is not implemented\n at com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestoreService.restore(ModelDefinitionRestoreService.java:29)\n at com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestorePostgresIT.lambda$restore$8(ModelDefinitionRestorePostgresIT.java:181)\n at org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:140)\n ...(77 remaining lines not displayed - this can be changed with Assertions.setMaxSta"
+      },
+      {
+        "name": "restoresHistoryIntoTheNextDraftAndKeepsBothOldSnapshots",
+        "result": "error",
+        "message": "Red-phase scaffold: historical definition restore is not implemented"
+      },
+      {
+        "name": "provenanceForeignKeysRejectWrongChecksumsAndTenant",
+        "result": "pass",
+        "message": ""
+      },
+      {
+        "name": "wrongHistoricalChecksumCannotRestoreAnotherSnapshot",
+        "result": "failure",
+        "message": "\nExpecting actual throwable to be an instance of:\n  com.yuzhi.dts.platform.service.modeling.ModelSpecException\nbut was:\n  java.lang.UnsupportedOperationException: Red-phase scaffold: historical definition restore is not implemented\n at com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestoreService.restore(ModelDefinitionRestoreService.java:29)\n at com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestorePostgresIT.lambda$restore$8(ModelDefinitionRestorePostgresIT.java:181)\n at org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:140)\n ...(78 remaining lines not displayed - this can be change"
+      },
+      {
+        "name": "sameDefinitionStillCreatesAnExplicitNewRevision",
+        "result": "error",
+        "message": "Red-phase scaffold: historical definition restore is not implemented"
+      },
+      {
+        "name": "staleCurrentPinsCannotAppendAnotherDraft",
+        "result": "failure",
+        "message": "\nExpecting actual throwable to be an instance of:\n  com.yuzhi.dts.platform.service.modeling.ModelSpecException\nbut was:\n  java.lang.UnsupportedOperationException: Red-phase scaffold: historical definition restore is not implemented\n at com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestoreService.restore(ModelDefinitionRestoreService.java:29)\n at com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestorePostgresIT.lambda$restore$8(ModelDefinitionRestorePostgresIT.java:181)\n at org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:140)\n ...(78 remaining lines not displayed - this can be change"
+      }
+    ]
+  },
+  {
+    "file": "f3-definition-restore-ownership-red.xml",
+    "tests": "4",
+    "failures": "3",
+    "errors": "1",
+    "skipped": "0",
+    "cases": [
+      {
+        "name": "offlineMaintenanceKeepsPhysicalFieldChangesInTheImportedCode",
+        "result": "failure",
+        "message": "\nExpecting code to raise a throwable."
+      },
+      {
+        "name": "importedOdsStructureProtectionSurvivesTransferToPlatformMaintenance",
+        "result": "error",
+        "message": "Cannot deserialize value of type `com.yuzhi.dts.platform.service.modeling.ModelSpecContract$ModelType` from String \"INTEGRATED\": not one of the values accepted for Enum class: [APPLICATION, SOURCE, FACT, SUMMARY, DIMENSION]\n at [Source: UNKNOWN; byte offset: #UNKNOWN] (through reference chain: com.yuzhi.dts.platform.service.modeling.ModelSpecContract$ModelSpecView[\"modelType\"])"
+      },
+      {
+        "name": "platformCodeModelsCannotRestoreAFieldContractWithoutTheirCode",
+        "result": "failure",
+        "message": "\nExpecting code to raise a throwable."
+      },
+      {
+        "name": "maintenanceMetadataFailureDoesNotBecomeAPermissionToRestoreCodeFields",
+        "result": "failure",
+        "message": "\nExpecting code to raise a throwable."
+      }
+    ]
+  },
+  {
+    "file": "f3-definition-restore-ownership-ods-red.xml",
+    "tests": "1",
+    "failures": "1",
+    "errors": "0",
+    "skipped": "0",
+    "cases": [
+      {
+        "name": "importedOdsStructureProtectionSurvivesTransferToPlatformMaintenance",
+        "result": "failure",
+        "message": "\nexpected: \"MODEL_ODS_STRUCTURE_FROM_PACKAGE\"\n but was: \"MODEL_SPEC_LEGACY_READONLY\""
+      }
+    ]
+  }
+]

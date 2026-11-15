@@ -539,6 +539,97 @@ public class ModelSpecApplicationService {
         return replacement;
     }
 
+    record DefinitionRestoreDraft(ModelSpecView previous, ModelSpecView modelSpec) {}
+
+    /**
+     * Canonical design-only writer used by the restore transaction, which also persists provenance
+     * and strict audit. Saved implementation code and every published/deployed/runtime pin stay untouched.
+     */
+
+    @Transactional(timeout = 30)
+    DefinitionRestoreDraft restoreHistoricalDefinition(
+        String tenantId, String actorId, UUID modelSpecId, ExpectedVersion expected,
+        ModelRevisionRef source, String sourceChecksum
+    ) {
+        requireServerContext(tenantId, actorId);
+        requireCanonicalWriteEnabled();
+        StoredModelSpec stored = repository.findCurrent(tenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
+        ModelSpecView current = compatibilityReader.read(stored);
+        planWriteAccess.requireEdit(tenantId, modelSpecId, actorId);
+        DomainResolution currentDomain = validateWriteContext(tenantId, actorId, current.planId(), current.domainId());
+        requireExpected(current, expected);
+        if (current.status() != ModelStatus.DRAFT && current.status() != ModelStatus.PUBLISHED) {
+            throw new ModelSpecException("MODEL_SPEC_STATUS_READONLY", "仅可从可维护模型派生新的草稿修订", ModelSpecException.Kind.CONFLICT);
+        }
+        ModelSpecView historical = revision(tenantId, source);
+        if (!Objects.equals(historical.checksum(), sourceChecksum)) {
+            throw new ModelSpecException("MODEL_DEFINITION_RESTORE_SOURCE_CONFLICT",
+                "指定历史设计的校验值不一致，请重新核对来源修订", ModelSpecException.Kind.CONFLICT);
+        }
+        if (ModelSpecContract.hasHistoricalTypeBoundaryViolation(current) ||
+            ModelSpecContract.hasHistoricalTypeBoundaryViolation(historical)) {
+            throw new ModelSpecException("MODEL_SPEC_LEGACY_READONLY", "存在非规范历史类型边界，不能直接恢复为可编辑设计", ModelSpecException.Kind.CONFLICT);
+        }
+        if (!Objects.equals(current.planId(), historical.planId()) || current.modelType() != historical.modelType() ||
+            current.layer() != historical.layer() || current.implementationMode() != historical.implementationMode() ||
+            !Objects.equals(current.dimensionDefinitionRef(), historical.dimensionDefinitionRef())) {
+            throw new ModelSpecException("MODEL_DEFINITION_RESTORE_BOUNDARY_CHANGED",
+                "历史设计的规划、模型类型、分层、加工归属或维度定义绑定已变化，请通过对应调整流程处理", ModelSpecException.Kind.UNPROCESSABLE);
+        }
+        var currentProfile = current.dimensionProfile();
+        var sourceProfile = historical.dimensionProfile();
+        if (!Objects.equals(currentProfile == null ? null : currentProfile.dimensionCode(), sourceProfile == null ? null : sourceProfile.dimensionCode()) ||
+            !Objects.equals(currentProfile == null ? null : currentProfile.reuseScope(), sourceProfile == null ? null : sourceProfile.reuseScope())) {
+            throw new ModelSpecException("MODEL_DEFINITION_RESTORE_BOUNDARY_CHANGED",
+                "历史设计的逻辑维度身份已变化，不能通过恢复替换现有身份", ModelSpecException.Kind.UNPROCESSABLE);
+        }
+        if (!Objects.equals(current.domainId(), historical.domainId())) {
+            requireDomainCorrection(tenantId, actorId, current, currentDomain, historical.domainId(), true);
+        } else if (current.domainId() != null) {
+            requireDataDomain(currentDomain);
+        }
+        if (current.implementationMode() == ImplementationMode.DBT_MANAGED) {
+            try {
+                ModelImplementationMaintenanceService.requireSameFieldStructure(modelSpecId, current.fields(), historical.fields());
+            } catch (ModelSpecException mismatch) {
+                ModelSpecException failure = new ModelSpecException("MODEL_DEFINITION_RESTORE_CODE_FIELDS_MAINTAINED",
+                    "历史设计的字段结构与当前代码维护的结构不同，请通过对应加工工程提交；本操作不会恢复加工代码。",
+                    ModelSpecException.Kind.CONFLICT);
+                failure.initCause(mismatch);
+                throw failure;
+            }
+        }
+        resolveModelWarehouseLayer(historical.warehouseLayerCode(), historical.layer());
+        ModelSpecView replacement = codec.toRestoredView(current, historical, clock.instant());
+        requireDimensionDefinitionRef(replacement);
+        rejectIssues(ModelSpecContract.validateDefinitionView(replacement));
+        requireUniqueDimensionVariant(tenantId, replacement, current.id());
+        validateDataMartContext(tenantId, replacement.domainId(), replacement.dataMartId());
+        validateBusinessContext(tenantId, replacement.modelType(), replacement.domainId(), replacement.dataMartId(),
+            replacement.businessProcessId(), replacement.subjectDomainId());
+        validateDefinitionSources(tenantId, actorId, replacement.planId(), replacement.sourceRefs());
+        validateDimensionDefinition(tenantId, replacement.modelType(), replacement.dimensionDefinitionRef(),
+            replacement.dataMartId(), replacement.fields(), false, false);
+        validateReferences(tenantId, replacement.planId(), replacement.id(), replacement.modelType(),
+            replacement.dependsOn(), replacement.dimensionRefs());
+        String snapshot = codec.write(replacement);
+        int changed;
+        try {
+            changed = current.status() == ModelStatus.PUBLISHED
+                ? repository.compareAndSetPublishedToDraftV2(tenantId, actorId, current.revision(), current.checksum(), replacement, snapshot)
+                : repository.compareAndSetV2(tenantId, actorId, current.revision(), current.checksum(), replacement, snapshot);
+        } catch (DataIntegrityViolationException conflict) {
+            ModelSpecException translated = translateConstraint(conflict);
+            translated.initCause(conflict);
+            throw translated;
+        }
+        if (changed == 0) {
+            throw revisionConflict(compatibilityReader.read(repository.findCurrent(tenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId))));
+        }
+        repository.insertV2Revision(tenantId, actorId, replacement, snapshot);
+        return new DefinitionRestoreDraft(current, replacement);
+    }
+
     /**
      * Synchronizes the canonical logical fields with one statically validated dbt model.
      *
@@ -1401,7 +1492,8 @@ public class ModelSpecApplicationService {
         if (
             current.status() == ModelStatus.ARCHIVED ||
             (current.status() == ModelStatus.DRAFT && !repository.hasReclassificationEvidence(serverTenantId, modelSpecId) &&
-                !repository.hasDefinitionPublicationHistory(serverTenantId, modelSpecId))
+                !repository.hasDefinitionPublicationHistory(serverTenantId, modelSpecId) &&
+                !repository.hasDefinitionRestoreHistory(serverTenantId, modelSpecId))
         ) {
             throw new ModelSpecException(
                 "MODEL_SPEC_ARCHIVE_STATUS_INVALID",

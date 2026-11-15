@@ -2044,6 +2044,24 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
+    void archivesARestoredDraftWithoutDeletingItsRetainedDesignHistory() {
+        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-restored", "customer_detail"), NOW);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
+        when(compatibilityReader.read(any())).thenReturn(current);
+        when(repository.hasDefinitionRestoreHistory(TENANT, MODEL_ID)).thenReturn(true);
+        when(repository.compareAndSetLifecycle(
+            eq(TENANT), eq(ACTOR), eq(current.revision()), eq(current.checksum()), eq(ModelStatus.DRAFT), any()
+        )).thenReturn(1);
+        when(repository.updateV2RevisionLifecycle(eq(TENANT), eq(ACTOR), eq(ModelStatus.DRAFT), any(), anyString())).thenReturn(1);
+
+        ModelSpecView archived = service.archive(TENANT, ACTOR, MODEL_ID,
+            new ExpectedVersion(MODEL_ID, current.revision(), current.checksum()));
+        assertThat(archived.status()).isEqualTo(ModelStatus.ARCHIVED);
+        verify(repository).hasSelectableDefinitionPublications(TENANT, MODEL_ID);
+        verify(repository, never()).deleteDraft(anyString(), any(), anyInt(), anyString());
+    }
+
+    @Test
     void aSelectableDefinitionRequiresWithdrawalBeforeArchiving() {
         ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-definition", "customer_detail"), NOW);
         when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));

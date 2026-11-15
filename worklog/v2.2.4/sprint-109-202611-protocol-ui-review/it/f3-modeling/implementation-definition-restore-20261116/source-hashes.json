@@ -1,0 +1,13 @@
+{
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java": "f75a0cb84ad0007fea597e20c7072d7dfbd5d954accd4384e9115918bf32969b",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java": "797c93aa15b65ddb69fb1c0d7584020a3044e223a5f7a4faae871fa5dd4a1010",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java": "bbaf2ea998cdfb9d0d197e121041980fb9cc8983bfd162ade124749a0f3dbb0d",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java": "352dc7c0b0c9625a9558c53e0ea0afcf461b34e0ee669a829c96a3ff261f440e",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java": "d3d6a444ecb200fbbea05e7c237ec9793a708a3e6820669b9876973bebabb552",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java": "fbf454d5a49f916b2d4d238e54eb9ebf5194821841e6cfec5f8d2d0196f20c11",
+  "source/dts-platform/src/main/resources/config/liquibase/master.xml": "f36c2ef04dab28ac70aa2626240b85734337df25868c5c4b899b1ed0c44758e6",
+  "source/dts-platform/src/main/resources/config/liquibase/changelog/20261116_02_model_definition_restore.xml": "d27b438bd521626c9904d7c690ca62b5a94bbeaacd3d7c0d83650d7c6ab1599d",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java": "70135f74a3a5346eccc665ace3ccf82869747dea9c4c1110dc386efad254dc28",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java": "127deb3fd2c0e8189ac0844c8181714765199748690f4324f05fc0b6d007edc3",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java": "4e8f98755008ffaee223bf12840d615073d78ec8a79aa59f846fdc31c9b57393"
+}

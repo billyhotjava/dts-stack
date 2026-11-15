@@ -106,6 +106,13 @@ public class ModelSpecSnapshotCodec {
         );
     }
 
+    /** Copies a server-read historical definition into a fresh DRAFT without carrying lifecycle state. */
+    public ModelSpecView toRestoredView(ModelSpecView current, ModelSpecView historical, Instant now) {
+        CreateModelSpecCommand content = asCreate(historical);
+        return toView(current.id(), content, ModelStatus.DRAFT, current.revision() + 1,
+            contentChecksum(content), current.createdAt(), now, historical.dimensionDefinitionRef());
+    }
+
     public ModelSpecView toReclassifiedView(
         ModelSpecView current,
         CreateModelSpecCommand projectedContent,

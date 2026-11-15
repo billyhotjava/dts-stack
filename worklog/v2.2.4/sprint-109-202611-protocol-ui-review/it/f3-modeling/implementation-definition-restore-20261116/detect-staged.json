@@ -1,0 +1,1205 @@
+{
+  "summary": {
+    "changed_count": 155,
+    "affected_count": 9,
+    "changed_files": 26,
+    "risk_level": "high"
+  },
+  "changed_symbols": [
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java:ModelDefinitionRestoreRepository",
+      "name": "ModelDefinitionRestoreRepository",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java:ModelDefinitionRestoreRepository.jdbc",
+      "name": "jdbc",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java:ModelDefinitionRestoreRepository.ModelDefinitionRestoreRepository#1",
+      "name": "ModelDefinitionRestoreRepository",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java:ModelDefinitionRestoreRepository.append#2",
+      "name": "append",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java:ModelDefinitionRestoreRepository.find#3",
+      "name": "find",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java:ModelDefinitionRestoreRepository.map#2",
+      "name": "map",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionRestoreRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java:ModelSpecRepository",
+      "name": "ModelSpecRepository",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java:ModelSpecRepository.hasDefinitionRestoreHistory#2",
+      "name": "hasDefinitionRestoreHistory",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService",
+      "name": "ModelDefinitionRestoreService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Command.comment#0",
+      "name": "comment",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Command.expectedChecksum#0",
+      "name": "expectedChecksum",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Command.expectedRevision#0",
+      "name": "expectedRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Command.sourceChecksum#0",
+      "name": "sourceChecksum",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Command.sourceRevision#0",
+      "name": "sourceRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Command",
+      "name": "Command",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.checksum#0",
+      "name": "checksum",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.modelSpecId#0",
+      "name": "modelSpecId",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.revision#0",
+      "name": "revision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.sourceChecksum#0",
+      "name": "sourceChecksum",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.sourceRevision#0",
+      "name": "sourceRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance",
+      "name": "Provenance",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.actorId#0",
+      "name": "actorId",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.comment#0",
+      "name": "comment",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Provenance.createdAt#0",
+      "name": "createdAt",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Result.modelSpec#0",
+      "name": "modelSpec",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Result.restoredFrom#0",
+      "name": "restoredFrom",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:Result",
+      "name": "Result",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.models",
+      "name": "models",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.history",
+      "name": "history",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.audit",
+      "name": "audit",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.maintenance",
+      "name": "maintenance",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.ModelDefinitionRestoreService#4",
+      "name": "ModelDefinitionRestoreService",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.restore#4:32:org.springframework.transaction.annotation.Transactional:behavior:transactional",
+      "name": "@Transactional",
+      "type": "CodeElement",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.restore#4",
+      "name": "restore",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.provenance#3:56:org.springframework.transaction.annotation.Transactional:behavior:transactional",
+      "name": "@Transactional",
+      "type": "CodeElement",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.provenance#3",
+      "name": "provenance",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java:ModelDefinitionRestoreService.requireCommand#2",
+      "name": "requireCommand",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestoreService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService",
+      "name": "ModelSpecApplicationService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionRestoreDraft.modelSpec#0",
+      "name": "modelSpec",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionRestoreDraft.previous#0",
+      "name": "previous",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:DefinitionRestoreDraft",
+      "name": "DefinitionRestoreDraft",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.restoreHistoricalDefinition#6:549:org.springframework.transaction.annotation.Transactional:behavior:transactional",
+      "name": "@Transactional",
+      "type": "CodeElement",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.restoreHistoricalDefinition#6",
+      "name": "restoreHistoricalDefinition",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java:ModelSpecApplicationService.archive#4",
+      "name": "archive",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java:ModelSpecSnapshotCodec",
+      "name": "ModelSpecSnapshotCodec",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java:ModelSpecSnapshotCodec.toRestoredView#3",
+      "name": "toRestoredView",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource",
+      "name": "ModelDefinitionRestoreResource",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.actors",
+      "name": "actors",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.tenant",
+      "name": "tenant",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.ModelDefinitionRestoreResource#3",
+      "name": "ModelDefinitionRestoreResource",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.restore#3",
+      "name": "restore",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.restore#3:32:org.springframework.security.access.prepost.PreAuthorize:behavior:authorization",
+      "name": "@PreAuthorize",
+      "type": "CodeElement",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.provenance#2",
+      "name": "provenance",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.provenance#2:42:org.springframework.security.access.prepost.PreAuthorize:behavior:authorization",
+      "name": "@PreAuthorize",
+      "type": "CodeElement",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.command#2",
+      "name": "command",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.invalid#0",
+      "name": "invalid",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java:ModelDefinitionRestoreResource.failure#1",
+      "name": "failure",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT",
+      "name": "ModelDefinitionRestorePostgresIT",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.ACTOR",
+      "name": "ACTOR",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.TENANT",
+      "name": "TENANT",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.NOW",
+      "name": "NOW",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.binding",
+      "name": "binding",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.domain",
+      "name": "domain",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.plan",
+      "name": "plan",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.access",
+      "name": "access",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.domainWrites",
+      "name": "domainWrites",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.domainReads",
+      "name": "domainReads",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.sources",
+      "name": "sources",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.audit",
+      "name": "audit",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.maintenance",
+      "name": "maintenance",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.dataSource",
+      "name": "dataSource",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.jdbc",
+      "name": "jdbc",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.tx",
+      "name": "tx",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.models",
+      "name": "models",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.codec",
+      "name": "codec",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.app",
+      "name": "app",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.history",
+      "name": "history",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.current",
+      "name": "current",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.original",
+      "name": "original",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.password",
+      "name": "password",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.schema",
+      "name": "schema",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.url",
+      "name": "url",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.user",
+      "name": "user",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.setup#0",
+      "name": "setup",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.cleanup#0",
+      "name": "cleanup",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.restoresHistoryIntoTheNextDraftAndKeepsBothOldSnapshots#0",
+      "name": "restoresHistoryIntoTheNextDraftAndKeepsBothOldSnapshots",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.sameDefinitionStillCreatesAnExplicitNewRevision#0",
+      "name": "sameDefinitionStillCreatesAnExplicitNewRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.staleCurrentPinsCannotAppendAnotherDraft#0",
+      "name": "staleCurrentPinsCannotAppendAnotherDraft",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.wrongHistoricalChecksumCannotRestoreAnotherSnapshot#0",
+      "name": "wrongHistoricalChecksumCannotRestoreAnotherSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.strictAuditFailureRollsBackTheHeadSnapshotAndRestoreLink#0",
+      "name": "strictAuditFailureRollsBackTheHeadSnapshotAndRestoreLink",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.provenanceForeignKeysRejectWrongChecksumsAndTenant#0",
+      "name": "provenanceForeignKeysRejectWrongChecksumsAndTenant",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.publishedHeadBecomesADraftWithoutChangingItsPublishedRevisionOrDefinitionSelection#0",
+      "name": "publishedHeadBecomesADraftWithoutChangingItsPublishedRevisionOrDefinitionSelection",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.missingHistoricalRevisionIsNotReplacedWithTheNearestSnapshot#0",
+      "name": "missingHistoricalRevisionIsNotReplacedWithTheNearestSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.invalidSourceMetadataCannotProduceAPartialDraft#0",
+      "name": "invalidSourceMetadataCannotProduceAPartialDraft",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.deniedObjectMaintenanceCannotAppendHistory#0",
+      "name": "deniedObjectMaintenanceCannotAppendHistory",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.restoringHistoryNeverTransfersImplementationOwnership#0",
+      "name": "restoringHistoryNeverTransfersImplementationOwnership",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.restorationProvenanceRequiresAnAuthorizedExactTargetRevision#0",
+      "name": "restorationProvenanceRequiresAnAuthorizedExactTargetRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.restoreLinksKeepTheOriginalSnapshotFromBeingDeleted#0",
+      "name": "restoreLinksKeepTheOriginalSnapshotFromBeingDeleted",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.concurrentRestoresCannotBothAdvanceTheSameExpectedHead#0",
+      "name": "concurrentRestoresCannotBothAdvanceTheSameExpectedHead",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.concurrentRestoresCannotBothAdvanceTheSameExpectedHead.operation@263:8",
+      "name": "operation",
+      "type": "Function",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.unusedRestoreSchemaCanBeRolledBackAndAppliedWithoutRemovingDesigns#0",
+      "name": "unusedRestoreSchemaCanBeRolledBackAndAppliedWithoutRemovingDesigns",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.usedRestoreSchemaRefusesARollbackThatWouldDiscardProvenance#0",
+      "name": "usedRestoreSchemaRefusesARollbackThatWouldDiscardProvenance",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.malformedRestoreCommandsAreRejectedBeforeWritingAnyRevision#0",
+      "name": "malformedRestoreCommandsAreRejectedBeforeWritingAnyRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.concurrentNameConflictsRemainBusinessErrorsAndRetainTheirDatabaseCause#0",
+      "name": "concurrentNameConflictsRemainBusinessErrorsAndRetainTheirDatabaseCause",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.offlineMaintenanceKeepsPhysicalFieldChangesInTheImportedCode#0",
+      "name": "offlineMaintenanceKeepsPhysicalFieldChangesInTheImportedCode",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.platformCodeModelsCannotRestoreAFieldContractWithoutTheirCode#0",
+      "name": "platformCodeModelsCannotRestoreAFieldContractWithoutTheirCode",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.importedOdsStructureProtectionSurvivesTransferToPlatformMaintenance#0",
+      "name": "importedOdsStructureProtectionSurvivesTransferToPlatformMaintenance",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.maintenanceMetadataFailureDoesNotBecomeAPermissionToRestoreCodeFields#0",
+      "name": "maintenanceMetadataFailureDoesNotBecomeAPermissionToRestoreCodeFields",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.offlineMaintenanceStillAllowsRestoringCompatibleGovernanceMetadata#0",
+      "name": "offlineMaintenanceStillAllowsRestoringCompatibleGovernanceMetadata",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.platformCodeModelsCanRestoreMetadataWhenTheirPhysicalFieldContractMatches#0",
+      "name": "platformCodeModelsCanRestoreMetadataWhenTheirPhysicalFieldContractMatches",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.setHistoricalType#1",
+      "name": "setHistoricalType",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.changeBothShapes#3",
+      "name": "changeBothShapes",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.restore#1",
+      "name": "restore",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.command#0",
+      "name": "command",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.countRevisions#0",
+      "name": "countRevisions",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.assertUnchanged#0",
+      "name": "assertUnchanged",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.replaceHead#1",
+      "name": "replaceHead",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.view#3",
+      "name": "view",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.migrate#1",
+      "name": "migrate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java:ModelDefinitionRestorePostgresIT.expectCode#2",
+      "name": "expectCode",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionRestorePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest",
+      "name": "ModelSpecApplicationServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.archivesADraftWithWithdrawnDefinitionHistoryWithoutDeletingItsSnapshots#0",
+      "name": "archivesADraftWithWithdrawnDefinitionHistoryWithoutDeletingItsSnapshots",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.archivesARestoredDraftWithoutDeletingItsRetainedDesignHistory#0",
+      "name": "archivesARestoredDraftWithoutDeletingItsRetainedDesignHistory",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest",
+      "name": "ModelDefinitionRestoreResourceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.domain",
+      "name": "domain",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.plan",
+      "name": "plan",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.actors",
+      "name": "actors",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.mvc",
+      "name": "mvc",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.restoresExplicitSourceAndCurrentPinsUsingTheServerActorAndTenant#0",
+      "name": "restoresExplicitSourceAndCurrentPinsUsingTheServerActorAndTenant",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.rejectsUnknownFieldsAndWrongJsonTypesBeforeCallingTheCommandBoundary#0",
+      "name": "rejectsUnknownFieldsAndWrongJsonTypesBeforeCallingTheCommandBoundary",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.invalidPathIdentitiesCannotReachTheService#0",
+      "name": "invalidPathIdentitiesCannotReachTheService",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.conflictsAndPermissionFailuresKeepTheirExplicitStatusAndReason#0",
+      "name": "conflictsAndPermissionFailuresKeepTheirExplicitStatusAndReason",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.readsOnlyTheRequestedProvenanceInTheServerTenant#0",
+      "name": "readsOnlyTheRequestedProvenanceInTheServerTenant",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.normalSavesCanHaveNoRestoreLinkButUnavailableHistoryRemainsNotFound#0",
+      "name": "normalSavesCanHaveNoRestoreLinkButUnavailableHistoryRemainsNotFound",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.body#1",
+      "name": "body",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java:ModelDefinitionRestoreResourceTest.result#0",
+      "name": "result",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionRestoreResourceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L6:目标与本轮交付",
+      "name": "目标与本轮交付",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L121:2026-11-16 设计保存不等待来源数据可用",
+      "name": "2026-11-16 设计保存不等待来源数据可用",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L125:2026-11-16 历史恢复实施中",
+      "name": "2026-11-16 历史恢复实施中",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/README.md:L1:S3：不可变版本与定义发布",
+      "name": "S3：不可变版本与定义发布",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md:L1:F3/S3/T03：从历史版本创建新草稿",
+      "name": "F3/S3/T03：从历史版本创建新草稿",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md:L31:验证与证据",
+      "name": "验证与证据",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md:L37:2026-11-16 实施中",
+      "name": "2026-11-16 实施中",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S3-不可变版本与定义发布/T03-从历史版本创建新草稿.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/README.md:L1:S9：存量迁移与正式交付",
+      "name": "S9：存量迁移与正式交付",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/T01-实施可回退的数据结构迁移.md:L1:F3/S9/T01：实施可回退的数据结构迁移",
+      "name": "F3/S9/T01：实施可回退的数据结构迁移",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/T01-实施可回退的数据结构迁移.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/T01-实施可回退的数据结构迁移.md:L36:2026-11-14 dbt讨论补充：步骤图兼容迁移",
+      "name": "2026-11-14 dbt讨论补充：步骤图兼容迁移",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/T01-实施可回退的数据结构迁移.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/T01-实施可回退的数据结构迁移.md:L42:2026-11-16 实施中",
+      "name": "2026-11-16 实施中",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S9-存量迁移与正式交付/T01-实施可回退的数据结构迁移.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L76:2026-11-16 持续实施记录",
+      "name": "2026-11-16 持续实施记录",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_61_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → ModelSpecException",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_62_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → ModelingIdentityException",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_102_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → Id",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_169_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → StoredModelSpec",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_170_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → Instant",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_171_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → CurrentSnapshot",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_172_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → Id",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_173_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → PlanId",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_174_restorehistoricaldef",
+      "name": "RestoreHistoricalDefinition → ContractVersion",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "restoreHistoricalDefinition",
+          "step": 1
+        }
+      ]
+    }
+  ]
+}

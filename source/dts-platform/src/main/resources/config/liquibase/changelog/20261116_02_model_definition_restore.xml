@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261116-02-model-definition-restore" author="codex" dbms="postgresql">
+        <preConditions onFail="HALT"><tableExists tableName="modeling_model_spec_revision"/></preConditions>
+        <comment>Retain exact source and target design revisions for definition-only restoration.</comment>
+        <sql splitStatements="false"><![CDATA[
+            create table modeling_model_definition_restore (
+                tenant_id varchar(128) not null,
+                model_spec_id uuid not null,
+                target_revision integer not null,
+                target_checksum varchar(64) not null check (target_checksum ~ '^[a-f0-9]{64}$'),
+                source_revision integer not null check (source_revision > 0),
+                source_checksum varchar(64) not null check (source_checksum ~ '^[a-f0-9]{64}$'),
+                actor_id varchar(128) not null,
+                comment_text varchar(2000) not null,
+                created_at timestamptz not null,
+                primary key (tenant_id,model_spec_id,target_revision),
+                constraint ck_model_definition_restore_forward check (target_revision > source_revision),
+                constraint fk_model_definition_restore_target foreign key (tenant_id,model_spec_id,target_revision,target_checksum)
+                    references modeling_model_spec_revision (tenant_id,model_spec_id,revision,content_checksum),
+                constraint fk_model_definition_restore_source foreign key (tenant_id,model_spec_id,source_revision,source_checksum)
+                    references modeling_model_spec_revision (tenant_id,model_spec_id,revision,content_checksum)
+            );
+            create index idx_model_definition_restore_source on modeling_model_definition_restore
+                (tenant_id,model_spec_id,source_revision);
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                do $$ begin
+                    if exists (select 1 from modeling_model_definition_restore) then
+                        raise exception 'Design restore history exists; retain the additive schema when rolling application binaries back';
+                    end if;
+                end $$;
+                drop table modeling_model_definition_restore;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,25 @@
+{
+  "source": "PASS",
+  "platformTests": 345,
+  "commonTests": 10,
+  "totalTests": 355,
+  "realPostgresTests": 53,
+  "restorePostgresTests": 24,
+  "restoreHttpTests": 6,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "schemaCleanup": "f3_wait_retirement qa_restore_ count 0",
+  "frontend": "PENDING",
+  "formalBuild": "NOT_RUN",
+  "deliveryPackage": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "authenticatedFullPage": "NOT_RUN",
+  "businessAndScaleAcceptance": "NOT_RUN",
+  "tasks": {
+    "IN_PROGRESS": 19,
+    "DRAFT": 38,
+    "DONE": 0
+  },
+  "scope": "immutable ModelSpec definition snapshots; actor input drafts, processing configs and project files are independent"
+}

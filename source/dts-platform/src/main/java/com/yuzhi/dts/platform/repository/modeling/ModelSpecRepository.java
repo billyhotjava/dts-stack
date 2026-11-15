@@ -231,6 +231,12 @@ public class ModelSpecRepository {
     }
 
     /** An independently published definition retains its canonical history even without executable evidence. */
+    public boolean hasDefinitionRestoreHistory(String tenantId, UUID modelSpecId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+            "select exists (select 1 from modeling_model_definition_restore where tenant_id=? and model_spec_id=?)",
+            Boolean.class, tenantId, modelSpecId));
+    }
+
     public boolean hasDefinitionPublicationHistory(String tenantId, UUID modelSpecId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
             select exists (select 1 from modeling_model_definition_event where tenant_id = ? and model_spec_id = ?)
