@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 const mocks = vi.hoisted(() => ({ preview: vi.fn(), assets: vi.fn(), tables: vi.fn() }));
 vi.mock("@/api/apiClient", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 vi.mock("@/api/platformApi", () => ({ listCatalogAssetsV2: mocks.assets, listTablesByDataset: mocks.tables }));
@@ -18,13 +19,17 @@ vi.mock("./PrototypePrimitives", () => ({
 	Modal: ({ children, footer, title, onClose }: any) => (
 		<div role="dialog">
 			<h2>{title}</h2>
-			<button onClick={onClose}>关闭</button>
+			<button type="button" onClick={onClose}>
+				关闭
+			</button>
 			{children}
 			{footer}
 		</div>
 	),
 }));
+
 import { ModelFieldSourceDialog } from "./ModelFieldSourceDialog";
+
 let container: HTMLDivElement;
 let root: Root;
 const binding = {
@@ -190,5 +195,38 @@ describe("field source editing", () => {
 		await click("应用到草稿");
 		expect(onApply).not.toHaveBeenCalled();
 		expect(container.querySelector('[role="alert"]')?.textContent).toContain("目标类型和密级");
+	});
+
+	it("associates an unbuilt upstream using only its logical revision", async () => {
+		const reference = { modelSpecId: "upstream-1", revision: 3, checksum: "a".repeat(64) };
+		mocks.preview.mockResolvedValue({ ...preview, inputMode: "UPSTREAM_MODEL", input: reference });
+		const onApply = vi.fn();
+		act(() =>
+			root.render(
+				<ModelFieldSourceDialog
+					mode="association"
+					context={{
+						...context,
+						models: [
+							{ id: "upstream-1", name: "付款明细", revision: 3, checksum: reference.checksum, status: "DRAFT" },
+						],
+					}}
+					draft={{ ...draft, createKind: "summary" }}
+					onApply={onApply}
+					onClose={vi.fn()}
+					onMaintainSources={vi.fn()}
+				/>,
+			),
+		);
+		await select("字段来源", "upstream:upstream-1");
+		await select("来源字段 customer_id", "source_id");
+		await click("应用到草稿");
+		expect(onApply).toHaveBeenCalledTimes(1);
+		expect(onApply.mock.calls[0][0]).toMatchObject({
+			dependsOn: [{ modelSpecId: "upstream-1", revision: 3 }],
+			authoringImplementationInputs: [reference],
+			fieldMappings: [{ targetField: "customer_id", sourceField: "src_0.source_id" }],
+		});
+		expect(onApply.mock.calls[0][0].authoringImplementationInputs[0]).not.toHaveProperty("implementationRevision");
 	});
 });

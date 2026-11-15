@@ -17,21 +17,33 @@ public class ModelFieldSourcePreviewService {
     private final CatalogSourceReferenceReadPort catalog;
     private final ModelSpecSourceValidationPort physical;
     private final ModelSpecApplicationService models;
-    private final ModelLifecycleService lifecycle;
     private final WarehousePlanActorProvider actors;
     private final com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository repository;
     private final com.fasterxml.jackson.databind.ObjectMapper mapper;
     public ModelFieldSourcePreviewService(CatalogSourceReferenceReadPort catalog, ModelSpecSourceValidationPort physical,
-        ModelSpecApplicationService models, ModelLifecycleService lifecycle, WarehousePlanActorProvider actors,
+        ModelSpecApplicationService models, WarehousePlanActorProvider actors,
         com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository repository, com.fasterxml.jackson.databind.ObjectMapper mapper) {
-        this.catalog = catalog; this.physical = physical; this.models = models; this.lifecycle = lifecycle; this.actors = actors; this.repository = repository; this.mapper = mapper;
+        this.catalog = catalog; this.physical = physical; this.models = models; this.actors = actors; this.repository = repository; this.mapper = mapper;
     }
     public record Request(String kind, UUID tableId, UUID planId, UUID sourceBindingId, String resolvedVersion,
         UUID modelSpecId, Integer revision, String checksum, UUID ownerModelSpecId, Integer ownerRevision, String ownerChecksum,
         String expectedVersion, ModelType targetModelType) {}
     public record Field(String name, String rawType, String modelType, Boolean nullable, String comment,
         String securityLevel, List<String> warnings) {}
-    public record Preview(String version, InputMode inputMode, ImplementationInput input, boolean canAssociate,
+    /** Design references carry logical identity, never executable implementation evidence. */
+    public sealed interface SourceInput permits PhysicalReference, UpstreamReference {}
+    public record PhysicalReference(UUID sourceBindingId, String resolvedVersion) implements SourceInput {
+        public PhysicalReference { new PhysicalAssetInput(sourceBindingId, resolvedVersion); }
+    }
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"implementationRevision", "implementationChecksum", "dbtUniqueId"})
+    public record UpstreamReference(UUID modelSpecId, int revision, String checksum) implements SourceInput {
+        public UpstreamReference {
+            if (modelSpecId == null || revision < 1 || checksum == null || !checksum.matches("[a-fA-F0-9]{64}")) {
+                throw new IllegalArgumentException("A fixed model revision and checksum are required");
+            }
+        }
+    }
+    public record Preview(String version, InputMode inputMode, SourceInput input, boolean canAssociate,
         String reason, List<Field> fields) {}
     public Preview preview(String tenant, Request request) {
         var actor = actors.currentActor();
@@ -48,7 +60,7 @@ public class ModelFieldSourcePreviewService {
         List<SourceFieldDetails> details;
         String version;
         InputMode mode = null;
-        ImplementationInput input = null;
+        SourceInput input = null;
         String reason = null;
         switch (request.kind()) {
             case "CATALOG_TABLE" -> {
@@ -66,7 +78,7 @@ public class ModelFieldSourcePreviewService {
                 details = physical.readFields(tenant, request.planId(), request.sourceBindingId(), request.resolvedVersion()).stream()
                     .map(field -> new SourceFieldDetails(field.name(), field.dataType(), field.nullable(), null, null)).toList();
                 version = request.resolvedVersion(); mode = InputMode.PHYSICAL_ASSET;
-                input = new PhysicalAssetInput(request.sourceBindingId(), version);
+                input = new PhysicalReference(request.sourceBindingId(), version);
                 if (details.isEmpty()) throw unavailable();
                 var binding = repository.findSourceBinding(tenant, request.planId(), request.sourceBindingId()).orElse(null);
                 if (binding != null && "CATALOG_TABLE".equals(binding.sourceType()) && binding.locatorJson() != null) {
@@ -83,13 +95,12 @@ public class ModelFieldSourcePreviewService {
             }
             case "UPSTREAM_MODEL" -> {
                 if (request.modelSpecId() == null || request.revision() == null) throw invalid();
-                var model = models.get(tenant, request.modelSpecId());
-                if (model.revision() != request.revision() || !Objects.equals(model.checksum(), request.checksum())) throw changed();
+                var model = models.revision(tenant, new ModelRevisionRef(request.modelSpecId(), request.revision()));
+                if (!Objects.equals(model.checksum(), request.checksum())) throw changed();
                 details = model.fields().stream().map(field -> new SourceFieldDetails(field.name(), field.dataType(), field.nullable(),
                     field.displayName(), field.securityLevel())).toList();
                 version = model.checksum(); mode = InputMode.UPSTREAM_MODEL;
-                input = ModelImplementationInputPolicy.currentPin(model, lifecycle.timeline(tenant, model.id()).implementation());
-                if (input == null) reason = "该上游模型尚无可用加工版本，可复制结构，暂不能关联";
+                input = new UpstreamReference(model.id(), model.revision(), model.checksum());
                 if (!ModelImplementationInputPolicy.allowsImplementationUpstream(targetType, model)) {
                     input = null; reason = "当前模型类型不支持使用该上游模型作为加工来源";
                 }

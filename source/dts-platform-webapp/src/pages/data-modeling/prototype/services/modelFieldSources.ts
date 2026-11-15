@@ -1,17 +1,20 @@
 import api from "@/api/apiClient";
 import type {
 	ModelImplementationFieldMapping,
-	ModelImplementationInput,
 	ModelImplementationInputMode,
+	PhysicalAssetImplementationInput,
+	UpstreamModelRevisionInput,
 } from "@/features/modeling/contracts/modelImplementationContract";
 import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { modelInputIds } from "./modelInputIdentity";
 import type { ModelSpecDraft } from "./modelWorkbenchService";
 
+export type DefinitionSourceInput = PhysicalAssetImplementationInput | UpstreamModelRevisionInput;
+
 export type DefinitionInputs = {
 	schemaVersion: 1;
 	inputMode: ModelImplementationInputMode;
-	inputs: ModelImplementationInput[];
+	inputs: DefinitionSourceInput[];
 	fieldMappings: ModelImplementationFieldMapping[];
 };
 export type SavedDefinitionInputs = { value: DefinitionInputs | null; etag: string };
@@ -27,7 +30,7 @@ export type SourceFieldPreview = {
 export type FieldSourcePreview = {
 	version: string;
 	inputMode: ModelImplementationInputMode | null;
-	input: ModelImplementationInput | null;
+	input: DefinitionSourceInput | null;
 	canAssociate: boolean;
 	reason: string | null;
 	fields: SourceFieldPreview[];
@@ -52,7 +55,7 @@ export function definitionInputsOf(draft: ModelSpecDraft): DefinitionInputs | nu
 		throw new Error("请先选择字段对应关系的来源方式");
 	}
 	const order = modelInputIds(draft);
-	const inputs: ModelImplementationInput[] =
+	const inputs: DefinitionSourceInput[] =
 		draft.implementationInputMode === "PHYSICAL_ASSET"
 			? [...draft.sourceRefs]
 					.sort((a, b) => order.indexOf(`source:${a.sourceBindingId}`) - order.indexOf(`source:${b.sourceBindingId}`))
@@ -63,8 +66,9 @@ export function definitionInputsOf(draft: ModelSpecDraft): DefinitionInputs | nu
 						const pin = (draft.authoringImplementationInputs || draft.implementationBase?.inputs || []).find(
 							(input) => "modelSpecId" in input && input.modelSpecId === ref.modelSpecId,
 						);
-						if (!pin) throw new Error("上游模型缺少固定加工版本，请重新选择来源");
-						return pin;
+						if (!pin || !("modelSpecId" in pin) || pin.revision !== ref.revision || !pin.checksum.trim())
+							throw new Error("上游模型缺少匹配的固定修订，请重新选择来源");
+						return { modelSpecId: pin.modelSpecId, revision: pin.revision, checksum: pin.checksum };
 					});
 	return { schemaVersion: 1, inputMode: draft.implementationInputMode, inputs, fieldMappings: draft.fieldMappings };
 }

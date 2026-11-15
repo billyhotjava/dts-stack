@@ -1,0 +1,14 @@
+src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx:100:17 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+
+     98 │ }
+     99 │ async function click(text: string) {
+  > 100 │ 	const button = [...container.querySelectorAll("button")].find((button) => button.textContent === text)!;
+        │ 	               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    101 │ 	await act(async () => button.click());
+    102 │ 	await flush();
+
+
+Checked 3 files in 25ms. Fixed 1 file.
+Found 1 warning.

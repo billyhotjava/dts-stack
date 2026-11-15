@@ -1,0 +1,50 @@
+[
+  {
+    "class": "ModelDefinitionUpstreamIndependenceTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timestamp": null
+  },
+  {
+    "class": "ModelFieldSourcePreviewServiceTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timestamp": null
+  },
+  {
+    "class": "ModelDraftSaveApplicationServiceTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timestamp": null
+  },
+  {
+    "class": "ModelSpecApplicationServiceTest",
+    "tests": 93,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timestamp": null
+  },
+  {
+    "class": "ModelImplementationInputPolicyTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timestamp": null
+  },
+  {
+    "class": "ModelDefinitionInputsPostgresTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timestamp": null
+  }
+]

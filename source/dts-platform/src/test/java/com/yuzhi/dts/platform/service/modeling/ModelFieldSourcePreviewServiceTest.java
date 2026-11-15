@@ -16,10 +16,9 @@ class ModelFieldSourcePreviewServiceTest {
     final CatalogSourceReferenceReadPort catalog = mock(CatalogSourceReferenceReadPort.class);
     final ModelSpecSourceValidationPort physical = mock(ModelSpecSourceValidationPort.class);
     final ModelSpecApplicationService models = mock(ModelSpecApplicationService.class);
-    final ModelLifecycleService lifecycle = mock(ModelLifecycleService.class);
     final WarehousePlanActorProvider actors = mock(WarehousePlanActorProvider.class);
     final com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository repository = mock(com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.class);
-    final ModelFieldSourcePreviewService service = new ModelFieldSourcePreviewService(catalog, physical, models, lifecycle, actors, repository, new com.fasterxml.jackson.databind.ObjectMapper());
+    final ModelFieldSourcePreviewService service = new ModelFieldSourcePreviewService(catalog, physical, models, actors, repository, new com.fasterxml.jackson.databind.ObjectMapper());
     ModelFieldSourcePreviewService.Request request(String expected) {
         return new ModelFieldSourcePreviewService.Request("CATALOG_TABLE", table, null, null, null,
             null, null, null, null, null, null, expected, ModelType.FACT);
@@ -34,7 +33,7 @@ class ModelFieldSourcePreviewServiceTest {
         assertThat(result.fields().getFirst().modelType()).isEqualTo("BIGINT");
         assertThat(result.fields().getFirst().securityLevel()).isEqualTo("SECRET");
         assertThat(result.fields().getFirst().comment()).isEqualTo("订单编号");
-        verifyNoInteractions(models, lifecycle, physical);
+        verifyNoInteractions(models, physical);
     }
     @Test void forbiddenSourceDoesNotExposeAnyFields() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "finance"));
@@ -50,7 +49,7 @@ class ModelFieldSourcePreviewServiceTest {
     }
     @Test void requiresAuthenticatedActor() {
         assertThatThrownBy(() -> service.preview("tenant", request(null))).isInstanceOf(ModelSpecException.class);
-        verifyNoInteractions(catalog, models, lifecycle, physical);
+        verifyNoInteractions(catalog, models, physical);
     }
     @Test void registeredSourcesRetainBindingVersionsAndRespectModelType() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "finance"));
@@ -59,11 +58,11 @@ class ModelFieldSourcePreviewServiceTest {
         var request=new ModelFieldSourcePreviewService.Request("PHYSICAL_ASSET",null,plan,binding,"v1",null,null,null,null,null,null,null,ModelType.DIMENSION);
         var result=service.preview("tenant",request);
         assertThat(result.canAssociate()).isTrue();
-        assertThat(result.input()).isEqualTo(new ModelLifecycleContract.PhysicalAssetInput(binding,"v1"));
+        assertThat(result.input()).isEqualTo(new ModelFieldSourcePreviewService.PhysicalReference(binding,"v1"));
         var unsupported=new ModelFieldSourcePreviewService.Request("PHYSICAL_ASSET",null,plan,binding,"v1",null,null,null,null,null,null,null,ModelType.SUMMARY);
         assertThat(service.preview("tenant",unsupported).canAssociate()).isFalse();
     }
-    @Test void pinsUpstreamImplementationAndOnlyAllowsCompatibleModelKinds() {
+    @Test void pinsLogicalUpstreamRevisionAndOnlyAllowsCompatibleModelKinds() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice","finance"));
         UUID id=UUID.randomUUID();
         var model=mock(ModelSpecContract.ModelSpecView.class);
@@ -71,19 +70,13 @@ class ModelFieldSourcePreviewServiceTest {
         when(model.contractVersion()).thenReturn(2);when(model.compatibilityMode()).thenReturn(ModelSpecContract.CompatibilityMode.CANONICAL);
         when(model.modelType()).thenReturn(ModelType.FACT);when(model.layer()).thenReturn(ModelSpecContract.Layer.DWD);
         when(model.fields()).thenReturn(List.of(new ModelSpecContract.ModelField("id","BIGINT",false,null,ModelSpecContract.FieldRole.KEY,"SECRET",null,false,null)));
-        when(models.get("tenant",id)).thenReturn(model);
-        var implementation=mock(ModelLifecycleContract.ImplementationView.class);
-        when(implementation.status()).thenReturn("ACTIVE");when(implementation.revision()).thenReturn(3);when(implementation.modelChecksum()).thenReturn("c".repeat(64));
-        when(implementation.implementationRevision()).thenReturn(2);when(implementation.implementationChecksum()).thenReturn("d".repeat(64));when(implementation.dbtUniqueId()).thenReturn("model.test.orders");
-        when(lifecycle.timeline("tenant",id)).thenReturn(new ModelLifecycleContract.TimelineView(implementation,List.of(),List.of()));
+        when(models.revision("tenant",new ModelSpecContract.ModelRevisionRef(id,3))).thenReturn(model);
         var request=new ModelFieldSourcePreviewService.Request("UPSTREAM_MODEL",null,null,null,null,id,3,"c".repeat(64),null,null,null,null,ModelType.SUMMARY);
         var result=service.preview("tenant",request);
         assertThat(result.canAssociate()).isTrue();
-        assertThat(((ModelLifecycleContract.UpstreamModelInput)result.input()).implementationRevision()).isEqualTo(2);
+        assertThat(((ModelFieldSourcePreviewService.UpstreamReference)result.input()).revision()).isEqualTo(3);
         var dimension=new ModelFieldSourcePreviewService.Request("UPSTREAM_MODEL",null,null,null,null,id,3,"c".repeat(64),null,null,null,null,ModelType.DIMENSION);
         assertThat(service.preview("tenant",dimension).canAssociate()).isFalse();
-        when(implementation.status()).thenReturn("PENDING");
-        assertThat(service.preview("tenant",request).canAssociate()).isFalse();
     }
     @Test void savedOwnerAndMetadataChangesInvalidateThePreview() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice","finance"));

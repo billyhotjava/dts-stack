@@ -1,0 +1,64 @@
+{
+  "created_at": "2026-11-15T15:44:32.904328+00:00",
+  "result": "PARTIAL_VERIFIED",
+  "feature": "F3",
+  "development_directory": "root@116.204.84.99:/opt/prod/s10/v2.2.4",
+  "first_commit_pushed": "bb6ec93c6e8935bdc7885d841eaa9fcc5873306a",
+  "head_at_verification": "bb6ec93c6e8935bdc7885d841eaa9fcc5873306a",
+  "scope": "Authorized immutable upstream model revisions can provide design fields and saved mappings before executable implementations exist; metadata references and runtime pins remain separate.",
+  "backend": {
+    "unit_unique_scenarios_passed": 123,
+    "postgres_scenarios_passed": 12,
+    "failures": 0,
+    "skipped": 0,
+    "note": "Initial five-class unit run 122; final preview/metadata contract rerun 13 overlaps earlier tests. Latest per-class reports deduplicate to 123 unit scenarios."
+  },
+  "frontend": {
+    "tests_passed": 100,
+    "typecheck": "PASS; direct TypeScript command exited 0",
+    "biome": "PASS with one pre-existing noNonNullAssertion warning in the dialog test helper",
+    "layouts_changed": false,
+    "new_browser_acceptance": "NOT_RUN"
+  },
+  "postgres": {
+    "engine": "PostgreSQL 17.6, dedicated development test container",
+    "schema": "fresh isolated jira51_* schema using three existing production changelogs; schema dropped after tests",
+    "remaining_jira51_schemas": 0,
+    "new_checks": [
+      "logical upstream save/reopen without runtime field directory",
+      "permission failure rolls back and preserves prior definition",
+      "classification downgrade and checksum mismatch rejected",
+      "existing six-field design records remain readable and replayable"
+    ]
+  },
+  "not_implemented": [
+    "physical-source availability/version decoupling",
+    "full definition publication, structure deployment and job/run separation",
+    "real node previews with enforced scan budgets",
+    "full authenticated product-page and customer-site browser acceptance"
+  ],
+  "formal_build_package": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "business_acceptance": "NOT_RUN",
+  "source_sha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java": "1cc36a6dca7f6f7ce4082bb2aace0ec0b6a875e5879536784371cfff7441eeb9",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java": "7f4f3772a112b64a14b108246c334111a2b419e33c615363d56e084cb19b30a2",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java": "e73cf5e3a14d82e1c208e192beb4ecc39aa09a44f9f63afbf8b2c39d7a88070e",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionUpstreamIndependenceTest.java": "90e25120b2a76bae4e04b89f9f838fcef37d8b2c03949620a0ead6f797da520a",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java": "07f3723e919653ebea36e8ffe4fb88e0230fc40a8757f70de54049c5804a059a",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts": "f211a6ab28d77bb6f5e9de01622c164c3e31d02e974ed7e92c75775668b1abe4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionLogicalInputs.test.ts": "9e5332fe9bfe2bd6022a6f53d125e60bfd0db18c9f7d62fd70c30af243d5a312",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx": "989f78b8604b7a6ee29fc1d7e4fb3f03d379b742fc1ed3661a1a9819534c60dc"
+  },
+  "input_errors": "Malformed-input conversion keeps its cause; authorization/provider failures remain outside the parse catch",
+  "graph_analysis": {
+    "status": "CHECKS_OBTAINED_WITH_RECORDED_LIMITATIONS",
+    "staged_and_all_partial": false,
+    "staged_and_all_truncated": false,
+    "named_impacts_partial": false,
+    "named_impacts_truncated": false,
+    "retained_risk": "CRITICAL for shared preview/save",
+    "budget": "100 chunks, 12000 listing limit",
+    "metadata_gap": "1 unnamed caller entry retained as unresolved; known production source references checked"
+  }
+}

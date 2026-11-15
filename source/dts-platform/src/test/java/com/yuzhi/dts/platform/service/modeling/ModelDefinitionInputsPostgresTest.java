@@ -67,7 +67,7 @@ class ModelDefinitionInputsPostgresTest {
         when(fields.directory(eq("tenant"),eq(owner),eq(InputMode.PHYSICAL_ASSET),any())).thenReturn(new ModelSourceFieldsService.Directory(
             List.of(new ModelSourceFieldsService.Source(0,input,"src_0","RESOLVED",List.of(new SourceField("source_id","int8",false)))),List.of()));
         inputs = mapper.readTree("{\"schemaVersion\":1,\"inputMode\":\"PHYSICAL_ASSET\",\"inputs\":[{\"sourceBindingId\":\"" + binding + "\",\"resolvedVersion\":\"v1\"}],\"fieldMappings\":[{\"targetField\":\"customer_id\",\"sourceField\":\"src_0.source_id\"}]}");
-        when(previews.preview(eq("tenant"), any())).thenReturn(new ModelFieldSourcePreviewService.Preview("v1",InputMode.PHYSICAL_ASSET,input,true,null,
+        when(previews.preview(eq("tenant"), any())).thenReturn(new ModelFieldSourcePreviewService.Preview("v1",InputMode.PHYSICAL_ASSET,new ModelFieldSourcePreviewService.PhysicalReference(binding,"v1"),true,null,
             List.of(new ModelFieldSourcePreviewService.Field("source_id","int8","BIGINT",false,"来源编号","SECRET",List.of()))));
         service = new ModelDefinitionInputsService(jdbc, mapper, fields, audits, previews);
     }
@@ -204,6 +204,72 @@ class ModelDefinitionInputsPostgresTest {
                 else liquibase.update(new liquibase.Contexts(),new liquibase.LabelExpression());
             }
         }
+    }
+
+    private record LogicalFixture(ModelDefinitionInputsService service, JsonNode value, ModelSpecApplicationService models) {}
+    private LogicalFixture logicalFixture() throws Exception {
+        UUID upstreamId = UUID.randomUUID();
+        var reference = new ModelRevisionRef(upstreamId, 3);
+        when(owner.modelType()).thenReturn(ModelType.SUMMARY);
+        when(owner.sourceRefs()).thenReturn(List.of());
+        when(owner.dependsOn()).thenReturn(List.of(reference));
+        var upstream = mock(ModelSpecView.class);
+        when(upstream.id()).thenReturn(upstreamId);when(upstream.revision()).thenReturn(3);when(upstream.checksum()).thenReturn("c".repeat(64));
+        when(upstream.modelType()).thenReturn(ModelType.FACT);when(upstream.layer()).thenReturn(Layer.DWD);
+        when(upstream.contractVersion()).thenReturn(ModelSpecContract.CONTRACT_VERSION);when(upstream.compatibilityMode()).thenReturn(CompatibilityMode.CANONICAL);
+        when(upstream.fields()).thenReturn(List.of(new ModelField("source_id", "BIGINT", false, null, FieldRole.KEY, "SECRET", null, false, null)));
+        var models = mock(ModelSpecApplicationService.class);
+        when(models.get("tenant", owner.id())).thenReturn(owner);
+        when(models.revision("tenant", reference)).thenReturn(upstream);
+        var actors = mock(com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.class);
+        when(actors.currentActor()).thenReturn(new com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor("alice", "finance"));
+        var preview = new ModelFieldSourcePreviewService(mock(com.yuzhi.dts.platform.service.catalog.CatalogSourceReferenceReadPort.class),
+            mock(ModelSpecSourceValidationPort.class), models, actors, mock(com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.class), mapper);
+        var value = mapper.createObjectNode();value.put("schemaVersion", 1).put("inputMode", "UPSTREAM_MODEL");
+        value.putArray("inputs").addObject().put("modelSpecId", upstreamId.toString()).put("revision", 3).put("checksum", "c".repeat(64));
+        value.putArray("fieldMappings").addObject().put("targetField", "customer_id").put("sourceField", "src_0.source_id");
+        return new LogicalFixture(new ModelDefinitionInputsService(jdbc, mapper, fields, audits, preview), value, models);
+    }
+    @Test void logicalUpstreamSavesAndReopensWithoutAnExecutableImplementation() throws Exception {
+        var fixture = logicalFixture();
+        var saved = fixture.service().save("tenant", "alice", owner, fixture.value(), null, false);
+        assertThat(fixture.service().load("tenant", "alice", owner)).isEqualTo(saved);
+        assertThat(saved.value().path("inputs").get(0).has("implementationRevision")).isFalse();
+        assertThat(jdbc.queryForObject("select count(*) from modeling_model_implementation", Integer.class)).isZero();
+        verifyNoInteractions(fields);
+    }
+    @Test void logicalSourceRevocationRollsBackWithoutReplacingTheLastDefinition() throws Exception {
+        var fixture = logicalFixture();
+        var first = fixture.service().save("tenant", "alice", owner, fixture.value(), null, false);
+        var denied = new ModelSpecException("MODEL_SPEC_NOT_FOUND", "not visible", ModelSpecException.Kind.NOT_FOUND);
+        doThrow(denied).when(fixture.models()).revision(eq("tenant"), any());
+        var transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        assertThatThrownBy(() -> transaction.execute(status -> {
+            jdbc.update("update modeling_model_spec set revision=99 where id=?", model);
+            return fixture.service().save("tenant", "alice", owner, fixture.value(), first.etag(), false);
+        })).isSameAs(denied);
+        assertThat(jdbc.queryForObject("select revision from modeling_model_spec where id=?", Integer.class, model)).isEqualTo(1);
+        assertThat(fixture.service().load("tenant", "alice", owner)).isEqualTo(first);
+    }
+    @Test void logicalMappingsStillRejectClassificationDowngradesAndChecksumMismatch() throws Exception {
+        var fixture = logicalFixture();
+        when(owner.fields()).thenReturn(List.of(new ModelField("customer_id", "BIGINT", false, null, FieldRole.ATTRIBUTE, "INTERNAL", null, false, null)));
+        assertThatThrownBy(() -> fixture.service().save("tenant", "alice", owner, fixture.value(), null, false))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("密级");
+        var changed = fixture.value().deepCopy();
+        ((com.fasterxml.jackson.databind.node.ObjectNode)changed.path("inputs").get(0)).put("checksum", "d".repeat(64));
+        assertThatThrownBy(() -> fixture.service().save("tenant", "alice", owner, changed, null, false))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("版本已变化");
+        assertThat(fixture.service().load("tenant", "alice", owner)).isNull();
+    }
+    @Test void existingDefinitionPinsWithImplementationEvidenceRemainReadableAndReplayable() throws Exception {
+        var fixture = logicalFixture();
+        ((com.fasterxml.jackson.databind.node.ObjectNode)fixture.value().path("inputs").get(0))
+            .put("implementationRevision", 7).put("implementationChecksum", "e".repeat(64)).put("dbtUniqueId", "model.test.upstream");
+        var saved = fixture.service().save("tenant", "alice", owner, fixture.value(), null, false);
+        assertThat(fixture.service().save("tenant", "alice", owner, fixture.value(), null, true)).isEqualTo(saved);
+        assertThat(fixture.service().load("tenant", "alice", owner)).isEqualTo(saved);
+        verifyNoInteractions(fields);
     }
 
 }

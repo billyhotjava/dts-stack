@@ -116,37 +116,45 @@ public class ModelDefinitionInputsService {
         if (value.toString().length() > 262144 || !value.isObject() || value.path("schemaVersion").asInt() != 1 || !value.path("inputs").isArray()
             || value.path("inputs").size() > 200 || !value.path("fieldMappings").isArray() || value.path("fieldMappings").size() > 500) throw invalid();
         InputMode mode;
-        List<ImplementationInput> inputs;
+        List<ModelFieldSourcePreviewService.SourceInput> inputs;
         try {
             mode = InputMode.valueOf(value.path("inputMode").asText());
             if (mode == InputMode.GENERATED) throw invalid();
-            Class<? extends ImplementationInput> type = mode == InputMode.PHYSICAL_ASSET ? PhysicalAssetInput.class : UpstreamModelInput.class;
+            Class<? extends ModelFieldSourcePreviewService.SourceInput> type = mode == InputMode.PHYSICAL_ASSET
+                ? ModelFieldSourcePreviewService.PhysicalReference.class : ModelFieldSourcePreviewService.UpstreamReference.class;
             inputs = java.util.stream.StreamSupport.stream(value.path("inputs").spliterator(), false)
-                .map(node -> (ImplementationInput) mapper.convertValue(node, type)).toList();
-        } catch (IllegalArgumentException malformed) { throw invalid(); }
+                .map(node -> (ModelFieldSourcePreviewService.SourceInput) mapper.convertValue(node, type)).toList();
+        } catch (IllegalArgumentException malformed) {
+            var failure = invalid();
+            failure.initCause(malformed);
+            throw failure;
+        }
         if (owner.modelType() == null || !ModelImplementationInputPolicy.supportedInputModesByModelType().get(owner.modelType()).contains(mode)
             || new java.util.HashSet<>(inputs).size() != inputs.size()) throw invalid();
         if (mode == InputMode.PHYSICAL_ASSET) {
-            var declared = owner.sourceRefs().stream().map(ref -> new PhysicalAssetInput(ref.sourceBindingId(), ref.resolvedVersion())).collect(java.util.stream.Collectors.toSet());
+            var declared = owner.sourceRefs().stream().map(ref -> new ModelFieldSourcePreviewService.PhysicalReference(ref.sourceBindingId(), ref.resolvedVersion())).collect(java.util.stream.Collectors.toSet());
             if (!declared.equals(new java.util.HashSet<>(inputs))) throw invalid();
+            List<ImplementationInput> physicalInputs = inputs.stream().map(ModelFieldSourcePreviewService.PhysicalReference.class::cast)
+                .map(pin -> (ImplementationInput) new PhysicalAssetInput(pin.sourceBindingId(), pin.resolvedVersion())).toList();
+            var directory = sourceFields.directory(tenant, owner, mode, physicalInputs);
+            if (!directory.issues().isEmpty()) throw new ModelSpecException("MODEL_DEFINITION_SOURCE_CHANGED", "来源已变化或无权访问，请重新读取", ModelSpecException.Kind.CONFLICT, directory.issues());
         } else {
             var declared = owner.dependsOn().stream().collect(java.util.stream.Collectors.toMap(ModelSpecContract.ModelRevisionRef::modelSpecId, ModelSpecContract.ModelRevisionRef::revision));
-            if (declared.size() != inputs.size() || inputs.stream().map(UpstreamModelInput.class::cast).anyMatch(pin -> !Objects.equals(declared.get(pin.modelSpecId()), pin.revision()))) throw invalid();
+            if (declared.size() != inputs.size() || inputs.stream().map(ModelFieldSourcePreviewService.UpstreamReference.class::cast).anyMatch(pin ->
+                Objects.equals(pin.modelSpecId(), owner.id()) || !Objects.equals(declared.get(pin.modelSpecId()), pin.revision()))) throw invalid();
         }
-        var directory = sourceFields.directory(tenant, owner, mode, inputs);
-        if (!directory.issues().isEmpty()) throw new ModelSpecException("MODEL_DEFINITION_SOURCE_CHANGED", "来源已变化或无权访问，请重新读取", ModelSpecException.Kind.CONFLICT, directory.issues());
         java.util.Map<String,String> sourceLevels = new java.util.HashMap<>();
-        for (var entry : directory.sources()) {
-            if (value.path("fieldMappings").isEmpty()) break;
-            var physical = entry.input() instanceof PhysicalAssetInput pin ? pin : null;
-            var upstream = entry.input() instanceof UpstreamModelInput pin ? pin : null;
+        for (int index = 0; index < inputs.size(); index++) {
+            if (mode == InputMode.PHYSICAL_ASSET && value.path("fieldMappings").isEmpty()) break;
+            var physical = inputs.get(index) instanceof ModelFieldSourcePreviewService.PhysicalReference pin ? pin : null;
+            var upstream = inputs.get(index) instanceof ModelFieldSourcePreviewService.UpstreamReference pin ? pin : null;
             var preview = previews.preview(tenant, new ModelFieldSourcePreviewService.Request(
                 physical == null ? "UPSTREAM_MODEL" : "PHYSICAL_ASSET", null, owner.planId(),
                 physical == null ? null : physical.sourceBindingId(), physical == null ? null : physical.resolvedVersion(),
                 upstream == null ? null : upstream.modelSpecId(), upstream == null ? null : upstream.revision(), upstream == null ? null : upstream.checksum(),
                 owner.id(), owner.revision(), owner.checksum(), null, owner.modelType()));
             if (!preview.canAssociate()) throw invalid();
-            for (var field : preview.fields()) sourceLevels.put(entry.alias() + "." + field.name(), field.securityLevel());
+            for (var field : preview.fields()) sourceLevels.put("src_" + index + "." + field.name(), field.securityLevel());
         }
         java.util.Set<String> targets = new java.util.HashSet<>();
         for (JsonNode mapping : value.path("fieldMappings")) {
@@ -154,7 +162,7 @@ public class ModelDefinitionInputsService {
             String source = mapping.path("sourceField").asText();
             if (!targets.add(target) || owner.fields().stream().noneMatch(field -> field.name().equals(target))) throw invalid();
             try { new FieldMapping(source, target); } catch (IllegalArgumentException invalidMapping) { throw invalid(); }
-            boolean exists = directory.sources().stream().anyMatch(entry -> entry.fields().stream().anyMatch(field -> source.equals(entry.alias() + "." + field.name())));
+            boolean exists = sourceLevels.containsKey(source);
             if (!exists) throw invalid();
             var targetField = owner.fields().stream().filter(field -> field.name().equals(target)).findFirst().orElseThrow();
             int targetLevel = com.yuzhi.dts.common.security.SecurityLevelCatalog.dataRank(targetField.securityLevel());

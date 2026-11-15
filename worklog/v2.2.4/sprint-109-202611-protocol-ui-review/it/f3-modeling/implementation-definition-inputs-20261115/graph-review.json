@@ -1,0 +1,122 @@
+{
+  "staged": {
+    "summary": {
+      "changed_count": 164,
+      "affected_count": 8,
+      "changed_files": 64,
+      "risk_level": "high"
+    },
+    "partial": false,
+    "truncated": false
+  },
+  "all": {
+    "summary": {
+      "changed_count": 247,
+      "affected_count": 12,
+      "changed_files": 89,
+      "risk_level": "high"
+    },
+    "partial": false,
+    "truncated": false
+  },
+  "named_impacts": [
+    {
+      "target": {
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService.preview#2",
+        "name": "preview",
+        "type": "Method",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java"
+      },
+      "risk": "CRITICAL",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "summary": {
+        "direct": 12,
+        "processes_affected": 96,
+        "modules_affected": 20
+      },
+      "byDepthCounts": {
+        "1": 12,
+        "2": 1,
+        "3": 13
+      },
+      "boundaries": [
+        "22 call sites invoking `preview` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+      ],
+      "causes": {
+        "scopeExtractionFiles": 0,
+        "receiverTyping": 22,
+        "dispatchBoundary": 0,
+        "externalBoundary": 0,
+        "undecidedSatisfaction": 0,
+        "callableValueReferences": 0
+      },
+      "epistemic": "lower-bound"
+    },
+    {
+      "target": {
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java:ModelDefinitionInputsService.save#6",
+        "name": "save",
+        "type": "Method",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java"
+      },
+      "risk": "CRITICAL",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "summary": {
+        "direct": 13,
+        "processes_affected": 131,
+        "modules_affected": 20
+      },
+      "byDepthCounts": {
+        "1": 13,
+        "2": 3967,
+        "3": 2768
+      },
+      "boundaries": [
+        "383 call sites invoking `save` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+      ],
+      "causes": {
+        "scopeExtractionFiles": 0,
+        "receiverTyping": 383,
+        "dispatchBoundary": 0,
+        "externalBoundary": 2,
+        "undecidedSatisfaction": 0,
+        "callableValueReferences": 0
+      },
+      "epistemic": "lower-bound"
+    },
+    {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:definitionInputsOf",
+        "name": "definitionInputsOf",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts"
+      },
+      "risk": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "summary": {
+        "direct": 3,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 3,
+        "2": 1
+      },
+      "boundaries": null,
+      "causes": null,
+      "epistemic": "exact"
+    }
+  ],
+  "enrichment_budget": "IMPACT_MAX_CHUNKS=100; listing limit=12000",
+  "risk_review": "Shared preview/save remain CRITICAL; no waiver based on axes. A nameless direct-caller row is unresolved metadata; confirmed production call sites in ModelDefinitionInputsResource and ModelDraftSaveApplicationService are preserved. Global process/index-time resolution boundaries remain documented.",
+  "checked_at_utc": "2026-11-15T16:01:19.787766+00:00"
+}

@@ -16,7 +16,7 @@
 
 用户已安排另一session承担F2重构；F3由当前session按已授权切片实现，F2进度由其实施session维护。负责人、容量、时间盒及实际选入切片由实施session据必要输入落实。
 
-统计：**3 Feature、42 Story、261 Task**。F1仍为13 Story/147 Task（144项原Jira + 3项原型工程/评审任务），95项有界面落点、49项非界面后续事项；F2累计14 Story/57 Task，原51项及S12不变，新增S13六项，S0/T01～T02为IN_PROGRESS、其余55项DRAFT。F3累计15 Story/57 Task，6项IN_PROGRESS、51项DRAFT（原10/37保留，新增5/20）；原F1和Jira状态不变；状态以Task文档为准，不把父子项相加。
+统计：**3 Feature、42 Story、261 Task**。F1仍为13 Story/147 Task（144项原Jira + 3项原型工程/评审任务），95项有界面落点、49项非界面后续事项；F2累计14 Story/57 Task，原51项及S12不变，新增S13六项，S0/T01～T02为IN_PROGRESS、其余55项DRAFT。F3累计15 Story/57 Task，8项IN_PROGRESS、49项DRAFT（原10/37保留，新增5/20）；原F1和Jira状态不变；状态以Task文档为准，不把父子项相加。
 
 
 当前完整静态基线：平台正式菜单62/62，40个业务HTML、2个评审HTML、158个业务视图（原139个主评审URL加上BI语义6、BI目录9、增强工具3、项目驾驶舱1）；仍需补齐管理端其余9个三员菜单页面、平台独立公共/异常页及未接入的`it/wip/model-data`草稿。此前32套回归记录保留；本轮模型流程变化另按专项及相关回归核对，详见[检查记录](it/README.md)。原37个补充业务稿继续用于95项界面事项映射；完整UI和共同评审尚未完成。
