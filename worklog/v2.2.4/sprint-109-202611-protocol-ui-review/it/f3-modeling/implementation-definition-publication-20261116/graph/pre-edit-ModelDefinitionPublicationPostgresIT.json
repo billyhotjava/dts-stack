@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionPublicationPostgresIT' not found",
+  "target": {
+    "name": "ModelDefinitionPublicationPostgresIT"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

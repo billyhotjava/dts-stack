@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionReferenceValidator' not found",
+  "target": {
+    "name": "ModelDefinitionReferenceValidator"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

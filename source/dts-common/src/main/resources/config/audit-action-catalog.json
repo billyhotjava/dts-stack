@@ -1485,6 +1485,22 @@
           "title": "模型定义",
           "actions": [
             {
+              "code": "MODELING_DEFINITION_PUBLISH",
+              "display": "发布模型定义",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_DEFINITION_WITHDRAW",
+              "display": "撤回模型定义发布",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
               "code": "MODELING_MODEL_SPEC_CREATE",
               "display": "创建模型定义",
               "phases": [

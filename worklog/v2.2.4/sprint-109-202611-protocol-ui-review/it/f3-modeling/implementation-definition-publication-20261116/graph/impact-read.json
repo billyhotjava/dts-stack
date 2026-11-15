@@ -1,0 +1,127 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java:ModelDefinitionPublicationService.read#2",
+    "name": "read",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java",
+    "aop": {
+      "framework": "spring",
+      "proxied": "possible",
+      "behaviors": [
+        {
+          "annotation": "org.springframework.transaction.annotation.Transactional",
+          "behavior": "transactional",
+          "declaredOn": "method",
+          "activation": "unknown",
+          "evidenceId": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java:ModelDefinitionPublicationService.read#2:44:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+        }
+      ],
+      "advices": [],
+      "resolvedPointcuts": [],
+      "unresolvedPointcuts": []
+    }
+  },
+  "direction": "upstream",
+  "impactedCount": 7,
+  "risk": "MEDIUM",
+  "riskSharedAxes": "MEDIUM",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "lower-bound",
+  "boundaries": [
+    "13 call sites invoking `read` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+  ],
+  "causes": {
+    "scopeExtractionFiles": 0,
+    "receiverTyping": 13,
+    "dispatchBoundary": 0,
+    "externalBoundary": 0,
+    "undecidedSatisfaction": 0,
+    "callableValueReferences": 0
+  },
+  "summary": {
+    "direct": 7,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 7
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Modeling",
+      "hits": 6,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource.java:ModelDefinitionPublicationResource.fact#1",
+        "name": "fact",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.aMissingHistoricalPermissionIsAnErrorInsteadOfAnUnpublishedResult#0",
+        "name": "aMissingHistoricalPermissionIsAnErrorInsteadOfAnUnpublishedResult",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.failedAuditRollsBackTheDefinitionEventAndKeepsThePreviousHead#0",
+        "name": "failedAuditRollsBackTheDefinitionEventAndKeepsThePreviousHead",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.migrationRollbackRetainsUsedPublicationHistory#0",
+        "name": "migrationRollbackRetainsUsedPublicationHistory",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.newDraftsDoNotMoveThePublicationAndReplayDoesNotActivateAWithdrawnVersion#0",
+        "name": "newDraftsDoNotMoveThePublicationAndReplayDoesNotActivateAWithdrawnVersion",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.publicationSelectionUsesDatabaseOrderInsteadOfWallClockOrdering#0",
+        "name": "publicationSelectionUsesDatabaseOrderInsteadOfWallClockOrdering",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResourceTest.java:ModelDefinitionPublicationResourceTest.returnsServerOwnedDefinitionFactsWithoutCaching#0",
+        "name": "returnsServerOwnedDefinitionFactsWithoutCaching",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

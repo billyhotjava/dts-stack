@@ -230,6 +230,28 @@ public class ModelSpecRepository {
         return Boolean.TRUE.equals(exists);
     }
 
+    /** An independently published definition retains its canonical history even without executable evidence. */
+    public boolean hasDefinitionPublicationHistory(String tenantId, UUID modelSpecId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+            select exists (select 1 from modeling_model_definition_event where tenant_id = ? and model_spec_id = ?)
+            """,Boolean.class,tenantId,modelSpecId));
+    }
+
+    public boolean hasSelectableDefinitionPublications(String tenantId, UUID modelSpecId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+            select exists (
+                select 1 from modeling_model_definition_event publication
+                 where publication.tenant_id = ? and publication.model_spec_id = ? and publication.action = 'PUBLISH'
+                   and not exists (
+                       select 1 from modeling_model_definition_event withdrawal
+                        where withdrawal.tenant_id = publication.tenant_id
+                          and withdrawal.model_spec_id = publication.model_spec_id
+                          and withdrawal.publication_id = publication.id and withdrawal.action = 'WITHDRAW'
+                   )
+            )
+            """,Boolean.class,tenantId,modelSpecId));
+    }
+
     public Optional<ReclassificationReplay> findReclassificationReplay(
         String tenantId,
         UUID modelSpecId,

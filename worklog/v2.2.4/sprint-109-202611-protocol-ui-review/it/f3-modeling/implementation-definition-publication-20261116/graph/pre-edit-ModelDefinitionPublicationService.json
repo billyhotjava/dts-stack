@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionPublicationService' not found",
+  "target": {
+    "name": "ModelDefinitionPublicationService"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

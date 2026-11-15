@@ -1,0 +1,21 @@
+{
+  "source/dts-common/src/main/resources/config/audit-action-catalog.json": "7a6fe95d23385c5104da176470f592b80ba033e5fefb8b3cfa24767e43ed08bb",
+  "source/dts-platform/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json": "7a6fe95d23385c5104da176470f592b80ba033e5fefb8b3cfa24767e43ed08bb",
+  "source/dts-admin/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json": "7a6fe95d23385c5104da176470f592b80ba033e5fefb8b3cfa24767e43ed08bb",
+  "source/dts-admin/src/main/resources/config/liquibase/master.xml": "f30f7b01cde4f7df8020c0df0317bc82c7b0f11697c868934bada0fefb47d737",
+  "source/dts-admin/src/main/resources/config/liquibase/changelog/20261116_01_model_definition_publication_audit_catalog.xml": "c56b2beb527347ce95d7d35c14100b0a40eb7dea2ccb0206fa861174bb34448d",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelSpecRepository.java": "dfd75ba3d593906fb852ecd15d143aed7d12676219b4a4dffa41265a823608ec",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionPublicationRepository.java": "823981e97900091f8b2498c73e5c5b714615c6d7ea935803d2bd6000d0701e6f",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationService.java": "c7aec0cd63366593fd777ebe36495e2d9cd75f599932e69eaf9a52733a1f0c9c",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationContract.java": "e7a37b823e583459a9ee3c2e58136d309f69763056d6bd3e596075a8e6216078",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java": "a041fc2ae25cb4ccb5867e11aa78b658bab8248a7b8ecc4194918bf1356cff5b",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionReferenceValidator.java": "bdcc5d89e593ed6d9555e70822449ec96c8ba8478e049235f4ea8abfa032d785",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource.java": "a3f9c46e1c8e54d9b9bba5e321269acb4a2258c105344c7cdc715fb9368398be",
+  "source/dts-platform/src/main/resources/config/liquibase/master.xml": "cf027f1725b9ea4f12893c8ba0f46e091eac9095e0d0f4360440ea69f9d3f4dd",
+  "source/dts-platform/src/main/resources/config/liquibase/changelog/20261116_01_model_definition_publication.xml": "02905d322dbb49b223996a5022a687d6887dff3db7d67f7e735ea45f99c1f8b2",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java": "86fc7e01b5acda0d4ee993ba89e52e5e6d785442b1919458da181007ffec9ab8",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionReferenceValidatorTest.java": "d8280d40ae22be91da968c1a7a75999719390ad966a38e3ab8b700aee1826dd0",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java": "eafa7db8e45efe1cb4a8ab803b8b670fe1ee58b0138f30b259457fb967f59add",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionAuditCatalogTest.java": "83ddce555ef0c8279e6a71991f7effe711c45f41afc82b1d882b68764ae63ab9",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResourceTest.java": "11fef8fd199d614b21e0b60858d98080a51d1c367b8d30d6dc1c78f783c23d47"
+}

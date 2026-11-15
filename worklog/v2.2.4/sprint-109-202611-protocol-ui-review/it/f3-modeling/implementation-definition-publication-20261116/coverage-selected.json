@@ -1,0 +1,70 @@
+[
+  {
+    "class": "com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService",
+    "counters": {
+      "BRANCH": {
+        "missed": 50,
+        "covered": 122
+      },
+      "LINE": {
+        "missed": 5,
+        "covered": 146
+      },
+      "METHOD": {
+        "missed": 1,
+        "covered": 21
+      }
+    }
+  },
+  {
+    "class": "com/yuzhi/dts/platform/service/modeling/ModelDefinitionReferenceValidator",
+    "counters": {
+      "BRANCH": {
+        "missed": 14,
+        "covered": 38
+      },
+      "LINE": {
+        "missed": 4,
+        "covered": 62
+      },
+      "METHOD": {
+        "missed": 1,
+        "covered": 7
+      }
+    }
+  },
+  {
+    "class": "com/yuzhi/dts/platform/repository/modeling/ModelDefinitionPublicationRepository",
+    "counters": {
+      "BRANCH": {
+        "missed": 0,
+        "covered": 6
+      },
+      "LINE": {
+        "missed": 0,
+        "covered": 34
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 17
+      }
+    }
+  },
+  {
+    "class": "com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource",
+    "counters": {
+      "BRANCH": {
+        "missed": 7,
+        "covered": 25
+      },
+      "LINE": {
+        "missed": 2,
+        "covered": 33
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 9
+      }
+    }
+  }
+]

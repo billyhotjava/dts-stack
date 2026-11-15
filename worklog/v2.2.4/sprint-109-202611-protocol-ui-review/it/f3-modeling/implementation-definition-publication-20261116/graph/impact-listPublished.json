@@ -1,0 +1,94 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionPublicationRepository.java:ModelDefinitionPublicationRepository.listPublished#4",
+    "name": "listPublished",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionPublicationRepository.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 6,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 1,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 5
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Modeling",
+      "hits": 5,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java:ModelDefinitionPublicationService.publications#4",
+        "name": "publications",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource.java:ModelDefinitionPublicationResource.publications#3",
+        "name": "publications",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.hiddenHistoricalPublicationPagesKeepTheirCursorAndNeverRevealTheSnapshot#0",
+        "name": "hiddenHistoricalPublicationPagesKeepTheirCursorAndNeverRevealTheSnapshot",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.invalidCommandAndPageInputsFailBeforeAnyProtectedReads#0",
+        "name": "invalidCommandAndPageInputsFailBeforeAnyProtectedReads",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.publicationHistoryPreservesWithdrawalStateAndStrictCursor#0",
+        "name": "publicationHistoryPreservesWithdrawalStateAndStrictCursor",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResourceTest.java:ModelDefinitionPublicationResourceTest.boundsHistoryAndPreservesTheOpaquePublicationCursor#0",
+        "name": "boundsHistoryAndPreservesTheOpaquePublicationCursor",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261116-01-model-definition-publication" author="codex" dbms="postgresql">
+        <preConditions onFail="HALT">
+            <tableExists tableName="modeling_model_spec_revision"/>
+        </preConditions>
+        <comment>Append definition publication facts referencing canonical revisions; leave data release and runtime state untouched.</comment>
+        <sql splitStatements="false"><![CDATA[
+            create table modeling_model_definition_event (
+                id uuid primary key,
+                event_order bigint generated always as identity unique,
+                tenant_id varchar(128) not null,
+                model_spec_id uuid not null,
+                model_revision integer not null check (model_revision > 0),
+                model_checksum varchar(64) not null check (model_checksum ~ '^[a-f0-9]{64}$'),
+                action varchar(16) not null check (action in ('PUBLISH', 'WITHDRAW')),
+                publication_id uuid not null,
+                head_after_id uuid,
+                idempotency_key varchar(128) not null check (btrim(idempotency_key) = idempotency_key and idempotency_key <> ''),
+                request_hash varchar(64) not null check (request_hash ~ '^[a-f0-9]{64}$'),
+                actor_id varchar(128) not null,
+                comment_text varchar(2000) not null,
+                created_at timestamptz not null,
+                constraint uk_model_definition_event_scope unique (tenant_id, model_spec_id, id),
+                constraint uk_model_definition_event_command unique (tenant_id, model_spec_id, action, idempotency_key),
+                constraint fk_model_definition_revision foreign key (tenant_id, model_spec_id, model_revision, model_checksum)
+                    references modeling_model_spec_revision (tenant_id, model_spec_id, revision, content_checksum),
+                constraint fk_model_definition_publication foreign key (tenant_id, model_spec_id, publication_id)
+                    references modeling_model_definition_event (tenant_id, model_spec_id, id),
+                constraint fk_model_definition_head foreign key (tenant_id, model_spec_id, head_after_id)
+                    references modeling_model_definition_event (tenant_id, model_spec_id, id),
+                constraint ck_model_definition_event_shape check (
+                    (action = 'PUBLISH' and publication_id = id and head_after_id = id)
+                    or (action = 'WITHDRAW' and publication_id <> id and (head_after_id is null or head_after_id <> publication_id))
+                )
+            );
+            create index idx_model_definition_latest on modeling_model_definition_event (tenant_id, model_spec_id, event_order desc);
+            create unique index uk_model_definition_withdrawal on modeling_model_definition_event (tenant_id, model_spec_id, publication_id)
+                where action = 'WITHDRAW';
+            create table modeling_model_definition_input (
+                tenant_id varchar(128) not null,
+                owner_model_id uuid not null,
+                publication_id uuid not null,
+                upstream_model_id uuid not null,
+                upstream_revision integer not null,
+                upstream_checksum varchar(64) not null,
+                primary key (publication_id, upstream_model_id, upstream_revision),
+                constraint fk_model_definition_input_owner foreign key (tenant_id, owner_model_id, publication_id)
+                    references modeling_model_definition_event (tenant_id, model_spec_id, id),
+                constraint fk_model_definition_input_revision foreign key (tenant_id, upstream_model_id, upstream_revision, upstream_checksum)
+                    references modeling_model_spec_revision (tenant_id, model_spec_id, revision, content_checksum)
+            );
+            create index idx_model_definition_input_revision on modeling_model_definition_input
+                (tenant_id, upstream_model_id, upstream_revision);
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                do $$ begin
+                    if exists (select 1 from modeling_model_definition_event) then
+                        raise exception 'Definition publication history exists; retain the additive schema when rolling application binaries back';
+                    end if;
+                end $$;
+                drop table modeling_model_definition_input;
+                drop table modeling_model_definition_event;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

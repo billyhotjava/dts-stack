@@ -1,0 +1,273 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionPublicationRepository.java:ModelDefinitionPublicationRepository.appendInputs#2",
+    "name": "appendInputs",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelDefinitionPublicationRepository.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 25,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 1,
+    "processes_affected": 0,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 8,
+    "3": 16
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Modeling",
+      "hits": 23,
+      "impact": "direct"
+    },
+    {
+      "name": "Rest",
+      "hits": 1,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java:ModelDefinitionPublicationService.publish#3",
+        "name": "publish",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource.java:ModelDefinitionPublicationResource.publish#2",
+        "name": "publish",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.aConcurrentSavedRevisionCannotBePublishedThroughTheOldPins#0",
+        "name": "aConcurrentSavedRevisionCannotBePublishedThroughTheOldPins",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.invalidCommandAndPageInputsFailBeforeAnyProtectedReads#0",
+        "name": "invalidCommandAndPageInputsFailBeforeAnyProtectedReads",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.newDraftsDoNotMoveThePublicationAndReplayDoesNotActivateAWithdrawnVersion#0",
+        "name": "newDraftsDoNotMoveThePublicationAndReplayDoesNotActivateAWithdrawnVersion",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.publish#2",
+        "name": "publish",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.reusedIdempotencyKeysRejectDifferentContentAndExactReplayAddsNoEvent#0",
+        "name": "reusedIdempotencyKeysRejectDifferentContentAndExactReplayAddsNoEvent",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.staleModelOrPublicationPinsCannotWriteAnotherVersion#0",
+        "name": "staleModelOrPublicationPinsCannotWriteAnotherVersion",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResourceTest.java:ModelDefinitionPublicationResourceTest.conflictsAndDefinitionBlockersKeepTheirStructuredFailureReasons#0",
+        "name": "conflictsAndDefinitionBlockersKeepTheirStructuredFailureReasons",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionPublicationResourceTest.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.aChangedUpstreamBetweenValidationAndCommitRollsBackTheWholePublication#0",
+        "name": "aChangedUpstreamBetweenValidationAndCommitRollsBackTheWholePublication",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.aMissingHistoricalPermissionIsAnErrorInsteadOfAnUnpublishedResult#0",
+        "name": "aMissingHistoricalPermissionIsAnErrorInsteadOfAnUnpublishedResult",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.archiveProbesKeepAllSelectablePublicationsSeparateFromTheCurrentHead#0",
+        "name": "archiveProbesKeepAllSelectablePublicationsSeparateFromTheCurrentHead",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.concurrentDifferentCommandsCannotBothUseAnOldSelectionPin#0",
+        "name": "concurrentDifferentCommandsCannotBothUseAnOldSelectionPin",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.duplicateSelectionsAndWithdrawalsDoNotCreateExtraEvents#0",
+        "name": "duplicateSelectionsAndWithdrawalsDoNotCreateExtraEvents",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.failedAuditRollsBackTheDefinitionEventAndKeepsThePreviousHead#0",
+        "name": "failedAuditRollsBackTheDefinitionEventAndKeepsThePreviousHead",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.hiddenHistoricalPublicationPagesKeepTheirCursorAndNeverRevealTheSnapshot#0",
+        "name": "hiddenHistoricalPublicationPagesKeepTheirCursorAndNeverRevealTheSnapshot",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.invalidRulesAndDeniedDomainCannotLeavePartialEvents#0",
+        "name": "invalidRulesAndDeniedDomainCannotLeavePartialEvents",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.migrationRollbackRetainsUsedPublicationHistory#0",
+        "name": "migrationRollbackRetainsUsedPublicationHistory",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.publicationAndInputReferencesKeepCanonicalRevisionHistory#0",
+        "name": "publicationAndInputReferencesKeepCanonicalRevisionHistory",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.publicationHistoryPreservesWithdrawalStateAndStrictCursor#0",
+        "name": "publicationHistoryPreservesWithdrawalStateAndStrictCursor",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.publicationSelectionUsesDatabaseOrderInsteadOfWallClockOrdering#0",
+        "name": "publicationSelectionUsesDatabaseOrderInsteadOfWallClockOrdering",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.publishesOnlyAReferenceAndLeavesDraftAndDataStateUntouched#0",
+        "name": "publishesOnlyAReferenceAndLeavesDraftAndDataStateUntouched",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.releaseDutiesAndCurrentObjectWritePermissionAreCheckedOnEveryCommand#0",
+        "name": "releaseDutiesAndCurrentObjectWritePermissionAreCheckedOnEveryCommand",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.twoConcurrentCopiesOfOneRequestAppendOneEvent#0",
+        "name": "twoConcurrentCopiesOfOneRequestAppendOneEvent",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java:ModelDefinitionPublicationPostgresIT.withdrawingAnOldPublicationKeepsTheNewHeadAndWithdrawingTheHeadDoesNotFallBack#0",
+        "name": "withdrawingAnOldPublicationKeepsTheNewHeadAndWithdrawingTheHeadDoesNotFallBack",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionPublicationPostgresIT.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

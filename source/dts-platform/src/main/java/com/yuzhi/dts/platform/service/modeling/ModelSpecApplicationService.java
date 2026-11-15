@@ -1398,7 +1398,8 @@ public class ModelSpecApplicationService {
         requireExpected(current, expected);
         if (
             current.status() == ModelStatus.ARCHIVED ||
-            (current.status() == ModelStatus.DRAFT && !repository.hasReclassificationEvidence(serverTenantId, modelSpecId))
+            (current.status() == ModelStatus.DRAFT && !repository.hasReclassificationEvidence(serverTenantId, modelSpecId) &&
+                !repository.hasDefinitionPublicationHistory(serverTenantId, modelSpecId))
         ) {
             throw new ModelSpecException(
                 "MODEL_SPEC_ARCHIVE_STATUS_INVALID",
@@ -1419,6 +1420,14 @@ public class ModelSpecApplicationService {
             throw new ModelSpecException(
                 "MODEL_SPEC_ARCHIVE_PUBLISHED",
                 "模型还有生效中的发布或仍在调度计划中，请先在发布对话框回滚发布，再删除模型",
+                ModelSpecException.Kind.CONFLICT
+            );
+        }
+
+        if (repository.hasSelectableDefinitionPublications(serverTenantId, modelSpecId)) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_ARCHIVE_DEFINITION_PUBLISHED",
+                "模型还有可选的定义发布版本，请先撤回相应定义后再归档",
                 ModelSpecException.Kind.CONFLICT
             );
         }

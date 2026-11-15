@@ -1,0 +1,48 @@
+{
+  "pre_edit_class_risk": {
+    "ModelSpecApplicationService": "CRITICAL",
+    "ModelSpecRepository": "CRITICAL",
+    "ModelSpecApplicationServiceTest": "HIGH"
+  },
+  "new_symbols": "Initially UNKNOWN because new files were absent; not interpreted as unused",
+  "configuration": "UNKNOWN; confirmed LiquibaseConfiguration loads canonical Platform master; common AuditActionCatalog and integrity tests cover all runtime dictionaries; Admin migration tested against PostgreSQL",
+  "partial_or_truncated_flags": [],
+  "global_process_analysis": "UNRESOLVED",
+  "limitations": [
+    "package.json directory cap20000",
+    "Java wildcard attribution/sibling cap200",
+    "callable target cap32",
+    "1046 ranked flows with entry/rank/depth/branch/trace truncation",
+    "cross-language property and framework dispatch links unresolved"
+  ],
+  "exact_method_risks": {
+    "publications-resource": "UNKNOWN",
+    "fact-resource": "UNKNOWN",
+    "withdraw-resource": "UNKNOWN",
+    "publish-resource": "UNKNOWN",
+    "archive": "MEDIUM",
+    "hasSelectableDefinitionPublications": "LOW",
+    "hasDefinitionPublicationHistory": "LOW",
+    "listPublished": "LOW",
+    "appendInputs": "LOW",
+    "append": "LOW",
+    "requireValid": "HIGH",
+    "publications": "MEDIUM",
+    "read": "MEDIUM",
+    "withdraw": "LOW",
+    "publish": "MEDIUM"
+  },
+  "confirmed_command_chain": "REST -> publisher duty/object/domain ACL -> root lock -> model/event pins -> definition rules and exact metadata references -> append event + FK-pinned inputs -> strict audit -> current definition fact; no DDL/dbt/run/quality/registration",
+  "framework_confirmation": "HTTP annotations and six MockMvc cases confirm Resource entry points reported UNKNOWN",
+  "all_scope_contains_peer_work": true,
+  "zero_affected_is_not_no_impact": true,
+  "index": {
+    "nodes": 197485,
+    "edges": 502759,
+    "clusters": 4714,
+    "flows": 1046,
+    "refresh": "PASS single serialized run"
+  },
+  "peer_head": "c31390a7d10e7d9e259d1ccfa148b47bba9cfcec",
+  "peer_head_own_source_intersections": []
+}

@@ -7,7 +7,7 @@
 
 先完成数仓规划。掌握必要来源元数据后，模型设计与ODS接入并行；模型定义发布、物理结构部署、ELT加工任务部署和数据运行分别推进。各模块维护自己的事实，消费方按当前操作判断条件；质量、资产或接入故障不把整个模型锁在处理中。共享身份、权限、凭据、审计和真实执行期输入约束继续保留。
 
-本Feature共 **15个Story、57个Task：14项IN_PROGRESS、43项DRAFT**。首轮已提供37项计划与F1生命周期Demo；本次按dbt/离线文件讨论新增20项详细产品Task及设计，新增交互已于2026-11-15补入F1静态原型。本批正式产品子范围已有实现及源码级验证，完整能力、正式构建、部署和真实业务验收尚未完成。F1原13 Story/147 Task及原Jira标识、状态保持不变。
+本Feature共 **15个Story、57个Task：17项IN_PROGRESS、40项DRAFT**。首轮已提供37项计划与F1生命周期Demo；本次按dbt/离线文件讨论新增20项详细产品Task及设计，新增交互已于2026-11-15补入F1静态原型。本批正式产品子范围已有实现及源码级验证，完整能力、正式构建、部署和真实业务验收尚未完成。F1原13 Story/147 Task及原Jira标识、状态保持不变。
 
 - [2026-11-15 F1加工与受控工程文件工作区走查](../F1-协议差距界面补齐与评审/assets/modeling-project-review-20261115.md)
 - [本轮静态交互验证](../../it/f3-modeling/prototype-verification-20261115.json)
@@ -34,7 +34,7 @@
 
 | Story | 可观察场景 | Task数 | 状态 |
 |---|---|---|---|
-| [S1 模型边界与状态契约](stories/S1-模型边界与状态契约/README.md) | 建模、接入、加工、质量、资产各自维护事实，由消费方形成操作判断。 | 3 | DRAFT |
+| [S1 模型边界与状态契约](stories/S1-模型边界与状态契约/README.md) | 建模、接入、加工、质量、资产各自维护事实，由消费方形成操作判断。 | 3 | IN_PROGRESS |
 | [S2 模型设计与分级校验](stories/S2-模型设计与分级校验/README.md) | 规划确认后，仅凭来源元数据可建模，不等待ODS全量接入。 | 4 | IN_PROGRESS |
 | [S3 不可变版本与定义发布](stories/S3-不可变版本与定义发布/README.md) | 先固定设计版本，再独立选择部署和运行。 | 4 | IN_PROGRESS |
 | [S4 物理结构部署与目标绑定](stories/S4-物理结构部署与目标绑定/README.md) | 单独部署空结构，接入绑定实际物理版本而非最新草稿。 | 4 | IN_PROGRESS |
@@ -43,7 +43,7 @@
 | [S7 模块事实消费与故障隔离](stories/S7-模块事实消费与故障隔离/README.md) | 其他模块提供事实，建模和运行只对自身操作作判断。 | 4 | DRAFT |
 | [S8 现有页面与跨模块操作体验](stories/S8-现有页面与跨模块操作体验/README.md) | 在原工作台和运维中心呈现独立状态与明确动作。 | 3 | IN_PROGRESS |
 | [S9 存量迁移与正式交付](stories/S9-存量迁移与正式交付/README.md) | 复用既有控制面逐步切换，旧任务和离线现场可继续使用。 | 3 | IN_PROGRESS |
-| [S10 分层验证与联合验收](stories/S10-分层验证与联合验收/README.md) | 以真实行为证明模块可独立推进，静态UI结果不冒充产品完成。 | 3 | DRAFT |
+| [S10 分层验证与联合验收](stories/S10-分层验证与联合验收/README.md) | 以真实行为证明模块可独立推进，静态UI结果不冒充产品完成。 | 3 | IN_PROGRESS |
 | [S11 离线数据清洗与异常处理](stories/S11-离线数据清洗与异常处理/README.md) | 开发人员将已落地的杂乱值转换为有明确业务含义的字段，并能解释异常去向。 | 4 | IN_PROGRESS |
 | [S12 确定性去重与批次增量](stories/S12-确定性去重与批次增量/README.md) | 文件重传和更正时，可以解释保留哪一行、重算哪个范围，结果可重复。 | 4 | IN_PROGRESS |
 | [S13 多步骤可视化与dbt编译](stories/S13-多步骤可视化与dbt编译/README.md) | 原建模工作台用步骤或画布编辑同一加工定义，生成受控dbt工程。 | 5 | IN_PROGRESS |
@@ -80,11 +80,11 @@ F2已有清洗、去重、合并与无代码事项按共同实施表引用同一
 
 ## 逻辑上游设计引用增量（2026-11-15）
 
-上游没有加工实现时，下游可按授权固定修订读取字段、保存及重开设计对应关系。设计引用与运行实现pin分离，保留权限、checksum、密级与事务校验；[本批证据](../../it/f3-modeling/implementation-definition-inputs-20261115/README.md)列出范围与剩余项。当前14项IN_PROGRESS、43项DRAFT，0项DONE。
+上游没有加工实现时，下游可按授权固定修订读取字段、保存及重开设计对应关系。设计引用与运行实现pin分离，保留权限、checksum、密级与事务校验；[本批证据](../../it/f3-modeling/implementation-definition-inputs-20261115/README.md)列出范围与剩余项。当前17项IN_PROGRESS、40项DRAFT，0项DONE。
 
 ## 2026-11-16 结构与数据运行拆分
 
-用户已启用持续goal。本轮对S4/T02、S9/T02实施“结构部署不自动试算”子范围，移除新等待登记及旧定时计算入口，历史WAITING有界结束，保留已启动运行和取消事实；前端同步说明。57项Task目前14项IN_PROGRESS、43项DRAFT，均未标DONE。
+用户已启用持续goal。本轮对S4/T02、S9/T02实施“结构部署不自动试算”子范围，移除新等待登记及旧定时计算入口，历史WAITING有界结束，保留已启动运行和取消事实；前端同步说明。57项Task目前17项IN_PROGRESS、40项DRAFT，均未标DONE。
 
 验证与未完成项见[源码实施证据](../../it/f3-modeling/implementation-structure-decoupling-20261116/README.md)。独立运行计划、定义发布不依赖数据/质量、完整环境事实和正式交付仍继续实施，不以此切片宣称整个生命周期解耦完成。
 
@@ -92,16 +92,22 @@ F2已有清洗、去重、合并与无代码事项按共同实施表引用同一
 
 S3/T01子范围新增设计修订分页API及原版本记录弹窗的设计列表，复用原快照和精确查看接口，不再以生命周期事件充当完整设计历史。默认20/上限100、按历史权限过滤，列表与原事件独立呈现错误。版本差异、恢复和独立定义发布继续实施；不把这个读取能力当作完整版本管理完成。
 
-[接口与边界](assets/definition-history-contract-20261116.md)；[源码和组件验证](../../it/f3-modeling/implementation-version-history-20261116/README.md)。当前57项Task为14项IN_PROGRESS、43项DRAFT、0项DONE。
+[接口与边界](assets/definition-history-contract-20261116.md)；[源码和组件验证](../../it/f3-modeling/implementation-version-history-20261116/README.md)。当前57项Task为17项IN_PROGRESS、40项DRAFT、0项DONE。
 
 ## 2026-11-16 设计修订差异
 
 S3/T02子范围已实现任意两个已授权设计修订的只读比较，在原版本记录弹窗呈现字段、引用、标准与元信息差异及需关注原因。比较结果不触发DDL、质量或数据运行。物理部署版/实现配置比较继续等待精确事实接口，不以逻辑差异冒充物理迁移分析。
 
-[接口与比较规则](assets/definition-comparison-contract-20261116.md)；[源码与浏览器组件证据](../../it/f3-modeling/implementation-version-comparison-20261116/README.md)。当前57项为14项IN_PROGRESS、43项DRAFT，0项DONE。
+[接口与比较规则](assets/definition-comparison-contract-20261116.md)；[源码与浏览器组件证据](../../it/f3-modeling/implementation-version-comparison-20261116/README.md)。当前57项为17项IN_PROGRESS、40项DRAFT，0项DONE。
 
 ## 2026-11-16 独立定义规则接口
 
 S2/T03、T04子范围新增只读定义规则接口，复用设计/字段/粒度/业务归属、维度与标准规则，不读取实现、来源可用性、构建/测试或质量证据。旧门禁保留。定义规则READY不等于完整发布许可，独立发布/撤回写入与前台动作继续实施。
 
-[契约与后续边界](assets/definition-rules-contract-20261116.md)；[源码证据](../../it/f3-modeling/implementation-definition-rules-20261116/README.md)。当前57项为14项IN_PROGRESS、43项DRAFT、0项DONE。
+[契约与后续边界](assets/definition-rules-contract-20261116.md)；[源码证据](../../it/f3-modeling/implementation-definition-rules-20261116/README.md)。当前57项为17项IN_PROGRESS、40项DRAFT、0项DONE。
+
+## 2026-11-16 独立定义发布后端
+
+S1/T02、S3/T04、S10/T01源码子范围：定义发布、撤回和分页记录独立于旧数据发布/候选；引用既有不可变设计及固定上游版本，本地事务与严格审计保证一致。保存新草稿不切发布指针，撤回不取消已部署任务。旧删除/归档操作保留发布历史；三份审计目录及Admin升级同步。
+
+[契约](assets/definition-publication-contract-20261116.md)与[后端证据](../../it/f3-modeling/implementation-definition-publication-20261116/README.md)。原工作台接入、结构/任务消费者切换、旧发布迁移与正式交付继续实施。当前57项为17项IN_PROGRESS、40项DRAFT、0项DONE。

@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionPublicationContract' not found",
+  "target": {
+    "name": "ModelDefinitionPublicationContract"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

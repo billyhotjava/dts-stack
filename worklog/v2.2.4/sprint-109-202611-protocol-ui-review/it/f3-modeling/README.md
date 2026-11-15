@@ -82,3 +82,5 @@
 [2026-11-16 任意设计修订比较](implementation-version-comparison-20261116/README.md)：F3/S3/T02子范围；不把设计字段差异当成实际部署/数据迁移执行。
 
 - 2026-11-16：[独立定义规则源码子范围](implementation-definition-rules-20261116/README.md)，不等于完整发布动作或执行许可。
+
+- 2026-11-16：[独立定义发布后端与迁移验证](implementation-definition-publication-20261116/README.md)，不代表前台、正式交付或真实业务验收完成。

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261116-01-model-definition-publication-audit-catalog" author="codex" dbms="postgresql">
+        <preConditions onFail="HALT">
+            <tableExists tableName="audit_module_catalog"/>
+            <tableExists tableName="audit_action_catalog"/>
+        </preConditions>
+        <comment>Register definition-only publication actions separately from data delivery audit actions.</comment>
+        <sql><![CDATA[
+            insert into audit_action_catalog (
+                source_system, action_code, module_key, module_name, operation_code, operation_name,
+                operation_kind, resource_type, allow_empty_targets, enabled, version, updated_at
+            ) values
+                ('platform','MODELING_DEFINITION_PUBLISH','modeling.model-spec','模型定义',
+                 'MODELING_DEFINITION_PUBLISH','发布模型定义','UPDATE','modeling.model-spec',false,true,'definition-publication-v1',current_timestamp),
+                ('platform','MODELING_DEFINITION_WITHDRAW','modeling.model-spec','模型定义',
+                 'MODELING_DEFINITION_WITHDRAW','撤回模型定义发布','UPDATE','modeling.model-spec',false,true,'definition-publication-v1',current_timestamp)
+            on conflict (source_system,action_code) do update set
+                module_key=excluded.module_key,module_name=excluded.module_name,operation_code=excluded.operation_code,
+                operation_name=excluded.operation_name,operation_kind=excluded.operation_kind,resource_type=excluded.resource_type,
+                allow_empty_targets=excluded.allow_empty_targets,enabled=excluded.enabled,version=excluded.version,updated_at=excluded.updated_at;
+        ]]></sql>
+        <rollback><sql>select 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

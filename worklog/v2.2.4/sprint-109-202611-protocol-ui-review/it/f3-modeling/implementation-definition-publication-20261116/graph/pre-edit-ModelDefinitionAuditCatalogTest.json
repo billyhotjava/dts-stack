@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionAuditCatalogTest' not found",
+  "target": {
+    "name": "ModelDefinitionAuditCatalogTest"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
