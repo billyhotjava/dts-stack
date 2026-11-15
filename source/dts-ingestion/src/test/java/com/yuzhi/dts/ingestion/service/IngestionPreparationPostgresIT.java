@@ -1,0 +1,399 @@
+package com.yuzhi.dts.ingestion.service;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.ingestion.domain.*;
+import com.yuzhi.dts.ingestion.repository.*;
+import com.yuzhi.dts.ingestion.service.audit.AuditService;
+import com.yuzhi.dts.ingestion.service.etl.*;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor;
+import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorRegistry;
+import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
+import com.yuzhi.dts.ingestion.service.mapper.*;
+import jakarta.persistence.EntityManager;
+import java.sql.DriverManager;
+import java.util.*;
+import java.util.concurrent.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.orm.jpa.*;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
+import org.springframework.transaction.support.*;
+
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@EnabledIfEnvironmentVariable(named = "DTS_F2_PG_URL", matches = ".+")
+class IngestionPreparationPostgresIT {
+    String url, user, password, schema;
+    JdbcTemplate jdbc;
+    LocalContainerEntityManagerFactoryBean factoryBean;
+    EntityManager entityManager;
+    JpaTransactionManager transactionManager;
+    TransactionTemplate transactions;
+    IngestionTaskRepository tasks;
+    IngestionExecutionRepository executions;
+    IngestionTaskService service;
+    IngestionTaskService rawService;
+    IngestionTask task;
+    AirflowAdapter adapter;
+    AirflowClient airflow;
+    AirflowDagService dags;
+    TargetTableProvisioner target;
+    AddaxJobService addax;
+    List<Runnable> workers;
+    List<Boolean> transactionObservations;
+    Map<String, Object> persistedAtTrigger;
+    int triggerCount;
+
+    @BeforeAll
+    void openFixture() throws Exception {
+        url = System.getenv("DTS_F2_PG_URL");
+        user = System.getenv("DTS_F2_PG_USER");
+        password = System.getenv("DTS_F2_PG_PASSWORD");
+        try (var connection = DriverManager.getConnection(url, user, password)) {
+            assertThat(connection.getCatalog()).startsWith("f2_");
+        }
+        schema = "qa_preparation_" + UUID.randomUUID().toString().replace("-", "");
+        new JdbcTemplate(new DriverManagerDataSource(url, user, password)).execute("create schema " + schema);
+        var dataSource = new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password);
+        jdbc = new JdbcTemplate(dataSource);
+        factoryBean = new LocalContainerEntityManagerFactoryBean();
+        factoryBean.setDataSource(dataSource);
+        factoryBean.setPackagesToScan("com.yuzhi.dts.ingestion.domain");
+        factoryBean.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+        factoryBean.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto", "create-drop", "hibernate.show_sql", "false"));
+        factoryBean.afterPropertiesSet();
+        var factory = Objects.requireNonNull(factoryBean.getObject());
+        entityManager = SharedEntityManagerCreator.createSharedEntityManager(factory);
+        transactionManager = new JpaTransactionManager(factory);
+        transactions = new TransactionTemplate(transactionManager);
+        var repositories = new JpaRepositoryFactory(entityManager);
+        tasks = repositories.getRepository(IngestionTaskRepository.class);
+        executions = repositories.getRepository(IngestionExecutionRepository.class);
+    }
+
+    @BeforeEach
+    void seed() throws Exception {
+        jdbc.execute("drop trigger if exists reject_preparation_commit on ingestion_execution");
+        jdbc.execute("truncate ingestion_execution, ingestion_task cascade");
+        var json = new ObjectMapper();
+        task = new IngestionTask();
+        task.setName("prepare-isolation");
+        task.setStatus("active");
+        task.setSourceType("postgresqlreader");
+        task.setSourceConfig(json.createObjectNode().put("table", "source_orders"));
+        task.setDestinationType("postgresqlwriter");
+        task.setDestinationConfig(json.createObjectNode().put("table", "ods_orders"));
+        task.setSyncMode("full_refresh");
+        task.setAirflowEnabled(true);
+        task.setAirflowDagId("legacy-task-dag");
+        task = transactions.execute(status -> tasks.saveAndFlush(task));
+        adapter = mock(AirflowAdapter.class);
+        airflow = mock(AirflowClient.class);
+        dags = mock(AirflowDagService.class);
+        target = mock(TargetTableProvisioner.class);
+        addax = mock(AddaxJobService.class);
+        when(adapter.isEnabled()).thenReturn(true);
+        when(addax.createJobFromTask(any(), any(), any(), any(), any())).thenReturn(
+            new AddaxJobService.AddaxJobResult("prepared", "/task-owned/job.json", Map.of()));
+        when(addax.toContainerJobPath(any())).thenReturn("/opt/addax/job.json");
+        when(dags.rebuildDagForTask(any(), any())).thenAnswer(call -> call.<IngestionTask>getArgument(0).getAirflowDagId());
+        workers = new ArrayList<>();
+        transactionObservations = new ArrayList<>();
+        triggerCount = 0;
+        doAnswer(call -> {
+            transactionObservations.add(TransactionSynchronizationManager.isActualTransactionActive());
+            return null;
+        }).when(target).ensureTargetTables(any(), any(), any());
+        when(adapter.triggerIfRequested(any(), anyMap(), eq(true), anyString())).thenAnswer(call -> trigger(call.getArgument(3)));
+        var raw = new IngestionTaskService(tasks, mock(IngestionTaskRevisionRepository.class), executions,
+            mock(IngestionTaskMapper.class), new IngestionExecutionMapper(), addax, adapter, airflow, dags,
+            mock(IngestionSourceResolver.class), target, mock(IncrementalSyncService.class), mock(AuditService.class),
+            mock(IngestionTaskChangeLogService.class), mock(ExcelParseService.class), mock(FileUploadService.class),
+            mock(CsvParseService.class), mock(IngestionRetryService.class), mock(DagPreheatService.class),
+            mock(PlatformInfraClient.class), mock(SourceConnectorRegistry.class), mock(ApiIngestionExecutor.class),
+            mock(IngestionClassificationSealGuard.class), entityManager, transactionManager, workers::add);
+        rawService = raw;
+        var proxy = new ProxyFactory(raw);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
+        service = (IngestionTaskService) proxy.getProxy();
+    }
+
+    Map<String, Object> trigger(String runId) {
+        triggerCount++;
+        transactionObservations.add(TransactionSynchronizationManager.isActualTransactionActive());
+        persistedAtTrigger = new JdbcTemplate(new DriverManagerDataSource(url + "?currentSchema=" + schema, user, password)).queryForMap("select execution_id,airflow_dag_id,status from ingestion_execution order by id desc limit 1");
+        return Map.of("status", "triggered", "payload", Map.of("dag_run_id", runId));
+    }
+
+    long submit() {
+        long id = service.execute(task.getId()).getId();
+        assertThat(workers).hasSize(1);
+        return id;
+    }
+
+    void drain() {
+        var ready = List.copyOf(workers);
+        workers.clear();
+        ready.forEach(Runnable::run);
+    }
+
+    String status(long id) {
+        return jdbc.queryForObject("select status from ingestion_execution where id=?", String.class, id);
+    }
+
+    @Test
+    void targetPreparationAndAirflowWaitDoNotHoldTheMetadataTransaction() {
+        long id = submit();
+        drain();
+        assertThat(status(id)).isEqualTo("running");
+        assertThat(transactionObservations).hasSize(2).containsOnly(false);
+    }
+
+    @Test
+    void theActualRuntimeIdentityIsCommittedBeforeTriggeringAnExternalRun() {
+        long id = submit();
+        drain();
+        assertThat(triggerCount).isEqualTo(1);
+        assertThat(persistedAtTrigger.get("airflow_dag_id")).isEqualTo("ingestion_revision_unsealed_execution_" + id);
+        assertThat(persistedAtTrigger.get("execution_id").toString()).doesNotStartWith("preparing-");
+        assertThat(jdbc.queryForObject("select airflow_dag_id from ingestion_execution where id=?", String.class, id))
+            .isEqualTo(persistedAtTrigger.get("airflow_dag_id"));
+    }
+
+    @Test
+    void anExternalTriggerCanBeRecoveredAfterTheLocalRunningCommitFails() {
+        long id = submit();
+        jdbc.execute("create or replace function reject_preparation_commit() returns trigger language plpgsql as $$ begin "
+            + "if new.id=" + id + " and new.status='running' then raise exception 'deliberate local running commit failure'; end if;"
+            + "return new; end $$");
+        jdbc.execute("create constraint trigger reject_preparation_commit after update on ingestion_execution "
+            + "deferrable initially deferred for each row execute function reject_preparation_commit()");
+        drain();
+        assertThat(triggerCount).isEqualTo(1);
+        assertThat(status(id)).isEqualTo("preparing");
+        assertThat(jdbc.queryForObject("select execution_id from ingestion_execution where id=?", String.class, id))
+            .doesNotStartWith("preparing-");
+        assertThat(jdbc.queryForObject("select airflow_dag_id from ingestion_execution where id=?", String.class, id)).isNotBlank();
+    }
+
+    @Test
+    void cancellationDuringPreparationStopsBeforeTheExternalTrigger() throws Exception {
+        long id = submit();
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        doAnswer(call -> {
+            entered.countDown();
+            assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(target).ensureTargetTables(any(), any(), any());
+        var executor = Executors.newSingleThreadExecutor();
+        var worker = executor.submit(this::drain);
+        try {
+            assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+            var command = new IngestionExecutionCommandService(executions, new IngestionExecutionMapper(), airflow);
+            var cancelled = transactions.execute(tx -> command.cancel(task.getId(), id));
+            assertThat(cancelled.getStatus()).isEqualTo("cancel_requested");
+            verify(airflow, never()).setDagRunStateStrict(anyString(), anyString(), anyString());
+            release.countDown();
+            worker.get(10, TimeUnit.SECONDS);
+            assertThat(triggerCount).isZero();
+            assertThat(status(id)).isIn("cancel_requested", "cancelled");
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void duplicatePreparationDeliveryCannotLaunchASecondRun() throws Exception {
+        long id = submit();
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        doAnswer(call -> {
+            entered.countDown();
+            assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(target).ensureTargetTables(any(), any(), any());
+        var executor = Executors.newFixedThreadPool(2);
+        var first = executor.submit(this::drain);
+        try {
+            assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+            Object policy = org.springframework.test.util.ReflectionTestUtils.invokeMethod(rawService, "resolveGovernancePolicy", task);
+            var duplicate = executor.submit(() -> org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                rawService, "executeAirflowTriggerPhase", task.getId(), id, policy, null));
+            duplicate.get(5, TimeUnit.SECONDS);
+            release.countDown();
+            first.get(10, TimeUnit.SECONDS);
+            assertThat(triggerCount).isEqualTo(1);
+            assertThat(status(id)).isEqualTo("running");
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void aCancellationCommittedDuringTheTriggerIsPreservedAsPendingConfirmation() {
+        long id = submit();
+        when(adapter.triggerIfRequested(any(), anyMap(), eq(true), anyString())).thenAnswer(call -> {
+            Map<String, Object> result = trigger(call.getArgument(3));
+            jdbc.update("update ingestion_execution set status='cancel_requested',version=version+1 where id=?", id);
+            return result;
+        });
+        drain();
+        assertThat(triggerCount).isEqualTo(1);
+        assertThat(status(id)).isEqualTo("cancel_requested");
+        assertThat(jdbc.queryForObject("select execution_id from ingestion_execution where id=?", String.class, id))
+            .isEqualTo("ingestion_execution_" + id);
+    }
+
+    @Test
+    void anUnconfirmedTriggerPreservesTheRuntimeIdentityAndDoesNotBecomeFailure() {
+        long id = submit();
+        when(adapter.triggerIfRequested(any(), anyMap(), eq(true), anyString())).thenReturn(
+            Map.of("status", "unconfirmed", "code", "AIRFLOW_TRIGGER_UNCONFIRMED", "message", "response lost"));
+        drain();
+        assertThat(status(id)).isEqualTo("preparing");
+        assertThat(jdbc.queryForObject("select execution_id from ingestion_execution where id=?", String.class, id))
+            .isEqualTo("ingestion_execution_" + id);
+        assertThat(jdbc.queryForObject("select error_message from ingestion_execution where id=?", String.class, id))
+            .contains("AIRFLOW_TRIGGER_UNCONFIRMED");
+        assertThat(jdbc.queryForObject("select next_retry_at from ingestion_execution where id=?", java.sql.Timestamp.class, id)).isNull();
+    }
+
+    @Test
+    void preparationClaimMigrationPreservesHistoricalRowsAndCanRollBack() throws Exception {
+        String migrationSchema = "qa_preparation_migration_" + UUID.randomUUID().toString().replace("-", "");
+        jdbc.execute("create schema " + migrationSchema);
+        var migrationSource = new DriverManagerDataSource(url + "?currentSchema=" + migrationSchema, user, password);
+        var migrationJdbc = new JdbcTemplate(migrationSource);
+        migrationJdbc.execute("create table ingestion_execution(id bigint primary key,status text)");
+        migrationJdbc.execute("insert into ingestion_execution values(1,'success')");
+        try (var connection = migrationSource.getConnection()) {
+            var database = liquibase.database.DatabaseFactory.getInstance()
+                .findCorrectDatabaseImplementation(new liquibase.database.jvm.JdbcConnection(connection));
+            database.setDefaultSchemaName(migrationSchema);
+            database.setLiquibaseSchemaName(migrationSchema);
+            try (var migration = new liquibase.Liquibase("config/liquibase/changelog/20261116_02_ingestion_preparation_claim.xml",
+                new liquibase.resource.ClassLoaderResourceAccessor(), database)) {
+                migration.update(new liquibase.Contexts(), new liquibase.LabelExpression());
+                migration.update(new liquibase.Contexts(), new liquibase.LabelExpression());
+                assertThat(migrationJdbc.queryForMap("select status,preparation_claim_id,preparation_claimed_at from ingestion_execution where id=1"))
+                    .containsEntry("status", "success").containsEntry("preparation_claim_id", null).containsEntry("preparation_claimed_at", null);
+                migration.rollback(1, "");
+                assertThat(migrationJdbc.queryForObject("select status from ingestion_execution where id=1", String.class)).isEqualTo("success");
+            }
+        } finally {
+            jdbc.execute("drop schema " + migrationSchema + " cascade");
+        }
+    }
+
+    @Test
+    void aRealSlowAirflowHttpRequestRunsWithoutAMetadataTransaction() throws Exception {
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var http = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        var httpTransactions = java.util.Collections.synchronizedList(new ArrayList<Boolean>());
+        var bodies = java.util.Collections.synchronizedList(new ArrayList<com.fasterxml.jackson.databind.JsonNode>());
+        var json = new ObjectMapper();
+        http.createContext("/api/v1/dags/", exchange -> {
+            byte[] response;
+            if ("POST".equals(exchange.getRequestMethod())) {
+                var body = json.readTree(exchange.getRequestBody());
+                bodies.add(body);
+                entered.countDown();
+                try {
+                    if (!release.await(10, TimeUnit.SECONDS)) throw new java.io.IOException("test release timed out");
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new java.io.IOException("test server interrupted", interrupted);
+                }
+                response = json.writeValueAsBytes(Map.of("dag_run_id", body.path("dag_run_id").asText(), "state", "queued"));
+            } else {
+                response = "{}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            }
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (var output = exchange.getResponseBody()) { output.write(response); }
+        });
+        http.start();
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            var settings = mock(com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService.class);
+            when(settings.getSettings("airflow")).thenReturn(
+                new com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService.SettingsSnapshot(Map.of(
+                    "enabled", true, "baseUrl", "http://127.0.0.1:" + http.getAddress().getPort(), "apiPath", "/api/v1",
+                    "dagReadyWaitSeconds", 5, "dagTriggerRetrySeconds", 0, "dagNotFoundRetryWaitSeconds", 0)));
+            when(settings.getSettings("addax")).thenReturn(
+                new com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService.SettingsSnapshot(Map.of("enabled", false)));
+            var builder = new org.springframework.boot.web.client.RestTemplateBuilder().additionalInterceptors((request, body, chain) -> {
+                httpTransactions.add(TransactionSynchronizationManager.isActualTransactionActive());
+                return chain.execute(request, body);
+            });
+            var properties = new com.yuzhi.dts.ingestion.config.AirflowProperties();
+            var client = new AirflowClient(builder, properties, settings);
+            var realAdapter = new AirflowAdapter(client, properties, new com.yuzhi.dts.ingestion.config.AddaxProperties(), settings);
+            org.springframework.test.util.ReflectionTestUtils.setField(rawService, "airflowAdapter", realAdapter);
+            long id = submit();
+            var worker = executor.submit(this::drain);
+            assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(httpTransactions).isNotEmpty().containsOnly(false);
+            assertThat(jdbc.queryForObject("select execution_id from ingestion_execution where id=?", String.class, id))
+                .isEqualTo("ingestion_execution_" + id);
+            release.countDown();
+            worker.get(10, TimeUnit.SECONDS);
+            assertThat(status(id)).isEqualTo("running");
+            assertThat(bodies).hasSize(1);
+            assertThat(bodies.get(0).path("dag_run_id").asText()).isEqualTo("ingestion_execution_" + id);
+            assertThat(bodies.get(0).at("/conf/ingestion_execution_id").asLong()).isEqualTo(id);
+        } finally {
+            release.countDown();
+            http.stop(0);
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void aTaskReturningToDraftDuringPreparationCannotBeOverwrittenOrLaunched() {
+        long id = submit();
+        doAnswer(call -> {
+            jdbc.update("update ingestion_task set status='draft' where id=?", task.getId());
+            return null;
+        }).when(target).ensureTargetTables(any(), any(), any());
+        drain();
+        assertThat(triggerCount).isZero();
+        assertThat(status(id)).isEqualTo("failed");
+        assertThat(jdbc.queryForObject("select status from ingestion_task where id=?", String.class, task.getId())).isEqualTo("draft");
+        assertThat(jdbc.queryForObject("select error_message from ingestion_execution where id=?", String.class, id))
+            .contains("executable status");
+    }
+
+    @Test
+    void aConfirmedTriggerRejectionCanCompleteACancellationWithoutClaimingThatARunStopped() {
+        long id = submit();
+        when(adapter.triggerIfRequested(any(), anyMap(), eq(true), anyString())).thenAnswer(call -> {
+            jdbc.update("update ingestion_execution set status='cancel_requested',version=version+1 where id=?", id);
+            return Map.of("status", "failed", "message", "permission denied");
+        });
+        drain();
+        assertThat(status(id)).isEqualTo("cancelled");
+        assertThat(triggerCount).isZero();
+        assertThat(jdbc.queryForObject("select end_time from ingestion_execution where id=?", java.sql.Timestamp.class, id)).isNotNull();
+    }
+
+    @AfterAll
+    void closeFixture() {
+        if (factoryBean != null) factoryBean.destroy();
+        if (schema != null) new JdbcTemplate(new DriverManagerDataSource(url, user, password)).execute("drop schema " + schema + " cascade");
+    }
+}

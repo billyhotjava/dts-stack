@@ -33,6 +33,12 @@ public class IngestionExecution {
     @Column(name = "execution_id", length = 200)
     private String executionId; // Addax或Airflow的执行ID
 
+    @Column(name = "preparation_claim_id", columnDefinition = "uuid")
+    private java.util.UUID preparationClaimId;
+
+    @Column(name = "preparation_claimed_at")
+    private Instant preparationClaimedAt;
+
     @Column(name = "task_revision_id")
     private Long taskRevisionId;
 
@@ -167,6 +173,14 @@ public class IngestionExecution {
     private Instant createdAt = Instant.now();
 
     // Getters and Setters
+
+    public java.util.UUID getPreparationClaimId() { return preparationClaimId; }
+
+    public void setPreparationClaimId(java.util.UUID value) { this.preparationClaimId = value; }
+
+    public Instant getPreparationClaimedAt() { return preparationClaimedAt; }
+
+    public void setPreparationClaimedAt(Instant value) { this.preparationClaimedAt = value; }
 
     public JsonNode getIncrementalReadSnapshot() { return incrementalReadSnapshot; }
 

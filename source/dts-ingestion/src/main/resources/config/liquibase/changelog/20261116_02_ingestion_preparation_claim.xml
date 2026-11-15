@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261116-02-ingestion-preparation-claim" author="codex">
+        <comment>F2/S2/T01: claim an execution before external preparation; historical executions remain unclaimed.</comment>
+        <addColumn tableName="ingestion_execution">
+            <column name="preparation_claim_id" type="uuid"/>
+            <column name="preparation_claimed_at" type="timestamp with time zone"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="ingestion_execution" columnName="preparation_claim_id"/>
+            <dropColumn tableName="ingestion_execution" columnName="preparation_claimed_at"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -221,6 +221,18 @@ class IngestionTaskServiceTest {
         org.mockito.Mockito.lenient().when(transactionManager.getTransaction(any()))
             .thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
 
+        lenient().when(taskRepository.save(any(IngestionTask.class))).thenAnswer(inv -> {
+            IngestionTask saved = inv.getArgument(0);
+            if (saved.getId() == null) saved.setId(1L);
+            return saved;
+        });
+        lenient().when(addaxJobService.createJobFromTask(any(), any(), any(), any(), any())).thenAnswer(inv -> {
+            IngestionTask runtime = inv.getArgument(0);
+            if (runtime == null) return null; // Mockito matcher placeholders during an override.
+            String path = taskRepository.findById(runtime.getId()).map(IngestionTask::getAddaxJobPath).orElse(null);
+            return new AddaxJobService.AddaxJobResult(runtime.getName(), path, Map.of());
+        });
+
         // Track saved executions so findById returns them in the async trigger phase
         java.util.Map<Long, IngestionExecution> savedExecutions = new java.util.concurrent.ConcurrentHashMap<>();
         org.mockito.Mockito.lenient().when(executionRepository.save(any(IngestionExecution.class))).thenAnswer(inv -> {
@@ -243,6 +255,8 @@ class IngestionTaskServiceTest {
             Long id = inv.getArgument(0);
             return Optional.ofNullable(savedExecutions.get(id));
         });
+        org.mockito.Mockito.lenient().when(executionRepository.findByIdForUpdate(any(Long.class))).thenAnswer(inv ->
+            executionRepository.findById(inv.getArgument(0)));
         org.mockito.Mockito.lenient().when(entityManager.find(
             eq(IngestionExecution.class),
             any(Long.class),
@@ -268,9 +282,6 @@ class IngestionTaskServiceTest {
         savedEntity.setCreatedBy("admin");
 
         when(taskMapper.toEntity(dto)).thenReturn(entity);
-        when(addaxJobService.createJobFromTask(entity)).thenReturn(
-            new AddaxJobService.AddaxJobResult("job.json", "/path/to/job.json", Map.of())
-        );
         when(taskRepository.save(entity)).thenReturn(savedEntity);
         when(taskMapper.toDto(savedEntity)).thenReturn(dto);
 
@@ -279,7 +290,7 @@ class IngestionTaskServiceTest {
 
         // Then
         assertThat(result).isNotNull();
-        verify(addaxJobService).createJobFromTask(entity);
+        verifyNoInteractions(addaxJobService, airflowDagService, dagPreheatService);
         verify(taskRepository).save(entity);
 
         // Verify audit
@@ -430,28 +441,19 @@ class IngestionTaskServiceTest {
     }
 
     @Test
-    void create_shouldValidateActiveTaskBeforeSaving() {
+    void createMustNormalizeRequestedActiveStatusToDraft() {
         IngestionTaskDTO dto = createTestTaskDTO();
         dto.setStatus("active");
-        dto.setClassificationSeal(createValidClassificationSeal());
         IngestionTask entity = createTestTaskEntity();
-
         when(taskMapper.toEntity(dto)).thenReturn(entity);
-        doThrow(new IllegalStateException("CLASSIFICATION_SEAL_INVALID"))
-            .when(classificationSealGuard)
-            .requireProductionSeal(any(IngestionTask.class));
-
-        assertThatThrownBy(() -> ingestionTaskService.create(dto))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("CLASSIFICATION_SEAL_INVALID");
-
-        verify(classificationSealGuard).requireProductionSeal(any(IngestionTask.class));
-        verify(taskRepository, never()).save(any(IngestionTask.class));
-        verifyNoInteractions(addaxJobService);
+        ingestionTaskService.create(dto);
+        assertThat(entity.getStatus()).isEqualTo("draft");
+        verify(taskRepository).save(entity);
+        verifyNoInteractions(classificationSealGuard, addaxJobService, airflowDagService);
     }
 
     @Test
-    void create_shouldVerifyManagedFileBeforeAnyActiveTaskSideEffect() {
+    void createManagedFileDraftMustDeferRuntimeSideEffects() {
         String fileHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         ObjectNode seal = createValidClassificationSeal();
         seal.put("fileId", "file-001");
@@ -473,16 +475,10 @@ class IngestionTaskServiceTest {
         entity.setFieldClassifications(objectMapper.createObjectNode());
 
         when(taskMapper.toEntity(dto)).thenReturn(entity);
-        when(fileUploadService.verifyManagedUpload("file-001", fileHash))
-            .thenThrow(new IllegalStateException("FILE_CHECKSUM_MISMATCH"));
-
-        assertThatThrownBy(() -> ingestionTaskService.create(dto))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("FILE_CHECKSUM_MISMATCH");
-
-        verify(fileUploadService).verifyManagedUpload("file-001", fileHash);
-        verifyNoInteractions(addaxJobService, airflowDagService, dagPreheatService);
-        verify(taskRepository, never()).save(any(IngestionTask.class));
+        ingestionTaskService.create(dto);
+        assertThat(entity.getStatus()).isEqualTo("draft");
+        verify(taskRepository).save(entity);
+        verifyNoInteractions(fileUploadService, classificationSealGuard, addaxJobService, airflowDagService, dagPreheatService);
     }
 
     @Test
@@ -507,25 +503,14 @@ class IngestionTaskServiceTest {
 
     @Test
     void shouldHandleCreateTaskFailure() {
-        // Given
         IngestionTaskDTO dto = createTestTaskDTO();
         IngestionTask entity = createTestTaskEntity();
-
         when(taskMapper.toEntity(dto)).thenReturn(entity);
-        when(addaxJobService.createJobFromTask(entity)).thenThrow(new RuntimeException("Job generation failed"));
-
-        // When & Then
-        assertThatThrownBy(() -> ingestionTaskService.create(dto))
-            .isInstanceOf(RuntimeException.class)
-            .hasMessageContaining("Failed to generate Addax job");
-
-        // Verify audit for failure
-        verify(auditService).auditAction(
-            eq("INGESTION_TASK_CREATE"),
-            eq(AuditStage.FAIL),
-            anyString(),
-            any(Map.class)
-        );
+        when(taskRepository.save(entity)).thenThrow(new IllegalStateException("metadata persistence failed"));
+        assertThatThrownBy(() -> ingestionTaskService.create(dto)).isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("metadata persistence failed");
+        verifyNoInteractions(addaxJobService, airflowDagService);
+        verify(auditService, never()).auditAction(eq("INGESTION_TASK_CREATE"), eq(AuditStage.SUCCESS), anyString(), anyMap());
     }
 
     @Test
@@ -758,12 +743,11 @@ class IngestionTaskServiceTest {
             .hasMessageContaining("admit");
 
         assertThat(existingTask.getStatus()).isEqualTo("draft");
-        verify(taskMapper, never()).partialUpdate(existingTask, dto);
         verify(taskRepository, never()).save(existingTask);
     }
 
     @Test
-    void update_shouldRejectActiveTaskWhenSealBecomesInvalid() {
+    void updateActiveSealEditsRequireTheVersionedAccessContract() {
         Long taskId = 1L;
         IngestionTaskDTO dto = createTestTaskDTO();
         dto.setId(taskId);
@@ -781,7 +765,7 @@ class IngestionTaskServiceTest {
         }).when(taskMapper).partialUpdate(existingTask, dto);
         assertThatThrownBy(() -> ingestionTaskService.update(taskId, dto))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("classification evidence");
+            .hasMessageContaining("Versioned ingestion access contract is required");
 
         verify(classificationSealGuard, never()).requireProductionSeal(existingTask);
         verifyNoInteractions(addaxJobService);
@@ -789,7 +773,7 @@ class IngestionTaskServiceTest {
     }
 
     @Test
-    void update_shouldRejectActiveTaskWhenClassificationEvidenceChanges() {
+    void updateActiveEvidenceEditsRequireTheVersionedAccessContract() {
         Long taskId = 1L;
         ObjectNode existingSeal = createValidClassificationSeal();
         ObjectNode existingFields = objectMapper.createObjectNode().put("customer_id", "INTERNAL");
@@ -818,7 +802,7 @@ class IngestionTaskServiceTest {
 
         assertThatThrownBy(() -> ingestionTaskService.update(taskId, dto))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("classification evidence");
+            .hasMessageContaining("Versioned ingestion access contract is required");
 
         verify(classificationSealGuard, never()).requireProductionSeal(existingTask);
         verifyNoInteractions(addaxJobService);
@@ -844,7 +828,7 @@ class IngestionTaskServiceTest {
         "stagingTableName",
         "preCheckStatus"
     })
-    void update_shouldRejectActiveExecutionConfigChangesUntilTaskReturnsToDraft(String changedField) {
+    void updateActiveRuntimeEditsRequireTheVersionedAccessContract(String changedField) {
         Long taskId = 1L;
         ObjectNode seal = createValidClassificationSeal();
         ObjectNode fields = objectMapper.createObjectNode().put("customer_id", "INTERNAL");
@@ -899,14 +883,14 @@ class IngestionTaskServiceTest {
 
         assertThatThrownBy(() -> ingestionTaskService.update(taskId, dto))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("draft");
+            .hasMessageContaining("Versioned ingestion access contract is required");
 
         verifyNoInteractions(addaxJobService, airflowDagService, dagPreheatService);
         verify(taskRepository, never()).save(any(IngestionTask.class));
     }
 
     @Test
-    void update_shouldAllowEvidenceChangeOnlyWhenMovingActiveTaskToDraft() {
+    void updateEvidenceInANewDraftMustPreserveTheActiveRuntime() {
         Long taskId = 1L;
         ObjectNode existingSeal = createValidClassificationSeal();
         ObjectNode replacementSeal = existingSeal.deepCopy().put("sealId", "replacement-seal");
@@ -937,26 +921,22 @@ class IngestionTaskServiceTest {
             target.setAirflowDagId("");
             return null;
         }).when(taskMapper).partialUpdate(existingTask, dto);
-        when(addaxJobService.createJobFromTask(existingTask)).thenReturn(
-            new AddaxJobService.AddaxJobResult("draft-job.json", "/tmp/draft-job.json", Map.of())
-        );
-        when(taskRepository.save(existingTask)).thenReturn(existingTask);
-        when(taskMapper.toDto(existingTask)).thenReturn(dto);
-
+        ingestionTaskService.setAccessContractService(accessContractService);
+        when(accessContractService.findLatestDraftRevision(taskId)).thenReturn(Optional.empty());
+        when(taskMapper.toDto(any(IngestionTask.class))).thenReturn(dto);
+        when(accessContractService.enrichTaskDto(dto)).thenReturn(dto);
         IngestionTaskDTO result = ingestionTaskService.update(taskId, dto);
-
         assertThat(result).isSameAs(dto);
-        assertThat(existingTask.getStatus()).isEqualTo("draft");
-        assertThat(existingTask.getClassificationSeal()).isEqualTo(replacementSeal);
-        ArgumentCaptor<IngestionTask> deletedDagTask = ArgumentCaptor.forClass(IngestionTask.class);
-        verify(airflowDagService).deleteDagForTask(deletedDagTask.capture());
-        assertThat(deletedDagTask.getValue()).isNotSameAs(existingTask);
-        assertThat(deletedDagTask.getValue().getAirflowDagId()).isEqualTo("active-task-dag");
-        assertThat(existingTask.getAirflowDagId()).isNull();
-        verify(addaxJobService).createJobFromTask(existingTask);
-        assertThat(existingTask.getAddaxJobPath()).isEqualTo("/tmp/draft-job.json");
-        verify(airflowDagService, never()).ensureDagForTask(any(), anyList());
-        verify(dagPreheatService, never()).preheatDag(anyString());
+        assertThat(existingTask.getStatus()).isEqualTo("active");
+        assertThat(existingTask.getClassificationSeal()).isEqualTo(existingSeal);
+        assertThat(existingTask.getAirflowDagId()).isEqualTo("active-task-dag");
+        ArgumentCaptor<IngestionTask> drafts = ArgumentCaptor.forClass(IngestionTask.class);
+        verify(accessContractService).recordDraftRevision(drafts.capture(), isNull(), anyBoolean());
+        assertThat(drafts.getValue()).isNotSameAs(existingTask);
+        assertThat(drafts.getValue().getStatus()).isEqualTo("draft");
+        assertThat(drafts.getValue().getSourceConfig()).isEqualTo(replacementSourceConfig);
+        verifyNoInteractions(addaxJobService, airflowDagService, dagPreheatService);
+        verify(taskRepository, never()).save(any(IngestionTask.class));
     }
 
     @Test
@@ -1851,12 +1831,10 @@ class IngestionTaskServiceTest {
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(airflowAdapter.isEnabled()).thenReturn(true);
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
-        when(addaxJobService.needsJobRebuild(any())).thenReturn(false);
-        when(addaxJobService.isJobConfigMalformed(any(java.nio.file.Path.class))).thenReturn(false);
         when(addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath())).thenReturn(Collections.emptyList());
         when(addaxJobService.toContainerJobPath(task.getAddaxJobPath())).thenReturn("/opt/addax/job.json");
         when(airflowDagService.rebuildDagForTask(task, Collections.emptyList())).thenReturn(task.getAirflowDagId());
-        when(airflowAdapter.triggerIfRequested(any(), any(), eq(true))).thenReturn(Map.of("status", "triggered", "dagRunId", "dag-run-1"));
+        when(airflowAdapter.triggerIfRequested(any(), any(), eq(true), anyString())).thenReturn(Map.of("status", "triggered", "dagRunId", "dag-run-1"));
         when(taskRepository.save(task)).thenReturn(task);
 
         // When — execute() is now two-phase: synchronous "preparing" + async trigger after commit
@@ -1868,7 +1846,10 @@ class IngestionTaskServiceTest {
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        verify(executionRepository, atLeast(1)).save(any(IngestionExecution.class));
+        verify(airflowAdapter).triggerIfRequested(any(), anyMap(), eq(true), startsWith("ingestion_execution_"));
+        ArgumentCaptor<IngestionExecution> starts = ArgumentCaptor.forClass(IngestionExecution.class);
+        verify(executionRepository, atLeast(1)).save(starts.capture());
+        assertThat(starts.getValue().getStatus()).isEqualTo("running");
         verify(taskRepository, atLeastOnce()).save(task);
     }
 
@@ -1885,13 +1866,11 @@ class IngestionTaskServiceTest {
 
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(airflowAdapter.isEnabled()).thenReturn(true);
-        when(addaxJobService.needsJobRebuild(any())).thenReturn(false);
-        when(addaxJobService.isJobConfigMalformed(any(java.nio.file.Path.class))).thenReturn(false);
         when(addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath())).thenReturn(Collections.emptyList());
         when(addaxJobService.toContainerJobPath(task.getAddaxJobPath())).thenReturn("/opt/addax/job.json");
         when(airflowDagService.rebuildDagForTask(task, Collections.emptyList())).thenReturn(task.getAirflowDagId());
         when(taskRepository.save(task)).thenReturn(task);
-        when(airflowAdapter.triggerIfRequested(any(), any(), anyBoolean()))
+        when(airflowAdapter.triggerIfRequested(any(), any(), anyBoolean(), anyString()))
             .thenThrow(new RuntimeException("Airflow trigger failed"));
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
 
@@ -1903,13 +1882,13 @@ class IngestionTaskServiceTest {
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        // Verify that the execution was marked as failed in the async phase
+        // A lost trigger response retains the known runtime identity for reconciliation.
         ArgumentCaptor<IngestionExecution> captor = ArgumentCaptor.forClass(IngestionExecution.class);
         verify(executionRepository, atLeast(2)).save(captor.capture());
-        boolean hasFailed = captor.getAllValues().stream()
-            .anyMatch(e -> "failed".equals(e.getStatus()));
-        assertThat(hasFailed).isTrue();
-        verify(platformInfraClient).syncIngestionExecutionLineage(eq(task), any(IngestionExecution.class));
+        assertThat(captor.getAllValues()).noneMatch(e -> "failed".equals(e.getStatus()));
+        assertThat(captor.getValue().getExecutionId()).startsWith("ingestion_execution_");
+        assertThat(captor.getValue().getErrorMessage()).contains("AIRFLOW_TRIGGER_UNCONFIRMED");
+        verify(platformInfraClient, never()).syncIngestionExecutionLineage(any(), any());
     }
 
     @Test
@@ -1946,7 +1925,7 @@ class IngestionTaskServiceTest {
     }
 
     @Test
-    void execute_shouldRefreshActiveStateAfterGovernanceQueueWait() {
+    void executeMustRecheckTheActiveTaskBeforeExternalPreparation() {
         Long taskId = 1L;
         IngestionTask task = createTestTaskEntity();
         task.setId(taskId);
@@ -1965,16 +1944,18 @@ class IngestionTaskServiceTest {
         when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued")))
             .thenReturn(List.of());
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
-        doAnswer(invocation -> {
-            task.setStatus("draft");
-            return null;
-        }).when(entityManager).refresh(task, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        var preparing = new java.util.concurrent.atomic.AtomicBoolean(false);
+        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued"))).thenAnswer(invocation -> {
+            if (preparing.get()) task.setStatus("draft");
+            return List.of();
+        });
 
         ingestionTaskService.execute(taskId);
+        preparing.set(true);
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        verify(entityManager).refresh(task, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        verify(entityManager, never()).refresh(any(), any(jakarta.persistence.LockModeType.class));
         ArgumentCaptor<IngestionExecution> executions = ArgumentCaptor.forClass(IngestionExecution.class);
         verify(executionRepository, atLeast(2)).save(executions.capture());
         assertThat(executions.getAllValues()).anyMatch(execution -> "failed".equals(execution.getStatus()));
@@ -2020,11 +2001,12 @@ class IngestionTaskServiceTest {
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        assertThat(task.getSourceConfig().path("_filePath").asText())
-            .isEqualTo("/srv/addax/uploads/file-001.csv.enc");
+        assertThat(task.getSourceConfig().path("_filePath").asText()).isEqualTo("/tmp/client-controlled.csv.enc");
         InOrder order = inOrder(fileUploadService, addaxJobService);
         order.verify(fileUploadService).verifyManagedUpload("file-001", fileHash);
-        order.verify(addaxJobService).createJobFromTask(eq(task), isNull(), isNull(), anyMap(), anyMap());
+        order.verify(addaxJobService).createJobFromTask(argThat(runtime ->
+            "/srv/addax/uploads/file-001.csv.enc".equals(runtime.getSourceConfig().path("_filePath").asText())),
+            isNull(), isNull(), anyMap(), anyMap());
     }
 
     @Test
@@ -2633,7 +2615,7 @@ class IngestionTaskServiceTest {
     }
 
     @Test
-    void executeInternalApi_shouldEnsureThinDagForAirflowEnabledApiTask() {
+    void executeInternalApiShouldPreserveItsAdmittedDagIdentity() {
         Long taskId = 1L;
         UUID sourceId = UUID.randomUUID();
         IngestionTask task = createTestTaskEntity();
@@ -2642,13 +2624,13 @@ class IngestionTaskServiceTest {
         task.setStatus("active");
         task.setSyncMode("full_refresh");
         task.setAirflowEnabled(true);
+        task.setAirflowDagId("admitted-api-dag");
         task.setSourceType("api");
         task.setSourceDataSourceId(sourceId);
         ObjectNode sourceConfig = objectMapper.createObjectNode();
         sourceConfig.put("path", "/orders");
         task.setSourceConfig(sourceConfig);
 
-        when(airflowAdapter.isEnabled()).thenReturn(true);
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
         when(sourceResolver.resolve(sourceId, List.of())).thenReturn(
@@ -2658,7 +2640,6 @@ class IngestionTaskServiceTest {
                 null
             )
         );
-        when(airflowDagService.rebuildDagForTask(task, Collections.emptyList())).thenReturn("thin-api-dag");
         when(executionMapper.toDto(any(IngestionExecution.class))).thenAnswer(inv -> {
             IngestionExecution execution = inv.getArgument(0);
             IngestionExecutionDTO dto = new IngestionExecutionDTO();
@@ -2690,14 +2671,14 @@ class IngestionTaskServiceTest {
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        assertThat(task.getAirflowDagId()).isEqualTo("thin-api-dag");
-        verify(airflowDagService).rebuildDagForTask(task, Collections.emptyList());
+        assertThat(task.getAirflowDagId()).isEqualTo("admitted-api-dag");
+        verifyNoInteractions(airflowDagService);
         verify(airflowAdapter, never()).triggerIfRequested(any(), any(), anyBoolean());
         verify(apiIngestionExecutor).execute(eq(plan), eq(task), any(IngestionExecution.class));
     }
 
     @Test
-    void update_shouldRejectActiveApiRuntimeConfigChangeUntilTaskReturnsToDraft() {
+    void updateActiveApiEditsRequireTheVersionedAccessContract() {
         Long taskId = 1L;
         UUID sourceId = UUID.randomUUID();
         IngestionTaskDTO dto = createTestTaskDTO();
@@ -2729,7 +2710,7 @@ class IngestionTaskServiceTest {
         }).when(taskMapper).partialUpdate(existingTask, dto);
         assertThatThrownBy(() -> ingestionTaskService.update(taskId, dto))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("draft");
+            .hasMessageContaining("Versioned ingestion access contract is required");
         assertThat(existingTask.getStatus()).isEqualTo("active");
         assertThat(existingTask.getAddaxJobPath()).isEqualTo("/tmp/old-api-job.json");
         verify(addaxJobService, never()).createJobFromTask(any(IngestionTask.class));
@@ -3252,6 +3233,9 @@ class IngestionTaskServiceTest {
         IngestionTask task = new IngestionTask();
         task.setName("test-task");
         task.setSourceType("mysqlreader");
+        task.setSourceDataSourceId(TEST_SOURCE_ID);
+        task.setCreatedBy("tester");
+        task.setLastModifiedBy("tester");
         task.setDestinationType("postgresqlwriter");
         task.setSyncMode("full_refresh");
         task.setStatus("draft");

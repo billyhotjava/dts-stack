@@ -41,6 +41,12 @@ public class AirflowAdapter {
     }
 
     public Map<String, Object> triggerIfRequested(AirflowRequest request, Map<String, Object> conf, boolean runNow) {
+        return triggerIfRequested(request, conf, runNow, null);
+    }
+
+    public Map<String, Object> triggerIfRequested(
+        AirflowRequest request, Map<String, Object> conf, boolean runNow, String dagRunId
+    ) {
         Map<String, Object> result = new LinkedHashMap<>();
         IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_AIRFLOW);
         boolean enabled = settings.getBoolean("enabled", properties.isEnabled());
@@ -84,7 +90,9 @@ public class AirflowAdapter {
             return result;
         }
 
-        Map<String, Object> payload = Map.of("conf", conf == null ? Map.of() : conf);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("conf", conf == null ? Map.of() : conf);
+        if (StringUtils.hasText(dagRunId)) payload.put("dag_run_id", dagRunId);
         int waitSeconds = settings.getInteger("dagReadyWaitSeconds", properties.getDagReadyWaitSeconds());
         int pollSeconds = settings.getInteger("dagReadyPollSeconds", properties.getDagReadyPollSeconds());
         int triggerRetrySeconds = settings.getInteger("dagTriggerRetrySeconds", properties.getDagTriggerRetrySeconds());
@@ -146,6 +154,20 @@ public class AirflowAdapter {
             }
         }
 
+        if (StringUtils.hasText(dagRunId) && lastFailure != null
+            && (lastFailure.statusCode() < 0 || lastFailure.statusCode() == 408
+                || lastFailure.statusCode() >= 500 || lastFailure.statusCode() == 409)) {
+            AirflowClient.DagRunLookupResult lookup = client.getDagRunLookup(candidates.get(0), dagRunId);
+            if (lookup.found()) {
+                result.put("status", "triggered");
+                result.put("payload", lookup.dagRun());
+                return result;
+            }
+            result.put("status", "unconfirmed");
+            result.put("code", "AIRFLOW_TRIGGER_UNCONFIRMED");
+            result.put("message", "触发结果尚未确认，已保留本次运行标识供后台核实");
+            return result;
+        }
         result.put("status", "failed");
         if (lastFailure != null && lastFailure.statusCode() == 404) {
             result.put("code", "AIRFLOW_DAG_NOT_READY_TIMEOUT");

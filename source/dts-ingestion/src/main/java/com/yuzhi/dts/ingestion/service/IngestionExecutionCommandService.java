@@ -41,6 +41,10 @@ public class IngestionExecutionCommandService {
         if ("cancelled".equals(status)) {
             return executionMapper.toDto(execution);
         }
+        if (("preparing".equals(status) || "pending".equals(status)) && execution.getPreparationClaimId() != null) {
+            execution.setStatus("cancel_requested");
+            return executionMapper.toDto(executionRepository.save(execution));
+        }
         if ("preparing".equals(status) || "pending".equals(status)) {
             execution.setStatus("cancelled");
             execution.setEndTime(Instant.now());

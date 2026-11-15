@@ -752,7 +752,7 @@ class IngestionTaskResourceTest {
                       "fieldClassifications": {}
                     }
                     """))
-            .andExpect(status().isOk())
+            .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.message").value("请求状态冲突"))
             .andExpect(jsonPath("$.code").value("HTTP_409"));
@@ -789,7 +789,7 @@ class IngestionTaskResourceTest {
                       "status": "active"
                     }
                     """))
-            .andExpect(status().isOk())
+            .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.message").value("请求状态冲突"))
             .andExpect(jsonPath("$.code").value("HTTP_409"));
@@ -854,7 +854,7 @@ class IngestionTaskResourceTest {
                       "dbtDagSelector": "legacy-project"
                     }
                     """))
-            .andExpect(status().isOk())
+            .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.message").value("请求体解析失败"))
             .andExpect(jsonPath("$.code").value("INVALID_REQUEST_BODY"));
@@ -902,7 +902,7 @@ class IngestionTaskResourceTest {
                       "airflow": {"enabled": false}
                     }
                     """))
-            .andExpect(status().isOk())
+            .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.message").value("请求参数错误"))
             .andExpect(jsonPath("$.code").value("HTTP_400"));
@@ -915,7 +915,7 @@ class IngestionTaskResourceTest {
         mockMvc.perform(post("/api/ingestion/metadata/tables")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-            .andExpect(status().isOk())
+            .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.message").value("请求参数错误"))
             .andExpect(jsonPath("$.code").value("HTTP_400"));
@@ -1049,7 +1049,7 @@ class IngestionTaskResourceTest {
             .thenThrow(new IllegalStateException("任务仍在运行中，请稍后重试"));
 
         mockMvc.perform(post("/api/ingestion/tasks/1/execute/async"))
-            .andExpect(status().isOk())
+            .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.message").value("请求状态冲突"))
             .andExpect(jsonPath("$.code").value("HTTP_409"));
@@ -1107,7 +1107,7 @@ class IngestionTaskResourceTest {
             .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
-            .andExpect(status().isOk())
+            .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.message").value("资源不存在"))
             .andExpect(jsonPath("$.code").value("HTTP_404"));
@@ -1122,7 +1122,7 @@ class IngestionTaskResourceTest {
             .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
-            .andExpect(status().isOk())
+            .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.message").value("请求状态冲突"))
             .andExpect(jsonPath("$.code").value("HTTP_409"));
@@ -1137,7 +1137,7 @@ class IngestionTaskResourceTest {
             .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
-            .andExpect(status().isOk())
+            .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.message").value("请求状态冲突"))
             .andExpect(jsonPath("$.code").value("HTTP_409"));
@@ -1152,7 +1152,7 @@ class IngestionTaskResourceTest {
             .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
-            .andExpect(status().isOk())
+            .andExpect(status().isConflict())
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.message").value("请求状态冲突"))
             .andExpect(jsonPath("$.code").value("HTTP_409"));
@@ -1176,7 +1176,7 @@ class IngestionTaskResourceTest {
             .thenThrow(new TaskRejectedException("queue is full"));
 
         mockMvc.perform(post("/api/ingestion/tasks/1/execute/async"))
-            .andExpect(status().isOk())
+            .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.status").value(503))
             .andExpect(jsonPath("$.message").value("服务内部错误"))
             .andExpect(jsonPath("$.code").value("HTTP_503"));
@@ -1188,7 +1188,7 @@ class IngestionTaskResourceTest {
             .thenThrow(new TaskRejectedException("queue is full"));
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
-            .andExpect(status().isOk())
+            .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.status").value(503))
             .andExpect(jsonPath("$.message").value("服务内部错误"))
             .andExpect(jsonPath("$.code").value("HTTP_503"));

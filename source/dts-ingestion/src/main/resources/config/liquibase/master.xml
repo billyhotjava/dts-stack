@@ -42,5 +42,6 @@
     <include file="config/liquibase/changelog/20261015_01_ingestion_execution_rows_failed.xml"/>
     <include file="config/liquibase/changelog/20261115_01_ingestion_incremental_read_snapshot.xml"/>
     <include file="config/liquibase/changelog/20261116_01_ingestion_running_poll_index.xml"/>
+    <include file="config/liquibase/changelog/20261116_02_ingestion_preparation_claim.xml"/>
 
 </databaseChangeLog>

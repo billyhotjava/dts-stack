@@ -38,3 +38,7 @@
 ## 2026-11-16 B1部分可执行结果
 
 [实施及证据](b1-incremental-polling-implementation-20261116.md)：N03定时轮询的Airflow状态/实例/日志调用无本地事务，N07冻结范围/多表元数据回滚和恢复，N08仓库范围/limit及部分索引有效性已有真实PostgreSQL断言。尚无客户画像规模压测、现场连接池测量或生产EXPLAIN；外部血缘后续隔离及其他准备事务未完成，以上预算仍GAP，不以局部行为验证代替资源验收。
+
+## 2026-11-16 准备阶段事务验证
+
+[S2/T01结果](preparation-implementation-20261116.md)：实际AirflowClient/RestTemplate请求被隔离HTTP服务暂停时，调用线程无元数据事务，另一连接可读到固定运行身份；目标准备调用边界同样无外围元数据事务。N03容量/Hikari和真实源库压力仍未测，N02/N04/N10的认领活跃性、调度和恢复不能据此记PASS。
