@@ -1,0 +1,1265 @@
+diff --git a/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsEditor.source-contract.test.ts b/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsEditor.source-contract.test.ts
+index b47677768..3f7388974 100644
+--- a/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsEditor.source-contract.test.ts
++++ b/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsEditor.source-contract.test.ts
+@@ -10,4 +10,11 @@ describe("standard code editor", () => {
+ 		expect(page).toContain('<option value="1">已发布</option>');
+ 		expect(page).toContain('set("status", event.target.value)');
+ 	});
++	it("keeps code values on their existing owner page and glossary fields meaningful", () => {
++		const page = readFileSync(new URL("./StandardsPage.tsx", import.meta.url), "utf8");
++		expect(page).toContain("码值与来源映射");
++		expect(page).toContain("/governance/standards/reference?keyword=");
++		expect(page).toContain("词条编码 *");
++		expect(page).toContain('scope: "别名"');
++	});
+ });
+diff --git a/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx b/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx
+index 5f9b1b734..8804cdd15 100644
+--- a/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx
++++ b/source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx
+@@ -1,10 +1,10 @@
+-import {useMenuStore} from "@/store/menuStore";
+-import {hasDataModelingMenuGrant} from "./useDataModelingMenuGrant";
+ import { Search } from "lucide-react";
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
++import { useNavigate } from "react-router";
+ import { applyStandardPackageImport, previewStandardPackageImport } from "@/api/modelingStandardsApi";
+ import catalogDomainService, { type CatalogDomain } from "@/api/services/catalogDomainService";
+ import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
++import { useMenuStore } from "@/store/menuStore";
+ import type { DataModelingRoute } from "../types";
+ import { Button, Modal, PageHeader, RequestState, Status, Toast, useTransientMessage } from "./PrototypePrimitives";
+ import { StandardMappingSuggestionModal } from "./StandardMappingSuggestionModal";
+@@ -22,7 +22,7 @@ import {
+ 	saveStandardsRow,
+ 	standardsCapability,
+ } from "./services/standardsProjectionService";
+-import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
++import { hasDataModelingMenuGrant, useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
+ 
+ const config: Record<
+ 	StandardsView,
+@@ -105,9 +105,11 @@ const emptyEditor = (): StandardsEditorValues => ({
+ 	version: "v1",
+ });
+ 
+-export function StandardsPage({ route,authorizationPath }: { route: DataModelingRoute;authorizationPath?:string }) {
+- const menuGrant=useDataModelingMenuGrant(),menus=useMenuStore(state=>state.menus);
+- const canMaintain=menuGrant&&(!authorizationPath||hasDataModelingMenuGrant(menus,authorizationPath));
++export function StandardsPage({ route, authorizationPath }: { route: DataModelingRoute; authorizationPath?: string }) {
++	const navigate = useNavigate();
++	const menuGrant = useDataModelingMenuGrant(),
++		menus = useMenuStore((state) => state.menus);
++	const canMaintain = menuGrant && (!authorizationPath || hasDataModelingMenuGrant(menus, authorizationPath));
+ 	const view = (route.view in config ? route.view : "fields") as StandardsView;
+ 	const page = config[view];
+ 	const capability = standardsCapability(view);
+@@ -193,6 +195,12 @@ export function StandardsPage({ route,authorizationPath }: { route: DataModeling
+ 				? [
+ 						actionColumn<StandardsRow>(
+ 							(row) => [
++								{
++									key: "values",
++									label: "码值与来源映射",
++									hidden: view !== "codes",
++									onClick: () => navigate(`/governance/standards/reference?keyword=${encodeURIComponent(row.code)}`),
++								},
+ 								{
+ 									key: "edit",
+ 									label: "编辑",
+@@ -214,12 +222,12 @@ export function StandardsPage({ route,authorizationPath }: { route: DataModeling
+ 									onClick: () => void archiveRow(row),
+ 								},
+ 							],
+-							{ maxActions: 2 },
++							{ maxActions: 3 },
+ 						),
+ 					]
+ 				: []),
+ 		],
+-		[page, capability.edit, capability.archive, canMaintain, archivingId, archiveError, archiveRow, view],
++		[page, capability.edit, capability.archive, canMaintain, archivingId, archiveError, archiveRow, view, navigate],
+ 	);
+ 
+ 	return (
+@@ -457,7 +465,7 @@ function StandardMappingEditor({
+ 						<option value="">请选择数据元标准</option>
+ 						{options?.standards.map((standard) => (
+ 							<option key={standard.id} value={standard.id}>
+-								{standard.name}（{standard.code}，v{standard.version}）
++								{standard.name}（{standard.code}，{standard.dataType}，v{standard.version}）
+ 							</option>
+ 						))}
+ 					</select>
+@@ -489,7 +497,9 @@ function StandardsEditor({
+ 	const fields =
+ 		view === "roots"
+ 			? (["code", "name", "definition", "scope", "domain", "version"] as const)
+-			: (["code", "name", "dataType", "domain", "scope", "version"] as const);
++			: view === "dictionary"
++				? (["code", "name", "domain", "scope", "version"] as const)
++				: (["code", "name", "dataType", "domain", "scope", "version"] as const);
+ 	const labels: Partial<Record<keyof StandardsEditorValues, string>> =
+ 		view === "roots"
+ 			? {
+@@ -500,14 +510,16 @@ function StandardsEditor({
+ 					domain: "分类",
+ 					version: "版本",
+ 				}
+-			: {
+-					code: "编码 *",
+-					name: "名称 *",
+-					dataType: "数据类型",
+-					domain: "数据域",
+-					scope: "适用范围",
+-					version: "版本",
+-				};
++			: view === "dictionary"
++				? { code: "词条编码 *", name: "中文名称 *", domain: "分类", scope: "别名", version: "版本" }
++				: {
++						code: "编码 *",
++						name: "名称 *",
++						dataType: "数据类型",
++						domain: "数据域",
++						scope: "适用范围",
++						version: "版本",
++					};
+ 	const [values, setValues] = useState<StandardsEditorValues>(() =>
+ 		row
+ 			? {
+diff --git a/source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsManualMappingValidation.test.ts b/source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsManualMappingValidation.test.ts
+new file mode 100644
+index 000000000..1822ecb88
+--- /dev/null
++++ b/source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsManualMappingValidation.test.ts
+@@ -0,0 +1,53 @@
++import { beforeEach, expect, it, vi } from "vitest";
++import { saveStandardMapping } from "./standardsProjectionService";
++
++const api = vi.hoisted(() => ({ models: vi.fn(), standards: vi.fn(), update: vi.fn() }));
++vi.mock("@/api/modelingStandardsApi", () => ({ listMetadataStandards: api.standards }));
++vi.mock("@/api/modelSpecApi", () => ({ listModelSpecs: api.models, updateModelSpec: api.update }));
++
++beforeEach(() => {
++	vi.clearAllMocks();
++	api.models.mockResolvedValue([
++		{
++			id: "model-1",
++			contractVersion: 2,
++			compatibilityMode: "CANONICAL",
++			status: "DRAFT",
++			fields: [{ name: "amount", dataType: "DECIMAL(18,2)" }],
++			standardBindings: [],
++		},
++	]);
++	api.standards.mockResolvedValue([
++		{ id: "standard-1", fieldNameEn: "amount", fieldNameCn: "金额", dataType: "INTEGER", version: 2 },
++	]);
++});
++
++it("rejects an incompatible field standard before modifying a model", async () => {
++	await expect(
++		saveStandardMapping({ modelId: "model-1", fieldName: "amount", standardId: "standard-1" }),
++	).rejects.toThrow("数据类型不匹配");
++	expect(api.update).not.toHaveBeenCalled();
++});
++
++it("allows equivalent text types and pins the selected standard version", async () => {
++	api.models.mockResolvedValue([
++		{
++			id: "model-1",
++			contractVersion: 2,
++			compatibilityMode: "CANONICAL",
++			status: "DRAFT",
++			fields: [{ name: "amount", dataType: "VARCHAR(64)" }],
++			standardBindings: [],
++		},
++	]);
++	api.standards.mockResolvedValue([{ id: "standard-1", fieldNameEn: "amount", dataType: "STRING", version: 2 }]);
++	await saveStandardMapping({ modelId: "model-1", fieldName: "amount", standardId: "standard-1" });
++	expect(api.update).toHaveBeenCalledWith(
++		expect.anything(),
++		expect.objectContaining({
++			standardBindings: [
++				expect.objectContaining({ fieldName: "amount", standardElementId: "standard-1", standardElementVersion: 2 }),
++			],
++		}),
++	);
++});
+diff --git a/source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts b/source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts
+index 805f1ccc4..0b8e3a332 100644
+--- a/source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts
++++ b/source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts
+@@ -72,7 +72,7 @@ export type StandardMappingOptions = {
+ 		status: string;
+ 		fields: Array<{ name: string; displayName: string; dataType: string }>;
+ 	}>;
+-	standards: Array<{ id: string; code: string; name: string; version: number }>;
++	standards: Array<{ id: string; code: string; name: string; dataType: string; version: number }>;
+ };
+ 
+ export type StandardMappingSuggestion = {
+@@ -347,6 +347,7 @@ export async function loadStandardMappingOptions(): Promise<StandardMappingOptio
+ 					id: text(standard.id),
+ 					code: text(standard.fieldNameEn),
+ 					name: text(standard.fieldNameCn, text(standard.fieldNameEn)),
++					dataType: text(standard.dataType),
+ 					version,
+ 				},
+ 			];
+@@ -474,9 +475,15 @@ export async function saveStandardMapping(values: StandardMappingValues) {
+ 	const owners = await loadMappingOwners();
+ 	const model = owners.models.find((candidate) => candidate.id === modelId && candidate.status === "DRAFT");
+ 	if (!model) throw new Error("所选模型不存在或不是可编辑草稿");
+-	if (!model.fields.some((field) => field.name === fieldName)) throw new Error("所选字段不属于当前模型");
++	const field = model.fields.find((candidate) => candidate.name === fieldName);
++	if (!field) throw new Error("所选字段不属于当前模型");
+ 	const standard = owners.standards.find((candidate) => text(candidate.id) === standardId);
+ 	if (!standard) throw new Error("所选数据元标准不存在");
++	if (normalizedDataType(field.dataType) !== normalizedDataType(standard.dataType)) {
++		throw new Error(
++			`数据类型不匹配：模型字段为 ${field.dataType}，标准为 ${text(standard.dataType, "未定义")}，请先确认字段类型。`,
++		);
++	}
+ 	const standardVersion = positiveVersion(standard.version);
+ 	if (standardVersion == null) throw new Error("所选数据元标准缺少有效版本，不能建立映射");
+ 
+diff --git a/source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx b/source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx
+index 96e97831d..99ef694fc 100644
+--- a/source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx
++++ b/source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx
+@@ -13,6 +13,7 @@ import {
+ 	Select,
+ 	Space,
+ 	Spin,
++	Tabs,
+ 	Tag,
+ 	Typography,
+ } from "antd";
+@@ -20,7 +21,6 @@ import type { ColumnsType } from "antd/es/table";
+ import { useCallback, useEffect, useMemo, useState } from "react";
+ import { useNavigate, useSearchParams } from "react-router";
+ import { toast } from "sonner";
+-import { classificationLabel } from "@/utils/customerDisplayLabels";
+ import {
+ 	createMetadataStandard,
+ 	deleteMetadataStandard,
+@@ -33,7 +33,9 @@ import { EmptyState } from "@/components/empty-state";
+ import { PageHeader } from "@/components/page-header";
+ import { actionColumn, CompactTable } from "@/components/table";
+ import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
++import { classificationLabel } from "@/utils/customerDisplayLabels";
+ import { normalizeText } from "@/utils/textUtils";
++import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
+ import { resolveStandardOwnerReturnTo } from "./standardOwnerNavigation";
+ 
+ const { Text } = Typography;
+@@ -82,6 +84,7 @@ type ElementsPageProps = {
+ };
+ 
+ export default function ElementsPage({ embedded = false }: ElementsPageProps = {}) {
++	const [activeTab, setActiveTab] = useState("fields");
+ 	const navigate = useNavigate();
+ 	const [searchParams, setSearchParams] = useSearchParams();
+ 	const searchParamsValue = searchParams.toString();
+@@ -309,7 +312,9 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
+ 		{
+ 			title: "脱敏等级",
+ 			dataIndex: "securityLevel",
+-			render: (s) => <Tag color={s === "SECRET" || s === "CONFIDENTIAL" ? "red" : "default"}>{classificationLabel(s)}</Tag>,
++			render: (s) => (
++				<Tag color={s === "SECRET" || s === "CONFIDENTIAL" ? "red" : "default"}>{classificationLabel(s)}</Tag>
++			),
+ 		},
+ 		actionColumn<MetadataStandard>(
+ 			(row) => [
+@@ -334,7 +339,12 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
+ 	const headerActions = (
+ 		<Space wrap>
+ 			{returnTarget ? <Button onClick={() => navigate(returnTarget.href)}>{returnTarget.label}</Button> : null}
+-			<Button type="primary" onClick={() => openModal()} disabled={!canManage} data-testid="governance-elements-create">
++			<Button
++				type="primary"
++				onClick={() => openModal()}
++				disabled={!canManage || activeTab !== "fields"}
++				data-testid="governance-elements-create"
++			>
+ 				+ 新增数据元
+ 			</Button>
+ 		</Space>
+@@ -368,69 +378,82 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
+ 					}
+ 				/>
+ 			) : null}
+-			{loadError ? (
+-				<Alert
+-					showIcon
+-					type="error"
+-					message="数据元加载失败"
+-					description={loadError}
+-					action={
+-						<Button size="small" onClick={() => void loadElements()}>
+-							重新加载
+-						</Button>
+-					}
++			{!embedded ? (
++				<Tabs
++					activeKey={activeTab}
++					onChange={setActiveTab}
++					items={[
++						{ key: "fields", label: "字段标准" },
++						{ key: "documents", label: "标准文件" },
++					]}
+ 				/>
+ 			) : null}
+-			{standardPackageApplied ? <Alert type="success" showIcon message="标准包已应用" /> : null}
+-
+-			<Card>
+-				<Space wrap className="mb-4">
+-					<Input.Search
+-						placeholder="搜索数据元..."
+-						style={{ width: 300 }}
+-						value={keyword}
+-						onChange={(e) => {
+-							syncQuery({ keyword: e.target.value, page: 0 });
+-						}}
+-						onSearch={(value) => {
+-							syncQuery({ keyword: value || "", page: 0 });
+-						}}
+-						allowClear
+-					/>
+-					<Button
+-						onClick={() => {
+-							syncQuery({ keyword: "", page: 0 });
+-						}}
+-					>
+-						重置
+-					</Button>
+-				</Space>
+-				{loadError && content.length === 0 ? (
+-					<div className="rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700">
+-						数据元加载失败，请使用上方“重新加载”恢复列表。
+-					</div>
+-				) : content.length === 0 && !loading ? (
+-					<EmptyState title="暂无数据元" description="请先新增数据元规范。" />
+-				) : (
+-					<CompactTable
+-						rowKey={(row) => row.id || row.fieldNameEn || row.fieldNameCn || Math.random().toString(36)}
+-						dataSource={content}
+-						columns={columns}
+-						loading={loading}
+-						pagination={{
+-							current: (data?.page ?? 0) + 1,
+-							pageSize: data?.size ?? pageSize,
+-							total: data?.total ?? 0,
+-							showSizeChanger: true,
+-							pageSizeOptions: [10, 20, 50, 100],
+-							showTotal: (total) => `共 ${total} 条`,
+-							onChange: (page, size) => {
+-								syncQuery({ page: size !== pageSize ? 0 : page - 1, size });
+-							},
+-						}}
++			{activeTab === "documents" ? <StandardDocumentsPanel canManage={canManage} /> : null}
++			<section hidden={activeTab !== "fields"}>
++				{loadError ? (
++					<Alert
++						showIcon
++						type="error"
++						message="数据元加载失败"
++						description={loadError}
++						action={
++							<Button size="small" onClick={() => void loadElements()}>
++								重新加载
++							</Button>
++						}
+ 					/>
+-				)}
+-			</Card>
++				) : null}
++				{standardPackageApplied ? <Alert type="success" showIcon message="标准包已应用" /> : null}
++
++				<Card>
++					<Space wrap className="mb-4">
++						<Input.Search
++							placeholder="搜索数据元..."
++							style={{ width: 300 }}
++							value={keyword}
++							onChange={(e) => {
++								syncQuery({ keyword: e.target.value, page: 0 });
++							}}
++							onSearch={(value) => {
++								syncQuery({ keyword: value || "", page: 0 });
++							}}
++							allowClear
++						/>
++						<Button
++							onClick={() => {
++								syncQuery({ keyword: "", page: 0 });
++							}}
++						>
++							重置
++						</Button>
++					</Space>
++					{loadError && content.length === 0 ? (
++						<div className="rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700">
++							数据元加载失败，请使用上方“重新加载”恢复列表。
++						</div>
++					) : content.length === 0 && !loading ? (
++						<EmptyState title="暂无数据元" description="请先新增数据元规范。" />
++					) : (
++						<CompactTable
++							rowKey={(row) => row.id || row.fieldNameEn || row.fieldNameCn || Math.random().toString(36)}
++							dataSource={content}
++							columns={columns}
++							loading={loading}
++							pagination={{
++								current: (data?.page ?? 0) + 1,
++								pageSize: data?.size ?? pageSize,
++								total: data?.total ?? 0,
++								showSizeChanger: true,
++								pageSizeOptions: [10, 20, 50, 100],
++								showTotal: (total) => `共 ${total} 条`,
++								onChange: (page, size) => {
++									syncQuery({ page: size !== pageSize ? 0 : page - 1, size });
++								},
++							}}
++						/>
++					)}
++				</Card>
++			</section>
+ 
+ 			<Modal
+ 				open={modalOpen}
+diff --git a/source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx b/source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx
+new file mode 100644
+index 000000000..f6d926bdc
+--- /dev/null
++++ b/source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx
+@@ -0,0 +1,226 @@
++import { Alert, Button, Drawer, Input, Modal } from "antd";
++import { useEffect, useState } from "react";
++import { actionColumn, CompactTable } from "@/components/table";
++import {
++	type DocumentFile,
++	type DocumentGroup,
++	type DocumentSettings,
++	deleteDocumentFile,
++	downloadDocumentFile,
++	getDocumentSettings,
++	listDocumentFiles,
++	uploadDocumentFile,
++} from "./standardDocumentsApi";
++
++export function StandardDocumentFiles({
++	group,
++	canManage,
++	onClose,
++}: {
++	group: DocumentGroup;
++	canManage: boolean;
++	onClose: () => void;
++}) {
++	const [files, setFiles] = useState<DocumentFile[]>([]);
++	const [loading, setLoading] = useState(true);
++	const [loadError, setLoadError] = useState("");
++	const [settings, setSettings] = useState<DocumentSettings | null>(null);
++	const [settingsError, setSettingsError] = useState("");
++	const [version, setVersion] = useState(group.currentVersion || "");
++	const [selectedFile, setSelectedFile] = useState<File | null>(null);
++	const [fileInputKey, setFileInputKey] = useState(0);
++	const [busy, setBusy] = useState(false);
++	const [error, setError] = useState("");
++	const [request, setRequest] = useState({ standardId: group.id });
++	const [removing, setRemoving] = useState<DocumentFile | null>(null);
++	useEffect(() => {
++		let active = true;
++		setLoading(true);
++		setLoadError("");
++		void listDocumentFiles(request.standardId)
++			.then((next) => {
++				if (active) setFiles(next);
++			})
++			.catch((cause) => {
++				if (active) setLoadError(cause instanceof Error ? cause.message : "文件读取失败");
++			})
++			.finally(() => {
++				if (active) setLoading(false);
++			});
++		return () => {
++			active = false;
++		};
++	}, [request]);
++	useEffect(() => {
++		if (!canManage) return;
++		let active = true;
++		void getDocumentSettings()
++			.then((next) => {
++				if (active) {
++					setSettings(next);
++					setSettingsError("");
++				}
++			})
++			.catch((cause) => {
++				if (active) setSettingsError(cause instanceof Error ? cause.message : "上传配置读取失败");
++			});
++		return () => {
++			active = false;
++		};
++	}, [canManage]);
++	const upload = async () => {
++		if (!canManage || !settings || !selectedFile) return;
++		setBusy(true);
++		setError("");
++		try {
++			await uploadDocumentFile(group.id, selectedFile, version, settings);
++		} catch (cause) {
++			setError(cause instanceof Error ? cause.message : "上传失败");
++			setBusy(false);
++			return;
++		}
++		setSelectedFile(null);
++		setFileInputKey((value) => value + 1);
++		setBusy(false);
++		setRequest({ standardId: group.id });
++	};
++	const download = async (file: DocumentFile) => {
++		setError("");
++		try {
++			const blob = await downloadDocumentFile(group.id, file.id);
++			const url = URL.createObjectURL(blob);
++			try {
++				const link = document.createElement("a");
++				link.href = url;
++				link.download = file.fileName;
++				document.body.appendChild(link);
++				link.click();
++				link.remove();
++			} finally {
++				URL.revokeObjectURL(url);
++			}
++		} catch (cause) {
++			setError(cause instanceof Error ? cause.message : "下载失败");
++		}
++	};
++	const remove = async () => {
++		if (!canManage || !removing) return;
++		setBusy(true);
++		setError("");
++		try {
++			await deleteDocumentFile(group.id, removing.id);
++		} catch (cause) {
++			setError(cause instanceof Error ? cause.message : "删除失败");
++			setBusy(false);
++			return;
++		}
++		setRemoving(null);
++		setBusy(false);
++		setRequest({ standardId: group.id });
++	};
++	const columns = [
++		{ title: "文件名称", dataIndex: "fileName" },
++		{ title: "版本", dataIndex: "version", render: (value?: string) => value || "—" },
++		{ title: "大小", dataIndex: "fileSize", render: (value: number) => `${Math.ceil(value / 1024)} KB` },
++		{
++			title: "上传时间",
++			dataIndex: "createdDate",
++			render: (value?: string) => (value ? value.replace("T", " ").slice(0, 19) : "—"),
++		},
++		actionColumn<DocumentFile>(
++			(file) => [
++				{ key: "download", label: "下载", onClick: () => void download(file) },
++				{
++					key: "delete",
++					label: "删除",
++					hidden: !canManage,
++					disabled: busy,
++					danger: true,
++					onClick: () => setRemoving(file),
++				},
++			],
++			{ maxActions: 2 },
++		),
++	];
++	return (
++		<Drawer title={`${group.name} · 标准文件`} open width={760} onClose={onClose}>
++			<p>标准编码：{group.code}。请上传已经确认的标准文件，并填写对应版本。</p>
++			{canManage ? (
++				<div style={{ marginBottom: 16 }}>
++					{settingsError ? <Alert type="error" message="上传配置读取失败" description={settingsError} /> : null}
++					<div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
++						<label htmlFor="standard-document-version">
++							文件版本{" "}
++							<Input
++								id="standard-document-version"
++								aria-label="文件版本"
++								value={version}
++								onChange={(event) => setVersion(event.target.value)}
++								style={{ width: 120 }}
++								disabled={busy}
++							/>
++						</label>
++						<label>
++							选择标准文件{" "}
++							<input
++								key={fileInputKey}
++								aria-label="选择标准文件"
++								type="file"
++								disabled={busy || !settings}
++								accept={settings?.allowedExtensions.map((value) => `.${value}`).join(",")}
++								onChange={(event) => setSelectedFile(event.target.files?.[0] || null)}
++								style={{ display: "block", width: "100%", maxWidth: "100%" }}
++							/>
++						</label>
++						<Button
++							type="primary"
++							loading={busy}
++							disabled={!selectedFile || !settings || !version.trim()}
++							onClick={() => void upload()}
++						>
++							上传文件
++						</Button>
++					</div>
++					{settings ? (
++						<p>
++							支持 {settings.allowedExtensions.join("、")}，最大 {Math.ceil(settings.maxFileSize / 1024 / 1024)} MB。
++						</p>
++					) : null}
++					{selectedFile ? <p>已选择：{selectedFile.name}</p> : null}
++				</div>
++			) : null}
++			{error ? <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} /> : null}
++			{loadError ? (
++				<Alert
++					type="error"
++					message="标准文件读取失败"
++					description={loadError}
++					action={<Button onClick={() => setRequest({ standardId: group.id })}>重试</Button>}
++				/>
++			) : (
++				<CompactTable<DocumentFile>
++					rowKey="id"
++					dataSource={files}
++					columns={columns}
++					loading={loading}
++					scroll={{ x: 640 }}
++					pagination={{ pageSize: 10 }}
++					locale={{ emptyText: "该标准暂无文件" }}
++				/>
++			)}
++			<Modal
++				title="删除标准文件？"
++				okText="删除"
++				cancelText="取消"
++				open={Boolean(removing)}
++				confirmLoading={busy}
++				okButtonProps={{ danger: true, disabled: !canManage }}
++				onCancel={() => setRemoving(null)}
++				onOk={() => void remove()}
++			>
++				<p>确认删除“{removing?.fileName}”？此操作会删除当前文件，请先确认它不再需要保留。</p>
++				{error ? <Alert type="error" message={error} /> : null}
++			</Modal>
++		</Drawer>
++	);
++}
+diff --git a/source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx b/source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx
+new file mode 100644
+index 000000000..83a7d9cbd
+--- /dev/null
++++ b/source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx
+@@ -0,0 +1,109 @@
++// @vitest-environment jsdom
++import { act } from "react";
++import { createRoot, type Root } from "react-dom/client";
++import { afterEach, beforeEach, expect, it, vi } from "vitest";
++import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
++
++const api = vi.hoisted(() => ({
++	groups: vi.fn(),
++	files: vi.fn(),
++	settings: vi.fn(),
++	upload: vi.fn(),
++	create: vi.fn(),
++	remove: vi.fn(),
++	download: vi.fn(),
++}));
++vi.mock("./standardDocumentsApi", () => ({
++	listDocumentGroups: api.groups,
++	listDocumentFiles: api.files,
++	getDocumentSettings: api.settings,
++	uploadDocumentFile: api.upload,
++	createDocumentGroup: api.create,
++	deleteDocumentFile: api.remove,
++	downloadDocumentFile: api.download,
++}));
++let container: HTMLDivElement;
++let root: Root;
++const group = {
++	id: "standard-1",
++	code: "STD_PROJECT",
++	name: "项目数据标准",
++	domain: "项目管理",
++	currentVersion: "v1",
++	status: "DRAFT",
++};
++const file = {
++	id: "file-1",
++	fileName: "项目标准.pdf",
++	fileSize: 128,
++	version: "v1",
++	createdDate: "2026-11-15T00:00:00Z",
++};
++const flush = () => act(async () => undefined);
++const click = async (name: string) => {
++	const button = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === name);
++	expect(button).toBeDefined();
++	await act(async () => button?.click());
++	await flush();
++};
++
++beforeEach(() => {
++	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
++	Object.defineProperty(window, "matchMedia", {
++		writable: true,
++		value: vi.fn().mockImplementation(() => ({
++			matches: false,
++			addListener: vi.fn(),
++			removeListener: vi.fn(),
++			addEventListener: vi.fn(),
++			removeEventListener: vi.fn(),
++		})),
++	});
++	container = document.createElement("div");
++	document.body.appendChild(container);
++	root = createRoot(container);
++	api.groups.mockResolvedValue({ content: [group], total: 1 });
++	api.files.mockResolvedValue([file]);
++	api.settings.mockResolvedValue({ allowedExtensions: ["doc", "docx", "pdf"], maxFileSize: 1024 });
++});
++afterEach(async () => {
++	await act(async () => root.unmount());
++	container.remove();
++	vi.clearAllMocks();
++});
++
++it("opens actual files in the selected standard group for a read-only user", async () => {
++	await act(async () => root.render(<StandardDocumentsPanel canManage={false} />));
++	await flush();
++	expect(container.textContent).toContain("项目数据标准");
++	await click("文件管理");
++	expect(api.files).toHaveBeenCalledWith("standard-1");
++	expect(document.body.textContent).toContain("项目标准.pdf");
++	expect(
++		Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === "新建分组")?.disabled,
++	).toBe(true);
++	expect(document.body.querySelector('input[type="file"]')).toBeNull();
++});
++
++it("shows a request failure distinctly from an empty file catalogue", async () => {
++	api.groups.mockRejectedValueOnce(new Error("标准服务不可用"));
++	await act(async () => root.render(<StandardDocumentsPanel canManage={true} />));
++	await flush();
++	expect(container.textContent).toContain("标准服务不可用");
++	expect(container.textContent).not.toContain("暂无标准文件分组");
++});
++
++it("keeps an unsuccessful upload visible and reports the server error", async () => {
++	api.upload.mockRejectedValueOnce(new Error("附件加密未配置"));
++	await act(async () => root.render(<StandardDocumentsPanel canManage={true} />));
++	await flush();
++	await click("文件管理");
++	const input = document.body.querySelector('input[type="file"]') as HTMLInputElement;
++	const selected = new File(["%PDF-1.7"], "新标准.pdf", { type: "application/pdf" });
++	Object.defineProperty(input, "files", { value: [selected], configurable: true });
++	await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
++	await click("上传文件");
++	expect(api.upload).toHaveBeenCalledWith("standard-1", selected, "v1", expect.anything());
++	expect(document.body.textContent).toContain("附件加密未配置");
++	expect(document.body.textContent).toContain("新标准.pdf");
++});
+diff --git a/source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx b/source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx
+new file mode 100644
+index 000000000..058de98a2
+--- /dev/null
++++ b/source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx
+@@ -0,0 +1,165 @@
++import { Alert, Button, Card, Form, Input, Modal, Space } from "antd";
++import { useEffect, useState } from "react";
++import { actionColumn, CompactTable } from "@/components/table";
++import { StandardDocumentFiles } from "./StandardDocumentFiles";
++import {
++	createDocumentGroup,
++	type DocumentGroup,
++	type DocumentGroups,
++	listDocumentGroups,
++} from "./standardDocumentsApi";
++
++export function StandardDocumentsPanel({ canManage }: { canManage: boolean }) {
++	const [request, setRequest] = useState({ keyword: "", page: 0, size: 10 });
++	const { page, size } = request;
++	const [data, setData] = useState<DocumentGroups>({ content: [], total: 0 });
++	const [loading, setLoading] = useState(false);
++	const [error, setError] = useState("");
++	const [creating, setCreating] = useState(false);
++	const [saving, setSaving] = useState(false);
++	const [saveError, setSaveError] = useState("");
++	const [selected, setSelected] = useState<DocumentGroup | null>(null);
++	const [form] = Form.useForm<{ code: string; name: string; domain?: string; version: string }>();
++	useEffect(() => {
++		let active = true;
++		setLoading(true);
++		setError("");
++		void listDocumentGroups(request.keyword, request.page, request.size)
++			.then((next) => {
++				if (active) setData(next);
++			})
++			.catch((cause) => {
++				if (active) setError(cause instanceof Error ? cause.message : "标准文件分组读取失败");
++			})
++			.finally(() => {
++				if (active) setLoading(false);
++			});
++		return () => {
++			active = false;
++		};
++	}, [request]);
++	const save = async (values: { code: string; name: string; domain?: string; version: string }) => {
++		setSaving(true);
++		setSaveError("");
++		try {
++			await createDocumentGroup(values);
++		} catch (cause) {
++			setSaveError(cause instanceof Error ? cause.message : "标准分组保存失败");
++			setSaving(false);
++			return;
++		}
++		setSaving(false);
++		setCreating(false);
++		form.resetFields();
++		setRequest((current) => ({ ...current }));
++	};
++	const columns = [
++		{ title: "标准编码", dataIndex: "code" },
++		{ title: "标准名称", dataIndex: "name" },
++		{ title: "分类", dataIndex: "domain", render: (value?: string) => value || "—" },
++		{ title: "当前版本", dataIndex: "currentVersion", render: (value?: string) => value || "—" },
++		actionColumn<DocumentGroup>((row) => [{ key: "files", label: "文件管理", onClick: () => setSelected(row) }]),
++	];
++	return (
++		<Card
++			title="标准文件"
++			extra={
++				<Button
++					disabled={!canManage}
++					onClick={() => {
++						form.resetFields();
++						setSaveError("");
++						setCreating(true);
++					}}
++				>
++					新建分组
++				</Button>
++			}
++		>
++			<p>按对应标准管理制度、规范和说明文件，保留上传版本与历史文件。</p>
++			<Space wrap style={{ marginBottom: 16 }}>
++				<Input.Search
++					aria-label="搜索标准文件分组"
++					placeholder="搜索标准编码或名称"
++					allowClear
++					style={{ width: 260, maxWidth: "100%" }}
++					onSearch={(value) => {
++						setRequest((current) => ({ ...current, keyword: value, page: 0 }));
++					}}
++				/>
++				<Button onClick={() => setRequest((current) => ({ ...current }))} disabled={loading}>
++					刷新
++				</Button>
++			</Space>
++			{error ? (
++				<Alert
++					type="error"
++					showIcon
++					message="标准文件分组读取失败"
++					description={error}
++					action={<Button onClick={() => setRequest((current) => ({ ...current }))}>重试</Button>}
++				/>
++			) : (
++				<CompactTable<DocumentGroup>
++					rowKey="id"
++					columns={columns}
++					dataSource={data.content}
++					loading={loading}
++					scroll={{ x: 640 }}
++					locale={{ emptyText: "暂无标准文件分组" }}
++					pagination={{
++						current: page + 1,
++						pageSize: size,
++						total: data.total,
++						showSizeChanger: true,
++						pageSizeOptions: [10, 20, 50],
++						onChange: (next, nextSize) => {
++							setRequest((current) => ({ ...current, page: nextSize !== size ? 0 : next - 1, size: nextSize }));
++						},
++					}}
++				/>
++			)}
++			<Modal
++				title="新建标准文件分组"
++				okText="保存"
++				cancelText="取消"
++				open={creating}
++				confirmLoading={saving}
++				okButtonProps={{ disabled: !canManage }}
++				onCancel={() => setCreating(false)}
++				onOk={() => form.submit()}
++			>
++				<Form form={form} layout="vertical" initialValues={{ version: "v1" }} onFinish={(values) => void save(values)}>
++					<Form.Item
++						name="code"
++						label="标准编码"
++						rules={[
++							{ required: true, message: "请填写标准编码" },
++							{ pattern: /^[A-Za-z][A-Za-z0-9_-]{0,63}$/, message: "使用字母开头的字母、数字、下划线或短横线" },
++						]}
++					>
++						<Input />
++					</Form.Item>
++					<Form.Item name="name" label="标准名称" rules={[{ required: true, message: "请填写标准名称" }]}>
++						<Input />
++					</Form.Item>
++					<Form.Item name="domain" label="分类">
++						<Input />
++					</Form.Item>
++					<Form.Item name="version" label="标准版本" rules={[{ required: true, message: "请填写标准版本" }]}>
++						<Input />
++					</Form.Item>
++				</Form>
++				{saveError ? <Alert type="error" message={saveError} /> : null}
++			</Modal>
++			{selected ? (
++				<StandardDocumentFiles
++					key={selected.id}
++					group={selected}
++					canManage={canManage}
++					onClose={() => setSelected(null)}
++				/>
++			) : null}
++		</Card>
++	);
++}
+diff --git a/source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts b/source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts
+new file mode 100644
+index 000000000..9c7ad24a3
+--- /dev/null
++++ b/source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts
+@@ -0,0 +1,44 @@
++import { beforeEach, expect, it, vi } from "vitest";
++import { downloadDocumentFile, listDocumentGroups, uploadDocumentFile } from "./standardDocumentsApi";
++
++const api = vi.hoisted(() => ({ list: vi.fn(), upload: vi.fn(), get: vi.fn() }));
++vi.mock("@/api/platformApi", () => ({ listStandards: api.list, uploadStandardAttachment: api.upload }));
++vi.mock("@/api/apiClient", () => ({ default: { get: api.get } }));
++const settings = { allowedExtensions: ["doc", "docx", "pdf"], maxFileSize: 1024 };
++beforeEach(() => vi.clearAllMocks());
++it("requests the actual catalogue page and trims its search", async () => {
++	api.list.mockResolvedValue({ content: [], total: 0 });
++	await expect(listDocumentGroups(" 项目 ", 2, 20)).resolves.toEqual({ content: [], total: 0 });
++	expect(api.list).toHaveBeenCalledWith({ keyword: "项目", page: 2, size: 20 });
++});
++it("uses authenticated API download rather than an unprotected browser URL", async () => {
++	await downloadDocumentFile("standard-1", "file-1");
++	expect(api.get).toHaveBeenCalledWith({
++		url: "/modeling/standards/standard-1/attachments/file-1/download",
++		responseType: "blob",
++	});
++});
++it("submits the selected file and explicit version as multipart data", async () => {
++	const file = new File(["%PDF-1.7"], "标准.PDF");
++	await uploadDocumentFile("standard-1", file, " v2 ", settings);
++	const [id, body] = api.upload.mock.calls[0];
++	expect(id).toBe("standard-1");
++	expect(body.get("version")).toBe("v2");
++	expect(body.get("file").name).toBe("标准.PDF");
++});
++it("rejects an unsupported extension before sending a file", () => {
++	expect(() => uploadDocumentFile("standard-1", new File(["abc"], "bad.exe"), "v1", settings)).toThrow(
++		"不支持的文件格式",
++	);
++	expect(api.upload).not.toHaveBeenCalled();
++});
++it("rejects empty files, oversized files and a missing version", () => {
++	expect(() => uploadDocumentFile("s", new File([], "a.pdf"), "v1", settings)).toThrow("非空文件");
++	expect(() => uploadDocumentFile("s", new File([new Uint8Array(1025)], "a.pdf"), "v1", settings)).toThrow("超过");
++	expect(() => uploadDocumentFile("s", new File(["pdf"], "a.pdf"), " ", settings)).toThrow("版本");
++	expect(api.upload).not.toHaveBeenCalled();
++});
++it("propagates an upload failure instead of returning a successful default", async () => {
++	api.upload.mockRejectedValueOnce(new Error("存储不可用"));
++	await expect(uploadDocumentFile("s", new File(["pdf"], "a.pdf"), "v1", settings)).rejects.toThrow("存储不可用");
++});
+diff --git a/source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts b/source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts
+new file mode 100644
+index 000000000..a7ab59e27
+--- /dev/null
++++ b/source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts
+@@ -0,0 +1,54 @@
++import apiClient from "@/api/apiClient";
++import {
++	createStandard,
++	deleteStandardAttachment,
++	getStandardSettings,
++	listStandardAttachments,
++	listStandards,
++	uploadStandardAttachment,
++} from "@/api/platformApi";
++
++export type DocumentGroup = {
++	id: string;
++	code: string;
++	name: string;
++	domain?: string;
++	currentVersion?: string;
++	status?: string;
++};
++export type DocumentFile = {
++	id: string;
++	fileName: string;
++	fileSize: number;
++	version?: string;
++	createdDate?: string;
++};
++export type DocumentSettings = { allowedExtensions: string[]; maxFileSize: number };
++export type DocumentGroups = { content: DocumentGroup[]; total: number };
++
++export const listDocumentGroups = (keyword: string, page: number, size: number) =>
++	listStandards({ keyword: keyword.trim() || undefined, page, size }) as Promise<DocumentGroups>;
++export const createDocumentGroup = (values: { code: string; name: string; domain?: string; version: string }) =>
++	createStandard({ ...values, status: "DRAFT", versionStatus: "DRAFT" }) as Promise<DocumentGroup>;
++export const listDocumentFiles = (standardId: string) => listStandardAttachments(standardId) as Promise<DocumentFile[]>;
++export const getDocumentSettings = () => getStandardSettings() as Promise<DocumentSettings>;
++export const deleteDocumentFile = (standardId: string, attachmentId: string) =>
++	deleteStandardAttachment(standardId, attachmentId);
++export const downloadDocumentFile = (standardId: string, attachmentId: string) =>
++	apiClient.get<Blob>({
++		url: `/modeling/standards/${standardId}/attachments/${attachmentId}/download`,
++		responseType: "blob",
++	});
++
++export function uploadDocumentFile(standardId: string, file: File, version: string, settings: DocumentSettings) {
++	const extension = file.name.split(".").pop()?.toLowerCase() || "";
++	if (!file.size) throw new Error("请选择非空文件");
++	if (!version.trim()) throw new Error("请填写文件版本");
++	if (!settings.allowedExtensions.map((value) => value.toLowerCase()).includes(extension))
++		throw new Error("不支持的文件格式，请按允许的格式上传");
++	if (file.size > settings.maxFileSize) throw new Error("文件大小超过允许的上限");
++	const body = new FormData();
++	body.append("file", file);
++	body.append("version", version.trim());
++	return uploadStandardAttachment(standardId, body);
++}
+diff --git a/source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java b/source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java
+index c6e990894..0c8ce7a3d 100644
+--- a/source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java
++++ b/source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java
+@@ -35,7 +35,7 @@ public class DataStandardProperties {
+ 
+         private long maxFileSize = 209_715_200L; // 200 MB
+         private Set<String> allowedExtensions = new LinkedHashSet<>(
+-            Set.of("docx", "wps", "pdf", "xlsx", "xls", "md", "txt")
++            Set.of("doc", "docx", "wps", "pdf", "xlsx", "xls", "md", "txt")
+         );
+         private String storageStrategy = "database";
+         private String storageDir = "/opt/dts/upload";
+diff --git a/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java b/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java
+index 664da3914..dc51153e1 100644
+--- a/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java
++++ b/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java
+@@ -1,5 +1,7 @@
+ package com.yuzhi.dts.platform.service.modeling;
+ 
++import java.io.ByteArrayInputStream;
++import java.io.IOException;
+ import java.nio.ByteBuffer;
+ import java.nio.charset.CharacterCodingException;
+ import java.nio.charset.CharsetDecoder;
+@@ -8,6 +10,7 @@ import java.nio.charset.StandardCharsets;
+ import java.util.Locale;
+ import java.util.Map;
+ import java.util.Set;
++import org.apache.poi.poifs.filesystem.POIFSFileSystem;
+ 
+ final class AttachmentSignatureValidator {
+ 
+@@ -22,6 +25,8 @@ final class AttachmentSignatureValidator {
+     private static final Set<String> TEXT_EXTENSIONS = Set.of("txt", "md");
+ 
+     private static final Map<String, String> MIME_BY_EXTENSION = Map.of(
++        "doc",
++        "application/msword",
+         "docx",
+         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+         "xlsx",
+@@ -48,6 +53,17 @@ final class AttachmentSignatureValidator {
+         if (startsWith(data, SIGN_EXE)) {
+             throw new IllegalArgumentException("检测到可执行文件内容，禁止上传");
+         }
++        if ("doc".equals(normalized)) {
++            requireCompound(data, "doc");
++            try (POIFSFileSystem document = new POIFSFileSystem(new ByteArrayInputStream(data))) {
++                if (!document.getRoot().hasEntry("WordDocument") || !document.getRoot().getEntry("WordDocument").isDocumentEntry()) {
++                    throw mismatch("doc");
++                }
++            } catch (IOException invalidDocument) {
++                throw new IllegalArgumentException("文件内容不是有效的 doc 文档", invalidDocument);
++            }
++            return MIME_BY_EXTENSION.get("doc");
++        }
+         if ("pdf".equals(normalized)) {
+             requireStartsWith(data, SIGN_PDF, "pdf");
+             return MIME_BY_EXTENSION.get("pdf");
+diff --git a/source/dts-platform/src/main/resources/config/application.yml b/source/dts-platform/src/main/resources/config/application.yml
+index eecbb1576..bfd27d3c8 100644
+--- a/source/dts-platform/src/main/resources/config/application.yml
++++ b/source/dts-platform/src/main/resources/config/application.yml
+@@ -509,7 +509,7 @@ dts:
+       key-version: ${DATA_STANDARD_KEY_VERSION:v1}
+       attachment:
+         max-file-size: ${DATA_STANDARD_MAX_FILE_SIZE:209715200}
+-        allowed-extensions: docx,wps,pdf,xlsx,xls,md,txt
++        allowed-extensions: doc,docx,wps,pdf,xlsx,xls,md,txt
+         storage-strategy: ${DATA_STANDARD_ATTACHMENT_STORAGE_STRATEGY:filesystem}
+         storage-dir: ${DATA_STANDARD_STORAGE_DIR:/opt/dts/upload}
+     governance:
+diff --git a/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java b/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java
+new file mode 100644
+index 000000000..f28be0189
+--- /dev/null
++++ b/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java
+@@ -0,0 +1,44 @@
++package com.yuzhi.dts.platform.service.modeling;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.yuzhi.dts.platform.config.DataStandardProperties;
++import java.io.ByteArrayInputStream;
++import java.io.ByteArrayOutputStream;
++import org.apache.poi.poifs.filesystem.POIFSFileSystem;
++import org.junit.jupiter.api.Test;
++
++class LegacyWordAttachmentTest {
++    @Test
++    void defaultAttachmentPolicyIncludesLegacyWord() {
++        assertThat(new DataStandardProperties().getAttachment().getAllowedExtensions()).contains("doc");
++    }
++
++    @Test
++    void recognizesWordCompoundDocument() throws Exception {
++        assertThat(AttachmentSignatureValidator.validate("doc", compound("WordDocument")))
++            .isEqualTo("application/msword");
++    }
++
++    @Test
++    void rejectsExcelRenamedAsWord() throws Exception {
++        byte[] data = compound("Workbook");
++        assertThatThrownBy(() -> AttachmentSignatureValidator.validate("doc", data))
++            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("doc");
++    }
++
++    @Test
++    void rejectsPdfRenamedAsWord() {
++        assertThatThrownBy(() -> AttachmentSignatureValidator.validate("doc", "%PDF-1.7".getBytes()))
++            .isInstanceOf(IllegalArgumentException.class);
++    }
++
++    private byte[] compound(String stream) throws Exception {
++        try (POIFSFileSystem fs = new POIFSFileSystem(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
++            fs.createDocument(new ByteArrayInputStream(new byte[128]), stream);
++            fs.writeFilesystem(output);
++            return output.toByteArray();
++        }
++    }
++}
+diff --git a/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java b/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java
+new file mode 100644
+index 000000000..d218c901f
+--- /dev/null
++++ b/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java
+@@ -0,0 +1,75 @@
++package com.yuzhi.dts.platform.service.modeling;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.*;
++
++import com.yuzhi.dts.platform.config.DataStandardProperties;
++import com.yuzhi.dts.platform.domain.modeling.DataStandard;
++import com.yuzhi.dts.platform.domain.modeling.DataStandardAttachment;
++import com.yuzhi.dts.platform.repository.modeling.DataStandardAttachmentRepository;
++import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
++import java.io.ByteArrayInputStream;
++import java.io.ByteArrayOutputStream;
++import java.util.Base64;
++import java.util.Optional;
++import java.util.UUID;
++import org.apache.poi.poifs.filesystem.POIFSFileSystem;
++import org.junit.jupiter.api.Test;
++import org.springframework.mock.web.MockMultipartFile;
++
++class StandardDocumentStorageTest {
++    @Test
++    void encryptedLegacyWordRoundTripPreservesBytesFilenameAndVersion() throws Exception {
++        UUID standardId = UUID.randomUUID();
++        DataStandard standard = new DataStandard();
++        standard.setId(standardId);
++        standard.setCurrentVersion("v1");
++        DataStandardRepository standards = mock(DataStandardRepository.class);
++        DataStandardAttachmentRepository attachments = mock(DataStandardAttachmentRepository.class);
++        DataStandardSecurity security = mock(DataStandardSecurity.class);
++        when(standards.findById(standardId)).thenReturn(Optional.of(standard));
++        when(attachments.save(any(DataStandardAttachment.class))).thenAnswer(invocation -> {
++            DataStandardAttachment value = invocation.getArgument(0);
++            value.setId(UUID.randomUUID());
++            return value;
++        });
++        DataStandardProperties config = new DataStandardProperties();
++        config.setEncryptionKey(Base64.getEncoder().encodeToString(new byte[32]));
++        DataStandardAttachmentService service = new DataStandardAttachmentService(standards, attachments, config, security);
++        byte[] bytes;
++        try (POIFSFileSystem fs = new POIFSFileSystem(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
++            fs.createDocument(new ByteArrayInputStream(new byte[128]), "WordDocument");
++            fs.writeFilesystem(output);
++            bytes = output.toByteArray();
++        }
++        var uploaded = service.upload(standardId, new MockMultipartFile("file", "项目数据标准.doc", "application/msword", bytes), "v2", "DEPT");
++        var argument = org.mockito.ArgumentCaptor.forClass(DataStandardAttachment.class);
++        verify(attachments).save(argument.capture());
++        DataStandardAttachment stored = argument.getValue();
++        assertThat(stored.getCipherBlob()).isNotEqualTo(bytes);
++        assertThat(stored.getSha256()).isEqualTo(DataStandardCrypto.sha256(bytes));
++        when(attachments.findByIdAndStandard(uploaded.getId(), standard)).thenReturn(Optional.of(stored));
++        var downloaded = service.download(standardId, uploaded.getId(), "DEPT");
++        assertThat(downloaded.getData()).isEqualTo(bytes);
++        assertThat(downloaded.getFileName()).isEqualTo("项目数据标准.doc");
++        assertThat(downloaded.getContentType()).isEqualTo("application/msword");
++        assertThat(uploaded.getVersion()).isEqualTo("v2");
++        verify(security).ensureWritable(standard, "DEPT");
++        verify(security).ensureReadable(standard, "DEPT");
++    }
++
++    @Test
++    void rejectsMissingEncryptionConfigurationWithoutSavingAnAttachment() {
++        UUID standardId = UUID.randomUUID();
++        DataStandard standard = new DataStandard();
++        DataStandardRepository standards = mock(DataStandardRepository.class);
++        DataStandardAttachmentRepository attachments = mock(DataStandardAttachmentRepository.class);
++        when(standards.findById(standardId)).thenReturn(Optional.of(standard));
++        var service = new DataStandardAttachmentService(standards, attachments, new DataStandardProperties(), mock(DataStandardSecurity.class));
++        assertThatThrownBy(() -> service.upload(standardId, new MockMultipartFile("file", "a.pdf", "application/pdf", "%PDF-1.7".getBytes()), "v1", "DEPT"))
++            .isInstanceOf(IllegalStateException.class).hasMessageContaining("加密密钥");
++        verifyNoInteractions(attachments);
++    }
++}

@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "checks": [
+    "actual production file-management components",
+    "open standard group",
+    "upload explicit v2",
+    "retain v1 history",
+    "download filename",
+    "cancel deletion retains file",
+    "read-only blocks writes",
+    "1366x768 and 390x844 without page overflow",
+    "no page/console/network errors"
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "networkErrors": [],
+  "scope": "isolated fixed-data component harness; authenticated product page and real HTTP storage NOT_RUN"
+}

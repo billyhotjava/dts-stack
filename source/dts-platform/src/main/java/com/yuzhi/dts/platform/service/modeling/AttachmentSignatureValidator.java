@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetDecoder;
@@ -8,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.apache.poi.poifs.filesystem.POIFSFileSystem;
 
 final class AttachmentSignatureValidator {
 
@@ -22,6 +25,8 @@ final class AttachmentSignatureValidator {
     private static final Set<String> TEXT_EXTENSIONS = Set.of("txt", "md");
 
     private static final Map<String, String> MIME_BY_EXTENSION = Map.of(
+        "doc",
+        "application/msword",
         "docx",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "xlsx",
@@ -47,6 +52,17 @@ final class AttachmentSignatureValidator {
         }
         if (startsWith(data, SIGN_EXE)) {
             throw new IllegalArgumentException("检测到可执行文件内容，禁止上传");
+        }
+        if ("doc".equals(normalized)) {
+            requireCompound(data, "doc");
+            try (POIFSFileSystem document = new POIFSFileSystem(new ByteArrayInputStream(data))) {
+                if (!document.getRoot().hasEntry("WordDocument") || !document.getRoot().getEntry("WordDocument").isDocumentEntry()) {
+                    throw mismatch("doc");
+                }
+            } catch (IOException invalidDocument) {
+                throw new IllegalArgumentException("文件内容不是有效的 doc 文档", invalidDocument);
+            }
+            return MIME_BY_EXTENSION.get("doc");
         }
         if ("pdf".equals(normalized)) {
             requireStartsWith(data, SIGN_PDF, "pdf");

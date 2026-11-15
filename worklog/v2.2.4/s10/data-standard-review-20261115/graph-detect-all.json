@@ -1,0 +1,1647 @@
+{
+  "summary": {
+    "changed_count": 213,
+    "affected_count": 12,
+    "changed_files": 66,
+    "risk_level": "high"
+  },
+  "changed_symbols": [
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution",
+      "name": "IngestionExecution",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution.incrementalReadSnapshot",
+      "name": "incrementalReadSnapshot",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution.getIncrementalReadSnapshot#0",
+      "name": "getIncrementalReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java:IngestionExecution.setIncrementalReadSnapshot#1",
+      "name": "setIncrementalReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Interface:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java:IngestionIncrementalStateRepository",
+      "name": "IngestionIncrementalStateRepository",
+      "type": "Interface",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java:IngestionIncrementalStateRepository.findForCheckpointUpdate#2",
+      "name": "findForCheckpointUpdate",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService",
+      "name": "IngestionTaskService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeAirflowTriggerPhase#4",
+      "name": "executeAirflowTriggerPhase",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:JdbcIncrementalWork.execution#0",
+      "name": "execution",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:JdbcIncrementalWork.task#0",
+      "name": "task",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:JdbcIncrementalWork.source#0",
+      "name": "source",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.loadJdbcIncrementalWork#2",
+      "name": "loadJdbcIncrementalWork",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.saveIncrementalReadSnapshot#3",
+      "name": "saveIncrementalReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.doExecuteAirflowTriggerPhase#5",
+      "name": "doExecuteAirflowTriggerPhase",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService",
+      "name": "IncrementalSyncService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.prepareReadSnapshot#3",
+      "name": "prepareReadSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.buildReaderRuntimeOverrides#3",
+      "name": "buildReaderRuntimeOverrides",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.readSnapshot#2",
+      "name": "readSnapshot",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.isBackfill#1",
+      "name": "isBackfill",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.combineWhere#2",
+      "name": "combineWhere",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.checkpointWatermark#0",
+      "name": "checkpointWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.lowerWatermark#0",
+      "name": "lowerWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.sourceTable#0",
+      "name": "sourceTable",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.upperWatermark#0",
+      "name": "upperWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadRange.where#0",
+      "name": "where",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.dataSourceId#0",
+      "name": "dataSourceId",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.schemaVersion#0",
+      "name": "schemaVersion",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.taskId#0",
+      "name": "taskId",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.taskRevisionId#0",
+      "name": "taskRevisionId",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.capturedAt#0",
+      "name": "capturedAt",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.column#0",
+      "name": "column",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.configChecksum#0",
+      "name": "configChecksum",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.tables#0",
+      "name": "tables",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:ReadSnapshot.type#0",
+      "name": "type",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.updateCheckpointOnSuccess#2",
+      "name": "updateCheckpointOnSuccess",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.resolveWatermark#3",
+      "name": "resolveWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.querySourceMaxWatermark#4",
+      "name": "querySourceMaxWatermark",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java:IncrementalSyncService.isTimeWindowBackfillType#1",
+      "name": "isTimeWindowBackfillType",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.setUp#0",
+      "name": "setUp",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.execute_fullRefreshNonFile_shouldProvisionAndRecordDroppedTables#0",
+      "name": "execute_fullRefreshNonFile_shouldProvisionAndRecordDroppedTables",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java:IngestionTaskFullRefreshExecutionTest.execute_airflowEnabledWithInvalidContainerJobPath_shouldFailReadable#0",
+      "name": "execute_airflowEnabledWithInvalidContainerJobPath_shouldFailReadable",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx:mocks",
+      "name": "mocks",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx:fn@11:33.Modal@17:1",
+      "name": "Modal",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx:binding.resolvedVersion",
+      "name": "resolvedVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:DefinitionSourceInput",
+      "name": "DefinitionSourceInput",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:DefinitionInputs",
+      "name": "DefinitionInputs",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:DefinitionInputs.inputMode",
+      "name": "inputMode",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:FieldSourcePreview",
+      "name": "FieldSourcePreview",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:FieldSourcePreview.inputMode",
+      "name": "inputMode",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts:definitionInputsOf",
+      "name": "definitionInputsOf",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts:StandardMappingOptions",
+      "name": "StandardMappingOptions",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts:StandardMappingOptions.standards",
+      "name": "standards",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts:loadStandardMappingOptions",
+      "name": "loadStandardMappingOptions",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts:loadStandardMappingOptions.standards@341:2",
+      "name": "standards",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts:saveStandardMapping",
+      "name": "saveStandardMapping",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx:ElementsPage",
+      "name": "ElementsPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx:ElementsPage.render@314:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx:ElementsPage.showTotal@447:8",
+      "name": "showTotal",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx:ElementsPage.onChange@448:8",
+      "name": "onChange",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles",
+      "name": "StandardDocumentFiles",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.upload@70:1",
+      "name": "upload",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.download@86:1",
+      "name": "download",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.remove@105:1",
+      "name": "remove",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.render@122:39",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.render@123:40",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.render@127:3",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.fn@130:3.onClick@131:36",
+      "name": "onClick",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx:StandardDocumentFiles.fn@130:3.onClick@138:5",
+      "name": "onClick",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:api",
+      "name": "api",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:group.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:group.code",
+      "name": "code",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:group.name",
+      "name": "name",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:group.domain",
+      "name": "domain",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:group.currentVersion",
+      "name": "currentVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:group.status",
+      "name": "status",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:file.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:file.fileName",
+      "name": "fileName",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:file.fileSize",
+      "name": "fileSize",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:file.version",
+      "name": "version",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:file.createdDate",
+      "name": "createdDate",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:flush",
+      "name": "flush",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx:click",
+      "name": "click",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx:StandardDocumentsPanel",
+      "name": "StandardDocumentsPanel",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx:StandardDocumentsPanel.save@40:1",
+      "name": "save",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx:StandardDocumentsPanel.render@58:38",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx:StandardDocumentsPanel.render@59:48",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx:StandardDocumentsPanel.fn@60:30.onClick@60:71",
+      "name": "onClick",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx:StandardDocumentsPanel.onChange@115:6",
+      "name": "onChange",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts:api",
+      "name": "api",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts:settings.allowedExtensions",
+      "name": "allowedExtensions",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts:settings.maxFileSize",
+      "name": "maxFileSize",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroup",
+      "name": "DocumentGroup",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroup.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroup.code",
+      "name": "code",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroup.name",
+      "name": "name",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroup.domain",
+      "name": "domain",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroup.currentVersion",
+      "name": "currentVersion",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroup.status",
+      "name": "status",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentFile",
+      "name": "DocumentFile",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentFile.id",
+      "name": "id",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentFile.fileName",
+      "name": "fileName",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentFile.fileSize",
+      "name": "fileSize",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentFile.version",
+      "name": "version",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentFile.createdDate",
+      "name": "createdDate",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentSettings.allowedExtensions",
+      "name": "allowedExtensions",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentSettings.maxFileSize",
+      "name": "maxFileSize",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentSettings",
+      "name": "DocumentSettings",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroups.content",
+      "name": "content",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroups.total",
+      "name": "total",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "TypeAlias:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:DocumentGroups",
+      "name": "DocumentGroups",
+      "type": "TypeAlias",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:listDocumentGroups",
+      "name": "listDocumentGroups",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:createDocumentGroup",
+      "name": "createDocumentGroup",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:listDocumentFiles",
+      "name": "listDocumentFiles",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:getDocumentSettings",
+      "name": "getDocumentSettings",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:deleteDocumentFile",
+      "name": "deleteDocumentFile",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:downloadDocumentFile",
+      "name": "downloadDocumentFile",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts:uploadDocumentFile",
+      "name": "uploadDocumentFile",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java:Attachment.allowedExtensions",
+      "name": "allowedExtensions",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java:ModelDefinitionInputsService",
+      "name": "ModelDefinitionInputsService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java:ModelDefinitionInputsService.validate#3",
+      "name": "validate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService",
+      "name": "ModelFieldSourcePreviewService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService.models",
+      "name": "models",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService.ModelFieldSourcePreviewService#6",
+      "name": "ModelFieldSourcePreviewService",
+      "type": "Constructor",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Interface:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:SourceInput",
+      "name": "SourceInput",
+      "type": "Interface",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:PhysicalReference.resolvedVersion#0",
+      "name": "resolvedVersion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:PhysicalReference.sourceBindingId#0",
+      "name": "sourceBindingId",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:UpstreamReference.checksum#0",
+      "name": "checksum",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:UpstreamReference.modelSpecId#0",
+      "name": "modelSpecId",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:UpstreamReference.revision#0",
+      "name": "revision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:Preview.canAssociate#0",
+      "name": "canAssociate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:Preview.input#0",
+      "name": "input",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:Preview.inputMode#0",
+      "name": "inputMode",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:Preview.version#0",
+      "name": "version",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService.preview#2",
+      "name": "preview",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService.preview.input@62:8",
+      "name": "input",
+      "type": "Variable",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java:LegacyWordAttachmentTest",
+      "name": "LegacyWordAttachmentTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java:LegacyWordAttachmentTest.defaultAttachmentPolicyIncludesLegacyWord#0",
+      "name": "defaultAttachmentPolicyIncludesLegacyWord",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java:LegacyWordAttachmentTest.recognizesWordCompoundDocument#0",
+      "name": "recognizesWordCompoundDocument",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java:LegacyWordAttachmentTest.rejectsExcelRenamedAsWord#0",
+      "name": "rejectsExcelRenamedAsWord",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java:LegacyWordAttachmentTest.rejectsPdfRenamedAsWord#0",
+      "name": "rejectsPdfRenamedAsWord",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java:LegacyWordAttachmentTest.compound#1",
+      "name": "compound",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:ModelDefinitionInputsPostgresTest.setup#0",
+      "name": "setup",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:LogicalFixture.models#0",
+      "name": "models",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:LogicalFixture.service#0",
+      "name": "service",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:LogicalFixture.value#0",
+      "name": "value",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:ModelDefinitionInputsPostgresTest.logicalFixture#0",
+      "name": "logicalFixture",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:ModelDefinitionInputsPostgresTest.logicalUpstreamSavesAndReopensWithoutAnExecutableImplementation#0",
+      "name": "logicalUpstreamSavesAndReopensWithoutAnExecutableImplementation",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:ModelDefinitionInputsPostgresTest.logicalSourceRevocationRollsBackWithoutReplacingTheLastDefinition#0",
+      "name": "logicalSourceRevocationRollsBackWithoutReplacingTheLastDefinition",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:ModelDefinitionInputsPostgresTest.logicalMappingsStillRejectClassificationDowngradesAndChecksumMismatch#0",
+      "name": "logicalMappingsStillRejectClassificationDowngradesAndChecksumMismatch",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java:ModelDefinitionInputsPostgresTest.existingDefinitionPinsWithImplementationEvidenceRemainReadableAndReplayable#0",
+      "name": "existingDefinitionPinsWithImplementationEvidenceRemainReadableAndReplayable",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest",
+      "name": "ModelFieldSourcePreviewServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.models",
+      "name": "models",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.unsavedModelCanPreviewAuthorizedViewWithoutWritingOrInventingOwner#0",
+      "name": "unsavedModelCanPreviewAuthorizedViewWithoutWritingOrInventingOwner",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.requiresAuthenticatedActor#0",
+      "name": "requiresAuthenticatedActor",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.registeredSourcesRetainBindingVersionsAndRespectModelType#0",
+      "name": "registeredSourcesRetainBindingVersionsAndRespectModelType",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.pinsLogicalUpstreamRevisionAndOnlyAllowsCompatibleModelKinds#0",
+      "name": "pinsLogicalUpstreamRevisionAndOnlyAllowsCompatibleModelKinds",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java:StandardDocumentStorageTest",
+      "name": "StandardDocumentStorageTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java:StandardDocumentStorageTest.encryptedLegacyWordRoundTripPreservesBytesFilenameAndVersion#0",
+      "name": "encryptedLegacyWordRoundTripPreservesBytesFilenameAndVersion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java:StandardDocumentStorageTest.rejectsMissingEncryptionConfigurationWithoutSavingAnAttachment#0",
+      "name": "rejectsMissingEncryptionConfigurationWithoutSavingAnAttachment",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/download-api.ts:get",
+      "name": "get",
+      "type": "Function",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/download-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:listStandards.content@2:163",
+      "name": "content",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:listStandards.total@2:207",
+      "name": "total",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:createStandard.currentVersion@3:103",
+      "name": "currentVersion",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:createStandard.id@3:70",
+      "name": "id",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:getStandardSettings.allowedExtensions@5:52",
+      "name": "allowedExtensions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:getStandardSettings.maxFileSize@5:91",
+      "name": "maxFileSize",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:uploadStandardAttachment.createdDate@6:217",
+      "name": "createdDate",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:uploadStandardAttachment.fileName@6:143",
+      "name": "fileName",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:uploadStandardAttachment.fileSize@6:162",
+      "name": "fileSize",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:uploadStandardAttachment.id@6:119",
+      "name": "id",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts:uploadStandardAttachment.version@6:181",
+      "name": "version",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/s10/data-standard-review-20261115/browser-fixture/platform-api.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.datasetVersions@1:160",
+      "name": "datasetVersions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.deliveries@1:122",
+      "name": "deliveries",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.deployments@1:206",
+      "name": "deployments",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.executions@1:179",
+      "name": "executions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.history@1:149",
+      "name": "history",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.initialized@1:104",
+      "name": "initialized",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.jobs@1:221",
+      "name": "jobs",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.lifecycleInitialized@1:262",
+      "name": "lifecycleInitialized",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.moduleFacts@1:229",
+      "name": "moduleFacts",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.previewRecords@1:244",
+      "name": "previewRecords",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.published@1:136",
+      "name": "published",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.revisions@1:193",
+      "name": "revisions",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.asOf@16:691",
+      "name": "asOf",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:1349",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:1388",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:416",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:609",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.error@16:907",
+      "name": "error",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.identity@16:718",
+      "name": "identity",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:1358",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:1420",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:647",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.issueCount@16:916",
+      "name": "issueCount",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:1309",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:1380",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:408",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:586",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.rows@16:879",
+      "name": "rows",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js:fn@0:1.fn@16:15.warning@16:618",
+      "name": "warning",
+      "type": "Property",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/demo/assets/model-delivery-data.js",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md:L1:S4：图形加工与模型脚本",
+      "name": "S4：图形加工与模型脚本",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md:L35:完成标准",
+      "name": "完成标准",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md:L39:ETL/ELT与现有实现复核（2026-11-14）",
+      "name": "ETL/ELT与现有实现复核（2026-11-14）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md:L1:T17：界面评审：验收提供ETL工具或服务",
+      "name": "T17：界面评审：验收提供ETL工具或服务",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md:L49:正式开发准备",
+      "name": "正式开发准备",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md:L53:2026-11-14 ETL/ELT事实与实施承接",
+      "name": "2026-11-14 ETL/ELT事实与实施承接",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/stories/S4-图形加工与模型脚本/T17-PG-120.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L1:静态原型检查与评审状态",
+      "name": "静态原型检查与评审状态",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L227:2026-11-13 全量静态原型核查与回归修复",
+      "name": "2026-11-13 全量静态原型核查与回归修复",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L234:2026-11-14 ETL / ELT 加工静态交互",
+      "name": "2026-11-14 ETL / ELT 加工静态交互",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L238:2026-11-14 F3模型生命周期设计与F1界面补充",
+      "name": "2026-11-14 F3模型生命周期设计与F1界面补充",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md:L246:2026-11-15 F3加工与工程文件工作区静态评审",
+      "name": "2026-11-15 F3加工与工程文件工作区静态评审",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-queue.md:L1:v2.2.4 Sprint队列",
+      "name": "v2.2.4 Sprint队列",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-queue.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_249_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetRuntimeSnapshot",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_250_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetState",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_251_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetTask",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_356_elementspage",
+      "name": "ElementsPage → HasMaintainerRole",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_357_elementspage",
+      "name": "ElementsPage → HasModulePermission",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_358_elementspage",
+      "name": "ElementsPage → UseUserPermissions",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_359_elementspage",
+      "name": "ElementsPage → UseUserRoles",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_402_doexecuteairflowtrig",
+      "name": "DoExecuteAirflowTriggerPhase → GetId",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "doExecuteAirflowTriggerPhase",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_421_elementspage",
+      "name": "ElementsPage → NormalizeText",
+      "process_type": "intra_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_896_elementspage",
+      "name": "ElementsPage → Get",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_932_elementspage",
+      "name": "ElementsPage → ApiGet",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_1029_elementspage",
+      "name": "ElementsPage → Get",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "ElementsPage",
+          "step": 1
+        }
+      ]
+    }
+  ]
+}

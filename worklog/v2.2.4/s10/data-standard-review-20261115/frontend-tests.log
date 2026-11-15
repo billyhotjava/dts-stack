@@ -1,0 +1,31 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/opt/prod/s10/v2.2.4/source/dts-platform-webapp[39m
+
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ [32m✓[39m src/pages/governance/StandardDocumentsPanel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 3389[2mms[22m[39m
+   [33m[2m✓[22m[39m opens actual files in the selected standard group for a read-only user [33m 1879[2mms[22m[39m
+   [33m[2m✓[22m[39m shows a request failure distinctly from an empty file catalogue [33m 466[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps an unsuccessful upload visible and reports the server error [33m 1043[2mms[22m[39m
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ [32m✓[39m src/pages/data-modeling/prototype/StandardMappingSuggestionModal.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1504[2mms[22m[39m
+   [33m[2m✓[22m[39m previews selected candidates and applies only after explicit confirmation [33m 1502[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/DataModelingSurface.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+ [32m✓[39m src/pages/governance/standardDocumentsApi.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/services/standardsProjectionService.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/services/standardsManualMappingValidation.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/standardMapping.source-contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/StandardsEditor.source-contract.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m37 passed[39m[22m[90m (37)[39m
+[2m   Start at [22m 23:26:47
+[2m   Duration [22m 15.58s[2m (transform 369ms, setup 0ms, import 6.91s, tests 5.05s, environment 2.59s)[22m
+

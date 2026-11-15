@@ -1,0 +1,36 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 66 files, 210 symbols
+Affected processes: 12
+Risk level: high
+
+Changed symbols:
+  Class IngestionExecution → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Property incrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Method getIncrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Method setIncrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java
+  Interface IngestionIncrementalStateRepository → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java
+  Method findForCheckpointUpdate → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionIncrementalStateRepository.java
+  Class IngestionTaskService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method executeAirflowTriggerPhase → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method execution → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method task → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method source → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method loadJdbcIncrementalWork → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method saveIncrementalReadSnapshot → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Method doExecuteAirflowTriggerPhase → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java
+  Class IncrementalSyncService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncService.java
+... and 195 more
+
+Affected execution flows:
+  • DoExecuteAirflowTriggerPhase → GetRuntimeSnapshot (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetState (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • DoExecuteAirflowTriggerPhase → GetTask (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • ElementsPage → HasMaintainerRole (4 steps) — changed: ElementsPage
+  • ElementsPage → HasModulePermission (4 steps) — changed: ElementsPage
+  • ElementsPage → UseUserPermissions (4 steps) — changed: ElementsPage
+  • ElementsPage → UseUserRoles (4 steps) — changed: ElementsPage
+  • DoExecuteAirflowTriggerPhase → GetId (3 steps) — changed: doExecuteAirflowTriggerPhase
+  • ElementsPage → NormalizeText (3 steps) — changed: ElementsPage
+  • ElementsPage → Get (4 steps) — changed: ElementsPage
+... and 2 more

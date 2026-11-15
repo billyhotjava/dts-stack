@@ -1,0 +1,96 @@
+{
+  "result": "SOURCE_VERIFIED",
+  "development_directory": "/opt/prod/s10/v2.2.4",
+  "head_at_verification": "bb6ec93c6e8935bdc7885d841eaa9fcc5873306a",
+  "frontend": {
+    "tests_passed": 37,
+    "typecheck": "PASS",
+    "biome": "PASS"
+  },
+  "backend": {
+    "focused_source_tests_passed": 11,
+    "earlier_maven_tests_passed": 9,
+    "latest_whole_module_compile": "BLOCKED_BY_CONCURRENT_MODEL_PREVIEW_CONSTRUCTOR_CHANGE"
+  },
+  "browser": {
+    "chrome156": {
+      "result": "PASS",
+      "browser": "156.0.8078.79",
+      "checks": [
+        "actual production file-management components",
+        "open standard group",
+        "upload explicit v2",
+        "retain v1 history",
+        "download filename",
+        "cancel deletion retains file",
+        "read-only blocks writes",
+        "1366x768 and 390x844 without page overflow",
+        "no page/console/network errors"
+      ],
+      "errors": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "scope": "isolated fixed-data component harness; authenticated product page and real HTTP storage NOT_RUN"
+    },
+    "chromium95": {
+      "result": "PASS",
+      "browser": "95.0.4638.0",
+      "checks": [
+        "actual production file-management components",
+        "open standard group",
+        "upload explicit v2",
+        "retain v1 history",
+        "download filename",
+        "cancel deletion retains file",
+        "read-only blocks writes",
+        "1366x768 and 390x844 without page overflow",
+        "no page/console/network errors"
+      ],
+      "errors": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "scope": "isolated fixed-data component harness; authenticated product page and real HTTP storage NOT_RUN"
+    }
+  },
+  "formal_build_package": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "authenticated_product_page": "NOT_RUN",
+  "business_acceptance": "NOT_RUN",
+  "inputs_sha256": {
+    "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx": "c75cf37fdd02d8a8ec3da7a92f651d6b867b828b2f348d19a80b88a9a9448b53",
+    "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.tsx": "5dc34fd4e35394477ddb953006c79a183bf9d10c5671bf9c6a3fce172197bc43",
+    "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx": "e0af9711e79af487868b71b431f59e2b8eebc19a8a6c311006d643a528400be2",
+    "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.ts": "c6976451bee82410a9e8e62e06899c62e1a875c9b8f0ea474ac2c2cc46744ccf",
+    "source/dts-platform-webapp/src/pages/governance/StandardDocumentsPanel.test.tsx": "0a25b4656e723e3260916e45c5b6d35b139530927af503c8123db87126c040c3",
+    "source/dts-platform-webapp/src/pages/governance/standardDocumentsApi.test.ts": "aef92569287a186f0cd75560ff172047edec5953b8f05b134f17e5a2a48dc5a4",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx": "65dfded404216a5c13d6fc81568eb6f7df7f00d30067faa45a5ba30862769b98",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsEditor.source-contract.test.ts": "8131b1b512bfa626b7943b623f4fe913221058317f9799140dcefeb06e53418c",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts": "f784705eb1aafdea575ca8d61634cd1e5ca9ba0391fbf00dc26a356394f76871",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsManualMappingValidation.test.ts": "277c96171a054d44d0415744b275b784c292414d03039ef763b3f0c21bd826e6",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java": "386841afdc424cf8824fb826a1460cda53e233325e02c163f1f7b1b58ced2553",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java": "f1d895f1853a82210008a090e84bf1ac728ce6674f17095dd548feec1d4e4d51",
+    "source/dts-platform/src/main/resources/config/application.yml": "3c7dc334d0fac6df664ff6b483de0d86261d8b93a2816d759fe6b9458936d656",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/LegacyWordAttachmentTest.java": "4c4fe5e25f31d4aeb5deb4da29be4d035c201b71c9fa4eb5a18f559962286d89",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/StandardDocumentStorageTest.java": "ac1db3a1ea3acd419b3d2d04990be3812218d0d3c160a22ce8d19c21a79c1783"
+  },
+  "graph_analysis": {
+    "summary": {
+      "changed_count": 213,
+      "affected_count": 12,
+      "changed_files": 66,
+      "risk_level": "high"
+    },
+    "partial": false,
+    "truncated": false,
+    "listed_symbols": 213,
+    "remaining_gap": "Four changed source/test files are not mapped to changed symbols; text and prior impact evidence retained. Not treated as a clean commit gate.",
+    "unmapped_files": [
+      "StandardsPage.tsx",
+      "AttachmentSignatureValidator.java",
+      "standardsManualMappingValidation.test.ts",
+      "StandardsEditor.source-contract.test.ts"
+    ]
+  },
+  "commit_push": "NOT_RUN",
+  "worktree": "Task changes are kept unstaged to preserve the peer staging area."
+}

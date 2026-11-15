@@ -1,10 +1,10 @@
-import {useMenuStore} from "@/store/menuStore";
-import {hasDataModelingMenuGrant} from "./useDataModelingMenuGrant";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { applyStandardPackageImport, previewStandardPackageImport } from "@/api/modelingStandardsApi";
 import catalogDomainService, { type CatalogDomain } from "@/api/services/catalogDomainService";
 import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
+import { useMenuStore } from "@/store/menuStore";
 import type { DataModelingRoute } from "../types";
 import { Button, Modal, PageHeader, RequestState, Status, Toast, useTransientMessage } from "./PrototypePrimitives";
 import { StandardMappingSuggestionModal } from "./StandardMappingSuggestionModal";
@@ -22,7 +22,7 @@ import {
 	saveStandardsRow,
 	standardsCapability,
 } from "./services/standardsProjectionService";
-import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
+import { hasDataModelingMenuGrant, useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 
 const config: Record<
 	StandardsView,
@@ -105,9 +105,11 @@ const emptyEditor = (): StandardsEditorValues => ({
 	version: "v1",
 });
 
-export function StandardsPage({ route,authorizationPath }: { route: DataModelingRoute;authorizationPath?:string }) {
- const menuGrant=useDataModelingMenuGrant(),menus=useMenuStore(state=>state.menus);
- const canMaintain=menuGrant&&(!authorizationPath||hasDataModelingMenuGrant(menus,authorizationPath));
+export function StandardsPage({ route, authorizationPath }: { route: DataModelingRoute; authorizationPath?: string }) {
+	const navigate = useNavigate();
+	const menuGrant = useDataModelingMenuGrant(),
+		menus = useMenuStore((state) => state.menus);
+	const canMaintain = menuGrant && (!authorizationPath || hasDataModelingMenuGrant(menus, authorizationPath));
 	const view = (route.view in config ? route.view : "fields") as StandardsView;
 	const page = config[view];
 	const capability = standardsCapability(view);
@@ -194,6 +196,12 @@ export function StandardsPage({ route,authorizationPath }: { route: DataModeling
 						actionColumn<StandardsRow>(
 							(row) => [
 								{
+									key: "values",
+									label: "码值与来源映射",
+									hidden: view !== "codes",
+									onClick: () => navigate(`/governance/standards/reference?keyword=${encodeURIComponent(row.code)}`),
+								},
+								{
 									key: "edit",
 									label: "编辑",
 									hidden: !capability.edit,
@@ -214,12 +222,12 @@ export function StandardsPage({ route,authorizationPath }: { route: DataModeling
 									onClick: () => void archiveRow(row),
 								},
 							],
-							{ maxActions: 2 },
+							{ maxActions: 3 },
 						),
 					]
 				: []),
 		],
-		[page, capability.edit, capability.archive, canMaintain, archivingId, archiveError, archiveRow, view],
+		[page, capability.edit, capability.archive, canMaintain, archivingId, archiveError, archiveRow, view, navigate],
 	);
 
 	return (
@@ -457,7 +465,7 @@ function StandardMappingEditor({
 						<option value="">请选择数据元标准</option>
 						{options?.standards.map((standard) => (
 							<option key={standard.id} value={standard.id}>
-								{standard.name}（{standard.code}，v{standard.version}）
+								{standard.name}（{standard.code}，{standard.dataType}，v{standard.version}）
 							</option>
 						))}
 					</select>
@@ -489,7 +497,9 @@ function StandardsEditor({
 	const fields =
 		view === "roots"
 			? (["code", "name", "definition", "scope", "domain", "version"] as const)
-			: (["code", "name", "dataType", "domain", "scope", "version"] as const);
+			: view === "dictionary"
+				? (["code", "name", "domain", "scope", "version"] as const)
+				: (["code", "name", "dataType", "domain", "scope", "version"] as const);
 	const labels: Partial<Record<keyof StandardsEditorValues, string>> =
 		view === "roots"
 			? {
@@ -500,14 +510,16 @@ function StandardsEditor({
 					domain: "分类",
 					version: "版本",
 				}
-			: {
-					code: "编码 *",
-					name: "名称 *",
-					dataType: "数据类型",
-					domain: "数据域",
-					scope: "适用范围",
-					version: "版本",
-				};
+			: view === "dictionary"
+				? { code: "词条编码 *", name: "中文名称 *", domain: "分类", scope: "别名", version: "版本" }
+				: {
+						code: "编码 *",
+						name: "名称 *",
+						dataType: "数据类型",
+						domain: "数据域",
+						scope: "适用范围",
+						version: "版本",
+					};
 	const [values, setValues] = useState<StandardsEditorValues>(() =>
 		row
 			? {

@@ -35,7 +35,7 @@ public class DataStandardProperties {
 
         private long maxFileSize = 209_715_200L; // 200 MB
         private Set<String> allowedExtensions = new LinkedHashSet<>(
-            Set.of("docx", "wps", "pdf", "xlsx", "xls", "md", "txt")
+            Set.of("doc", "docx", "wps", "pdf", "xlsx", "xls", "md", "txt")
         );
         private String storageStrategy = "database";
         private String storageDir = "/opt/dts/upload";

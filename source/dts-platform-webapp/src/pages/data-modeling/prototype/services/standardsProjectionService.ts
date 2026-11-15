@@ -72,7 +72,7 @@ export type StandardMappingOptions = {
 		status: string;
 		fields: Array<{ name: string; displayName: string; dataType: string }>;
 	}>;
-	standards: Array<{ id: string; code: string; name: string; version: number }>;
+	standards: Array<{ id: string; code: string; name: string; dataType: string; version: number }>;
 };
 
 export type StandardMappingSuggestion = {
@@ -347,6 +347,7 @@ export async function loadStandardMappingOptions(): Promise<StandardMappingOptio
 					id: text(standard.id),
 					code: text(standard.fieldNameEn),
 					name: text(standard.fieldNameCn, text(standard.fieldNameEn)),
+					dataType: text(standard.dataType),
 					version,
 				},
 			];
@@ -474,9 +475,15 @@ export async function saveStandardMapping(values: StandardMappingValues) {
 	const owners = await loadMappingOwners();
 	const model = owners.models.find((candidate) => candidate.id === modelId && candidate.status === "DRAFT");
 	if (!model) throw new Error("所选模型不存在或不是可编辑草稿");
-	if (!model.fields.some((field) => field.name === fieldName)) throw new Error("所选字段不属于当前模型");
+	const field = model.fields.find((candidate) => candidate.name === fieldName);
+	if (!field) throw new Error("所选字段不属于当前模型");
 	const standard = owners.standards.find((candidate) => text(candidate.id) === standardId);
 	if (!standard) throw new Error("所选数据元标准不存在");
+	if (normalizedDataType(field.dataType) !== normalizedDataType(standard.dataType)) {
+		throw new Error(
+			`数据类型不匹配：模型字段为 ${field.dataType}，标准为 ${text(standard.dataType, "未定义")}，请先确认字段类型。`,
+		);
+	}
 	const standardVersion = positiveVersion(standard.version);
 	if (standardVersion == null) throw new Error("所选数据元标准缺少有效版本，不能建立映射");
 

@@ -1,0 +1,1 @@
+export default {get:async()=>new Blob(["%PDF-1.7\nfixture"],{type:"application/pdf"})};

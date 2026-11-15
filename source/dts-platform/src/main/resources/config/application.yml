@@ -509,7 +509,7 @@ dts:
       key-version: ${DATA_STANDARD_KEY_VERSION:v1}
       attachment:
         max-file-size: ${DATA_STANDARD_MAX_FILE_SIZE:209715200}
-        allowed-extensions: docx,wps,pdf,xlsx,xls,md,txt
+        allowed-extensions: doc,docx,wps,pdf,xlsx,xls,md,txt
         storage-strategy: ${DATA_STANDARD_ATTACHMENT_STORAGE_STRATEGY:filesystem}
         storage-dir: ${DATA_STANDARD_STORAGE_DIR:/opt/dts/upload}
     governance:

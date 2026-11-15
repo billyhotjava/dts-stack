@@ -13,6 +13,7 @@ import {
 	Select,
 	Space,
 	Spin,
+	Tabs,
 	Tag,
 	Typography,
 } from "antd";
@@ -20,7 +21,6 @@ import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { classificationLabel } from "@/utils/customerDisplayLabels";
 import {
 	createMetadataStandard,
 	deleteMetadataStandard,
@@ -33,7 +33,9 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
+import { classificationLabel } from "@/utils/customerDisplayLabels";
 import { normalizeText } from "@/utils/textUtils";
+import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
 import { resolveStandardOwnerReturnTo } from "./standardOwnerNavigation";
 
 const { Text } = Typography;
@@ -82,6 +84,7 @@ type ElementsPageProps = {
 };
 
 export default function ElementsPage({ embedded = false }: ElementsPageProps = {}) {
+	const [activeTab, setActiveTab] = useState("fields");
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const searchParamsValue = searchParams.toString();
@@ -309,7 +312,9 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 		{
 			title: "脱敏等级",
 			dataIndex: "securityLevel",
-			render: (s) => <Tag color={s === "SECRET" || s === "CONFIDENTIAL" ? "red" : "default"}>{classificationLabel(s)}</Tag>,
+			render: (s) => (
+				<Tag color={s === "SECRET" || s === "CONFIDENTIAL" ? "red" : "default"}>{classificationLabel(s)}</Tag>
+			),
 		},
 		actionColumn<MetadataStandard>(
 			(row) => [
@@ -334,7 +339,12 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 	const headerActions = (
 		<Space wrap>
 			{returnTarget ? <Button onClick={() => navigate(returnTarget.href)}>{returnTarget.label}</Button> : null}
-			<Button type="primary" onClick={() => openModal()} disabled={!canManage} data-testid="governance-elements-create">
+			<Button
+				type="primary"
+				onClick={() => openModal()}
+				disabled={!canManage || activeTab !== "fields"}
+				data-testid="governance-elements-create"
+			>
 				+ 新增数据元
 			</Button>
 		</Space>
@@ -368,69 +378,82 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					}
 				/>
 			) : null}
-			{loadError ? (
-				<Alert
-					showIcon
-					type="error"
-					message="数据元加载失败"
-					description={loadError}
-					action={
-						<Button size="small" onClick={() => void loadElements()}>
-							重新加载
-						</Button>
-					}
+			{!embedded ? (
+				<Tabs
+					activeKey={activeTab}
+					onChange={setActiveTab}
+					items={[
+						{ key: "fields", label: "字段标准" },
+						{ key: "documents", label: "标准文件" },
+					]}
 				/>
 			) : null}
-			{standardPackageApplied ? <Alert type="success" showIcon message="标准包已应用" /> : null}
+			{activeTab === "documents" ? <StandardDocumentsPanel canManage={canManage} /> : null}
+			<section hidden={activeTab !== "fields"}>
+				{loadError ? (
+					<Alert
+						showIcon
+						type="error"
+						message="数据元加载失败"
+						description={loadError}
+						action={
+							<Button size="small" onClick={() => void loadElements()}>
+								重新加载
+							</Button>
+						}
+					/>
+				) : null}
+				{standardPackageApplied ? <Alert type="success" showIcon message="标准包已应用" /> : null}
 
-			<Card>
-				<Space wrap className="mb-4">
-					<Input.Search
-						placeholder="搜索数据元..."
-						style={{ width: 300 }}
-						value={keyword}
-						onChange={(e) => {
-							syncQuery({ keyword: e.target.value, page: 0 });
-						}}
-						onSearch={(value) => {
-							syncQuery({ keyword: value || "", page: 0 });
-						}}
-						allowClear
-					/>
-					<Button
-						onClick={() => {
-							syncQuery({ keyword: "", page: 0 });
-						}}
-					>
-						重置
-					</Button>
-				</Space>
-				{loadError && content.length === 0 ? (
-					<div className="rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700">
-						数据元加载失败，请使用上方“重新加载”恢复列表。
-					</div>
-				) : content.length === 0 && !loading ? (
-					<EmptyState title="暂无数据元" description="请先新增数据元规范。" />
-				) : (
-					<CompactTable
-						rowKey={(row) => row.id || row.fieldNameEn || row.fieldNameCn || Math.random().toString(36)}
-						dataSource={content}
-						columns={columns}
-						loading={loading}
-						pagination={{
-							current: (data?.page ?? 0) + 1,
-							pageSize: data?.size ?? pageSize,
-							total: data?.total ?? 0,
-							showSizeChanger: true,
-							pageSizeOptions: [10, 20, 50, 100],
-							showTotal: (total) => `共 ${total} 条`,
-							onChange: (page, size) => {
-								syncQuery({ page: size !== pageSize ? 0 : page - 1, size });
-							},
-						}}
-					/>
-				)}
-			</Card>
+				<Card>
+					<Space wrap className="mb-4">
+						<Input.Search
+							placeholder="搜索数据元..."
+							style={{ width: 300 }}
+							value={keyword}
+							onChange={(e) => {
+								syncQuery({ keyword: e.target.value, page: 0 });
+							}}
+							onSearch={(value) => {
+								syncQuery({ keyword: value || "", page: 0 });
+							}}
+							allowClear
+						/>
+						<Button
+							onClick={() => {
+								syncQuery({ keyword: "", page: 0 });
+							}}
+						>
+							重置
+						</Button>
+					</Space>
+					{loadError && content.length === 0 ? (
+						<div className="rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700">
+							数据元加载失败，请使用上方“重新加载”恢复列表。
+						</div>
+					) : content.length === 0 && !loading ? (
+						<EmptyState title="暂无数据元" description="请先新增数据元规范。" />
+					) : (
+						<CompactTable
+							rowKey={(row) => row.id || row.fieldNameEn || row.fieldNameCn || Math.random().toString(36)}
+							dataSource={content}
+							columns={columns}
+							loading={loading}
+							pagination={{
+								current: (data?.page ?? 0) + 1,
+								pageSize: data?.size ?? pageSize,
+								total: data?.total ?? 0,
+								showSizeChanger: true,
+								pageSizeOptions: [10, 20, 50, 100],
+								showTotal: (total) => `共 ${total} 条`,
+								onChange: (page, size) => {
+									syncQuery({ page: size !== pageSize ? 0 : page - 1, size });
+								},
+							}}
+						/>
+					)}
+				</Card>
+			</section>
 
 			<Modal
 				open={modalOpen}

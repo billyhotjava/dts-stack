@@ -1,0 +1,589 @@
+[
+  {
+    "target": "StandardsPage",
+    "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardsPage",
+        "name": "StandardsPage",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 2,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx:DataModelingSurface",
+            "name": "DataModelingSurface",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx:DataModelingPage",
+            "name": "DataModelingPage",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      },
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  },
+  {
+    "target": "StandardsEditor",
+    "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardsEditor",
+        "name": "StandardsEditor",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 2,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardsPage",
+            "name": "StandardsPage",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx:DataModelingSurface",
+            "name": "DataModelingSurface",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      },
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  },
+  {
+    "target": "StandardMappingEditor",
+    "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardMappingEditor",
+        "name": "StandardMappingEditor",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 2,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardsPage",
+            "name": "StandardsPage",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx:DataModelingSurface",
+            "name": "DataModelingSurface",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      },
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  },
+  {
+    "target": "saveStandardMapping",
+    "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts:saveStandardMapping",
+        "name": "saveStandardMapping",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 2,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardMappingEditor.save@391:1",
+            "name": "save",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardMappingEditor",
+            "name": "StandardMappingEditor",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ]
+      },
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  },
+  {
+    "target": "loadStandardMappingOptions",
+    "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts:loadStandardMappingOptions",
+        "name": "loadStandardMappingOptions",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 2,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardMappingEditor",
+            "name": "StandardMappingEditor",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx:StandardsPage",
+            "name": "StandardsPage",
+            "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      },
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  },
+  {
+    "target": "ElementsPage",
+    "file": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx",
+    "result": {
+      "target": {
+        "id": "Function:source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx:ElementsPage",
+        "name": "ElementsPage",
+        "type": "Function",
+        "filePath": "source/dts-platform-webapp/src/pages/governance/ElementsPage.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 0,
+      "risk": "UNKNOWN",
+      "riskSharedAxes": "UNKNOWN",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "epistemic": "exact",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {},
+      "affected_processes": [],
+      "affected_modules": [],
+      "byDepth": {},
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  },
+  {
+    "target": "validate",
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java",
+    "result": {
+      "target": {
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java:AttachmentSignatureValidator.validate#2",
+        "name": "validate",
+        "type": "Method",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/AttachmentSignatureValidator.java"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "lower-bound",
+      "boundaries": [
+        "13 call sites invoking `validate` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+      ],
+      "causes": {
+        "scopeExtractionFiles": 0,
+        "receiverTyping": 13,
+        "dispatchBoundary": 0,
+        "externalBoundary": 0,
+        "undecidedSatisfaction": 0,
+        "callableValueReferences": 0
+      },
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Modeling",
+          "hits": 1,
+          "impact": "direct"
+        },
+        {
+          "name": "Rest",
+          "hits": 1,
+          "impact": "indirect"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DataStandardAttachmentService.java:DataStandardAttachmentService.upload#4",
+            "name": "upload",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DataStandardAttachmentService.java",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingResource.java:ModelingResource.uploadAttachment#4",
+            "name": "uploadAttachment",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingResource.java",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      },
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  },
+  {
+    "target": "DataStandardProperties",
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java",
+    "result": {
+      "target": {
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java:DataStandardProperties",
+        "name": "DataStandardProperties",
+        "type": "Class",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/DataStandardProperties.java"
+      },
+      "direction": "upstream",
+      "impactedCount": 10,
+      "risk": "MEDIUM",
+      "riskSharedAxes": "MEDIUM",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 5,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 5,
+        "2": 5
+      },
+      "affected_processes": [],
+      "affected_modules": [],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DataStandardAttachmentService.java:DataStandardAttachmentService.DataStandardAttachmentService#4",
+            "name": "DataStandardAttachmentService",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DataStandardAttachmentService.java",
+            "relationType": "ACCESSES",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataStandardSettingsResource.java:DataStandardSettingsResource.DataStandardSettingsResource#2",
+            "name": "DataStandardSettingsResource",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataStandardSettingsResource.java",
+            "relationType": "ACCESSES",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/DtsPlatformApp.java",
+            "name": "DtsPlatformApp.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/DtsPlatformApp.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DataStandardAttachmentService.java",
+            "name": "DataStandardAttachmentService.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/DataStandardAttachmentService.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataStandardSettingsResource.java",
+            "name": "DataStandardSettingsResource.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataStandardSettingsResource.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+            "name": "ModelImportBatchDeliveryService.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+            "name": "ModelDefinitionInputsResource.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+            "name": "ModelInputInspectionResource.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+            "name": "ModelingAccessResource.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingResource.java",
+            "name": "ModelingResource.java",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingResource.java",
+            "relationType": "IMPORTS",
+            "confidence": 1,
+            "processes": []
+          }
+        ]
+      },
+      "staleness": {
+        "status": "behind",
+        "commitsBehind": 1,
+        "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+      }
+    }
+  }
+]
