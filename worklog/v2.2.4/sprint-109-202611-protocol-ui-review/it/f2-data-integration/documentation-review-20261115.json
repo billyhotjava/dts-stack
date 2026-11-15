@@ -39,6 +39,10 @@
   "f2TestConditions": 43,
   "f2TestConditionsComplete": true,
   "dependencies": "acyclic_no_dangling",
-  "versionDelivery": "UNCOMMITTED",
-  "productTests": "NOT_RUN"
+  "versionDelivery": "COMMITTED_IN_DOC_BATCHES",
+  "productTests": "另见access-mode-verification-20261115.json；本文仅文档核验",
+  "documentationCommits": [
+    "da105f4f53584e84be9d4fc0a7c0ba5a1c13e644",
+    "8619ef4484d1b16740a3a75db0b90757be5b74ae"
+  ]
 }

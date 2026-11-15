@@ -6,6 +6,7 @@ import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnector;
 import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorContext;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -43,9 +44,15 @@ public class ApiHttpSourceConnector implements SourceConnector {
         if (context.sourceDataSourceId() == null) {
             throw new IllegalArgumentException("API 数据源不能为空");
         }
-        String syncMode = StringUtils.hasText(context.syncMode()) ? context.syncMode().trim() : "full_refresh";
+        String syncMode = syncMode(context);
         if (!"full_refresh".equalsIgnoreCase(syncMode) && !"incremental".equalsIgnoreCase(syncMode)) {
             throw new IllegalArgumentException("API 数据接入暂只支持 full_refresh/incremental");
+        }
+        if ("incremental".equals(syncMode)) {
+            Map<String, Object> normalized = ApiSourceConfigNormalizer.normalize(
+                context.sourceConfig(), context.sourceDataSourceId(), context.taskName(), apiProperties.getTablePrefix()
+            );
+            requireIncrementalCursors(normalized);
         }
     }
 
@@ -58,6 +65,15 @@ public class ApiHttpSourceConnector implements SourceConnector {
             context.taskName(),
             apiProperties.getTablePrefix()
         );
+        if ("full_refresh".equals(syncMode(context))) {
+            // Normalization owns these maps; the saved task keeps its configuration.
+            sourceConfig.remove("cursor");
+            if (sourceConfig.get("resources") instanceof List<?> resources) {
+                for (Object value : resources) {
+                    ((Map<?, ?>) value).remove("cursor");
+                }
+            }
+        }
         List<String> streams = context.streams() == null || context.streams().isEmpty()
             ? ApiSourceConfigNormalizer.resolveResourceIds(sourceConfig)
             : context.streams();
@@ -65,7 +81,7 @@ public class ApiHttpSourceConnector implements SourceConnector {
         payload.put("sourceDataSourceId", context.sourceDataSourceId().toString());
         payload.put("sourceType", ApiConnectorTypes.CONNECTOR_TYPE);
         payload.put("sourceConfig", sourceConfig);
-        payload.put("syncMode", StringUtils.hasText(context.syncMode()) ? context.syncMode() : "full_refresh");
+        payload.put("syncMode", syncMode(context));
         payload.put("syncConfig", context.syncConfig() == null ? Map.of() : context.syncConfig());
         payload.put("streams", streams);
         payload.put("odsLanding", ApiSourceContracts.odsLandingDescriptor());
@@ -94,6 +110,25 @@ public class ApiHttpSourceConnector implements SourceConnector {
             checkpointPolicy,
             Map.of("connectorType", ApiConnectorTypes.CONNECTOR_TYPE, "engine", "api-http")
         );
+    }
+
+    private String syncMode(SourceConnectorContext context) {
+        return StringUtils.hasText(context.syncMode())
+            ? context.syncMode().trim().toLowerCase(Locale.ROOT) : "full_refresh";
+    }
+
+    private void requireIncrementalCursors(Map<String, Object> sourceConfig) {
+        if (!(sourceConfig.get("resources") instanceof List<?> resources) || resources.isEmpty()) {
+            throw new IllegalArgumentException("API 增量采集需要配置资源及响应游标字段");
+        }
+        for (Object value : resources) {
+            Map<?, ?> resource = (Map<?, ?>) value;
+            Object cursor = resource.get("cursor");
+            if (!(cursor instanceof Map<?, ?> config) || config.get("field") == null
+                || !StringUtils.hasText(config.get("field").toString())) {
+                throw new IllegalArgumentException("API 增量采集需要配置响应游标字段：" + resource.get("resourceId"));
+            }
+        }
     }
 
     private String resolveCursorField(Map<String, Object> sourceConfig) {

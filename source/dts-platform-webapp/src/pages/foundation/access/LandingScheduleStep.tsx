@@ -51,7 +51,7 @@ export function LandingScheduleStep({
 				<Alert
 					type="info"
 					showIcon
-					message={`追加写入模型表 ${modelTarget.databaseName}.${modelTarget.schemaName}.${modelTarget.tableName}（r${modelTarget.modelRevision}）`}
+					message={`写入模型表 ${modelTarget.databaseName}.${modelTarget.schemaName}.${modelTarget.tableName}（r${modelTarget.modelRevision}）`}
 					action={
 						onChangeModelTarget ? (
 							<Button size="small" type="link" onClick={onChangeModelTarget}>
@@ -81,19 +81,19 @@ export function LandingScheduleStep({
 			{kind === "file" ? (
 				<Space>
 					<Typography.Text>同步模式</Typography.Text>
-					<Tag color="blue">{modelTarget ? "全量采集，追加写入模型表" : "全量导入"}</Tag>
+					<Tag color="blue">{modelTarget ? "完整文件导入，按所选方式写入模型表" : "完整文件导入"}</Tag>
 				</Space>
 			) : (
-				<Form.Item name="syncMode" label="同步模式">
+				<Form.Item name="syncMode" label="采集方式">
 					<Select
 						options={[
-							{ label: "全量同步", value: "full_refresh" },
-							{ label: "增量同步", value: "incremental" },
+							{ label: "全量采集", value: "full_refresh" },
+							{ label: kind === "api" ? "按接口变更游标采集" : "按增量列采集", value: "incremental" },
 						]}
 					/>
 				</Form.Item>
 			)}
-			{kind !== "file" && syncMode === "incremental" ? (
+			{kind === "database" && syncMode === "incremental" ? (
 				<div className="grid gap-4 md:grid-cols-3">
 					<Form.Item name="incrementalColumn" label="增量列" rules={[{ required: true, message: "请输入增量列" }]}>
 						<Input />
@@ -105,6 +105,14 @@ export function LandingScheduleStep({
 						<Input />
 					</Form.Item>
 				</div>
+			) : null}
+			{kind === "api" && syncMode === "incremental" ? (
+				<Alert
+					showIcon
+					type="info"
+					message="按接口变更游标采集"
+					description="使用资源定义中的响应游标字段和请求参数，不需要数据库增量列。分页只用于取完一次查询；删除同步取决于接口是否提供明确的删除信息。"
+				/>
 			) : null}
 			<Form.Item name="scheduleType" label="调度策略">
 				<Select

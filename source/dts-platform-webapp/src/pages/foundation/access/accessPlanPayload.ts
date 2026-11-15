@@ -113,7 +113,16 @@ const buildDestination = (context: AccessPlanPayloadContext) => {
 	return {
 		usePlatformDefault: true as const,
 		type: resolveWriterType(context.selectedTarget, context.defaultDestination.writerType),
-		config: { targetDataSourceId, ...(context.values.modelTarget ? { modelTarget: context.values.modelTarget, schema: context.values.modelTarget.schemaName, table: [`${context.values.modelTarget.schemaName}.${context.values.modelTarget.tableName}`] } : {}) },
+		config: {
+			targetDataSourceId,
+			...(context.values.modelTarget
+				? {
+						modelTarget: context.values.modelTarget,
+						schema: context.values.modelTarget.schemaName,
+						table: [`${context.values.modelTarget.schemaName}.${context.values.modelTarget.tableName}`],
+					}
+				: {}),
+		},
 	};
 };
 
@@ -127,14 +136,19 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 					pageSize: Number(values.apiPageSize) > 0 ? Number(values.apiPageSize) : 100,
 				}
 			: undefined;
-	const cursor = values.apiCursorField
-		? {
-				type: "field",
-				field: normalizeText(values.apiCursorField),
-				injectInto: "query",
-				parameterName: normalizeText(values.apiCursorParam) || normalizeText(values.apiCursorField),
-			}
-		: undefined;
+	const cursorField = normalizeText(values.apiCursorField);
+	if (values.syncMode === "incremental" && !cursorField) {
+		throw new Error("API 增量采集需要配置响应游标字段");
+	}
+	const cursor =
+		values.syncMode === "incremental"
+			? {
+					type: "field",
+					field: cursorField,
+					injectInto: "query",
+					parameterName: normalizeText(values.apiCursorParam) || cursorField,
+				}
+			: undefined;
 	const rawConfig: unknown = buildApiReaderConfig({
 		...values,
 		apiPaginationJson: pagination ? JSON.stringify(pagination) : undefined,
@@ -165,15 +179,23 @@ export const buildManagedApiConnectionTestRequest = (
 	},
 });
 
-const buildSync = (values: AccessPlanFormValues, file: boolean) => {
-	const config = buildSyncConfigFromValues(values, file);
+const buildSync = (values: AccessPlanFormValues, kind: AccessKind) => {
+	const incremental = kind === "database" && values.syncMode === "incremental";
+	if (incremental && !normalizeText(values.incrementalColumn)) {
+		throw new Error("数据库增量采集需要配置增量列");
+	}
+	const config = incremental ? buildSyncConfigFromValues(values, false) : undefined;
 	return {
-		mode: file ? "full_refresh" : values.syncMode || "full_refresh",
+		mode: kind === "file" ? "full_refresh" : values.syncMode || "full_refresh",
 		schedule: buildSyncScheduleSpec(values),
 		prefix: normalizeText(values.syncPrefix) || undefined,
-		incrementalColumn: config?.incrementalColumn,
-		incrementalType: config?.incrementalType,
-		initialWatermark: config?.initialWatermark,
+		...(incremental
+			? {
+					incrementalColumn: config?.incrementalColumn,
+					incrementalType: config?.incrementalType,
+					initialWatermark: config?.initialWatermark,
+				}
+			: {}),
 	};
 };
 
@@ -201,7 +223,7 @@ const buildDatabaseRequest = (context: AccessPlanPayloadContext): AccessPlanCrea
 		owner: context.owner,
 		source: { dataSourceId: sourceDataSourceId, type: readerType, config: readerConfig },
 		destination: buildDestination(context),
-		sync: buildSync(values, false),
+		sync: buildSync(values, "database"),
 		streams: {
 			selection: values.tableSelectionMode,
 			include: values.tableSelectionMode === "manual" ? selectedTables : undefined,
@@ -225,7 +247,7 @@ const buildApiRequest = (context: AccessPlanPayloadContext): AccessPlanCreateReq
 		owner: context.owner,
 		source: { dataSourceId: sourceDataSourceId, type: "httpreader", config },
 		destination: buildDestination(context),
-		sync: buildSync(values, false),
+		sync: buildSync(values, "api"),
 		streams: { selection: "manual", include: [resource.resourceId] },
 		airflow: { enabled: values.airflowEnabled },
 		runNow: false,
@@ -311,7 +333,7 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 			...destination,
 			config: { ...destination.config, table: [table] },
 		},
-		sync: buildSync(values, true),
+		sync: buildSync(values, "file"),
 		streams: { selection: "manual", include: [table] },
 		airflow: { enabled: values.airflowEnabled },
 		runNow: false,
@@ -323,9 +345,23 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 
 export const buildAccessPlanCreateRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRequest => {
 	const target = context.values.modelTarget;
-	if (target && (target.dataSourceId !== context.values.targetDataSourceId || context.values.syncMode !== "full_refresh")) throw new Error("模型目标身份已变化或加载方式不支持，请重新绑定");
-	if (target && context.kind === "database" && (context.values.tableSelectionMode !== "manual" || context.values.selectedTables.length !== 1)) throw new Error("已有模型表一次只能绑定一张来源表");
-	const request = context.kind === "api" ? buildApiRequest(context) : context.kind === "file" ? buildFileRequest(context) : buildDatabaseRequest(context);
+	if (
+		target &&
+		(target.dataSourceId !== context.values.targetDataSourceId || context.values.syncMode !== "full_refresh")
+	)
+		throw new Error("模型目标身份已变化或加载方式不支持，请重新绑定");
+	if (
+		target &&
+		context.kind === "database" &&
+		(context.values.tableSelectionMode !== "manual" || context.values.selectedTables.length !== 1)
+	)
+		throw new Error("已有模型表一次只能绑定一张来源表");
+	const request =
+		context.kind === "api"
+			? buildApiRequest(context)
+			: context.kind === "file"
+				? buildFileRequest(context)
+				: buildDatabaseRequest(context);
 	if (target && context.kind === "api") {
 		const resource = requireApiResource(request.source.config.resource);
 		const bound = { ...resource, targetTable: `${target.schemaName}.${target.tableName}` };
@@ -342,13 +378,18 @@ export const buildAccessPlanUpdateDTO = (
 	const request = buildAccessPlanCreateRequest(context);
 	const resource = context.kind === "api" ? requireApiResource(request.source.config.resource) : undefined;
 	const sourceTables = request.streams.include || [];
-	const targetTables = context.values.modelTarget ? [`${context.values.modelTarget.schemaName}.${context.values.modelTarget.tableName}`] :
-		context.kind === "api"
+	const targetTables = context.values.modelTarget
+		? [`${context.values.modelTarget.schemaName}.${context.values.modelTarget.tableName}`]
+		: context.kind === "api"
 			? [normalizeText(resource?.targetTable) || `ods_api_${sourceTables[0] || "resource"}`]
 			: context.kind === "file"
 				? sourceTables
 				: sourceTables.map((table) => `${normalizeText(context.values.syncPrefix)}${table.split(".").pop() || table}`);
-	const syncConfig = buildSyncConfigFromValues(context.values, context.kind === "file");
+	// API cursors live on the resource; keep governance without JDBC-only options.
+	const syncConfig = buildSyncConfigFromValues(
+		context.kind === "api" ? { ...context.values, syncMode: "full_refresh" } : context.values,
+		context.kind === "file",
+	);
 	const sourceChanged =
 		context.kind !== "file" &&
 		normalizeText(existing.sourceDataSourceId) !== normalizeText(request.source.dataSourceId);

@@ -17,6 +17,7 @@ import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -484,7 +485,7 @@ class ApiIngestionExecutorTest {
         ApiProperties properties = new ApiProperties();
         properties.setAllowHttp(true);
         properties.setAllowedHosts(List.of("127.0.0.1"));
-        return new ApiHttpEngine(duration -> {}, properties);
+        return new ApiHttpEngine(duration -> {}, properties, InetAddress::getAllByName, true);
     }
 
     private void write(HttpExchange exchange, int status, String body) throws IOException {

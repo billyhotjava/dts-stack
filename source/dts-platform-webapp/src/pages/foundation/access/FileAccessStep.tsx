@@ -33,7 +33,7 @@ import {
 
 const LOAD_MODE_HELP = {
 	replace: "每次执行后，本任务以前导入的数据由这次文件的数据替换；其他任务写入同一张表的数据不受影响。",
-	append: "保留本任务以前导入的文件，只新增这次文件的数据；同一个文件重新执行时，先替换它上次写入的行，不会重复。",
+	append: "保留本任务以前导入的文件；同一文件重新执行时替换其上次写入的行。不自动识别旧记录修改或删除。",
 } as const;
 
 type Props = {
@@ -263,7 +263,7 @@ export function FileAccessStep({
 						onChange={(event) => chooseLandingTarget(Boolean(event.target.value))}
 						options={[
 							{ label: "新建目标表", value: false },
-							{ label: "追加写入已有模型表", value: true },
+							{ label: "写入已有模型表", value: true },
 						]}
 					/>
 				</Form.Item>
@@ -275,8 +275,8 @@ export function FileAccessStep({
 							}
 						}}
 						options={[
-							{ label: "替换（全量）", value: "replace" },
-							{ label: "追加（增量）", value: "append" },
+							{ label: "替换本任务数据（默认）", value: "replace" },
+							{ label: "追加新增文件", value: "append" },
 						]}
 					/>
 				</Form.Item>
@@ -512,10 +512,7 @@ export function FileAccessStep({
 				/>
 			) : null}
 			{fileUploadResult && Array.isArray(fileUploadResult.sheets) && fileUploadResult.sheets.length > 1 ? (
-				<Form.Item
-					label="工作表"
-					extra={!canSwitchSheet ? "如需切换工作表，请重新选择并上传文件。" : undefined}
-				>
+				<Form.Item label="工作表" extra={!canSwitchSheet ? "如需切换工作表，请重新选择并上传文件。" : undefined}>
 					<Select
 						aria-label="选择工作表"
 						value={fileUploadResult.sheetIndex}

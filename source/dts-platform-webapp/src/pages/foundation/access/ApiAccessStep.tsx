@@ -33,8 +33,12 @@ export function ApiAccessStep({
 						选择 API 连接
 					</Typography.Title>
 					<Space wrap>
-						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections")}>管理连接</Button>
-						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections?create=1")}>新建连接</Button>
+						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections")}>
+							管理连接
+						</Button>
+						<Button type="link" className="h-auto p-0" onClick={() => navigate("/foundation/connections?create=1")}>
+							新建连接
+						</Button>
 					</Space>
 				</div>
 				<div className="grid gap-4 md:grid-cols-2">
@@ -106,7 +110,10 @@ export function ApiAccessStep({
 				</div>
 			</div>
 			<div>
-				<Typography.Text strong>增量游标</Typography.Text>
+				<Typography.Text strong>增量游标（仅增量采集时使用）</Typography.Text>
+				<Typography.Paragraph type="secondary" className="mt-2">
+					接口需提供可靠的变更字段或游标。全量采集不使用这里的增量起点，分页参数不会自动提供增量或删除识别能力。
+				</Typography.Paragraph>
 				<div className="mt-3 grid gap-4 md:grid-cols-2">
 					<Form.Item name="apiCursorField" label="响应游标字段">
 						<Input placeholder="updatedAt" onChange={onPreviewInputChange} />

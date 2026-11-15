@@ -93,6 +93,7 @@ describe("buildAccessPlanCreateRequest", () => {
 					apiPageParam: "page",
 					apiSizeParam: "pageSize",
 					apiPageSize: 100,
+					syncMode: "incremental",
 					apiCursorField: "updatedAt",
 					apiCursorParam: "updatedAfter",
 					runNow: true,
@@ -478,9 +479,20 @@ describe("buildAccessPlanUpdateDTO", () => {
 });
 
 const boundTarget = {
-	schemaVersion: 1 as const, modelSpecId: "ods-model", modelRevision: 3, modelChecksum: "a".repeat(64), implementationRevision: 2,
-	implementationChecksum: "b".repeat(64), environment: "dev", candidateId: "candidate", runGroupId: "run", dataSourceId: "22222222-2222-2222-2222-222222222222",
-	databaseName: "warehouse", schemaName: "ods", tableName: "model_customer", columns: [{ name: "customer_id", dataType: "bigint", nullable: false, primaryKey: true }],
+	schemaVersion: 1 as const,
+	modelSpecId: "ods-model",
+	modelRevision: 3,
+	modelChecksum: "a".repeat(64),
+	implementationRevision: 2,
+	implementationChecksum: "b".repeat(64),
+	environment: "dev",
+	candidateId: "candidate",
+	runGroupId: "run",
+	dataSourceId: "22222222-2222-2222-2222-222222222222",
+	databaseName: "warehouse",
+	schemaName: "ods",
+	tableName: "model_customer",
+	columns: [{ name: "customer_id", dataType: "bigint", nullable: false, primaryKey: true }],
 };
 it("pins an existing model target for save and reopen without starting ingestion", () => {
 	const ctx = context("database", baseValues({ modelTarget: boundTarget }));
@@ -490,6 +502,126 @@ it("pins an existing model target for save and reopen without starting ingestion
 	const updated = buildAccessPlanUpdateDTO({ id: 7 } as IngestionTaskDTO, ctx);
 	expect(updated.tableMapping).toEqual([{ source: "crm.customer", target: "ods.model_customer" }]);
 	expect(toAccessPlanFormValues(updated).modelTarget).toEqual(boundTarget);
-	expect(() => buildAccessPlanCreateRequest(context("database", baseValues({ modelTarget: boundTarget, selectedTables: ["a", "b"] })))).toThrow("一张来源表");
-	expect(() => buildAccessPlanCreateRequest(context("database", baseValues({ modelTarget: boundTarget, targetDataSourceId: "another" })))).toThrow("目标身份");
+	expect(() =>
+		buildAccessPlanCreateRequest(
+			context("database", baseValues({ modelTarget: boundTarget, selectedTables: ["a", "b"] })),
+		),
+	).toThrow("一张来源表");
+	expect(() =>
+		buildAccessPlanCreateRequest(
+			context("database", baseValues({ modelTarget: boundTarget, targetDataSourceId: "another" })),
+		),
+	).toThrow("目标身份");
+});
+
+describe("source-specific sync policies", () => {
+	const apiValues = (overrides: Partial<AccessPlanFormValues> = {}) =>
+		baseValues({
+			apiResourceId: "orders",
+			apiResourcePath: "/v1/orders",
+			apiRecordPath: "data.items",
+			...overrides,
+		});
+
+	it("full API collection keeps paging but omits the saved incremental cursor", () => {
+		const request = buildAccessPlanCreateRequest(
+			context(
+				"api",
+				apiValues({
+					syncMode: "full_refresh",
+					apiCursorField: "updatedAt",
+					apiCursorParam: "updatedAfter",
+					apiPageParam: "page",
+					apiSizeParam: "pageSize",
+					apiPageSize: 50,
+				}),
+			),
+		);
+		expect(request.source.config.resource).not.toHaveProperty("cursor");
+		expect(request.source.config.resource).toHaveProperty("pagination.pageSize", 50);
+		expect(request.sync).not.toHaveProperty("incrementalColumn");
+	});
+
+	it("incremental API collection requires a response change cursor", () => {
+		expect(() =>
+			buildAccessPlanCreateRequest(
+				context(
+					"api",
+					apiValues({
+						syncMode: "incremental",
+					}),
+				),
+			),
+		).toThrow("API 增量采集需要配置响应游标字段");
+	});
+
+	it("incremental API collection uses its cursor without JDBC incremental columns", () => {
+		const request = buildAccessPlanCreateRequest(
+			context(
+				"api",
+				apiValues({
+					syncMode: "incremental",
+					apiCursorField: "updatedAt",
+					apiCursorParam: "updatedAfter",
+					incrementalColumn: "old_database_column",
+					incrementalType: "datetime",
+					initialWatermark: "2026-01-01",
+				}),
+			),
+		);
+		expect(request.source.config.resource).toHaveProperty("cursor.field", "updatedAt");
+		expect(request.sync.mode).toBe("incremental");
+		expect(request.sync).not.toHaveProperty("incrementalColumn");
+		expect(request.sync).not.toHaveProperty("initialWatermark");
+	});
+
+	it("database incremental collection rejects a missing incremental column", () => {
+		expect(() =>
+			buildAccessPlanCreateRequest(
+				context(
+					"database",
+					baseValues({
+						syncMode: "incremental",
+						incrementalColumn: " ",
+					}),
+				),
+			),
+		).toThrow("数据库增量采集需要配置增量列");
+	});
+
+	it("full database collection omits inactive incremental options", () => {
+		const request = buildAccessPlanCreateRequest(
+			context(
+				"database",
+				baseValues({
+					syncMode: "full_refresh",
+					incrementalColumn: "updated_at",
+					incrementalType: "datetime",
+					initialWatermark: "2026-01-01",
+				}),
+			),
+		);
+		expect(request.sync).not.toHaveProperty("incrementalColumn");
+		expect(request.sync).not.toHaveProperty("initialWatermark");
+	});
+
+	it("editing an API task clears JDBC sync settings from the saved DTO", () => {
+		const request = buildAccessPlanUpdateDTO(
+			{
+				id: 42,
+				name: "orders",
+				sourceType: "httpreader",
+				syncConfig: { incrementalColumn: "old_database_column" },
+			} as IngestionTaskDTO,
+			context(
+				"api",
+				apiValues({
+					syncMode: "incremental",
+					apiCursorField: "updatedAt",
+				}),
+			),
+		);
+		expect(request.syncConfig).toBeUndefined();
+		expect(request.sourceConfig?.resource).toHaveProperty("cursor.field", "updatedAt");
+	});
 });

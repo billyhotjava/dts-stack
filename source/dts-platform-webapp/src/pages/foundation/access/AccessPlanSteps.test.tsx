@@ -279,3 +279,47 @@ describe("access plan steps", () => {
 		expect(html).toContain("ods.project_1014");
 	});
 });
+
+describe("source-specific incremental controls", () => {
+	it("does not ask an API incremental task for a database column", () => {
+		const watch = vi
+			.spyOn(Form, "useWatch")
+			.mockImplementation((name) => (name === "syncMode" ? "incremental" : undefined));
+		try {
+			const html = renderInForm((form) => (
+				<LandingScheduleStep
+					form={form}
+					kind="api"
+					editing={false}
+					targetDataSources={[target]}
+					defaultDestination={{ available: true, writerTypeReady: true, writerConfigReady: true }}
+				/>
+			));
+			expect(html).not.toContain('id="incrementalColumn"');
+			expect(html).toContain("接口变更游标");
+		} finally {
+			watch.mockRestore();
+		}
+	});
+
+	it("keeps database incremental columns in the database branch", () => {
+		const watch = vi
+			.spyOn(Form, "useWatch")
+			.mockImplementation((name) => (name === "syncMode" ? "incremental" : undefined));
+		try {
+			const html = renderInForm((form) => (
+				<LandingScheduleStep
+					form={form}
+					kind="database"
+					editing={false}
+					targetDataSources={[target]}
+					defaultDestination={{ available: true, writerTypeReady: true, writerConfigReady: true }}
+				/>
+			));
+			expect(html).toContain('id="incrementalColumn"');
+			expect(html).not.toContain("接口变更游标");
+		} finally {
+			watch.mockRestore();
+		}
+	});
+});

@@ -171,4 +171,58 @@ class ApiHttpSourceConnectorTest {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("API 数据源不能为空");
     }
+
+    @Test
+    void fullCollectionDoesNotSendIncrementalCursorAndRetainsPaging() {
+        Map<String, Object> cursor = Map.of("field", "updatedAt", "parameterName", "updatedAfter", "startValue", "2026-01-01");
+        Map<String, Object> resource = Map.of("resourceId", "orders", "path", "/orders",
+            "cursor", cursor, "pagination", Map.of("type", "page", "pageSize", 50));
+        ExecutionPlan plan = connector.buildExecutionPlan(syncContext("full_refresh", Map.of("resource", resource, "cursor", cursor)));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> source = (Map<String, Object>) plan.payload().get("sourceConfig");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> actual = (Map<String, Object>) source.get("resource");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> resources = (List<Map<String, Object>>) source.get("resources");
+        assertThat(source).doesNotContainKey("cursor");
+        assertThat(actual).doesNotContainKey("cursor").containsEntry("pagination", Map.of("type", "page", "pageSize", 50));
+        assertThat(resources).allSatisfy(item -> assertThat(item).doesNotContainKey("cursor"));
+        assertThat(plan.checkpointPolicy().type()).isEqualTo("none");
+        assertThat(resource).containsEntry("cursor", cursor);
+    }
+
+    @Test
+    void incrementalCollectionRequiresChangeCursorInsteadOfPaginationAlone() {
+        SourceConnectorContext context = syncContext("incremental", Map.of("resource",
+            Map.of("resourceId", "orders", "path", "/orders", "pagination", Map.of("type", "page"))));
+
+        assertThatThrownBy(() -> connector.validate(context))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("API 增量采集需要配置响应游标字段");
+    }
+
+    @Test
+    void everyIncrementalResourceMustDefineItsOwnChangeCursor() {
+        SourceConnectorContext context = syncContext("incremental", Map.of("resources", List.of(
+            Map.of("resourceId", "orders", "path", "/orders", "cursor", Map.of("field", "updatedAt")),
+            Map.of("resourceId", "customers", "path", "/customers"))));
+
+        assertThatThrownBy(() -> connector.buildExecutionPlan(context))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("customers");
+    }
+
+    @Test
+    void normalizedIncrementalModeRetainsTheCursorAndUsesCursorCheckpoints() {
+        ExecutionPlan plan = connector.buildExecutionPlan(syncContext(" INCREMENTAL ", Map.of("resource",
+            Map.of("resourceId", "orders", "path", "/orders", "cursor", Map.of("field", "updatedAt")))));
+
+        assertThat(plan.payload()).containsEntry("syncMode", "incremental");
+        assertThat(plan.checkpointPolicy().type()).isEqualTo("cursor");
+        assertThat(plan.checkpointPolicy().cursorField()).isEqualTo("updatedAt");
+    }
+
+    private SourceConnectorContext syncContext(String mode, Map<String, Object> source) {
+        return new SourceConnectorContext(42L, "orders", UUID.randomUUID(), "api", source, mode, Map.of(), List.of());
+    }
+
 }
