@@ -1,0 +1,72 @@
+{
+  "result": "GAP",
+  "passed": 71,
+  "failed": 6,
+  "classes": [
+    {
+      "class": "ModelDeduplicationCompilationTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelingDbtCompilerTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelLifecycleContractTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelImplementationExecutionPlannerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelSpecCompilerProjectionTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "CanonicalModelLifecycleCompilerAdapterTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelSchemaOnlySupportTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelImplementationOwnershipTransitionServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelImplementationInputPolicyTest",
+      "tests": 6,
+      "failures": 1,
+      "errors": 5,
+      "skipped": 0
+    }
+  ],
+  "baseline_confirmation": "Original unmodified ModelingDbtCompiler and ModelLifecycleContract run in an independent JVM also fail all six ModelImplementationInputPolicyTest cases. Existing fixture has no sourceScope.",
+  "source_baseline_commit": "4cabec8b7ba5b37995a712464e867fe1fda2d385"
+}

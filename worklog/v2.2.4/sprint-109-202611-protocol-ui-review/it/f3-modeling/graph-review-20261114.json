@@ -1,0 +1,70 @@
+{
+  "impact_attempts": [
+    {
+      "target": "build",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635646502,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "publish",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635647052,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "sourceInput",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635647607,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "modelEditor",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635648158,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "saveModel",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635648787,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "modelCatalog",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635649316,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "dialog",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635649850,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "stage",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635650385,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "model-versions",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635650905,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "model-delivery-data.js",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635651403,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "modeling-workbench.js",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635651931,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "model-delivery-workbench.js",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794635652423,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    }
+  ],
+  "detect_changes": {
+    "exit": 1,
+    "output": "\n  GitNexus Detect Changes (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794637433907,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+  },
+  "graph_status": "UNRESOLVED_NO_INDEXED_REPOSITORY",
+  "meaning": "No caller/risk all-clear claimed; static demo references and script consumers checked separately; no product source edited or commit performed"
+}

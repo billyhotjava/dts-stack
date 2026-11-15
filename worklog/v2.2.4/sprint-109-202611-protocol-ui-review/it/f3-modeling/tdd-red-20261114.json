@@ -1,0 +1,8 @@
+{
+  "phase": "RED",
+  "result": "EXPECTED_FAILURE",
+  "baseline": "4cabec8b7 / pre-change F1 static demo",
+  "test": "model-lifecycle-smoke.mjs / definition, deployment and job separation",
+  "failure": "AssertionError: publishDefinition ready false !== true; deployments/jobs were not independently recorded",
+  "scope": "static example only; no product execution"
+}

@@ -1,0 +1,53 @@
+{
+  "source_commit": "4cabec8b7ba5b37995a712464e867fe1fda2d385",
+  "reviewed_diff": "c433c95..4cabec8",
+  "result": "PASS_COMPATIBILITY_ONLY",
+  "navigation_changes": [],
+  "files": [
+    {
+      "path": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+      "before": "941c8dbbc831ce0812ab07e295edbd30c5203f1f06d82387f039cb734a8ae6e4",
+      "after": "be568c6e1faff4eed0dcbc9fa92e05ab8ed30401c063a4556ed86cdead565ad8"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspace.tsx",
+      "before": "d85050d1b6eea90dd00027717afe8e4d275d59689f482efa2f88992b360be9e0",
+      "after": "d81a2d2b301e34d783705bcb40f79d75adc1e6a892dc76167cc403ff2d74793b"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/components/sql-ide/schema/SchemaContextMenu.tsx",
+      "before": "9ceaadd358b313f40fdc95678ea68ca1a58a458984c056ac9fd122f30324726c",
+      "after": "5b7a6f2613d1208ab53704a348510e1833f26417330636a54ab48125d0e7dfdb"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/components/sql-ide/result/ResultGrid.tsx",
+      "before": "1d2b3b185e87a0fada8ed1c1b238e20550372c2bf557916ff46a8132170ed145",
+      "after": "b3a9333b4d8f80008ed2a0faffce4ef1560ab1d10f084205f66918b49599f8eb"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/services/TokensPage.tsx",
+      "before": "d9a9f047c020847bd796a5c7802c20386b69f8312c91c3ecf83d7db3bf7b7a3a",
+      "after": "a662fde2761905689bdb499ea115eae216b5dc963c2c1163353065914c15e87f"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/workbench/DataManagementWorkbenchPage.tsx",
+      "before": "06ae2b174e081e56af8df329b0d4290b5bcec68ffe2d907211d8d6e719489f85",
+      "after": "4b448fdf101db0ce45c9b7fbe0d1ad37def8d2c5d377bb21b318238fc51b6d31"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/analytics/pages/ExploreSessionsPage.tsx",
+      "before": "85ed49c02f9ffede5685dca33f1d7db442394cc5ba585956cf3b3cbdf40cedda",
+      "after": "2aabba88dc289f7396a5626d67327d2c708e6b3c9f19789ca865caf76929e5ee"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/overviewTrendView.helpers.ts",
+      "before": "ef11cfeecf1acfadc156d5fb7e0963f4bc0811c333e2f294a4c1b1d215e4bc8f",
+      "after": "c03d7d83cbeba590cfbc95143faf05d91b3d9934d3f52bd84d6445e920998c25"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/analytics/pages/project-cockpit/views/dataSupportView.helpers.ts",
+      "before": "25dd70598e5512788d7a6870cd80c63d995fb6d8a20babe10d57a996c4c577b2",
+      "after": "4bd37dd834e07dbac1441c72e2e06d7cd4b2af39c407437b336d8479e54aa30f"
+    }
+  ]
+}

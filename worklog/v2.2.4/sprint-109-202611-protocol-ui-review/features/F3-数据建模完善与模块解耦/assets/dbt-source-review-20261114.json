@@ -1,0 +1,256 @@
+{
+  "date": "2026-11-14",
+  "source_commit": "4cabec8b7ba5b37995a712464e867fe1fda2d385",
+  "branch": "v2.2.4",
+  "authority": "116.204.84.99:/opt/prod/s10/v2.2.4",
+  "repo_pins": {
+    "dbt-core": "1.10.22",
+    "dbt-postgres": "1.10.0"
+  },
+  "installed_runtime_versions": "NOT_VERIFIED",
+  "facts": [
+    {
+      "id": "SRC-01",
+      "path": "builds/dts-dbt/requirements.in",
+      "line": 3,
+      "snippet": "dbt-core==1.10.22",
+      "meaning": "锁定Core1.10.22与postgres1.10.0；未核验镜像运行版本",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-02",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "line": 561,
+      "snippet": "private static String castToPostgresType(String expression, String target) {",
+      "meaning": "非文本转换已含trim和空串NULL；不是完整容错解析/函数组合",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-03",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "line": 295,
+      "snippet": "String partition = String.join(\", \", dedupBy);",
+      "meaning": "去重窗口分组键与排序键相同，不能证明保留最新",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-04",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+      "line": 825,
+      "snippet": "private static String renderSchema(ModelingCompilerContract.CompilerModel model, List<String> columns) {",
+      "meaning": "已有输出列/类型与模型契约，测试不等于物理约束",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-05",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+      "line": 28,
+      "snippet": "private static final Set<String> SUPPORTED_ADAPTERS = Set.of(DEFAULT_ADAPTER);",
+      "meaning": "当前受支持适配器集合以postgres为基础；不据dbt生态宣称全库支持",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-06",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java",
+      "line": 30,
+      "snippet": "static final Set<String> IMPLEMENTATION_SETTING_KEYS = Set.of(",
+      "meaning": "已有受控settings白名单，需要显式扩展图与排序字段",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-07",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java",
+      "line": 730,
+      "snippet": "private void requireUnmanagedFilesUnchanged(",
+      "meaning": "已有非托管文件保护，不能用简单模式切换覆盖代码",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-08",
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java",
+      "line": 770,
+      "snippet": "private List<FileInput> recompileVisualAuthoring(",
+      "meaning": "已有可信作者快照的图形重编译接缝；不是一律永久不可回图",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-09",
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/modelingWorkbenchMode.ts",
+      "line": 23,
+      "snippet": "export function resolveModelingModeAccess({",
+      "meaning": "前端以能力和原因码表达EDIT/PREVIEW/BLOCKED",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-10",
+      "path": "builds/dts-dbt/tests/structure-create-test.sh",
+      "line": 151,
+      "snippet": "# Existing business table: rejection must preserve physical identity and every row.",
+      "meaning": "已有受管结构创建拒绝覆盖存量关系的测试源码；本轮未执行",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-11",
+      "path": "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py",
+      "line": 88,
+      "snippet": "_DBT_COMMANDS = frozenset({\"build\", \"run-empty\"})",
+      "meaning": "运行规格区分build/run-empty；不是定义发布必须发起计算的理由",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    },
+    {
+      "id": "SRC-12",
+      "path": "source/dts-platform-webapp/src/components/workflow/WorkflowCanvas.tsx",
+      "line": 56,
+      "snippet": "export interface WorkflowCanvasProps extends Partial<WorkflowContextValue> {",
+      "meaning": "画布组件存在，是否业务图完整编译/运行本轮未验证",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME"
+    }
+  ],
+  "source_files": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java": {
+      "sha256": "4c0c71a6a7220be27774935dc6f8629ba699ccf1170d4cbe2e852bd892314c1b",
+      "lines": 989
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java": {
+      "sha256": "def356775bf9f597aee0ffd626759a87ec67c8d37b3720721f4425bd3fc1d1a0",
+      "lines": 312
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java": {
+      "sha256": "bd0c161674268097066578f41136d090a186b5ddc546f1e7c61b34785d1137d7",
+      "lines": 858
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecContract.java": {
+      "sha256": "78b2774ef47d80787736f885456fc53db57e0d5e5d116ea9780585f9b01d1ce9",
+      "lines": 2276
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaOnlySupport.java": {
+      "sha256": "6d58d4cf2506bc2214f28721f33da3de816ac0df39a0b1989fef615b5754b1de",
+      "lines": 69
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java": {
+      "sha256": "046c686fb85887723bc259abeada77004417b5cfcc79ea2c40e5f9b9d02085cf",
+      "lines": 3332
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtCanonicalProjectReconstructor.java": {
+      "sha256": "10f322d61f6e50cf81a31849bb9252596f73b1d6a356dba8c744021c171c9051",
+      "lines": 440
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtModelFieldProjector.java": {
+      "sha256": "d85a0b86b9f4c4ec071a1206560f686998c7e06770d7153d285ec3cc3b9e09e4",
+      "lines": 141
+    },
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphService.java": {
+      "sha256": "8b9c86442239fba6d3ecd9cf9a7768a2e5dcb2a46cfe7c769a08f07b0ae8e738",
+      "lines": 746
+    },
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/modelingWorkbenchMode.ts": {
+      "sha256": "34ae3bec98ecd1f55bc92e301ba52d8ec2836c59763ea39a21d3d47e5b56080e",
+      "lines": 57
+    },
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx": {
+      "sha256": "2b1cddce4c45fe0b525d0577dc5f7b4d3f0d4303c8690e720f7c3784424f2afe",
+      "lines": 526
+    },
+    "source/dts-platform-webapp/src/components/workflow/WorkflowCanvas.tsx": {
+      "sha256": "9bc5e1e4a2145de91c30be034cc7bc3e060a23d35443ad609ae7c8edc1660c69",
+      "lines": 319
+    },
+    "builds/dts-dbt/requirements.in": {
+      "sha256": "2977dc6a1c2f47aa486c5dc4b4c4f1001ead477061129ebd890cab3863b86631",
+      "lines": 4
+    },
+    "builds/dts-dbt/requirements.lock": {
+      "sha256": "01d7c02b6bf4fefdfc188cbf9ef8aed4fb243c227c060103f195c4ca45af5f02",
+      "lines": 910
+    },
+    "services/dts-dbt/macros/dts_schema_only.sql": {
+      "sha256": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
+      "lines": 146
+    },
+    "builds/dts-dbt/tests/structure-create-test.sh": {
+      "sha256": "66ab3b55c349f8489216be9e900408616738b150df36cfe013ba2deda09ac179",
+      "lines": 275
+    },
+    "builds/dts-dbt/tests/structure-project-contract-test.sh": {
+      "sha256": "3849ab99904c249a71b98539c899e78eb5cb70ac8c4dae2de67a286b1204f06a",
+      "lines": 181
+    },
+    "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py": {
+      "sha256": "2ae350a02949d46281a25033403f8ba742ecb00fe4ad714cd19150aa16cacc70",
+      "lines": 1113
+    }
+  },
+  "primary_docs": [
+    {
+      "url": "https://docs.getdbt.com/reference/commands/parse",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/commands/compile",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/commands/show",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/commands/build",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/docs/mesh/govern/model-contracts",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/resource-properties/constraints",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/resource-properties/data-tests",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/docs/build/incremental-models",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/docs/build/incremental-strategy",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/artifacts/manifest-json",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/artifacts/run-results-json",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    },
+    {
+      "url": "https://docs.getdbt.com/reference/resource-configs/store_failures",
+      "accessed": "2026-11-14",
+      "scope": "current public command/contract semantics; locked runtime compatibility still requires certification"
+    }
+  ],
+  "graph_status": "UNRESOLVED_NO_INDEX",
+  "product_tests": "NOT_RUN",
+  "claims_avoided": [
+    "unconditional ELT superiority",
+    "80% or 85% coverage",
+    "all adapters/MPP portability",
+    "arbitrary code lossless reverse graph",
+    "LIMIT as scan bound",
+    "compile and empty have no external side effects",
+    "manifest/CTE imply per-step run success"
+  ]
+}

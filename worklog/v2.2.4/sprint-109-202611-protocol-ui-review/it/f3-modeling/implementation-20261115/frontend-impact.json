@@ -1,0 +1,985 @@
+[
+  {
+    "target": "ModelImplementationForm",
+    "result": {
+      "target": {
+        "id": "Function:src/pages/data-modeling/prototype/ModelImplementationForm.tsx:ModelImplementationForm",
+        "name": "ModelImplementationForm",
+        "type": "Function",
+        "filePath": "src/pages/data-modeling/prototype/ModelImplementationForm.tsx"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1
+      },
+      "affected_processes": [
+        {
+          "name": "ModelingWorkbenchBody",
+          "type": "Function",
+          "filePath": "src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+          "affected_process_count": 9,
+          "total_hits": 9,
+          "earliest_broken_step": 1
+        }
+      ],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 2,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx:ModelingWorkbenchEditor",
+            "name": "ModelingWorkbenchEditor",
+            "filePath": "src/pages/data-modeling/prototype/ModelingWorkbenchEditor.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+            "name": "ModelingWorkbenchBody",
+            "filePath": "src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": [
+              {
+                "id": "proc_259_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_258_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_99_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_158_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → Open",
+                "processType": "intra_community",
+                "step": 1
+              },
+              {
+                "id": "proc_256_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_227_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseMenuStore",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_213_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseUserInfo",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_159_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → Button",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_257_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "target": "ModelVisualTransformationFields",
+    "result": {
+      "status": "ambiguous",
+      "message": "Found 2 symbols matching 'ModelVisualTransformationFields'. Blast radius differs per candidate (max 4 impacted at risk UNKNOWN; LOW among the candidates that resolved, and at least one could not be walked). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.",
+      "target": {
+        "name": "ModelVisualTransformationFields"
+      },
+      "direction": "upstream",
+      "totalCandidates": 2,
+      "impactedCount": null,
+      "risk": "UNKNOWN",
+      "maxImpactedCount": 4,
+      "maxRisk": "UNKNOWN",
+      "knownMaxRisk": "LOW",
+      "candidates": [
+        {
+          "uid": "Function:src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx:ModelVisualTransformationFields",
+          "name": "ModelVisualTransformationFields",
+          "kind": "Function",
+          "filePath": "src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+          "line": 133,
+          "score": 0.56,
+          "impactedCount": 4,
+          "risk": "LOW",
+          "riskSharedAxes": "LOW",
+          "riskScale": {
+            "comparableAcrossKinds": false,
+            "unusedAxes": [
+              {
+                "axis": "processes",
+                "reason": "enrichment-skipped"
+              },
+              {
+                "axis": "modules",
+                "reason": "enrichment-skipped"
+              }
+            ]
+          },
+          "direct": 1
+        },
+        {
+          "uid": "Function:src/pages/data-modeling/prototype/ModelImplementationBindingFields.plan-context.test.tsx:fn@11:45.ModelVisualTransformationFields@11:54",
+          "name": "ModelVisualTransformationFields",
+          "kind": "Function",
+          "filePath": "src/pages/data-modeling/prototype/ModelImplementationBindingFields.plan-context.test.tsx",
+          "line": 12,
+          "score": 0.56,
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": false,
+            "unusedAxes": [
+              {
+                "axis": "processes",
+                "reason": "enrichment-skipped"
+              },
+              {
+                "axis": "modules",
+                "reason": "enrichment-skipped"
+              }
+            ]
+          },
+          "direct": 0,
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+        }
+      ]
+    }
+  },
+  {
+    "target": "modelDraftFromView",
+    "result": {
+      "target": {
+        "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftFromView",
+        "name": "modelDraftFromView",
+        "type": "Function",
+        "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 25,
+      "risk": "CRITICAL",
+      "riskSharedAxes": "MEDIUM",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 6,
+        "processes_affected": 5,
+        "modules_affected": 7
+      },
+      "byDepthCounts": {
+        "1": 6,
+        "2": 19
+      },
+      "affected_processes": [
+        {
+          "name": "ModelingWorkbenchBody",
+          "type": "Function",
+          "filePath": "src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+          "affected_process_count": 9,
+          "total_hits": 16,
+          "earliest_broken_step": 1
+        },
+        {
+          "name": "ExploreSessionsPage",
+          "type": "Function",
+          "filePath": "src/analytics/pages/ExploreSessionsPage.tsx",
+          "affected_process_count": 7,
+          "total_hits": 8,
+          "earliest_broken_step": 2
+        },
+        {
+          "name": "ModelWorkbenchTabs",
+          "type": "Function",
+          "filePath": "src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx",
+          "affected_process_count": 5,
+          "total_hits": 5,
+          "earliest_broken_step": 1
+        },
+        {
+          "name": "DataSearchPage",
+          "type": "Function",
+          "filePath": "src/pages/catalog/DataSearchPage.tsx",
+          "affected_process_count": 3,
+          "total_hits": 3,
+          "earliest_broken_step": 2
+        },
+        {
+          "name": "NoMenuAccessPage",
+          "type": "Function",
+          "filePath": "src/pages/sys/error/NoMenuAccessPage.tsx",
+          "affected_process_count": 2,
+          "total_hits": 2,
+          "earliest_broken_step": 1
+        }
+      ],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 16,
+          "impact": "direct"
+        },
+        {
+          "name": "Data-quality",
+          "hits": 2,
+          "impact": "indirect"
+        },
+        {
+          "name": "Services",
+          "hits": 2,
+          "impact": "direct"
+        },
+        {
+          "name": "Api",
+          "hits": 1,
+          "impact": "direct"
+        },
+        {
+          "name": "Error",
+          "hits": 1,
+          "impact": "indirect"
+        },
+        {
+          "name": "Pages",
+          "hits": 1,
+          "impact": "indirect"
+        },
+        {
+          "name": "Ui",
+          "hits": 1,
+          "impact": "indirect"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:loadModelWorkbenchDraft",
+            "name": "loadModelWorkbenchDraft",
+            "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftFromAuthoringSnapshot",
+            "name": "modelDraftFromAuthoringSnapshot",
+            "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/useModelAuthoringSession.ts:useModelAuthoringSession.reload@399:1",
+            "name": "reload",
+            "filePath": "src/pages/data-modeling/prototype/useModelAuthoringSession.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": [
+              {
+                "id": "proc_66_exploresessionspage",
+                "label": "ExploreSessionsPage → Reset",
+                "processType": "cross_community",
+                "step": 3
+              }
+            ]
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.chooseModel@381:1",
+            "name": "chooseModel",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.load@187:1",
+            "name": "load",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.save@466:1",
+            "name": "save",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:src/analytics/components/ErrorNotice.tsx:ErrorNotice",
+            "name": "ErrorNotice",
+            "filePath": "src/analytics/components/ErrorNotice.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": [
+              {
+                "id": "proc_121_exploresessionspage",
+                "label": "ExploreSessionsPage → T",
+                "processType": "intra_community",
+                "step": 2
+              },
+              {
+                "id": "proc_1005_exploresessionspage",
+                "label": "ExploreSessionsPage → Get",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_39_exploresessionspage",
+                "label": "ExploreSessionsPage → Text",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_65_exploresessionspage",
+                "label": "ExploreSessionsPage → ResolveAnalyticsErrorCodeMessage",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_347_exploresessionspage",
+                "label": "ExploreSessionsPage → Get",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_421_exploresessionspage",
+                "label": "ExploreSessionsPage → ApiGet",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_66_exploresessionspage",
+                "label": "ExploreSessionsPage → Reset",
+                "processType": "cross_community",
+                "step": 2
+              }
+            ]
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/catalog/assets/ModelDataOperationsPanel.tsx:ModelDataOperationsPanel",
+            "name": "ModelDataOperationsPanel",
+            "filePath": "src/pages/catalog/assets/ModelDataOperationsPanel.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": [
+              {
+                "id": "proc_404_datasearchpage",
+                "label": "DataSearchPage → Get",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_1013_datasearchpage",
+                "label": "DataSearchPage → Get",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_471_datasearchpage",
+                "label": "DataSearchPage → ApiGet",
+                "processType": "cross_community",
+                "step": 2
+              }
+            ]
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx:ModelWorkbenchTabs",
+            "name": "ModelWorkbenchTabs",
+            "filePath": "src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": [
+              {
+                "id": "proc_670_modelworkbenchtabs",
+                "label": "ModelWorkbenchTabs → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_623_modelworkbenchtabs",
+                "label": "ModelWorkbenchTabs → Get",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_681_modelworkbenchtabs",
+                "label": "ModelWorkbenchTabs → ApiGet",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_685_modelworkbenchtabs",
+                "label": "ModelWorkbenchTabs → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_1043_modelworkbenchtabs",
+                "label": "ModelWorkbenchTabs → Get",
+                "processType": "cross_community",
+                "step": 1
+              }
+            ]
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx:ModelWorkbenchTabs.saveAll@149:1",
+            "name": "saveAll",
+            "filePath": "src/pages/data-modeling/prototype/ModelWorkbenchTabs.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx:ModelingWorkbenchBody",
+            "name": "ModelingWorkbenchBody",
+            "filePath": "src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": [
+              {
+                "id": "proc_258_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_158_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → Open",
+                "processType": "intra_community",
+                "step": 1
+              },
+              {
+                "id": "proc_99_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_259_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_256_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_227_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseMenuStore",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_213_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseUserInfo",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_159_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → Button",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_257_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 1
+              }
+            ]
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx:ModelingWorkbenchPage",
+            "name": "ModelingWorkbenchPage",
+            "filePath": "src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelAuthoringSession.ts:useModelAuthoringSession",
+            "name": "useModelAuthoringSession",
+            "filePath": "src/pages/data-modeling/prototype/useModelAuthoringSession.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelAuthoringSession.ts:useModelAuthoringSession.createSession@119:1",
+            "name": "createSession",
+            "filePath": "src/pages/data-modeling/prototype/useModelAuthoringSession.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelAuthoringSession.ts:useModelAuthoringSession.persist@181:1",
+            "name": "persist",
+            "filePath": "src/pages/data-modeling/prototype/useModelAuthoringSession.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController",
+            "name": "useModelingWorkbenchController",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": [
+              {
+                "id": "proc_213_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseUserInfo",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_257_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_256_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_227_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseMenuStore",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_259_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_99_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+                "processType": "cross_community",
+                "step": 2
+              },
+              {
+                "id": "proc_258_modelingworkbenchbod",
+                "label": "ModelingWorkbenchBody → RouterPush",
+                "processType": "cross_community",
+                "step": 2
+              }
+            ]
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.fn@705:17.save@710:3",
+            "name": "save",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.loadWorkbench@313:2",
+            "name": "loadWorkbench",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.refresh@620:1",
+            "name": "refresh",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.reload@665:3",
+            "name": "reload",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx:useModelingWorkbenchController.setWorkbenchView@606:1",
+            "name": "setWorkbenchView",
+            "filePath": "src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/sys/error/NoMenuAccessPage.tsx:NoMenuAccessPage",
+            "name": "NoMenuAccessPage",
+            "filePath": "src/pages/sys/error/NoMenuAccessPage.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": [
+              {
+                "id": "proc_672_nomenuaccesspage",
+                "label": "NoMenuAccessPage → Cn",
+                "processType": "cross_community",
+                "step": 1
+              },
+              {
+                "id": "proc_237_nomenuaccesspage",
+                "label": "NoMenuAccessPage → UseUserActions",
+                "processType": "cross_community",
+                "step": 1
+              }
+            ]
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/routes/components/error-boundary.tsx:ErrorBoundary",
+            "name": "ErrorBoundary",
+            "filePath": "src/routes/components/error-boundary.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/routes/hooks/use-router.ts:useRouter.router@7:2.reload@10:3",
+            "name": "reload",
+            "filePath": "src/routes/hooks/use-router.ts",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Method:src/analytics/components/ErrorBoundary.tsx:ErrorBoundary.render#0",
+            "name": "render",
+            "filePath": "src/analytics/components/ErrorBoundary.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.7,
+            "processes": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "target": "buildImplementationCommand",
+    "result": {
+      "target": {
+        "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:buildImplementationCommand",
+        "name": "buildImplementationCommand",
+        "type": "Function",
+        "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 4,
+      "risk": "HIGH",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 3,
+        "processes_affected": 0,
+        "modules_affected": 3
+      },
+      "byDepthCounts": {
+        "1": 3,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Services",
+          "hits": 2,
+          "impact": "direct"
+        },
+        {
+          "name": "Api",
+          "hits": 1,
+          "impact": "direct"
+        },
+        {
+          "name": "Prototype",
+          "hits": 1,
+          "impact": "indirect"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftToAuthoringSnapshot",
+            "name": "modelDraftToAuthoringSnapshot",
+            "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:saveModelDraft",
+            "name": "saveModelDraft",
+            "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validatedImplementationSave",
+            "name": "validatedImplementationSave",
+            "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelAuthoringSession.ts:useModelAuthoringSession.persist@181:1",
+            "name": "persist",
+            "filePath": "src/pages/data-modeling/prototype/useModelAuthoringSession.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "target": "applyModelDraftFieldPatch",
+    "result": {
+      "target": {
+        "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:applyModelDraftFieldPatch",
+        "name": "applyModelDraftFieldPatch",
+        "type": "Function",
+        "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 4,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 2,
+        "2": 2
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Prototype",
+          "hits": 3,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx:applyFactTimeFieldSelection",
+            "name": "applyFactTimeFieldSelection",
+            "filePath": "src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/useModelDraftFields.ts:useModelDraftFields.updateField@11:1",
+            "name": "updateField",
+            "filePath": "src/pages/data-modeling/prototype/useModelDraftFields.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx:ModelImplementationBindingFields.toggleTimeField@183:1",
+            "name": "toggleTimeField",
+            "filePath": "src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/useModelDraftFields.ts:useModelDraftFields",
+            "name": "useModelDraftFields",
+            "filePath": "src/pages/data-modeling/prototype/useModelDraftFields.ts",
+            "relationType": "USES",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "target": "validateDesignerTransformations",
+    "result": {
+      "target": {
+        "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateDesignerTransformations",
+        "name": "validateDesignerTransformations",
+        "type": "Function",
+        "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts"
+      },
+      "direction": "upstream",
+      "impactedCount": 3,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 2
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Services",
+          "hits": 3,
+          "impact": "direct"
+        }
+      ],
+      "byDepth": {
+        "1": [
+          {
+            "depth": 1,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateModelDraftInput",
+            "name": "validateModelDraftInput",
+            "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+            "relationType": "CALLS",
+            "confidence": 0.8,
+            "processes": []
+          }
+        ],
+        "2": [
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts:validateModelDraftSaveInput",
+            "name": "validateModelDraftSaveInput",
+            "filePath": "src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          },
+          {
+            "depth": 2,
+            "id": "Function:src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateDraft",
+            "name": "validateDraft",
+            "filePath": "src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+            "relationType": "CALLS",
+            "confidence": 0.85,
+            "processes": []
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "stories": 10,
+  "tasks": 37,
+  "all_product_statuses": "DRAFT",
+  "product_tests": "NOT_RUN",
+  "internal_links_checked": 187,
+  "dependency_cycle": "NONE",
+  "ui_matrix_rows": 14,
+  "source_commit": "4cabec8b7ba5b37995a712464e867fe1fda2d385"
+}

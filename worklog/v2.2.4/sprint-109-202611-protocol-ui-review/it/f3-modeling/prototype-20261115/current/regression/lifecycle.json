@@ -1,0 +1,102 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "groups": 22,
+  "checks": [
+    {
+      "name": "十九个建模菜单与原字段、关系和加工入口保留",
+      "result": "PASS"
+    },
+    {
+      "name": "保存新草稿r3，已发布定义、结构与任务r2继续保留",
+      "result": "PASS"
+    },
+    {
+      "name": "版本列表包含未部署修订，比较说明差异且不伪造相邻版本",
+      "result": "PASS"
+    },
+    {
+      "name": "输入等待、质量和资产失败时发布定义，不调用来源或计算",
+      "result": "PASS"
+    },
+    {
+      "name": "相同定义重复发布幂等，仍不产生结构或数据运行",
+      "result": "PASS"
+    },
+    {
+      "name": "输入等待仅阻断本次run，拒绝成功反馈且允许取消",
+      "result": "PASS"
+    },
+    {
+      "name": "试算拒绝过大扫描预算和无效日期，运行记录不增长",
+      "result": "PASS"
+    },
+    {
+      "name": "受控试算固定r2任务，成功反馈不更新正式批次",
+      "result": "PASS"
+    },
+    {
+      "name": "首次装载需确认，增量未配置时明确拒绝",
+      "result": "PASS"
+    },
+    {
+      "name": "明确范围补数只新增run，不新增模型版本，质量失败仍可成功反馈",
+      "result": "PASS"
+    },
+    {
+      "name": "最新失败与取消保留上一成功批次且终态不可重复改写",
+      "result": "PASS"
+    },
+    {
+      "name": "运维中心准确定位同一run，保留原监控与返回入口",
+      "result": "PASS"
+    },
+    {
+      "name": "结构失败、等待和接入维护方不改变已有部署",
+      "result": "PASS"
+    },
+    {
+      "name": "部署r3结构不计算、不切任务；任务另行部署后暂停再启用",
+      "result": "PASS"
+    },
+    {
+      "name": "破坏性字段变化只能进入迁移，不覆盖r3现有结构",
+      "result": "PASS"
+    },
+    {
+      "name": "历史恢复产生更高新草稿，保留r4发布及r3部署/任务",
+      "result": "PASS"
+    },
+    {
+      "name": "浏览器刷新保留独立记录，不把未运行版本标为成功",
+      "result": "PASS"
+    },
+    {
+      "name": "验证与生产环境分开，未部署环境不能借用验证任务",
+      "result": "PASS"
+    },
+    {
+      "name": "1366与390宽度工作台和版本/运行抽屉无全页横向溢出",
+      "result": "PASS"
+    },
+    {
+      "name": "只读权限保留版本查阅，部署、发布和运行变更禁用",
+      "result": "PASS"
+    },
+    {
+      "name": "撤回当前定义不停止r3旧任务、不删除成功批次，并拒绝新部署",
+      "result": "PASS"
+    },
+    {
+      "name": "保留既有历史执行记录，缺失范围和预算明确展示未知",
+      "result": "PASS"
+    }
+  ],
+  "console_errors": [],
+  "backend_requests": [],
+  "static_only": true,
+  "product_backend": "NOT_RUN",
+  "formal_build": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "customer_site_chrome95": "NOT_RUN"
+}

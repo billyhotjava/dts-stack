@@ -1,0 +1,8 @@
+{
+  "stage": "before implementation",
+  "result": "EXPECTED_FAILURE",
+  "assertion": "code mode needs a project workspace",
+  "expected": 1,
+  "actual": 0,
+  "test": "prototype-workspace-smoke.mjs initial workspace assertion"
+}

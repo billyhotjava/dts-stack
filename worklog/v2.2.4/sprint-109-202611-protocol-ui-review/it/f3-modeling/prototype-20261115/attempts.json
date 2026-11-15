@@ -1,0 +1,8 @@
+{
+  "notes": [
+    "An intermediate navigation attempt failed with ERR_CONNECTION_REFUSED after the owned local preview server exited; the preview server was restarted and the same tests rerun.",
+    "One Chromium95 governance process was terminated before its final JSON was written; that suite was rerun successfully.",
+    "Earlier test-driven failures exposed a stale selected-node footer and an optional-argument regression in the original preview button; both were fixed and covered by the final suite."
+  ],
+  "production_mutations": false
+}

@@ -1,0 +1,78 @@
+{
+  "created_at": "2026-11-15T14:10:10.249385+00:00",
+  "result": "PARTIAL_VERIFIED",
+  "feature": "F3",
+  "development_directory": "root@116.204.84.99:/opt/prod/s10/v2.2.4",
+  "source_baseline_commit": "4cabec8b7ba5b37995a712464e867fe1fda2d385",
+  "current_head": "4cabec8b7ba5b37995a712464e867fe1fda2d385",
+  "worktree": "uncommitted; peer F2 changes preserved",
+  "scope": "Existing processing overview and explicit deduplication ordering through the same model draft/settings/API/compiler",
+  "task_status": {
+    "IN_PROGRESS": 4,
+    "DRAFT": 53,
+    "DONE": 0
+  },
+  "frontend": {
+    "unit_passed": 94,
+    "unit_failed": 0,
+    "typecheck": "PASS",
+    "biome": "PASS",
+    "browser_components": {
+      "Chrome156": "PASS",
+      "Chromium95": "PASS"
+    },
+    "full_authenticated_product_page": "NOT_RUN"
+  },
+  "backend": {
+    "selected_passed": 71,
+    "existing_baseline_failed": 6,
+    "overall_regression": "GAP",
+    "legacy_full_artifact_comparisons": 9,
+    "postgres_generated_sql": "PASS; 5 temporary input rows, 2 output rows, sum=32, reversed replay matches, transaction rolled back"
+  },
+  "graph_analysis": {
+    "status": "UNRESOLVED_FOR_COMMIT",
+    "module_impact": "obtained; preserve HIGH/CRITICAL/UNKNOWN warnings",
+    "detect_changes": "No indexed symbols overlap the Git diff in module indexes; explicitly NOT a clean check; global index has had missing/partial symbol/flow results"
+  },
+  "review_corrections": {
+    "F2_test_plan_exists_remotely": true,
+    "F2_test_condition_ids_found": 43,
+    "F2_files_modified_by_this_session": false,
+    "F2_reverse_ownership_sync": "other session",
+    "shared_sprint_counts": "3 Features / 42 Stories / 261 Tasks",
+    "F3_desktop_width": "1366"
+  },
+  "not_implemented": [
+    "complete cleaning expression DSL",
+    "arbitrary DAG/reordering or multiple targets",
+    "runtime duplicate tie-key and business-conflict rejection",
+    "real draft/node preview with enforced scan budgets",
+    "full backend lifecycle decoupling",
+    "million/ten-million row performance evidence"
+  ],
+  "formal_build_package": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "business_acceptance": "NOT_RUN",
+  "commit_push": "NOT_RUN",
+  "inputs_sha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java": "4311b3ad0045e97faf33b99f9958dab49690d08576559e6d72c672f6d7294b0b",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java": "a80b799e7890d7358a544f40cbd76b8edb192d3119d4c5d38d7751aecffbabdc",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java": "a971899df88db8e81bd253fd114430d0e2f046ebdc252d9d3938324c4d3ec00e",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java": "244f703500067a8556f100241953811643d3c5dfd9686f89dc4ac4d97a0679b4",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java": "e34620517c9120c729e8555b695867de548ff010cdba5f00727d58897d0e4542",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationCompilationTest.java": "6c4fac2351aecda51da968714e395286ef4107013b1bfa0a5bf9993fd7f541a9",
+    "source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts": "ce78b5e0eccb82a83e3abc98285ddad9d292fcc586970868baecff77ce949eaa",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx": "299ab723ca38b023874eae52cc71bbabba1c4dc85dee6be142b87fbeb70e65ac",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx": "7043e362f0b35441c09b44dcbc65cf37def9b1296780d29166b822e75a5e3e2d",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx": "1a3d116d32df7b1c00a1bc05619cea30f4c67ebcf7b44fda51e50984173ce1b8",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.source-contract.test.ts": "55dd5b10a2e7f0ee0d5d82ed54aa72859abef6ffc9b6fae61ef3e6316950beea",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.test.tsx": "742dee95c0ca7f6a4341f1cf92a371e37597f5103fd2a05a1a0e563b4594fdc3",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProcessingFlow.tsx": "9c94074d49bd490841bfe84d9be9a9fbc6bbf1b3084ff9afa7a3c3266beb0daf",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx": "184e746d28944c0cfb1bd2c2e11de438d5c50e2fb31ab03113aa02e5ec3998d7",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/model-processing-flow.css": "7341d5bf4edcaa79629b3fa82a75a9706820bce58e38a47c242a351af304e9eb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts": "8f7a4162c56abe61f49919cf52da70358a99b3639c91e45d000206aa019590aa",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts": "a04468ef8e6c1e97c651f6abaccb8db5826c8d79d93085eeeba56369655411b5",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts": "0b15e0d1f81d2eb0da53928e431c122093a43e4503169fd83e80bc734f4e5df2"
+  }
+}

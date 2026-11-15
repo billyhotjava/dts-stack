@@ -1,0 +1,32 @@
+[
+  {
+    "target": "saveModel",
+    "exit": 1,
+    "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794724471501,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+  },
+  {
+    "target": "previewTransform",
+    "exit": 1,
+    "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794724472003,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+  },
+  {
+    "target": "visualTransform",
+    "exit": 1,
+    "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794724472486,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+  },
+  {
+    "target": "modelEditor",
+    "exit": 1,
+    "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794724473014,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+  },
+  {
+    "target": "modelCatalog",
+    "exit": 1,
+    "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794724473559,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+  },
+  {
+    "target": "definitionIssues",
+    "exit": 1,
+    "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794724474060,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "checks": [
+    "seven nodes share existing draft",
+    "ordering/nulls editable",
+    "comma-separated tie fields retain typing buffer",
+    "settings saved and reopened through canonical serializer",
+    "read-only disables edits",
+    "1366x768 and 390x844 without page overflow"
+  ],
+  "errors": [],
+  "backend_requests": [],
+  "scope": "actual new production components in isolated fixed-data harness; full authenticated product page NOT_RUN"
+}

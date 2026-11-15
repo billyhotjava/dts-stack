@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-14",
+  "attempts": [
+    {
+      "target": "dbt-elt-modeling-design-20261114.md",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794644774107,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "capability-and-design.md",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794644774640,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    },
+    {
+      "target": "README.md",
+      "exit": 1,
+      "output": "\n  GitNexus Impact (1.6.12)\nGitNexus: No indexed repositories found. Run: gitnexus analyze\n{\"level\":50,\"time\":1794644775136,\"name\":\"gitnexus\",\"msg\":\"GitNexus: No indexed repositories found. Run: gitnexus analyze\"}\n"
+    }
+  ],
+  "risk": "UNRESOLVED_NO_INDEX",
+  "fallback": "Exact source snippets/SHA, existing F2 responsibility and document references checked; no product symbols edited",
+  "commit": "NOT_PERFORMED"
+}
