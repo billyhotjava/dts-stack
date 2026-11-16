@@ -1,0 +1,98 @@
+{
+  "result": "PASS",
+  "groups": 21,
+  "checks": [
+    {
+      "name": "六个正式菜单与五个现有内页完整加载，内页不新增独立菜单",
+      "result": "PASS"
+    },
+    {
+      "name": "脚本清单、类型筛选、新建必填和保存版本保持独立",
+      "result": "PASS"
+    },
+    {
+      "name": "脚本运行固定最新保存版本，未保存编辑不自动执行，失败保留版本",
+      "result": "PASS"
+    },
+    {
+      "name": "SQL IDE V2为源码默认，简洁与高级模式保留实际未开放区块",
+      "result": "PASS"
+    },
+    {
+      "name": "SQL结构插入、表操作和新标签切换保留各自编辑文本",
+      "result": "PASS"
+    },
+    {
+      "name": "SQL无数据源被阻止，运行等待与取消保留SQL，失败没有结果",
+      "result": "PASS"
+    },
+    {
+      "name": "固定SQL结果分页、搜索、排序和列设置在标签内保持",
+      "result": "PASS"
+    },
+    {
+      "name": "五种图表、透视字段聚合、查询计划和日志区均可走查",
+      "result": "PASS"
+    },
+    {
+      "name": "保存查询与本地历史可回到新标签，格式化与快捷键可用",
+      "result": "PASS"
+    },
+    {
+      "name": "查询CSV/JSON与Excel固定样例可下载，结果集查询另开标签",
+      "result": "PASS"
+    },
+    {
+      "name": "旧查询工作台、未启用分支和数据集版本及看板依赖保留",
+      "result": "PASS"
+    },
+    {
+      "name": "运行概览保留趋势、失败作业、告警、运行DAG及入湖治理区块",
+      "result": "PASS"
+    },
+    {
+      "name": "实例筛选与详情、执行步骤及日志次数可核对，重试和终止未伪造",
+      "result": "PASS"
+    },
+    {
+      "name": "模型调度的部署、启用、运行与修复按允许动作区分，失败不改变发布版本",
+      "result": "PASS"
+    },
+    {
+      "name": "补数日期范围、等待记录与模型运行专属入口",
+      "result": "PASS"
+    },
+    {
+      "name": "日志中心按运行定位、展开与收起、刷新和固定样例下载",
+      "result": "PASS"
+    },
+    {
+      "name": "告警详情与原有跳转保留，创建待办接口未接入时禁用",
+      "result": "PASS"
+    },
+    {
+      "name": "事件生命周期与域、状态、分发筛选，证据导出和发布复核保持未开放",
+      "result": "PASS"
+    },
+    {
+      "name": "ELT关联内页能沿用原入口追踪接入、加工、质量与血缘",
+      "result": "PASS"
+    },
+    {
+      "name": "只读状态保持原禁用动作；完整宿主评审说明保留原Jira映射",
+      "result": "PASS"
+    },
+    {
+      "name": "11个视图在1366、768和390宽度无整页横向溢出，空/错误/加载/权限独立",
+      "result": "PASS"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "backend_requests": [],
+  "console_errors": [],
+  "chromium95_runtime": "NOT_RUN",
+  "chrome95_customer_runtime": "NOT_RUN",
+  "production_tests": "NOT_RUN",
+  "formal_build": "NOT_RUN",
+  "deployment": "NOT_RUN"
+}
