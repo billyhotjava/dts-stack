@@ -15,6 +15,7 @@ import { CompactTable } from "@/components/table";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
 import { instanceStatusColor, instanceStatusLabel } from "./opsRunPresentation";
 import { PlanExecutionPublicationPicker } from "./PlanExecutionPublicationPicker";
+import { PlanExecutionScopeDialog } from "./PlanExecutionScopeDialog";
 
 type ScheduleRow = { plan: WarehousePlanHeader; binding: PlanExecutionBinding };
 
@@ -53,6 +54,7 @@ export function PlanExecutionSchedulePanel({
 	const [busyBinding, setBusyBinding] = useState("");
 	const [notice, setNotice] = useState("");
 	const [submittedRun, setSubmittedRun] = useState<PlanOperationalRunResult | null>(null);
+	const [fixedScope, setFixedScope] = useState<ScheduleRow | null>(null);
 
 	const load = useCallback(async () => {
 		const current = ++sequence.current;
@@ -255,6 +257,7 @@ export function PlanExecutionSchedulePanel({
 				key: "actions",
 				render: (_, row) => (
 					<Space wrap>
+						<Button size="small" onClick={() => setFixedScope(row)}>查看固定版本</Button>
 						{row.binding.latestOperationalRun.airflowRunId && onViewRun ? (
 							<Button
 								size="small"
@@ -361,8 +364,10 @@ export function PlanExecutionSchedulePanel({
 				loading={loading}
 				rowKey={(row) => row.binding.id}
 				rowClassName={(row) => (focusPlanId && row.plan.id === focusPlanId ? "ops-schedule-focus" : "")}
-				locale={{ emptyText: "暂无已发布模型的运行计划" }}
+				locale={{ emptyText: "暂无已部署的加工任务" }}
 			/>
+            {fixedScope ? <PlanExecutionScopeDialog planId={fixedScope.plan.id} planName={fixedScope.plan.name}
+                bindingId={fixedScope.binding.id} onClose={() => setFixedScope(null)} /> : null}
 		</section>
 	);
 }

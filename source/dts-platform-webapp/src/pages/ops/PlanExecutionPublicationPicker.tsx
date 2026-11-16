@@ -8,6 +8,7 @@ import {
 } from "@/api/modelSpecApi";
 import type { WarehousePlanHeader } from "@/api/warehousePlanApi";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
+import { DefinitionJobDeploymentPicker } from "./DefinitionJobDeploymentPicker";
 
 type Choice = { plan: WarehousePlanHeader; publication: PlanExecutionPublication };
 const ENV: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
@@ -21,6 +22,7 @@ export function PlanExecutionPublicationPicker({
 	onDeployed: () => Promise<void>;
 	refreshKey: unknown;
 }) {
+	const [sourceKind, setSourceKind] = useState<"DEFINITION" | "LEGACY">("DEFINITION");
 	const [choices, setChoices] = useState<Choice[]>([]);
 	const [selected, setSelected] = useState<string>();
 	const [releaseIds, setReleaseIds] = useState<string[]>([]);
@@ -36,6 +38,10 @@ export function PlanExecutionPublicationPicker({
 		setReleaseIds([]);
 		setChoices([]);
 		setConfirming(false);
+		if (sourceKind !== "LEGACY")
+			return () => {
+				current = false;
+			};
 		void Promise.all(
 			plans.map(async (plan) => {
 				try {
@@ -55,7 +61,7 @@ export function PlanExecutionPublicationPicker({
 		return () => {
 			current = false;
 		};
-	}, [plans, refreshKey]);
+	}, [plans, refreshKey, sourceKind]);
 	const choice = choices.find((value) => value.publication.candidateId === selected);
 	const selectedEntries = choice?.publication.entries.filter((entry) => releaseIds.includes(entry.releaseId)) || [];
 	const deploy = async () => {
@@ -82,88 +88,109 @@ export function PlanExecutionPublicationPicker({
 	};
 	return (
 		<section aria-label="部署已发布版本" style={{ marginBottom: 16 }}>
-			<div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-				<Typography.Text strong>部署已发布版本</Typography.Text>
-				<Select
-					aria-label="选择部署版本"
-					value={selected}
-					disabled={busy}
-					onChange={(value) => {
-						setSelected(value);
-						setReleaseIds([]);
-						setDeploymentId("");
-						setConfirming(false);
-					}}
-					style={{ width: 320, maxWidth: "100%", minWidth: 0 }}
-					placeholder="选择规划与环境"
-					options={choices.map(({ plan, publication }) => ({
-						value: publication.candidateId,
-						label: `${plan.name} · ${ENV[publication.environment] || publication.environment}`,
-						disabled: !publication.canDeploy,
-					}))}
+			<Select<"DEFINITION" | "LEGACY">
+				aria-label="选择部署依据"
+				value={sourceKind}
+				disabled={busy}
+				onChange={setSourceKind}
+				style={{ width: 240, maxWidth: "100%" }}
+				options={[
+					{ value: "DEFINITION", label: "已发布模型定义" },
+					{ value: "LEGACY", label: "已发布数据版本" },
+				]}
+			/>
+			<div style={{ display: sourceKind === "DEFINITION" ? "block" : "none" }}>
+				<DefinitionJobDeploymentPicker
+					plans={plans}
+					onDeployed={onDeployed}
+					refreshKey={refreshKey}
+					active={sourceKind === "DEFINITION"}
 				/>
-				<Button
-					disabled={!choice?.publication.canDeploy || !selectedEntries.length || busy}
-					onClick={() => {
-						setDeploymentId(crypto.randomUUID());
-						setConfirming(true);
-					}}
-				>
-					部署所选模型
-				</Button>
-				<Button disabled={busy} onClick={() => void onDeployed()}>
-					刷新
-				</Button>
 			</div>
-			{choice ? (
-				<div style={{ marginTop: 12 }}>
+			<div style={{ display: sourceKind === "LEGACY" ? "block" : "none", marginTop: 12 }}>
+				<div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+					<Typography.Text strong>部署已发布版本</Typography.Text>
 					<Select
-						mode="multiple"
-						aria-label="选择本次执行的模型"
-						value={releaseIds}
+						aria-label="选择部署版本"
+						value={selected}
 						disabled={busy}
-						placeholder="请选择本次需要计算的模型"
-						style={{ width: "100%" }}
-						maxTagCount="responsive"
-						onChange={(values: string[]) => {
-							if (values.length > 100) {
-								setFailure("每个任务最多选择100个模型。");
-								return;
-							}
-							setReleaseIds(values);
+						onChange={(value) => {
+							setSelected(value);
+							setReleaseIds([]);
 							setDeploymentId("");
+							setConfirming(false);
 						}}
-						options={choice.publication.entries.map((entry) => ({
-							value: entry.releaseId,
-							label: `${entry.name} · 模型 r${entry.modelRevision}`,
+						style={{ width: 320, maxWidth: "100%", minWidth: 0 }}
+						placeholder="选择规划与环境"
+						options={choices.map(({ plan, publication }) => ({
+							value: publication.candidateId,
+							label: `${plan.name} · ${ENV[publication.environment] || publication.environment}`,
+							disabled: !publication.canDeploy,
 						}))}
 					/>
-					<p>只执行所选模型。需要重算上游时，请将对应模型一并选入本次范围。</p>
+					<Button
+						disabled={!choice?.publication.canDeploy || !selectedEntries.length || busy}
+						onClick={() => {
+							setDeploymentId(crypto.randomUUID());
+							setConfirming(true);
+						}}
+					>
+						部署所选模型
+					</Button>
+					<Button disabled={busy} onClick={() => void onDeployed()}>
+						刷新
+					</Button>
 				</div>
-			) : null}
-			{notice ? <Alert type="success" showIcon message={notice} /> : null}
-			{failure ? <Alert type="error" showIcon message={failure} /> : null}
-			<Modal
-				open={confirming && !!choice}
-				title="确认部署范围"
-				okText="确认部署"
-				cancelText="取消"
-				confirmLoading={busy}
-				onOk={() => void deploy()}
-				onCancel={() => !busy && setConfirming(false)}
-			>
-				<p>
-					{choice?.plan.name} · {ENV[choice?.publication.environment || ""] || choice?.publication.environment}
-				</p>
-				<ul>
-					{selectedEntries.map((entry) => (
-						<li key={entry.releaseId}>
-							{entry.name} · 模型 r{entry.modelRevision}
-						</li>
-					))}
-				</ul>
-				<p>本次部署保存独立任务版本，默认暂停、仅支持手动运行。已有任务保留原来的模型与调度配置。</p>
-			</Modal>
+				{choice ? (
+					<div style={{ marginTop: 12 }}>
+						<Select
+							mode="multiple"
+							aria-label="选择本次执行的模型"
+							value={releaseIds}
+							disabled={busy}
+							placeholder="请选择本次需要计算的模型"
+							style={{ width: "100%" }}
+							maxTagCount="responsive"
+							onChange={(values: string[]) => {
+								if (values.length > 100) {
+									setFailure("每个任务最多选择100个模型。");
+									return;
+								}
+								setReleaseIds(values);
+								setDeploymentId("");
+							}}
+							options={choice.publication.entries.map((entry) => ({
+								value: entry.releaseId,
+								label: `${entry.name} · 模型 r${entry.modelRevision}`,
+							}))}
+						/>
+						<p>只执行所选模型。需要重算上游时，请将对应模型一并选入本次范围。</p>
+					</div>
+				) : null}
+				{notice ? <Alert type="success" showIcon message={notice} /> : null}
+				{failure ? <Alert type="error" showIcon message={failure} /> : null}
+				<Modal
+					open={confirming && !!choice}
+					title="确认部署范围"
+					okText="确认部署"
+					cancelText="取消"
+					confirmLoading={busy}
+					onOk={() => void deploy()}
+					onCancel={() => !busy && setConfirming(false)}
+				>
+					<p>
+						{choice?.plan.name} · {ENV[choice?.publication.environment || ""] || choice?.publication.environment}
+					</p>
+					<ul>
+						{selectedEntries.map((entry) => (
+							<li key={entry.releaseId}>
+								{entry.name} · 模型 r{entry.modelRevision}
+							</li>
+						))}
+					</ul>
+					<p>本次部署保存独立任务版本，默认暂停、仅支持手动运行。已有任务保留原来的模型与调度配置。</p>
+				</Modal>
+			</div>
 		</section>
 	);
 }

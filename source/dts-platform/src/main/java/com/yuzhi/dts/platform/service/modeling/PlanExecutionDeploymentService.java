@@ -124,6 +124,10 @@ public class PlanExecutionDeploymentService {
         access.requireBindingOperation(tenant, plan, id, actor);
         var current = health.workspace(tenant, actor, plan).bindings().stream().filter(value -> value.id().equals(id)).findFirst()
             .orElseThrow(PlanExecutionDeploymentService::conflict);
+        if (deployments.outputActivationBlocked(tenant,plan,id)) {
+            throw new PlanExecutionException("MODEL_TASK_OUTPUT_VERSION_ACTIVE",
+                "相同产出已有启用或运行中的任务，请先暂停并等待该任务结束，再启用本版本",Kind.CONFLICT);
+        }
         if (!current.allowedActions().contains("ENABLE")) throw conflict();
         var actual = airflow.setDagPaused(binding.dagId(), false);
         if (actual.isEmpty() || !Boolean.FALSE.equals(actual.orElseThrow().get("is_paused"))) throw unavailable();

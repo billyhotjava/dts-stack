@@ -72,9 +72,9 @@ public class ModelMaterializationSourceSnapshotRepository {
                pipeline_run.model_spec_id,
                pipeline_run.model_revision,
                pipeline_run.model_checksum,
-               implementation_revision.input_mode,
-               implementation_revision.inputs_json::text as inputs_json,
-               model_revision.snapshot_json -> 'sourceRefs' as source_refs_json,
+               binding_entry.input_mode,
+               binding_entry.inputs_json::text as inputs_json,
+               binding_entry.source_refs_json,
                pipeline_run.implementation_revision, pipeline_run.implementation_checksum, binding_entry.dbt_unique_id
           from modeling_operational_run_dispatch dispatch
           join modeling_plan_execution_binding binding
@@ -91,58 +91,14 @@ public class ModelMaterializationSourceSnapshotRepository {
            and pipeline_run.plan_id = binding.plan_id
            and pipeline_run.environment = binding.environment
            and pipeline_run.target = dispatch.target_name
-          join modeling_plan_execution_binding_entry binding_entry
-            on binding_entry.tenant_id = pipeline_run.tenant_id
-           and binding_entry.binding_id = dispatch.binding_id
-           and binding_entry.model_spec_id = pipeline_run.model_spec_id
-           and binding_entry.model_revision = pipeline_run.model_revision
-          join modeling_model_lifecycle_event release_event
-            on release_event.id = binding_entry.published_release_id
-           and release_event.tenant_id = pipeline_run.tenant_id
-           and release_event.plan_id = pipeline_run.plan_id
-           and release_event.model_spec_id = pipeline_run.model_spec_id
-           and release_event.model_revision = pipeline_run.model_revision
-           and release_event.model_checksum = pipeline_run.model_checksum
-           and release_event.event_type = 'RELEASE'
-           and release_event.status in ('PUBLISHED', 'ROLLED_BACK')
-           and release_event.details_json ->> 'executionTargetKey' = binding.execution_target_key
-           and release_event.details_json ->> 'environment' = binding.environment
-           and release_event.details_json ->> 'targetIdentifier' = binding_entry.target_identifier
-           and release_event.details_json ->> 'dbtUniqueId' = binding_entry.dbt_unique_id
-           and release_event.details_json ->> 'candidateVersion' ~ '^[1-9][0-9]*$'
-           and release_event.details_json ->> 'implementationRevision' =
-               pipeline_run.implementation_revision::text
-           and release_event.details_json ->> 'implementationChecksum' =
-               pipeline_run.implementation_checksum
-          join modeling_model_release_candidate candidate
-            on candidate.tenant_id = release_event.tenant_id
-           and candidate.id = case
-                 when release_event.details_json ->> 'candidateId' ~
-                     '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
-                 then (release_event.details_json ->> 'candidateId')::uuid
-               end
-           and candidate.plan_id = pipeline_run.plan_id
-          join modeling_model_release_candidate_entry candidate_entry
-            on candidate_entry.tenant_id = pipeline_run.tenant_id
-           and candidate_entry.candidate_id = candidate.id
-           and candidate_entry.plan_id = pipeline_run.plan_id
-           and candidate_entry.model_spec_id = pipeline_run.model_spec_id
-           and candidate_entry.revision = pipeline_run.model_revision
-           and candidate_entry.checksum = pipeline_run.model_checksum
-           and candidate_entry.implementation_revision = pipeline_run.implementation_revision
-           and candidate_entry.implementation_checksum = pipeline_run.implementation_checksum
-          join modeling_model_implementation_revision implementation_revision
-            on implementation_revision.tenant_id = candidate_entry.tenant_id
-           and implementation_revision.implementation_id = candidate_entry.implementation_id
-           and implementation_revision.revision = pipeline_run.implementation_revision
-           and implementation_revision.content_checksum = pipeline_run.implementation_checksum
-           and implementation_revision.ownership = candidate_entry.implementation_mode
-          join modeling_model_spec_revision model_revision
-            on model_revision.tenant_id = pipeline_run.tenant_id
-           and model_revision.model_spec_id = pipeline_run.model_spec_id
-           and model_revision.revision = pipeline_run.model_revision
-           and model_revision.content_checksum = pipeline_run.model_checksum
-           and model_revision.contract_version = 2
+          join modeling_execution_binding_entry_snapshot binding_entry
+            on binding_entry.tenant_id=pipeline_run.tenant_id and binding_entry.binding_id=dispatch.binding_id
+           and binding_entry.model_spec_id=pipeline_run.model_spec_id
+           and binding_entry.model_revision=pipeline_run.model_revision and binding_entry.model_checksum=pipeline_run.model_checksum
+           and binding_entry.implementation_revision=pipeline_run.implementation_revision
+           and binding_entry.implementation_checksum=pipeline_run.implementation_checksum
+           and binding_entry.plan_id=pipeline_run.plan_id and binding_entry.environment=pipeline_run.environment
+           and binding_entry.execution_target_key=dispatch.execution_target_key
         """;
 
     private final JdbcTemplate jdbcTemplate;

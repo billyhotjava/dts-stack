@@ -65,7 +65,7 @@ public class PlanExecutionDeploymentRepository {
         }
         var fixedIds = jdbc.query("""
             select published_release_id from modeling_plan_execution_binding_entry
-             where tenant_id=? and binding_id=? order by published_release_id
+             where tenant_id=? and binding_id=? and published_release_id is not null order by published_release_id
             """, (record,n) -> record.getObject("published_release_id", UUID.class), tenant, id);
         if (!fixedIds.stream().sorted().toList().equals(releaseIds.stream().sorted().toList())) {
             throw new PlanExecutionException("MODEL_DEPLOYMENT_ID_CONFLICT", "部署请求标识对应的模型范围不一致", Kind.CONFLICT);
@@ -76,49 +76,97 @@ public class PlanExecutionDeploymentRepository {
     /** The caller holds the plan write lock. A deployment id is an idempotency key, never an update key. */
     public Deployment createSnapshot(CandidateView candidate, List<PublishedModelBinding> selected,
         UUID deploymentId, String actor, Instant now, String dependencyBundleChecksum) {
-        List<PublishedModelBinding> entries = selected.stream()
-            .sorted(Comparator.comparing(PublishedModelBinding::modelSpecId)).toList();
+        List<DeploymentEntry> entries = selected.stream().map(entry -> new DeploymentEntry(
+            entry.modelSpecId(), entry.modelRevision(), entry.dbtUniqueId(), entry.targetIdentifier(),
+            entry.artifactChecksum(), entry.dependencySnapshotChecksum(), new LegacyPublication(entry.releaseId()))).toList();
+        return createSnapshot(new DeploymentTarget(candidate.tenantId(), candidate.planId(), candidate.environment(),
+            candidate.executionTargetKey()), entries, deploymentId, actor, now, dependencyBundleChecksum, null);
+    }
+
+    /** The caller holds the plan and selected model locks; publication and implementation pins are immutable. */
+    public Deployment createSnapshot(DeploymentTarget target, List<DeploymentEntry> selected, UUID deploymentId,
+        String actor, Instant now, String dependencyBundleChecksum, String requestChecksum) {
+        List<DeploymentEntry> entries = selected.stream().sorted(Comparator.comparing(DeploymentEntry::modelSpecId)).toList();
         List<String> scopeParts = new ArrayList<>(List.of(dependencyBundleChecksum));
-        for (PublishedModelBinding entry : entries) {
-            scopeParts.addAll(List.of(entry.modelSpecId().toString(), entry.releaseId().toString(),
+        for (DeploymentEntry entry : entries) {
+            scopeParts.addAll(List.of(entry.modelSpecId().toString(), entry.origin().kind(), entry.origin().id().toString(),
                 Integer.toString(entry.modelRevision()), entry.dbtUniqueId(), entry.targetIdentifier(),
                 entry.artifactChecksum(), entry.dependencySnapshotChecksum()));
+            if (entry.origin() instanceof DefinitionPublication definition) {
+                scopeParts.addAll(List.of(definition.modelChecksum(), definition.implementationId().toString(),
+                    Integer.toString(definition.implementationRevision()), definition.implementationChecksum()));
+            }
         }
         String scopeChecksum = digest(scopeParts);
         String jobKey = digest(entries.stream().map(entry -> entry.modelSpecId().toString()).toList());
         Integer latest = jdbc.queryForObject("""
             select coalesce(max(job_revision),0) from modeling_plan_execution_binding
              where tenant_id=? and plan_id=? and environment=? and execution_target_key=? and job_key=?
-            """, Integer.class, candidate.tenantId(), candidate.planId(), candidate.environment(),
-            candidate.executionTargetKey(), jobKey);
+            """, Integer.class, target.tenantId(), target.planId(), target.environment(), target.executionTargetKey(), jobKey);
         int jobRevision = Math.addExact(latest == null ? 0 : latest, 1);
         String dagId = "dts_plan_" + deploymentId.toString().replace("-", "");
-        String deploymentChecksum = digest(List.of(candidate.tenantId(), candidate.planId().toString(),
-            candidate.environment(), candidate.executionTargetKey(), "MANUAL_ONLY", dagId, scopeChecksum));
+        String deploymentChecksum = digest(List.of(target.tenantId(), target.planId().toString(), target.environment(),
+            target.executionTargetKey(), "MANUAL_ONLY", dagId, scopeChecksum));
         jdbc.update("""
             insert into modeling_plan_execution_binding (
-                id, tenant_id, plan_id, environment, execution_target_key, version,
-                job_key, job_revision, dependency_bundle_checksum, schedule_mode, desired_scope_checksum, desired_deployment_checksum,
-                dag_id, deployment_status, activation_required, airflow_paused,
-                created_by, created_date, last_modified_by, last_modified_date
-            ) values (?, ?, ?, ?, ?, 1, ?, ?, ?, 'MANUAL_ONLY', ?, ?, ?, 'DEPLOYING', true, true, ?, ?, ?, ?)
-            """, deploymentId, candidate.tenantId(), candidate.planId(), candidate.environment(),
-            candidate.executionTargetKey(), jobKey, jobRevision, dependencyBundleChecksum, scopeChecksum, deploymentChecksum, dagId,
-            actor, Timestamp.from(now), actor, Timestamp.from(now));
-        for (PublishedModelBinding entry : entries) {
+                id,tenant_id,plan_id,environment,execution_target_key,version,job_key,job_revision,
+                dependency_bundle_checksum,deployment_request_checksum,schedule_mode,desired_scope_checksum,
+                desired_deployment_checksum,dag_id,deployment_status,activation_required,airflow_paused,
+                created_by,created_date,last_modified_by,last_modified_date
+            ) values(?,?,?,?,?,1,?,?,?,?,'MANUAL_ONLY',?,?,?,'DEPLOYING',true,true,?,?,?,?)
+            """, deploymentId,target.tenantId(),target.planId(),target.environment(),target.executionTargetKey(),
+            jobKey,jobRevision,dependencyBundleChecksum,requestChecksum,scopeChecksum,deploymentChecksum,dagId,
+            actor,Timestamp.from(now),actor,Timestamp.from(now));
+        for (DeploymentEntry entry : entries) {
+            DefinitionPublication definition = entry.origin() instanceof DefinitionPublication value ? value : null;
             jdbc.update("""
                 insert into modeling_plan_execution_binding_entry (
-                    id, tenant_id, binding_id, model_spec_id, published_release_id,
-                    model_revision, dbt_unique_id, target_identifier, artifact_checksum,
-                    dependency_snapshot_checksum, created_date
-                ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID(), candidate.tenantId(), deploymentId, entry.modelSpecId(), entry.releaseId(),
-                entry.modelRevision(), entry.dbtUniqueId(), entry.targetIdentifier(), entry.artifactChecksum(),
-                entry.dependencySnapshotChecksum(), Timestamp.from(now));
+                    id,tenant_id,binding_id,model_spec_id,published_release_id,model_revision,dbt_unique_id,
+                    target_identifier,artifact_checksum,dependency_snapshot_checksum,created_date,
+                    definition_publication_id,model_checksum,implementation_id,implementation_revision,implementation_checksum
+                ) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,UUID.randomUUID(),target.tenantId(),deploymentId,entry.modelSpecId(),
+                entry.origin() instanceof LegacyPublication legacy ? legacy.id() : null,
+                entry.modelRevision(),entry.dbtUniqueId(),entry.targetIdentifier(),entry.artifactChecksum(),
+                entry.dependencySnapshotChecksum(),Timestamp.from(now),
+                definition == null ? null : definition.id(),definition == null ? null : definition.modelChecksum(),
+                definition == null ? null : definition.implementationId(),definition == null ? null : definition.implementationRevision(),
+                definition == null ? null : definition.implementationChecksum());
         }
-        return new Deployment(deploymentId, jobRevision, scopeChecksum, false);
+        return new Deployment(deploymentId,jobRevision,scopeChecksum,false);
     }
 
+    public Optional<Deployment> replayRequest(String tenant, UUID plan, UUID id, String actor, String requestChecksum) {
+        var existing = jdbc.query("""
+            select tenant_id,plan_id,created_by,job_revision,desired_scope_checksum,deployment_request_checksum
+              from modeling_plan_execution_binding where id=?
+            """, (row,n) -> new RequestReplay(row.getString("tenant_id"),row.getObject("plan_id",UUID.class),
+                row.getString("created_by"),row.getInt("job_revision"),row.getString("desired_scope_checksum"),
+                row.getString("deployment_request_checksum")),id);
+        if (existing.isEmpty()) return Optional.empty();
+        var row = existing.getFirst();
+        if (!tenant.equals(row.tenant()) || !plan.equals(row.plan()) || !actor.equals(row.actor())
+            || !requestChecksum.equals(row.requestChecksum())) {
+            throw new PlanExecutionException("MODEL_DEPLOYMENT_ID_CONFLICT","部署请求标识对应的固定范围不一致",Kind.CONFLICT);
+        }
+        return Optional.of(new Deployment(id,row.revision(),row.scopeChecksum(),true));
+    }
+
+    public record DeploymentTarget(String tenantId, UUID planId, String environment, String executionTargetKey) {}
+    public record DeploymentEntry(UUID modelSpecId,int modelRevision,String dbtUniqueId,String targetIdentifier,
+        String artifactChecksum,String dependencySnapshotChecksum,PublicationOrigin origin) {}
+    public sealed interface PublicationOrigin permits LegacyPublication,DefinitionPublication {
+        UUID id();
+        String kind();
+    }
+    public record LegacyPublication(UUID id) implements PublicationOrigin {
+        public String kind() { return "LEGACY_RELEASE"; }
+    }
+    public record DefinitionPublication(UUID id,String modelChecksum,UUID implementationId,
+        int implementationRevision,String implementationChecksum) implements PublicationOrigin {
+        public String kind() { return "DEFINITION_PUBLICATION"; }
+    }
+    private record RequestReplay(String tenant,UUID plan,String actor,int revision,String scopeChecksum,String requestChecksum) {}
 
     /** Reads only the released implementation revisions selected for this deployment. */
     public List<CandidateArtifactEntry> artifacts(CandidateView candidate, List<PublishedModelBinding> selected) {
@@ -186,6 +234,56 @@ public class PlanExecutionDeploymentRepository {
 
     private record DeploymentArtifact(UUID modelId, int modelRevision, String modelChecksum,
         int implementationRevision, String implementationChecksum, String dbtUniqueId, CandidateArtifact artifact) {}
+    static final String OUTPUT_ACTIVATION_BLOCKED = """
+        exists(select 1 from modeling_plan_execution_binding_entry requested
+          join modeling_plan_execution_binding_entry other
+            on other.tenant_id=requested.tenant_id and other.target_identifier=requested.target_identifier
+          join modeling_plan_execution_binding prior on prior.id=other.binding_id and prior.tenant_id=other.tenant_id
+           and prior.plan_id=b.plan_id and prior.environment=b.environment and prior.execution_target_key=b.execution_target_key
+         where requested.tenant_id=b.tenant_id and requested.binding_id=b.id and prior.id<>b.id
+           and (prior.activation_required=false or exists(select 1 from modeling_pipeline_run claim
+               where claim.tenant_id=prior.tenant_id and claim.execution_binding_id=prior.id
+                 and claim.run_purpose='OPERATIONAL_RUN' and claim.operational_active_claim_key is not null)))
+        """;
+
+    public boolean outputActivationBlocked(String tenant,UUID plan,UUID bindingId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select " + OUTPUT_ACTIVATION_BLOCKED +
+            " from modeling_plan_execution_binding b where b.tenant_id=? and b.plan_id=? and b.id=?",
+            Boolean.class,tenant,plan,bindingId));
+    }
+
+    public List<FixedScopeEntry> fixedScope(String tenant,UUID plan,UUID bindingId) {
+        Integer expected=jdbc.queryForObject("""
+            select count(entry.id) from modeling_plan_execution_binding binding
+              join modeling_plan_execution_binding_entry entry on entry.binding_id=binding.id and entry.tenant_id=binding.tenant_id
+             where binding.tenant_id=? and binding.plan_id=? and binding.id=?
+            """,Integer.class,tenant,plan,bindingId);
+        if (expected==null || expected==0) throw new PlanExecutionException("MODEL_PLAN_BINDING_NOT_FOUND",
+            "任务不存在或没有固定模型范围",Kind.NOT_FOUND);
+        var rows=jdbc.query("""
+            select entry.model_spec_id,definition.snapshot_json ->> 'name' as model_name,
+                   entry.model_revision,entry.model_checksum,entry.implementation_id,entry.implementation_revision,
+                   entry.implementation_checksum,entry.dbt_unique_id,entry.target_identifier,
+                   entry.publication_kind,entry.publication_id
+              from modeling_execution_binding_entry_snapshot entry
+              join modeling_model_spec_revision definition on definition.tenant_id=entry.tenant_id
+               and definition.model_spec_id=entry.model_spec_id and definition.revision=entry.model_revision
+               and definition.content_checksum=entry.model_checksum and definition.contract_version=2
+             where entry.tenant_id=? and entry.plan_id=? and entry.binding_id=? order by entry.model_spec_id
+            """,(row,n) -> new FixedScopeEntry(row.getObject("model_spec_id",UUID.class),row.getString("model_name"),
+                row.getInt("model_revision"),row.getString("model_checksum"),row.getObject("implementation_id",UUID.class),
+                row.getInt("implementation_revision"),row.getString("implementation_checksum"),row.getString("dbt_unique_id"),
+                row.getString("target_identifier"),row.getString("publication_kind"),row.getObject("publication_id",UUID.class)),
+            tenant,plan,bindingId);
+        if (rows.size()!=expected) throw new PlanExecutionException("MODEL_PLAN_BINDING_SCOPE_INCOMPLETE",
+            "固定任务范围的版本引用不完整，请核对部署记录",Kind.CONFLICT);
+        return List.copyOf(rows);
+    }
+
+    public record FixedScopeEntry(UUID modelSpecId,String modelName,int modelRevision,String modelChecksum,
+        UUID implementationId,int implementationRevision,String implementationChecksum,String dbtUniqueId,
+        String targetIdentifier,String publicationKind,UUID publicationId) {}
+
     public boolean enable(String tenant, Binding binding, String actor) {
         return jdbc.update("""
             update modeling_plan_execution_binding set activation_required=false, airflow_paused=false,
@@ -203,7 +301,7 @@ public class PlanExecutionDeploymentRepository {
             """, actor, Timestamp.from(Instant.now()), tenant, binding.id(), binding.version()) == 1;
     }
 
-    private static String digest(List<String> parts) {
+    public static String digest(List<String> parts) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             for (String part : parts) {

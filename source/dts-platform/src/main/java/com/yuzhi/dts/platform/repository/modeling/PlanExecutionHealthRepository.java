@@ -49,7 +49,9 @@ public class PlanExecutionHealthRepository {
                    observation.relation_exists,
                    observation.error_code as relation_error_code,
                    observation.relation_name,
-                   observation.observed_at
+                   observation.observed_at,
+            """ + PlanExecutionDeploymentRepository.OUTPUT_ACTIVATION_BLOCKED + """
+                   as output_activation_blocked
               from modeling_plan_execution_binding b
               left join modeling_plan_execution_binding_entry e
                 on e.tenant_id = b.tenant_id
@@ -154,7 +156,8 @@ public class PlanExecutionHealthRepository {
             row.getString("relation_name"),
             instant(row.getTimestamp("observed_at")),
             row.getInt("job_revision"),
-            row.getString("dependency_bundle_checksum")
+            row.getString("dependency_bundle_checksum"),
+            row.getBoolean("output_activation_blocked")
         );
     }
 
@@ -204,6 +207,7 @@ public class PlanExecutionHealthRepository {
         String latestPhysicalRelation,
         Instant latestRelationObservedAt,
         int jobRevision,
-        String dependencyBundleChecksum
+        String dependencyBundleChecksum,
+        boolean outputActivationBlocked
     ) {}
 }

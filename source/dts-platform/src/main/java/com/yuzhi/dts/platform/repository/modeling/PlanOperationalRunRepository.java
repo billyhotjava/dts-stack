@@ -302,42 +302,20 @@ public class PlanOperationalRunRepository {
                 on pr.tenant_id = d.tenant_id
                and pr.pipeline_run_group_id = d.id
                and pr.run_purpose = 'OPERATIONAL_RUN'
-              join modeling_plan_execution_binding_entry e
-                on e.tenant_id = pr.tenant_id
-               and e.binding_id = d.binding_id
-               and e.model_spec_id = pr.model_spec_id
-               and e.model_revision = pr.model_revision
-              join modeling_model_lifecycle_event event
-                on event.id = e.published_release_id
-               and event.tenant_id = pr.tenant_id
-               and event.model_spec_id = pr.model_spec_id
-               and event.model_revision = pr.model_revision
-               and event.model_checksum = pr.model_checksum
-               and event.event_type = 'RELEASE'
-               and event.status in ('PUBLISHED', 'ROLLED_BACK')
-               and event.details_json ->> 'implementationRevision' =
-                   pr.implementation_revision::text
-               and event.details_json ->> 'implementationChecksum' =
-                   pr.implementation_checksum
-               and event.details_json ->> 'dbtUniqueId' = e.dbt_unique_id
-               and event.details_json ->> 'environment' = b.environment
-               and event.details_json ->> 'executionTargetKey' = d.execution_target_key
-               and event.details_json ->> 'targetIdentifier' = e.target_identifier
-              join modeling_model_implementation i
-                on i.tenant_id = pr.tenant_id
-               and i.model_spec_id = pr.model_spec_id
-              join modeling_model_implementation_revision r
-                on r.tenant_id = pr.tenant_id
-               and r.implementation_id = i.id
-               and r.revision = pr.implementation_revision
-               and r.content_checksum = pr.implementation_checksum
+               and pr.execution_binding_id=d.binding_id and pr.binding_version=d.binding_version
+               and pr.plan_id=b.plan_id and pr.environment=b.environment and pr.target=d.target_name
+              join modeling_execution_binding_entry_snapshot e
+                on e.tenant_id=pr.tenant_id and e.binding_id=d.binding_id and e.model_spec_id=pr.model_spec_id
+               and e.model_revision=pr.model_revision and e.model_checksum=pr.model_checksum
+               and e.implementation_revision=pr.implementation_revision and e.implementation_checksum=pr.implementation_checksum
+               and e.plan_id=pr.plan_id and e.environment=pr.environment and e.execution_target_key=d.execution_target_key
               join modeling_dbt_artifact a
                 on a.model_spec_id = pr.model_spec_id
                and a.revision = pr.model_revision
                and a.model_checksum = pr.model_checksum
                and a.implementation_revision =
                    pr.implementation_revision
-               and a.ownership = r.ownership
+               and a.ownership = e.ownership
                and (
                     a.status = 'COMPILED'
                     or (
@@ -812,7 +790,7 @@ public class PlanOperationalRunRepository {
                    pr.model_revision, pr.model_checksum,
                    pr.implementation_revision,
                    pr.implementation_checksum,
-                   r.ownership as implementation_mode,
+                   e.ownership as implementation_mode,
                    e.dbt_unique_id, e.target_identifier,
                    coalesce((
                        select string_agg(
@@ -835,35 +813,11 @@ public class PlanOperationalRunRepository {
                and b.id = d.binding_id
                and b.desired_scope_checksum = d.scope_checksum
                and b.execution_target_key = d.execution_target_key
-              join modeling_plan_execution_binding_entry e
-                on e.tenant_id = pr.tenant_id
-               and e.binding_id = d.binding_id
-               and e.model_spec_id = pr.model_spec_id
-               and e.model_revision = pr.model_revision
-              join modeling_model_lifecycle_event event
-                on event.id = e.published_release_id
-               and event.tenant_id = pr.tenant_id
-               and event.model_spec_id = pr.model_spec_id
-               and event.model_revision = pr.model_revision
-               and event.model_checksum = pr.model_checksum
-               and event.event_type = 'RELEASE'
-               and event.status in ('PUBLISHED', 'ROLLED_BACK')
-               and event.details_json ->> 'implementationRevision' =
-                   pr.implementation_revision::text
-               and event.details_json ->> 'implementationChecksum' =
-                   pr.implementation_checksum
-               and event.details_json ->> 'dbtUniqueId' = e.dbt_unique_id
-               and event.details_json ->> 'environment' = b.environment
-               and event.details_json ->> 'executionTargetKey' = d.execution_target_key
-               and event.details_json ->> 'targetIdentifier' = e.target_identifier
-              join modeling_model_implementation i
-                on i.tenant_id = pr.tenant_id
-               and i.model_spec_id = pr.model_spec_id
-              join modeling_model_implementation_revision r
-                on r.tenant_id = pr.tenant_id
-               and r.implementation_id = i.id
-               and r.revision = pr.implementation_revision
-               and r.content_checksum = pr.implementation_checksum
+              join modeling_execution_binding_entry_snapshot e
+                on e.tenant_id=pr.tenant_id and e.binding_id=d.binding_id and e.model_spec_id=pr.model_spec_id
+               and e.model_revision=pr.model_revision and e.model_checksum=pr.model_checksum
+               and e.implementation_revision=pr.implementation_revision and e.implementation_checksum=pr.implementation_checksum
+               and e.plan_id=pr.plan_id and e.environment=pr.environment and e.execution_target_key=d.execution_target_key
               join modeling_model_spec_revision sr
                 on sr.tenant_id = pr.tenant_id
                and sr.model_spec_id = pr.model_spec_id
@@ -871,6 +825,8 @@ public class PlanOperationalRunRepository {
                and sr.content_checksum = pr.model_checksum
              where pr.pipeline_run_group_id = ?
                and pr.run_purpose = 'OPERATIONAL_RUN'
+               and pr.execution_binding_id=d.binding_id and pr.binding_version=d.binding_version
+               and pr.plan_id=b.plan_id and pr.environment=b.environment and pr.target=d.target_name
              order by pr.model_spec_id, pr.id
             """,
             (row, rowNumber) ->
@@ -1189,27 +1145,12 @@ public class PlanOperationalRunRepository {
     private List<ScopeEntry> loadEntries(BindingScope binding) {
         List<ScopeEntry> entries = jdbcTemplate.query(
             """
-            select e.model_spec_id, e.model_revision,
-                   event.model_checksum as model_checksum,
-                   (event.details_json ->> 'implementationRevision')::int
-                       as implementation_revision,
-                   event.details_json ->> 'implementationChecksum'
-                       as implementation_checksum,
-                   e.dbt_unique_id
-              from modeling_plan_execution_binding_entry e
-              join modeling_model_spec s
-                on s.tenant_id = e.tenant_id
-               and s.id = e.model_spec_id
-               and s.plan_id = ?
-               and s.status <> 'ARCHIVED'
-              join modeling_model_lifecycle_event event
-                on event.id = e.published_release_id
-               and event.model_spec_id = e.model_spec_id
-               and event.model_revision = e.model_revision
-               and event.tenant_id = e.tenant_id
-               and event.event_type = 'RELEASE'
-               and event.status in ('PUBLISHED', 'ROLLED_BACK')
-             where e.tenant_id = ? and e.binding_id = ?
+            select e.model_spec_id,e.model_revision,e.model_checksum,e.implementation_revision,
+                   e.implementation_checksum,e.dbt_unique_id
+              from modeling_execution_binding_entry_snapshot e
+              join modeling_model_spec s on s.tenant_id=e.tenant_id and s.id=e.model_spec_id
+               and s.plan_id=? and s.status<>'ARCHIVED'
+             where e.tenant_id=? and e.binding_id=?
              order by e.model_spec_id
             """,
             (row, rowNumber) ->

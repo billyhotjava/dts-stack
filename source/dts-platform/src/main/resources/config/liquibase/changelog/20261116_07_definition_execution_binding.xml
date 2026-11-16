@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+ <changeSet id="20261116_07_definition_execution_binding" author="platform" dbms="postgresql">
+  <comment>Definition publication and implementation pins in existing task entries; preserve legacy data-release provenance.</comment>
+  <addColumn tableName="modeling_plan_execution_binding_entry"><column name="definition_publication_id" type="${uuidType}"/>
+<column name="model_checksum" type="varchar(64)"/>
+<column name="implementation_id" type="${uuidType}"/>
+<column name="implementation_revision" type="int"/>
+<column name="implementation_checksum" type="varchar(64)"/></addColumn>
+  <addColumn tableName="modeling_plan_execution_binding"><column name="deployment_request_checksum" type="varchar(64)"/></addColumn>
+  <dropNotNullConstraint tableName="modeling_plan_execution_binding_entry" columnName="published_release_id" columnDataType="${uuidType}"/>
+  <addForeignKeyConstraint baseTableName="modeling_plan_execution_binding_entry"
+   baseColumnNames="tenant_id,model_spec_id,definition_publication_id" constraintName="fk_model_execution_entry_definition"
+   referencedTableName="modeling_model_definition_event" referencedColumnNames="tenant_id,model_spec_id,id" onDelete="RESTRICT"/>
+  <addForeignKeyConstraint baseTableName="modeling_plan_execution_binding_entry"
+   baseColumnNames="implementation_id" constraintName="fk_model_execution_entry_implementation"
+   referencedTableName="modeling_model_implementation" referencedColumnNames="id" onDelete="RESTRICT"/>
+  <sql><![CDATA[
+   ALTER TABLE modeling_plan_execution_binding_entry ADD CONSTRAINT ck_model_execution_entry_origin CHECK (
+    (published_release_id IS NOT NULL AND definition_publication_id IS NULL AND model_checksum IS NULL
+     AND implementation_id IS NULL AND implementation_revision IS NULL AND implementation_checksum IS NULL)
+    OR (published_release_id IS NULL AND definition_publication_id IS NOT NULL
+     AND model_checksum IS NOT NULL AND model_checksum ~ '^[0-9a-f]{64}$'
+     AND implementation_id IS NOT NULL AND implementation_revision IS NOT NULL AND implementation_revision>0
+     AND implementation_checksum IS NOT NULL AND implementation_checksum ~ '^[0-9a-f]{64}$'));
+   ALTER TABLE modeling_plan_execution_binding ADD CONSTRAINT ck_model_execution_request_checksum
+    CHECK(deployment_request_checksum IS NULL OR deployment_request_checksum ~ '^[0-9a-f]{64}$');
+   CREATE INDEX idx_model_execution_entry_definition ON modeling_plan_execution_binding_entry(definition_publication_id)
+    WHERE definition_publication_id IS NOT NULL;
+   CREATE INDEX idx_model_execution_entry_output ON modeling_plan_execution_binding_entry(tenant_id,target_identifier,binding_id);
+   CREATE VIEW modeling_execution_binding_entry_snapshot AS select e.id as entry_id,e.tenant_id,b.plan_id,b.environment,b.execution_target_key,
+ e.binding_id,e.model_spec_id,e.model_revision,publication.model_checksum as model_checksum,
+ implementation.id as implementation_id,revision.revision as implementation_revision,
+ revision.content_checksum as implementation_checksum,revision.ownership,revision.materialization,
+ revision.input_mode,revision.inputs_json,revision.field_mappings_json,revision.settings_json,
+ definition.snapshot_json -> 'sourceRefs' as source_refs_json,split_part(e.dbt_unique_id,'.',2) as project_key,
+ e.dbt_unique_id,e.target_identifier,e.artifact_checksum,e.dependency_snapshot_checksum,
+ e.published_release_id as publication_id,'LEGACY_RELEASE'::varchar as publication_kind
+ from modeling_plan_execution_binding_entry e
+ join modeling_plan_execution_binding b on b.id=e.binding_id and b.tenant_id=e.tenant_id
+ join modeling_model_lifecycle_event publication on publication.id=e.published_release_id
+ and publication.tenant_id=e.tenant_id and publication.plan_id=b.plan_id
+ and publication.model_spec_id=e.model_spec_id and publication.model_revision=e.model_revision
+ and publication.event_type='RELEASE' and publication.status in ('PUBLISHED','ROLLED_BACK')
+ and publication.details_json ->> 'environment'=b.environment
+ and publication.details_json ->> 'executionTargetKey'=b.execution_target_key
+ and publication.details_json ->> 'dbtUniqueId'=e.dbt_unique_id
+ and publication.details_json ->> 'targetIdentifier'=e.target_identifier
+ and publication.details_json ->> 'artifactChecksum'=e.artifact_checksum
+ and publication.details_json ->> 'dependencySnapshotChecksum'=e.dependency_snapshot_checksum
+ join modeling_model_implementation implementation on implementation.tenant_id=e.tenant_id
+  and implementation.model_spec_id=e.model_spec_id and implementation.plan_id=b.plan_id
+ join modeling_model_implementation_revision revision on revision.tenant_id=e.tenant_id
+  and revision.implementation_id=implementation.id and revision.revision::text=publication.details_json ->> 'implementationRevision'
+ and revision.content_checksum=publication.details_json ->> 'implementationChecksum'
+ join modeling_model_spec_revision definition on definition.tenant_id=e.tenant_id
+  and definition.model_spec_id=e.model_spec_id and definition.revision=e.model_revision
+  and definition.content_checksum=publication.model_checksum and definition.contract_version=2
+ where e.definition_publication_id is null
+ and exists(select 1 from modeling_dbt_artifact artifact
+  where artifact.model_spec_id=e.model_spec_id and artifact.plan_id=b.plan_id
+   and artifact.revision=e.model_revision and artifact.model_checksum=publication.model_checksum
+   and artifact.implementation_revision=revision.revision and artifact.ownership=revision.ownership
+   and artifact.dbt_unique_id=e.dbt_unique_id and artifact.artifact_type='SQL' and artifact.status='COMPILED')
+UNION ALL
+select e.id as entry_id,e.tenant_id,b.plan_id,b.environment,b.execution_target_key,
+ e.binding_id,e.model_spec_id,e.model_revision,e.model_checksum as model_checksum,
+ implementation.id as implementation_id,revision.revision as implementation_revision,
+ revision.content_checksum as implementation_checksum,revision.ownership,revision.materialization,
+ revision.input_mode,revision.inputs_json,revision.field_mappings_json,revision.settings_json,
+ definition.snapshot_json -> 'sourceRefs' as source_refs_json,split_part(e.dbt_unique_id,'.',2) as project_key,
+ e.dbt_unique_id,e.target_identifier,e.artifact_checksum,e.dependency_snapshot_checksum,
+ e.definition_publication_id as publication_id,'DEFINITION_PUBLICATION'::varchar as publication_kind
+ from modeling_plan_execution_binding_entry e
+ join modeling_plan_execution_binding b on b.id=e.binding_id and b.tenant_id=e.tenant_id
+ join modeling_model_definition_event publication on publication.id=e.definition_publication_id
+ and publication.tenant_id=e.tenant_id and publication.model_spec_id=e.model_spec_id
+ and publication.model_revision=e.model_revision and publication.model_checksum=e.model_checksum
+ and publication.action='PUBLISH'
+ join modeling_model_implementation implementation on implementation.tenant_id=e.tenant_id
+  and implementation.model_spec_id=e.model_spec_id and implementation.plan_id=b.plan_id and implementation.id=e.implementation_id
+ join modeling_model_implementation_revision revision on revision.tenant_id=e.tenant_id
+  and revision.implementation_id=implementation.id and revision.revision=e.implementation_revision and revision.content_checksum=e.implementation_checksum
+ and btrim(revision.settings_json ->> 'targetPhysicalName')=e.target_identifier
+ join modeling_model_spec_revision definition on definition.tenant_id=e.tenant_id
+  and definition.model_spec_id=e.model_spec_id and definition.revision=e.model_revision
+  and definition.content_checksum=e.model_checksum and definition.contract_version=2
+ where e.published_release_id is null
+ and exists(select 1 from modeling_dbt_artifact artifact
+  where artifact.model_spec_id=e.model_spec_id and artifact.plan_id=b.plan_id
+   and artifact.revision=e.model_revision and artifact.model_checksum=e.model_checksum
+   and artifact.implementation_revision=revision.revision and artifact.ownership=revision.ownership
+   and artifact.dbt_unique_id=e.dbt_unique_id and artifact.artifact_type='SQL' and artifact.status='COMPILED');
+  ]]></sql>
+  <rollback>
+   <sql splitStatements="false"><![CDATA[
+    DO $$ BEGIN
+     IF EXISTS(SELECT 1 FROM modeling_plan_execution_binding_entry WHERE definition_publication_id IS NOT NULL) THEN
+      RAISE EXCEPTION 'ROLLBACK_BLOCKED_DEFINITION_EXECUTION_ENTRIES_EXIST';
+     END IF;
+    END $$;
+   ]]></sql>
+   <sql><![CDATA[
+    DROP VIEW modeling_execution_binding_entry_snapshot;
+    DROP INDEX idx_model_execution_entry_output;
+    DROP INDEX idx_model_execution_entry_definition;
+    ALTER TABLE modeling_plan_execution_binding_entry DROP CONSTRAINT ck_model_execution_entry_origin;
+    ALTER TABLE modeling_plan_execution_binding DROP CONSTRAINT ck_model_execution_request_checksum;
+   ]]></sql>
+   <dropForeignKeyConstraint baseTableName="modeling_plan_execution_binding_entry" constraintName="fk_model_execution_entry_definition"/>
+   <dropForeignKeyConstraint baseTableName="modeling_plan_execution_binding_entry" constraintName="fk_model_execution_entry_implementation"/>
+   <addNotNullConstraint tableName="modeling_plan_execution_binding_entry" columnName="published_release_id" columnDataType="${uuidType}"/>
+   <dropColumn tableName="modeling_plan_execution_binding_entry" columnName="definition_publication_id"/>
+<dropColumn tableName="modeling_plan_execution_binding_entry" columnName="model_checksum"/>
+<dropColumn tableName="modeling_plan_execution_binding_entry" columnName="implementation_id"/>
+<dropColumn tableName="modeling_plan_execution_binding_entry" columnName="implementation_revision"/>
+<dropColumn tableName="modeling_plan_execution_binding_entry" columnName="implementation_checksum"/>
+   <dropColumn tableName="modeling_plan_execution_binding" columnName="deployment_request_checksum"/>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

@@ -99,7 +99,7 @@ public class PlanExecutionHealthService {
         if (access.operatorWithPlanAccess() && executionAvailable && !activeRun) {
             allowedActions.add("RUN_NOW");
         }
-        if (access.operatorWithPlanAccess() && awaitingActivation && !activeRun) allowedActions.add("ENABLE");
+        if (access.operatorWithPlanAccess() && awaitingActivation && !activeRun && !binding.outputActivationBlocked()) allowedActions.add("ENABLE");
         if (access.operatorWithPlanAccess() && "OBSERVED".equals(actual.state())
             && Boolean.FALSE.equals(actual.paused())) allowedActions.add("PAUSE");
         BlockerView blocker = blocker(
@@ -108,6 +108,10 @@ public class PlanExecutionHealthService {
             deploymentChecksumMatches,
             scheduleMatches
         );
+        if (awaitingActivation && binding.outputActivationBlocked()) {
+            blocker=new BlockerView("MODEL_TASK_OUTPUT_VERSION_ACTIVE",
+                "相同产出已有启用或运行中的任务，请先暂停并等待该任务结束，再启用本版本","RELEASE_OPERATOR");
+        }
         if (!dependencyBundleFixed) {
             blocker = new BlockerView("MODEL_DEPLOYMENT_BUNDLE_REQUIRED",
                 "该历史任务尚未固定依赖包，请重新部署已发布版本", "RELEASE_OPERATOR");
