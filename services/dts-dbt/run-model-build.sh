@@ -305,6 +305,7 @@ PY_THREAD
 
   if [ "$dbt_action" = run-empty ]; then
     DBT_LOG_PATH="$run_output_dir/logs" \
+      PGOPTIONS="-c statement_timeout=$((execution_timeout * 1000)) -c lock_timeout=$((execution_timeout * 1000))" \
       setsid timeout --signal=TERM --kill-after=10s "${execution_timeout}s" \
         flock -x "$STATE_ROOT/executor.lock" dbt run \
         --empty \
@@ -317,6 +318,7 @@ PY_THREAD
         --select "$selector" &
   else
     DBT_LOG_PATH="$run_output_dir/logs" \
+      PGOPTIONS="-c statement_timeout=$((execution_timeout * 1000)) -c lock_timeout=$((execution_timeout * 1000))" \
       setsid timeout --signal=TERM --kill-after=10s "${execution_timeout}s" \
         flock -x "$STATE_ROOT/executor.lock" dbt "$dbt_action" \
         --project-dir "$project_dir" \

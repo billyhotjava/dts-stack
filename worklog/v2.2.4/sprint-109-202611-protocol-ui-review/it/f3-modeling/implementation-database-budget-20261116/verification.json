@@ -1,0 +1,21 @@
+{
+  "baseCommit": "551bd070da9276794b9e53301de9cfcd6f3a4d52",
+  "sourceSha256": {
+    "services/dts-dbt/run-model-build.sh": "ec05ded8e9c0508373164a8a4a0b2b665fcea3ca5a20169bec12b0b5b6d21e74",
+    "tests/test_dbt_database_budget.py": "4880fc00bb1cbaaf4606ed0831397ad61dfa7bccc8c2da9baa8d44e57fdb173e"
+  },
+  "adapter": {
+    "url": "https://files.pythonhosted.org/packages/2c/70/4f8ab84353844e5c5b2961d18f8c3d171b539c2c0425f855c550d766c960/dbt_postgres-1.10.0-py3-none-any.whl",
+    "sha256": "9bc9d07342edbc86c16e20b2ab02c211c30c09b03736f925d612d963cbbe4f94"
+  },
+  "profileGeneratorSha256": "2ef2659b69839ca0d70b3293a417498c30b2b0d0c6c5abd4e813632d7ec9a540",
+  "tests": {
+    "databaseOptions": 2,
+    "managedExecutionBudget": 5,
+    "runtimeStartup": 7,
+    "outputIsolationShell": "PASS"
+  },
+  "limits": "statement_timeout and lock_timeout are per-statement limits, not proof of scan bytes or exact database termination at the run deadline",
+  "realPostgresDbtAirflowArm64": "NOT_RUN",
+  "formalPackageDeploymentAcceptance": "NOT_RUN"
+}
