@@ -1,0 +1,35 @@
+{
+  "testedCodeCommit": "0ba2aebbe42d5a9ae2945f2a0f3c683a4ffd3d26",
+  "formalBuildCommit": "6b7f07c2fc2f8c81239e61fa124b989216027068",
+  "changedPaths": [
+    "\"docs/intergration/mdm/DTS\\344\\270\\273\\346\\225\\260\\346\\215\\256\\346\\216\\245\\345\\217\\243\\346\\216\\245\\345\\205\\245\\346\\214\\207\\345\\215\\227.docx\"",
+    "\"docs/intergration/mdm/DTS\\344\\270\\273\\346\\225\\260\\346\\215\\256\\346\\216\\245\\345\\217\\243\\346\\216\\245\\345\\205\\245\\346\\214\\207\\345\\215\\227.md\""
+  ],
+  "trees": {
+    "source": {
+      "tested": "2edad6a2adb76d615da786764542d2adad3eca7c",
+      "built": "2edad6a2adb76d615da786764542d2adad3eca7c",
+      "identical": true
+    },
+    "builds": {
+      "tested": "138011e897d5865cf0490bc52e1c5996719daeda",
+      "built": "138011e897d5865cf0490bc52e1c5996719daeda",
+      "identical": true
+    },
+    "services": {
+      "tested": "e58cf9fa216f76944761ce6b062e42e56cc8defd",
+      "built": "e58cf9fa216f76944761ce6b062e42e56cc8defd",
+      "identical": true
+    },
+    "bin": {
+      "tested": "f1cc05bd4af5dd0e4315c61da2aeaaa29b7680b9",
+      "built": "f1cc05bd4af5dd0e4315c61da2aeaaa29b7680b9",
+      "identical": true
+    },
+    "imgversion.conf": {
+      "tested": "46ac232919bc3ae28935e324e6eec4845acb63c3",
+      "built": "46ac232919bc3ae28935e324e6eec4845acb63c3",
+      "identical": true
+    }
+  }
+}

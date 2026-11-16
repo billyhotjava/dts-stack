@@ -1,0 +1,63 @@
+{
+  "sourceCommit": "6b7f07c2fc2f8c81239e61fa124b989216027068",
+  "runtimePackage": "/tmp/f2-runtime-6b7f07c2f.tar.gz",
+  "sizeBytes": 101572842,
+  "sha256": "bfb0733e5501e436f4dc032e575951f415d0d5b9541946c9caa2cc3ade6af19f",
+  "includesImageArchives": false,
+  "offlineFullDelivery": "NOT_RUN",
+  "upgradePlanReport": "/tmp/f2-upgrade-plan-6b7f07c2f/report.html",
+  "upgradePlanRiskLines": 0,
+  "upgradePlanSummary": "# DTS Upgrade Lite Summary\n\n- timestamp: 20261117-041025\n- action: plan\n- target: /data/dts-stack\n- source: /tmp/f2-release-review-6b7f07c2f.Qlo86s/dts-stack\n- runtime file checksums: ok\n- checksums: skipped (assumed preloaded)\n- mode: legacy\n- compose file: docker-compose.legacy.yml\n- postgres compatibility: ok (17 -> 17)\n\n## Runtime\n- docker: 18.09.0\n- docker-compose: docker-compose version 1.29.2, build unknown\n\n## Images\n- image tar directory: empty (/tmp/f2-release-review-6b7f07c2f.Qlo86s/images); images assumed preloaded\n\n## Runtime files\n- BACKUP_AND_UPDATE: init.sh\n- KEEP_SITE: .dockerignore\n- BACKUP_AND_UPDATE: services/dts-airflow/extra/dts_runtime/dbt_task_factory.py\n- ADD: services/dts-airflow/extra/dts_runtime/ingestion_operator.py\n- KEEP_SITE: services/dts-airflow/extra/tests/test_dbt_failure_reporting.py\n- KEEP_SITE: services/dts-airflow/extra/tests/test_dbt_task_factory.py\n- ADD: services/dts-airflow/extra/tests/test_ingestion_operator.py\n- ADD: services/dts-airflow/extra/tests/test_dbt_execution_budget.py\n- KEEP_SITE: services/dts-openmetadata/ingestion/README.md\n- BACKUP_AND_UPDATE: services/dts-dbt/macros/ensure_date_helpers.sql\n- BACKUP_AND_UPDATE: services/dts-dbt/macros/nullif_placeholder.sql\n- BACKUP_AND_UPDATE: services/dts-dbt/macros/parse_numeric_safe.sql\n- BACKUP_AND_UPDATE: services/dts-dbt/run-model-build.sh\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_composite_derived_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_progress_derived_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_progress_kpi_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_quality_derived_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_quality_kpi_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_risk_kpi_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_tech_state_derived_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/ads/biz_ads_tech_state_kpi_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/dwd/dim_node_type_alias.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/dwd/dim_node_type_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/dws/biz_dws_progress_monthly_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/dws/biz_dws_quality_monthly_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/dws/biz_dws_risk_monthly_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/dws/biz_dws_tech_state_monthly_v2.sql\n- KEEP_SITE: services/dts-dbt/dbt_model/models/pm_schema_v2.yml\n- ADD: bin/dts-dbt-diagnose.sh\n",
+  "containersBeforeDeployment": [
+    {
+      "name": "/dts-stack_dts-admin_1",
+      "oldImageId": "sha256:c60fa21590978c6c2e73ca68979ec8aa7e4cc6cffc7fe77febf27f3c1c3b4ed1",
+      "currentImageId": "sha256:c60fa21590978c6c2e73ca68979ec8aa7e4cc6cffc7fe77febf27f3c1c3b4ed1",
+      "unchanged": true
+    },
+    {
+      "name": "/dts-stack_dts-platform-webapp_1",
+      "oldImageId": "sha256:80633c0cf3e6ee96da7100d07f51b53ef669899a7c5038d2985a50aed7e47aed",
+      "currentImageId": "sha256:80633c0cf3e6ee96da7100d07f51b53ef669899a7c5038d2985a50aed7e47aed",
+      "unchanged": true
+    },
+    {
+      "name": "/dts-stack_dts-platform_1",
+      "oldImageId": "sha256:83fe29ab57280f9ce6651e29f4908c3cd21b7d989f0f1e2acbf01633a2412e4f",
+      "currentImageId": "sha256:83fe29ab57280f9ce6651e29f4908c3cd21b7d989f0f1e2acbf01633a2412e4f",
+      "unchanged": true
+    },
+    {
+      "name": "/dts-airflow-triggerer",
+      "oldImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "currentImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "unchanged": true
+    },
+    {
+      "name": "/dts-airflow-webserver",
+      "oldImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "currentImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "unchanged": true
+    },
+    {
+      "name": "/dts-airflow-scheduler",
+      "oldImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "currentImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "unchanged": true
+    },
+    {
+      "name": "/dts-airflow-init",
+      "oldImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "currentImageId": "sha256:6ff40762a19042bb75db9ea6a12189d30b95a8bcbd40f2fb74638b7cdc4fb9d7",
+      "unchanged": true
+    },
+    {
+      "name": "/dts-stack_dts-ingestion_1",
+      "oldImageId": "sha256:94fcd66ed428ddacad56c7f8ffe8f6a64b6dc4b5b643f91e1fda8a8e0a268dc3",
+      "currentImageId": "sha256:94fcd66ed428ddacad56c7f8ffe8f6a64b6dc4b5b643f91e1fda8a8e0a268dc3",
+      "unchanged": true
+    }
+  ],
+  "deployment": "NOT_RUN",
+  "deployedFunctionalAcceptance": "NOT_RUN"
+}

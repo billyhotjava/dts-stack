@@ -1,0 +1,19 @@
+{
+  "summary": {
+    "changed_count": 0,
+    "affected_count": 0,
+    "changed_files": 8,
+    "risk_level": "low"
+  },
+  "changed_symbols": [],
+  "affected_processes": [],
+  "provenance": {
+    "scope": "all",
+    "worktree": "/tmp/f2-full-regression-20261117",
+    "indexCommit": "0ba2aebbe42d5a9ae2945f2a0f3c683a4ffd3d26",
+    "commitParent": "6b7f07c2fc2f8c81239e61fa124b989216027068",
+    "sourceEquivalence": "source-equivalence.json",
+    "nonExecutableDocumentationOnly": true,
+    "foreignWorkingChangesExcluded": true
+  }
+}
