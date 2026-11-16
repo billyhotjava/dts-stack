@@ -1,0 +1,59 @@
+{
+  "ownCodeCommit": "c9e5c524a",
+  "incomingHead": "77bf2903424c14244463ab91a349d40356b51330",
+  "java": [
+    {
+      "name": "com.yuzhi.dts.platform.config.UnambiguousConstructorInjectionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelExecutionBudgetTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelMaterializationRuntimeSpecServiceTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.PlanOperationalRunServiceTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.PlanOperationalRuntimeSpecServiceTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.RuntimeSpecExecutionBudgetTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.web.rest.internal.ModelMaterializationRuntimeSpecInternalResourceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "sourceCodeTests": "PASS; 38 unit tests on merged tree before commit",
+  "functionalAndFormalStages": "NOT_RUN",
+  "workspace": "isolated merge, no F2 uncommitted files copied",
+  "graph": "root compare/all checks repeated; 0 affected flows remain UNRESOLVED, not proof of no impact"
+}

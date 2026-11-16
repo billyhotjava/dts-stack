@@ -1,0 +1,42 @@
+PASS create app without qps limit (201)
+== IT-01/02 parameter combinations
+PASS depts (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS depts has X-Data-As-Of
+PASS depts?status=1 (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS depts?status=1 has X-Data-As-Of
+PASS depts?orgCode=9012 (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS depts?orgCode=9012 has X-Data-As-Of
+PASS depts?status=0&orgCode=9012 (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS depts?status=0&orgCode=9012 has X-Data-As-Of
+PASS users (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS users has X-Data-As-Of
+PASS users?status=1 (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS users?status=1 has X-Data-As-Of
+PASS users?orgCode=9012 (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS users?orgCode=9012 has X-Data-As-Of
+PASS users?status=0&orgCode=9012 (200)
+   x-data-as-of: 2026-11-16 20:34:22 | cache-control: no-store | body={"status":200,"code":null,"message":"OK","data":[]}
+PASS users?status=0&orgCode=9012 has X-Data-As-Of
+== IT-05 400 bad parameters
+PASS depts?status=2 -> 400 (400)
+   {"status":-1,"code":"PARAM_INVALID","message":"请求参数不正确","data":null}
+PASS users?status=abc -> 400 (400)
+   {"status":-1,"code":"PARAM_INVALID","message":"请求参数不正确","data":null}
+PASS depts?orgCode=%3Cx%3E -> 400 (400)
+   {"status":-1,"code":"PARAM_INVALID","message":"请求参数不正确","data":null}
+PASS users?orgCode=a%20b -> 400 (400)
+   {"status":-1,"code":"PARAM_INVALID","message":"请求参数不正确","data":null}
+== IT-04 no limit: 30 parallel calls all pass
+        30 200 
+PASS no-limit burst all 200
+== admin internal export JSON keys (users)
+{"version":"v1","generatedAt":"2026-11-16 20:38:00","count":0,"items":[]}
+PASS leave second test app disabled (200)
+== RESULT pass=23 fail=0

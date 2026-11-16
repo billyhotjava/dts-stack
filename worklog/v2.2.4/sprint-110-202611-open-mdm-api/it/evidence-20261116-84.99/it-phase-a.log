@@ -1,0 +1,85 @@
+== IT target: HEAD fe46140b3; images:
+dts-stack_dts-platform-webapp_1 dts-platform-webapp:1.0.0 Up 39 seconds
+dts-stack_dts-platform_1 dts-platform:1.0.0 Up About a minute (healthy)
+dts-stack_dts-dataservice_1 dts-dataservice:1.0.0 Up 2 minutes (healthy)
+dts-stack_dts-admin_1 dts-admin:1.0.0 Up 2 minutes (healthy)
+== ping (no token)
+PASS ping (200)
+{"status":200,"code":null,"message":"OK","data":null}
+
+== IT-03 create app
+PASS create app (201)
+appId=d2e2597c-579c-4d46-9dd0-e06367c48a44 appCode=it-s110-203115
+== IT-05 no token / bad token
+PASS no token -> 401 (401)
+{"status":-1,"code":"TOKEN_INVALID","message":"无效令牌或令牌已过期","data":null}
+
+PASS bad token -> 401 (401)
+== IT-03 issue token
+PASS issue token (201)
+PASS issue token no-store
+token issued id=9f606163-fbd7-4aa8-b77b-e1a966e5bd32 hint=dtsmdm…(masked)
+PASS detail does not return plaintext token
+== IT-04 empty allowlist -> 403 IP_NOT_ALLOWED; read observed client IP
+PASS no allowlist -> 403 (403)
+{"status":-1,"code":"IP_NOT_ALLOWED","message":"调用方 IP 不在白名单内","data":null}
+
+observed client IP (via Traefik) = 192.168.16.1
+== IT-04 allow observed IP, no grant -> 403 API_NOT_AUTHORIZED
+PASS set allowlist (200)
+PASS bad CIDR rejected (400)
+PASS allowlisted, no grant -> 403 (403)
+{"status":-1,"code":"API_NOT_AUTHORIZED","message":"该令牌未开通此接口","data":null}
+
+== IT-01 grant depts only
+PASS grant depts (200)
+PASS depts -> 200 (200)
+{"status":200,"code":null,"message":"OK","data":[]}
+
+envelope keys: ['code', 'data', 'message', 'status']
+data keys: list
+PASS users without grant -> 403 (403)
+{"status":-1,"code":"API_NOT_AUTHORIZED","message":"该令牌未开通此接口","data":null}
+
+== IT-02 grant users too
+PASS grant both (200)
+PASS users -> 200 (200)
+{"status":200,"code":null,"message":"OK","data":[]}
+
+== IT-04 spoofed forwarding headers must not pass the allowlist
+PASS allowlist only 203.0.113.7 (200)
+PASS own IP now refused (403)
+PASS spoofed X-Forwarded-For refused (403)
+PASS spoofed X-Real-IP refused (403)
+PASS spoofed Forwarded refused (403)
+PASS allowlist restored (200)
+PASS own IP allowed again (200)
+== IT-04 QPS limit 2
+12 parallel calls: 200=0 429=6
+FAIL QPS limit 200=0 429=6
+== IT-05 other error codes
+PASS unknown path -> 404 (404)
+{"status":-1,"code":"NOT_FOUND","message":"接口不存在","data":null}
+
+PASS POST -> 405 (405)
+{"status":-1,"code":"METHOD_NOT_ALLOWED","message":"不支持的请求方法","data":null}
+
+== stats
+PASS stats (200)
+{"status":200,"code":null,"message":"OK","data":{"days":1,"items":[{"day":"2026-11-16","apiCode":"mdm.depts","calls":25,"denied":20},{"day":"2026-11-16","apiCode":"mdm.users","calls":4,"denied":2}]}}
+
+== management route through Traefik needs a platform session
+PASS no session -> 401
+PASS spoofed identity headers, no session -> 401
+PASS non OP_ADMIN -> 403 (403)
+== admin internal export: public paths denied, service token required inside
+PASS public https://biadmin.test.yuzhicloud.com/api/internal/open-mdm/v1/depts -> 403
+PASS public https://bi.test.yuzhicloud.com/admin/api/internal/open-mdm/v1/depts -> 403
+PASS public https://api.test.yuzhicloud.com/admin/api/internal/open-mdm/v1/depts -> 403
+PASS internal export without token -> 401 (401)
+PASS internal export wrong token -> 401 (401)
+PASS internal export with service token -> 200 (200)
+== snapshot state
+mdm.depts|2026-11-16 20:25:27|0
+mdm.users|2026-11-16 20:25:27|0
+== RESULT pass=35 fail=1
