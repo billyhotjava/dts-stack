@@ -9,6 +9,11 @@ export const DECIMAL_TEXT_FORMATS = [
 	{ value: "PLAIN", label: "十进制数值（12340.50）" },
 	{ value: "COMMA_GROUPED", label: "允许标准千分位（12,340.50）" },
 ] as const;
+export const TIMESTAMP_TEXT_FORMATS = [
+	{ value: "LOCAL_ISO", label: "本地日期时间（2026-11-16 10:30:00）" },
+	{ value: "LOCAL_SLASH", label: "本地日期时间（2026/11/16 10:30:00）" },
+	{ value: "ISO_OFFSET", label: "带偏移量的日期时间（+08:00或Z）" },
+] as const;
 export const DATE_TEXT_FORMATS = [
 	{ value: "AUTO_YMD", label: "自动识别年月日（-、/、8位）" },
 	{ value: "YYYY-MM-DD", label: "年-月-日（2026-11-16）" },
@@ -94,7 +99,13 @@ export const fieldExpressionIssue = (draft: ModelSpecDraft): string | null => {
 		return "清洗目标字段不存在，请调整规则";
 	for (const binding of draft.fieldExpressions.fields) {
 		const steps = expressionSteps(binding.expression);
-		if (!steps?.some((step) => step.function === "PARSE_DATE" || step.function === "PARSE_DECIMAL")) continue;
+		if (
+			!steps?.some(
+				(step) =>
+					step.function === "PARSE_DATE" || step.function === "PARSE_DECIMAL" || step.function === "PARSE_TIMESTAMP",
+			)
+		)
+			continue;
 		const field = draft.fields.find((item) => item.name === binding.targetField);
 		if (!field) continue;
 		const type = field.dataType.trim().toLowerCase().replace(/\s+/g, " ");
@@ -106,6 +117,18 @@ export const fieldExpressionIssue = (draft: ModelSpecDraft): string | null => {
 			draft.fieldMappings.find((mapping) => mapping.targetField === binding.targetField)?.sourceField ??
 			binding.targetField;
 		const cast = draft.casts[binding.targetField] ?? draft.casts[source];
+		for (const step of steps.filter((item) => item.function === "PARSE_TIMESTAMP")) {
+			const offset = step.value === "ISO_OFFSET";
+			const textType = /^(string|text|varchar(?:\s*\(\s*[0-9]+\s*\))?|character varying(?:\s*\(\s*[0-9]+\s*\))?)$/.test(
+				type,
+			);
+			const timeType = offset
+				? /^(timestamptz|timestamp with time zone)$/.test(type)
+				: /^(timestamp(?: without time zone)?|datetime)$/.test(type);
+			if ((!textType && !timeType) || (cast && !(offset ? ["string"] : ["string", "timestamp"]).includes(cast))) {
+				return `字段 ${binding.targetField} 的日期时间格式、目标时区类型与转换不一致`;
+			}
+		}
 		if (
 			steps.some((step) => step.function === "PARSE_DATE") &&
 			(!supported || (cast && !["string", "date", "timestamp"].includes(cast)))
@@ -134,7 +157,9 @@ export const expressionFromSteps = (steps: TextCleaningStep[]): ModelFieldExpres
 						? [expression, { kind: "LITERAL", value: step.value ?? "AUTO_YMD" }]
 						: step.function === "PARSE_DECIMAL"
 							? [expression, { kind: "LITERAL", value: step.value ?? "PLAIN" }]
-							: [expression],
+							: step.function === "PARSE_TIMESTAMP"
+								? [expression, { kind: "LITERAL", value: step.value ?? "LOCAL_ISO" }]
+								: [expression],
 		}),
 		{ kind: "INPUT" },
 	);
@@ -150,12 +175,16 @@ export const expressionSteps = (node: ModelFieldExpressionNode): TextCleaningSte
 		if (
 			node.function === "COALESCE" ||
 			(node.function === "PARSE_DATE" && DATE_TEXT_FORMATS.some((format) => format.value === literal.value)) ||
-			(node.function === "PARSE_DECIMAL" && DECIMAL_TEXT_FORMATS.some((format) => format.value === literal.value))
+			(node.function === "PARSE_DECIMAL" && DECIMAL_TEXT_FORMATS.some((format) => format.value === literal.value)) ||
+			(node.function === "PARSE_TIMESTAMP" && TIMESTAMP_TEXT_FORMATS.some((format) => format.value === literal.value))
 		)
 			return [...before, { function: node.function, value: literal.value }];
 		return null;
 	}
-	return node.function === "COALESCE" || node.function === "PARSE_DATE" || node.function === "PARSE_DECIMAL"
+	return node.function === "COALESCE" ||
+		node.function === "PARSE_DATE" ||
+		node.function === "PARSE_DECIMAL" ||
+		node.function === "PARSE_TIMESTAMP"
 		? null
 		: [...before, { function: node.function }];
 };

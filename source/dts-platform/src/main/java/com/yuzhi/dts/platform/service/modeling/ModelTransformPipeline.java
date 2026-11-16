@@ -36,6 +36,16 @@ public final class ModelTransformPipeline {
         validateSourceCoverage(plan, inputCount);
         validateOutput(plan, expected.stream().map(field ->
             new ModelSpecCompilerProjection.CompilerField(field.name(), field.dataType(), field.nullable())).toList());
+        return inspection(plan);
+    }
+
+    public static Inspection inspectStep(Object raw, int inputCount, String selectedStep) {
+        Plan plan = readStep(raw, selectedStep);
+        validateSourceCoverage(plan, inputCount, false);
+        return inspection(plan);
+    }
+
+    private static Inspection inspection(Plan plan) {
         return new Inspection(1, plan.output(), plan.nodes().stream().map(node -> new StepSchema(node.id(), node.kind().name(),
             node.inputs(), plan.fields().get(node.id()).stream().map(field -> new DeclaredField(field.name(), field.dataType())).toList())).toList(),
             MAX_NODES, MAX_FIELDS, "DECLARED");
@@ -49,6 +59,40 @@ public final class ModelTransformPipeline {
     }
 
     static Plan read(Object raw) {
+        return read(raw, false);
+    }
+
+    /** The selected node and its actual ancestors can be checked while unrelated draft branches are incomplete. */
+    static Plan readStep(Object raw, String selectedStep) {
+        literalBudget(raw, 0, new int[]{0, 0});
+        String selected = identifier(selectedStep, "selectedStep");
+        Map<String, Object> root = object(raw, Set.of("version", "nodes", "output"), "pipeline");
+        Map<String, Map<String, Object>> available = new TreeMap<>();
+        for (Object item : list(root.get("nodes"), 1, MAX_NODES, "nodes")) {
+            Map<String, Object> node = object(item, Set.of("id", "kind", "inputs", "config"), "nodes");
+            String id = identifier(node.get("id"), "id");
+            if (available.putIfAbsent(id, node) != null) throw error("DUPLICATE_ID", id);
+        }
+        List<Object> needed = new ArrayList<>();
+        collectStep(selected, available, new HashSet<>(), new HashSet<>(), needed);
+        Map<String, Object> scoped = new LinkedHashMap<>();
+        scoped.put("version", root.get("version")); scoped.put("nodes", needed); scoped.put("output", selected);
+        return read(scoped, true);
+    }
+
+    private static void collectStep(String id, Map<String, Map<String, Object>> available, Set<String> active,
+        Set<String> complete, List<Object> result) {
+        if (complete.contains(id)) return;
+        if (!active.add(id)) throw error("CYCLE", id);
+        Map<String, Object> node = available.get(id);
+        if (node == null) throw error("STEP_REFERENCE", id);
+        for (Object input : list(node.get("inputs"), 0, 8, id + ".inputs")) {
+            collectStep(identifier(input, id + ".inputs"), available, active, complete, result);
+        }
+        active.remove(id); complete.add(id); result.add(node);
+    }
+
+    private static Plan read(Object raw, boolean intermediateOutput) {
         literalBudget(raw, 0, new int[]{0, 0});
         Map<String, Object> root = object(raw, Set.of("version", "nodes", "output"), "pipeline");
         if (!(root.get("version") instanceof Number version) || version.doubleValue() != 1) throw error("VERSION", "pipeline");
@@ -68,7 +112,7 @@ public final class ModelTransformPipeline {
                 .map(v -> identifier(v, id + ".inputs")).toList();
             if (!(value.get("config") instanceof Map<?, ?> config)) throw error("CONFIGURATION", id);
             @SuppressWarnings("unchecked") Map<String, Object> typedConfig = (Map<String, Object>) config;
-            Node node = new Node(id, kind, inputs, Map.copyOf(typedConfig));
+            Node node = new Node(id, kind, inputs, java.util.Collections.unmodifiableMap(new LinkedHashMap<>(typedConfig)));
             if (nodes.putIfAbsent(id, node) != null) throw error("DUPLICATE_ID", id);
             for (String key : List.of("fields", "aggregations", "columns")) {
                 Object entries = config.get(key);
@@ -76,8 +120,8 @@ public final class ModelTransformPipeline {
             }
             if (declaredFields > 2000) throw error("FIELD_BUDGET", id);
         }
-        if (!nodes.containsKey(output) || nodes.get(output).kind() != Kind.TARGET ||
-            nodes.values().stream().filter(n -> n.kind() == Kind.TARGET).count() != 1) {
+        if (!nodes.containsKey(output) || !intermediateOutput && (nodes.get(output).kind() != Kind.TARGET ||
+            nodes.values().stream().filter(n -> n.kind() == Kind.TARGET).count() != 1)) {
             throw error("SINGLE_OUTPUT_REQUIRED", output);
         }
         List<Node> ordered = new ArrayList<>();
@@ -102,6 +146,10 @@ public final class ModelTransformPipeline {
     }
 
     static void validateSourceCoverage(Plan plan, int inputCount) {
+        validateSourceCoverage(plan, inputCount, true);
+    }
+
+    private static void validateSourceCoverage(Plan plan, int inputCount, boolean requireAll) {
         Set<Integer> used = new HashSet<>();
         for (Node node : plan.nodes()) if (node.kind() == Kind.SOURCE) {
             int index = integer(node.config().get("inputIndex"), 0, 199, node.id() + ".inputIndex");
@@ -123,7 +171,7 @@ public final class ModelTransformPipeline {
             }
             for (int index = 0; index < inputCount; index++) used.add(index);
         }
-        if (used.size() != inputCount) throw error("INPUT_COVERAGE", "pipeline");
+        if (requireAll && used.size() != inputCount) throw error("INPUT_COVERAGE", "pipeline");
     }
 
     static void validateOutput(Plan plan, List<ModelSpecCompilerProjection.CompilerField> expected) {
@@ -189,7 +237,8 @@ public final class ModelTransformPipeline {
                     .map(mapping -> new ModelLifecycleContract.FieldMapping((String) mapping.get("sourceField"), (String) mapping.get("targetField"))).toList();
                 var dateIssue = ModelDateTextParser.targetIssue(expressions, fieldMap(result), settings.get("casts"), mappings);
                 var decimalIssue = ModelDecimalTextParser.targetIssue(expressions, fieldMap(result), settings.get("casts"), mappings);
-                if (dateIssue != null || decimalIssue != null) throw error("BASELINE_PARSER_TYPE", path);
+                var timestampIssue = ModelTimestampTextParser.targetIssue(expressions, fieldMap(result), settings.get("casts"), mappings);
+                if (dateIssue != null || decimalIssue != null || timestampIssue != null) throw error("BASELINE_PARSER_TYPE", path);
                 yield result;
             }
             case SOURCE -> {
@@ -222,6 +271,8 @@ public final class ModelTransformPipeline {
                 var types = fieldMap(result);
                 var dateIssue = ModelDateTextParser.targetIssue(expressions, types, null, mappings);
                 var decimalIssue = ModelDecimalTextParser.targetIssue(expressions, types, null, mappings);
+                var timestampIssue = ModelTimestampTextParser.targetIssue(expressions, types, null, mappings);
+                if (timestampIssue != null) throw error("TIMESTAMP_TARGET_TYPE", path + "." + timestampIssue.targetField());
                 if (dateIssue != null) throw error("DATE_TARGET_TYPE", path + "." + dateIssue.targetField());
                 if (decimalIssue != null) throw error("DECIMAL_TARGET_TYPE", path + "." + decimalIssue.targetField());
                 yield result;

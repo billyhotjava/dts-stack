@@ -17,7 +17,8 @@ final class ModelFieldExpressionSupport {
         new FunctionDefinition("LOWER", "转小写", 1, List.of()),
         new FunctionDefinition("COALESCE", "空值填入指定文本", 2, List.of()),
         new FunctionDefinition(ModelDateTextParser.FUNCTION, "日期文本解析", 2, ModelDateTextParser.formats()),
-        new FunctionDefinition(ModelDecimalTextParser.FUNCTION, "金额文本解析", 2, ModelDecimalTextParser.formats())
+        new FunctionDefinition(ModelDecimalTextParser.FUNCTION, "金额文本解析", 2, ModelDecimalTextParser.formats()),
+        new FunctionDefinition(ModelTimestampTextParser.FUNCTION, "日期时间文本解析", 2, ModelTimestampTextParser.formats())
     );
     private ModelFieldExpressionSupport() {}
     public record FunctionDefinition(String code, String label, int argumentCount, List<String> formatOptions) {
@@ -67,6 +68,10 @@ final class ModelFieldExpressionSupport {
                 !ModelDecimalTextParser.supports((String) ((Map<?, ?>) args.get(1)).get("value"))) {
                 fail("DECIMAL_FORMAT_UNSUPPORTED", path + ".format");
             }
+            if (ModelTimestampTextParser.FUNCTION.equals(function.code()) &&
+                !ModelTimestampTextParser.supports((String) ((Map<?, ?>) args.get(1)).get("value"))) {
+                fail("TIMESTAMP_FORMAT_UNSUPPORTED", path + ".format");
+            }
         }
     }
 
@@ -97,6 +102,7 @@ final class ModelFieldExpressionSupport {
             case "EMPTY_TO_NULL" -> "nullif(" + value + ", '')";
             case "UPPER" -> "upper(" + value + ")";
             case "LOWER" -> "lower(" + value + ")";
+            case ModelTimestampTextParser.FUNCTION -> ModelTimestampTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"));
             case ModelDateTextParser.FUNCTION -> ModelDateTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"));
             case ModelDecimalTextParser.FUNCTION -> ModelDecimalTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"), targetType);
             case "COALESCE" -> "coalesce(" + value + ", E'" + ((String) ((Map<?, ?>) args.get(1)).get("value")).replace("\\", "\\\\").replace("'", "''") + "')";

@@ -45,6 +45,28 @@ public class ModelTransformPipelineResource {
             new Result(id, owner.revision(), owner.checksum(), inspection, "NOT_EXECUTED")));
     }
 
+    public record StepRequest(int modelRevision, String modelChecksum, int inputCount, Object pipeline, String selectedStepId) {}
+    public record StepResult(UUID modelSpecId, int modelRevision, String modelChecksum,
+        ModelTransformPipeline.Inspection inspection, String inspectedStepId, String executionStatus) {}
+
+    @PostMapping("/inspect-step")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<StepResult>> inspectStep(@PathVariable UUID id, @RequestBody StepRequest request) {
+        var owner = models.get(tenant, id);
+        if (request == null || request.inputCount() < 1 || request.inputCount() > 200 ||
+            request.selectedStepId() == null || request.selectedStepId().isBlank()) {
+            throw new ModelSpecException("IMPLEMENTATION_PIPELINE_REQUEST_INVALID", "请提供有效的加工来源与选中步骤",
+                ModelSpecException.Kind.BAD_REQUEST);
+        }
+        if (owner.revision() != request.modelRevision() || !Objects.equals(owner.checksum(), request.modelChecksum())) {
+            throw new ModelSpecException("MODEL_SPEC_REVISION_CONFLICT", "模型设计版本已变化，请保留配置并重新核对",
+                ModelSpecException.Kind.CONFLICT);
+        }
+        var inspection = ModelTransformPipeline.inspectStep(request.pipeline(), request.inputCount(), request.selectedStepId());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            new StepResult(id, owner.revision(), owner.checksum(), inspection, request.selectedStepId(), "NOT_EXECUTED")));
+    }
+
     @ExceptionHandler(ModelingDbtCompiler.CompileException.class)
     public ResponseEntity<ApiResponse<Object>> invalid(ModelingDbtCompiler.CompileException exception) {
         String[] parts = exception.getMessage().split(":", 2);

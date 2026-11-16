@@ -27,6 +27,7 @@ export type PipelineInspection = {
 	modelRevision: number;
 	modelChecksum: string;
 	executionStatus: "NOT_EXECUTED";
+	inspectedStepId?: string;
 	inspection: {
 		schemaVersion: number;
 		output: string;
@@ -274,15 +275,16 @@ export function movePipelineStep(pipeline: TransformPipeline, id: string): Trans
 		),
 	};
 }
-export const inspectPipeline = (draft: ModelSpecDraft, inputCount: number) => {
+export const inspectPipeline = (draft: ModelSpecDraft, inputCount: number, selectedStepId?: string) => {
 	if (!draft.base) throw new Error("请先保存模型设计，再检查加工步骤");
 	return api.post<PipelineInspection>({
-		url: `/modeling/model-specs/${encodeURIComponent(draft.base.id)}/implementation/pipeline/inspect`,
+		url: `/modeling/model-specs/${encodeURIComponent(draft.base.id)}/implementation/pipeline/${selectedStepId ? "inspect-step" : "inspect"}`,
 		data: {
 			modelRevision: draft.base.revision,
 			modelChecksum: draft.base.checksum,
 			inputCount,
 			pipeline: draft.pipeline,
+			...(selectedStepId ? { selectedStepId } : {}),
 		},
 		timeout: 5000,
 		_skipErrorToast: true,

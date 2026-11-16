@@ -105,6 +105,8 @@ final class ModelImplementationSqlRenderer {
         projection.typedFields().forEach(field -> fieldTypes.put(field.name(), field.dataType()));
         var dateTypeIssue = ModelDateTextParser.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
         if (dateTypeIssue != null) throw new CompileException(dateTypeIssue.code() + ":" + dateTypeIssue.targetField());
+        var timestampTypeIssue = ModelTimestampTextParser.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
+        if (timestampTypeIssue != null) throw new CompileException(timestampTypeIssue.code() + ":" + timestampTypeIssue.targetField());
         var decimalTypeIssue = ModelDecimalTextParser.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
         if (decimalTypeIssue != null) throw new CompileException(decimalTypeIssue.code() + ":" + decimalTypeIssue.targetField());
         String select = columns
@@ -342,7 +344,7 @@ final class ModelImplementationSqlRenderer {
     private static String renderCleanedColumn(String column, Object expression, Map<String, String> mappings,
         Map<String, String> casts, int sourceCount, String targetType) {
         String source = sourceExpression(column, mappings, sourceCount, "IMPLEMENTATION_FIELD_EXPRESSION_SOURCE_INVALID");
-        String renderedSource = (ModelDateTextParser.included(expression) || ModelDecimalTextParser.included(expression)) && IDENTIFIER.matcher(source).matches()
+        String renderedSource = (ModelDateTextParser.included(expression) || ModelDecimalTextParser.included(expression) || ModelTimestampTextParser.included(expression)) && IDENTIFIER.matcher(source).matches()
             ? "src_0." + source : source;
         String sql = ModelFieldExpressionSupport.render(expression, renderedSource, targetType);
         String cast = casts.getOrDefault(column, casts.get(source));

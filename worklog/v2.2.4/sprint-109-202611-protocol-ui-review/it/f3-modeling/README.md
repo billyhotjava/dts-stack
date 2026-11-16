@@ -110,3 +110,7 @@
 ## 2026-11-16 版本隔离编码阶段
 
 当前57项为25项IN_PROGRESS、32项DRAFT、0项DONE。正在完成剩余代码，全量测试暂未开始，详见[本批实现与限制](../../features/F3-数据建模完善与模块解耦/assets/implementation-version-isolation-20261116.md)。既有历史测试结果不代替本批代码验证。
+
+## 2026-11-16 日期时间与选中节点声明检查编码阶段
+
+当前27项IN_PROGRESS、30项DRAFT、0项DONE。仅执行编译/类型/静态检查，新增功能及全量测试尚未运行；详见[实现和剩余范围](../../features/F3-数据建模完善与模块解耦/assets/implementation-timestamp-and-step-checks-20261116.md)。静态字段推导不代表真实数据预览通过。

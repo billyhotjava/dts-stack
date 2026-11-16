@@ -89,6 +89,12 @@ public final class ModelImplementationExecutionPlanner {
                 return invalid(issue.code(), "settings.fieldExpressions",
                     "字段 " + issue.targetField() + " 的日期解析需要文本、日期或不带时区的时间类型及对应转换", "UPDATE_FIELD_EXPRESSIONS");
             }
+            var timestampIssue = ModelTimestampTextParser.targetIssue(ModelFieldExpressionSupport.expressions(command.settings()), fieldTypes,
+                command.settings().get("casts"), command.fieldMappings());
+            if (timestampIssue != null) {
+                return invalid(timestampIssue.code(), "settings.fieldExpressions",
+                    "字段 " + timestampIssue.targetField() + " 的日期时间格式、目标时区类型与转换不一致", "UPDATE_FIELD_EXPRESSIONS");
+            }
             var decimalIssue = ModelDecimalTextParser.targetIssue(ModelFieldExpressionSupport.expressions(command.settings()), fieldTypes,
                 command.settings().get("casts"), command.fieldMappings());
             if (decimalIssue != null) {

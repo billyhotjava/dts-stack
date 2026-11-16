@@ -59,11 +59,14 @@ export function ModelTransformPipelineEditor({
 		[future, setFuture] = useState<TransformPipeline[]>([]);
 	const [check, setCheck] = useState<{
 		key: string;
+		selectedStepId?: string;
 		state: "loading" | "success" | "error";
 		value?: PipelineInspection;
 		error?: string;
 	} | null>(null);
 	const request = useRef(0);
+	const currentSelection = useRef(selected);
+
 	const schemaSaved = Boolean(draft.base) && JSON.stringify(draft.fields) === JSON.stringify(draft.base?.fields);
 	const key = JSON.stringify([
 		draft.base?.id,
@@ -89,6 +92,7 @@ export function ModelTransformPipelineEditor({
 		pipeline.nodes.find((n) => n.id === selected) ||
 		pipeline.nodes.find((n) => n.id === pipeline.output) ||
 		pipeline.nodes[0];
+	currentSelection.current = node?.id || "";
 	const issue = pipelineIssue(draft);
 	const apply = (next: TransformPipeline) => {
 		setPast((value) => [...value, pipeline].slice(-10));
@@ -177,19 +181,42 @@ export function ModelTransformPipelineEditor({
 		apply({ ...pipeline, nodes: pipeline.nodes.filter((n) => n.id !== node.id) });
 		setSelected(pipeline.output);
 	};
-	const inspect = async () => {
+	const inspect = async (selectedStepId?: string) => {
+		const owner = draft.base;
+		if (!owner) return;
 		const sequence = ++request.current;
-		setCheck({ key, state: "loading" });
+		setCheck({ key, selectedStepId, state: "loading" });
 		try {
-			const value = await inspectPipeline(draft, inputCount);
-			if (request.current === sequence && currentKey.current === key) setCheck({ key, state: "success", value });
+			const value = await inspectPipeline(draft, inputCount, selectedStepId);
+			if (
+				value.modelSpecId !== owner.id ||
+				value.modelRevision !== owner.revision ||
+				value.modelChecksum !== owner.checksum ||
+				value.executionStatus !== "NOT_EXECUTED" ||
+				value.inspection.schemaOrigin !== "DECLARED" ||
+				value.inspectedStepId !== selectedStepId
+			) {
+				throw new Error("步骤检查结果与请求版本不一致，请重新检查");
+			}
+			if (
+				request.current === sequence &&
+				currentKey.current === key &&
+				(!selectedStepId || currentSelection.current === selectedStepId)
+			) {
+				setCheck({ key, selectedStepId, state: "success", value });
+			}
 		} catch (error) {
-			if (request.current === sequence && currentKey.current === key) {
+			if (
+				request.current === sequence &&
+				currentKey.current === key &&
+				(!selectedStepId || currentSelection.current === selectedStepId)
+			) {
 				const response = error as { response?: { data?: { message?: string; data?: { location?: string } } } };
 				const serverMessage = response.response?.data?.message;
 				const location = response.response?.data?.data?.location;
 				setCheck({
 					key,
+					selectedStepId,
 					state: "error",
 					error: serverMessage
 						? `${serverMessage}${location ? `（${location}）` : ""}`
@@ -200,7 +227,7 @@ export function ModelTransformPipelineEditor({
 			}
 		}
 	};
-	const fresh = check?.key === key;
+	const fresh = check?.key === key && (!check?.selectedStepId || check.selectedStepId === node?.id);
 	const canRestore =
 		pipeline.version === 1 &&
 		pipeline.nodes.length === 2 &&
@@ -248,11 +275,14 @@ export function ModelTransformPipelineEditor({
 			{!editable ? <p role="alert">当前版本或执行目标尚不支持编辑这些步骤，原配置已保留。</p> : null}
 			{issue ? <p role="alert">{issue}</p> : null}
 			{message ? <p role="alert">{message}</p> : null}
-			{check && !fresh ? <output>配置或模型版本已变化，需重新检查；旧检查不代表当前配置有效。</output> : null}
+			{check && !fresh ? <output>配置、选中步骤或模型版本已变化，需重新检查；旧检查不代表当前配置有效。</output> : null}
 			{fresh && check?.state === "loading" ? <output>正在检查配置，不读取业务数据…</output> : null}
 			{fresh && check?.state === "error" ? <p role="alert">{check.error}</p> : null}
 			{fresh && check?.state === "success" ? (
-				<output>步骤及声明字段检查通过；尚未连接数据源、生成运行结果或执行质量检测。</output>
+				<output>
+					{check.selectedStepId ? `步骤 ${check.selectedStepId} 及必要上游的声明检查通过` : "步骤及声明字段检查通过"}
+					；尚未连接数据源、生成运行结果或执行质量检测。
+				</output>
 			) : null}
 			{!schemaSaved ? <small>可以先编辑步骤；保存当前模型字段设计后再使用服务端步骤检查。</small> : null}
 			<div className="dmx-pipeline__layout">
@@ -288,6 +318,18 @@ export function ModelTransformPipelineEditor({
 								<strong>
 									{labels[node.kind] || node.kind} · {node.id}
 								</strong>
+								<Button
+									disabled={
+										!schemaSaved ||
+										inputCount < 1 ||
+										pipeline.version !== 1 ||
+										!context.implementationCapabilities.settingKeys.includes("pipeline") ||
+										(fresh && check?.state === "loading")
+									}
+									onClick={() => void inspect(node.id)}
+								>
+									检查此步骤
+								</Button>
 								<Button
 									disabled={!editable || !movePipelineStep(pipeline, node.id)}
 									onClick={() => {

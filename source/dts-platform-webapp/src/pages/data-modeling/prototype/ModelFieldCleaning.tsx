@@ -6,6 +6,7 @@ import {
 	expressionSteps,
 	replaceFieldExpression,
 	type TextCleaningStep,
+	TIMESTAMP_TEXT_FORMATS,
 } from "./services/modelFieldExpressions";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 
@@ -27,19 +28,27 @@ export function ModelFieldCleaning({
 	const formats = DATE_TEXT_FORMATS.filter((format) => declaredFormats.includes(format.value));
 	const declaredDecimalFormats = declaredFunctions.find((fn) => fn.code === "PARSE_DECIMAL")?.formatOptions || [];
 	const decimalFormats = DECIMAL_TEXT_FORMATS.filter((format) => declaredDecimalFormats.includes(format.value));
+	const declaredTimestampFormats = declaredFunctions.find((fn) => fn.code === "PARSE_TIMESTAMP")?.formatOptions || [];
+	const timestampFormats = TIMESTAMP_TEXT_FORMATS.filter((format) => declaredTimestampFormats.includes(format.value));
+	const formatOptions: Record<string, readonly { value: string; label: string }[]> = {
+		PARSE_DATE: formats,
+		PARSE_DECIMAL: decimalFormats,
+		PARSE_TIMESTAMP: timestampFormats,
+	};
+	const formatLabels: Record<string, string> = {
+		PARSE_DATE: "日期",
+		PARSE_DECIMAL: "金额",
+		PARSE_TIMESTAMP: "日期时间",
+	};
 	const knownFunctions = new Set(["TRIM", "EMPTY_TO_NULL", "UPPER", "LOWER", "COALESCE"]);
 	const functions = declaredFunctions.filter(
-		(fn) =>
-			knownFunctions.has(fn.code) ||
-			(fn.code === "PARSE_DATE" && formats.length > 0) ||
-			(fn.code === "PARSE_DECIMAL" && decimalFormats.length > 0),
+		(fn) => knownFunctions.has(fn.code) || (formatOptions[fn.code]?.length || 0) > 0,
 	);
 	const available = Boolean(capabilities?.settingKeys.includes("fieldExpressions")) && functions.length > 0;
 	const supported = steps?.every(
 		(step) =>
 			functions.some((fn) => fn.code === step.function) &&
-			(step.function !== "PARSE_DATE" || formats.some((format) => format.value === step.value)) &&
-			(step.function !== "PARSE_DECIMAL" || decimalFormats.some((format) => format.value === step.value)),
+			(!formatOptions[step.function] || formatOptions[step.function].some((format) => format.value === step.value)),
 	);
 	const editable =
 		available && supported && !draft.aggregations.length && draft.implementationInputMode !== "GENERATED";
@@ -68,6 +77,9 @@ export function ModelFieldCleaning({
 					金额按所选格式解析为十进制数值文本。整数有效位与小数位合计最多38位，小数最多18位，并遵守目标精度；超限或非法值返回空值，不自动舍入、不换算单位。非空字段需另行处理空值。
 				</p>
 			) : null}
+			{steps?.some((step) => step.function === "PARSE_TIMESTAMP") ? (
+				<p>本地时间不补时区；带偏移量的时间须保留时区语义。支持最多6位小数秒，无效日期、时间和偏移量返回空值。</p>
+			) : null}
 			{!available ? <p>当前执行目标尚未提供字段清洗能力。</p> : null}
 			{available && !supported ? <p>当前规则包含此编辑器未支持的表达式，已保留原配置。</p> : null}
 			{draft.aggregations.length ? <p>清洗与聚合请分为独立模型。</p> : null}
@@ -87,11 +99,9 @@ export function ModelFieldCleaning({
 														function: event.target.value,
 														...(event.target.value === "COALESCE"
 															? { value: "" }
-															: event.target.value === "PARSE_DATE"
-																? { value: formats[0].value }
-																: event.target.value === "PARSE_DECIMAL"
-																	? { value: decimalFormats[0].value }
-																	: {}),
+															: formatOptions[event.target.value]?.length
+																? { value: formatOptions[event.target.value][0].value }
+																: {}),
 													}
 												: row,
 										),
@@ -114,15 +124,15 @@ export function ModelFieldCleaning({
 									}
 								/>
 							) : null}
-							{step.function === "PARSE_DATE" || step.function === "PARSE_DECIMAL" ? (
+							{formatOptions[step.function] ? (
 								<select
-									aria-label={`${step.function === "PARSE_DATE" ? "日期" : "金额"}格式 ${fieldName} ${index + 1}`}
-									value={step.value ?? (step.function === "PARSE_DATE" ? "AUTO_YMD" : "PLAIN")}
+									aria-label={`${formatLabels[step.function]}格式 ${fieldName} ${index + 1}`}
+									value={step.value ?? formatOptions[step.function][0]?.value ?? ""}
 									onChange={(event) =>
 										change((steps || []).map((row, i) => (i === index ? { ...row, value: event.target.value } : row)))
 									}
 								>
-									{(step.function === "PARSE_DATE" ? formats : decimalFormats).map((format) => (
+									{formatOptions[step.function].map((format) => (
 										<option key={format.value} value={format.value}>
 											{format.label}
 										</option>

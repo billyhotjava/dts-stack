@@ -1,0 +1,113 @@
+{
+  "status": "SCOPED_CHECK_PASS_GLOBAL_INDEX_LIMITS_UNRESOLVED",
+  "samePackageRepair": {
+    "configuredSiblingWindow": 512,
+    "mainModelingFiles": 234,
+    "testModelingFiles": 225,
+    "initialEdges": 336000,
+    "initialCoreCallersMissing": true,
+    "repairedIndex": {
+      "nodes": 199685,
+      "edges": 509686,
+      "clusters": 4935,
+      "flows": 1058
+    },
+    "method": "Rebuilt with a 512-member Java package window; verified non-empty existing same-package callers before change analysis.",
+    "remainingLimits": [
+      "directory scan 20000",
+      "callable candidates 32",
+      "entry point ranking / trace depth / branching",
+      "cross-language property inference",
+      "FTS disabled"
+    ]
+  },
+  "checks": {
+    "ModelSpecApplicationService": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 137,
+        "processes_affected": 0,
+        "modules_affected": 7
+      },
+      "flags": []
+    },
+    "ModelFieldExpressionSupport": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 15,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "ModelImplementationSqlRenderer": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 15,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "ModelTransformPipeline": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 16,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "ModelTimestampTextParser": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 15,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "ModelTransformPipelineResource": {
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": [],
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+    },
+    "ModelTransformPipelineEditor": {
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "staged": {
+      "summary": {
+        "changed_count": 108,
+        "affected_count": 3,
+        "changed_files": 27,
+        "risk_level": "medium"
+      },
+      "flags": []
+    },
+    "all": {
+      "summary": {
+        "changed_count": 190,
+        "affected_count": 7,
+        "changed_files": 54,
+        "risk_level": "high"
+      },
+      "flags": []
+    }
+  },
+  "restRegistrationUnknown": "ModelTransformPipelineResource is reached through Spring mapping; matched exact RequestMapping/PostMapping and front-end URL. No zero-caller safety claim.",
+  "functionalTests": "NOT_RUN_UNTIL_ALL_CODE_COMPLETE",
+  "formalBuild": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "pageAcceptance": "NOT_RUN"
+}
