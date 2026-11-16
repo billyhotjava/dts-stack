@@ -303,6 +303,7 @@
     ]
   ]
 };
+  if (window.DTS_ETL_OPERATOR) window.DTS_ETL_OPERATOR.extendFields(operatorFields);
   function showOperator(node) {
     selectedNode = node;
     var name = node.dataset.node;
@@ -320,6 +321,7 @@
     var current = {};
     document.querySelectorAll('.operator-config [name]').forEach(function (input) { current[input.name] = input.value; });
     document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: name, 状态: applied ? '已应用到节点' : '未应用，右侧为默认示例值', 配置: applied ? saved : current}, null, 2);
+    if (window.DTS_ETL_OPERATOR) window.DTS_ETL_OPERATOR.shown(node);
   }
   function changeScreenPage(name) {
     var canvas = document.querySelector('#screen-canvas');
@@ -358,15 +360,12 @@
     document.querySelector('#report-title').textContent = name.value.trim() || '月度业务汇总示例';
   }
   function runSample(kind) {
+    if (kind === 'operator' && window.DTS_ETL_OPERATOR) return window.DTS_ETL_OPERATOR.preview(true);
+    if (kind === 'script' && window.DTS_ETL_SCRIPT_RUN) return window.DTS_ETL_SCRIPT_RUN();
     var title;
     var body;
     if (kind === 'script') {
-      var input = document.querySelector('#script-editor');
-      if (!input.value.trim()) return ui.toast('请先填写示例脚本内容，当前输入保留。', true);
-      var failure = input.value.includes('raise ') || input.value.includes('throw ');
-      title = failure ? '脚本失败状态示例' : '脚本运行日志示例';
-      body = '<div class="notice warn">静态日志示例：本稿不会解释、执行或发送脚本。</div><pre class="log">' + ui.escape('示例执行标识：DEMO-SCRIPT-001\n脚本版本：v3\n类型：' + document.querySelector('.toolbar select').value + '\n状态：' + (failure ? '失败（示例）\n原因：示例脚本中存在异常语句。保留内容并展示错误位置。' : '成功（示例）\n输入记录：1条\n输出记录：1条\n示例结果：DEMO-001 / 1200.50')) + '</pre>';
-      document.querySelector('#script-result').innerHTML = '<div class="notice ' + (failure ? 'bad' : 'ok') + '">已展示' + (failure ? '失败' : '成功') + '日志示例；未实际执行脚本。</div>';
+      return ui.toast('请从脚本开发页面查看运行场景。', true);
     } else if (kind === 'query') {
       var query = document.querySelector('#query-editor');
       if (!query.value.trim()) return ui.toast('请填写查询语句。当前页面没有发起数据库请求。', true);
@@ -422,6 +421,7 @@
       if (!inputs.every(function (input) { return input.reportValidity(); })) return;
       var configuration = {};
       inputs.forEach(function (input) { configuration[input.name] = input.value; });
+      if (window.DTS_ETL_OPERATOR && !window.DTS_ETL_OPERATOR.validate(selectedNode.dataset.node, configuration)) return;
       selectedNode.dataset.configuration = JSON.stringify(configuration);
       selectedNode.querySelector('small').textContent = Object.values(configuration).join(' · ');
       document.querySelector('#operator-preview code').textContent = JSON.stringify({算子: selectedNode.dataset.node, 状态: '已应用到节点', 配置: configuration}, null, 2);

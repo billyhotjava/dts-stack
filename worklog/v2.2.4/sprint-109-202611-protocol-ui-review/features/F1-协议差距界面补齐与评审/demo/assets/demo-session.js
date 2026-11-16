@@ -37,6 +37,7 @@
   }
   resetting=true;location.reload();
  };
+ S.read=function(name){var module=registered[name],value=module?module.data:state.modules[name];return value?JSON.parse(JSON.stringify(value)):null;};
  S.isPersistent=function(){return http&&saved;};
  document.addEventListener('DOMContentLoaded',function(){
   var main=document.querySelector('main');if(!main)return;
