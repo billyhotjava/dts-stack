@@ -162,6 +162,7 @@ class IngestionTaskServiceTest {
     @Mock
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
+    private final IngestionLineageDeliveryStore lineageDeliveryStore = mock(IngestionLineageDeliveryStore.class);
     private IngestionTaskService ingestionTaskService;
     private ObjectMapper objectMapper;
 
@@ -196,6 +197,7 @@ class IngestionTaskServiceTest {
             transactionManager,
             Runnable::run
         );
+        ingestionTaskService.setLineageDeliveryStore(lineageDeliveryStore);
         ingestionTaskService.setSecretMigrationService(secretMigrationService);
         ingestionTaskService.setRequiresNewExecutor(requiresNewExecutor);
         ingestionTaskService.setJdbcMetadataService(jdbcMetadataService);
@@ -2367,7 +2369,6 @@ class IngestionTaskServiceTest {
         when(apiIngestionExecutor.execute(eq(plan), eq(task), any(IngestionExecution.class))).thenReturn(
             ApiIngestionResult.success(3L, 3L, Map.of("stream", "orders"))
         );
-        when(platformInfraClient.syncIngestionExecutionLineage(eq(task), any(IngestionExecution.class))).thenReturn(true);
 
         IngestionExecutionDTO submitted = ingestionTaskService.executeInternalApi(
             taskId,
@@ -2404,9 +2405,9 @@ class IngestionTaskServiceTest {
             assertThat(saved.getRowsRead()).isEqualTo(3L);
             assertThat(saved.getRowsWritten()).isEqualTo(3L);
         });
-        org.mockito.InOrder lineageOrder = org.mockito.Mockito.inOrder(platformInfraClient);
-        lineageOrder.verify(platformInfraClient).syncIngestionExecutionLineage(eq(task), any(IngestionExecution.class));
-        lineageOrder.verify(platformInfraClient).emitIngestionOpenLineageEvent(eq(task), any(IngestionExecution.class));
+        verify(platformInfraClient, never()).syncIngestionExecutionLineage(any(), any());
+        verify(platformInfraClient, never()).emitIngestionOpenLineageEvent(any(), any());
+        verify(lineageDeliveryStore).enqueue(argThat(saved -> "success".equals(saved.getStatus()) && saved.getRowsWritten() == 3L));
     }
 
     @Test
@@ -2573,33 +2574,6 @@ class IngestionTaskServiceTest {
         assertThat(result.getId()).isEqualTo(93L);
         verify(executionRepository).saveAndFlush(any(IngestionExecution.class));
         verify(requiresNewExecutor, atLeast(2)).execute(any());
-    }
-
-    @Test
-    void syncExecutionLineage_shouldNotEmitOpenLineageWhenAuthoritativeSyncFails() throws Exception {
-        IngestionTask task = createTestTaskEntity();
-        task.setId(91L);
-        task.setName("api-orders");
-        task.setSourceType("api");
-        IngestionExecution execution = new IngestionExecution();
-        execution.setId(92L);
-        when(platformInfraClient.syncIngestionExecutionLineage(task, execution)).thenReturn(false);
-
-        Method method = IngestionTaskService.class.getDeclaredMethod(
-            "syncExecutionLineageQuietly",
-            IngestionTask.class,
-            IngestionExecution.class
-        );
-        method.setAccessible(true);
-        method.invoke(ingestionTaskService, task, execution);
-
-        verify(platformInfraClient, never()).emitIngestionOpenLineageEvent(any(), any());
-        verify(auditService).auditAction(
-            eq("INGESTION_LINEAGE_SYNC"),
-            eq(AuditStage.FAIL),
-            eq("api-orders"),
-            any(Map.class)
-        );
     }
 
     @Test

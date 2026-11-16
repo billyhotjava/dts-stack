@@ -1,4 +1,3 @@
-import {} from "@ant-design/icons";
 import {
 	Alert,
 	Button,
@@ -21,8 +20,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	type IngestionExecutionDTO,
-	type IngestionHistorySyncDTO,
 	type IngestionExecutionLog,
+	type IngestionHistorySyncDTO,
 	type IngestionIncrementalAuditDTO,
 	type IngestionIncrementalStateDTO,
 	type IngestionTaskDTO,
@@ -31,6 +30,7 @@ import {
 import { CompactTable } from "@/components/table";
 import { formatTimestamp } from "@/utils/format";
 import { normalizeText } from "@/utils/textUtils";
+import ExecutionNotificationCell from "./ExecutionNotificationCell";
 import { formatExecutorCount, rejectedRowsNotice } from "./executionRowStats";
 import { executionExplanation, executionStatusPresentation, isExecutionInProgress } from "./executionState";
 import { resolveAsyncRunSubmitFeedback } from "./transformCreateAsyncRun.helpers";
@@ -763,34 +763,9 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			title: "质量流程",
 			key: "qualityWorkflow",
 			width: 180,
-			render: (_: unknown, record: IngestionExecutionDTO) => {
-				const statuses: Record<string, { label: string; color?: string }> = {
-					PENDING: { label: "质量待启动" },
-					TRIGGERING: { label: "质量启动中", color: "processing" },
-					RETRY_WAIT: { label: "质量待重试", color: "warning" },
-					FAILED: { label: "质量启动失败", color: "error" },
-					EXHAUSTED: { label: "质量重试已用尽", color: "error" },
-					TRIGGERED: { label: "质量已发起", color: "blue" },
-				};
-				const status = record.qualityWorkflowStatus;
-				const display = status
-					? statuses[status] || { label: "质量状态待核查" }
-					: { label: record.qualityPolicyRef ? "质量未发起" : "未配置" };
-				return (
-					<Tooltip
-						title={
-							status === "TRIGGERED"
-								? "质量流程已发起，检测结论请查看质量工作流。"
-								: record.qualityWorkflowError ||
-									(record.qualityWorkflowNextRetryAt
-										? `下次尝试：${formatTimestamp(record.qualityWorkflowNextRetryAt)}`
-										: undefined)
-						}
-					>
-						<Tag color={display.color}>{display.label}</Tag>
-					</Tooltip>
-				);
-			},
+			render: (_: unknown, record: IngestionExecutionDTO) => (
+				<ExecutionNotificationCell taskId={taskId} execution={record} />
+			),
 		},
 		{
 			title: "开始时间",

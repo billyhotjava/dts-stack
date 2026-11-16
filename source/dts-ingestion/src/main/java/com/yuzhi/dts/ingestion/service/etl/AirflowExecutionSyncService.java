@@ -11,7 +11,6 @@ import com.yuzhi.dts.ingestion.service.IngestionTaskService;
 import com.yuzhi.dts.ingestion.service.etl.rollback.RollbackRecoveryService;
 import com.yuzhi.dts.ingestion.service.audit.AuditService;
 import com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService;
-import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import jakarta.persistence.OptimisticLockException;
 import java.time.Duration;
 import java.time.Instant;
@@ -50,7 +49,7 @@ public class AirflowExecutionSyncService {
     private final AirflowClient airflowClient;
     private final AirflowProperties properties;
     private final IngestionSettingsService settingsService;
-    private final PlatformInfraClient platformInfraClient;
+    private final com.yuzhi.dts.ingestion.service.IngestionLineageDeliveryStore lineageDeliveryStore;
     private final IncrementalSyncService incrementalSyncService;
     private final AuditService auditService;
     private final TransactionTemplate executionTransactions;
@@ -69,7 +68,7 @@ public class AirflowExecutionSyncService {
         AirflowClient airflowClient,
         AirflowProperties properties,
         IngestionSettingsService settingsService,
-        PlatformInfraClient platformInfraClient,
+        com.yuzhi.dts.ingestion.service.IngestionLineageDeliveryStore lineageDeliveryStore,
         IncrementalSyncService incrementalSyncService,
         AuditService auditService,
         PlatformTransactionManager transactionManager
@@ -79,7 +78,7 @@ public class AirflowExecutionSyncService {
         this.airflowClient = airflowClient;
         this.properties = properties;
         this.settingsService = settingsService;
-        this.platformInfraClient = platformInfraClient;
+        this.lineageDeliveryStore = lineageDeliveryStore;
         this.incrementalSyncService = incrementalSyncService;
         this.auditService = auditService;
         this.executionTransactions = new TransactionTemplate(transactionManager);
@@ -499,26 +498,8 @@ public class AirflowExecutionSyncService {
         }
         cleanModelRefreshStageAfterCommit(task, execution);
         LOG.info("[airflow] synced execution {} status={}", execution.getId(), status);
-        try {
-            boolean lineageSynced = platformInfraClient.syncIngestionExecutionLineage(task, execution);
-            if (!lineageSynced) {
-                auditService.auditAction(
-                    "INGESTION_LINEAGE_SYNC",
-                    AuditStage.FAIL,
-                    task.getName(),
-                    lineageFailureMeta(task, execution, "platform-sync-returned-false")
-                );
-            }
-        } catch (Exception ex) {
-            LOG.warn("[airflow] failed to sync execution lineage task={} execution={}: {}", task.getId(), execution.getId(), ex.getMessage());
-            auditService.auditAction(
-                "INGESTION_LINEAGE_SYNC",
-                AuditStage.FAIL,
-                task.getName(),
-                lineageFailureMeta(task, execution, ex.getMessage())
-            );
-        }
         if ("success".equalsIgnoreCase(status)) {
+            lineageDeliveryStore.enqueue(execution);
             incrementalSyncService.updateCheckpointOnSuccess(task, execution);
             if (rollbackRecoveryService != null) {
                 rollbackRecoveryService.recordSuccessfulRevalidation(task, execution);
@@ -579,16 +560,6 @@ public class AirflowExecutionSyncService {
         return accessContractService.materializeExecutionTask(canonicalTask, execution.getTaskRevisionId());
     }
 
-    private Map<String, Object> lineageFailureMeta(IngestionTask task, IngestionExecution execution, String reason) {
-        Map<String, Object> meta = new LinkedHashMap<>();
-        meta.put("taskId", task != null ? task.getId() : null);
-        meta.put("taskName", task != null ? task.getName() : null);
-        meta.put("executionId", execution != null ? execution.getId() : null);
-        meta.put("batchId", execution != null ? execution.getBatchId() : null);
-        meta.put("status", execution != null ? execution.getStatus() : null);
-        if (StringUtils.hasText(reason)) meta.put("reason", reason);
-        return meta;
-    }
 
     private String resolveAirflowFailureMessage(String dagId, String dagRunId, String dagState) {
         String state = StringUtils.hasText(dagState) ? dagState.trim() : "failed";

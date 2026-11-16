@@ -248,7 +248,7 @@ class PlatformInfraClientTest {
                 containsString("\"schemaSnapshots\""),
                 containsString("\"schemaFingerprint\":\"schema-fingerprint-100\"")
             )))
-            .andRespond(withSuccess("{\"status\":200}", MediaType.APPLICATION_JSON));
+            .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":true}}", MediaType.APPLICATION_JSON));
 
         boolean synced = client.syncIngestionExecutionLineage(apiTask(), apiExecution());
 
@@ -269,7 +269,7 @@ class PlatformInfraClientTest {
                 containsString("\"classificationSeal\":{\"subjectType\":\"ASSET\""),
                 containsString("\"fieldClassifications\":{\"plan_code\":\"DATA_INTERNAL\"}")
             )))
-            .andRespond(withSuccess("{\"status\":200}", MediaType.APPLICATION_JSON));
+            .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":true}}", MediaType.APPLICATION_JSON));
         IngestionTask task = new IngestionTask();
         task.setId(11L);
         task.setName("node-plan-file");
@@ -378,6 +378,40 @@ class PlatformInfraClientTest {
         execution.setId(null);
         execution.setExecutionId(null);
         assertThat(client.emitIngestionOpenLineageEvent(apiTask(), execution)).isFalse();
+        server.verify();
+    }
+
+    @Test
+    void catalogHttpFailureRetainsItsStatusForBoundedDeliveryRetry() {
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
+                .withStatus(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.syncIngestionExecutionLineage(apiTask(), apiExecution()))
+            .isInstanceOf(org.springframework.web.client.HttpServerErrorException.class);
+        server.verify();
+    }
+
+    @Test
+    void catalogHttpSuccessWithoutAConfirmedMappingIsNotDeliverySuccess() {
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andRespond(withSuccess("{\"status\":200}", MediaType.APPLICATION_JSON));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.syncIngestionExecutionLineage(apiTask(), apiExecution()))
+            .isInstanceOf(IllegalStateException.class);
+        server.verify();
+    }
+
+    @Test
+    void failedSchemaEvidenceReadCannotBecomeAnEmptySuccessfulNotification() {
+        var failure = new org.springframework.dao.DataAccessResourceFailureException("snapshot unavailable");
+        when(schemaSnapshotRepository.findByExecution_IdOrderByCreatedDateDesc(100L)).thenThrow(failure);
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.syncIngestionExecutionLineage(apiTask(), apiExecution()))
+            .isSameAs(failure);
         server.verify();
     }
 

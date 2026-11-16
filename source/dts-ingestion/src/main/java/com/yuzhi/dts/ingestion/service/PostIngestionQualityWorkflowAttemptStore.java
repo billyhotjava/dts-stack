@@ -62,7 +62,7 @@ public class PostIngestionQualityWorkflowAttemptStore {
             return AttemptDecision.finished(result(execution));
         }
         int attempts = Math.max(0, execution.getQualityWorkflowAttemptCount());
-        if (attempts >= PostIngestionQualityWorkflowService.MAX_ATTEMPTS) {
+        if (attempts >= execution.getQualityWorkflowMaxAttempts()) {
             execution.setQualityWorkflowStatus("EXHAUSTED");
             execution.setQualityWorkflowNextRetryAt(null);
             executionRepository.save(execution);
@@ -107,10 +107,10 @@ public class PostIngestionQualityWorkflowAttemptStore {
             return result(execution);
         }
         boolean retryable = isTemporaryFailure(failure);
-        boolean exhausted = attempts >= PostIngestionQualityWorkflowService.MAX_ATTEMPTS;
+        boolean exhausted = attempts >= execution.getQualityWorkflowMaxAttempts();
         execution.setQualityWorkflowStatus(!retryable ? "FAILED" : exhausted ? "EXHAUSTED" : "RETRY_WAIT");
         execution.setQualityWorkflowNextRetryAt(
-            !retryable || exhausted ? null : Instant.now().plusSeconds(30L * (1L << (attempts - 1)))
+            !retryable || exhausted ? null : Instant.now().plusSeconds(execution.getQualityWorkflowMaxAttempts() - attempts >= 2 ? 30 : 60)
         );
         execution.setQualityWorkflowError("平台质量验证启动失败（" + failure.getClass().getSimpleName() + "）");
         executionRepository.save(execution);
@@ -123,6 +123,22 @@ public class PostIngestionQualityWorkflowAttemptStore {
             failure.getClass().getSimpleName()
         );
         return result(execution);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean resume(Long executionId) {
+        IngestionExecution execution = load(executionId);
+        if (!"success".equalsIgnoreCase(execution.getStatus())
+            || !StringUtils.hasText(execution.getQualityPolicyRef())
+            || StringUtils.hasText(execution.getQualityWorkflowId())
+            || !("FAILED".equals(execution.getQualityWorkflowStatus()) || "EXHAUSTED".equals(execution.getQualityWorkflowStatus()))) {
+            return false;
+        }
+        execution.setQualityWorkflowMaxAttempts(Math.addExact(execution.getQualityWorkflowAttemptCount(), 3));
+        execution.setQualityWorkflowStatus("PENDING");
+        execution.setQualityWorkflowNextRetryAt(Instant.now());
+        executionRepository.save(execution);
+        return true;
     }
 
     private boolean isTemporaryFailure(RuntimeException failure) {

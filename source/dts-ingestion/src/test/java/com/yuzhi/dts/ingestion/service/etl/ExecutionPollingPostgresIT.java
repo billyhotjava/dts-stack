@@ -41,6 +41,7 @@ class ExecutionPollingPostgresIT {
     IngestionExecutionRepository executions;
     AirflowClient airflow;
     PlatformInfraClient platform;
+    com.yuzhi.dts.ingestion.service.IngestionLineageDeliveryStore lineageStore;
     IngestionSettingsService settings;
     AirflowExecutionSyncService service;
     IngestionTask task;
@@ -71,6 +72,16 @@ class ExecutionPollingPostgresIT {
         var repositories = new JpaRepositoryFactory(entityManager);
         tasks = repositories.getRepository(IngestionTaskRepository.class);
         executions = repositories.getRepository(IngestionExecutionRepository.class);
+        try (var connection = dataSource.getConnection()) {
+            var database = liquibase.database.DatabaseFactory.getInstance()
+                .findCorrectDatabaseImplementation(new liquibase.database.jvm.JdbcConnection(connection));
+            database.setDefaultSchemaName(schema);
+            database.setLiquibaseSchemaName(schema);
+            try (var migration = new liquibase.Liquibase("config/liquibase/changelog/20261116_07_ingestion_lineage_delivery.xml",
+                    new liquibase.resource.ClassLoaderResourceAccessor(), database)) {
+                migration.update(new liquibase.Contexts(), new liquibase.LabelExpression());
+            }
+        }
     }
 
     @BeforeEach
@@ -95,9 +106,9 @@ class ExecutionPollingPostgresIT {
             observed.add(Long.valueOf(call.<String>getArgument(1).substring(4)));
             return AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success"));
         });
-        when(platform.syncIngestionExecutionLineage(any(), any())).thenReturn(true);
+        lineageStore = spy(new com.yuzhi.dts.ingestion.service.IngestionLineageDeliveryStore(jdbc));
         var target = new AirflowExecutionSyncService(executions, tasks, airflow, new AirflowProperties(),
-            settings, platform, mock(IncrementalSyncService.class), mock(AuditService.class), transactionManager);
+            settings, lineageStore, mock(IncrementalSyncService.class), mock(AuditService.class), transactionManager);
         var proxy = new ProxyFactory(target);
         proxy.setProxyTargetClass(true);
         proxy.addAdvice(new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
@@ -237,20 +248,25 @@ class ExecutionPollingPostgresIT {
             + "deferrable initially deferred for each row execute function reject_poll_commit()");
         assertThatCode(service::syncRunningExecutions).doesNotThrowAnyException();
         assertThat(status(first)).isEqualTo("running");
+        assertThat(lineageStore.status(first)).isNull();
         assertThat(status(second)).isEqualTo("success");
+        assertThat(lineageStore.status(second).status()).isEqualTo("PENDING");
         jdbc.execute("drop trigger reject_poll_commit on ingestion_execution");
         service.syncRunningExecutions();
         assertThat(status(first)).isEqualTo("success");
         assertThat(status(second)).isEqualTo("success");
-        verify(platform, times(1)).syncIngestionExecutionLineage(any(), argThat(e -> e.getId().equals(second)));
+        verify(platform, never()).syncIngestionExecutionLineage(any(), any());
+        assertThat(lineageStore.status(first).status()).isEqualTo("PENDING");
+        assertThat(lineageStore.status(second).status()).isEqualTo("PENDING");
+        assertThat(lineageStore.status(second).attemptCount()).isZero();
     }
 
     @Test
     void aJpaVersionConflictAtCommitDoesNotPoisonTheNextTransaction() {
         long first = running(), second = running();
         var injectOnce = new AtomicBoolean(true);
-        when(platform.syncIngestionExecutionLineage(any(), any())).thenAnswer(call -> {
-            IngestionExecution execution = call.getArgument(1);
+        doAnswer(call -> {
+            IngestionExecution execution = call.getArgument(0);
             if (execution.getId().equals(first) && injectOnce.getAndSet(false)) {
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                     @Override
@@ -259,11 +275,13 @@ class ExecutionPollingPostgresIT {
                     }
                 });
             }
-            return true;
-        });
+            return call.callRealMethod();
+        }).when(lineageStore).enqueue(any());
         assertThatCode(service::syncRunningExecutions).doesNotThrowAnyException();
         assertThat(status(first)).isEqualTo("running");
+        assertThat(lineageStore.status(first)).isNull();
         assertThat(status(second)).isEqualTo("success");
+        assertThat(lineageStore.status(second).status()).isEqualTo("PENDING");
         service.syncRunningExecutions();
         assertThat(status(first)).isEqualTo("success");
     }

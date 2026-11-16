@@ -48,7 +48,8 @@ class PlatformInfraClientManagedFileTest {
             .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":false}}", MediaType.APPLICATION_JSON));
         server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
             .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":true}}", MediaType.APPLICATION_JSON));
-        assertThat(client.syncIngestionExecutionLineage(task(), execution())).isFalse();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.syncIngestionExecutionLineage(task(), execution()))
+            .isInstanceOf(IllegalStateException.class);
         assertThat(client.syncIngestionExecutionLineage(task(), execution())).isTrue();
         server.verify();
     }
@@ -59,7 +60,8 @@ class PlatformInfraClientManagedFileTest {
         MockRestServiceServer server = server(client);
         server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
             .andRespond(withServerError());
-        assertThat(client.syncIngestionExecutionLineage(task(), execution())).isFalse();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.syncIngestionExecutionLineage(task(), execution()))
+            .isInstanceOf(org.springframework.web.client.HttpServerErrorException.class);
         server.verify();
     }
 

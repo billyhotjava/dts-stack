@@ -139,12 +139,18 @@ public class IngestionTaskService {
     private final TransactionTemplate txTemplate;
     private final Executor ingestionTaskExecutor;
     private IngestionAccessContractService accessContractService;
+    private IngestionLineageDeliveryStore lineageDeliveryStore;
     private com.yuzhi.dts.ingestion.service.etl.ModelBindingRemovalPolicy modelBindingRemovalPolicy;
     private IngestionTaskSecretMigrationService secretMigrationService;
     private IngestionRequiresNewExecutor requiresNewExecutor;
     private RollbackRecoveryService rollbackRecoveryService;
     private JdbcMetadataService jdbcMetadataService;
     private com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard;
+
+    @Autowired
+    void setLineageDeliveryStore(IngestionLineageDeliveryStore lineageDeliveryStore) {
+        this.lineageDeliveryStore = lineageDeliveryStore;
+    }
 
     public IngestionTaskService(
         IngestionTaskRepository taskRepository,
@@ -1140,7 +1146,6 @@ public class IngestionTaskService {
             if (rollbackRecoveryService != null) {
                 rollbackRecoveryService.recordSuccessfulRevalidation(completedTask, completedExecution);
             }
-            syncExecutionLineageQuietly(completedTask, completedExecution);
             auditApiExecution(completedTask, completedExecution, true, null);
             log.info("Completed API execution {} for task ID: {}", completedExecution.getExecutionId(), taskId);
         } catch (Exception ex) {
@@ -1159,7 +1164,6 @@ public class IngestionTaskService {
                 finalizeApiExecutionFailure(taskId, executionId, failedTask, failureMessage)
             );
             if (failedExecution != null) {
-                syncExecutionLineageQuietly(failedTask, failedExecution);
                 auditApiExecution(failedTask, failedExecution, false, failureMessage);
             }
             if (integrationFailure != null) {
@@ -1353,7 +1357,6 @@ public class IngestionTaskService {
             }
             IngestionExecution started = txTemplate.execute(status -> saveTriggerRunning(launchTask, execution, airflowEnabled));
             if (started == null) return;
-            if (!airflowEnabled) syncExecutionLineageQuietly(launchTask, started);
             Map<String, Object> meta = new LinkedHashMap<>();
             meta.put("taskId", taskId);
             meta.put("executionId", executionId);
@@ -1440,10 +1443,9 @@ public class IngestionTaskService {
             IngestionExecution current = executionRepository.findByIdForUpdate(executionId).orElse(null);
             if (current == null || !statusEquals(current.getStatus(), "preparing")
                 || !java.util.Objects.equals(claimId, current.getPreparationClaimId())) return null;
-            markExecutionFailed(current, runtimeTask == null ? current.getTask() : runtimeTask, message, false);
+            markExecutionFailed(current, runtimeTask == null ? current.getTask() : runtimeTask, message);
             return current;
         });
-        if (failed != null) syncExecutionLineageQuietly(runtimeTask == null ? failed.getTask() : runtimeTask, failed);
     }
 
     private void recordUnconfirmedTrigger(Long executionId, UUID claimId, String detail) {
@@ -1516,10 +1518,6 @@ public class IngestionTaskService {
     }
 
     private void markExecutionFailed(IngestionExecution execution, IngestionTask task, String failureMessage) {
-        markExecutionFailed(execution, task, failureMessage, true);
-    }
-
-    private void markExecutionFailed(IngestionExecution execution, IngestionTask task, String failureMessage, boolean syncLineage) {
         IngestionTask canonicalTask = execution != null && execution.getTask() != null
             ? execution.getTask()
             : task;
@@ -1551,7 +1549,6 @@ public class IngestionTaskService {
             if (StringUtils.hasText(failureMessage)) meta.put("error", failureMessage);
             appendManagedFileLandingAuditMeta(task != null ? task : canonicalTask, meta);
             auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, canonicalTask.getName(), meta);
-            if (syncLineage) syncExecutionLineageQuietly(task != null ? task : canonicalTask, execution);
         }
     }
 
@@ -1650,6 +1647,7 @@ public class IngestionTaskService {
         execution.setTargetTables(runtimeExecution.getTargetTables());
         markPostIngestionQualityPending(execution);
         executionRepository.save(execution);
+        lineageDeliveryStore.enqueue(execution);
         canonicalTask.setLastExecutedAt(execution.getEndTime());
         canonicalTask.setLastExecutionStatus("success");
         taskRepository.save(canonicalTask);
@@ -1839,54 +1837,6 @@ public class IngestionTaskService {
         }
         Map<String, Object> value = OBJECT_MAPPER.convertValue(node, MAP_TYPE);
         return value == null ? Map.of() : value;
-    }
-
-    private void syncExecutionLineageQuietly(IngestionTask task, IngestionExecution execution) {
-        if (task == null || execution == null) {
-            return;
-        }
-        try {
-            boolean synced = platformInfraClient.syncIngestionExecutionLineage(task, execution);
-            if (!synced) {
-                auditService.auditAction(
-                    "INGESTION_LINEAGE_SYNC",
-                    AuditStage.FAIL,
-                    task.getName(),
-                    lineageFailureMeta(task, execution, "platform-sync-returned-false")
-                );
-                return;
-            }
-            if (isApiSourceTask(task)) {
-                boolean emitted = platformInfraClient.emitIngestionOpenLineageEvent(task, execution);
-                if (!emitted) {
-                    log.debug("API OpenLineage event skipped or not emitted for task {} execution {}", task.getId(), execution.getId());
-                }
-            }
-        } catch (RuntimeException ex) {
-            log.warn(
-                "Failed to sync ingestion execution lineage for task {} execution {} errorType={}",
-                task.getId(),
-                execution.getId(),
-                ex.getClass().getSimpleName()
-            );
-            auditService.auditAction(
-                "INGESTION_LINEAGE_SYNC",
-                AuditStage.FAIL,
-                task.getName(),
-                lineageFailureMeta(task, execution, ex.getClass().getSimpleName())
-            );
-        }
-    }
-
-    private Map<String, Object> lineageFailureMeta(IngestionTask task, IngestionExecution execution, String reason) {
-        Map<String, Object> meta = new LinkedHashMap<>();
-        meta.put("taskId", task != null ? task.getId() : null);
-        meta.put("taskName", task != null ? task.getName() : null);
-        meta.put("executionId", execution != null ? execution.getId() : null);
-        meta.put("batchId", execution != null ? execution.getBatchId() : null);
-        meta.put("status", execution != null ? execution.getStatus() : null);
-        if (StringUtils.hasText(reason)) meta.put("reason", reason);
-        return meta;
     }
 
     private String generateBatchId(Long taskId) {

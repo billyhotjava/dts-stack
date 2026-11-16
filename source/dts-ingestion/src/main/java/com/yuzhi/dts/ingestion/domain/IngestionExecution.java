@@ -74,6 +74,9 @@ public class IngestionExecution {
     @Column(name = "quality_workflow_attempt_count", nullable = false)
     private int qualityWorkflowAttemptCount = 0;
 
+    @Column(name = "quality_workflow_max_attempts", nullable = false)
+    private int qualityWorkflowMaxAttempts = 3;
+
     @Column(name = "quality_workflow_next_retry_at")
     private Instant qualityWorkflowNextRetryAt;
 
@@ -303,6 +306,14 @@ public class IngestionExecution {
 
     public void setQualityWorkflowAttemptCount(int qualityWorkflowAttemptCount) {
         this.qualityWorkflowAttemptCount = qualityWorkflowAttemptCount;
+    }
+
+    public int getQualityWorkflowMaxAttempts() {
+        return qualityWorkflowMaxAttempts;
+    }
+
+    public void setQualityWorkflowMaxAttempts(int qualityWorkflowMaxAttempts) {
+        this.qualityWorkflowMaxAttempts = qualityWorkflowMaxAttempts;
     }
 
     public Instant getQualityWorkflowNextRetryAt() {

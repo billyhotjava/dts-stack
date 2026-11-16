@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="f2-quality-retry-budget-20261116" author="dts">
+        <addColumn tableName="ingestion_execution">
+            <column name="quality_workflow_max_attempts" type="integer" defaultValueNumeric="3">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <sql>ALTER TABLE ingestion_execution ADD CONSTRAINT ck_ingestion_quality_retry_budget
+            CHECK(quality_workflow_max_attempts &gt; 0)</sql>
+        <rollback>
+            <sql>ALTER TABLE ingestion_execution DROP CONSTRAINT ck_ingestion_quality_retry_budget</sql>
+            <dropColumn tableName="ingestion_execution" columnName="quality_workflow_max_attempts"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

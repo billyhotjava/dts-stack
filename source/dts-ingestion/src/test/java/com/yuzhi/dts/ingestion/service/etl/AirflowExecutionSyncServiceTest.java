@@ -33,6 +33,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 @ExtendWith(MockitoExtension.class)
 class AirflowExecutionSyncServiceTest {
+    private final com.yuzhi.dts.ingestion.service.IngestionLineageDeliveryStore lineageDeliveryStore =
+        org.mockito.Mockito.mock(com.yuzhi.dts.ingestion.service.IngestionLineageDeliveryStore.class);
 
     @Mock
     private IngestionExecutionRepository executionRepository;
@@ -70,7 +72,7 @@ class AirflowExecutionSyncServiceTest {
             airflowClient,
             airflowProperties,
             settingsService,
-            platformInfraClient,
+            lineageDeliveryStore,
             incrementalSyncService,
             auditService,
             org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class)
@@ -141,7 +143,7 @@ class AirflowExecutionSyncServiceTest {
             metaCaptor.capture()
         );
         assertThat(metaCaptor.getValue()).containsEntry("failureCategory", ExecutionFailureClassifier.CATEGORY_PERMISSION);
-        verify(platformInfraClient).syncIngestionExecutionLineage(any(IngestionTask.class), any(IngestionExecution.class));
+        verify(lineageDeliveryStore, never()).enqueue(any());
         verify(incrementalSyncService, never()).updateCheckpointOnSuccess(any(), any());
     }
 
@@ -155,7 +157,7 @@ class AirflowExecutionSyncServiceTest {
 
         syncService.syncRunningExecutions();
 
-        verify(platformInfraClient).syncIngestionExecutionLineage(any(IngestionTask.class), any(IngestionExecution.class));
+        verify(lineageDeliveryStore).enqueue(execution);
         verify(incrementalSyncService).updateCheckpointOnSuccess(any(IngestionTask.class), any(IngestionExecution.class));
         verify(auditService, never()).auditAction(eq("INGESTION_TASK_EXECUTE"), eq(AuditStage.FAIL), any(), any());
     }

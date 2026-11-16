@@ -446,41 +446,20 @@ public class PlatformInfraClient {
         headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
         headers.setContentType(MediaType.APPLICATION_JSON);
         applyServiceHeaders(headers);
-        try {
-            ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(payload, headers), Map.class);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                LOG.warn("Platform ingestion lineage sync returned status={}", response.getStatusCode().value());
-                return false;
-            }
-            if (managedFile && (response.getBody() == null || !(response.getBody().get("data") instanceof Map<?, ?> data)
-                || !Boolean.TRUE.equals(data.get("synced")))) {
-                LOG.warn("Platform managed file catalog publication was not acknowledged for task={}", task.getId());
-                return false;
-            }
-            return true;
-        } catch (HttpStatusCodeException ex) {
-            LOG.warn("Platform ingestion lineage sync failed status={} body={}", ex.getStatusCode().value(), ex.getResponseBodyAsString());
-        } catch (Exception ex) {
-            LOG.warn("Platform ingestion lineage sync failed: {}", ex.getMessage());
+        ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(payload, headers), Map.class);
+        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null
+            || !(response.getBody().get("data") instanceof Map<?, ?> data) || !Boolean.TRUE.equals(data.get("synced"))) {
+            throw new IllegalStateException("平台未确认原执行的目录登记");
         }
-        return false;
+        return true;
     }
 
     private List<Map<String, Object>> schemaSnapshotEvidence(IngestionExecution execution) {
         if (execution == null || execution.getId() == null) {
             return List.of();
         }
-        try {
-            return schemaSnapshotRepository.findByExecution_IdOrderByCreatedDateDesc(execution.getId())
-                .stream()
-                .map(this::toSchemaSnapshotEvidence)
-                .toList();
-        } catch (RuntimeException ex) {
-            // Lineage delivery must remain available while a historical deployment is
-            // being upgraded and the snapshot table is not ready yet.
-            LOG.warn("Ingestion schema snapshot evidence unavailable for execution={}: {}", execution.getId(), ex.getMessage());
-            return List.of();
-        }
+        return schemaSnapshotRepository.findByExecution_IdOrderByCreatedDateDesc(execution.getId())
+            .stream().map(this::toSchemaSnapshotEvidence).toList();
     }
 
     private Map<String, Object> toSchemaSnapshotEvidence(IngestionSchemaSnapshot snapshot) {

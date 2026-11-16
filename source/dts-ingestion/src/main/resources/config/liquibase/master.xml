@@ -48,4 +48,6 @@
 
     <include file="config/liquibase/changelog/20261116_05_ingestion_history_sync.xml"/>
     <include file="config/liquibase/changelog/20261116_06_ingestion_attempt_order_index.xml"/>
+    <include file="config/liquibase/changelog/20261116_07_ingestion_lineage_delivery.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261116_08_ingestion_quality_retry_budget.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
