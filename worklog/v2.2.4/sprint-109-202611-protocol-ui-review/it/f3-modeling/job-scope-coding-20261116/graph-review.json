@@ -1,0 +1,138 @@
+{
+  "status": "ANALYZED_PROCESS_COVERAGE_UNRESOLVED",
+  "testsExecuted": false,
+  "formalBuildExecuted": false,
+  "deploymentExecuted": false,
+  "index": {
+    "symbols": 200671,
+    "relationships": 512488,
+    "flows": 1053,
+    "maxInjectedSiblings": 512
+  },
+  "globalGraphCoverage": "UNRESOLVED",
+  "analysis": {
+    "ModelSpecApplicationService": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 137,
+        "processes_affected": 0,
+        "modules_affected": 8
+      },
+      "flags": []
+    },
+    "CandidatePublicationRepository": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 36,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "flags": []
+    },
+    "DbtScopedProjectService": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 34,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "flags": []
+    },
+    "PlanOperationalRunRepository": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 25,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "PlanOperationalRunService": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 20,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "ModelingExecutionAuthorization": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 18,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "PlanExecutionDeploymentService": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 19,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "PlanExecutionDeploymentRepository": {
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 12,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "PlanExecutionHealthRepository": {
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 13,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "PlanExecutionPublicationPicker": {
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 2
+      },
+      "flags": []
+    },
+    "modelSpecApi.ts": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 75,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "staged": {
+      "summary": {
+        "changed_count": 136,
+        "affected_count": 0,
+        "changed_files": 31,
+        "risk_level": "low"
+      },
+      "flags": []
+    },
+    "all": {
+      "summary": {
+        "changed_count": 202,
+        "affected_count": 0,
+        "changed_files": 50,
+        "risk_level": "low"
+      },
+      "flags": []
+    }
+  },
+  "notes": [
+    "detect_changes reports zero affected execution flows; this is not evidence of no callers or safe impact. Repeat before commit and retain unresolved process coverage.",
+    "Class/function impact reports nonzero callers with HIGH/CRITICAL risk and no partial/truncated flags; frontend entry mapping and Spring endpoint annotations were inspected.",
+    "Global directory/callable/process caps remain; no claim of exhaustive impact coverage.",
+    "No feature, database, regression, browser tests or test execution in this batch. Existing test callers will be migrated during the deferred validation phase."
+  ]
+}

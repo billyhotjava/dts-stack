@@ -80,8 +80,8 @@ public class ModelMaterializationSourceSnapshotRepository {
           join modeling_plan_execution_binding binding
             on binding.id = dispatch.binding_id
            and binding.tenant_id = dispatch.tenant_id
-           and binding.version = dispatch.binding_version
            and binding.execution_target_key = dispatch.execution_target_key
+           and binding.desired_scope_checksum = dispatch.scope_checksum
           join modeling_pipeline_run pipeline_run
             on pipeline_run.pipeline_run_group_id = dispatch.id
            and pipeline_run.run_purpose = 'OPERATIONAL_RUN'
@@ -104,7 +104,7 @@ public class ModelMaterializationSourceSnapshotRepository {
            and release_event.model_revision = pipeline_run.model_revision
            and release_event.model_checksum = pipeline_run.model_checksum
            and release_event.event_type = 'RELEASE'
-           and release_event.status = 'PUBLISHED'
+           and release_event.status in ('PUBLISHED', 'ROLLED_BACK')
            and release_event.details_json ->> 'executionTargetKey' = binding.execution_target_key
            and release_event.details_json ->> 'environment' = binding.environment
            and release_event.details_json ->> 'targetIdentifier' = binding_entry.target_identifier

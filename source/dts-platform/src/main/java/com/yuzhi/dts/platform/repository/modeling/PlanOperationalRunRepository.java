@@ -95,10 +95,17 @@ public class PlanOperationalRunRepository {
             dagRunId
         );
         if (replay.isPresent()) return replay.orElseThrow().asReplay();
-        if (hasActiveRun(tenant, bindingId)) {
+        if (binding.dependencyBundleChecksum() == null) {
+            throw failure("MODEL_DEPLOYMENT_BUNDLE_REQUIRED",
+                "该任务尚未固定依赖包，请重新部署已发布版本", Kind.CONFLICT);
+        }
+        if (binding.activationRequired() || !Boolean.FALSE.equals(binding.airflowPaused())) {
+            throw failure("MODEL_PLAN_BINDING_PAUSED", "运行计划尚未启用或已暂停", Kind.CONFLICT);
+        }
+        if (hasActiveRun(tenant, bindingId) || hasOverlappingOutput(binding)) {
             throw failure(
                 "MODEL_OPERATIONAL_RUN_CONCURRENT",
-                "Another operational run is active for this plan binding",
+                "相同目标表已有运行实例，请等待该实例结束后再提交",
                 Kind.CONFLICT
             );
         }
@@ -251,6 +258,24 @@ public class PlanOperationalRunRepository {
         );
     }
 
+    public String deploymentBundleChecksum(UUID groupId) {
+        var checksums = jdbcTemplate.query("""
+            select binding.dependency_bundle_checksum
+              from modeling_operational_run_dispatch dispatch
+              join modeling_plan_execution_binding binding
+                on binding.id=dispatch.binding_id and binding.tenant_id=dispatch.tenant_id
+               and binding.desired_scope_checksum=dispatch.scope_checksum
+               and binding.execution_target_key=dispatch.execution_target_key
+             where dispatch.id=?
+            """, (row,n) -> row.getString("dependency_bundle_checksum"), groupId);
+        if (checksums.size()!=1 || checksums.getFirst()==null
+            || !checksums.getFirst().matches("^[0-9a-f]{64}$")) {
+            throw failure("MODEL_DEPLOYMENT_BUNDLE_REQUIRED",
+                "该任务尚未固定依赖包，请重新部署已发布版本", Kind.CONFLICT);
+        }
+        return checksums.getFirst();
+    }
+
     @Transactional(readOnly = true)
     public OperationalScope loadScope(UUID groupId) {
         List<ScopeArtifactRow> rows = jdbcTemplate.query(
@@ -271,7 +296,8 @@ public class PlanOperationalRunRepository {
               join modeling_plan_execution_binding b
                 on b.id = d.binding_id
                and b.tenant_id = d.tenant_id
-               and b.version = d.binding_version
+               and b.desired_scope_checksum = d.scope_checksum
+               and b.execution_target_key = d.execution_target_key
               join modeling_pipeline_run pr
                 on pr.tenant_id = d.tenant_id
                and pr.pipeline_run_group_id = d.id
@@ -807,7 +833,8 @@ public class PlanOperationalRunRepository {
               join modeling_plan_execution_binding b
                 on b.tenant_id = d.tenant_id
                and b.id = d.binding_id
-               and b.version = d.binding_version
+               and b.desired_scope_checksum = d.scope_checksum
+               and b.execution_target_key = d.execution_target_key
               join modeling_plan_execution_binding_entry e
                 on e.tenant_id = pr.tenant_id
                and e.binding_id = d.binding_id
@@ -1069,12 +1096,23 @@ public class PlanOperationalRunRepository {
         UUID planId,
         UUID bindingId
     ) {
+        // Serialize only durable claim creation with deployment changes; no warehouse computation holds this lock.
+        List<UUID> plans = jdbcTemplate.query("""
+            select plan.id from modeling_warehouse_plan plan
+              join modeling_plan_execution_binding binding
+                on binding.plan_id=plan.id and binding.tenant_id=plan.tenant_id
+             where binding.tenant_id=? and binding.id=?
+               and (?::uuid is null or plan.id=?::uuid)
+             for update of plan
+            """, (row,n) -> row.getObject("id", UUID.class), tenantId, bindingId, planId, planId);
+        if (plans.isEmpty()) throw failure("MODEL_PLAN_BINDING_NOT_FOUND",
+            "Plan execution binding does not exist", Kind.NOT_FOUND);
         List<BindingScope> rows = jdbcTemplate.query(
             """
             select id, tenant_id, plan_id, environment,
                    execution_target_key, version, dag_id,
                    deployment_status, desired_scope_checksum,
-                   desired_deployment_checksum, deployed_checksum
+                   desired_deployment_checksum, deployed_checksum, activation_required, airflow_paused, dependency_bundle_checksum
               from modeling_plan_execution_binding
              where tenant_id = ? and id = ?
                and (?::uuid is null or plan_id = ?::uuid)
@@ -1092,7 +1130,10 @@ public class PlanOperationalRunRepository {
                     row.getString("deployment_status"),
                     row.getString("desired_scope_checksum"),
                     row.getString("desired_deployment_checksum"),
-                    row.getString("deployed_checksum")
+                    row.getString("deployed_checksum"),
+                    row.getBoolean("activation_required"),
+                    row.getObject("airflow_paused", Boolean.class),
+                    row.getString("dependency_bundle_checksum")
                 ),
             tenantId,
             bindingId,
@@ -1107,6 +1148,25 @@ public class PlanOperationalRunRepository {
             );
         }
         return rows.getFirst();
+    }
+
+    private boolean hasOverlappingOutput(BindingScope binding) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+            select exists(
+                select 1 from modeling_plan_execution_binding_entry requested
+                  join modeling_plan_execution_binding_entry other
+                    on other.tenant_id=requested.tenant_id
+                   and other.target_identifier=requested.target_identifier
+                  join modeling_plan_execution_binding prior
+                    on prior.id=other.binding_id and prior.tenant_id=other.tenant_id
+                   and prior.plan_id=? and prior.environment=? and prior.execution_target_key=?
+                  join modeling_pipeline_run claim
+                    on claim.tenant_id=prior.tenant_id and claim.execution_binding_id=prior.id
+                   and claim.run_purpose='OPERATIONAL_RUN' and claim.operational_active_claim_key is not null
+                 where requested.tenant_id=? and requested.binding_id=?
+            )
+            """, Boolean.class, binding.planId(), binding.environment(), binding.executionTargetKey(),
+            binding.tenantId(), binding.id()));
     }
 
     private void requireCompleteOperationalScope(UUID groupId, int actualSize) {
@@ -1367,7 +1427,10 @@ public class PlanOperationalRunRepository {
         String deploymentStatus,
         String desiredScopeChecksum,
         String desiredDeploymentChecksum,
-        String deployedChecksum
+        String deployedChecksum,
+        boolean activationRequired,
+        Boolean airflowPaused,
+        String dependencyBundleChecksum
     ) {}
 
     private record ScopeEntry(

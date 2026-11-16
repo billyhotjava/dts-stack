@@ -32,7 +32,7 @@ public class PlanExecutionHealthRepository {
     ) {
         return jdbcTemplate.query(
             """
-            select b.id, b.version, b.environment, b.schedule_mode,
+            select b.id, b.version, b.job_revision, b.dependency_bundle_checksum, b.environment, b.schedule_mode,
                    b.cron_expression, b.timezone,
                    b.effective_schedule, b.effective_timezone,
                    b.deployment_status, b.desired_scope_checksum,
@@ -94,7 +94,7 @@ public class PlanExecutionHealthRepository {
               ) observation on true
              where b.tenant_id = ? and b.plan_id = ?
              group by
-                   b.id, b.version, b.environment, b.schedule_mode,
+                   b.id, b.version, b.job_revision, b.dependency_bundle_checksum, b.environment, b.schedule_mode,
                    b.cron_expression, b.timezone,
                    b.effective_schedule, b.effective_timezone,
                    b.deployment_status, b.desired_scope_checksum,
@@ -152,7 +152,9 @@ public class PlanExecutionHealthRepository {
             (Boolean) row.getObject("relation_exists"),
             row.getString("relation_error_code"),
             row.getString("relation_name"),
-            instant(row.getTimestamp("observed_at"))
+            instant(row.getTimestamp("observed_at")),
+            row.getInt("job_revision"),
+            row.getString("dependency_bundle_checksum")
         );
     }
 
@@ -200,6 +202,8 @@ public class PlanExecutionHealthRepository {
         Boolean latestRelationExists,
         String latestRelationErrorCode,
         String latestPhysicalRelation,
-        Instant latestRelationObservedAt
+        Instant latestRelationObservedAt,
+        int jobRevision,
+        String dependencyBundleChecksum
     ) {}
 }

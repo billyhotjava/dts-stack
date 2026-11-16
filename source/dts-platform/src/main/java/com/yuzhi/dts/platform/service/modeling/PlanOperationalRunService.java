@@ -307,7 +307,7 @@ public class PlanOperationalRunService {
             }
             if (unavailable instanceof PlanExecutionException execution) {
                 if ("MODEL_OPERATIONAL_AIRFLOW_SUBMISSION_UNKNOWN".equals(execution.code())) return;
-                if (Set.of("MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISSING", "MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISMATCH")
+                if (Set.of("MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISSING", "MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISMATCH", "MODEL_DEPLOYMENT_BUNDLE_REQUIRED")
                     .contains(execution.code())) {
                     runs.finalizeFailed(opened.pipelineRunGroupId(), execution.code(), now);
                     return;
@@ -412,12 +412,13 @@ public class PlanOperationalRunService {
                 restored.token()
             );
         }
+        String dependencyBundleChecksum = runs.deploymentBundleChecksum(opened.pipelineRunGroupId());
         ScopedCandidateProject project =
             scopedProjects.prepareCandidate(ImportedDbtSourceDefinitions.attach(
                 PinnedDbtSourceArtifacts.attach(scope.entries(), pinnedSources),
                 pinnedSources,
-                scopedProjects.workspaceSourceDefinitions()
-            ));
+                scopedProjects.sourceDefinitions(dependencyBundleChecksum)
+            ), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, dependencyBundleChecksum);
         ModelRuntimeSpecTokenCodec.IssuedToken issued =
             tokens.issue(opened.pipelineRunGroupId(), now);
         if (

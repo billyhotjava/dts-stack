@@ -44,7 +44,17 @@ public class ModelingExecutionAuthorization {
         return ModelingSystemExecution.open(run.tenantId(),run.planId());
     }
     private void requireBindingSnapshot(OpenedRun run) {
-        Integer count=jdbc.queryForObject("select count(*) from modeling_plan_execution_binding where tenant_id=? and id=? and plan_id=? and version=? and desired_scope_checksum=? and deployment_status='ACTIVE' and deployed_checksum=desired_deployment_checksum and coalesce(airflow_paused,false)=false", Integer.class,run.tenantId(),run.bindingId(),run.planId(),run.bindingVersion(),run.scopeChecksum());
+        Integer count=jdbc.queryForObject("""
+            select count(*) from modeling_operational_run_dispatch dispatch
+              join modeling_plan_execution_binding binding
+                on binding.id=dispatch.binding_id and binding.tenant_id=dispatch.tenant_id
+               and binding.desired_scope_checksum=dispatch.scope_checksum
+               and binding.execution_target_key=dispatch.execution_target_key
+             where dispatch.tenant_id=? and dispatch.id=? and dispatch.binding_id=?
+               and dispatch.binding_version=? and dispatch.scope_checksum=? and binding.plan_id=?
+               and binding.deployment_status='ACTIVE' and binding.deployed_checksum=binding.desired_deployment_checksum
+            """, Integer.class,run.tenantId(),run.pipelineRunGroupId(),run.bindingId(),run.bindingVersion(),
+            run.scopeChecksum(),run.planId());
         if (count==null || count!=1) throw denied("MODELING_EXECUTION_SCOPE_CHANGED");
     }
     private ModelingIdentityService.Scope openActor(String actor) {

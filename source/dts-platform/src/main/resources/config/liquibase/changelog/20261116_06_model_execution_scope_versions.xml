@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261116_06_model_execution_scope_versions" author="platform">
+        <comment>Explicit selected model scopes produce independent paused task revisions; existing bindings retain their ids and run references.</comment>
+        <addColumn tableName="modeling_plan_execution_binding">
+            <column name="job_key" type="varchar(64)"/>
+            <column name="dependency_bundle_checksum" type="varchar(64)"/>
+            <column name="job_revision" type="int" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <dropUniqueConstraint tableName="modeling_plan_execution_binding"
+            constraintName="uk_model_plan_execution_binding_scope"/>
+        <sql><![CDATA[
+            CREATE UNIQUE INDEX uk_model_execution_binding_legacy_scope
+                ON modeling_plan_execution_binding(tenant_id, plan_id, environment, execution_target_key)
+                WHERE job_key IS NULL;
+            CREATE UNIQUE INDEX uk_model_execution_binding_job_revision
+                ON modeling_plan_execution_binding(tenant_id, plan_id, environment, execution_target_key, job_key, job_revision)
+                WHERE job_key IS NOT NULL;
+            ALTER TABLE modeling_plan_execution_binding ADD CONSTRAINT ck_model_execution_binding_job_revision
+                CHECK (job_revision > 0 AND (job_key IS NULL OR
+                    (job_key ~ '^[0-9a-f]{64}$' AND dependency_bundle_checksum IS NOT NULL
+                     AND dependency_bundle_checksum ~ '^[0-9a-f]{64}$')));
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM modeling_plan_execution_binding WHERE job_key IS NOT NULL) THEN
+                        RAISE EXCEPTION 'ROLLBACK_BLOCKED_MODEL_EXECUTION_TASK_REVISIONS_EXIST';
+                    END IF;
+                END $$;
+            ]]></sql>
+            <sql><![CDATA[
+                ALTER TABLE modeling_plan_execution_binding DROP CONSTRAINT ck_model_execution_binding_job_revision;
+                DROP INDEX uk_model_execution_binding_job_revision;
+                DROP INDEX uk_model_execution_binding_legacy_scope;
+            ]]></sql>
+            <addUniqueConstraint tableName="modeling_plan_execution_binding"
+                columnNames="tenant_id,plan_id,environment,execution_target_key"
+                constraintName="uk_model_plan_execution_binding_scope"/>
+            <dropColumn tableName="modeling_plan_execution_binding" columnName="job_key"/>
+            <dropColumn tableName="modeling_plan_execution_binding" columnName="dependency_bundle_checksum"/>
+            <dropColumn tableName="modeling_plan_execution_binding" columnName="job_revision"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

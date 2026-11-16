@@ -4,15 +4,15 @@ import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationRepository
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationRepository.PublishedModelBinding;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
-import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.Binding;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.HashSet;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,29 +27,31 @@ public class PlanExecutionDeploymentService {
     private final ReleaseDutyResolver duties;
     private final PlanExecutionHealthService health;
     private final AirflowClient airflow;
+    private final DbtScopedProjectService scopedProjects;
 
     public PlanExecutionDeploymentService(PlanExecutionDeploymentRepository deployments, ModelReleaseCandidateRepository candidates,
         CandidatePublicationRepository publications, ModelSpecApplicationService models, ModelSpecPlanWriteAccessPort access,
-        ReleaseDutyResolver duties, PlanExecutionHealthService health, AirflowClient airflow) {
+        ReleaseDutyResolver duties, PlanExecutionHealthService health, AirflowClient airflow, DbtScopedProjectService scopedProjects) {
         this.deployments=deployments; this.candidates=candidates; this.publications=publications; this.models=models;
-        this.access=access; this.duties=duties; this.health=health; this.airflow=airflow;
+        this.access=access; this.duties=duties; this.health=health; this.airflow=airflow; this.scopedProjects=scopedProjects;
     }
 
     @Transactional(readOnly=true)
     public List<Publication> publications(String tenant, String actor, UUID plan) {
         // Reuse the existing plan read gate before exposing model names or release facts.
-        health.workspace(tenant, actor, plan);
-        var bindings = deployments.bindings(tenant, plan, false);
+        health.requireReadAccess(tenant, actor, plan);
         List<Publication> result = new ArrayList<>();
         for (UUID id : deployments.publishedTargets(tenant, plan)) {
             var candidate = candidates.find(tenant, id).orElseThrow();
             var scope = publications.loadPublishedScope(candidate);
             if (scope.isEmpty()) continue;
             try {
-                var names = scope.stream().map(entry -> models.get(tenant, entry.modelSpecId()).name() + " · r" + entry.modelRevision()).toList();
-                var binding = matching(bindings, candidate);
+                var entries = scope.stream().map(entry -> new PublicationEntry(
+                    entry.releaseId(), entry.modelSpecId(), entry.modelRevision(),
+                    models.get(tenant, entry.modelSpecId()).name())).toList();
+                var names = entries.stream().map(entry -> entry.name() + " · r" + entry.modelRevision()).toList();
                 result.add(new Publication(id, candidate.version(), candidate.environment(), names, releaseIds(scope),
-                    binding == null ? 0 : binding.version(), canOperate(tenant, actor, plan) && (binding == null || !binding.running() && !"DEPLOYING".equals(binding.status()))));
+                    canOperate(tenant, actor, plan), entries));
             } catch (ModelSpecException denied) {
                 if (denied.kind() != ModelSpecException.Kind.FORBIDDEN && denied.kind() != ModelSpecException.Kind.NOT_FOUND) throw denied;
             }
@@ -58,21 +60,58 @@ public class PlanExecutionDeploymentService {
     }
 
     @Transactional
-    public void deploy(String tenant, String actor, UUID plan, DeployRequest request) {
+    public PlanExecutionDeploymentRepository.Deployment deploy(String tenant, String actor, UUID plan, DeployRequest request) {
         requireOperator(tenant, actor, plan);
-        if (request == null || request.candidateId() == null || request.releaseIds() == null) throw conflict();
+        if (request == null || request.candidateId() == null || request.deploymentId() == null
+            || request.releaseIds() == null || request.releaseIds().isEmpty() || request.releaseIds().size() > 100
+            || request.releaseIds().stream().anyMatch(java.util.Objects::isNull)
+            || new HashSet<>(request.releaseIds()).size() != request.releaseIds().size()) {
+            throw new PlanExecutionException("MODEL_PLAN_DEPLOY_SELECTION_REQUIRED",
+                "请选择1至100个不重复的已发布模型，并提供部署请求标识", Kind.INVALID);
+        }
         candidates.lockPlanForCandidate(tenant, plan);
+        var replay = deployments.replay(tenant, plan, request.deploymentId(), actor, request.releaseIds());
+        if (replay.isPresent()) {
+            access.requireBindingOperation(tenant, plan, request.deploymentId(), actor);
+            return replay.orElseThrow();
+        }
         var candidate = candidates.find(tenant, request.candidateId()).orElseThrow(PlanExecutionDeploymentService::conflict);
-        if (!plan.equals(candidate.planId()) || !"PUBLISHED".equals(candidate.status().name()) || candidate.version() != request.candidateVersion()) throw conflict();
-        var scope = publications.loadPublishedScope(candidate);
-        if (scope.isEmpty() || !releaseIds(scope).equals(request.releaseIds().stream().sorted().toList())) throw conflict();
-        access.requireOperation(tenant, scope.stream().map(PublishedModelBinding::modelSpecId).toList(), actor);
-        var binding = matching(deployments.bindings(tenant, plan, true), candidate);
-        if ((binding == null ? 0 : binding.version()) != request.bindingVersion()
-            || binding != null && (binding.running() || "DEPLOYING".equals(binding.status()))) throw conflict();
-        // Explicit replacement requires a paused runtime; failed remote calls leave the prior binding intact.
-        if (binding != null && airflow.setDagPaused(binding.dagId(), true).isEmpty()) throw unavailable();
-        publications.rebuildManualBinding(candidate, scope, actor, Instant.now());
+        if (!plan.equals(candidate.planId()) || !"PUBLISHED".equals(candidate.status().name())
+            || candidate.version() != request.candidateVersion()) throw conflict();
+        var selectedIds = new HashSet<>(request.releaseIds());
+        var selected = publications.loadPublishedScope(candidate).stream()
+            .filter(entry -> selectedIds.contains(entry.releaseId())).toList();
+        if (selected.size() != selectedIds.size()) throw conflict();
+        if (selected.stream().anyMatch(entry -> entry.modelRevision() < 1
+            || entry.dbtUniqueId() == null || !entry.dbtUniqueId().matches("^model\\.[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$")
+            || entry.targetIdentifier() == null || !entry.targetIdentifier().matches("^[A-Za-z_][A-Za-z0-9_]*$")
+            || entry.artifactChecksum() == null || !entry.artifactChecksum().matches("^[0-9a-f]{64}$")
+            || entry.dependencySnapshotChecksum() == null || !entry.dependencySnapshotChecksum().matches("^[0-9a-f]{64}$"))) {
+            throw new PlanExecutionException("MODEL_DEPLOYMENT_RELEASE_FACTS_INCOMPLETE",
+                "所选发布版本缺少完整的加工或产物引用，请补齐后再部署", Kind.CONFLICT);
+        }
+        if (selected.stream().map(PublishedModelBinding::targetIdentifier).distinct().count() != selected.size()) {
+            throw new PlanExecutionException("MODEL_DEPLOYMENT_OUTPUT_CONFLICT",
+                "所选模型包含重复产出表，请调整执行范围", Kind.CONFLICT);
+        }
+        access.requireOperation(tenant, selected.stream().map(PublishedModelBinding::modelSpecId).toList(), actor);
+        var project = scopedProjects.prepareCandidate(deployments.artifacts(candidate, selected));
+        var result = deployments.createSnapshot(candidate, selected, request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
+        scopedProjects.retainDeploymentProject(project.bundleChecksum());
+        return result;
+    }
+
+    @Transactional
+    public void pause(String tenant, String actor, UUID plan, UUID id, int version) {
+        requireOperator(tenant, actor, plan);
+        candidates.lockPlanForCandidate(tenant, plan);
+        var binding = deployments.bindings(tenant, plan, true).stream().filter(value -> value.id().equals(id)).findFirst()
+            .orElseThrow(PlanExecutionDeploymentService::conflict);
+        if (binding.version() != version) throw conflict();
+        access.requireBindingOperation(tenant, plan, id, actor);
+        var actual = airflow.setDagPaused(binding.dagId(), true);
+        if (actual.isEmpty() || !Boolean.TRUE.equals(actual.orElseThrow().get("is_paused"))) throw unavailable();
+        if (!deployments.pause(tenant, binding, actor)) throw conflict();
     }
 
     @Transactional
@@ -98,13 +137,11 @@ public class PlanExecutionDeploymentService {
     private void requireOperator(String tenant, String actor, UUID plan) {
         if (!canOperate(tenant, actor, plan)) throw new PlanExecutionException("MODEL_PLAN_DEPLOY_FORBIDDEN", "需要运行维护权限及建模规划操作权限", Kind.FORBIDDEN);
     }
-    private static Binding matching(List<Binding> bindings, CandidateView candidate) {
-        return bindings.stream().filter(binding -> Objects.equals(binding.environment(), candidate.environment())
-            && Objects.equals(binding.target(), candidate.executionTargetKey())).findFirst().orElse(null);
-    }
     private static List<UUID> releaseIds(List<PublishedModelBinding> scope) { return scope.stream().map(PublishedModelBinding::releaseId).sorted().toList(); }
     private static PlanExecutionException conflict() { return new PlanExecutionException("MODEL_PLAN_DEPLOY_CONFLICT", "发布范围或运行计划已变化，请刷新后重试", Kind.CONFLICT); }
     private static PlanExecutionException unavailable() { return new PlanExecutionException("MODEL_PLAN_DEPLOY_UNAVAILABLE", "暂时无法确认运行服务状态，请稍后重试", Kind.UNAVAILABLE); }
-    public record Publication(UUID candidateId, int candidateVersion, String environment, List<String> models, List<UUID> releaseIds, int bindingVersion, boolean canDeploy) {}
-    public record DeployRequest(UUID candidateId, int candidateVersion, List<UUID> releaseIds, int bindingVersion) {}
+    public record Publication(UUID candidateId, int candidateVersion, String environment, List<String> models,
+        List<UUID> releaseIds, boolean canDeploy, List<PublicationEntry> entries) {}
+    public record PublicationEntry(UUID releaseId, UUID modelSpecId, int modelRevision, String name) {}
+    public record DeployRequest(UUID candidateId, int candidateVersion, List<UUID> releaseIds, UUID deploymentId) {}
 }

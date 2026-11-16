@@ -977,7 +977,9 @@ export type PlanExecutionBinding = {
 	latestOperationalRun: PlanOperationalRun;
 	latestRelation: PlanExecutionRelationEvidence;
 	primaryBlocker?: PlanExecutionBlocker | null;
-	allowedActions: ("RUN_NOW" | "REPAIR_DEPLOYMENT" | "ENABLE")[];
+	allowedActions: ("RUN_NOW" | "REPAIR_DEPLOYMENT" | "ENABLE" | "PAUSE")[];
+	jobRevision: number;
+	modelCount: number;
 };
 
 export type PlanExecutionWorkspace = {
@@ -1465,18 +1467,26 @@ export const startStructureBuild = (
 
 export type PlanExecutionPublication = {
     candidateId: string; candidateVersion: number; environment: string; models: string[];
-    releaseIds: string[]; bindingVersion: number; canDeploy: boolean;
+    releaseIds: string[]; canDeploy: boolean;
+    entries: Array<{releaseId: string; modelSpecId: string; modelRevision: number; name: string}>;
 };
 export const listPlanExecutionPublications = (planId: string) => api.get<PlanExecutionPublication[]>({
     url: `${planExecutionBindingResource(planId)}/publications`, _skipErrorToast: true,
 } as any);
-export const deployPlanExecution = (planId: string, publication: PlanExecutionPublication) => api.post<void>({
+export type PlanExecutionDeployment = {bindingId: string; jobRevision: number; scopeChecksum: string; replayed: boolean};
+export const deployPlanExecution = (planId: string, publication: PlanExecutionPublication,
+    selection: {releaseIds: string[]; deploymentId: string}) => api.post<PlanExecutionDeployment>({
     url: `${planExecutionBindingResource(planId)}/deploy`,
     data: { candidateId: publication.candidateId, candidateVersion: publication.candidateVersion,
-        releaseIds: publication.releaseIds, bindingVersion: publication.bindingVersion }, _skipErrorToast: true,
+        releaseIds: selection.releaseIds, deploymentId: selection.deploymentId }, _skipErrorToast: true,
 } as any);
 export const enablePlanExecution = (planId: string, bindingId: string, version: number) => api.post<void>({
     url: `${planExecutionBindingResource(planId)}/${encodeURIComponent(bindingId)}/enable`, data: { version }, _skipErrorToast: true,
+} as any);
+
+export const pausePlanExecution = (planId: string, bindingId: string, version: number) => api.post<void>({
+    url: planExecutionBindingResource(planId) + "/" + encodeURIComponent(bindingId) + "/pause",
+    data: {version}, _skipErrorToast: true,
 } as any);
 
 export const getReleaseCandidate = (planId: string, candidateId: string) =>

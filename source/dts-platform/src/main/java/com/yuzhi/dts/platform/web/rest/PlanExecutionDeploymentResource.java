@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.DeployRequest;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.Publication;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.Deployment;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +31,20 @@ public class PlanExecutionDeploymentResource {
     }
     @PostMapping("/deploy")
     @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_OPERATORS)")
-    public ResponseEntity<ApiResponse<Void>> deploy(@PathVariable UUID planId, @RequestBody DeployRequest request) {
-        service.deploy(tenant, actors.currentActor().ownerId(), planId, request);
-        return ResponseEntity.accepted().body(ApiResponses.ok(null));
+    public ResponseEntity<ApiResponse<Deployment>> deploy(@PathVariable UUID planId, @RequestBody DeployRequest request) {
+        Deployment result = service.deploy(tenant, actors.currentActor().ownerId(), planId, request);
+        return ResponseEntity.status(result.replayed() ? 200 : 202).body(ApiResponses.ok(result));
     }
     @PostMapping("/{bindingId}/enable")
     @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_OPERATORS)")
     public ResponseEntity<ApiResponse<Void>> enable(@PathVariable UUID planId, @PathVariable UUID bindingId, @RequestBody EnableRequest request) {
         service.enable(tenant, actors.currentActor().ownerId(), planId, bindingId, request.version());
+        return ResponseEntity.accepted().body(ApiResponses.ok(null));
+    }
+    @PostMapping("/{bindingId}/pause")
+    @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_OPERATORS)")
+    public ResponseEntity<ApiResponse<Void>> pause(@PathVariable UUID planId, @PathVariable UUID bindingId, @RequestBody EnableRequest request) {
+        service.pause(tenant, actors.currentActor().ownerId(), planId, bindingId, request.version());
         return ResponseEntity.accepted().body(ApiResponses.ok(null));
     }
     @ExceptionHandler(PlanExecutionException.class)

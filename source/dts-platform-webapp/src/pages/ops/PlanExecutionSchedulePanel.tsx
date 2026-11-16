@@ -6,6 +6,7 @@ import {
 	getPlanExecutionWorkspace,
 	type PlanExecutionBinding,
 	type PlanOperationalRunResult,
+	pausePlanExecution,
 	repairPlanExecutionBinding,
 	runPlanExecutionNow,
 } from "@/api/modelSpecApi";
@@ -161,6 +162,24 @@ export function PlanExecutionSchedulePanel({
 		[load],
 	);
 
+	const pause = useCallback(
+		async (row: ScheduleRow) => {
+			setBusyBinding(row.binding.id);
+			setNotice("");
+			try {
+				await pausePlanExecution(row.plan.id, row.binding.id, row.binding.version);
+			} catch (error) {
+				setNotice(normalizeModelingRequestFailure(error, "暂停失败。").message);
+				return;
+			} finally {
+				setBusyBinding("");
+			}
+			setNotice("已暂停后续触发，正在运行的实例继续执行。");
+			await load();
+		},
+		[load],
+	);
+
 	const columns = useMemo<ColumnsType<ScheduleRow>>(
 		() => [
 			{
@@ -173,6 +192,15 @@ export function PlanExecutionSchedulePanel({
 							{row.binding.airflowDagId || "DAG 待生成"}
 						</Typography.Text>
 					</Space>
+				),
+			},
+			{
+				title: "任务版本与范围",
+				key: "jobRevision",
+				render: (_, row) => (
+					<span>
+						任务 r{row.binding.jobRevision} · {row.binding.modelCount} 个模型
+					</span>
 				),
 			},
 			{
@@ -240,6 +268,11 @@ export function PlanExecutionSchedulePanel({
 								查看实例
 							</Button>
 						) : null}
+						{row.binding.allowedActions.includes("PAUSE") ? (
+							<Button size="small" disabled={!!busyBinding} onClick={() => void pause(row)}>
+								暂停后续触发
+							</Button>
+						) : null}
 						{row.binding.allowedActions.includes("ENABLE") ? (
 							<Button size="small" disabled={Boolean(busyBinding)} onClick={() => void enable(row)}>
 								启用运行
@@ -269,7 +302,7 @@ export function PlanExecutionSchedulePanel({
 				),
 			},
 		],
-		[busyBinding, repair, runNow, enable, onViewRun],
+		[busyBinding, repair, runNow, enable, pause, onViewRun],
 	);
 
 	return (

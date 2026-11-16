@@ -118,3 +118,7 @@
 ## 2026-11-16 日期时间与选中节点声明检查编码阶段
 
 当前27项IN_PROGRESS、30项DRAFT、0项DONE。仅执行编译/类型/静态检查，新增功能及全量测试尚未运行；详见[实现和剩余范围](../../features/F3-数据建模完善与模块解耦/assets/implementation-timestamp-and-step-checks-20261116.md)。静态字段推导不代表真实数据预览通过。
+
+## 2026-11-16任务范围与依赖包编码
+
+见[job-scope-coding-20261116](job-scope-coding-20261116/README.md)，只记录源码静态检查，未执行测试。

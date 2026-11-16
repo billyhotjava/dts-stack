@@ -56,6 +56,7 @@ public class DbtScopedProjectService {
     private static final String STRUCTURE_MACRO = "macros/dts_structure_create.sql";
     private static final String STRUCTURE_PROOF = "dts_structure_build";
     private static final String ACTIVE_MARKER = ".dts-active";
+    private static final String DEPLOYMENT_MARKER = ".dts-deployment";
     private static final Duration MAX_SCOPED_AGE = Duration.ofHours(24);
     private static final int MAX_SCOPED_DIRS = 30;
     private static final int MAX_CANDIDATE_ENTRIES = 100;
@@ -95,11 +96,19 @@ public class DbtScopedProjectService {
     }
 
     public ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin) {
+        return prepareCandidate(entries, origin, null);
+    }
+
+    /** Rebuild runtime overlays only from the dependency bundle captured by explicit deployment. */
+    public ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
+        String dependencyBundleChecksum) {
         java.util.Objects.requireNonNull(origin, "candidate origin is required");
         Path workspaceDir = resolveWorkspaceDir();
+        Path dependencyDir = dependencyBundleChecksum == null
+            ? workspaceDir : verifyCandidateProject(dependencyBundleChecksum);
         Path scopedRoot = workspaceDir.resolve(SCOPED_ROOT_DIR);
         cleanupScopedRuns(scopedRoot);
-        CandidateOverlay overlay = validateCandidateOverlay(workspaceDir, entries);
+        CandidateOverlay overlay = validateCandidateOverlay(dependencyDir, entries);
         if (origin == CandidateOrigin.STRUCTURE_BUILD &&
             !Files.isRegularFile(workspaceDir.resolve(STRUCTURE_MACRO), LinkOption.NOFOLLOW_LINKS)) {
             throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_MISSING",
@@ -108,11 +117,11 @@ public class DbtScopedProjectService {
         Path temporary = scopedRoot.resolve(".candidate-" + UUID.randomUUID());
         try {
             Files.createDirectories(temporary);
-            copyRootFiles(workspaceDir, temporary);
-            copyDirectoryIfExists(workspaceDir.resolve("macros"), temporary.resolve("macros"));
-            copyVendoredPackages(workspaceDir, temporary);
-            copyDirectoryIfExists(workspaceDir.resolve("packages"), temporary.resolve("packages"));
-            copyCandidateDependencies(workspaceDir, temporary, overlay);
+            copyRootFiles(dependencyDir, temporary);
+            copyDirectoryIfExists(dependencyDir.resolve("macros"), temporary.resolve("macros"));
+            copyVendoredPackages(dependencyDir, temporary);
+            copyDirectoryIfExists(dependencyDir.resolve("packages"), temporary.resolve("packages"));
+            copyCandidateDependencies(dependencyDir, temporary, overlay);
             writeCandidateArtifacts(temporary, overlay, origin);
             if (origin == CandidateOrigin.STRUCTURE_BUILD) writeStructureProof(temporary);
             BundleDigest digest = digestDirectory(temporary);
@@ -153,7 +162,11 @@ public class DbtScopedProjectService {
 
     /** Normalized {@code source.table} identities that the deployed dbt workspace defines. */
     public Set<String> workspaceSourceDefinitions() {
-        Path workspaceDir = resolveWorkspaceDir();
+        return sourceDefinitions(null);
+    }
+
+    public Set<String> sourceDefinitions(String bundleChecksum) {
+        Path workspaceDir = bundleChecksum == null ? resolveWorkspaceDir() : verifyCandidateProject(bundleChecksum);
         Set<String> definitions = new java.util.TreeSet<>();
         try {
             for (Path modelsDir : modelRoots(workspaceDir)) {
@@ -175,6 +188,17 @@ public class DbtScopedProjectService {
             );
         }
         return Set.copyOf(definitions);
+    }
+
+    /** Deployment references survive normal run completion and age/count cleanup. */
+    public void retainDeploymentProject(String bundleChecksum) {
+        Path project = verifyCandidateProject(bundleChecksum);
+        try {
+            Files.write(project.resolveSibling(project.getFileName() + DEPLOYMENT_MARKER), new byte[0]);
+        } catch (IOException failure) {
+            throw new ScopedProjectException("MODEL_DEPLOYMENT_BUNDLE_RETAIN_FAILED",
+                "Unable to retain the deployed dbt dependency bundle", failure);
+        }
     }
 
     /** Marks a deterministic candidate bundle eligible for normal age/count cleanup. */
@@ -1430,7 +1454,8 @@ public class DbtScopedProjectService {
                 FileTime modified = lastModified(directory);
                 boolean expired = modified.toInstant().isBefore(cutoff);
                 boolean overflow = i >= MAX_SCOPED_DIRS;
-                boolean active = Files.isRegularFile(directory.resolve(ACTIVE_MARKER));
+                boolean active = Files.isRegularFile(directory.resolve(ACTIVE_MARKER))
+                    || Files.isRegularFile(directory.resolveSibling(directory.getFileName() + DEPLOYMENT_MARKER));
                 if (expired || (overflow && !active)) {
                     deleteRecursively(directory);
                 }

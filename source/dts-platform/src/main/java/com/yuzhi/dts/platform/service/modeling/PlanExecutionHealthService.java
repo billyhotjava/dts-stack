@@ -47,6 +47,10 @@ public class PlanExecutionHealthService {
         this.duties = Objects.requireNonNull(duties, "duties is required");
     }
 
+    public void requireReadAccess(String tenantId, String actorId, UUID planId) {
+        authorize(tenantId, actorId, planId);
+    }
+
     public WorkspaceView workspace(
         String tenantId,
         String actorId,
@@ -78,15 +82,17 @@ public class PlanExecutionHealthService {
         boolean scheduleMatches = scheduleMatches(binding, actual);
         boolean activeRun = Set.of("QUEUED", "SUBMITTED", "UNKNOWN")
             .contains(Objects.toString(binding.latestRunStatus(), ""));
+        boolean dependencyBundleFixed = binding.dependencyBundleChecksum() != null
+            && binding.dependencyBundleChecksum().matches("^[0-9a-f]{64}$");
         boolean executionAvailable =
-            operationalDagMatches(binding) &&
+            dependencyBundleFixed && operationalDagMatches(binding) &&
             "ACTIVE".equals(binding.deploymentStatus()) &&
             deploymentChecksumMatches &&
             "OBSERVED".equals(actual.state()) &&
             !Boolean.TRUE.equals(actual.paused()) &&
             !Boolean.TRUE.equals(binding.persistedAirflowPaused()) &&
             scheduleMatches;
-        boolean awaitingActivation = operationalDagMatches(binding) && "ACTIVE".equals(binding.deploymentStatus())
+        boolean awaitingActivation = dependencyBundleFixed && operationalDagMatches(binding) && "ACTIVE".equals(binding.deploymentStatus())
             && deploymentChecksumMatches && "OBSERVED".equals(actual.state()) && scheduleMatches
             && (Boolean.TRUE.equals(actual.paused()) || Boolean.TRUE.equals(binding.persistedAirflowPaused()));
         List<String> allowedActions = new ArrayList<>();
@@ -94,15 +100,21 @@ public class PlanExecutionHealthService {
             allowedActions.add("RUN_NOW");
         }
         if (access.operatorWithPlanAccess() && awaitingActivation && !activeRun) allowedActions.add("ENABLE");
+        if (access.operatorWithPlanAccess() && "OBSERVED".equals(actual.state())
+            && Boolean.FALSE.equals(actual.paused())) allowedActions.add("PAUSE");
         BlockerView blocker = blocker(
             binding,
             actual,
             deploymentChecksumMatches,
             scheduleMatches
         );
+        if (!dependencyBundleFixed) {
+            blocker = new BlockerView("MODEL_DEPLOYMENT_BUNDLE_REQUIRED",
+                "该历史任务尚未固定依赖包，请重新部署已发布版本", "RELEASE_OPERATOR");
+        }
         if (
             access.operatorWithPlanAccess() &&
-            !activeRun &&
+            dependencyBundleFixed && !activeRun &&
             !executionAvailable && !awaitingActivation &&
             Set.of("ACTIVE", "STALE", "FAILED", "UNKNOWN")
                 .contains(Objects.toString(binding.deploymentStatus(), "")) &&
@@ -150,7 +162,9 @@ public class PlanExecutionHealthService {
                 binding.latestRelationObservedAt()
             ),
             blocker,
-            List.copyOf(allowedActions)
+            List.copyOf(allowedActions),
+            binding.jobRevision(),
+            binding.entryCount()
         );
     }
 
@@ -470,7 +484,9 @@ public class PlanExecutionHealthService {
         OperationalRunView latestOperationalRun,
         RelationEvidenceView latestRelation,
         BlockerView primaryBlocker,
-        List<String> allowedActions
+        List<String> allowedActions,
+        int jobRevision,
+        int modelCount
     ) {}
 
     public record DagRunActual(

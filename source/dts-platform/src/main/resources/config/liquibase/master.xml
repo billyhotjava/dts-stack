@@ -311,4 +311,5 @@
     <include file="config/liquibase/changelog/20261116_03_ingestion_lineage_receipt.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_04_ingestion_lineage_delivery.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_05_model_publication_asset_handoff.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261116_06_model_execution_scope_versions.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
