@@ -3,5 +3,24 @@
 | Sprint | Feature | 本期目标 | Story / Task | 状态 |
 |---|---|---|---|---|
 | [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F1 协议差距界面补齐与评审](sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md) | 基于现有UI交付静态原型并共同评审，后台不开始 | 13 Story / 147 Task | IN_PROGRESS，待共同评审 |
+| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F2 数据集成完善与稳定性治理](sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md) | 数据集成可靠性、模块独立与来源联调；已补另一session实施交接，未开始产品实现 | 14 Story / 57 Task | DRAFT，必要规则/容量按切片落实 |
+| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F3 数据建模完善与模块解耦](sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md) | 独立生命周期+dbt可视化/离线ELT加工；新增20项仅设计 | 15 Story / 57 Task | DRAFT，产品未实施 |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F1 dts-admin 组织人员内部接口](sprint-110-202611-open-mdm-api/features/F1-admin主数据内部接口/README.md) | admin 按接入指南字段输出内部导出接口，换算规则只在 admin 实现 | 3 Task | READY（T02 为 P1，可选） |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F2 dts-dataservice 服务骨架与交付](sprint-110-202611-open-mdm-api/features/F2-dataservice服务骨架与交付/README.md) | 独立服务、独立库，只依赖 dts-pg，进入交付和升级 | 2 Task | READY |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F3 外部应用接入控制](sprint-110-202611-open-mdm-api/features/F3-外部应用接入控制/README.md) | 外部应用、令牌、接口授权、IP、限额、审计补送 | 4 Task | READY |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F4 主数据快照与对外接口](sprint-110-202611-open-mdm-api/features/F4-主数据对外接口/README.md) | 本地快照 + `/openapi/mdm/v1/*`，admin 停机仍可用 | 3 Task | READY |
+| [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F5 联调验收与文档定稿](sprint-110-202611-open-mdm-api/features/F5-联调验收与文档定稿/README.md) | 四阶段证据齐全后接入指南定稿 | 2 Task | DRAFT |
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
+
+Sprint109累计：3 Feature、42 Story、261 Task；F2累计57 Task全部DRAFT，原51项及S12编号不变，F1原任务和Jira状态不变。完整累计待办不等于已承诺时间盒范围；首批优先增量、取消与恢复，后续按容量选择，外部系统分别取得条件再联调。正式产品测试、构建/包、部署和真实业务验收均未执行。
+
+2026-11-14：F2新增S12三项承接状态事实、物理目标绑定与隔离验证；接入提交与质量/资产/模型发布分开，交付按实际切片判断前置。用户安排另一session实施F2，本session后续聚焦模型；详见F2实施交接。
+
+2026-11-14 ETL/ELT补充：F2新增S13六项，按F1的12图形组件、脚本、清洗、无代码及ETL工具/服务分别承接；已有ELT底座继续复用，未选S13不阻挡接入稳定性切片。事实矩阵与源码证据见F2核查文档，新增8项测试条件未执行。
+
+2026-11-14 模型补充：新增F3共10 Story/37 Task（DRAFT），详细描述版本、结构、唯一ELT实现、可控运行、跨模块事实及迁移验收；交互保留在F1现有Demo，不把静态成功写成产品完成。
+
+2026-11-14 dbt补充：F3原10 Story/37 Task稳定保留，新增5 Story/20 Task，累计15/57（均DRAFT）。P0清洗/去重/更正/受控预览，P1多步骤与代码归属，P2来源与图谱；F2共享实现不重复排期。新增Demo、后台、真实测试、交付和部署NOT_RUN。
+
+2026-11-16 Sprint110：第三方主数据接口与独立数据服务。新增 dts-dataservice（独立库 `dts_dataservice`）；服务间不跨库读写，只通过带版本的内部接口交互，消费方保存本地快照；外部应用、令牌、授权归 dataservice 管理，platform 现有 `svc_token`、`/openapi/{code}` 保留但不再扩展。关联 Sprint109 F1/S8/T05（PG-112，S10DC-358）。5 Feature / 14 Task，Q1～Q3、Q5、Q6 已确认（外部应用页签；管理端经 platform-forward-auth 复用 dts-system 统一登录；不提供身份证；默认不限流；内存足够），Q4 部门 type 固定输出"部门"（组织就是部门）。接入指南草案见 `docs/intergration/mdm/DTS主数据接口接入指南.md/.docx`。编码、构建、部署、联调均未开始。

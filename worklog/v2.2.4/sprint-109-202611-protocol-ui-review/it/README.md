@@ -230,3 +230,19 @@ GitNexus 提交前检查：索引更新后，显式指定 `--branch v2.2.4` 的 
 - 修复`bi-extra-data.js`独立加载时对`window.DTS_PROJECT_BUDGET`的未保护引用；统一`orders`（`项目付款明细`）与`demo.dws_project_payment`在安全审批、漂移工单、增强分析工具及`bi-library`、`bi-semantic`、`screens`、`security`、`services`五套回归脚本中的场景样例名称与卡片计数。
 - 对照技术协议原文补齐静态评审页展示细节：制度文件页补充九类数据管理制度与平台流程落地对照（2.3.1.1 / 2.3.2.1-2），元数据管理页补充四类标准元模型定义页签（2.3.2.4-4 / 2.4-成果1），生命周期页明确去重共享资产统计口径（PG-034）与`relaxed=true`放行门禁提示，并在`共同评审记录.md`新增R05/R06待确认项。
 - 验证结果：8套静态/源码契约检查（`static-verify.py`、`navigation-verify.py`、`bi-cockpit-source-verify.mjs`、`bi-semantic-source-verify.mjs`、`implementation-source-verify.py`、`model-input-source-verify.py`、`model-relations-source-verify.py`、`screens-source-verify.mjs`）及全部32套Playwright浏览器专项脚本（Chrome 156，含修改项在Chromium 95.0.4638.0下复测）全部PASS。管理端其余三员菜单、平台独立公共页、客户现场Chrome95、产品测试、正式构建、部署与真实业务验收仍保持GAP / NOT_RUN。
+
+## 2026-11-14 ETL / ELT 加工静态交互
+
+在 F1 原模型工作台、脚本与 ELT 控制台补齐 12 类算子节点样例、稳定去重/合并/拆分/排序、固定脚本版本参数与五类结果、各模块独立事实；原菜单保留。Chrome156 与 Chromium95 各18组专项通过；原开发运维各21组曾复测通过。整站旧回归、导航审计仍有未通过项，详见[本批验证与失败记录](etl-ui-review-20261114.md)和[受测输入哈希](etl-ui-verification-20261114.json)，不得累加成全站通过。产品测试、正式构建/打包、部署与客户验收 NOT_RUN。
+
+## 2026-11-14 F3模型生命周期设计与F1界面补充
+
+F3承接10 Story/37项正式产品Task（均DRAFT），F1原目录与模型页面补齐版本比较/历史派生/定义发布和撤回、独立结构部署、加工任务启用/暂停、范围预算运行和模块条件。新草稿不撤销原部署/任务；发布不产生计算，输入等待只影响对应run，质量/资产失败不回写模型事实。
+
+本轮Chrome156与Chromium95分别通过模型22、既有开发运维21、既有治理30组，共各73组；完整导航各161 URL加载通过，静态/导航/文档及受测文件校验通过。原62个平台菜单、19个建模入口、42个HTML、158业务视图和F1原147 Task保留。证据见[模型专项总报告](f3-modeling/verification-20261114.json)及[场景/截图入口](f3-modeling/README.md)。这些结果不等于全部32套旧回归通过；涉及原隐式计算的旧断言须按新流程更新。此前ETL记录中的导航源码哈希失配已在本次逐文件复核Chrome95兼容差异后更新，原失败记录保留作历史。
+
+GitNexus无可用索引，影响/变更分析未通过，已明示UNRESOLVED并补静态引用核对；未修改生产源码或提交Git。产品测试、真实数据计算/质量/目录、正式构建/包、部署、客户现场特定Chrome95与真实业务验收未执行，完整平台UI与共同评审仍GAP/PENDING。
+
+## 2026-11-15 F3加工与工程文件工作区静态评审
+
+F1原模型工作台补齐清洗、确定去重、多步骤、受控节点样例预览、异常定位、批次更正、来源/关系/版本视图与受控工程文件管理。原菜单、基础表单和模型生命周期继续保留；F3 15 Story / 57 Task全部DRAFT。测试脚本、双浏览器结果、导航及受测哈希见[本轮证据](f3-modeling/prototype-verification-20261115.json)，操作说明见[F1走查](../features/F1-协议差距界面补齐与评审/assets/modeling-project-review-20261115.md)。静态与产品分开记账，未执行后台编译/查询/Git/构建/部署/真实业务验收；完整平台UI仍GAP。GitNexus无可用索引，影响分析UNRESOLVED，未提交Git。
