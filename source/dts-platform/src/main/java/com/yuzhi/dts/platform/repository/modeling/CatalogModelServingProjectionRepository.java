@@ -473,8 +473,8 @@ public class CatalogModelServingProjectionRepository {
                    and o.model_revision = ? and o.model_checksum = ?
                    and o.implementation_revision = ? and o.implementation_checksum = ?
                    and o.verified and o.relation_exists
-                   and c.status in ('BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'REVIEW_PENDING',
-                                    'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED')
+                   and c.status in ('BUILT', 'QUALITY_RUNNING', 'QUALITY_FAILED', 'QUALITY_PASSED', 'REVIEW_PENDING',
+                                    'REJECTED', 'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED')
                    and d.status = 'COMPLETED' and p.status = 'BUILT'
                    and d.id = (
                        select d2.id
@@ -704,15 +704,30 @@ public class CatalogModelServingProjectionRepository {
             """
              where o.tenant_id = ?
                and o.release_candidate_id = ?
-               and c.version = ?
+               and (
+                    (c.version = ? and c.status in ('PUBLISHING', 'PARTIAL') and e.status in ('PUBLISHING', 'PARTIAL'))
+                    or (c.status = 'PUBLISHED' and e.status = 'PUBLISHED' and exists (
+                        select 1 from modeling_model_lifecycle_event release
+                         where release.tenant_id=o.tenant_id and release.model_spec_id=o.model_spec_id
+                           and release.model_revision=o.model_revision and release.model_checksum=o.model_checksum
+                           and release.event_type='RELEASE' and release.status='PUBLISHED'
+                           and release.details_json ->> 'candidateId'=c.id::text
+                           and release.details_json ->> 'candidateVersion'=?::text
+                           and release.details_json ->> 'implementationRevision'=o.implementation_revision::text
+                           and release.details_json ->> 'implementationChecksum'=o.implementation_checksum
+                           and release.details_json ->> 'dbtUniqueId'=e.dbt_unique_id
+                           and release.details_json ->> 'executionTargetKey'=c.execution_target_key
+                           and release.details_json ->> 'environment'=c.environment
+                           and release.details_json ->> 'pipelineRunId'=o.pipeline_run_id::text
+                           and release.details_json ->> 'physicalMetadataChecksum'=o.metadata_checksum
+                    ))
+               )
                and o.model_spec_id = ?
                and o.model_revision = ?
                and o.model_checksum = ?
                and o.implementation_revision = ?
                and o.implementation_checksum = ?
                and o.verified and o.relation_exists
-               and c.status in ('PUBLISHING', 'PARTIAL')
-               and e.status in ('PUBLISHING', 'PARTIAL')
                and d.status = 'COMPLETED'
                and d.id = (
                    select d2.id
@@ -745,6 +760,7 @@ public class CatalogModelServingProjectionRepository {
             ),
             command.tenantId(),
             command.candidateId(),
+            command.candidateVersion(),
             command.candidateVersion(),
             command.modelSpecId(),
             command.modelRevision(),

@@ -264,7 +264,7 @@ public class PlanOperationalRunRepository {
                    pr.model_revision, pr.model_checksum,
                    pr.implementation_revision,
                    pr.implementation_checksum, pr.dbt_selector,
-                   i.dbt_unique_id,
+                   e.dbt_unique_id,
                    a.path, a.content_checksum, a.content,
                    a.node_kind, a.materialization, cfg.content as execution_settings
               from modeling_operational_run_dispatch d
@@ -276,21 +276,42 @@ public class PlanOperationalRunRepository {
                 on pr.tenant_id = d.tenant_id
                and pr.pipeline_run_group_id = d.id
                and pr.run_purpose = 'OPERATIONAL_RUN'
+              join modeling_plan_execution_binding_entry e
+                on e.tenant_id = pr.tenant_id
+               and e.binding_id = d.binding_id
+               and e.model_spec_id = pr.model_spec_id
+               and e.model_revision = pr.model_revision
+              join modeling_model_lifecycle_event event
+                on event.id = e.published_release_id
+               and event.tenant_id = pr.tenant_id
+               and event.model_spec_id = pr.model_spec_id
+               and event.model_revision = pr.model_revision
+               and event.model_checksum = pr.model_checksum
+               and event.event_type = 'RELEASE'
+               and event.status in ('PUBLISHED', 'ROLLED_BACK')
+               and event.details_json ->> 'implementationRevision' =
+                   pr.implementation_revision::text
+               and event.details_json ->> 'implementationChecksum' =
+                   pr.implementation_checksum
+               and event.details_json ->> 'dbtUniqueId' = e.dbt_unique_id
+               and event.details_json ->> 'environment' = b.environment
+               and event.details_json ->> 'executionTargetKey' = d.execution_target_key
+               and event.details_json ->> 'targetIdentifier' = e.target_identifier
               join modeling_model_implementation i
                 on i.tenant_id = pr.tenant_id
                and i.model_spec_id = pr.model_spec_id
-               and i.model_revision = pr.model_revision
-               and i.implementation_revision =
-                   pr.implementation_revision
-               and i.current_implementation_checksum =
-                   pr.implementation_checksum
+              join modeling_model_implementation_revision r
+                on r.tenant_id = pr.tenant_id
+               and r.implementation_id = i.id
+               and r.revision = pr.implementation_revision
+               and r.content_checksum = pr.implementation_checksum
               join modeling_dbt_artifact a
                 on a.model_spec_id = pr.model_spec_id
                and a.revision = pr.model_revision
                and a.model_checksum = pr.model_checksum
                and a.implementation_revision =
                    pr.implementation_revision
-               and a.ownership = i.ownership
+               and a.ownership = r.ownership
                and (
                     a.status = 'COMPILED'
                     or (
@@ -373,6 +394,7 @@ public class PlanOperationalRunRepository {
                 )
                 .add(row)
         );
+        requireCompleteOperationalScope(groupId, grouped.size());
         List<CandidateArtifactEntry> entries = grouped
             .values()
             .stream()
@@ -764,8 +786,8 @@ public class PlanOperationalRunRepository {
                    pr.model_revision, pr.model_checksum,
                    pr.implementation_revision,
                    pr.implementation_checksum,
-                   i.ownership as implementation_mode,
-                   i.dbt_unique_id, e.target_identifier,
+                   r.ownership as implementation_mode,
+                   e.dbt_unique_id, e.target_identifier,
                    coalesce((
                        select string_agg(
                            field.value ->> 'name',
@@ -782,18 +804,39 @@ public class PlanOperationalRunRepository {
               join modeling_operational_run_dispatch d
                 on d.tenant_id = pr.tenant_id
                and d.id = pr.pipeline_run_group_id
+              join modeling_plan_execution_binding b
+                on b.tenant_id = d.tenant_id
+               and b.id = d.binding_id
+               and b.version = d.binding_version
               join modeling_plan_execution_binding_entry e
                 on e.tenant_id = pr.tenant_id
                and e.binding_id = d.binding_id
                and e.model_spec_id = pr.model_spec_id
+               and e.model_revision = pr.model_revision
+              join modeling_model_lifecycle_event event
+                on event.id = e.published_release_id
+               and event.tenant_id = pr.tenant_id
+               and event.model_spec_id = pr.model_spec_id
+               and event.model_revision = pr.model_revision
+               and event.model_checksum = pr.model_checksum
+               and event.event_type = 'RELEASE'
+               and event.status in ('PUBLISHED', 'ROLLED_BACK')
+               and event.details_json ->> 'implementationRevision' =
+                   pr.implementation_revision::text
+               and event.details_json ->> 'implementationChecksum' =
+                   pr.implementation_checksum
+               and event.details_json ->> 'dbtUniqueId' = e.dbt_unique_id
+               and event.details_json ->> 'environment' = b.environment
+               and event.details_json ->> 'executionTargetKey' = d.execution_target_key
+               and event.details_json ->> 'targetIdentifier' = e.target_identifier
               join modeling_model_implementation i
                 on i.tenant_id = pr.tenant_id
                and i.model_spec_id = pr.model_spec_id
-               and i.model_revision = pr.model_revision
-               and i.implementation_revision =
-                   pr.implementation_revision
-               and i.current_implementation_checksum =
-                   pr.implementation_checksum
+              join modeling_model_implementation_revision r
+                on r.tenant_id = pr.tenant_id
+               and r.implementation_id = i.id
+               and r.revision = pr.implementation_revision
+               and r.content_checksum = pr.implementation_checksum
               join modeling_model_spec_revision sr
                 on sr.tenant_id = pr.tenant_id
                and sr.model_spec_id = pr.model_spec_id
@@ -825,6 +868,7 @@ public class PlanOperationalRunRepository {
                 Kind.NOT_FOUND
             );
         }
+        requireCompleteOperationalScope(groupId, entries.size());
         List<EvidenceHeader> headers = jdbcTemplate.query(
             """
             select d.id, d.tenant_id, d.binding_id,
@@ -1063,6 +1107,19 @@ public class PlanOperationalRunRepository {
             );
         }
         return rows.getFirst();
+    }
+
+    private void requireCompleteOperationalScope(UUID groupId, int actualSize) {
+        Integer expectedSize = jdbcTemplate.queryForObject("""
+            select count(*) from modeling_pipeline_run pr
+              join modeling_operational_run_dispatch d
+                on d.id=pr.pipeline_run_group_id and d.tenant_id=pr.tenant_id
+             where d.id=? and pr.run_purpose='OPERATIONAL_RUN'
+            """, Integer.class, groupId);
+        if (expectedSize == null || expectedSize != actualSize) {
+            throw failure("MODEL_OPERATIONAL_RUN_SCOPE_INCOMPLETE",
+                "Pinned operational run scope is incomplete", Kind.CONFLICT);
+        }
     }
 
     private static String operationalDagId(UUID bindingId) {

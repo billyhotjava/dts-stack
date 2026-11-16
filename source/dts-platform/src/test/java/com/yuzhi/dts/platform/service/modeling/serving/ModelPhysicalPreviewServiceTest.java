@@ -40,6 +40,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -297,6 +299,51 @@ class ModelPhysicalPreviewServiceTest {
         verify(queries, never()).query(any(), any(), any(Integer.class));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"QUALITY_FAILED", "REJECTED"})
+    void committedCandidateRowsRemainInspectableWhenQualityOrReviewFails(String candidateStatus) {
+        RelationEvidence evidence = evidence("finance", "dwd_budget", "c".repeat(64), candidateStatus, "BUILT");
+        candidateEvidence(evidence);
+        when(access.authorize(any(), any(), any(), any())).thenReturn(new AccessContext(PHYSICAL_ASSET_ID));
+        when(policies.resolve(any(), any(), any(), any())).thenReturn(new PolicyDecision("DATA_INTERNAL", Map.of(
+            "account_code", new ColumnDecision(ColumnPolicy.ALLOW, null),
+            "amount", new ColumnDecision(ColumnPolicy.DENY, null),
+            "secret_note", new ColumnDecision(ColumnPolicy.DENY, null))));
+        when(queries.query(evidence, List.of("account_code"), 100))
+            .thenReturn(new QueryResult(List.of(Map.of("account_code", "A100")), NOW, false));
+
+        var view = service.preview(TENANT, "alice", candidateRequest());
+
+        assertThat(view.maskedRows()).containsExactly(Map.of("account_code", "A100"));
+        assertThat(view.returnedRows()).isEqualTo(1);
+        verify(queries).query(evidence, List.of("account_code"), 100);
+    }
+
+    @Test
+    void qualityStateNeverTurnsAnUncommittedSqlFailureIntoReadableData() {
+        RelationEvidence evidence = evidence("finance", "dwd_budget", "c".repeat(64), "QUALITY_FAILED", "BUILD_FAILED");
+        candidateEvidence(evidence);
+
+        assertThatThrownBy(() -> service.preview(TENANT, "alice", candidateRequest()))
+            .isInstanceOf(PhysicalPreviewException.class)
+            .extracting(error -> ((PhysicalPreviewException) error).errorCode())
+            .isEqualTo("PHYSICAL_PREVIEW_NOT_MATERIALIZED");
+        verify(queries, never()).query(any(), any(), any(Integer.class));
+        verify(access, never()).authorize(any(), any(), any(), any());
+    }
+
+    private void candidateEvidence(RelationEvidence evidence) {
+        when(repository.findProjectionForPreview(TENANT, MODEL_ID)).thenReturn(Optional.empty());
+        when(repository.findRelationEvidenceForPreview(TENANT, EVIDENCE_ID)).thenReturn(Optional.of(evidence));
+        when(repository.findLatestSuccessfulCandidateEvidence(TENANT, MODEL_ID, 4, "a".repeat(64), 7, "b".repeat(64)))
+            .thenReturn(Optional.of(evidence));
+    }
+
+    private static PhysicalPreviewRequest candidateRequest() {
+        return new PhysicalPreviewRequest(MODEL_ID, 4, "a".repeat(64), 7, "b".repeat(64), PreviewScope.CANDIDATE,
+            CANDIDATE_ID, 11, 2, PIPELINE_ID, 1, EVIDENCE_ID, "c".repeat(64), PreviewMode.SAMPLE, 100);
+    }
+
     private static PhysicalPreviewRequest request(String checksum, int limit) {
         return new PhysicalPreviewRequest(
             MODEL_ID, 4, "a".repeat(64), 7, "b".repeat(64), PreviewScope.SERVING, CANDIDATE_ID, 11, 2,
@@ -305,9 +352,13 @@ class ModelPhysicalPreviewServiceTest {
     }
 
     private static RelationEvidence evidence(String schema, String identifier, String checksum) {
+        return evidence(schema, identifier, checksum, "PUBLISHED", "BUILT");
+    }
+
+    private static RelationEvidence evidence(String schema, String identifier, String checksum, String candidateStatus, String pipelineStatus) {
         return new RelationEvidence(
             TENANT, EVIDENCE_ID, MODEL_ID, 4, "a".repeat(64), 7, "b".repeat(64),
-            CANDIDATE_ID, 11, "PUBLISHED", 2, "COMPLETED", PIPELINE_ID, "BUILT", 1,
+            CANDIDATE_ID, 11, candidateStatus, 2, "COMPLETED", PIPELINE_ID, pipelineStatus, 1,
             "postgres", "sha256:" + "9".repeat(64), "warehouse", schema, identifier,
             ExpectedRelationType.TABLE, true, true,
             List.of(

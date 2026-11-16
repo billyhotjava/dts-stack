@@ -82,7 +82,7 @@ class CandidateQualityAssetRegistrationTaskStateTest {
         when(tasks.findByCandidate("tenant-a", CANDIDATE_ID)).thenReturn(Optional.of(new TaskView(
             UUID.randomUUID(), "tenant-a", CANDIDATE_ID, 6, PLAN_ID, "prod", State.FAILED, 3,
             "CATALOG_UNAVAILABLE", "目录服务不可用", NOW, null, NOW
-        )));
+        , com.yuzhi.dts.platform.repository.modeling.ModelAssetRegistrationTaskRepository.RegistrationPhase.PHYSICAL_DISCOVERY)));
 
         var status = service(tasks).registrationStatus(candidate);
 
@@ -94,7 +94,7 @@ class CandidateQualityAssetRegistrationTaskStateTest {
 
     @Test
     void aManualRegistrationCompletesTheTask() {
-        TaskView task = new TaskView(UUID.randomUUID(), "tenant-a", CANDIDATE_ID, 6, PLAN_ID, "prod", State.PENDING, 2, null, null, NOW, null, NOW);
+        TaskView task = new TaskView(UUID.randomUUID(), "tenant-a", CANDIDATE_ID, 6, PLAN_ID, "prod", State.PENDING, 2, null, null, NOW, null, NOW, com.yuzhi.dts.platform.repository.modeling.ModelAssetRegistrationTaskRepository.RegistrationPhase.PHYSICAL_DISCOVERY);
         when(tasks.findByCandidate("tenant-a", CANDIDATE_ID)).thenReturn(Optional.of(task));
         service(tasks).recordRegistered(candidate);
 

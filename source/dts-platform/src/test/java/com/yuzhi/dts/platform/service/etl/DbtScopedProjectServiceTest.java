@@ -103,7 +103,7 @@ class DbtScopedProjectServiceTest {
         assertThat(projectDir.resolve(".dts-active")).isRegularFile();
         assertThat(replay.bundleChecksum()).isEqualTo(first.bundleChecksum());
         assertThat(replay.projectDir()).isEqualTo(first.projectDir());
-        assertThat(first.selector()).isEqualTo("+model_30000000_0000_0000_0000_000000000001");
+        assertThat(first.selector()).isEqualTo("model_30000000_0000_0000_0000_000000000001");
         assertThat(first.entries()).containsExactly(entry);
         assertThat(projectDir.resolve("dbt_project.yml")).isRegularFile();
         assertThat(projectDir.resolve("macros/dts_marker.sql")).isRegularFile();
@@ -116,7 +116,7 @@ class DbtScopedProjectServiceTest {
                 Path.of(artifact.path())
                     .getFileName()
                     .toString()
-                    .equals(first.selector().substring(1) + ".sql")
+                    .equals(first.selector() + ".sql")
             )
             .findFirst()
             .orElseThrow();
@@ -218,7 +218,7 @@ class DbtScopedProjectServiceTest {
         );
 
         Path projectDir = Path.of(prepared.projectDir());
-        assertThat(prepared.selector()).isEqualTo("+model_30000000_0000_0000_0000_000000000001");
+        assertThat(prepared.selector()).isEqualTo("model_30000000_0000_0000_0000_000000000001");
         assertThat(projectDir.resolve("dbt_model/models/stg/nested_upstream.sql")).isRegularFile();
         assertThat(projectDir.resolve("models/ods/pm_sources.yml")).isRegularFile();
         assertThat(projectDir.resolve("dbt_model/models/pm_sources.yml")).doesNotExist();

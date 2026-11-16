@@ -41,9 +41,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ModelPhysicalPreviewService {
 
+    // These states may still own committed rows; quality and review outcomes do not erase calculation evidence.
     private static final Set<String> SUCCEEDED_CANDIDATE_STATES = Set.of(
-        "BUILT", "QUALITY_RUNNING", "QUALITY_PASSED", "REVIEW_PENDING",
-        "APPROVED", "PUBLISHING", "PARTIAL", "PUBLISHED"
+        "BUILT", "QUALITY_RUNNING", "QUALITY_FAILED", "QUALITY_PASSED", "REVIEW_PENDING",
+        "REJECTED", "APPROVED", "PUBLISHING", "PARTIAL", "PUBLISHED"
     );
     private static final Set<Integer> SAMPLE_LIMITS = Set.of(20, 50, 100, 500);
 

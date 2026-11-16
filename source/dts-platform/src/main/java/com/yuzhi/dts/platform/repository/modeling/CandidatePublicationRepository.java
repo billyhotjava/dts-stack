@@ -189,7 +189,6 @@ public class CandidatePublicationRepository {
             actor,
             now
         );
-        String externalRef = "catalog-dataset:" + assetId;
 
         UUID tableId = registerCatalogTable(
             candidate,
@@ -245,6 +244,21 @@ public class CandidatePublicationRepository {
             throw publicationConflict(candidate, "Current compiled artifacts were not bound to the physical asset");
         }
 
+        return recordPublication(candidate, evidence, model, release, assetId, now);
+    }
+
+    /** Commits model-owned publication facts without accessing the asset catalog. */
+    public PublishedModelBinding recordPublication(
+        CandidateView candidate, PublicationEntryEvidence evidence, ModelSpecView model,
+        LifecycleEventView release, Instant now
+    ) {
+        return recordPublication(candidate, evidence, model, release, null, now);
+    }
+
+    private PublishedModelBinding recordPublication(
+        CandidateView candidate, PublicationEntryEvidence evidence, ModelSpecView model,
+        LifecycleEventView release, UUID assetId, Instant now
+    ) {
         Map<String, Object> releaseFacts = new LinkedHashMap<>();
         releaseFacts.put("candidateId", candidate.id());
         releaseFacts.put("candidateVersion", candidate.version());
@@ -254,14 +268,14 @@ public class CandidatePublicationRepository {
         releaseFacts.put("targetIdentifier", evidence.targetIdentifier());
         releaseFacts.put("artifactChecksum", evidence.artifactChecksum());
         releaseFacts.put("dependencySnapshotChecksum", evidence.dependencySnapshotChecksum());
-        releaseFacts.put("physicalAssetId", assetId);
+        if (assetId != null) releaseFacts.put("physicalAssetId", assetId);
         releaseFacts.put("pipelineRunId", evidence.pipelineRunId());
         releaseFacts.put("physicalMetadataChecksum", evidence.metadataChecksum());
         int releaseWrites = jdbcTemplate.update(
             """
             update modeling_model_lifecycle_event
                set status = 'PUBLISHED',
-                   external_ref = ?,
+                   external_ref = coalesce(?, external_ref),
                    details_json = coalesce(details_json, '{}'::jsonb) || cast(? as jsonb)
              where id = ?
                and tenant_id = ?
@@ -271,7 +285,7 @@ public class CandidatePublicationRepository {
                and event_type = 'RELEASE'
                and status in ('REGISTERING', 'PUBLISHED')
             """,
-            externalRef,
+            assetId == null ? null : "catalog-dataset:" + assetId,
             json(releaseFacts),
             release.id(),
             candidate.tenantId(),
@@ -291,6 +305,32 @@ public class CandidatePublicationRepository {
             assetId
         );
     }
+
+    /** A delayed registration must not overwrite a later publication or a withdrawn release. */
+    public boolean isLatestPublication(CandidateView candidate, List<UUID> releaseIds) {
+        List<Object> parameters = new ArrayList<>(List.of(
+            candidate.tenantId(), candidate.environment(), candidate.executionTargetKey()));
+        parameters.addAll(releaseIds);
+        String placeholders = String.join(",", java.util.Collections.nCopies(releaseIds.size(), "?"));
+        Integer count = jdbcTemplate.queryForObject("""
+            select count(*) from modeling_model_lifecycle_event selected
+             where selected.tenant_id=? and selected.event_type='RELEASE' and selected.status='PUBLISHED'
+               and selected.details_json ->> 'environment' = ?
+               and selected.details_json ->> 'executionTargetKey' = ?
+               and selected.id in (
+            """ + placeholders + """
+               ) and not exists (
+                   select 1 from modeling_model_lifecycle_event newer
+                    where newer.tenant_id=selected.tenant_id and newer.model_spec_id=selected.model_spec_id
+                      and newer.event_type='RELEASE' and newer.status='PUBLISHED'
+                      and newer.details_json ->> 'environment' = selected.details_json ->> 'environment'
+                      and newer.details_json ->> 'executionTargetKey' = selected.details_json ->> 'executionTargetKey'
+                      and (newer.created_date, newer.id) > (selected.created_date, selected.id)
+               )
+            """, Integer.class, parameters.toArray());
+        return count != null && count == releaseIds.size();
+    }
+
 
     public void rebuildManualBinding(
         CandidateView candidate,

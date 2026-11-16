@@ -121,7 +121,7 @@ public class DbtScopedProjectService {
             touchActiveMarker(stableProject);
             return new ScopedCandidateProject(
                 toExternalProjectDir(workspaceDir, stableProject),
-                overlay.selectors().stream().map(selector -> "+" + selector).collect(java.util.stream.Collectors.joining(" ")),
+                String.join(" ", overlay.selectors()),
                 digest.checksum(),
                 overlay.entries()
             );

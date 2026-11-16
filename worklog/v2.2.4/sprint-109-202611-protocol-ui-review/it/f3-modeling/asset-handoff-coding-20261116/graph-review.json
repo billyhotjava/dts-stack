@@ -1,0 +1,137 @@
+{
+  "status": "SOURCE_GRAPH_CHECKED_TESTS_NOT_RUN",
+  "checkedAtUtc": "2026-11-16T06:48:23.569887Z",
+  "branch": "v2.2.4",
+  "baseCommit": "12b7538d5f066ccf097f31891ca528c372a2a9dc",
+  "sourceFiles": 32,
+  "ownedFiles": 47,
+  "index": {
+    "samePackageWindow": 512,
+    "nodes": 200491,
+    "edges": 511971,
+    "clusters": 5007,
+    "flows": 1053
+  },
+  "analyses": {
+    "ModelSpecApplicationService": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 137,
+        "processes_affected": 0,
+        "modules_affected": 8
+      },
+      "flags": []
+    },
+    "ModelImplementationSqlRenderer": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 15,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "CandidatePublicationRepository": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 35,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "flags": []
+    },
+    "CatalogModelServingProjectionRepository": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 62,
+        "processes_affected": 0,
+        "modules_affected": 6
+      },
+      "flags": []
+    },
+    "PlanOperationalRunRepository": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 25,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "ModelAssetRegistrationTaskRepository": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 27,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "ModelPublicationAssetRegistrationService": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 18,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "ModelAssetRegistrationInboxService": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 18,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "ModelPhysicalPreviewService": {
+      "risk": "LOW",
+      "summary": {
+        "direct": 4,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "ModelRegistrationInbox": {
+      "risk": "LOW",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "staged": {
+      "summary": {
+        "changed_count": 279,
+        "affected_count": 1,
+        "changed_files": 47,
+        "risk_level": "medium"
+      },
+      "flags": []
+    },
+    "all": {
+      "summary": {
+        "changed_count": 345,
+        "affected_count": 1,
+        "changed_files": 66,
+        "risk_level": "medium"
+      },
+      "flags": []
+    }
+  },
+  "globalGraphCoverage": "UNRESOLVED: directory/callable/process caps and cross-language field inference; affected process count is not exhaustive",
+  "unknowns": "Spring/JUnit reflection and XML includes confirmed from annotations, callers and actual frontend URL; zero is not evidence of unused code",
+  "validation": {
+    "sourceAndTestCompile": "PASS",
+    "typescript": "PASS",
+    "biome": "PASS",
+    "xmlSyntax": "PASS",
+    "functionalAndDatabaseTests": "NOT_RUN",
+    "browserAndChrome95": "NOT_RUN",
+    "formalBuildAndPackage": "NOT_RUN",
+    "deployment": "NOT_RUN"
+  }
+}

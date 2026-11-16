@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelAssetRegistrationTaskRepository.State;
 import com.zaxxer.hikari.HikariDataSource;
@@ -46,10 +47,14 @@ class ModelAssetRegistrationTaskRepositoryPostgresTest {
             "drop table if exists modeling_model_asset_registration_task, modeling_model_release_candidate_command, " +
             "registration_asset_probe, modeling_plan_execution_binding, databasechangelog, databasechangeloglock"
         );
-        try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
-            var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
-            try (Liquibase liquibase = new Liquibase(CHANGELOG, new ClassLoaderResourceAccessor(), database)) {
-                liquibase.update(new Contexts(), new LabelExpression());
+        for (String changelog : new String[] {
+            CHANGELOG, "config/liquibase/changelog/20261116_05_model_publication_asset_handoff.xml"
+        }) {
+            try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+                var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
+                try (Liquibase liquibase = new Liquibase(changelog, new ClassLoaderResourceAccessor(), database)) {
+                    liquibase.update(new Contexts(), new LabelExpression());
+                }
             }
         }
         jdbc.execute(
@@ -245,7 +250,8 @@ class ModelAssetRegistrationTaskRepositoryPostgresTest {
             jdbc.update("insert into registration_asset_probe values (?)", candidateId);
             throw new IllegalStateException("second asset write failed");
         }).when(registration).ensureRegistered(candidate);
-        var service = new com.yuzhi.dts.platform.service.modeling.ModelAssetRegistrationAttemptService(tasks, candidates, registration, authorization);
+        var service = new com.yuzhi.dts.platform.service.modeling.ModelAssetRegistrationAttemptService(tasks, candidates, registration, authorization,
+            org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.modeling.ModelPublicationAssetRegistrationService.class));
         var factory = new org.springframework.aop.framework.ProxyFactory(service);
         factory.addAdvice(new org.springframework.transaction.interceptor.TransactionInterceptor(
             new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()),
@@ -270,6 +276,69 @@ class ModelAssetRegistrationTaskRepositoryPostgresTest {
                 assertThat(jdbc.queryForObject("select count(*) from modeling_plan_execution_binding", Integer.class)).isEqualTo(1);
             }
         }
+    }
+
+    @Test
+    void publicationSupersedesPhysicalDiscoveryWithANewAttemptAndAnImmutablePayload() {
+        UUID candidate = UUID.randomUUID();
+        UUID plan = UUID.randomUUID();
+        tasks.enqueue(TENANT, candidate, 4, plan, "dev", NOW);
+        var physical = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        String payload = "{\"schemaVersion\":1,\"fixedVersion\":8}";
+        tasks.enqueuePublication(TENANT, candidate, 8, plan, "dev", payload, NOW.plusSeconds(1));
+        var publication = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        assertThat(publication.id()).isNotEqualTo(physical.id());
+        assertThat(publication.builtCandidateVersion()).isEqualTo(8);
+        assertThat(publication.registrationPhase()).isEqualTo(ModelAssetRegistrationTaskRepository.RegistrationPhase.PUBLICATION);
+        assertThat(tasks.publicationPayload(publication)).hasValueSatisfying(value ->
+            assertThat(value).contains("\"fixedVersion\": 8"));
+        assertThat(tasks.claim(physical, NOW.plusSeconds(2), NOW.plusSeconds(302))).isFalse();
+        tasks.enqueuePublication(TENANT, candidate, 8, plan, "dev", payload, NOW.plusSeconds(3));
+        assertThat(tasks.findByCandidate(TENANT, candidate).orElseThrow().id()).isEqualTo(publication.id());
+        assertThatThrownBy(() -> tasks.enqueuePublication(TENANT, candidate, 8, plan, "dev",
+            "{\"schemaVersion\":1,\"fixedVersion\":9}", NOW.plusSeconds(4)))
+            .isInstanceOf(IllegalStateException.class);
+        tasks.enqueue(TENANT, candidate, 4, plan, "dev", NOW.plusSeconds(5));
+        assertThat(tasks.findByCandidate(TENANT, candidate).orElseThrow().id()).isEqualTo(publication.id());
+    }
+
+    @Test
+    void busyPublicationScopeReturnsImmediatelyAndPreservesTheAttemptBudget() {
+        UUID candidate = UUID.randomUUID();
+        tasks.enqueuePublication(TENANT, candidate, 10, UUID.randomUUID(), "prod", "{\"schemaVersion\":1}", NOW);
+        var task = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        assertThat(tasks.claim(task, NOW, NOW.plusSeconds(300))).isTrue();
+        var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource());
+        var owner = new org.springframework.transaction.support.TransactionTemplate(manager);
+        var contender = new org.springframework.transaction.support.TransactionTemplate(manager);
+        contender.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        owner.executeWithoutResult(status -> {
+            assertThat(tasks.lockPublicationScope(task)).isTrue();
+            contender.executeWithoutResult(other -> {
+                assertThat(tasks.lockPublicationScope(task)).isFalse();
+                tasks.deferBusyPublication(task, 1, NOW.plusSeconds(1));
+            });
+        });
+        var waiting = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        assertThat(waiting.attempts()).isZero();
+        assertThat(waiting.state()).isEqualTo(State.PENDING);
+        assertThat(waiting.nextAttemptAt()).isEqualTo(NOW.plusSeconds(11));
+        assertThat(tasks.findDue(NOW.plusSeconds(10), 5, 20)).isEmpty();
+        assertThat(tasks.findDue(NOW.plusSeconds(11), 5, 20)).containsExactly(waiting);
+    }
+
+    @Test
+    void aSupersededPublicationStopsRetryingWithoutInventingExtraAttempts() {
+        UUID candidate = UUID.randomUUID();
+        tasks.enqueuePublication(TENANT, candidate, 10, UUID.randomUUID(), "prod", "{\"schemaVersion\":1}", NOW);
+        var task = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        assertThat(tasks.claim(task, NOW, NOW.plusSeconds(300))).isTrue();
+        tasks.markSuperseded(task, 1, NOW.plusSeconds(1));
+        var stopped = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        assertThat(stopped.attempts()).isEqualTo(1);
+        assertThat(stopped.lastErrorCode()).isEqualTo("MODEL_ASSET_PUBLICATION_SUPERSEDED");
+        assertThat(tasks.findDue(NOW.plusSeconds(301), 5, 20)).isEmpty();
+        assertThat(tasks.claim(stopped, NOW.plusSeconds(301), NOW.plusSeconds(601))).isFalse();
     }
 
     @Test

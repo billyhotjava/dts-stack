@@ -31,6 +31,7 @@ export type ModelDataRegistrationStatus = {
 export type ModelRegistrationTask = {
 	id: string; candidateId: string; buildVersion: number; environment: string; models: string[];
 	state: string; attempts: number; errorMessage: string | null; updatedAt: string; canRetry: boolean;
+	registrationPhase: "PHYSICAL_DISCOVERY" | "PUBLICATION"; errorCode: string | null;
 };
 export const listModelRegistrationTasks = (offset = 0) => api.get<{ items: ModelRegistrationTask[]; nextOffset: number | null }>({
 	url: "/modeling/model-specs/registration-tasks", params: { offset }, _skipErrorToast: true,

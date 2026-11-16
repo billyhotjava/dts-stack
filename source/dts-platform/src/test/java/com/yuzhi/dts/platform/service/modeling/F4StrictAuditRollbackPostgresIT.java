@@ -671,10 +671,9 @@ class F4StrictAuditRollbackPostgresIT {
                 publications,
                 outbox,
                 candidateCommands,
-                targetResolver,
-                TEST_CLOCK,
+                org.mockito.Mockito.mock(ModelPublicationAssetRegistrationService.class),
                 auditService,
-                catalogServing
+                TEST_CLOCK
             );
         }
     }

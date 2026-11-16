@@ -14,18 +14,35 @@ public class ModelAssetRegistrationAttemptService {
     private final ModelReleaseCandidateRepository candidates;
     private final CandidateQualityAssetRegistrationService registration;
     private final ModelingExecutionAuthorization authorization;
+    private final ModelPublicationAssetRegistrationService publicationRegistration;
 
     public ModelAssetRegistrationAttemptService(ModelAssetRegistrationTaskRepository tasks,
         ModelReleaseCandidateRepository candidates, CandidateQualityAssetRegistrationService registration,
-        ModelingExecutionAuthorization authorization) {
+        ModelingExecutionAuthorization authorization, ModelPublicationAssetRegistrationService publicationRegistration) {
         this.tasks = tasks;
         this.candidates = candidates;
         this.registration = registration;
         this.authorization = authorization;
+        this.publicationRegistration = publicationRegistration;
     }
 
     @Transactional
     public void register(TaskView task, int attempt) {
+        var publicationPayload = tasks.publicationPayload(task);
+        if (publicationPayload.isPresent()) {
+            if (!tasks.lockPublicationScope(task)) {
+                tasks.deferBusyPublication(task, attempt, Instant.now());
+                return;
+            }
+            if (!tasks.lockAttempt(task, attempt)) return;
+            var payload = publicationRegistration.read(task, publicationPayload.orElseThrow());
+            try (var identity = authorization.actor(task.tenantId(), payload.actorId(),
+                payload.units().stream().map(unit -> unit.model().id()).toList())) {
+                publicationRegistration.register(payload);
+                if (!tasks.markSucceeded(task, attempt, Instant.now())) throw failure("MODEL_ASSET_REGISTRATION_STALE");
+            }
+            return;
+        }
         candidates.lockPlanForCandidate(task.tenantId(), task.planId());
         if (!tasks.lockAttempt(task, attempt)) return;
         var candidate = candidates.find(task.tenantId(), task.candidateId()).orElseThrow(() -> failure("MODEL_ASSET_REGISTRATION_CANDIDATE_NOT_BUILT"));

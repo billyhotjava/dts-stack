@@ -18,15 +18,16 @@ class ModelAssetRegistrationAttemptServiceTest {
     final ModelReleaseCandidateRepository candidates = mock(ModelReleaseCandidateRepository.class);
     final CandidateQualityAssetRegistrationService registration = mock(CandidateQualityAssetRegistrationService.class);
     final ModelingExecutionAuthorization authorization = mock(ModelingExecutionAuthorization.class);
-    final ModelAssetRegistrationAttemptService service = new ModelAssetRegistrationAttemptService(tasks, candidates, registration, authorization);
-    final TaskView task = new TaskView(UUID.randomUUID(), "tenant", UUID.randomUUID(), 6, UUID.randomUUID(), "prod", State.PENDING, 0, null, null, Instant.now(), null, Instant.now());
+    final ModelPublicationAssetRegistrationService publicationRegistration = mock(ModelPublicationAssetRegistrationService.class);
+    final ModelAssetRegistrationAttemptService service = new ModelAssetRegistrationAttemptService(tasks, candidates, registration, authorization, publicationRegistration);
+    final TaskView task = new TaskView(UUID.randomUUID(), "tenant", UUID.randomUUID(), 6, UUID.randomUUID(), "prod", State.PENDING, 0, null, null, Instant.now(), null, Instant.now(), com.yuzhi.dts.platform.repository.modeling.ModelAssetRegistrationTaskRepository.RegistrationPhase.PHYSICAL_DISCOVERY);
 
     @Test void staleAttemptCannotReadOrWriteAssets() {
         service.register(task, 1);
         var order = inOrder(candidates, tasks);
         order.verify(candidates).lockPlanForCandidate("tenant", task.planId());
         order.verify(tasks).lockAttempt(task, 1);
-        verifyNoInteractions(registration, authorization);
+        verifyNoInteractions(registration, authorization, publicationRegistration);
     }
     @Test void successfulRegistrationUsesTheBuildInitiatorAndClosesTheSameAttempt() {
         var candidate = mock(CandidateView.class);
@@ -45,12 +46,44 @@ class ModelAssetRegistrationAttemptServiceTest {
         order.verify(tasks).markSucceeded(eq(task), eq(1), any());
         order.verify(identity).close();
     }
+    @Test void publicationConsumesItsFixedPayloadWithoutTakingTheModelingPlanLock() {
+        UUID modelId = UUID.randomUUID();
+        var model = mock(ModelSpecContract.ModelSpecView.class);
+        when(model.id()).thenReturn(modelId);
+        var payload = new ModelPublicationAssetRegistrationService.Payload(1, mock(CandidateView.class), "publisher",
+            List.of(new ModelPublicationAssetRegistrationService.Publication(null, model, null, null)), Instant.now());
+        when(tasks.publicationPayload(task)).thenReturn(Optional.of("fixed"));
+        when(tasks.lockAttempt(task, 1)).thenReturn(true);
+        when(publicationRegistration.read(task, "fixed")).thenReturn(payload);
+        when(tasks.lockPublicationScope(task)).thenReturn(true);
+        var identity = mock(ModelingIdentityService.Scope.class);
+        when(authorization.actor("tenant", "publisher", List.of(modelId))).thenReturn(identity);
+        when(tasks.markSucceeded(eq(task), eq(1), any())).thenReturn(true);
+        service.register(task, 1);
+        var order = inOrder(tasks, publicationRegistration, identity);
+        order.verify(tasks).lockPublicationScope(task);
+        order.verify(tasks).lockAttempt(task, 1);
+        order.verify(publicationRegistration).register(payload);
+        order.verify(tasks).markSucceeded(eq(task), eq(1), any());
+        order.verify(identity).close();
+        verifyNoInteractions(candidates, registration);
+    }
+
+    @Test void busyPublicationWaitsWithoutConsumingItsRegistrationAttempt() {
+        when(tasks.publicationPayload(task)).thenReturn(Optional.of("fixed"));
+        service.register(task, 1);
+        verify(tasks).deferBusyPublication(eq(task), eq(1), any());
+        verify(tasks, never()).lockAttempt(any(), anyInt());
+        verify(tasks, never()).markSucceeded(any(), anyInt(), any());
+        verifyNoInteractions(candidates, registration, publicationRegistration, authorization);
+    }
+
     @Test void missingInitiatorCannotRegister() {
         var candidate = mock(CandidateView.class);
         when(tasks.lockAttempt(task, 1)).thenReturn(true);
         when(candidates.find("tenant", task.candidateId())).thenReturn(Optional.of(candidate));
         when(candidate.status()).thenReturn(DeliveryStatus.BUILT);
         assertThatThrownBy(() -> service.register(task, 1)).isInstanceOf(ModelReleaseCandidateException.class);
-        verifyNoInteractions(registration, authorization);
+        verifyNoInteractions(registration, authorization, publicationRegistration);
     }
 }

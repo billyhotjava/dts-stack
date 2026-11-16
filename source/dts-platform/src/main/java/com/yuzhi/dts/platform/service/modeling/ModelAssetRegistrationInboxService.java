@@ -33,7 +33,9 @@ public class ModelAssetRegistrationInboxService {
             try {
                 var names = candidate.entries().stream().map(entry -> models.get(tenant, entry.modelSpecId()).name() + " · r" + entry.revision()).toList();
                 visible.add(new Item(task.id(), task.candidateId(), task.builtCandidateVersion(), task.environment(), names,
-                    task.state().name(), task.attempts(), task.lastErrorMessage(), task.lastModifiedDate(), access.canMaintain(tenant, task.planId(), actor)));
+                    task.state().name(), task.attempts(), task.lastErrorMessage(), task.lastModifiedDate(),
+                    access.canMaintain(tenant, task.planId(), actor) && !"MODEL_ASSET_PUBLICATION_SUPERSEDED".equals(task.lastErrorCode()),
+                    task.registrationPhase().name(), task.lastErrorCode()));
             } catch (ModelSpecException denied) {
                 if (denied.kind() != ModelSpecException.Kind.FORBIDDEN && denied.kind() != ModelSpecException.Kind.NOT_FOUND) throw denied;
             }
@@ -46,6 +48,7 @@ public class ModelAssetRegistrationInboxService {
         var task = tasks.findById(tenant, taskId).orElseThrow(() -> failure("MODEL_REGISTRATION_TASK_CHANGED"));
         if (!access.canMaintain(tenant, task.planId(), actor)) throw new ModelReleaseCandidateException(
             "MODEL_REGISTRATION_FORBIDDEN", "当前账号不能重试此登记任务", ModelReleaseCandidateException.Kind.FORBIDDEN);
+        if ("MODEL_ASSET_PUBLICATION_SUPERSEDED".equals(task.lastErrorCode())) throw failure("MODEL_REGISTRATION_VERSION_SUPERSEDED");
         candidates.lockPlanForCandidate(tenant, task.planId());
         var candidate = candidates.find(tenant, task.candidateId()).orElseThrow(() -> failure("MODEL_REGISTRATION_TASK_CHANGED"));
         access.requireOperation(tenant, candidate.entries().stream().map(entry -> entry.modelSpecId()).toList(), actor);
@@ -56,6 +59,6 @@ public class ModelAssetRegistrationInboxService {
         return new ModelReleaseCandidateException(code, "登记任务已变化，请刷新后重试", ModelReleaseCandidateException.Kind.CONFLICT);
     }
     public record Item(UUID id, UUID candidateId, int buildVersion, String environment, List<String> models,
-        String state, int attempts, String errorMessage, Instant updatedAt, boolean canRetry) {}
+        String state, int attempts, String errorMessage, Instant updatedAt, boolean canRetry, String registrationPhase, String errorCode) {}
     public record Page(List<Item> items, Integer nextOffset) {}
 }

@@ -25,6 +25,8 @@ public class ModelAssetRegistrationTaskRepository {
         FAILED,
     }
 
+    public enum RegistrationPhase { PHYSICAL_DISCOVERY, PUBLICATION }
+
     public record TaskView(
         UUID id,
         String tenantId,
@@ -38,12 +40,14 @@ public class ModelAssetRegistrationTaskRepository {
         String lastErrorMessage,
         Instant nextAttemptAt,
         Instant succeededAt,
-        Instant lastModifiedDate
+        Instant lastModifiedDate,
+        RegistrationPhase registrationPhase
     ) {}
 
     private static final String SELECTION = """
         select id, tenant_id, candidate_id, built_candidate_version, plan_id, environment, state, attempts,
-               last_error_code, last_error_message, next_attempt_at, succeeded_at, last_modified_date
+               last_error_code, last_error_message, next_attempt_at, succeeded_at, last_modified_date,
+               case when publication_payload is null then 'PHYSICAL_DISCOVERY' else 'PUBLICATION' end as registration_phase
           from modeling_model_asset_registration_task
         """;
 
@@ -72,6 +76,7 @@ public class ModelAssetRegistrationTaskRepository {
                    plan_id = excluded.plan_id,
                    environment = excluded.environment,
                    state = 'PENDING',
+                   publication_payload = null,
                    attempts = 0,
                    last_error_code = null,
                    last_error_message = null,
@@ -82,6 +87,61 @@ public class ModelAssetRegistrationTaskRepository {
             """,
             UUID.randomUUID(), tenantId, candidateId, builtCandidateVersion, planId, environment, at, at, at
         );
+    }
+
+    /** The final publication supersedes its earlier physical-discovery task, using a new CAS identity. */
+    @Transactional
+    public void enqueuePublication(String tenantId, UUID candidateId, int candidateVersion, UUID planId,
+        String environment, String payload, Instant now) {
+        int written = jdbcTemplate.update("""
+            insert into modeling_model_asset_registration_task (
+                id, tenant_id, candidate_id, built_candidate_version, plan_id, environment, state, attempts,
+                next_attempt_at, created_date, last_modified_date, publication_payload
+            ) values (?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, ?, cast(? as jsonb))
+            on conflict (tenant_id, candidate_id) do update
+               set id = excluded.id, built_candidate_version = excluded.built_candidate_version,
+                   plan_id = excluded.plan_id, environment = excluded.environment,
+                   state = 'PENDING', attempts = 0, last_error_code = null, last_error_message = null,
+                   next_attempt_at = excluded.next_attempt_at, succeeded_at = null,
+                   last_modified_date = excluded.last_modified_date,
+                   publication_payload = excluded.publication_payload
+             where modeling_model_asset_registration_task.built_candidate_version < excluded.built_candidate_version
+            """, UUID.randomUUID(), tenantId, candidateId, candidateVersion, planId, environment,
+            Timestamp.from(now), Timestamp.from(now), Timestamp.from(now), payload);
+        if (written == 0 && !jdbcTemplate.queryForObject("""
+            select exists(select 1 from modeling_model_asset_registration_task
+                where tenant_id=? and candidate_id=? and built_candidate_version=?
+                  and publication_payload=cast(? as jsonb))
+            """, Boolean.class, tenantId, candidateId, candidateVersion, payload)) {
+            throw new IllegalStateException("Publication registration task has a conflicting fixed version");
+        }
+    }
+
+    /** Serialize asset consumers without holding the warehouse-plan lock used by modeling commands. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockPublicationScope(TaskView task) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+            "select pg_try_advisory_xact_lock(hashtextextended(?, 0))", Boolean.class,
+            "model-publication-assets:" + task.tenantId() + ":" + task.planId() + ":" + task.environment()));
+    }
+
+    /** Busy is a waiting condition, so release the claim without consuming a registration attempt. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deferBusyPublication(TaskView task, int attempt, Instant now) {
+        jdbcTemplate.update("""
+            update modeling_model_asset_registration_task
+               set attempts=attempts-1, next_attempt_at=?, last_modified_date=?
+             where id=? and tenant_id=? and built_candidate_version=? and attempts=? and state <> 'SUCCEEDED'
+            """, Timestamp.from(now.plusSeconds(10)), Timestamp.from(now), task.id(), task.tenantId(),
+            task.builtCandidateVersion(), attempt);
+    }
+
+    public Optional<String> publicationPayload(TaskView task) {
+        return jdbcTemplate.query("""
+            select publication_payload::text from modeling_model_asset_registration_task
+             where id=? and tenant_id=? and built_candidate_version=?
+            """, (row, index) -> row.getString(1), task.id(), task.tenantId(), task.builtCandidateVersion())
+            .stream().filter(java.util.Objects::nonNull).findFirst();
     }
 
     public Optional<TaskView> findByCandidate(String tenantId, UUID candidateId) {
@@ -132,7 +192,7 @@ public class ModelAssetRegistrationTaskRepository {
 
     public List<TaskView> findDue(Instant now, int maxAttempts, int limit) {
         return jdbcTemplate.query(
-            SELECTION + " where state <> 'SUCCEEDED' and attempts < ? and next_attempt_at <= ? order by next_attempt_at, id limit ?",
+            SELECTION + " where state <> 'SUCCEEDED' and (last_error_code is null or last_error_code <> 'MODEL_ASSET_PUBLICATION_SUPERSEDED') and attempts < ? and next_attempt_at <= ? order by next_attempt_at, id limit ?",
             ModelAssetRegistrationTaskRepository::map,
             maxAttempts, Timestamp.from(now), limit
         );
@@ -150,6 +210,7 @@ public class ModelAssetRegistrationTaskRepository {
                set attempts = attempts + 1, next_attempt_at = ?, last_modified_date = ?
              where id = ? and built_candidate_version = ? and attempts = ?
                and state <> 'SUCCEEDED' and attempts < 5 and next_attempt_at <= ?
+               and (last_error_code is null or last_error_code <> 'MODEL_ASSET_PUBLICATION_SUPERSEDED')
             """,
             Timestamp.from(leaseUntil), Timestamp.from(now), expected.id(), expected.builtCandidateVersion(), expected.attempts(), Timestamp.from(now)
         ) == 1;
@@ -178,7 +239,18 @@ public class ModelAssetRegistrationTaskRepository {
         );
     }
 
-    /** Caller first locks the plan, matching the order used by build finalization and manual retry. */
+    /** Supersession is permanent; keep the failure visible for review without automatic retry. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markSuperseded(TaskView expected, int attempt, Instant now) {
+        jdbcTemplate.update("""
+            update modeling_model_asset_registration_task
+               set state='FAILED', last_error_code='MODEL_ASSET_PUBLICATION_SUPERSEDED',
+                   last_error_message='待登记的发布版本已撤回或被新版本替代', last_modified_date=?
+             where id=? and tenant_id=? and built_candidate_version=? and attempts=? and state <> 'SUCCEEDED'
+            """, Timestamp.from(now), expected.id(), expected.tenantId(), expected.builtCandidateVersion(), attempt);
+    }
+
+    /** Caller holds the matching publication-scope or legacy plan lock before locking the attempt. */
     public boolean lockAttempt(TaskView expected, int attempt) {
         return !jdbcTemplate.queryForList("""
             select id from modeling_model_asset_registration_task
@@ -206,7 +278,8 @@ public class ModelAssetRegistrationTaskRepository {
             row.getString("last_error_message"),
             instant(row.getTimestamp("next_attempt_at")),
             instant(row.getTimestamp("succeeded_at")),
-            instant(row.getTimestamp("last_modified_date"))
+            instant(row.getTimestamp("last_modified_date")),
+            RegistrationPhase.valueOf(row.getString("registration_phase"))
         );
     }
 

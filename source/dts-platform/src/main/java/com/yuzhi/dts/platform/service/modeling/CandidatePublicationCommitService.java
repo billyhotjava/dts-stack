@@ -18,11 +18,8 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.Can
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CommandResult;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.TransitionCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
-import com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetCatalogResolver.ResolvedCatalogTarget;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelStatus;
-import com.yuzhi.dts.platform.service.modeling.serving.CatalogModelServingService;
-import com.yuzhi.dts.platform.repository.modeling.CatalogModelServingProjectionRepository.ProjectionMutation;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,7 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Publishes the candidate's pinned version into Catalog, lineage, binding and outbox without changing the design head. */
+/** Commits pinned publication facts and an asset-registration handoff without changing the design head. */
 @Service
 public class CandidatePublicationCommitService {
 
@@ -50,148 +47,28 @@ public class CandidatePublicationCommitService {
     private final CandidatePublicationRepository publications;
     private final PlatformEventOutboxService outbox;
     private final ModelReleaseCandidateService candidateCommands;
-    private final ModelExecutionTargetCatalogResolver targetResolver;
+    private final ModelPublicationAssetRegistrationService assetRegistration;
     private final Clock clock;
     private final AuditService auditService;
-    private final CatalogModelServingService catalogServing;
-    private final ModelPublicationAssetObservationAdapter assetObservation;
 
     @Autowired
     public CandidatePublicationCommitService(
-        CandidatePublicationEvidenceRepository evidence,
-        ModelSpecRepository modelSpecs,
-        ModelLifecycleRepository lifecycle,
-        ModelSpecSnapshotCodec codec,
-        ModelLifecyclePublicationService lifecyclePublication,
-        CandidatePublicationRepository publications,
-        PlatformEventOutboxService outbox,
-        ModelReleaseCandidateService candidateCommands,
-        ModelExecutionTargetCatalogResolver targetResolver,
-        AuditService auditService,
-        CatalogModelServingService catalogServing,
-        ModelPublicationAssetObservationAdapter assetObservation
+        CandidatePublicationEvidenceRepository evidence, ModelSpecRepository modelSpecs,
+        ModelLifecycleRepository lifecycle, ModelSpecSnapshotCodec codec,
+        ModelLifecyclePublicationService lifecyclePublication, CandidatePublicationRepository publications,
+        PlatformEventOutboxService outbox, ModelReleaseCandidateService candidateCommands,
+        ModelPublicationAssetRegistrationService assetRegistration, AuditService auditService
     ) {
-        this(
-            evidence,
-            modelSpecs,
-            lifecycle,
-            codec,
-            lifecyclePublication,
-            publications,
-            outbox,
-            candidateCommands,
-            targetResolver,
-            Clock.systemUTC(),
-            auditService,
-            catalogServing,
-            assetObservation
-        );
+        this(evidence, modelSpecs, lifecycle, codec, lifecyclePublication, publications,
+            outbox, candidateCommands, assetRegistration, auditService, Clock.systemUTC());
     }
 
     public CandidatePublicationCommitService(
-        CandidatePublicationEvidenceRepository evidence,
-        ModelSpecRepository modelSpecs,
-        ModelLifecycleRepository lifecycle,
-        ModelSpecSnapshotCodec codec,
-        ModelLifecyclePublicationService lifecyclePublication,
-        CandidatePublicationRepository publications,
-        PlatformEventOutboxService outbox,
-        ModelReleaseCandidateService candidateCommands,
-        ModelExecutionTargetCatalogResolver targetResolver,
-        Clock clock
-    ) {
-        this(
-            evidence,
-            modelSpecs,
-            lifecycle,
-            codec,
-            lifecyclePublication,
-            publications,
-            outbox,
-            candidateCommands,
-            targetResolver,
-            clock,
-            null,
-            null,
-            null
-        );
-    }
-
-    public CandidatePublicationCommitService(
-        CandidatePublicationEvidenceRepository evidence,
-        ModelSpecRepository modelSpecs,
-        ModelLifecycleRepository lifecycle,
-        ModelSpecSnapshotCodec codec,
-        ModelLifecyclePublicationService lifecyclePublication,
-        CandidatePublicationRepository publications,
-        PlatformEventOutboxService outbox,
-        ModelReleaseCandidateService candidateCommands,
-        ModelExecutionTargetCatalogResolver targetResolver,
-        Clock clock,
-        AuditService auditService
-    ) {
-        this(
-            evidence,
-            modelSpecs,
-            lifecycle,
-            codec,
-            lifecyclePublication,
-            publications,
-            outbox,
-            candidateCommands,
-            targetResolver,
-            clock,
-            auditService,
-            null,
-            null
-        );
-    }
-
-    public CandidatePublicationCommitService(
-        CandidatePublicationEvidenceRepository evidence,
-        ModelSpecRepository modelSpecs,
-        ModelLifecycleRepository lifecycle,
-        ModelSpecSnapshotCodec codec,
-        ModelLifecyclePublicationService lifecyclePublication,
-        CandidatePublicationRepository publications,
-        PlatformEventOutboxService outbox,
-        ModelReleaseCandidateService candidateCommands,
-        ModelExecutionTargetCatalogResolver targetResolver,
-        Clock clock,
-        AuditService auditService,
-        CatalogModelServingService catalogServing
-    ) {
-        this(
-            evidence,
-            modelSpecs,
-            lifecycle,
-            codec,
-            lifecyclePublication,
-            publications,
-            outbox,
-            candidateCommands,
-            targetResolver,
-            clock,
-            auditService,
-            catalogServing,
-            null
-        );
-    }
-
-    public CandidatePublicationCommitService(
-        CandidatePublicationEvidenceRepository evidence,
-        ModelSpecRepository modelSpecs,
-        ModelLifecycleRepository lifecycle,
-        ModelSpecSnapshotCodec codec,
-        ModelLifecyclePublicationService lifecyclePublication,
-        CandidatePublicationRepository publications,
-        PlatformEventOutboxService outbox,
-        ModelReleaseCandidateService candidateCommands,
-        ModelExecutionTargetCatalogResolver targetResolver,
-        Clock clock,
-        AuditService auditService,
-        CatalogModelServingService catalogServing,
-        ModelPublicationAssetObservationAdapter assetObservation
+        CandidatePublicationEvidenceRepository evidence, ModelSpecRepository modelSpecs,
+        ModelLifecycleRepository lifecycle, ModelSpecSnapshotCodec codec,
+        ModelLifecyclePublicationService lifecyclePublication, CandidatePublicationRepository publications,
+        PlatformEventOutboxService outbox, ModelReleaseCandidateService candidateCommands,
+        ModelPublicationAssetRegistrationService assetRegistration, AuditService auditService, Clock clock
     ) {
         this.evidence = evidence;
         this.modelSpecs = modelSpecs;
@@ -201,11 +78,9 @@ public class CandidatePublicationCommitService {
         this.publications = publications;
         this.outbox = outbox;
         this.candidateCommands = candidateCommands;
-        this.targetResolver = targetResolver;
-        this.clock = clock;
+        this.assetRegistration = assetRegistration;
         this.auditService = auditService;
-        this.catalogServing = catalogServing;
-        this.assetObservation = assetObservation;
+        this.clock = clock;
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -243,7 +118,6 @@ public class CandidatePublicationCommitService {
             throw new IllegalArgumentException("tenantId must match Candidate tenant");
         }
         Instant now = clock.instant();
-        ResolvedCatalogTarget target = targetResolver.resolve(candidate);
         List<PublicationEntryEvidence> observations = evidence.requireCurrent(candidate, true);
         List<PublicationUnit> units = new ArrayList<>(observations.size());
         for (PublicationEntryEvidence observation : observations) {
@@ -257,7 +131,7 @@ public class CandidatePublicationCommitService {
             );
         }
         List<PublishedModelBinding> bindings = new ArrayList<>(observations.size());
-        int servingNotReadyCount = 0;
+        List<ModelPublicationAssetRegistrationService.Publication> registrations = new ArrayList<>(observations.size());
         for (PublicationUnit unit : dependencyOrder(candidate, units)) {
             PublicationEntryEvidence observation = unit.observation();
             ModelSpecView model = unit.model();
@@ -277,47 +151,15 @@ public class CandidatePublicationCommitService {
                 new PublishCommand(reason, lifecycleKey),
                 now
             );
-            if (catalogServing != null) {
-                catalogServing.projectLatestPublication(
-                    candidate,
-                    published.model(),
-                    implementation,
-                    target,
-                    null
-                );
-            }
-            PublishedModelBinding binding = publications.registerModel(
-                candidate,
-                target,
-                observation,
-                published.model(),
-                published.release(),
-                actorId,
-                now
-            );
-            if (assetObservation != null) {
-                assetObservation.observePublishedAsset(
-                    candidate,
-                    target,
-                    observation,
-                    published.model(),
-                    binding,
-                    now
-                );
-            }
+            PublishedModelBinding binding = publications.recordPublication(
+                candidate, observation, published.model(), published.release(), now);
             bindings.add(binding);
-            if (catalogServing != null) {
-                ProjectionMutation serving = catalogServing.promoteSuccessfulServing(
-                    candidate,
-                    published.model(),
-                    implementation,
-                    target,
-                    null
-                );
-                if (serving.servingNotReady()) servingNotReadyCount++;
-            }
+            registrations.add(new ModelPublicationAssetRegistrationService.Publication(
+                observation, published.model(), implementation, published.release()));
+
         }
-        // Publication commits version facts only. Operations explicitly chooses and deploys its own scope.
+        assetRegistration.enqueue(candidate, actorId, registrations, now);
+        // Catalog writes run in a separate task; operations explicitly deploys its own scope.
         boolean publicationRetry = candidate.status() == DeliveryStatus.PARTIAL;
         outbox.publishInternal(
             new PlatformEventRequest(
@@ -361,8 +203,8 @@ public class CandidatePublicationCommitService {
                     "MANUAL_ONLY",
                     "entryCount",
                     bindings.size(),
-                    "servingNotReadyCount",
-                    servingNotReadyCount
+                    "assetRegistrationState",
+                    "PENDING"
                 )
             )
         );
@@ -400,8 +242,8 @@ public class CandidatePublicationCommitService {
                     result.candidate().version(),
                     "entryCount",
                     bindings.size(),
-                    "servingNotReadyCount",
-                    servingNotReadyCount
+                    "assetRegistrationState",
+                    "PENDING"
                 )
             );
         }

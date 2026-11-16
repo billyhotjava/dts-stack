@@ -26,6 +26,16 @@ class PlanExecutionIsolationPostgresTest {
         jdbc.execute("""
             create table modeling_model_spec (id uuid primary key, tenant_id text, plan_id uuid, contract_version int,
                 status text, revision int, current_checksum text);
+            create table modeling_model_spec_revision (tenant_id text, model_spec_id uuid, revision int,
+                content_checksum text, snapshot_json jsonb);
+            create table modeling_model_implementation (id uuid primary key, tenant_id text, model_spec_id uuid,
+                model_revision int, implementation_revision int, current_implementation_checksum text, ownership text, dbt_unique_id text);
+            create table modeling_model_implementation_revision (tenant_id text, implementation_id uuid,
+                revision int, content_checksum text, ownership text);
+            create table modeling_dbt_artifact (id uuid primary key, model_spec_id uuid, revision int,
+                model_checksum text, implementation_revision int, ownership text, dbt_unique_id text,
+                artifact_key text, path text, content_checksum text, content text, node_kind text,
+                materialization text, artifact_type text, status text);
             create table modeling_model_lifecycle_event (id uuid primary key, tenant_id text, model_spec_id uuid,
                 model_revision int, model_checksum text, event_type text, status text, details_json jsonb, created_date timestamptz);
             create table modeling_model_release_candidate (id uuid primary key, tenant_id text, plan_id uuid, environment text,
@@ -49,11 +59,22 @@ class PlanExecutionIsolationPostgresTest {
             create table modeling_operational_run_dispatch (id uuid primary key, tenant_id text, binding_id uuid,
                 binding_version int, trigger_type text, logical_date timestamptz, execution_target_key text, target_name text,
                 airflow_dag_id text, airflow_run_id text, scope_checksum text, initiator_id text, status text,
-                dispatch_attempts int, next_attempt_at timestamptz, created_at timestamptz, last_modified_at timestamptz, project_bundle_checksum text);
+                dispatch_attempts int, next_attempt_at timestamptz, created_at timestamptz, last_modified_at timestamptz, project_bundle_checksum text, profile_lease_id uuid);
+            create table modeling_dbt_runtime_profile_lease (id uuid primary key, tenant_id text, credential_version_ref text);
             """);
         UUID plan=UUID.randomUUID(), model=UUID.randomUUID(), release=UUID.randomUUID(), candidateId=UUID.randomUUID();
         String publishedChecksum="a".repeat(64), draftChecksum="b".repeat(64);
         jdbc.update("insert into modeling_model_spec values (?, 't', ?, 2, 'DRAFT', 3, ?)", model, plan, draftChecksum);
+        UUID implementation = UUID.randomUUID();
+        jdbc.update("insert into modeling_model_spec_revision values ('t', ?, 2, ?, ?::jsonb)",
+            model, publishedChecksum, "{\"fields\":[{\"name\":\"account_id\"}]}");
+        jdbc.update("insert into modeling_model_implementation values (?, 't', ?, 2, 1, ?, 'DESIGNER_GENERATED', 'model.budget')",
+            implementation, model, "e".repeat(64));
+        jdbc.update("insert into modeling_model_implementation_revision values ('t', ?, 1, ?, 'DESIGNER_GENERATED')",
+            implementation, "e".repeat(64));
+        jdbc.update("insert into modeling_dbt_artifact values (?, ?, 2, ?, 1, 'DESIGNER_GENERATED', 'model.budget', " +
+            "'budget', 'models/budget.sql', ?, 'select 42 as account_id', 'MODEL', 'table', 'SQL', 'COMPILED')",
+            UUID.randomUUID(), model, publishedChecksum, "f".repeat(64));
         String facts = new ObjectMapper().writeValueAsString(java.util.Map.of(
             "executionTargetKey", "warehouse", "environment", "prod", "dbtUniqueId", "model.budget", "targetIdentifier", "budget",
             "artifactChecksum", "c".repeat(64), "dependencySnapshotChecksum", "d".repeat(64), "physicalAssetId", UUID.randomUUID(),
@@ -89,5 +110,42 @@ class PlanExecutionIsolationPostgresTest {
         tx.executeWithoutResult(status -> new PlanOperationalRunRepository(jdbc).open("t", plan, bindingId, "run-1", "CRON", Instant.now(), "prod", checksum, Instant.now()));
         assertThat(jdbc.queryForObject("select model_revision from modeling_pipeline_run", Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("select model_checksum from modeling_pipeline_run", String.class)).isEqualTo(publishedChecksum);
+
+        // The deployed implementation remains runnable after both editable heads move.
+        jdbc.update("update modeling_model_implementation set model_revision=3, implementation_revision=2, " +
+            "current_implementation_checksum=?, ownership='DBT_MANAGED', dbt_unique_id='model.changed'",
+            "9".repeat(64));
+        var runs = new PlanOperationalRunRepository(jdbc);
+        UUID groupId = jdbc.queryForObject("select pipeline_run_group_id from modeling_pipeline_run", UUID.class);
+        var artifact = runs.loadScope(groupId).entries().getFirst();
+        assertThat(artifact.modelRevision()).isEqualTo(2);
+        assertThat(artifact.implementationRevision()).isEqualTo(1);
+        assertThat(artifact.implementationChecksum()).isEqualTo("e".repeat(64));
+        assertThat(artifact.dbtUniqueId()).isEqualTo("model.budget");
+        assertThat(artifact.artifacts().getFirst().content()).isEqualTo("select 42 as account_id");
+        UUID lease = UUID.randomUUID();
+        jdbc.update("insert into modeling_dbt_runtime_profile_lease values (?, 't', 'test-credential-version')", lease);
+        jdbc.update("update modeling_operational_run_dispatch set profile_lease_id=?, status='SUBMITTED'", lease);
+        var evidence = runs.loadEvidenceScope(groupId).entries().getFirst();
+        assertThat(evidence.implementationMode()).isEqualTo("DESIGNER_GENERATED");
+        assertThat(evidence.dbtUniqueId()).isEqualTo("model.budget");
+        assertThat(evidence.expectedColumns()).containsExactly("account_id");
+
+        UUID missingModel = UUID.randomUUID();
+        jdbc.update("insert into modeling_pipeline_run (id, tenant_id, model_spec_id, pipeline_run_group_id, run_purpose) " +
+            "values (?, 't', ?, ?, 'OPERATIONAL_RUN')", UUID.randomUUID(), missingModel, groupId);
+        assertThatThrownBy(() -> runs.loadScope(groupId)).hasMessageContaining("scope is incomplete");
+        assertThatThrownBy(() -> runs.loadEvidenceScope(groupId)).hasMessageContaining("scope is incomplete");
+        jdbc.update("delete from modeling_pipeline_run where model_spec_id=?", missingModel);
+
+        // A historical row is required; the latest head must never be a substitute.
+        jdbc.update("delete from modeling_model_implementation_revision");
+        assertThatThrownBy(() -> runs.loadScope(groupId))
+            .isInstanceOf(com.yuzhi.dts.platform.service.modeling.PlanExecutionException.class)
+            .hasMessageContaining("Operational run scope does not exist");
+        assertThatThrownBy(() -> runs.loadEvidenceScope(groupId))
+            .isInstanceOf(com.yuzhi.dts.platform.service.modeling.PlanExecutionException.class)
+            .hasMessageContaining("Operational run evidence scope does not exist");
+
     }
 }

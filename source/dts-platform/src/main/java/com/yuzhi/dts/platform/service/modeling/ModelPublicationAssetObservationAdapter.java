@@ -116,7 +116,7 @@ public class ModelPublicationAssetObservationAdapter {
             new StatusAxes(
                 DiscoveryState.VERIFIED,
                 governance,
-                PublicationState.PUBLISHED,
+                existingAxes == null ? PublicationState.UNPUBLISHED : existingAxes.publication(),
                 ServingHealth.HEALTHY,
                 lifecycle
             ),

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+    <changeSet id="20261116-05-model-publication-asset-handoff" author="codex" dbms="postgresql">
+        <comment>Reuse the asset-registration task for a pinned final-publication snapshot; older physical-discovery tasks retain a null payload.</comment>
+        <addColumn tableName="modeling_model_asset_registration_task">
+            <column name="publication_payload" type="jsonb"/>
+        </addColumn>
+        <sql><![CDATA[
+            ALTER TABLE modeling_model_asset_registration_task
+                ADD CONSTRAINT ck_model_asset_registration_publication_payload
+                CHECK (publication_payload IS NULL OR
+                    (jsonb_typeof(publication_payload) = 'object' AND
+                     coalesce(publication_payload ->> 'schemaVersion' = '1', false) AND
+                     octet_length(publication_payload::text) <= 8388608)) NOT VALID;
+        ]]></sql>
+        <rollback>
+            <sql><![CDATA[
+                DO $$ BEGIN
+                    IF EXISTS (SELECT 1 FROM modeling_model_asset_registration_task
+                        WHERE publication_payload IS NOT NULL AND state <> 'SUCCEEDED'
+                          AND coalesce(last_error_code, '') <> 'MODEL_ASSET_PUBLICATION_SUPERSEDED') THEN
+                        RAISE EXCEPTION 'Complete publication registration tasks before rollback';
+                    END IF;
+                END $$;
+                ALTER TABLE modeling_model_asset_registration_task
+                    DROP CONSTRAINT ck_model_asset_registration_publication_payload;
+            ]]></sql>
+            <dropColumn tableName="modeling_model_asset_registration_task" columnName="publication_payload"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

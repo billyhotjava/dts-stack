@@ -248,6 +248,7 @@ class PlanOperationalRunRepositoryTest {
                 List.of(call.<RowMapper<Object>>getArgument(1).mapRow(row, 0))
             );
 
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(groupId))).thenReturn(1);
         var artifact = new PlanOperationalRunRepository(jdbc)
             .loadScope(groupId)
             .entries()
@@ -279,6 +280,7 @@ class PlanOperationalRunRepositoryTest {
         when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<Object>>any(), any()))
             .thenAnswer(call -> List.of(call.<RowMapper<Object>>getArgument(1).mapRow(row, 0)));
 
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(groupId))).thenReturn(1);
         var artifacts = new PlanOperationalRunRepository(jdbc).loadScope(groupId).entries().getFirst().artifacts();
         ObjectMapper mapper = new ObjectMapper();
         assertThat(artifacts).hasSize(1);

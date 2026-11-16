@@ -64,7 +64,11 @@ public class ModelAssetRegistrationWorker {
         try {
             registration.register(task, attempt);
         } catch (ModelReleaseCandidateException failure) {
-            fail(task, attempt, failure.code(), failure.getMessage(), now);
+            if ("MODEL_ASSET_PUBLICATION_SUPERSEDED".equals(failure.code())) {
+                tasks.markSuperseded(task, attempt, now);
+            } else {
+                fail(task, attempt, failure.code(), failure.getMessage(), now);
+            }
         } catch (ModelingIdentityException denied) {
             fail(task, attempt, denied.code(), "登记执行身份不可用", now);
         } catch (RuntimeException failure) {

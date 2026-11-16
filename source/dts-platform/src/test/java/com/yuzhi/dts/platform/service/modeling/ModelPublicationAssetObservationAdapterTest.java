@@ -137,7 +137,7 @@ class ModelPublicationAssetObservationAdapterTest {
         assertThat(command.getValue().producerKind()).isEqualTo(ProducerKind.MODELING);
         assertThat(command.getValue().evidenceChannel()).isEqualTo(EvidenceChannel.MATERIALIZATION_OBSERVATION);
         assertThat(command.getValue().statusAxes().governance()).isEqualTo(GovernanceReadiness.GOVERNED);
-        assertThat(command.getValue().statusAxes().publication()).isEqualTo(PublicationState.PUBLISHED);
+        assertThat(command.getValue().statusAxes().publication()).isEqualTo(PublicationState.UNPUBLISHED);
         assertThat(command.getValue().statusAxes().serving()).isEqualTo(ServingHealth.HEALTHY);
     }
 
