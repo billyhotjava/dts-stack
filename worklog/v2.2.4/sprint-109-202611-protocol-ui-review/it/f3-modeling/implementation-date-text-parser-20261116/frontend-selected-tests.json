@@ -1,0 +1,21 @@
+[
+  "src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionComparison.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionHistory.restore.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionHistory.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionPublicationPanel.test.tsx",
+  "src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.test.tsx",
+  "src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+  "src/pages/data-modeling/prototype/ModelFieldSourceDialog.test.tsx",
+  "src/pages/data-modeling/prototype/ModelVisualTransformationFields.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWizardEditorActions.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchDialog.definitionPublication.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchDialog.release.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkbenchNavigationGuard.test.tsx",
+  "src/pages/data-modeling/prototype/ModelWorkflowToolbar.test.tsx",
+  "src/pages/data-modeling/prototype/ModelingWorkbenchEditor.test.tsx",
+  "src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+  "src/pages/data-modeling/prototype/services/modelFieldSources.test.ts",
+  "src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts"
+]

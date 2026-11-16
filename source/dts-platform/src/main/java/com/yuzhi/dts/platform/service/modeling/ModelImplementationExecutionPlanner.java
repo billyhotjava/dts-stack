@@ -70,6 +70,16 @@ public final class ModelImplementationExecutionPlanner {
                     "生成类输入暂不支持字段清洗", "REMOVE_FIELD_EXPRESSIONS");
             }
         }
+        if (owner != null && command != null) {
+            Map<String, String> fieldTypes = new java.util.HashMap<>();
+            owner.fields().forEach(field -> fieldTypes.put(field.name(), field.dataType()));
+            var issue = ModelDateTextParser.targetIssue(ModelFieldExpressionSupport.expressions(command.settings()), fieldTypes,
+                command.settings().get("casts"), command.fieldMappings());
+            if (issue != null) {
+                return invalid(issue.code(), "settings.fieldExpressions",
+                    "字段 " + issue.targetField() + " 的日期解析需要文本、日期或不带时区的时间类型及对应转换", "UPDATE_FIELD_EXPRESSIONS");
+            }
+        }
         List<String> keyFields = owner == null || owner.fields() == null
             ? List.of()
             : owner

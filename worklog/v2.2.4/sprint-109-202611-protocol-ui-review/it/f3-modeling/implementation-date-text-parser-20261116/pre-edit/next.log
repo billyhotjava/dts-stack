@@ -1,0 +1,3 @@
+{"name":"ModelSpecCompilerProjection","symbol":{"uid":"Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecCompilerProjection.java:ModelSpecCompilerProjection","name":"ModelSpecCompilerProjection","kind":"Class","filePath":"source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecCompilerProjection.java","startLine":25,"endLine":549}}
+{"name":"ModelTextCleaningCompilationTest","risk":"HIGH"}
+{"name":"ModelFieldCleaning.test.tsx","risk":"UNKNOWN"}

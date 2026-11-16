@@ -1,0 +1,869 @@
+[INFO] Scanning for projects...
+[WARNING]
+[WARNING] Some problems were encountered while building the effective model for com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+[WARNING] 'build.plugins.plugin.(groupId:artifactId)' must be unique but found duplicate declaration of plugin org.apache.maven.plugins:maven-compiler-plugin @ line 525, column 21
+[WARNING]
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING]
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING]
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO]
+[INFO] DTS Common Audit                                                   [jar]
+[INFO] Dts Platform                                                       [jar]
+[INFO]
+[INFO] ------------------< com.yuzhi.dts.common:dts-common >-------------------
+[INFO] Building DTS Common Audit 2.2.3-SNAPSHOT                           [1/2]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ dts-common ---
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ dts-common ---
+[INFO] Recompiling the module because of added or removed source files.
+[INFO] Compiling 16 source files with javac [debug parameters release 21] to target/classes
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ dts-common ---
+[INFO] skip non existing resourceDirectory /opt/prod/s10/v2.2.4/source/dts-common/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ dts-common ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 9 source files with javac [debug parameters release 21] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ dts-common ---
+[INFO]
+[INFO] ----------------< com.yuzhi.dts.platform:dts-platform >-----------------
+[INFO] Building Dts Platform 2.2.3-SNAPSHOT                               [2/2]
+[INFO]   from /opt/prod/s10/v2.2.4/source/dts-platform/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] 2 problems were encountered while building the effective model for org.apache.yetus:audience-annotations:jar:0.5.0 during dependency collection step for project (use -X to see details)
+[INFO]
+[INFO] --- enforcer:3.5.0:enforce (enforce-versions) @ dts-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO]
+[INFO] --- enforcer:3.5.0:enforce (enforce-dependencyConvergence) @ dts-platform ---
+[WARNING] Rule 0: org.apache.maven.enforcer.rules.dependency.DependencyConvergence failed with message:
+Failed while enforcing releasability.
+
+Dependency convergence error for org.apache.poi:poi-ooxml:jar:4.1.2 paths to dependency are:
++-com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+  +-com.alibaba:easyexcel:jar:3.3.2:compile
+    +-com.alibaba:easyexcel-core:jar:3.3.2:compile
+      +-org.apache.poi:poi-ooxml:jar:4.1.2:compile
+and
++-com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+  +-org.apache.poi:poi-ooxml:jar:5.3.0:compile
+
+[INFO]
+[INFO] --- properties:1.2.1:read-project-properties (default) @ dts-platform ---
+[INFO] Loading 30 properties from File: /opt/prod/s10/v2.2.4/source/dts-platform/sonar-project.properties
+[INFO]
+[INFO] --- jacoco:0.8.13:prepare-agent (pre-unit-tests) @ dts-platform ---
+[INFO] argLine set to -javaagent:/root/.m2/repository/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/opt/prod/s10/v2.2.4/source/dts-platform/target/jacoco.exec,excludes=net.sf.jsqlparser.parser.* -Djava.security.egd=file:/dev/./urandom -Xmx1G
+[INFO]
+[INFO] --- build-helper:3.6.0:add-source (attach-audit-common-sources) @ dts-platform ---
+[INFO] Source directory: /opt/prod/s10/v2.2.4/source/dts-platform/../dts-common/src/main/java/com/yuzhi/dts/common/audit added.
+[INFO]
+[INFO] --- spotless:2.44.4:apply (spotless) @ dts-platform ---
+[INFO] Spotless.Java is keeping 2633 files clean - 0 were changed to be clean, 2 were already clean, 2631 were skipped because caching determined they were already clean
+[INFO]
+[INFO] --- build-helper:3.6.0:add-resource (attach-audit-common-resources) @ dts-platform ---
+[INFO]
+[INFO] --- spring-boot:3.4.5:build-info (build-info) @ dts-platform ---
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ dts-platform ---
+[INFO] Copying 6 resources from src/main/resources to target/classes
+[INFO] Copying 324 resources from src/main/resources to target/classes
+[INFO] Copying 1 resource from ../dts-common/src/main/resources/config to target/classes/config
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ dts-platform ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1698 source files with javac [debug parameters release 21] to target/classes
+[INFO] Hibernate compile-time tooling 6.6.13.Final
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/support/AdminGatewayTransport.java:[37,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/support/AdminGatewayTransport.java:[37,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java:[28,24] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java:[29,25] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/audit/AdminAuditGateway.java:[54,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/audit/AdminAuditGateway.java:[54,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/openmetadata/OpenMetadataClient.java:[32,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/openmetadata/OpenMetadataClient.java:[32,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/HiveConnectionService.java:[393,31] <T>doAs(javax.security.auth.Subject,java.security.PrivilegedExceptionAction<T>) in javax.security.auth.Subject has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/AirflowClient.java:[37,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/AirflowClient.java:[37,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[70,13] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[77,40] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[78,44] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[79,46] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/integration/ScreenSyncClient.java:[50,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/integration/ScreenSyncClient.java:[51,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/keycloak/KeycloakAuthService.java:[51,48] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/keycloak/KeycloakAuthService.java:[51,89] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionQuiescenceClient.java:[25,24] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionQuiescenceClient.java:[26,25] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/AnalyticsSemanticPublishClient.java:[36,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/AnalyticsSemanticPublishClient.java:[37,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphInboundModelReader.java:[245,41] non-varargs call of varargs method with inexact argument type for last parameter;
+  cast to java.lang.Object for a varargs call
+  cast to java.lang.Object[] for a non-varargs call and to suppress this warning
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalLinkResource.java:[63,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalLinkResource.java:[63,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java: Some input files use or override a deprecated API.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java: Recompile with -Xlint:deprecation for details.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java: Some input files use unchecked or unsafe operations.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ dts-platform ---
+[INFO] Copying 39 resources from src/test/resources to target/test-classes
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ dts-platform ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 936 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] Hibernate compile-time tooling 6.6.13.Final
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/ModelGovernanceUserSessionVerifierTest.java:[51,56] non-varargs call of varargs method with inexact argument type for last parameter;
+  cast to java.lang.Object for a varargs call
+  cast to java.lang.Object[] for a non-varargs call and to suppress this warning
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelAssetRegistrationTaskRepositoryPostgresTest.java: Some input files use or override a deprecated API.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelAssetRegistrationTaskRepositoryPostgresTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java: Some input files additionally use or override a deprecated API that is marked for removal.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/config/SqlTestContainersSpringContextCustomizerFactory.java: Some input files use unchecked or unsafe operations.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/config/SqlTestContainersSpringContextCustomizerFactory.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ dts-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+SLF4J(W): Class path contains multiple SLF4J providers.
+SLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@6fa590ba]
+SLF4J(W): Found provider [org.slf4j.reload4j.Reload4jServiceProvider@6e9319f]
+SLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J(I): Actual provider is of type [ch.qos.logback.classic.spi.LogbackServiceProvider@6fa590ba]
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT
+[ERROR] Tests run: 5, Failures: 0, Errors: 5, Skipped: 0, Time elapsed: 0.367 s <<< FAILURE! -- in com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat(String, String, String)[1] -- Time elapsed: 0.074 s <<< ERROR!
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.execute(ModelDateTextParserPostgresIT.java:31)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat(ModelDateTextParserPostgresIT.java:81)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat(String, String, String)[2] -- Time elapsed: 0.005 s <<< ERROR!
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.execute(ModelDateTextParserPostgresIT.java:31)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat(ModelDateTextParserPostgresIT.java:81)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat(String, String, String)[3] -- Time elapsed: 0.005 s <<< ERROR!
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.execute(ModelDateTextParserPostgresIT.java:31)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat(ModelDateTextParserPostgresIT.java:81)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.parsesRealCalendarDatesAndLeavesInvalidRowsNullWithoutChangingSourceValues -- Time elapsed: 0.005 s <<< ERROR!
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.execute(ModelDateTextParserPostgresIT.java:31)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.parsesRealCalendarDatesAndLeavesInvalidRowsNullWithoutChangingSourceValues(ModelDateTextParserPostgresIT.java:66)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.nestedParsersDoNotCaptureAnUnqualifiedSourceColumnWithTheSameLocalName -- Time elapsed: 0.004 s <<< ERROR!
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.execute(ModelDateTextParserPostgresIT.java:31)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserPostgresIT.nestedParsersDoNotCaptureAnUnqualifiedSourceColumnWithTheSameLocalName(ModelDateTextParserPostgresIT.java:88)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest
+[ERROR] Tests run: 6, Failures: 3, Errors: 1, Skipped: 0, Time elapsed: 0.114 s <<< FAILURE! -- in com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.composedScalarParsingKeepsSqlGrowthLinearAndTheSourceReferenceUnambiguous -- Time elapsed: 0.010 s <<< ERROR!
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.sql(ModelDateTextParserTest.java:21)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.composedScalarParsingKeepsSqlGrowthLinearAndTheSourceReferenceUnambiguous(ModelDateTextParserTest.java:50)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.advertisesDateParsingAndAcceptsOnlyExplicitYmdFormats -- Time elapsed: 0.036 s <<< FAILURE!
+java.lang.AssertionError:
+
+Expected size: 1 but was: 0 in:
+[]
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.advertisesDateParsingAndAcceptsOnlyExplicitYmdFormats(ModelDateTextParserTest.java:26)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsIncompatibleDeclaredTypesBeforeSqlAndBeforeSavingAnImplementation -- Time elapsed: 0.011 s <<< FAILURE!
+java.lang.AssertionError:
+
+Expecting throwable message:
+  "IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id"
+to contain:
+  "DATE_TARGET_TYPE"
+but did not.
+
+Throwable that failed the check:
+
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.lambda$rejectsIncompatibleDeclaredTypesBeforeSqlAndBeforeSavingAnImplementation$7(ModelDateTextParserTest.java:73)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:63)
+	at org.assertj.core.api.AssertionsForClassTypes.catchThrowable(AssertionsForClassTypes.java:904)
+	at org.assertj.core.api.Assertions.catchThrowable(Assertions.java:1470)
+	at org.assertj.core.api.Assertions.assertThatThrownBy(Assertions.java:1313)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsIncompatibleDeclaredTypesBeforeSqlAndBeforeSavingAnImplementation(ModelDateTextParserTest.java:73)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:767)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.SameThreadTimeoutInvocation.proceed(SameThreadTimeoutInvocation.java:45)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$8(TestMethodTestDescriptor.java:217)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:213)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:138)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:68)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:194)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsIncompatibleDeclaredTypesBeforeSqlAndBeforeSavingAnImplementation(ModelDateTextParserTest.java:73)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsAConfiguredNumericCastAtTheCompilerBoundary -- Time elapsed: 0.004 s <<< FAILURE!
+java.lang.AssertionError:
+
+Expecting throwable message:
+  "IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id"
+to contain:
+  "DATE_TARGET_TYPE"
+but did not.
+
+Throwable that failed the check:
+
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.lambda$rejectsAConfiguredNumericCastAtTheCompilerBoundary$5(ModelDateTextParserTest.java:63)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:63)
+	at org.assertj.core.api.AssertionsForClassTypes.catchThrowable(AssertionsForClassTypes.java:904)
+	at org.assertj.core.api.Assertions.catchThrowable(Assertions.java:1470)
+	at org.assertj.core.api.Assertions.assertThatThrownBy(Assertions.java:1313)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsAConfiguredNumericCastAtTheCompilerBoundary(ModelDateTextParserTest.java:63)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:767)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.SameThreadTimeoutInvocation.proceed(SameThreadTimeoutInvocation.java:45)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$8(TestMethodTestDescriptor.java:217)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:213)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:138)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:68)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:194)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsAConfiguredNumericCastAtTheCompilerBoundary(ModelDateTextParserTest.java:63)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Failures:
+[ERROR]   ModelDateTextParserTest.advertisesDateParsingAndAcceptsOnlyExplicitYmdFormats:26
+Expected size: 1 but was: 0 in:
+[]
+[ERROR]   ModelDateTextParserTest.rejectsAConfiguredNumericCastAtTheCompilerBoundary:63
+Expecting throwable message:
+  "IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id"
+to contain:
+  "DATE_TARGET_TYPE"
+but did not.
+
+Throwable that failed the check:
+
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.lambda$rejectsAConfiguredNumericCastAtTheCompilerBoundary$5(ModelDateTextParserTest.java:63)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:63)
+	at org.assertj.core.api.AssertionsForClassTypes.catchThrowable(AssertionsForClassTypes.java:904)
+	at org.assertj.core.api.Assertions.catchThrowable(Assertions.java:1470)
+	at org.assertj.core.api.Assertions.assertThatThrownBy(Assertions.java:1313)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsAConfiguredNumericCastAtTheCompilerBoundary(ModelDateTextParserTest.java:63)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:767)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.SameThreadTimeoutInvocation.proceed(SameThreadTimeoutInvocation.java:45)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$8(TestMethodTestDescriptor.java:217)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:213)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:138)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:68)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:194)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+[ERROR]   ModelDateTextParserTest.rejectsIncompatibleDeclaredTypesBeforeSqlAndBeforeSavingAnImplementation:73
+Expecting throwable message:
+  "IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id"
+to contain:
+  "DATE_TARGET_TYPE"
+but did not.
+
+Throwable that failed the check:
+
+com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler$CompileException: IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.fail(ModelFieldExpressionSupport.java:92)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validateNode(ModelFieldExpressionSupport.java:48)
+	at com.yuzhi.dts.platform.service.modeling.ModelFieldExpressionSupport.validate(ModelFieldExpressionSupport.java:37)
+	at com.yuzhi.dts.platform.service.modeling.ModelImplementationSqlRenderer.renderEphemeralStg(ModelImplementationSqlRenderer.java:68)
+	at com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler.compile(ModelingDbtCompiler.java:98)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.lambda$rejectsIncompatibleDeclaredTypesBeforeSqlAndBeforeSavingAnImplementation$7(ModelDateTextParserTest.java:73)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:63)
+	at org.assertj.core.api.AssertionsForClassTypes.catchThrowable(AssertionsForClassTypes.java:904)
+	at org.assertj.core.api.Assertions.catchThrowable(Assertions.java:1470)
+	at org.assertj.core.api.Assertions.assertThatThrownBy(Assertions.java:1313)
+	at com.yuzhi.dts.platform.service.modeling.ModelDateTextParserTest.rejectsIncompatibleDeclaredTypesBeforeSqlAndBeforeSavingAnImplementation(ModelDateTextParserTest.java:73)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:767)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.SameThreadTimeoutInvocation.proceed(SameThreadTimeoutInvocation.java:45)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$8(TestMethodTestDescriptor.java:217)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:213)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:138)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:68)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:194)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+
+[ERROR] Errors:
+[ERROR]   ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat:81->execute:31 » Compile IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+[ERROR]   ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat:81->execute:31 » Compile IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+[ERROR]   ModelDateTextParserPostgresIT.appliesOnlyTheExplicitlySelectedFormat:81->execute:31 » Compile IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+[ERROR]   ModelDateTextParserPostgresIT.nestedParsersDoNotCaptureAnUnqualifiedSourceColumnWithTheSameLocalName:88->execute:31 » Compile IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+[ERROR]   ModelDateTextParserPostgresIT.parsesRealCalendarDatesAndLeavesInvalidRowsNullWithoutChangingSourceValues:66->execute:31 » Compile IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+[ERROR]   ModelDateTextParserTest.composedScalarParsingKeepsSqlGrowthLinearAndTheSourceReferenceUnambiguous:50->sql:21 » Compile IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED:row_id
+[INFO]
+[ERROR] Tests run: 11, Failures: 3, Errors: 6, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for DTS Common Audit 2.2.3-SNAPSHOT:
+[INFO]
+[INFO] DTS Common Audit ................................... SUCCESS [  3.248 s]
+[INFO] Dts Platform ....................................... FAILURE [ 47.921 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  51.682 s
+[INFO] Finished at: 2026-11-16T00:38:27Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.3:test (default-test) on project dts-platform: There are test failures.
+[ERROR]
+[ERROR] See /opt/prod/s10/v2.2.4/source/dts-platform/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR]
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :dts-platform

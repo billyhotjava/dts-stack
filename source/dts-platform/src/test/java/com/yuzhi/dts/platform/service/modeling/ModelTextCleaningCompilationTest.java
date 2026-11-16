@@ -65,7 +65,7 @@ class ModelTextCleaningCompilationTest {
         assertThat(command.settings()).containsKey("fieldExpressions");
         assertThat(ModelImplementationExecutionPlanner.capabilities().fieldExpressionFunctions())
             .extracting(ModelFieldExpressionSupport.FunctionDefinition::code)
-            .containsExactly("TRIM", "EMPTY_TO_NULL", "UPPER", "LOWER", "COALESCE");
+            .containsExactly("TRIM", "EMPTY_TO_NULL", "UPPER", "LOWER", "COALESCE", "PARSE_DATE");
     }
     @Test void rejectsMissingDeduplicationAndCleaningTargetsAtThePlannerBoundary() {
         var owner = mock(ModelSpecContract.ModelSpecView.class);
@@ -107,7 +107,7 @@ class ModelTextCleaningCompilationTest {
     }
     @Test void serializesTheFunctionCatalogueAsPublicCapabilityMetadata() throws Exception {
         var json = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(ModelImplementationExecutionPlanner.capabilities());
-        assertThat(json.get("fieldExpressionFunctions").size()).isEqualTo(5);
+        assertThat(json.get("fieldExpressionFunctions").size()).isEqualTo(6);
         assertThat(json.get("fieldExpressionFunctions").get(0).get("code").asText()).isEqualTo("TRIM");
     }
 

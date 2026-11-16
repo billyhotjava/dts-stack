@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDateTextParserTest' not found",
+  "target": {
+    "name": "ModelDateTextParserTest"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

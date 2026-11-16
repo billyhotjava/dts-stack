@@ -1,0 +1,116 @@
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:expressionFromSteps",
+    "name": "expressionFromSteps",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts"
+  },
+  "direction": "upstream",
+  "impactedCount": 7,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 2,
+    "processes_affected": 0,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 3,
+    "3": 2
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Services",
+      "hits": 4,
+      "impact": "direct"
+    },
+    {
+      "name": "Prototype",
+      "hits": 2,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:ModelFieldCleaning.change@27:1",
+        "name": "change",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts:expression",
+        "name": "expression",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "name": "modelFieldExpressions.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:ModelFieldCleaning",
+        "name": "ModelFieldCleaning",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts:draft",
+        "name": "draft",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.draw@32:1",
+        "name": "draw",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx:ModelVisualTransformationFields",
+        "name": "ModelVisualTransformationFields",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 1,
+    "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+  }
+}

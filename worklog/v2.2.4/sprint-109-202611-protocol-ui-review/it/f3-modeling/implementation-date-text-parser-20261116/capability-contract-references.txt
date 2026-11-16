@@ -1,0 +1,47 @@
+source/dts-platform-webapp/src/api/modelImplementationApi.ts:3:	ModelImplementationCapabilities,
+source/dts-platform-webapp/src/api/modelImplementationApi.ts:21:export const getModelImplementationCapabilities = () =>
+source/dts-platform-webapp/src/api/modelImplementationApi.ts:22:	api.get<ModelImplementationCapabilities>({
+source/dts-platform-webapp/src/features/modeling/contracts/modelImplementationContract.ts:237:export type ModelImplementationCapabilities = {
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx:4:	ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx:58:	capabilities: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:5:import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:23:} as ModelImplementationCapabilities;
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationExecutionFields.tsx:1:import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationExecutionFields.tsx:7:	capabilities: ModelImplementationCapabilities;
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationExecutionFields.tsx:14:const combinations = (capabilities: ModelImplementationCapabilities) =>
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:1:import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:19:	capabilities?: ModelImplementationCapabilities;
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:7:	ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:30:} as ModelImplementationCapabilities;
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:46:let capabilities: ModelImplementationCapabilities;
+source/dts-platform-webapp/src/pages/data-modeling/prototype/Sprint91DualMode.source-contract.test.ts:139:		expect(service).toContain("getModelImplementationCapabilities()");
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.test.tsx:7:import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchEditor.test.tsx:129:const implementationCapabilities: ModelImplementationCapabilities = {
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelMetadataContext.ts:1:import {getModelImplementationCapabilities} from "@/api/modelImplementationApi";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelMetadataContext.ts:10:  getModelImplementationCapabilities(),listPlanningCatalogDomains(),listDimensionDefinitions({limit:100}),listDataMarts({limit:100}),listSubjectDomains({limit:100})
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts:1:import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts:6:export function validateModelDraftSaveInput(draft: ModelSpecDraft, capabilities?: ModelImplementationCapabilities) {
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:2:	ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:60:	capabilities?: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchBusinessProcess.test.ts:5:import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchBusinessProcess.test.ts:8:const implementationCapabilities: ModelImplementationCapabilities = {
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts:2:import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts:62:			modelTransformationSettings(draft(), {}, { settingKeys: [] } as unknown as ModelImplementationCapabilities),
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:10:	getModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:40:	type ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:108:	implementationCapabilities: ModelImplementationCapabilities;
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:188:	implementationCapabilities?: ModelImplementationCapabilities;
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:666:		getModelImplementationCapabilities(),
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:820:	_capabilities: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:893:	capabilities?: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:1186:	capabilities?: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:1297:	capabilities: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:1314:	capabilities?: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:1332:	capabilities?: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:1434:	capabilities?: ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionCreation.test.ts:26:	getModelImplementationCapabilities: vi.fn(),
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.test.ts:12:	getModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.test.ts:34:	ModelImplementationCapabilities,
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.test.ts:75:	getModelImplementationCapabilities: vi.fn(),
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.test.ts:107:const implementationCapabilities: ModelImplementationCapabilities = {
+source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.test.ts:293:	vi.mocked(getModelImplementationCapabilities).mockResolvedValue(implementationCapabilities);

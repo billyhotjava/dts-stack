@@ -1,0 +1,105 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/opt/prod/s10/v2.2.4/source/dts-platform-webapp[39m
+
+ [31m❯[39m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx [2m([22m[2m7 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[32m 98[2mms[22m[39m
+[31m   [31m×[31m creates an explicit date-format parameter in the existing field expression[39m[32m 56[2mms[22m[39m
+[31m   [31m×[31m changes the format and reopens the exact stored configuration[39m[32m 10[2mms[22m[39m
+   [32m✓[39m retains a future unsupported date format as read-only until explicit deletion[32m 8[2mms[22m[39m
+   [32m✓[39m retains date rules when the execution target does not advertise the function[32m 4[2mms[22m[39m
+[31m   [31m×[31m flags incompatible target types and numeric casts without changing the rule[39m[32m 2[2mms[22m[39m
+[31m   [31m×[31m accepts text date and local timestamp targets for this text normalization[39m[32m 2[2mms[22m[39m
+[31m   [31m×[31m keeps format parameters and the original mapping while changing step order[39m[32m 15[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx[2m > [22mcreates an explicit date-format parameter in the existing field expression
+[31m[1mAssertionError[22m: expected null to be truthy[39m
+
+[32m- Expected:[39m
+true
+
+[31m+ Received:[39m
+null
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m50:59[22m[39m
+    [90m 48|[39m it("creates an explicit date-format parameter in the existing field ex…
+    [90m 49|[39m  [34mfirstDate[39m()[33m;[39m
+    [90m 50|[39m  [34mexpect[39m(host[33m.[39m[34mquerySelector[39m([32m'[aria-label="日期格式 code 1"]'[39m))[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m   |[39m                                                           [31m^[39m
+    [90m 51|[39m  expect(current.fieldExpressions?.fields[0].expression).toEqual(date()…
+    [90m 52|[39m  expect(JSON.stringify(current.fieldExpressions)).not.toContain("src_"…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx[2m > [22mchanges the format and reopens the exact stored configuration
+[31m[1mError[22m: Missing control 日期格式 code 1[39m
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m43:20[22m[39m
+    [90m 41|[39m [35mconst[39m select[33m=[39m(label[33m:[39mstring[33m,[39mvalue[33m:[39mstring)[33m=>[39m[34mact[39m(()[33m=>[39m{
+    [90m 42|[39m  const control=host.querySelector('[aria-label="'+label+'"]') as HTMLS…
+    [90m 43|[39m  [35mif[39m([33m![39mcontrol)[35mthrow[39m [35mnew[39m [33mError[39m([32m"Missing control "[39m[33m+[39mlabel)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m 44|[39m  control.value=value;control.dispatchEvent(new Event("change",{bubbles…
+    [90m 45|[39m })[33m;[39m
+[90m [2m❯[22m act node_modules/.pnpm/react@18.3.1/node_modules/react/cjs/react.development.js:[2m2512:16[22m[39m
+[90m [2m❯[22m select src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m41:43[22m[39m
+[90m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m57:14[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx[2m > [22mflags incompatible target types and numeric casts without changing the rule
+[31m[1mAssertionError[22m: the given combination of arguments (null and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string[39m
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m81:40[22m[39m
+    [90m 79|[39m  current=draft(date());const original=JSON.stringify(current.fieldExpr…
+    [90m 80|[39m  current={...current,fields:current.fields.map(f=>({...f,dataType:"BIG…
+    [90m 81|[39m  [34mexpect[39m([34mfieldExpressionIssue[39m(current))[33m.[39m[34mtoContain[39m([32m"日期解析"[39m)[33m;[39m
+    [90m   |[39m                                        [31m^[39m
+    [90m 82|[39m  current[33m=[39m{[33m...[39m[34mdraft[39m([34mdate[39m())[33m,[39mcasts[33m:[39m{code[33m:[39m[32m"integer"[39m}}[33m;[39m
+    [90m 83|[39m  [34mexpect[39m([34mfieldExpressionIssue[39m(current))[33m.[39m[34mtoContain[39m([32m"日期解析"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx[2m > [22maccepts text date and local timestamp targets for this text normalization
+[31m[1mAssertionError[22m: the given combination of arguments (null and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string[39m
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m92:38[22m[39m
+    [90m 90|[39m  }
+    [90m 91|[39m  const value=draft(date());value.fields=value.fields.map(f=>({...f,dat…
+    [90m 92|[39m  [34mexpect[39m([34mfieldExpressionIssue[39m(value))[33m.[39m[34mtoContain[39m([32m"日期解析"[39m)[33m;[39m
+    [90m   |[39m                                      [31m^[39m
+    [90m 93|[39m })[33m;[39m
+    [90m 94|[39m it("keeps format parameters and the original mapping while changing st…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx[2m > [22mkeeps format parameters and the original mapping while changing step order
+[31m[1mAssertionError[22m: expected [ { function: 'PARSE_DATE' }, …(1) ] to deeply equal [ …(2) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    {[22m
+[2m      "function": "PARSE_DATE",[22m
+[32m-     "value": "YYYYMMDD",[39m
+[2m    },[22m
+[2m    {[22m
+[2m      "function": "TRIM",[22m
+[2m    },[22m
+[2m  ][22m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m98:92[22m[39m
+    [90m 96|[39m  const move=host.querySelector('[aria-label="上移清洗 code 2"]') as HTMLBu…
+    [90m 97|[39m  [34mact[39m(()[33m=>[39mmove[33m.[39m[34mclick[39m())[33m;[39m
+    [90m 98|[39m  expect(expressionSteps(current.fieldExpressions?.fields[0].expression…
+    [90m   |[39m                                                                                            [31m^[39m
+    [90m 99|[39m  {[35mfunction[39m[33m:[39m[32m"PARSE_DATE"[39m[33m,[39mvalue[33m:[39m[32m"YYYYMMDD"[39m}[33m,[39m{[35mfunction[39m[33m:[39m[32m"TRIM"[39m}[33m,[39m
+    [90m100|[39m  ])[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 08:55:26
+[2m   Duration [22m 1.61s[2m (transform 91ms, setup 0ms, import 152ms, tests 98ms, environment 1.19s)[22m

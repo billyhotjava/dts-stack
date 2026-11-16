@@ -1,5 +1,6 @@
 import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
 import {
+	DATE_TEXT_FORMATS,
 	expressionFromSteps,
 	expressionSteps,
 	replaceFieldExpression,
@@ -20,9 +21,19 @@ export function ModelFieldCleaning({
 }) {
 	const binding = draft.fieldExpressions?.fields.find((item) => item.targetField === fieldName);
 	const steps = binding ? expressionSteps(binding.expression) : [];
-	const functions = capabilities?.fieldExpressionFunctions || [];
+	const declaredFunctions = capabilities?.fieldExpressionFunctions || [];
+	const declaredFormats = declaredFunctions.find((fn) => fn.code === "PARSE_DATE")?.formatOptions || [];
+	const formats = DATE_TEXT_FORMATS.filter((format) => declaredFormats.includes(format.value));
+	const knownFunctions = new Set(["TRIM", "EMPTY_TO_NULL", "UPPER", "LOWER", "COALESCE"]);
+	const functions = declaredFunctions.filter(
+		(fn) => knownFunctions.has(fn.code) || (fn.code === "PARSE_DATE" && formats.length > 0),
+	);
 	const available = Boolean(capabilities?.settingKeys.includes("fieldExpressions")) && functions.length > 0;
-	const supported = steps?.every((step) => functions.some((f) => f.code === step.function));
+	const supported = steps?.every(
+		(step) =>
+			functions.some((fn) => fn.code === step.function) &&
+			(step.function !== "PARSE_DATE" || formats.some((format) => format.value === step.value)),
+	);
 	const editable =
 		available && supported && !draft.aggregations.length && draft.implementationInputMode !== "GENERATED";
 	const change = (next: TextCleaningStep[]) =>
@@ -37,9 +48,14 @@ export function ModelFieldCleaning({
 	return (
 		<details className="dmx-field-cleaning">
 			<summary aria-label={`清洗规则 ${fieldName}`}>
-				{binding ? `已配置 ${steps?.length ?? ""} 步清洗` : "配置清洗"}
+				{binding ? (steps ? `已配置 ${steps.length} 步清洗` : "已配置清洗规则") : "配置清洗"}
 			</summary>
 			<p>按顺序处理来源字段，再执行类型转换。过滤条件仍使用原始来源值。</p>
+			{steps?.some((step) => step.function === "PARSE_DATE") ? (
+				<p>
+					日期按所选格式解析为标准年月日文本，无效日期返回空值。目标字段应为文本、日期或不带时区的时间类型；非空字段需另行处理空值。
+				</p>
+			) : null}
 			{!available ? <p>当前执行目标尚未提供字段清洗能力。</p> : null}
 			{available && !supported ? <p>当前规则包含此编辑器未支持的表达式，已保留原配置。</p> : null}
 			{draft.aggregations.length ? <p>清洗与聚合请分为独立模型。</p> : null}
@@ -55,7 +71,14 @@ export function ModelFieldCleaning({
 									change(
 										(steps || []).map((row, i) =>
 											i === index
-												? { function: event.target.value, ...(event.target.value === "COALESCE" ? { value: "" } : {}) }
+												? {
+														function: event.target.value,
+														...(event.target.value === "COALESCE"
+															? { value: "" }
+															: event.target.value === "PARSE_DATE"
+																? { value: formats[0].value }
+																: {}),
+													}
 												: row,
 										),
 									)
@@ -76,6 +99,21 @@ export function ModelFieldCleaning({
 										change((steps || []).map((row, i) => (i === index ? { ...row, value: event.target.value } : row)))
 									}
 								/>
+							) : null}
+							{step.function === "PARSE_DATE" ? (
+								<select
+									aria-label={`日期格式 ${fieldName} ${index + 1}`}
+									value={step.value ?? "AUTO_YMD"}
+									onChange={(event) =>
+										change((steps || []).map((row, i) => (i === index ? { ...row, value: event.target.value } : row)))
+									}
+								>
+									{formats.map((format) => (
+										<option key={format.value} value={format.value}>
+											{format.label}
+										</option>
+									))}
+								</select>
 							) : null}
 							<button
 								type="button"

@@ -1,0 +1,156 @@
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:ModelFieldCleaning",
+    "name": "ModelFieldCleaning",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": 12,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 3,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 3,
+    "2": 5,
+    "3": 4
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Prototype",
+      "hits": 9,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:draw",
+        "name": "draw",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.draw@32:1",
+        "name": "draw",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx:ModelVisualTransformationFields",
+        "name": "ModelVisualTransformationFields",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx",
+        "name": "ModelDateTextCleaning.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.test.tsx",
+        "name": "ModelVisualTransformationFields.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:firstDate",
+        "name": "firstDate",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx:ModelImplementationBindingFields",
+        "name": "ModelImplementationBindingFields",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.test.tsx:fn@86:44.fn@107:79.onChange@114:2",
+        "name": "onChange",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.plan-context.test.tsx",
+        "name": "ModelImplementationBindingFields.plan-context.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.plan-context.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx:CompatibilityDraftForm",
+        "name": "CompatibilityDraftForm",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx:DimensionDraftForm",
+        "name": "DimensionDraftForm",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx:ModelImplementationForm",
+        "name": "ModelImplementationForm",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 1,
+    "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+  }
+}

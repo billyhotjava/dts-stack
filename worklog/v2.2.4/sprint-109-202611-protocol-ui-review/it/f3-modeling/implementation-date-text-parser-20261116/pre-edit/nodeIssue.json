@@ -1,0 +1,156 @@
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:nodeIssue",
+    "name": "nodeIssue",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts"
+  },
+  "direction": "upstream",
+  "impactedCount": 12,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 2,
+    "processes_affected": 0,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 5,
+    "3": 5
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Services",
+      "hits": 8,
+      "impact": "direct"
+    },
+    {
+      "name": "Prototype",
+      "hits": 2,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:configIssue",
+        "name": "configIssue",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:expressionSteps",
+        "name": "expressionSteps",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+        "name": "ModelFieldCleaning.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "name": "modelFieldExpressions.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx:ModelFieldCleaning",
+        "name": "ModelFieldCleaning",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:fieldExpressionIssue",
+        "name": "fieldExpressionIssue",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:fieldExpressionsFromSettings",
+        "name": "fieldExpressionsFromSettings",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx:render.draw@32:1",
+        "name": "draw",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx:ModelVisualTransformationFields",
+        "name": "ModelVisualTransformationFields",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:modelTransformationSettings",
+        "name": "modelTransformationSettings",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftFromView",
+        "name": "modelDraftFromView",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateDesignerTransformations",
+        "name": "validateDesignerTransformations",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

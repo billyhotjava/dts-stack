@@ -1,0 +1,202 @@
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts:fieldExpressionIssue",
+    "name": "fieldExpressionIssue",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts"
+  },
+  "direction": "upstream",
+  "impactedCount": 16,
+  "risk": "HIGH",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 4,
+    "processes_affected": 0,
+    "modules_affected": 3
+  },
+  "byDepthCounts": {
+    "1": 4,
+    "2": 3,
+    "3": 9
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Api",
+      "hits": 5,
+      "impact": "indirect"
+    },
+    {
+      "name": "Services",
+      "hits": 3,
+      "impact": "direct"
+    },
+    {
+      "name": "Screens",
+      "hits": 1,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx",
+        "name": "ModelDateTextCleaning.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "name": "modelFieldExpressions.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts:modelTransformationSettings",
+        "name": "modelTransformationSettings",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateDesignerTransformations",
+        "name": "validateDesignerTransformations",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts",
+        "name": "modelTransformationSettings.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:buildImplementationCommand",
+        "name": "buildImplementationCommand",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateModelDraftInput",
+        "name": "validateModelDraftInput",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionCreation.test.ts",
+        "name": "modelDefinitionCreation.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionCreation.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchBusinessProcess.test.ts",
+        "name": "modelWorkbenchBusinessProcess.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchBusinessProcess.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.test.ts",
+        "name": "modelWorkbenchService.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/summaryMeasureRequirement.test.ts",
+        "name": "summaryMeasureRequirement.test.ts",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/summaryMeasureRequirement.test.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts:validateModelDraftSaveInput",
+        "name": "validateModelDraftSaveInput",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDraftSaveValidation.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:modelDraftToAuthoringSnapshot",
+        "name": "modelDraftToAuthoringSnapshot",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:saveModelDraft",
+        "name": "saveModelDraft",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validateDraft",
+        "name": "validateDraft",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts:validatedImplementationSave",
+        "name": "validatedImplementationSave",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 1,
+    "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+  }
+}

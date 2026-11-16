@@ -1,0 +1,58 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/opt/prod/s10/v2.2.4/source/dts-platform-webapp[39m
+
+ [31m❯[39m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx [2m([22m[2m9 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 107[2mms[22m[39m
+   [32m✓[39m creates an explicit date-format parameter in the existing field expression[32m 50[2mms[22m[39m
+   [32m✓[39m changes the format and reopens the exact stored configuration[32m 14[2mms[22m[39m
+   [32m✓[39m retains a future unsupported date format as read-only until explicit deletion[32m 6[2mms[22m[39m
+   [32m✓[39m retains date rules when the execution target does not advertise the function[32m 3[2mms[22m[39m
+   [32m✓[39m flags incompatible target types and numeric casts without changing the rule[32m 2[2mms[22m[39m
+   [32m✓[39m accepts text date and local timestamp targets for this text normalization[32m 1[2mms[22m[39m
+   [32m✓[39m keeps format parameters and the original mapping while changing step order[32m 10[2mms[22m[39m
+[31m   [31m×[31m uses only format choices advertised by the execution capability[39m[32m 14[2mms[22m[39m
+[31m   [31m×[31m does not offer an unknown function merely because a newer server advertises it[39m[32m 6[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx[2m > [22muses only format choices advertised by the execution capability
+[31m[1mAssertionError[22m: expected [ 'AUTO_YMD', 'YYYY-MM-DD', …(2) ] to deeply equal [ 'YYYYMMDD' ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[31m+   "AUTO_YMD",[39m
+[31m+   "YYYY-MM-DD",[39m
+[31m+   "YYYY/MM/DD",[39m
+[2m    "YYYYMMDD",[22m
+[2m  ][22m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m108:53[22m[39m
+    [90m106|[39m  [34mfirstDate[39m()[33m;[39m
+    [90m107|[39m  const format=host.querySelector('[aria-label="日期格式 code 1"]') as HTML…
+    [90m108|[39m  expect(Array.from(format.options).map(x=>x.value)).toEqual(["YYYYMMDD…
+    [90m   |[39m                                                     [31m^[39m
+    [90m109|[39m  expect(current.fieldExpressions?.fields[0].expression).toEqual(date("…
+    [90m110|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx[2m > [22mdoes not offer an unknown function merely because a newer server advertises it
+[31m[1mAssertionError[22m: expected [ 'FUTURE', 'TRIM', 'COALESCE', …(1) ] to not include 'FUTURE'[39m
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx:[2m115:60[22m[39m
+    [90m113|[39m  [34mdraw[39m()[33m;[39m[34mclick[39m([32m"添加清洗步骤"[39m)[33m;[39m
+    [90m114|[39m  const functions=host.querySelector('[aria-label="清洗函数 code 1"]') as H…
+    [90m115|[39m  expect(Array.from(functions.options).map(x=>x.value)).not.toContain("…
+    [90m   |[39m                                                            [31m^[39m
+    [90m116|[39m  expect(expressionSteps(current.fieldExpressions?.fields[0].expression…
+    [90m117|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m7 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 09:08:06
+[2m   Duration [22m 1.09s[2m (transform 80ms, setup 0ms, import 125ms, tests 107ms, environment 709ms)[22m

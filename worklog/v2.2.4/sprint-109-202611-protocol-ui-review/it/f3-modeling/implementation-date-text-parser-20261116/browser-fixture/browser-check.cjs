@@ -1,0 +1,43 @@
+const assert=require("assert/strict"),fs=require("fs");
+const {chromium}=require(process.env.DTS_REVIEW_PLAYWRIGHT||"/home/devops/.npm/_npx/e41f203b7505f1fb/node_modules/playwright");
+(async()=>{
+ const out=process.env.DTS_REVIEW_EVIDENCE||"/tmp/f3-date-parser-browser-current";fs.mkdirSync(out,{recursive:true});
+ const browser=await chromium.launch({executablePath:process.env.DTS_REVIEW_CHROME||"/usr/bin/google-chrome",headless:true});
+ const page=await browser.newPage({viewport:{width:1366,height:768}}),errors=[],consoleErrors=[],failed=[],checks=[];
+ page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")consoleErrors.push(m.text());});
+ page.on("requestfailed",r=>failed.push(r.url()));page.on("response",r=>{if(r.status()>=400)failed.push(r.status()+" "+r.url());});
+ const open=async(query="")=>{await page.goto("http://127.0.0.1:18993/"+query);await page.locator(".dmx-field-cleaning summary").click();};
+ const config=async()=>JSON.parse(await page.locator("#configuration").textContent());
+ const format=n=>page.getByLabel("日期格式 business_date "+n,{exact:true});
+ try{
+ await open();assert.deepEqual(await format(2).locator("option").evaluateAll(es=>es.map(x=>x.value)),["AUTO_YMD","YYYY-MM-DD","YYYY/MM/DD","YYYYMMDD"]);
+ await format(2).selectOption("YYYY/MM/DD");
+ await page.getByRole("button",{name:"重开当前配置（验证操作）",exact:true}).click();assert.equal(await format(2).inputValue(),"YYYY/MM/DD");
+ let d=await config();assert.equal(d.fieldExpressions.fields[0].expression.arguments[1].value,"YYYY/MM/DD");
+ assert.equal(JSON.stringify(d.fieldExpressions).includes("src_"),false);assert.equal(d.fieldMappings[0].sourceField,"src_0.business_date");
+ await page.getByRole("button",{name:"上移清洗 business_date 2",exact:true}).click();
+ assert.equal(await format(1).inputValue(),"YYYY/MM/DD");d=await config();assert.equal(d.fieldExpressions.fields[0].expression.function,"TRIM");
+ await page.screenshot({path:out+"/desktop.png",fullPage:true});checks.push("same INPUT-based rule; capability formats; explicit format change/reopen/reorder; original field mapping retained");
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ const horizontal=await page.locator(".dmx-visual-transform__table-wrap").evaluate(e=>{const before=e.scrollLeft;e.scrollLeft=e.scrollWidth;return {width:e.clientWidth,scrollWidth:e.scrollWidth,moved:e.scrollLeft>before,overflow:getComputedStyle(e).overflowX};});
+ assert.equal(horizontal.moved,true);
+ await page.locator(".dmx-field-cleaning").scrollIntoViewIfNeeded();
+ await page.screenshot({path:out+"/narrow.png",fullPage:true});
+ await page.getByLabel("验证用目标类型",{exact:true}).selectOption("BIGINT");
+ await page.getByLabel("本地配置检查",{exact:true}).filter({hasText:/日期解析/}).waitFor();
+ assert.equal((await config()).fieldExpressions.fields[0].expression.arguments[0].function,"PARSE_DATE");
+ checks.push("1366/390 current product CSS; numeric target incompatibility is visible and keeps the rule");
+ await page.setViewportSize({width:1366,height:768});await open("?compact=1");
+ assert.deepEqual(await format(2).locator("option").evaluateAll(es=>es.map(x=>x.value)),["YYYYMMDD"]);
+ assert.equal(await format(2).inputValue(),"YYYYMMDD");checks.push("capability subset offers only the declared date mask");
+ await open("?format=DD%2FMM%2FYYYY");const before=JSON.stringify((await config()).fieldExpressions);
+ await page.getByText("当前规则包含此编辑器未支持的表达式，已保留原配置。",{exact:true}).waitFor();
+ assert.equal(await page.locator(".dmx-field-cleaning select").count(),0);assert.equal(JSON.stringify((await config()).fieldExpressions),before);
+ await page.screenshot({path:out+"/unsupported-readonly.png",fullPage:true});
+ await page.getByRole("button",{name:"清除该字段清洗",exact:true}).click();assert.equal((await config()).fieldExpressions,null);
+ await open("?nodate=1");await page.getByText("当前规则包含此编辑器未支持的表达式，已保留原配置。",{exact:true}).waitFor();
+ assert.equal(await page.locator(".dmx-field-cleaning select").count(),0);checks.push("unknown masks or unavailable date capability retain read-only configuration; deletion is explicit");
+ assert.deepEqual(errors,[]);assert.deepEqual(consoleErrors,[]);assert.deepEqual(failed,[]);
+ fs.writeFileSync(out+"/result.json",JSON.stringify({result:"PASS",browser:browser.version(),scope:"actual field cleaning component, expression helpers and product CSS, fixed capabilities; NOT authenticated full product page/backend save/quality or data acceptance",checks,horizontal,errors,console_errors:consoleErrors,unexpected_network:failed},null,2));console.log("PASS",browser.version());
+ }catch(e){console.error(await page.locator("body").innerText(),{errors,consoleErrors,failed});await page.screenshot({path:out+"/failure.png",fullPage:true});throw e;}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

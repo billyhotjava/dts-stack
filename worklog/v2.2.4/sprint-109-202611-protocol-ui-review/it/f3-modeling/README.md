@@ -98,3 +98,7 @@
 ## 2026-11-16 目录结构复制独立读取
 
 [源码与测试证据](implementation-definition-schema-copy-20261116/README.md)：原目录结构复制改用独立的已授权元数据读取，415项回归通过（含65项真实PostgreSQL），0跳过；普通/API旧执行指纹保持。本片不修改前端结构，不包含真实登录页面、正式包/部署或完整物理映射解耦。57项仍19 IN_PROGRESS、38 DRAFT、0 DONE。
+
+## 2026-11-16 日期文本容错解析
+
+[本片源码与组件证据](implementation-date-text-parser-20261116/README.md)：4种明确年月日格式、严格日历及目标类型检查；468项后端含70项真实PostgreSQL、182项前端通过，5项旧跳过保留，Chrome156/95组件通过。金额/异常分流、正式交付及完整页面业务验收仍未完成；20 IN_PROGRESS、37 DRAFT、0 DONE。

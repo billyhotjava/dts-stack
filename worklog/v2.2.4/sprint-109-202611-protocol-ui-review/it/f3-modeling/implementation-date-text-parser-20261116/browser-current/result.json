@@ -1,0 +1,20 @@
+{
+  "result": "PASS",
+  "browser": "156.0.8078.79",
+  "scope": "actual field cleaning component, expression helpers and product CSS, fixed capabilities; NOT authenticated full product page/backend save/quality or data acceptance",
+  "checks": [
+    "same INPUT-based rule; capability formats; explicit format change/reopen/reorder; original field mapping retained",
+    "1366/390 current product CSS; numeric target incompatibility is visible and keeps the rule",
+    "capability subset offers only the declared date mask",
+    "unknown masks or unavailable date capability retain read-only configuration; deletion is explicit"
+  ],
+  "horizontal": {
+    "width": 336,
+    "scrollWidth": 1120,
+    "moved": true,
+    "overflow": "auto"
+  },
+  "errors": [],
+  "console_errors": [],
+  "unexpected_network": []
+}

@@ -242,7 +242,12 @@ export type ModelImplementationCapabilities = {
 	settingKeys: string[];
 	partitionFieldsSupported: boolean;
 	incrementalKeyRequired: boolean;
-	fieldExpressionFunctions?: Array<{ code: string; label: string; argumentCount: number }>;
+	fieldExpressionFunctions?: Array<{
+		code: string;
+		label: string;
+		argumentCount: number;
+		formatOptions?: string[];
+	}>;
 };
 
 export type ModelImplementationBlocker = {

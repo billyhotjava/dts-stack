@@ -1,0 +1,453 @@
+{
+  "status": "SCOPED_CHECK_PASS_GLOBAL_GRAPH_UNRESOLVED",
+  "head_at_review": "8726fb76f0101fdc03eda93f80a49785d36b9a69",
+  "index": {
+    "nodes": 198597,
+    "edges": 506361,
+    "clusters": 4808,
+    "flows": 1044,
+    "source": "gitnexus-index.log"
+  },
+  "impacts": [
+    {
+      "target": "ModelFieldExpressionSupport",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 15,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "callers": [
+        {
+          "name": "ModelImportBatchDeliveryService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+        },
+        {
+          "name": "ModelDefinitionInputsResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+        },
+        {
+          "name": "ModelInputInspectionResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+        },
+        {
+          "name": "ModelingAccessResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java"
+        },
+        {
+          "name": "ModelIngestionTargetPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java"
+        },
+        {
+          "name": "ModelProgressObservationRepositoryPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java"
+        },
+        {
+          "name": "ModelingIdentityFilterTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/modeling/ModelingIdentityFilterTest.java"
+        },
+        {
+          "name": "IndicatorCalculationServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorCalculationServiceTest.java"
+        },
+        {
+          "name": "IndicatorSourcePermissionTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorSourcePermissionTest.java"
+        },
+        {
+          "name": "OdsStructurePackageImportTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/converter/OdsStructurePackageImportTest.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryDbTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryDbTest.java"
+        },
+        {
+          "name": "ModelImportBatchReadActionsTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchReadActionsTest.java"
+        },
+        {
+          "name": "ModelCurrentProgressReadBoundaryTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelCurrentProgressReadBoundaryTest.java"
+        },
+        {
+          "name": "ModelFieldSourcesResourceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourcesResourceTest.java"
+        },
+        {
+          "name": "ModelSpecOfflineFieldStructureTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecOfflineFieldStructureTest.java"
+        }
+      ]
+    },
+    {
+      "target": "ModelDateTextParser",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 15,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "callers": [
+        {
+          "name": "ModelImportBatchDeliveryService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+        },
+        {
+          "name": "ModelDefinitionInputsResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+        },
+        {
+          "name": "ModelInputInspectionResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+        },
+        {
+          "name": "ModelingAccessResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java"
+        },
+        {
+          "name": "ModelIngestionTargetPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java"
+        },
+        {
+          "name": "ModelProgressObservationRepositoryPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java"
+        },
+        {
+          "name": "ModelingIdentityFilterTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/modeling/ModelingIdentityFilterTest.java"
+        },
+        {
+          "name": "IndicatorCalculationServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorCalculationServiceTest.java"
+        },
+        {
+          "name": "IndicatorSourcePermissionTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorSourcePermissionTest.java"
+        },
+        {
+          "name": "OdsStructurePackageImportTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/converter/OdsStructurePackageImportTest.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryDbTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryDbTest.java"
+        },
+        {
+          "name": "ModelImportBatchReadActionsTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchReadActionsTest.java"
+        },
+        {
+          "name": "ModelCurrentProgressReadBoundaryTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelCurrentProgressReadBoundaryTest.java"
+        },
+        {
+          "name": "ModelFieldSourcesResourceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourcesResourceTest.java"
+        },
+        {
+          "name": "ModelSpecOfflineFieldStructureTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecOfflineFieldStructureTest.java"
+        }
+      ]
+    },
+    {
+      "target": "ModelImplementationSqlRenderer",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 15,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "callers": [
+        {
+          "name": "ModelImportBatchDeliveryService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+        },
+        {
+          "name": "ModelDefinitionInputsResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+        },
+        {
+          "name": "ModelInputInspectionResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+        },
+        {
+          "name": "ModelingAccessResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java"
+        },
+        {
+          "name": "ModelIngestionTargetPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java"
+        },
+        {
+          "name": "ModelProgressObservationRepositoryPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java"
+        },
+        {
+          "name": "ModelingIdentityFilterTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/modeling/ModelingIdentityFilterTest.java"
+        },
+        {
+          "name": "IndicatorCalculationServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorCalculationServiceTest.java"
+        },
+        {
+          "name": "IndicatorSourcePermissionTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorSourcePermissionTest.java"
+        },
+        {
+          "name": "OdsStructurePackageImportTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/converter/OdsStructurePackageImportTest.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryDbTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryDbTest.java"
+        },
+        {
+          "name": "ModelImportBatchReadActionsTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchReadActionsTest.java"
+        },
+        {
+          "name": "ModelCurrentProgressReadBoundaryTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelCurrentProgressReadBoundaryTest.java"
+        },
+        {
+          "name": "ModelFieldSourcesResourceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourcesResourceTest.java"
+        },
+        {
+          "name": "ModelSpecOfflineFieldStructureTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecOfflineFieldStructureTest.java"
+        }
+      ]
+    },
+    {
+      "target": "ModelImplementationExecutionPlanner",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 19,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "callers": [
+        {
+          "name": "ModelLifecycleRepository.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelLifecycleRepository.java"
+        },
+        {
+          "name": "ModelLifecycleService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleService.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+        },
+        {
+          "name": "ModelDefinitionInputsResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+        },
+        {
+          "name": "ModelInputInspectionResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+        },
+        {
+          "name": "ModelLifecycleResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelLifecycleResource.java"
+        },
+        {
+          "name": "ModelingAccessResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java"
+        },
+        {
+          "name": "ModelIngestionTargetPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java"
+        },
+        {
+          "name": "ModelProgressObservationRepositoryPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java"
+        },
+        {
+          "name": "ModelingIdentityFilterTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/modeling/ModelingIdentityFilterTest.java"
+        },
+        {
+          "name": "IndicatorCalculationServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorCalculationServiceTest.java"
+        },
+        {
+          "name": "IndicatorSourcePermissionTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorSourcePermissionTest.java"
+        },
+        {
+          "name": "OdsStructurePackageImportTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/converter/OdsStructurePackageImportTest.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryDbTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryDbTest.java"
+        },
+        {
+          "name": "ModelImportBatchReadActionsTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchReadActionsTest.java"
+        },
+        {
+          "name": "ModelCurrentProgressReadBoundaryTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelCurrentProgressReadBoundaryTest.java"
+        },
+        {
+          "name": "ModelFieldSourcesResourceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourcesResourceTest.java"
+        },
+        {
+          "name": "ModelLifecycleResourceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelLifecycleResourceTest.java"
+        },
+        {
+          "name": "ModelSpecOfflineFieldStructureTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecOfflineFieldStructureTest.java"
+        }
+      ]
+    },
+    {
+      "target": "ModelFieldCleaning",
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 3,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "callers": [
+        {
+          "name": "draw",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx"
+        },
+        {
+          "name": "draw",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx"
+        },
+        {
+          "name": "ModelVisualTransformationFields",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVisualTransformationFields.tsx"
+        }
+      ]
+    },
+    {
+      "target": "expressionFromSteps",
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 3,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "callers": [
+        {
+          "name": "ModelDateTextCleaning.test.tsx",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx"
+        },
+        {
+          "name": "change",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx"
+        },
+        {
+          "name": "expression",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts"
+        }
+      ]
+    },
+    {
+      "target": "expressionSteps",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 5,
+        "processes_affected": 0,
+        "modules_affected": 3
+      },
+      "callers": [
+        {
+          "name": "ModelDateTextCleaning.test.tsx",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx"
+        },
+        {
+          "name": "ModelFieldCleaning.test.tsx",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.test.tsx"
+        },
+        {
+          "name": "modelFieldExpressions.test.ts",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts"
+        },
+        {
+          "name": "ModelFieldCleaning",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx"
+        },
+        {
+          "name": "fieldExpressionIssue",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts"
+        }
+      ]
+    },
+    {
+      "target": "fieldExpressionIssue",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 4,
+        "processes_affected": 0,
+        "modules_affected": 3
+      },
+      "callers": [
+        {
+          "name": "ModelDateTextCleaning.test.tsx",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDateTextCleaning.test.tsx"
+        },
+        {
+          "name": "modelFieldExpressions.test.ts",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.test.ts"
+        },
+        {
+          "name": "modelTransformationSettings",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts"
+        },
+        {
+          "name": "validateDesignerTransformations",
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts"
+        }
+      ]
+    },
+    {
+      "target": "ModelImplementationCapabilities",
+      "risk": "UNKNOWN",
+      "flags": [],
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    }
+  ],
+  "unknown_resolution": {
+    "ModelImplementationCapabilities": "type-only interface remains UNKNOWN; canonical source references inspected and full frontend TypeScript passed; not an unused conclusion",
+    "reference_lines": 47
+  },
+  "pre_edit_warning": "Shared expression/renderer/planner HIGH warning was reported before edits. Newly indexed date helper and frontend helper impacts also HIGH; all are retained and covered by scoped regressions.",
+  "global_unresolved": [
+    "directory traversal cap 20000",
+    "Java sibling import cap 200",
+    "callable cap 32",
+    "flow candidate ranking cap 200 and trace/branch budgets",
+    "cross-language property inference exclusions",
+    "FTS disabled; empty concept query is not evidence of absence"
+  ],
+  "zero_affected_processes_is_all_clear": false,
+  "formal_build_delivery": "NOT_RUN",
+  "container_deployment": "NOT_RUN",
+  "authenticated_full_page": "NOT_RUN",
+  "business_data_acceptance": "NOT_RUN"
+}

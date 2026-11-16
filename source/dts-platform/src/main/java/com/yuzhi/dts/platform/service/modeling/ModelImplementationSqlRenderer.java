@@ -93,6 +93,10 @@ final class ModelImplementationSqlRenderer {
         if (ModelFieldExpressionSupport.unknownTarget(projection.settings(), columns) != null) {
             throw new CompileException("IMPLEMENTATION_FIELD_EXPRESSION_TARGET_UNKNOWN");
         }
+        Map<String, String> fieldTypes = new java.util.HashMap<>();
+        projection.typedFields().forEach(field -> fieldTypes.put(field.name(), field.dataType()));
+        var dateTypeIssue = ModelDateTextParser.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
+        if (dateTypeIssue != null) throw new CompileException(dateTypeIssue.code() + ":" + dateTypeIssue.targetField());
         String select = columns
 			.stream()
 			.map(column -> expressions.containsKey(column)
@@ -328,7 +332,9 @@ final class ModelImplementationSqlRenderer {
     private static String renderCleanedColumn(String column, Object expression, Map<String, String> mappings,
         Map<String, String> casts, int sourceCount) {
         String source = sourceExpression(column, mappings, sourceCount, "IMPLEMENTATION_FIELD_EXPRESSION_SOURCE_INVALID");
-        String sql = ModelFieldExpressionSupport.render(expression, source);
+        String renderedSource = ModelDateTextParser.included(expression) && IDENTIFIER.matcher(source).matches()
+            ? "src_0." + source : source;
+        String sql = ModelFieldExpressionSupport.render(expression, renderedSource);
         String cast = casts.getOrDefault(column, casts.get(source));
         if (cast != null) sql = castExpression(sql, cast);
         return "        " + sql + " as " + column;

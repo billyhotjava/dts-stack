@@ -11,14 +11,19 @@ import java.util.regex.Pattern;
 final class ModelFieldExpressionSupport {
     private static final Pattern IDENTIFIER = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
     private static final List<FunctionDefinition> FUNCTIONS = List.of(
-        new FunctionDefinition("TRIM", "去除两端空格", 1),
-        new FunctionDefinition("EMPTY_TO_NULL", "空字符串转空值", 1),
-        new FunctionDefinition("UPPER", "转大写", 1),
-        new FunctionDefinition("LOWER", "转小写", 1),
-        new FunctionDefinition("COALESCE", "空值填入指定文本", 2)
+        new FunctionDefinition("TRIM", "去除两端空格", 1, List.of()),
+        new FunctionDefinition("EMPTY_TO_NULL", "空字符串转空值", 1, List.of()),
+        new FunctionDefinition("UPPER", "转大写", 1, List.of()),
+        new FunctionDefinition("LOWER", "转小写", 1, List.of()),
+        new FunctionDefinition("COALESCE", "空值填入指定文本", 2, List.of()),
+        new FunctionDefinition(ModelDateTextParser.FUNCTION, "日期文本解析", 2, ModelDateTextParser.formats())
     );
     private ModelFieldExpressionSupport() {}
-    public record FunctionDefinition(String code, String label, int argumentCount) {}
+    public record FunctionDefinition(String code, String label, int argumentCount, List<String> formatOptions) {
+        public FunctionDefinition {
+            formatOptions = List.copyOf(formatOptions);
+        }
+    }
     static List<FunctionDefinition> functions() { return FUNCTIONS; }
 
     static void validate(Map<String, Object> settings) {
@@ -53,6 +58,10 @@ final class ModelFieldExpressionSupport {
             if (++count[0] > 64 || !(args.get(1) instanceof Map<?, ?> literal) || !literal.keySet().equals(Set.of("kind", "value")) ||
                 !"LITERAL".equals(literal.get("kind")) || !(literal.get("value") instanceof String text) || text.length() > 1024 ||
                 text.indexOf('\0') >= 0 || text.contains("{{") || text.contains("{%") || text.contains("{#")) fail("LITERAL_INVALID", path + ".default");
+            if (ModelDateTextParser.FUNCTION.equals(function.code()) &&
+                !ModelDateTextParser.supports((String) ((Map<?, ?>) args.get(1)).get("value"))) {
+                fail("DATE_FORMAT_UNSUPPORTED", path + ".format");
+            }
         }
     }
 
@@ -83,6 +92,7 @@ final class ModelFieldExpressionSupport {
             case "EMPTY_TO_NULL" -> "nullif(" + value + ", '')";
             case "UPPER" -> "upper(" + value + ")";
             case "LOWER" -> "lower(" + value + ")";
+            case ModelDateTextParser.FUNCTION -> ModelDateTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"));
             case "COALESCE" -> "coalesce(" + value + ", E'" + ((String) ((Map<?, ?>) args.get(1)).get("value")).replace("\\", "\\\\").replace("'", "''") + "')";
             default -> throw new IllegalArgumentException("IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED");
         };
