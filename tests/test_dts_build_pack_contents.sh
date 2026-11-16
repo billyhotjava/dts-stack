@@ -38,6 +38,8 @@ mkdir -p "${TEST_REPO}/services/dts-airflow/dags"
 printf '%s\n' '# site-generated DAG must not ship' > \
   "${TEST_REPO}/services/dts-airflow/dags/dts_release_build_postgres_primary.py"
 cp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" "${TEST_REPO}/services/dts-dbt/"
+cp "${REPO_ROOT}/services/dts-dbt/run-with-plan.py" "${TEST_REPO}/services/dts-dbt/"
+cp "${REPO_ROOT}/services/dts-dbt/macros/dts_data_run.sql" "${TEST_REPO}/services/dts-dbt/macros/"
 mkdir -p "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
 cp "${REPO_ROOT}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py" \
   "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
@@ -328,6 +330,10 @@ test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/site_private.sql
 test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/profiles/site-custom.yml"
 cmp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" \
   "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/run-model-build.sh"
+for planned_runtime in run-with-plan.py macros/dts_data_run.sql; do
+  cmp "${REPO_ROOT}/services/dts-dbt/${planned_runtime}" \
+    "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/${planned_runtime}"
+done
 mv "${TEST_REPO}/services/dts-dbt/run-model-build.sh" "${TMP_DIR}/run-model-build.sh"
 if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack --no-images \
   --output "${TMP_DIR}/missing-launcher.tar.gz" >"${TMP_DIR}/missing-launcher.log" 2>&1; then
@@ -336,6 +342,14 @@ if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack --no-ima
 fi
 grep -q 'required dbt runtime launcher is missing' "${TMP_DIR}/missing-launcher.log"
 mv "${TMP_DIR}/run-model-build.sh" "${TEST_REPO}/services/dts-dbt/run-model-build.sh"
+mv "${TEST_REPO}/services/dts-dbt/run-with-plan.py" "${TMP_DIR}/run-with-plan.py"
+if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack --no-images \
+  --output "${TMP_DIR}/missing-plan-executor.tar.gz" >"${TMP_DIR}/missing-plan-executor.log" 2>&1; then
+  echo "package unexpectedly succeeded without the approved dbt plan executor" >&2
+  exit 1
+fi
+grep -q 'approved dbt plan executor is missing' "${TMP_DIR}/missing-plan-executor.log"
+mv "${TMP_DIR}/run-with-plan.py" "${TEST_REPO}/services/dts-dbt/run-with-plan.py"
 
 for vendored in packages.yml dbt_packages.sha256 dbt_packages/dbt_utils/dbt_project.yml \
   dbt_packages/dbt_utils/macros/generic_tests/accepted_range.sql; do
