@@ -151,14 +151,14 @@ public class ExcelReader
         {
             for (String file : sourceFiles) {
                 LOG.info("begin read file {}", file);
-                ExcelHelper excelHelper = new ExcelHelper(header, skipRows, sheetName, sheetIndex, includeSourceRowNumber);
-                excelHelper.open(file);
-                Record record = excelHelper.readLine(recordSender.createRecord());
-                while (record != null) {
-                    recordSender.sendToWriter(record);
-                    record = excelHelper.readLine(recordSender.createRecord());
+                try (ExcelHelper excelHelper = new ExcelHelper(header, skipRows, sheetName, sheetIndex, includeSourceRowNumber)) {
+                    excelHelper.open(file);
+                    Record record = excelHelper.readLine(recordSender.createRecord());
+                    while (record != null) {
+                        recordSender.sendToWriter(record);
+                        record = excelHelper.readLine(recordSender.createRecord());
+                    }
                 }
-                excelHelper.close();
             }
         }
     }

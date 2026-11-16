@@ -64,7 +64,7 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
  * strings) so non-text targets such as date or numeric columns load SQL NULL instead of rejecting
  * the whole row as dirty data. This matches the txtfilereader {@code nullFormat=""} contract.
  */
-public class ExcelHelper
+public class ExcelHelper implements AutoCloseable
 {
     public boolean header;
     public int skipRows;
@@ -183,13 +183,20 @@ public class ExcelHelper
         return count;
     }
 
+    @Override
     public void close()
     {
-        try {
-            this.workbook.close();
-            this.file.close();
+        try (FileInputStream input = this.file; Workbook book = this.workbook) {
+            // Close both resources, including when opening the workbook failed part way.
         }
-        catch (IOException ignored) {
+        catch (IOException failure) {
+            throw AddaxException.asAddaxException(IO_ERROR, failure);
+        }
+        finally {
+            this.workbook = null;
+            this.file = null;
+            this.rowIterator = null;
+            this.evaluator = null;
         }
     }
 

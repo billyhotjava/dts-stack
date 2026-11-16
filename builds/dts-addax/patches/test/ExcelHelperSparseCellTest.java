@@ -36,6 +36,9 @@ public final class ExcelHelperSparseCellTest {
         emitsNullForBlankDateAndNumberCells();
         preservesOriginalRowPositionsAfterGapsAndSkipping();
         readerTaskPassesSourceRowNumberOption();
+        closesInputAfterWriterFailure();
+        closesInputAfterMissingWorksheet();
+        closesInputAfterInvalidWorkbook();
         System.out.println("ExcelHelperSparseCellTest: all tests passed");
     }
 
@@ -372,6 +375,78 @@ public final class ExcelHelperSparseCellTest {
             assertEquals(2L, sent.get(0).getColumn(2).asLong(), "first sheet row");
             assertEquals(4L, sent.get(1).getColumn(2).asLong(), "second sheet row after gap");
         } finally { Files.deleteIfExists(workbookPath); }
+    }
+
+    private static void closesInputAfterWriterFailure() throws Exception {
+        Path workbookPath = multiSheetWorkbook();
+        try {
+            ExcelReader.Task task = new ExcelReader.Task();
+            task.setPluginJobConf(Configuration.from(Map.of(
+                    "sourceFiles", List.of(workbookPath.toString()), "header", true,
+                    "sheetName", "项目节点计划-导入")));
+            task.init();
+            RuntimeException failure = new IllegalStateException("writer rejected record");
+            try {
+                task.startRead(new RecordSender() {
+                    @Override public Record createRecord() { return new DefaultRecord(); }
+                    @Override public void sendToWriter(Record record) { throw failure; }
+                    @Override public void flush() {}
+                    @Override public void terminate() {}
+                    @Override public void shutdown() {}
+                });
+                throw new AssertionError("writer failure must propagate");
+            } catch (RuntimeException actual) {
+                assertEquals(failure, actual, "original writer failure");
+            }
+            assertNoOpenDescriptor(workbookPath);
+        } finally { Files.deleteIfExists(workbookPath); }
+    }
+
+    private static void closesInputAfterMissingWorksheet() throws Exception {
+        Path workbookPath = multiSheetWorkbook();
+        try {
+            assertReadFailsAndClosesInput(workbookPath, "missing-sheet");
+        } finally { Files.deleteIfExists(workbookPath); }
+    }
+
+    private static void closesInputAfterInvalidWorkbook() throws Exception {
+        Path workbookPath = Files.createTempFile("addax-excelreader-invalid-", ".xlsx");
+        try {
+            Files.writeString(workbookPath, "not an Excel workbook");
+            assertReadFailsAndClosesInput(workbookPath, "data");
+        } finally { Files.deleteIfExists(workbookPath); }
+    }
+
+    private static void assertReadFailsAndClosesInput(Path workbookPath, String sheet) throws Exception {
+        ExcelReader.Task task = new ExcelReader.Task();
+        task.setPluginJobConf(Configuration.from(Map.of(
+                "sourceFiles", List.of(workbookPath.toString()), "header", true, "sheetName", sheet)));
+        task.init();
+        try {
+            task.startRead(new RecordSender() {
+                @Override public Record createRecord() { return new DefaultRecord(); }
+                @Override public void sendToWriter(Record record) { throw new AssertionError("invalid input emitted a record"); }
+                @Override public void flush() {}
+                @Override public void terminate() {}
+                @Override public void shutdown() {}
+            });
+            throw new AssertionError("invalid input must fail");
+        } catch (AddaxException expected) {
+            // The reader boundary must preserve Addax's failure rather than mask it during cleanup.
+        }
+        assertNoOpenDescriptor(workbookPath);
+    }
+
+    private static void assertNoOpenDescriptor(Path workbookPath) throws Exception {
+        // Both local development and the shipped Addax image run on Linux.
+        String realPath = workbookPath.toRealPath().toString();
+        try (var descriptors = Files.list(Path.of("/proc/self/fd"))) {
+            for (Path descriptor : descriptors.toList()) {
+                if (descriptor.toFile().getCanonicalPath().equals(realPath)) {
+                    throw new AssertionError("Excel input descriptor remains open after failure: " + realPath);
+                }
+            }
+        }
     }
 
     private static Record readFirstDataRecord(Path workbookPath) {
