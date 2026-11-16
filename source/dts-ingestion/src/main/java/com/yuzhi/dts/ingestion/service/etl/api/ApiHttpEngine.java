@@ -33,6 +33,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Semaphore;
+import java.util.function.Consumer;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
@@ -160,6 +161,7 @@ public class ApiHttpEngine {
         this(defaultSleeper(), new ApiProperties());
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ApiHttpEngine(ApiProperties apiProperties) {
         this(defaultSleeper(), apiProperties);
     }
@@ -205,6 +207,15 @@ public class ApiHttpEngine {
     }
 
     public List<ApiHttpResult> execute(ExecutionPlan plan, IngestionExecution execution, Map<String, String> checkpoints) {
+        List<ApiHttpResult> results = new ArrayList<>();
+        execute(plan, execution, checkpoints, results::add);
+        return List.copyOf(results);
+    }
+
+    /** Production consumers finish each page before the next response is fetched. */
+    public void execute(ExecutionPlan plan, IngestionExecution execution, Map<String, String> checkpoints,
+        Consumer<ApiHttpResult> pageConsumer) {
+        java.util.Objects.requireNonNull(pageConsumer, "pageConsumer");
         if (plan == null || !"api-http".equalsIgnoreCase(plan.engine())) {
             throw new IllegalArgumentException("API HTTP 执行计划无效");
         }
@@ -219,19 +230,18 @@ public class ApiHttpEngine {
             throw new IllegalArgumentException("API resource 配置不能为空");
         }
 
-        List<ApiHttpResult> results = new ArrayList<>(resources.size());
         for (Map<String, Object> resource : resources) {
-            results.addAll(executeResource(baseUrl, sourceConfig, resource, execution, checkpoints));
+            executeResource(baseUrl, sourceConfig, resource, execution, checkpoints, pageConsumer);
         }
-        return List.copyOf(results);
     }
 
-    private List<ApiHttpResult> executeResource(
+    private void executeResource(
         String baseUrl,
         Map<String, Object> sourceConfig,
         Map<String, Object> resource,
         IngestionExecution execution,
-        Map<String, String> checkpoints
+        Map<String, String> checkpoints,
+        Consumer<ApiHttpResult> pageConsumer
     ) {
         Map<String, Object> requestPolicy = mergedPolicy(sourceConfig, resource, "requestPolicy");
         Map<String, Object> retryPolicy = mergedPolicy(sourceConfig, resource, "retryPolicy");
@@ -247,12 +257,13 @@ public class ApiHttpEngine {
         Map<String, Object> query = initialQuery(sourceConfig, resource, pagination, cursor, execution, checkpointValue);
         URI uri = buildUri(baseUrl, firstText(resource, "path"), query);
         String method = Optional.ofNullable(firstText(resource, "method")).orElse("GET").trim().toUpperCase(Locale.ROOT);
-        int maxPages = positiveInt(pagination.get("maxPages"), apiProperties.getMaxPages());
-        List<ApiHttpResult> results = new ArrayList<>();
+        int maxPages = Math.min(positiveInt(pagination.get("maxPages"), apiProperties.getMaxPages()), apiProperties.getMaxPages());
         int pageNo = 1;
         int consecutiveEmptyPages = 0;
         boolean explicitNextDriven = false;
         while (pageNo <= maxPages) {
+            if (Thread.currentThread().isInterrupted())
+                throw new ApiHttpException("API_RUNTIME_CANCELLED", "API 采集已请求停止", null, 0);
             ApiHttpResult result = executePage(
                 uri,
                 method,
@@ -266,7 +277,6 @@ public class ApiHttpEngine {
                 cursor,
                 pageNo
             );
-            results.add(result);
             consecutiveEmptyPages = result.records().isEmpty() ? consecutiveEmptyPages + 1 : 0;
             NextPage nextPage = nextPage(
                 baseUrl,
@@ -282,6 +292,7 @@ public class ApiHttpEngine {
                 explicitNextDriven,
                 requestPolicy
             );
+            pageConsumer.accept(result);
             if (nextPage == null) {
                 break;
             }
@@ -292,7 +303,6 @@ public class ApiHttpEngine {
         if (pageNo > maxPages) {
             throw new ApiHttpException("API_RUNTIME_PAGINATION", "API 翻页超过最大页数: " + maxPages, null, 1);
         }
-        return List.copyOf(results);
     }
 
     private ApiHttpResult executePage(

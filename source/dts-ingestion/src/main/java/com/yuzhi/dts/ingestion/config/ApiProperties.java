@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.config;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
@@ -252,6 +253,16 @@ public class ApiProperties {
         @Min(1)
         private int batchSize = 500;
 
+        @NotNull
+        private DataSize maxStageBytes = DataSize.ofGigabytes(1);
+
+        public DataSize getMaxStageBytes() { return maxStageBytes; }
+
+        public void setMaxStageBytes(DataSize value) { maxStageBytes = value; }
+
+        @AssertTrue(message = "landing.max-stage-bytes must be positive")
+        public boolean isMaxStageBytesPositive() { return maxStageBytes != null && maxStageBytes.toBytes() > 0; }
+
         public int getBatchSize() {
             return batchSize;
         }
@@ -267,6 +278,7 @@ public class ApiProperties {
         private int poolSize = 4;
 
         @Min(1)
+        @Max(1)
         private int perTaskConcurrency = 1;
 
         public int getPoolSize() {

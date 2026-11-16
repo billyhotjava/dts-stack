@@ -74,80 +74,200 @@ public class ApiRawLandingService {
         IngestionExecution execution,
         List<ApiHttpEngine.ApiHttpResult> pages
     ) {
-        if (pages == null || pages.isEmpty()) {
-            return new LandingResult(0L, List.of(), Map.of());
+        try (LandingSession session = openSession(plan, task, execution, new ApiExecutionWorkers.Control(), loadCheckpoints(plan, task))) {
+            for (ApiHttpEngine.ApiHttpResult page : pages) session.accept(page);
+            return session.publish();
         }
-        JdbcMetadataService.JdbcConnectionInfo targetInfo = targetInfo(task);
-        Map<String, Object> sourceConfig = safeMap(safeMap(plan == null ? null : plan.payload()).get("sourceConfig"));
-        Map<String, ResourceConfig> resources = resolveResources(sourceConfig);
-        Map<String, List<ApiHttpEngine.ApiHttpResult>> byResource = groupByResource(pages);
-        long rowsWritten = 0L;
-        List<String> failedResources = new ArrayList<>();
-        Map<String, Object> metrics = new LinkedHashMap<>();
+    }
 
-        for (Map.Entry<String, List<ApiHttpEngine.ApiHttpResult>> entry : byResource.entrySet()) {
-            String resourceId = entry.getKey();
-            ResourceConfig resource = resources.getOrDefault(resourceId, ResourceConfig.fallback(resourceId, tablePrefix()));
-            Connection connection = null;
+    LandingSession openSession(ExecutionPlan plan, IngestionTask task, IngestionExecution execution,
+        ApiExecutionWorkers.Control control, Map<String, String> checkpoints) {
+        Map<String, Object> sourceConfig = safeMap(safeMap(plan.payload()).get("sourceConfig"));
+        Map<String, ResourceConfig> resources = resolveResources(sourceConfig);
+        try {
+            return new LandingSession(plan, task, execution, control, sourceConfig, resources, checkpoints,
+                metadataService.openConnection(targetInfo(task)));
+        } catch (Exception failure) {
+            throw new IllegalStateException("API 暂存连接失败", failure);
+        }
+    }
+
+    /** One connection owns an isolated PostgreSQL temporary table; HTTP runs between page transactions. */
+    final class LandingSession implements AutoCloseable {
+        private final Connection connection;
+        private final ExecutionPlan plan;
+        private final IngestionTask task;
+        private final IngestionExecution execution;
+        private final ApiExecutionWorkers.Control control;
+        private final Map<String, Object> sourceConfig;
+        private final Map<String, ResourceConfig> configured;
+        private final Map<String, ResourceConfig> seen = new LinkedHashMap<>();
+        private final Map<String, String> cursors = new LinkedHashMap<>();
+        private final Map<String, String> originalCursors;
+        private final String stage = "dts_api_stage_" + UUID.randomUUID().toString().replace("-", "");
+        private boolean initialized;
+        private boolean published;
+        private long bytes;
+
+        private LandingSession(ExecutionPlan plan, IngestionTask task, IngestionExecution execution,
+            ApiExecutionWorkers.Control control, Map<String, Object> sourceConfig,
+            Map<String, ResourceConfig> configured, Map<String, String> checkpoints, Connection connection) {
+            this.connection = connection;
+            this.plan = plan;
+            this.task = task;
+            this.execution = execution;
+            this.control = control;
+            this.sourceConfig = sourceConfig;
+            this.configured = configured;
+            this.originalCursors = checkpoints;
+            cursors.putAll(checkpoints);
+        }
+
+        void accept(ApiHttpEngine.ApiHttpResult page) {
+            control.checkRunning();
+            bytes += page.body() == null ? 0L : page.body().length;
+            if (bytes > apiProperties.getLanding().getMaxStageBytes().toBytes())
+                throw new ApiHttpException("API_RUNTIME_STAGE_LIMIT", "API 本次采集量超过暂存上限，请缩小采集范围", null, 0);
+            String resourceId = page.resourceId();
+            ResourceConfig resource = configured.getOrDefault(resourceId, ResourceConfig.fallback(resourceId, tablePrefix()));
             try {
-                connection = metadataService.openConnection(targetInfo);
-                connection.setAutoCommit(false);
-                ensureCheckpointTable(connection);
-                if (com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task)) {
-                    if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
-                    TableId table = TableId.parse(resource.targetTable());
-                    modelTargets.validate(task, connection, table.schema(), table.table(), modelWriteColumns());
-                } else {
-                    if (modelTargets != null) {
-                        TableId table=TableId.parse(resource.targetTable());
-                        modelTargets.requireUnboundAllowed(task,connection,table.schema(),table.table());
+                if (!initialized) {
+                    connection.setAutoCommit(false);
+                    try (Statement statement = connection.createStatement()) {
+                        statement.setQueryTimeout(queryTimeoutSeconds());
+                        statement.execute("CREATE TEMPORARY TABLE " + quoteIdentifier(stage)
+                            + " (_dts_raw_record JSONB NOT NULL, _dts_source_system TEXT, _dts_source_resource TEXT NOT NULL,"
+                            + " _dts_endpoint TEXT, _dts_import_time TIMESTAMPTZ, _dts_batch_id TEXT, _dts_execution_id TEXT,"
+                            + " _dts_page_no INTEGER, _dts_record_no INTEGER, _dts_cursor_value TEXT, _dts_record_hash TEXT NOT NULL,"
+                            + " UNIQUE (_dts_source_resource, _dts_record_hash)) ON COMMIT PRESERVE ROWS");
                     }
-                    ensureLandingTable(connection,resource.targetTable());
+                    initialized = true;
                 }
-                long resourceWritten = insertResourceRecords(connection, resource, sourceConfig, task, execution, entry.getValue());
-                writeCheckpointIfNeeded(connection, plan, task, execution, resource, entry.getValue());
+                ResourceConfig staged = new ResourceConfig(resourceId, "pg_temp." + stage, resource.cursor());
+                insertResourceRecords(connection, staged, sourceConfig, task, execution, List.of(page));
+                String candidate = cursorTracker.advance(page.records(), resource.cursor());
+                String maximum = cursorTracker.maximum(cursors.get(resourceId), candidate, resource.cursor());
+                if (maximum != null) cursors.put(resourceId, maximum);
+                control.checkRunning();
                 connection.commit();
-                rowsWritten += resourceWritten;
-                metrics.put(resourceId + ".rowsWritten", resourceWritten);
-            } catch (Exception ex) {
-                rollbackQuietly(connection);
-                failedResources.add(resourceId);
-                metrics.put(resourceId + ".error", ex.getMessage());
-            } finally {
-                closeQuietly(connection);
+                seen.put(resourceId, resource);
+            } catch (Exception failure) {
+                rollback(connection, failure);
+                throw new IllegalStateException("API 分页暂存失败: " + resourceId, failure);
             }
         }
-        return new LandingResult(rowsWritten, failedResources, metrics);
+
+        LandingResult publish() {
+            control.checkRunning();
+            if (!initialized) return new LandingResult(0L, List.of(), Map.of());
+            long written = 0L;
+            Map<String, Object> metrics = new LinkedHashMap<>();
+            try {
+                ensureCheckpointTable(connection);
+                if (isCursorCheckpoint(plan) && !isBackfill(execution)) {
+                    try (PreparedStatement lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
+                        lock.setQueryTimeout(queryTimeoutSeconds());
+                        lock.setString(1, "dts-api-checkpoint:" + task.getId());
+                        lock.execute();
+                    }
+                    try (PreparedStatement check = connection.prepareStatement(
+                        "SELECT cursor_value FROM " + CHECKPOINT_TABLE + " WHERE task_id=? AND resource_id=?")) {
+                        check.setQueryTimeout(queryTimeoutSeconds());
+                        for (String resource : seen.keySet()) {
+                            check.setLong(1, task.getId());
+                            check.setString(2, resource);
+                            try (ResultSet result = check.executeQuery()) {
+                                String current = result.next() ? result.getString(1) : null;
+                                if (!java.util.Objects.equals(current, originalCursors.get(resource)))
+                                    throw new ApiHttpException("API_RUNTIME_CHECKPOINT_CHANGED", "API 游标已被其他执行推进，请重新采集", null, 0);
+                            }
+                        }
+                    }
+                }
+                String columns = "_dts_raw_record, _dts_source_system, _dts_source_resource, _dts_endpoint, _dts_import_time,"
+                    + " _dts_batch_id, _dts_execution_id, _dts_page_no, _dts_record_no, _dts_cursor_value, _dts_record_hash";
+                for (ResourceConfig resource : seen.values()) {
+                    control.checkRunning();
+                    TableId target = TableId.parse(resource.targetTable());
+                    if (com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task)) {
+                        if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
+                        modelTargets.validate(task, connection, target.schema(), target.table(), modelWriteColumns());
+                    } else {
+                        if (modelTargets != null)
+                            modelTargets.requireUnboundAllowed(task, connection, target.schema(), target.table());
+                        ensureLandingTable(connection, resource.targetTable());
+                    }
+                    try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + target.qualifiedName()
+                        + " (" + columns + ") SELECT " + columns + " FROM pg_temp." + quoteIdentifier(stage)
+                        + " WHERE _dts_source_resource = ? ON CONFLICT (_dts_source_resource, _dts_record_hash) DO NOTHING")) {
+                        statement.setQueryTimeout(queryTimeoutSeconds());
+                        statement.setString(1, resource.resourceId());
+                        long affected = statement.executeLargeUpdate();
+                        written += affected;
+                        metrics.put(resource.resourceId() + ".rowsWritten", affected);
+                    }
+                    writeCheckpointIfNeeded(connection, plan, task, execution, resource, cursors.get(resource.resourceId()));
+                }
+                // A timeout before this point rolls back; once commit starts its actual result wins.
+                control.beginCommit();
+                connection.commit();
+                published = true;
+                return new LandingResult(written, List.of(), metrics);
+            } catch (Exception failure) {
+                rollback(connection, failure);
+                throw new IllegalStateException("API 批次发布失败", failure);
+            }
+        }
+
+        @Override
+        public void close() {
+            try {
+                connection.close(); // Session close also removes its private temporary table.
+            } catch (java.sql.SQLException failure) {
+                if (!published) throw new IllegalStateException("API 暂存连接关闭失败", failure);
+                // The commit is already confirmed; cleanup failure cannot turn it into a failed write.
+                org.slf4j.LoggerFactory.getLogger(ApiRawLandingService.class)
+                    .warn("API batch committed but connection cleanup failed execution={}", execution.getId(), failure);
+            }
+        }
+    }
+
+    private int queryTimeoutSeconds() {
+        return Math.toIntExact(Math.max(1L, Math.min(Integer.MAX_VALUE, apiProperties.getReadTimeout().toSeconds())));
+    }
+
+    private static void rollback(Connection connection, Exception failure) {
+        try {
+            connection.rollback();
+        } catch (java.sql.SQLException rollbackFailure) {
+            failure.addSuppressed(rollbackFailure);
+        }
     }
 
     public Map<String, String> loadCheckpoints(ExecutionPlan plan, IngestionTask task) {
         if (!isCursorCheckpoint(plan) || task == null || task.getId() == null) {
             return Map.of();
         }
-        Connection connection = null;
-        try {
-            connection = metadataService.openConnection(targetInfo(task));
+        try (Connection connection = metadataService.openConnection(targetInfo(task))) {
             ensureCheckpointTable(connection);
             Map<String, String> checkpoints = new LinkedHashMap<>();
             try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT resource_id, cursor_value FROM " + CHECKPOINT_TABLE + " WHERE task_id = ?"
             )) {
+                statement.setQueryTimeout(queryTimeoutSeconds());
                 statement.setLong(1, task.getId());
                 try (ResultSet resultSet = statement.executeQuery()) {
                     while (resultSet.next()) {
                         String resourceId = resultSet.getString("resource_id");
                         String cursorValue = resultSet.getString("cursor_value");
-                        if (StringUtils.hasText(resourceId) && StringUtils.hasText(cursorValue)) {
+                        if (StringUtils.hasText(resourceId) && StringUtils.hasText(cursorValue))
                             checkpoints.put(resourceId, cursorValue);
-                        }
                     }
                 }
             }
             return Map.copyOf(checkpoints);
-        } catch (Exception ex) {
-            throw new IllegalStateException("API checkpoint 读取失败: " + ex.getMessage(), ex);
-        } finally {
-            closeQuietly(connection);
+        } catch (Exception failure) {
+            throw new IllegalStateException("API checkpoint 读取失败", failure);
         }
     }
 
@@ -162,12 +282,15 @@ public class ApiRawLandingService {
         long rowsWritten = 0L;
         String sql = insertSql(TableId.parse(resource.targetTable()));
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setQueryTimeout(queryTimeoutSeconds());
             int batchSize = Math.max(1, apiProperties.getLanding().getBatchSize());
             int pending = 0;
             for (ApiHttpEngine.ApiHttpResult page : pages) {
                 List<JsonNode> records = page.records() == null ? List.of() : page.records();
                 int recordNo = 1;
                 for (JsonNode record : records) {
+                    if (Thread.currentThread().isInterrupted())
+                        throw new ApiHttpException("API_RUNTIME_CANCELLED", "API 分页写入已请求停止", null, 0);
                     bindInsert(statement, resource, sourceConfig, task, execution, page, record, recordNo++);
                     if (batchSize == 1) {
                         int affected = statement.executeUpdate();
@@ -220,7 +343,7 @@ public class ApiRawLandingService {
         statement.setString(1, objectMapper.writeValueAsString(record));
         statement.setString(2, sourceSystem(sourceConfig));
         statement.setString(3, resource.resourceId());
-        statement.setString(4, page.uri() == null ? null : page.uri().toString());
+        statement.setString(4, safeEndpoint(page.uri()));
         statement.setTimestamp(5, Timestamp.from(Instant.now()));
         statement.setString(6, execution == null ? null : execution.getBatchId());
         statement.setString(7, executionId(execution));
@@ -241,6 +364,7 @@ public class ApiRawLandingService {
 
     private void ensureCheckpointTable(Connection connection) throws Exception {
         try (Statement statement = connection.createStatement()) {
+            statement.setQueryTimeout(queryTimeoutSeconds());
             statement.execute(
                 "CREATE TABLE IF NOT EXISTS "
                     + CHECKPOINT_TABLE
@@ -263,6 +387,7 @@ public class ApiRawLandingService {
     private void ensureLandingTable(Connection connection, String targetTable) throws Exception {
         TableId table = TableId.parse(targetTable);
         try (Statement statement = connection.createStatement()) {
+            statement.setQueryTimeout(queryTimeoutSeconds());
             if (StringUtils.hasText(table.schema()) && !"public".equalsIgnoreCase(table.schema())) {
                 statement.execute("CREATE SCHEMA IF NOT EXISTS " + quoteIdentifier(table.schema()));
             }
@@ -290,18 +415,9 @@ public class ApiRawLandingService {
         IngestionTask task,
         IngestionExecution execution,
         ResourceConfig resource,
-        List<ApiHttpEngine.ApiHttpResult> pages
+        String cursorValue
     ) throws Exception {
-        if (resource.cursor().isEmpty() || isBackfill(execution)) {
-            return;
-        }
-        List<JsonNode> records = new ArrayList<>();
-        for (ApiHttpEngine.ApiHttpResult page : pages) {
-            if (page.records() != null) {
-                records.addAll(page.records());
-            }
-        }
-        String cursorValue = cursorTracker.advance(records, resource.cursor());
+        if (resource.cursor().isEmpty() || isBackfill(execution)) return;
         if (!StringUtils.hasText(cursorValue)) {
             return;
         }
@@ -315,7 +431,8 @@ public class ApiRawLandingService {
                 + "(task_id, resource_id, cursor_value, updated_at) VALUES (?, ?, ?, now()) "
                 + "ON CONFLICT (task_id, resource_id) DO UPDATE SET cursor_value=EXCLUDED.cursor_value, updated_at=now()"
         )) {
-            statement.setLong(1, task == null || task.getId() == null ? 0L : task.getId());
+            statement.setQueryTimeout(queryTimeoutSeconds());
+            statement.setLong(1, task.getId());
             statement.setString(2, resource.resourceId());
             statement.setString(3, cursorValue);
             statement.executeUpdate();
@@ -365,7 +482,7 @@ public class ApiRawLandingService {
     private ResourceConfig resourceConfig(Map<String, Object> resource) {
         String resourceId = firstText(resource, "resourceId", "id", "name");
         if (!StringUtils.hasText(resourceId)) {
-            resourceId = "api_resource";
+            resourceId = normalizeIdentifier(firstText(resource, "path"));
         }
         String targetTable = firstText(resource, "targetTable");
         if (!StringUtils.hasText(targetTable)) {
@@ -379,13 +496,9 @@ public class ApiRawLandingService {
         return StringUtils.hasText(tablePrefix) ? tablePrefix.trim() : ApiProperties.DEFAULT_TABLE_PREFIX;
     }
 
-    private Map<String, List<ApiHttpEngine.ApiHttpResult>> groupByResource(List<ApiHttpEngine.ApiHttpResult> pages) {
-        Map<String, List<ApiHttpEngine.ApiHttpResult>> grouped = new LinkedHashMap<>();
-        for (ApiHttpEngine.ApiHttpResult page : pages) {
-            String resourceId = StringUtils.hasText(page.resourceId()) ? page.resourceId() : "api_resource";
-            grouped.computeIfAbsent(resourceId, ignored -> new ArrayList<>()).add(page);
-        }
-        return grouped;
+    static String safeEndpoint(java.net.URI uri) {
+        if (uri == null) return null;
+        return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() < 0 ? "" : ":" + uri.getPort()) + uri.getRawPath();
     }
 
     private String cursorValue(JsonNode record, Map<String, Object> cursor) {
@@ -505,28 +618,6 @@ public class ApiRawLandingService {
     private String indexName(TableId table) {
         String base = ("ux_" + table.table() + "_dts_hash").replaceAll("[^A-Za-z0-9_]+", "_");
         return base.length() > 60 ? base.substring(0, 60) : base;
-    }
-
-    private void rollbackQuietly(Connection connection) {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.rollback();
-        } catch (Exception ignored) {
-            // keep original resource failure
-        }
-    }
-
-    private void closeQuietly(Connection connection) {
-        if (connection == null) {
-            return;
-        }
-        try {
-            connection.close();
-        } catch (Exception ignored) {
-            // close best-effort
-        }
     }
 
     public record LandingResult(long rowsWritten, List<String> failedResources, Map<String, Object> metrics) {

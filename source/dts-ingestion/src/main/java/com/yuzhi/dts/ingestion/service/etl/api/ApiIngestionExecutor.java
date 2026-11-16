@@ -14,22 +14,13 @@ import io.micrometer.core.instrument.Tags;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -51,8 +42,13 @@ public class ApiIngestionExecutor {
         IngestionExecution execution
     ) {}
 
-    private final ConcurrentMap<Long, ReentrantLock> taskLocks = new ConcurrentHashMap<>();
-    private final PlanRunner planRunner;
+    @FunctionalInterface
+    private interface ControlledPlanRunner {
+        ApiIngestionResult run(ExecutionPlan plan, ExecutionContext context, ApiExecutionWorkers.Control control) throws Exception;
+    }
+
+    private final ControlledPlanRunner planRunner;
+    private final ApiExecutionWorkers workers;
     private final MeterRegistry meterRegistry;
     private final ApiProperties apiProperties;
 
@@ -63,15 +59,15 @@ public class ApiIngestionExecutor {
         MeterRegistry meterRegistry,
         ApiProperties apiProperties
     ) {
-        this((plan, context) -> runHttpPlan(httpEngine, rawLandingService, plan, context), meterRegistry, apiProperties);
+        this((plan, context, control) -> runHttpPlan(httpEngine, rawLandingService, plan, context, control), meterRegistry, apiProperties);
     }
 
     public ApiIngestionExecutor(ApiHttpEngine httpEngine, ApiRawLandingService rawLandingService) {
-        this((plan, context) -> runHttpPlan(httpEngine, rawLandingService, plan, context));
+        this((plan, context, control) -> runHttpPlan(httpEngine, rawLandingService, plan, context, control), null, new ApiProperties());
     }
 
     ApiIngestionExecutor(ApiHttpEngine httpEngine) {
-        this((plan, context) -> runHttpPlan(httpEngine, null, plan, context));
+        this((plan, context, control) -> runHttpPlan(httpEngine, null, plan, context, control), null, new ApiProperties());
     }
 
     ApiIngestionExecutor(PlanRunner planRunner) {
@@ -83,23 +79,25 @@ public class ApiIngestionExecutor {
     }
 
     ApiIngestionExecutor(PlanRunner planRunner, MeterRegistry meterRegistry, ApiProperties apiProperties) {
-        this.planRunner = planRunner == null ? ApiIngestionExecutor::fallbackRun : planRunner;
+        this((plan, context, control) -> planRunner.run(plan, context), meterRegistry, apiProperties);
+        java.util.Objects.requireNonNull(planRunner, "planRunner");
+    }
+
+    private ApiIngestionExecutor(ControlledPlanRunner planRunner, MeterRegistry meterRegistry, ApiProperties apiProperties) {
+        this.planRunner = planRunner;
         this.meterRegistry = meterRegistry;
-        this.apiProperties = apiProperties == null ? new ApiProperties() : apiProperties;
+        this.apiProperties = java.util.Objects.requireNonNull(apiProperties, "apiProperties");
+        this.workers = new ApiExecutionWorkers(apiProperties.getExecutor().getPoolSize());
     }
 
     public ApiIngestionResult execute(ExecutionPlan plan, IngestionTask task, IngestionExecution execution) {
         validate(plan, task, execution);
         Long taskId = task.getId();
-        ReentrantLock lock = taskLocks.computeIfAbsent(taskId, ignored -> new ReentrantLock());
-        if (!lock.tryLock()) {
-            throw new IllegalStateException("API 入湖任务正在执行中，请稍后重试");
-        }
         long startNanos = System.nanoTime();
         ExecutionContext context = new ExecutionContext(taskId, execution.getId(), task.getName(), execution.getBatchId(), task, execution);
         try {
             ApiIngestionResult result = runWithTimeout(plan, context);
-            ApiIngestionResult resolved = result == null ? ApiIngestionResult.success(0L, 0L, Map.of()) : result;
+            ApiIngestionResult resolved = java.util.Objects.requireNonNull(result, "API 入湖执行未返回结果");
             applyLineageSnapshot(plan, context, resolved);
             recordMetrics(plan, context, resolved, null, startNanos);
             return resolved;
@@ -110,43 +108,17 @@ public class ApiIngestionExecutor {
             IllegalStateException wrapped = new IllegalStateException("API 入湖执行失败: " + ex.getMessage(), ex);
             recordMetrics(plan, context, null, wrapped, startNanos);
             throw wrapped;
-        } finally {
-            lock.unlock();
-            if (!lock.isLocked() && !lock.hasQueuedThreads()) {
-                taskLocks.remove(taskId, lock);
-            }
         }
     }
 
     private ApiIngestionResult runWithTimeout(ExecutionPlan plan, ExecutionContext context) throws Exception {
-        Duration timeout = apiProperties.getExecutionTimeout();
-        long timeoutMillis = timeout == null ? 0L : timeout.toMillis();
-        if (timeoutMillis <= 0L) {
-            return planRunner.run(plan, context);
-        }
-        ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "dts-api-ingestion-" + context.taskId());
-            thread.setDaemon(true);
-            return thread;
-        });
-        Future<ApiIngestionResult> future = executor.submit(() -> planRunner.run(plan, context));
-        try {
-            return future.get(timeoutMillis, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException ex) {
-            future.cancel(true);
-            throw new ApiHttpException("API_RUNTIME_TIMEOUT", "API 入湖执行超时: " + timeout.toSeconds() + "s", null, 0, ex);
-        } catch (ExecutionException ex) {
-            Throwable cause = ex.getCause();
-            if (cause instanceof Exception exception) {
-                throw exception;
-            }
-            if (cause instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException("API 入湖执行失败: " + cause.getMessage(), cause);
-        } finally {
-            executor.shutdownNow();
-        }
+        return workers.execute(context.taskId(), apiProperties.getExecutionTimeout(),
+            control -> planRunner.run(plan, context, control));
+    }
+
+    @jakarta.annotation.PreDestroy
+    void shutdownWorkers() {
+        workers.close();
     }
 
     private void validate(ExecutionPlan plan, IngestionTask task, IngestionExecution execution) {
@@ -168,109 +140,37 @@ public class ApiIngestionExecutor {
         ApiHttpEngine httpEngine,
         ApiRawLandingService rawLandingService,
         ExecutionPlan plan,
-        ExecutionContext context
+        ExecutionContext context,
+        ApiExecutionWorkers.Control control
     ) {
-        if (httpEngine == null) {
-            throw new IllegalStateException("API HTTP 引擎未初始化");
+        java.util.Objects.requireNonNull(httpEngine, "API HTTP 引擎未初始化");
+        Map<String, String> checkpoints = rawLandingService != null && !isBackfill(context.execution())
+            ? rawLandingService.loadCheckpoints(plan, context.task()) : Map.of();
+        ApiPageStatistics statistics = new ApiPageStatistics();
+        ApiRawLandingService.LandingResult landing;
+        if (rawLandingService == null) {
+            httpEngine.execute(plan, context.execution(), checkpoints, page -> {
+                control.checkRunning();
+                statistics.accept(page);
+            });
+            landing = new ApiRawLandingService.LandingResult(0L, List.of(), Map.of());
+        } else {
+            try (ApiRawLandingService.LandingSession session =
+                rawLandingService.openSession(plan, context.task(), context.execution(), control, checkpoints)) {
+                httpEngine.execute(plan, context.execution(), checkpoints, page -> {
+                    session.accept(page);
+                    statistics.accept(page);
+                });
+                landing = session.publish();
+            }
         }
-        Map<String, String> checkpoints = Map.of();
-        if (rawLandingService != null && !isBackfill(context.execution())) {
-            checkpoints = rawLandingService.loadCheckpoints(plan, context.task());
-        }
-        java.util.List<ApiHttpEngine.ApiHttpResult> results = httpEngine.execute(plan, context.execution(), checkpoints);
-        Map<String, Object> metrics = new LinkedHashMap<>();
-        if (StringUtils.hasText(plan.engine())) {
-            metrics.put("engine", plan.engine());
-        }
-        long rowsRead = results.stream().mapToLong(result -> result.records() == null ? 0L : result.records().size()).sum();
-        List<Map<String, Object>> resourceStats = resourceStats(results);
+        Map<String, Object> metrics = statistics.metrics();
+        metrics.put("engine", plan.engine());
         metrics.put("taskId", context.taskId());
         metrics.put("executionId", context.executionId());
-        metrics.put("resources", results.size());
-        metrics.put("resourceCount", resourceStats.size());
-        metrics.put("pages", results.size());
-        metrics.put("rowsRead", rowsRead);
-        if (!resourceStats.isEmpty()) {
-            metrics.put("resourceStats", resourceStats);
-        }
-        metrics.put(
-            "bytesRead",
-            results.stream().mapToLong(result -> result.body() == null ? 0L : result.body().length).sum()
-        );
-        long rowsWritten = 0L;
-        if (rawLandingService != null) {
-            ApiRawLandingService.LandingResult landing = rawLandingService.land(plan, context.task(), context.execution(), results);
-            rowsWritten = landing.rowsWritten();
-            metrics.put("rowsWritten", rowsWritten);
-            metrics.putAll(landing.metrics());
-            if (!landing.failedResources().isEmpty()) {
-                markFailedResources(resourceStats, landing.failedResources());
-                metrics.put("failedResources", landing.failedResources());
-                return new ApiIngestionResult(
-                    false,
-                    rowsRead,
-                    rowsWritten,
-                    "API raw landing 部分资源失败: " + String.join(",", landing.failedResources()),
-                    metrics
-                );
-            }
-        } else {
-            metrics.put("rowsWritten", rowsWritten);
-        }
-        return ApiIngestionResult.success(rowsRead, rowsWritten, metrics);
-    }
-
-    private static void markFailedResources(List<Map<String, Object>> resourceStats, List<String> failedResources) {
-        if (resourceStats == null || resourceStats.isEmpty() || failedResources == null || failedResources.isEmpty()) {
-            return;
-        }
-        for (Map<String, Object> stat : resourceStats) {
-            String resourceId = text(stat.get("resourceId"));
-            if (StringUtils.hasText(resourceId) && failedResources.contains(resourceId)) {
-                stat.put("status", "FAILED");
-            }
-        }
-    }
-
-    private static List<Map<String, Object>> resourceStats(java.util.List<ApiHttpEngine.ApiHttpResult> results) {
-        Map<String, Map<String, Object>> grouped = new LinkedHashMap<>();
-        if (results == null) {
-            return List.of();
-        }
-        for (ApiHttpEngine.ApiHttpResult result : results) {
-            if (result == null) {
-                continue;
-            }
-            String resourceId = text(result.resourceId());
-            if (!StringUtils.hasText(resourceId)) {
-                resourceId = "api_resource";
-            }
-            String resolvedResourceId = resourceId;
-            Map<String, Object> stat = grouped.computeIfAbsent(resolvedResourceId, ignored -> {
-                Map<String, Object> initial = new LinkedHashMap<>();
-                initial.put("resourceId", resolvedResourceId);
-                initial.put("status", "SUCCESS");
-                initial.put("pageCount", 0L);
-                initial.put("rowsRead", 0L);
-                return initial;
-            });
-            long pageCount = longValue(stat.get("pageCount")) + 1L;
-            long rowsRead = longValue(stat.get("rowsRead")) + (result.records() == null ? 0L : result.records().size());
-            stat.put("pageCount", pageCount);
-            stat.put("rowsRead", rowsRead);
-            stat.put("httpStatus", result.statusCode());
-            if (result.uri() != null) {
-                stat.put("endpoint", result.uri().toString());
-            }
-            if (StringUtils.hasText(result.cursorValue())) {
-                stat.put("cursorValue", result.cursorValue());
-            }
-        }
-        return List.copyOf(grouped.values());
-    }
-
-    private static ApiIngestionResult fallbackRun(ExecutionPlan plan, ExecutionContext context) {
-        return ApiIngestionResult.success(0L, 0L, Map.of());
+        metrics.put("rowsWritten", landing.rowsWritten());
+        metrics.putAll(landing.metrics());
+        return ApiIngestionResult.success(statistics.rowsRead(), landing.rowsWritten(), metrics);
     }
 
     private static boolean isBackfill(IngestionExecution execution) {

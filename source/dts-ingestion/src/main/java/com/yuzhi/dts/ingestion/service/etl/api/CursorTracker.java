@@ -56,6 +56,14 @@ class CursorTracker {
         return max == null ? null : max.raw();
     }
 
+    String maximum(String previous, String candidate, Map<String, Object> cursorPolicy) {
+        if (!StringUtils.hasText(candidate)) return previous;
+        if (!StringUtils.hasText(previous)) return candidate;
+        String type = firstText(cursorPolicy, "type");
+        return comparator(type).compare(toCursorValue(candidate, type), toCursorValue(previous, type)) > 0
+            ? candidate : previous;
+    }
+
     private Comparator<CursorValue> comparator(String type) {
         if ("numeric".equalsIgnoreCase(type)) {
             return Comparator.comparing(value -> (BigDecimal) value.comparable());
