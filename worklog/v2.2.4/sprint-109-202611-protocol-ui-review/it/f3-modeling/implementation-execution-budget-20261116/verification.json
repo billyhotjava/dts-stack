@@ -1,0 +1,88 @@
+{
+  "baseCommit": "ea3aafe0030fcd553475ef3846ff15d96195204a",
+  "environment": "local Java 21; isolated detached worktree /tmp/dts-f3-budget-code-check; own F3 Java files byte-identical to shared workspace",
+  "stage": "SOURCE_CODE_ONLY",
+  "sourceSha256": {
+    "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py": "3da0d69a672558f5fa86e08ff87412ebc960afed1683b90cd0d448c6c7f30f37",
+    "services/dts-airflow/extra/tests/test_dbt_task_factory.py": "c35f1b54248ce0b692eda3d89a252cb5490ae9c0077914d655199f4ff046f079",
+    "services/dts-airflow/extra/tests/test_dbt_execution_budget.py": "a73829310a8ce55787ec8a686a022be1618be673bd86ae781394f1b87f89e7cc",
+    "services/dts-dbt/run-model-build.sh": "9126c0d7f2d72e87392ffebe4715dba86c670bbe6c0309e7af509f350ef3df46",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/ModelMaterializationProperties.java": "adc62723e76ef637875f5ebf3cae2d1bfbd039c09434e7d3fdc68a6ca45d7765",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelExecutionBudget.java": "5c0b8822e465e47b9d690cfb4011840c04e3982588b3162039b3d5a85e44eeaa",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecService.java": "20977779855221f254f8f31e9ddca881c2f71d70531668461e94ba71a8e1e3d9",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecService.java": "e8889ca3be18f103590f88500670a64361215503220748eea89ee132ba3673a8",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelExecutionBudgetTest.java": "433bafd14e6542ed23a2ee2afe85dbf76249d00aae0b2ec52ccf04e8e34e9188",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/RuntimeSpecExecutionBudgetTest.java": "d714f210d8d0bd15c30a124c3f9dc57968b888e28dca283bd9e08f745aadcf2e",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecServiceTest.java": "69d9da155c5bad8a4cf70a16308b8a0454485d5cb31c726f0618fdeb6718119b",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecServiceTest.java": "93f70acd2717ae726be2ff27df994fb185d368d46422adc51a7c221c8f7013ff",
+    "tests/test_dbt_execution_budget.py": "b0b7b6fc15910aa51717b0b1ca6fa6bcffbe7b7392456c3362482bce48d76879"
+  },
+  "java": [
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelExecutionBudgetTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelMaterializationRuntimeSpecServiceTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.PlanOperationalRunServiceTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.PlanOperationalRuntimeSpecServiceTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.RuntimeSpecExecutionBudgetTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.web.rest.internal.ModelMaterializationRuntimeSpecInternalResourceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "python": {
+    "factory": 40,
+    "executionBudget": 6,
+    "managedWrapperBudget": 5,
+    "startup": 7,
+    "failureReportingWithoutAirflowDependency": 9
+  },
+  "shell": {
+    "test_dbt_run_output_isolation.sh": "PASS (bash)"
+  },
+  "notRun": {
+    "failureReportingRequiresAirflow": 3,
+    "realDbtAndDatabase": "NOT_RUN",
+    "ARM64Functional": "NOT_RUN",
+    "formalPackage": "NOT_RUN",
+    "deployment": "NOT_RUN",
+    "realUiAcceptance": "NOT_RUN"
+  },
+  "initialFailures": {
+    "sharedJavaTestCompile": "Uncommitted peer FileSourceRowClientTest.java:79 generic type mismatch; preserved, validated own F3 in isolated checkout",
+    "isolatedJavaFirstRun": "Existing selector expectation expanded ancestors; corrected expected exact selectors, 37 retest passed",
+    "pythonBroadDiscovery": "3 tests require absent airflow.exceptions; 9 independent failure-report tests passed"
+  },
+  "task": "F3/S6/T01 IN_PROGRESS; input scope, scan estimate, immutable plan and admission not complete"
+}

@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.config;
 
 import java.time.Duration;
+import com.yuzhi.dts.platform.service.modeling.ModelExecutionBudget;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +25,28 @@ public class ModelMaterializationProperties {
     private Duration runtimeProfileLeaseTtl = Duration.ofMinutes(10);
     private String runtimeSpecSigningKey;
     private Duration runtimeSpecTokenTtl = Duration.ofMinutes(15);
+    private int executionTimeoutSeconds = 3600;
+    private int executionThreads = 4;
+
+    public int getExecutionTimeoutSeconds() {
+        return executionTimeoutSeconds;
+    }
+
+    public void setExecutionTimeoutSeconds(int executionTimeoutSeconds) {
+        this.executionTimeoutSeconds = executionTimeoutSeconds;
+    }
+
+    public int getExecutionThreads() {
+        return executionThreads;
+    }
+
+    public void setExecutionThreads(int executionThreads) {
+        this.executionThreads = executionThreads;
+    }
+
+    public ModelExecutionBudget executionBudget() {
+        return new ModelExecutionBudget(executionTimeoutSeconds, executionThreads);
+    }
 
     public boolean isEnabled() {
         return enabled;

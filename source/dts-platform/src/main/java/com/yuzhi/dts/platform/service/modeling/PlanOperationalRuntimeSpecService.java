@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.RuntimeRecord;
 import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileException;
@@ -23,26 +24,30 @@ public class PlanOperationalRuntimeSpecService {
     private final ModelRuntimeSpecTokenCodec tokens;
     private final DbtRuntimeProfileLeaseService leases;
     private final Clock clock;
+    private final ModelMaterializationProperties properties;
 
     @Autowired
     public PlanOperationalRuntimeSpecService(
         PlanOperationalRunRepository runs,
         ModelRuntimeSpecTokenCodec tokens,
-        DbtRuntimeProfileLeaseService leases
+        DbtRuntimeProfileLeaseService leases,
+        ModelMaterializationProperties properties
     ) {
-        this(runs, tokens, leases, Clock.systemUTC());
+        this(runs, tokens, leases, properties, Clock.systemUTC());
     }
 
     PlanOperationalRuntimeSpecService(
         PlanOperationalRunRepository runs,
         ModelRuntimeSpecTokenCodec tokens,
         DbtRuntimeProfileLeaseService leases,
+        ModelMaterializationProperties properties,
         Clock clock
     ) {
         this.runs = Objects.requireNonNull(runs, "runs is required");
         this.tokens = Objects.requireNonNull(tokens, "tokens is required");
         this.leases = Objects.requireNonNull(leases, "leases is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
+        this.properties = Objects.requireNonNull(properties, "properties is required");
     }
 
     @Transactional
@@ -91,6 +96,7 @@ public class PlanOperationalRuntimeSpecService {
             );
         }
         requireRuntime(runtime);
+        ModelExecutionBudget budget = properties.executionBudget();
         LeaseView lease;
         boolean issuedNow = runtime.profileLeaseId() == null;
         try {
@@ -139,7 +145,7 @@ public class PlanOperationalRuntimeSpecService {
             lease.profileLeaseId(),
             lease.expiresAt(),
             lease.credentialVersionRef()
-        ).withDbtCommand("run");
+        ).withDbtCommand("run").withExecutionBudget(budget);
     }
 
     private static void requireRuntime(RuntimeRecord runtime) {

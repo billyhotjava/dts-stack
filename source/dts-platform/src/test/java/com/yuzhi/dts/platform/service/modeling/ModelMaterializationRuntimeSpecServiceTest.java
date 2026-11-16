@@ -71,8 +71,9 @@ class ModelMaterializationRuntimeSpecServiceTest {
         assertThat(view.pipelineRunGroupId()).isEqualTo(DISPATCH_ID);
         assertThat(view.runPurpose()).isEqualTo("RELEASE_BUILD");
         assertThat(view.selector())
-            .isEqualTo("+dim_customer +fct_invoice");
+            .isEqualTo("dim_customer fct_invoice");
         assertThat(view.profileLeaseId()).isEqualTo(LEASE_ID);
+        assertThat(view.executionBudget()).isEqualTo(new ModelExecutionBudget(90, 2));
         assertThat(view.runtimeProfileId()).isNull();
         assertThat(view.imageRef()).isNull();
         assertThat(view.toString())
@@ -531,6 +532,8 @@ class ModelMaterializationRuntimeSpecServiceTest {
             new ModelMaterializationProperties();
         properties.setRuntimeSpecSigningKey("k".repeat(64));
         properties.setRuntimeSpecTokenTtl(Duration.ofMinutes(15));
+        properties.setExecutionTimeoutSeconds(90);
+        properties.setExecutionThreads(2);
         ModelRuntimeSpecTokenCodec tokens =
             new ModelRuntimeSpecTokenCodec(properties);
         var dispatches = mock(
@@ -551,6 +554,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             audit,
             failures,
             scopedProjects,
+            properties,
             Clock.fixed(NOW, ZoneOffset.UTC)
         );
         return new Fixture(

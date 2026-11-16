@@ -1,0 +1,553 @@
+{
+  "status": "UNRESOLVED_PROCESS_COVERAGE",
+  "notes": [
+    "Initial valid impacts: properties CRITICAL 32 direct; runtime services MEDIUM 8/6 direct. Incremental refresh lost file anchors, full --force rebuild restored them; zero affected flows is not an all-clear.",
+    "Whole-repo graph has entry/depth/branch/callable candidate caps and disabled FTS. Python task dispatch and shell calls confirmed in source/tests."
+  ],
+  "impacts": {
+    "f3-budget-doc-impact-assets_task-index.csv.log": {
+      "error": "Target 'File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/task-index.csv' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-force-impact-ModelMaterializationRuntimeSpecService.log": {
+      "target": {
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecService.java:ModelMaterializationRuntimeSpecService",
+        "name": "ModelMaterializationRuntimeSpecService",
+        "type": "Class",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecService.java"
+      },
+      "direction": "upstream",
+      "impactedCount": 9,
+      "risk": "MEDIUM",
+      "riskSharedAxes": "MEDIUM",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 8,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 8,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-impact-PlanOperationalRuntimeSpecServiceTest.log": {
+      "error": "Target 'Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecServiceTest.java:PlanOperationalRuntimeSpecServiceTest' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-impact-ModelMaterializationRuntimeSpecService.log": {
+      "error": "Target 'Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecService.java:ModelMaterializationRuntimeSpecService' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-impact-DbtTaskFactoryTest.log": {
+      "error": "Target 'Class:services/dts-airflow/extra/tests/test_dbt_task_factory.py:DbtTaskFactoryTest' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-impact-ModelMaterializationRuntimeSpecServiceTest.log": {
+      "error": "Target 'Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecServiceTest.java:ModelMaterializationRuntimeSpecServiceTest' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-impact-PlanOperationalRuntimeSpecService.log": {
+      "error": "Target 'Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecService.java:PlanOperationalRuntimeSpecService' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-force-impact-PlanOperationalRuntimeSpecService.log": {
+      "target": {
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecService.java:PlanOperationalRuntimeSpecService",
+        "name": "PlanOperationalRuntimeSpecService",
+        "type": "Class",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecService.java"
+      },
+      "direction": "upstream",
+      "impactedCount": 7,
+      "risk": "MEDIUM",
+      "riskSharedAxes": "MEDIUM",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 6,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 6,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-impact-ModelMaterializationProperties.log": {
+      "error": "Target 'Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/ModelMaterializationProperties.java:ModelMaterializationProperties' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-doc-impact-stories_S6-受控试算与数据运行_T01-生成运行计划与资源预算.md.log": {
+      "target": {
+        "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/T01-生成运行计划与资源预算.md",
+        "name": "T01-生成运行计划与资源预算.md",
+        "type": "File",
+        "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/T01-生成运行计划与资源预算.md"
+      },
+      "direction": "upstream",
+      "impactedCount": 34,
+      "risk": "MEDIUM",
+      "riskSharedAxes": "MEDIUM",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "file-nodes-have-no-process-or-community-membership"
+          },
+          {
+            "axis": "modules",
+            "reason": "file-nodes-have-no-process-or-community-membership"
+          }
+        ]
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 1,
+        "3": 32
+      },
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-impact-run-model-build.sh.log": {
+      "error": "Target 'File:services/dts-dbt/run-model-build.sh' not found",
+      "target": {},
+      "direction": "upstream",
+      "impactedCount": null,
+      "risk": "UNKNOWN"
+    },
+    "f3-budget-impact-_build_docker_command.log": {
+      "target": {
+        "id": "Function:services/dts-airflow/extra/dts_runtime/dbt_task_factory.py:_build_docker_command",
+        "name": "_build_docker_command",
+        "type": "Function",
+        "filePath": "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
+      },
+      "direction": "upstream",
+      "impactedCount": 1,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 1
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Dts_runtime",
+          "hits": 1,
+          "impact": "direct"
+        }
+      ]
+    },
+    "f3-budget-force-impact-PlanOperationalRuntimeSpecServiceTest.log": {
+      "target": {
+        "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecServiceTest.java:PlanOperationalRuntimeSpecServiceTest",
+        "name": "PlanOperationalRuntimeSpecServiceTest",
+        "type": "Class",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecServiceTest.java"
+      },
+      "direction": "upstream",
+      "impactedCount": 5,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 4,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 4,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-impact-_dbt_build_task.log": {
+      "target": {
+        "id": "Function:services/dts-airflow/extra/dts_runtime/dbt_task_factory.py:_dbt_build_task",
+        "name": "_dbt_build_task",
+        "type": "Function",
+        "filePath": "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
+      },
+      "direction": "upstream",
+      "impactedCount": 0,
+      "risk": "UNKNOWN",
+      "riskSharedAxes": "UNKNOWN",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "epistemic": "lower-bound",
+      "boundaries": [
+        "14 call sites invoking `_dbt_build_task` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+      ],
+      "causes": {
+        "scopeExtractionFiles": 0,
+        "receiverTyping": 14,
+        "dispatchBoundary": 0,
+        "externalBoundary": 0,
+        "undecidedSatisfaction": 0,
+        "callableValueReferences": 0
+      },
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {},
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-doc-impact-README.md.log": {
+      "target": {
+        "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+        "name": "README.md",
+        "type": "File",
+        "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md"
+      },
+      "direction": "upstream",
+      "impactedCount": 322,
+      "risk": "CRITICAL",
+      "riskSharedAxes": "CRITICAL",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "file-nodes-have-no-process-or-community-membership"
+          },
+          {
+            "axis": "modules",
+            "reason": "file-nodes-have-no-process-or-community-membership"
+          }
+        ]
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 32,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 32,
+        "2": 202,
+        "3": 88
+      },
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-doc-impact-stories_S6-受控试算与数据运行_README.md.log": {
+      "target": {
+        "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/README.md",
+        "name": "README.md",
+        "type": "File",
+        "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/README.md"
+      },
+      "direction": "upstream",
+      "impactedCount": 235,
+      "risk": "CRITICAL",
+      "riskSharedAxes": "CRITICAL",
+      "riskScale": {
+        "comparableAcrossKinds": false,
+        "unusedAxes": [
+          {
+            "axis": "processes",
+            "reason": "file-nodes-have-no-process-or-community-membership"
+          },
+          {
+            "axis": "modules",
+            "reason": "file-nodes-have-no-process-or-community-membership"
+          }
+        ]
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 1,
+        "2": 32,
+        "3": 202
+      },
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-impact-_validate_runtime_spec.log": {
+      "target": {
+        "id": "Function:services/dts-airflow/extra/dts_runtime/dbt_task_factory.py:_validate_runtime_spec",
+        "name": "_validate_runtime_spec",
+        "type": "Function",
+        "filePath": "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
+      },
+      "direction": "upstream",
+      "impactedCount": 6,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 4,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 4,
+        "2": 2
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Dts_runtime",
+          "hits": 6,
+          "impact": "direct"
+        }
+      ]
+    },
+    "f3-budget-force-impact-ModelMaterializationRuntimeSpecServiceTest.log": {
+      "target": {
+        "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecServiceTest.java:ModelMaterializationRuntimeSpecServiceTest",
+        "name": "ModelMaterializationRuntimeSpecServiceTest",
+        "type": "Class",
+        "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecServiceTest.java"
+      },
+      "direction": "upstream",
+      "impactedCount": 5,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 4,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {
+        "1": 4,
+        "2": 1
+      },
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-force-impact-ModelMaterializationProperties.log": {
+      "target": {
+        "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/ModelMaterializationProperties.java:ModelMaterializationProperties",
+        "name": "ModelMaterializationProperties",
+        "type": "Class",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/ModelMaterializationProperties.java"
+      },
+      "direction": "upstream",
+      "impactedCount": 83,
+      "risk": "CRITICAL",
+      "riskSharedAxes": "CRITICAL",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 32,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 32,
+        "2": 37,
+        "3": 14
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Modeling",
+          "hits": 1,
+          "impact": "direct"
+        }
+      ]
+    },
+    "f3-budget-impact-xcom.log": {
+      "target": {
+        "id": "Function:services/dts-airflow/extra/dts_runtime/dbt_task_factory.py:_runtime_from_xcom",
+        "name": "_runtime_from_xcom",
+        "type": "Function",
+        "filePath": "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
+      },
+      "direction": "upstream",
+      "impactedCount": 2,
+      "risk": "LOW",
+      "riskSharedAxes": "LOW",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "epistemic": "exact",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "byDepthCounts": {
+        "1": 2
+      },
+      "affected_processes": [],
+      "affected_modules": [
+        {
+          "name": "Dts_runtime",
+          "hits": 2,
+          "impact": "direct"
+        }
+      ]
+    },
+    "f3-budget-force-impact-DbtTaskFactoryTest.log": {
+      "target": {
+        "id": "Class:services/dts-airflow/extra/tests/test_dbt_task_factory.py:DbtTaskFactoryTest",
+        "name": "DbtTaskFactoryTest",
+        "type": "Class",
+        "filePath": "services/dts-airflow/extra/tests/test_dbt_task_factory.py"
+      },
+      "direction": "upstream",
+      "impactedCount": 0,
+      "risk": "UNKNOWN",
+      "riskSharedAxes": "UNKNOWN",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "epistemic": "exact",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {},
+      "affected_processes": [],
+      "affected_modules": []
+    },
+    "f3-budget-impact-prepare.log": {
+      "target": {
+        "id": "Function:services/dts-airflow/extra/dts_runtime/dbt_task_factory.py:_prepare_runtime_task",
+        "name": "_prepare_runtime_task",
+        "type": "Function",
+        "filePath": "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
+      },
+      "direction": "upstream",
+      "impactedCount": 0,
+      "risk": "UNKNOWN",
+      "riskSharedAxes": "UNKNOWN",
+      "riskScale": {
+        "comparableAcrossKinds": true,
+        "unusedAxes": []
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+      "epistemic": "exact",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "byDepthCounts": {},
+      "affected_processes": [],
+      "affected_modules": []
+    }
+  },
+  "detectChanges": [
+    {
+      "scope": "all",
+      "summary": {
+        "changed_count": 285,
+        "affected_count": 0,
+        "changed_files": 41,
+        "risk_level": "low"
+      },
+      "coverage": "UNRESOLVED: zero processes is not proof of no impact",
+      "includesPeerWork": true,
+      "rawResultSha256": "9575d09e36fd556e788643e17c161a6da7374c41adada21d2cd8d7727df88525"
+    },
+    {
+      "scope": "compare(origin/v2.2.4)",
+      "summary": {
+        "changed_count": 290,
+        "affected_count": 0,
+        "changed_files": 51,
+        "risk_level": "low"
+      },
+      "coverage": "UNRESOLVED: zero processes is not proof of no impact",
+      "includesPeerWork": true,
+      "rawResultSha256": "0b670db9d4d45cb3009b7390e65e1bd120fd8ffc412e8b9adb1cc48fc93ba01e"
+    },
+    {
+      "scope": "compare(origin/v2.2.4)",
+      "summary": {
+        "changed_count": 290,
+        "affected_count": 0,
+        "changed_files": 51,
+        "risk_level": "low"
+      },
+      "coverage": "UNRESOLVED: zero processes is not proof of no impact",
+      "includesPeerWork": true,
+      "rawResultSha256": "0b670db9d4d45cb3009b7390e65e1bd120fd8ffc412e8b9adb1cc48fc93ba01e"
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import re
 import socket
 import subprocess
 import threading
+import time
 from typing import Any
 from urllib import error as urllib_error
 from urllib.parse import quote
@@ -84,7 +85,7 @@ _LEGACY_RUNTIME_CERTIFICATION_KEYS = frozenset(
 )
 # Optional: absent means the ordinary "build". "run-empty" creates release-build table
 # structures without reading upstream data (dbt run --empty --full-refresh).
-_OPTIONAL_RUNTIME_SPEC_KEYS = frozenset({"dbtCommand"})
+_OPTIONAL_RUNTIME_SPEC_KEYS = frozenset({"dbtCommand", "executionBudget"})
 _DBT_COMMANDS = frozenset({"build", "run", "run-empty"})
 _RUNTIME_SPEC_KEYS = (
     _BASE_RUNTIME_SPEC_KEYS
@@ -303,7 +304,17 @@ def _validate_operational_run_conf(conf: Any) -> dict[str, Any]:
     return normalized
 
 
-def _validate_runtime_spec(runtime_spec: Any) -> dict[str, str]:
+def _validate_execution_budget(value: Any) -> dict[str, int]:
+    if not isinstance(value, dict) or set(value) != {"timeoutSeconds", "threads"}:
+        raise ValueError("executionBudget must contain timeoutSeconds and threads")
+    if type(value["timeoutSeconds"]) is not int or not 1 <= value["timeoutSeconds"] <= 86400:
+        raise ValueError("executionBudget timeoutSeconds is invalid")
+    if type(value["threads"]) is not int or not 1 <= value["threads"] <= 32:
+        raise ValueError("executionBudget threads is invalid")
+    return dict(value)
+
+
+def _validate_runtime_spec(runtime_spec: Any) -> dict[str, Any]:
     if not isinstance(runtime_spec, dict):
         raise ValueError("runtime spec must be an object")
     unsupported = sorted(set(runtime_spec) - _RUNTIME_SPEC_KEYS)
@@ -348,6 +359,11 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, str]:
         "credentialVersionRef": _required_text(
             runtime_spec["credentialVersionRef"], "credentialVersionRef"
         ),
+        # Old runtime specs also receive finite executor ceilings. A LIMIT or a lease
+        # expiry is never treated as a scan budget or an execution deadline.
+        "executionBudget": _validate_execution_budget(runtime_spec.get(
+            "executionBudget", {"timeoutSeconds": 3600, "threads": 4}
+        )),
     }
     if dbt_command != "build":
         normalized["dbtCommand"] = dbt_command
@@ -407,6 +423,8 @@ def _build_docker_command(
         runtime["selector"],
         str(profile_root),
         runtime["pipelineRunGroupId"],
+        str(runtime["executionBudget"]["timeoutSeconds"]),
+        str(runtime["executionBudget"]["threads"]),
     ]
     return command
 
@@ -657,7 +675,7 @@ def _prepare_runtime_task(
     binding_id: str | None,
     deployment_checksum: str | None = None,
     **context: Any,
-) -> dict[str, str]:
+) -> dict[str, Any]:
     dag_run = context.get("dag_run")
     if purpose == "RELEASE_BUILD":
         if binding_id is not None:
@@ -702,7 +720,7 @@ def _prepare_runtime_task(
     return runtime
 
 
-def _runtime_from_xcom(task_instance: Any) -> dict[str, str]:
+def _runtime_from_xcom(task_instance: Any) -> dict[str, Any]:
     runtime = task_instance.xcom_pull(task_ids=_PREPARE_TASK_ID)
     return _validate_runtime_spec(runtime)
 
@@ -813,15 +831,18 @@ def _dbt_build_task(**context: Any) -> None:
     ).hexdigest()
     LOG.info(
         "event=dbt_materialization_start purpose=%s run_group=%s "
-        "container=%s container_id=%s selector_checksum=%s",
+        "container=%s container_id=%s selector_checksum=%s timeout_seconds=%s threads=%s",
         runtime["runPurpose"],
         runtime["pipelineRunGroupId"],
         container_name,
         container_id[:12],
         selector_checksum,
+        runtime["executionBudget"]["timeoutSeconds"],
+        runtime["executionBudget"]["threads"],
     )
     process = None
     relay = None
+    deadline = time.monotonic() + runtime["executionBudget"]["timeoutSeconds"]
     try:
         process = subprocess.Popen(
             command,
@@ -835,9 +856,14 @@ def _dbt_build_task(**context: Any) -> None:
         if stream is not None:
             relay = _DbtOutputRelay(stream).start()
         while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise DbtBuildProcessError(124, "DBT_EXECUTION_TIMEOUT")
             try:
-                return_code = process.wait(timeout=renew_interval)
+                return_code = process.wait(timeout=min(renew_interval, remaining))
             except subprocess.TimeoutExpired:
+                if time.monotonic() >= deadline:
+                    raise DbtBuildProcessError(124, "DBT_EXECUTION_TIMEOUT")
                 renewed = _platform_request(
                     "/api/internal/modeling/materialization/profile-leases/"
                     f"{lease_id}/renew",
@@ -853,7 +879,8 @@ def _dbt_build_task(**context: Any) -> None:
                     relay.finish()
                 raise DbtBuildProcessError(
                     return_code,
-                    relay.failure_code if relay is not None else None,
+                    "DBT_EXECUTION_TIMEOUT" if time.monotonic() >= deadline
+                    else relay.failure_code if relay is not None else None,
                 )
             break
         if relay is not None:

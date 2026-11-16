@@ -51,6 +51,7 @@ class PlanOperationalRuntimeSpecServiceTest {
         assertThat(view.runPurpose()).isEqualTo("OPERATIONAL_RUN");
         assertThat(view.pipelineRunGroupId()).isEqualTo(GROUP_ID);
         assertThat(view.profileLeaseId()).isEqualTo(LEASE_ID);
+        assertThat(view.executionBudget()).isEqualTo(new ModelExecutionBudget(120, 1));
         assertThat(view.toString())
             .doesNotContain("/run/")
             .doesNotContain("password")
@@ -109,6 +110,8 @@ class PlanOperationalRuntimeSpecServiceTest {
             new ModelMaterializationProperties();
         properties.setRuntimeSpecSigningKey("k".repeat(64));
         properties.setRuntimeSpecTokenTtl(Duration.ofMinutes(15));
+        properties.setExecutionTimeoutSeconds(120);
+        properties.setExecutionThreads(1);
         ModelRuntimeSpecTokenCodec tokens =
             new ModelRuntimeSpecTokenCodec(properties);
         PlanOperationalRunRepository runs =
@@ -120,6 +123,7 @@ class PlanOperationalRuntimeSpecServiceTest {
                 runs,
                 tokens,
                 leases,
+                properties,
                 Clock.fixed(NOW, ZoneOffset.UTC)
             ),
             runs,

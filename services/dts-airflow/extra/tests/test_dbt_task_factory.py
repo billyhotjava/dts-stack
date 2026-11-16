@@ -287,6 +287,8 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 "model_a model_b",
                 "/run/dts-dbt-runtime",
                 "10000000-0000-0000-0000-000000000001",
+                "3600",
+                "4",
             ],
         )
         self.assertNotIn("run", command)
@@ -314,6 +316,8 @@ class DbtTaskFactoryTest(unittest.TestCase):
             "model_a model_b",
             "/run/dts-dbt-runtime",
             "10000000-0000-0000-0000-000000000001",
+            "3600",
+            "4",
         ])
 
     def test_runtime_without_dbt_command_keeps_the_ordinary_build(self):
@@ -1331,7 +1335,8 @@ class DbtTaskFactoryTest(unittest.TestCase):
         self.assertIn("PROJECT_ROOT=/opt/dbt", source)
         self.assertIn("PROFILE_ROOT=/run/dts-dbt-runtime", source)
         self.assertIn("verify-dbt-runtime", source)
-        self.assertIn("setsid flock -x", source)
+        self.assertIn("setsid timeout --signal=TERM --kill-after=10s", source)
+        self.assertIn('flock -x "$STATE_ROOT/executor.lock"', source)
         self.assertIn("dbt build", source)
         self.assertIn("build) build_run", source)
         self.assertIn("stop) stop_run", source)

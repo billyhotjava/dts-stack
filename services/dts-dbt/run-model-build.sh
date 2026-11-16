@@ -196,14 +196,25 @@ stop_run() {
 build_run() {
   dbt_action=$1
   shift
-  [ "$#" -eq 6 ] \
-    || fail DBT_MANAGED_ARGUMENTS_INVALID 'build requires lease, bundle, target, selector, profile root and run group'
+  [ "$#" -eq 6 ] || [ "$#" -eq 8 ] \
+    || fail DBT_MANAGED_ARGUMENTS_INVALID 'build requires managed identity and an optional execution budget'
   run_id=$1
   bundle_checksum=$2
   target_name=$3
   selector=$4
   supplied_profile_root=$5
   group_id=$6
+  # Six-argument invocations from the supported previous runtime still get finite ceilings.
+  execution_timeout=${7-3600}
+  execution_threads=${8-4}
+  printf '%s\n' "$execution_timeout" | grep -Eq '^[1-9][0-9]{0,4}$' \
+    && [ "$execution_timeout" -le 86400 ] \
+    || fail DBT_EXECUTION_BUDGET_INVALID 'Execution timeout must be between 1 and 86400 seconds'
+  printf '%s\n' "$execution_threads" | grep -Eq '^[1-9][0-9]?$' \
+    && [ "$execution_threads" -le 32 ] \
+    || fail DBT_EXECUTION_BUDGET_INVALID 'Execution threads must be between 1 and 32'
+  command -v timeout >/dev/null 2>&1 \
+    || fail DBT_RUNTIME_EXECUTION_TIMER_UNAVAILABLE 'Managed execution timer is unavailable'
 
   require_uuid "$group_id"
   require_uuid "$run_id"
@@ -294,21 +305,25 @@ PY_THREAD
 
   if [ "$dbt_action" = run-empty ]; then
     DBT_LOG_PATH="$run_output_dir/logs" \
-      setsid flock -x "$STATE_ROOT/executor.lock" dbt run \
+      setsid timeout --signal=TERM --kill-after=10s "${execution_timeout}s" \
+        flock -x "$STATE_ROOT/executor.lock" dbt run \
         --empty \
         --full-refresh \
         --project-dir "$project_dir" \
         --target-path "$run_output_dir/target" \
         --profiles-dir "$profile_dir" \
         --target "$target_name" \
+        --threads "$execution_threads" \
         --select "$selector" &
   else
     DBT_LOG_PATH="$run_output_dir/logs" \
-      setsid flock -x "$STATE_ROOT/executor.lock" dbt "$dbt_action" \
+      setsid timeout --signal=TERM --kill-after=10s "${execution_timeout}s" \
+        flock -x "$STATE_ROOT/executor.lock" dbt "$dbt_action" \
         --project-dir "$project_dir" \
         --target-path "$run_output_dir/target" \
         --profiles-dir "$profile_dir" \
         --target "$target_name" \
+        --threads "$execution_threads" \
         --select "$selector" &
   fi
   child_pid=$!
@@ -317,7 +332,9 @@ PY_THREAD
   wait "$child_pid"
   status=$?
   set -e
-  if [ "$status" -ne 0 ] && { [ ! -f "$run_output_dir/target/manifest.json" ] || [ ! -f "$run_output_dir/target/run_results.json" ]; }; then
+  if [ "$status" -eq 124 ]; then
+    printf '{"status":"FAILED","code":"DBT_EXECUTION_TIMEOUT","message":"Managed execution exceeded its time budget","exitCode":%s}\n' "$status" >&2
+  elif [ "$status" -ne 0 ] && { [ ! -f "$run_output_dir/target/manifest.json" ] || [ ! -f "$run_output_dir/target/run_results.json" ]; }; then
     printf '{"status":"FAILED","code":"DBT_PROCESS_NO_ARTIFACTS","message":"dbt process failed without complete run artifacts; inspect the dbt task log","exitCode":%s}\n' "$status" >&2
   fi
   exit "$status"

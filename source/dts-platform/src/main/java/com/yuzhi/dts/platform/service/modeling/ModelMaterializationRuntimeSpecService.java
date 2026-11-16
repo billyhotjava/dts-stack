@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationDispatchRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationDispatchRepository.RuntimeSpecRecord;
 import com.yuzhi.dts.platform.service.audit.AuditService;
@@ -32,6 +33,7 @@ public class ModelMaterializationRuntimeSpecService {
     private final ModelMaterializationRuntimeFailureRecorder failures;
     private final Clock clock;
     private final DbtScopedProjectService scopedProjects;
+    private final ModelMaterializationProperties properties;
 
     @Autowired
     public ModelMaterializationRuntimeSpecService(
@@ -42,7 +44,8 @@ public class ModelMaterializationRuntimeSpecService {
         DbtRuntimeProfileLeaseService leases,
         AuditService auditService,
         ModelMaterializationRuntimeFailureRecorder failures,
-        DbtScopedProjectService scopedProjects
+        DbtScopedProjectService scopedProjects,
+        ModelMaterializationProperties properties
     ) {
         this(
             dispatches,
@@ -53,6 +56,7 @@ public class ModelMaterializationRuntimeSpecService {
             auditService,
             failures,
             scopedProjects,
+            properties,
             Clock.systemUTC()
         );
     }
@@ -66,6 +70,7 @@ public class ModelMaterializationRuntimeSpecService {
         AuditService auditService,
         ModelMaterializationRuntimeFailureRecorder failures,
         DbtScopedProjectService scopedProjects,
+        ModelMaterializationProperties properties,
         Clock clock
     ) {
         this.dispatches = Objects.requireNonNull(
@@ -88,6 +93,7 @@ public class ModelMaterializationRuntimeSpecService {
         );
         this.failures = Objects.requireNonNull(failures, "failures is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
+        this.properties = Objects.requireNonNull(properties, "properties is required");
         this.scopedProjects = Objects.requireNonNull(scopedProjects, "scopedProjects is required");
     }
 
@@ -183,6 +189,7 @@ public class ModelMaterializationRuntimeSpecService {
                     "该建表任务使用旧运行项目，请从模型重新发起建表");
             }
         }
+        ModelExecutionBudget budget = properties.executionBudget();
         LeaseView lease;
         boolean issuedNow = runtime.profileLeaseId() == null;
         try {
@@ -245,7 +252,7 @@ public class ModelMaterializationRuntimeSpecService {
             lease.profileLeaseId(),
             lease.expiresAt(),
             lease.credentialVersionRef()
-        ).withDbtCommand(runtime.structureBuild() ? "run-empty" : "run");
+        ).withDbtCommand(runtime.structureBuild() ? "run-empty" : "run").withExecutionBudget(budget);
         try {
             auditRuntimeSpecConsumed(
                 runtime,
@@ -369,8 +376,13 @@ public class ModelMaterializationRuntimeSpecService {
         String evidenceManifestSha256,
         /** Explicit action separates model computation from optional data-test execution. */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        String dbtCommand
+        String dbtCommand,
+        ModelExecutionBudget executionBudget
     ) {
+        public RuntimeSpecView {
+            Objects.requireNonNull(executionBudget, "executionBudget is required");
+        }
+
         public RuntimeSpecView(
             java.util.UUID pipelineRunGroupId,
             String runPurpose,
@@ -394,14 +406,21 @@ public class ModelMaterializationRuntimeSpecService {
             this(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName, profileLeaseId,
                 expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
                 dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, null);
+                evidenceManifestSha256, null, ModelExecutionBudget.defaults());
         }
 
         public RuntimeSpecView withDbtCommand(String command) {
             return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
                 profileLeaseId, expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
                 dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, command);
+                evidenceManifestSha256, command, executionBudget);
+        }
+
+        public RuntimeSpecView withExecutionBudget(ModelExecutionBudget budget) {
+            return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
+                profileLeaseId, expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
+                dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
+                evidenceManifestSha256, dbtCommand, budget);
         }
 
         public RuntimeSpecView(
