@@ -18,6 +18,7 @@ public class AtomicModelRefreshService {
     private final JdbcMetadataService metadata;
     private final PlatformInfraClient platform;
     private final JdbcTemplate ledger;
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
     public AtomicModelRefreshService(IngestionSourceResolver sources,JdbcMetadataService metadata,
         PlatformInfraClient platform,JdbcTemplate ledger) {
@@ -25,24 +26,46 @@ public class AtomicModelRefreshService {
     }
     /** Addax inspects writer metadata before running preSql, so its scratch table must already exist. */
     public void prepare(IngestionTask task, IngestionExecution execution) throws Exception {
-        if (!AtomicModelRefreshPlan.required(task)) return;
-        var binding = task.getDestinationConfig().path("modelTarget");
-        platform.validateModelIngestionTarget(binding);
+        if (!AtomicModelRefreshPlan.required(task, execution)) return;
+        var binding = binding(task, execution);
+        if (ModelTargetGuard.isBound(task)) platform.validateModelIngestionTarget(binding);
         var info = sources.resolveJdbcInfo(UUID.fromString(binding.path("dataSourceId").asText()));
         try (Connection connection = metadata.openConnection(info); var sql = connection.createStatement()) {
             if (!connection.getCatalog().equals(binding.path("databaseName").asText()))
                 throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
             sql.setQueryTimeout(10);
-            sql.execute(AtomicModelRefreshPlan.preparationSql(java.util.Map.of(
-                "schemaName", binding.path("schemaName").asText(), "tableName", binding.path("tableName").asText(),
-                "modelSpecId", binding.path("modelSpecId").asText(), "physicalVersion", binding.path("physicalVersion").asText()),
-                execution.getId()));
+            var values = JSON.convertValue(binding, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String,Object>>() {});
+            sql.execute(ModelTargetGuard.isBound(task) ? AtomicModelRefreshPlan.preparationSql(values, execution.getId())
+                : AtomicModelRefreshPlan.filePreparationSql(values, execution.getId()));
         }
     }
 
 
     public boolean requiresCommitRecovery(IngestionTask task) {
-        return AtomicModelRefreshPlan.required(task);
+        return AtomicModelRefreshPlan.required(task) || ManagedFileTargetBinding.candidate(task);
+    }
+
+    public boolean managedFileCandidate(IngestionTask task) { return ManagedFileTargetBinding.candidate(task); }
+
+    public boolean requiresCommitRecovery(IngestionTask task, IngestionExecution execution) {
+        return AtomicModelRefreshPlan.required(task, execution);
+    }
+
+    public JsonNode managedFileBinding(IngestionExecution execution) {
+        return ManagedFileTargetBinding.get(execution);
+    }
+
+    private JsonNode binding(IngestionTask task, IngestionExecution execution) {
+        if (ModelTargetGuard.isBound(task)) return task.getDestinationConfig().path("modelTarget");
+        JsonNode binding = ManagedFileTargetBinding.get(execution);
+        if (binding == null) throw new IllegalStateException("FILE_TARGET_BINDING_REQUIRED");
+        return binding;
+    }
+
+    private static String stageMarker(IngestionTask task, JsonNode binding, Long executionId) {
+        return ModelTargetGuard.isBound(task)
+            ? AtomicModelRefreshPlan.marker(binding.path("modelSpecId").asText(), binding.path("physicalVersion").asText(), executionId)
+            : AtomicModelRefreshPlan.fileMarker(binding.path("bindingId").asText(), executionId);
     }
 
     public enum CommitState { COMMITTED, NOT_COMMITTED, UNKNOWN }
@@ -54,13 +77,13 @@ public class AtomicModelRefreshService {
      * transaction before absence of a commit marker can be trusted.
      */
     public CommitObservation observeCommit(IngestionTask task, IngestionExecution execution) throws Exception {
-        if (!AtomicModelRefreshPlan.required(task)) throw new IllegalArgumentException("MODEL_REFRESH_REQUIRED");
-        JsonNode binding = task.getDestinationConfig().path("modelTarget");
+        if (!AtomicModelRefreshPlan.required(task, execution)) throw new IllegalArgumentException("MODEL_REFRESH_REQUIRED");
+        JsonNode binding = binding(task, execution);
         var info = sources.resolveJdbcInfo(UUID.fromString(binding.path("dataSourceId").asText()));
-        return observeCommit(info, binding, execution.getId());
+        return observeCommit(info, binding, execution.getId(), stageMarker(task, binding, execution.getId()));
     }
 
-    private CommitObservation observeCommit(JdbcMetadataService.JdbcConnectionInfo info, JsonNode binding, Long executionId)
+    private CommitObservation observeCommit(JdbcMetadataService.JdbcConnectionInfo info, JsonNode binding, Long executionId, String expectedMarker)
         throws Exception {
         try (Connection connection = metadata.openConnection(info); var sql = connection.createStatement()) {
             if (!connection.getCatalog().equals(binding.path("databaseName").asText()))
@@ -85,7 +108,7 @@ public class AtomicModelRefreshService {
                 observation = new CommitObservation(CommitState.UNKNOWN, null);
             } else {
                 sql.execute("LOCK TABLE " + stage + " IN ACCESS EXCLUSIVE MODE");
-                if (requireStageOwner(connection, stage, binding, executionId)) {
+                if (requireStageOwner(connection, stage, expectedMarker)) {
                     try (var row = sql.executeQuery("select count(*) from " + stage)) {
                         row.next();
                         observation = new CommitObservation(CommitState.COMMITTED, row.getLong(1));
@@ -103,11 +126,11 @@ public class AtomicModelRefreshService {
     // The metadata caller can therefore persist their failure without a rollback-only marker.
     @org.springframework.transaction.annotation.Transactional(noRollbackFor = IllegalStateException.class)
     public void commit(IngestionTask task, IngestionExecution execution) throws Exception {
-        if (!AtomicModelRefreshPlan.required(task)) return;
+        if (!AtomicModelRefreshPlan.required(task, execution)) return;
         String status = ledger.queryForObject("select status from ingestion_execution where id=? for update", String.class, execution.getId());
-        JsonNode binding = task.getDestinationConfig().path("modelTarget");
+        JsonNode binding = binding(task, execution);
         var connectionInfo = sources.resolveJdbcInfo(UUID.fromString(binding.path("dataSourceId").asText()));
-        CommitObservation observation = observeCommit(connectionInfo, binding, execution.getId());
+        CommitObservation observation = observeCommit(connectionInfo, binding, execution.getId(), stageMarker(task, binding, execution.getId()));
         if (observation.state() == CommitState.COMMITTED) {
             // The original target transaction already checked complete counts and zero rejected rows.
             // Recover that original attempt even if its log statistics or local status were lost.
@@ -122,7 +145,7 @@ public class AtomicModelRefreshService {
             || execution.getRowsFailed()!=0 || execution.getRowsWritten()<0
             || !execution.getRowsRead().equals(execution.getRowsWritten()))
             throw new IllegalStateException("MODEL_REFRESH_INCOMPLETE_BATCH：接入行数未完整核对，原数据已保留");
-        platform.validateModelIngestionTarget(binding);
+        if (ModelTargetGuard.isBound(task)) platform.validateModelIngestionTarget(binding);
         // Reuse the same resolved endpoint for observation and replacement.
         try (Connection connection = metadata.openConnection(connectionInfo)) {
             connection.setAutoCommit(false);
@@ -138,7 +161,13 @@ public class AtomicModelRefreshService {
     }
     /** Called only after terminal metadata commits; a failed cleanup leaves an identifiable temporary table. */
     public void cleanup(IngestionTask task, Long executionId) throws Exception {
-        var binding = task.getDestinationConfig().path("modelTarget");
+        JsonNode binding;
+        if (ModelTargetGuard.isBound(task)) binding = task.getDestinationConfig().path("modelTarget");
+        else {
+            String tables = ledger.queryForObject("select target_tables::text from ingestion_execution where id=?", String.class, executionId);
+            binding = ManagedFileTargetBinding.from(JSON.readTree(tables));
+            if (binding == null) throw new IllegalStateException("FILE_TARGET_BINDING_REQUIRED");
+        }
         var info = sources.resolveJdbcInfo(UUID.fromString(binding.path("dataSourceId").asText()));
         try (Connection connection = metadata.openConnection(info); var sql = connection.createStatement()) {
             sql.setQueryTimeout(10);
@@ -150,17 +179,16 @@ public class AtomicModelRefreshService {
                 query.setString(1, stage);
                 try (var row = query.executeQuery()) { row.next(); if (!row.getBoolean(1)) return; }
             }
-            requireStageOwner(connection, stage, binding, executionId);
+            requireStageOwner(connection, stage, stageMarker(task, binding, executionId));
             sql.executeUpdate("DROP TABLE IF EXISTS " + AtomicModelRefreshPlan.quote(binding.path("schemaName").asText())
                 + "." + AtomicModelRefreshPlan.quote(AtomicModelRefreshPlan.stageName(executionId)));
         }
     }
 
-    private static boolean requireStageOwner(Connection connection, String stage, JsonNode binding, Long executionId) throws SQLException {
+    private static boolean requireStageOwner(Connection connection, String stage, String expected) throws SQLException {
         try (var query = connection.prepareStatement("select obj_description(to_regclass(?),'pg_class')")) {
             query.setString(1, stage);
             try (var row = query.executeQuery()) {
-                String expected = AtomicModelRefreshPlan.marker(binding.path("modelSpecId").asText(), binding.path("physicalVersion").asText(), executionId);
                 if (!row.next()) throw new IllegalStateException("MODEL_REFRESH_STAGE_COLLISION");
                 String marker = row.getString(1);
                 if (expected.equals(marker)) return false;
@@ -208,7 +236,7 @@ public class AtomicModelRefreshService {
             sql.execute("SET LOCAL lock_timeout='5s'");
             sql.execute("SET LOCAL statement_timeout='60s'");
             sql.execute("LOCK TABLE "+target+" IN SHARE ROW EXCLUSIVE MODE");
-            if (requireStageOwner(connection,stage,binding,execution.getId())) return;
+            if (requireStageOwner(connection,stage,stageMarker(task,binding,execution.getId()))) return;
             try(var query=connection.prepareStatement("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=? and c.relname=? and c.relkind='r'")) {
                 query.setString(1,schema);query.setString(2,table);
                 try(var row=query.executeQuery()) {
@@ -216,7 +244,19 @@ public class AtomicModelRefreshService {
                         throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
                 }
             }
-            var latest=ledger.queryForList("""
+            if (!ModelTargetGuard.isBound(task)
+                && !binding.path("schemaFingerprint").asText().equals(ManagedFileTargetBinding.fingerprint(connection,target)))
+                throw new IllegalStateException("FILE_TARGET_SCHEMA_CHANGED");
+            java.util.List<Long> latest;
+            if (!ModelTargetGuard.isBound(task)) {
+                latest = ledger.queryForList("""
+                    select id from ingestion_execution where task_id=?
+                     and target_tables#>>'{0,fileWriteBinding,dataSourceId}'=?
+                     and target_tables#>>'{0,fileWriteBinding,objectId}'=?
+                    order by created_at desc,id desc limit 1
+                    """,Long.class,task.getId(),binding.path("dataSourceId").asText(),binding.path("objectId").asText());
+            } else {
+                latest=ledger.queryForList("""
                 select e.id from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
                  where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=?
                    and r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}'=?
@@ -225,6 +265,7 @@ public class AtomicModelRefreshService {
                  order by e.created_at desc,e.id desc limit 1
                 """,Long.class,binding.path("modelSpecId").asText(),binding.path("physicalVersion").asText(),binding.path("objectId").asText(),
                 fileBatch==null?null:task.getId(),fileBatch==null?null:task.getId());
+            }
             if(latest.isEmpty() || !latest.getFirst().equals(execution.getId())) throw new IllegalStateException("MODEL_REFRESH_SUPERSEDED：已有更新接入批次，本批次未替换原数据");
             try(var rows=sql.executeQuery("select count(*) from "+stage)) {
                 rows.next();
@@ -248,14 +289,15 @@ public class AtomicModelRefreshService {
             String projection=String.join(",",columns);
             int inserted;
             if(fileBatch!=null) {
-                inserted=fileBatch.write(connection,target,stage,columnTypes);
+                inserted=fileBatch.write(connection,target,stage,columnTypes,
+                    !ModelTargetGuard.isBound(task) && task.getSourceConfig().path("_autoId").asBoolean(false));
             } else {
                 sql.executeUpdate("DELETE FROM "+target);
                 inserted=sql.executeUpdate("INSERT INTO "+target+" ("+projection+") OVERRIDING SYSTEM VALUE SELECT "+projection+" FROM "+stage);
             }
             if(inserted!=execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH");
             advanceOwnedSequences(connection,target);
-            String marker = AtomicModelRefreshPlan.marker(binding.path("modelSpecId").asText(), binding.path("physicalVersion").asText(), execution.getId());
+            String marker = stageMarker(task, binding, execution.getId());
             sql.executeUpdate("COMMENT ON TABLE " + stage + " IS '" + marker + ":committed'");
         }
     }

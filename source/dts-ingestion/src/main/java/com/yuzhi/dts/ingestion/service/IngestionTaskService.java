@@ -1308,16 +1308,26 @@ public class IngestionTaskService {
                     ? incrementalSyncService.buildBackfillReaderRuntimeOverrides(task, source, execution.getBackfillColumn(),
                         execution.getBackfillWindowStart(), execution.getBackfillWindowEnd())
                     : incrementalSyncService.buildReaderRuntimeOverrides(task, source, execution);
+                boolean managedFileCandidate = atomicModelRefresh.managedFileCandidate(task);
+                if (managedFileCandidate) {
+                    targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
+                    if (atomicModelRefresh.managedFileBinding(execution) != null) {
+                        Boolean bound = txTemplate.execute(status -> savePreparedFileTarget(execution));
+                        if (!Boolean.TRUE.equals(bound)) {
+                            completeCancelledPreparation(executionId, claimId);
+                            return;
+                        }
+                    }
+                }
                 task = prepareExecutionAddaxJob(task, source, readerOverrides, buildExecutionRuntimeContext(task, execution), execution);
-                execution.setDroppedTables(resolveDroppedTables(task));
+                execution.setDroppedTables(atomicModelRefresh.managedFileBinding(execution) == null
+                    ? resolveDroppedTables(task) : null);
                 if (!isTriggerPreparationActive(executionId, claimId)) return;
-                if (!isFileSourceType(task.getSourceType()) || hasManagedFileLanding(task)
-                    || com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task)) {
+                if (!managedFileCandidate && (!isFileSourceType(task.getSourceType()) || hasManagedFileLanding(task)
+                    || com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task))) {
                     targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
                 }
-                if (com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task) && "full_refresh".equalsIgnoreCase(task.getSyncMode())) {
-                    atomicModelRefresh.prepare(task, execution);
-                }
+                if (atomicModelRefresh.requiresCommitRecovery(task, execution)) atomicModelRefresh.prepare(task, execution);
                 addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath(), task);
                 if (!isTriggerPreparationActive(executionId, claimId)) return;
                 airflowEnabled = isAirflowEnabled(task);
@@ -1325,6 +1335,8 @@ public class IngestionTaskService {
                 conf = airflowEnabled ? buildAirflowExecutionConf(task, execution, policy) : Map.of();
                 if (airflowEnabled) {
                     execution.setRuntimeControlSnapshot(airflowDagService.runtimeControlSnapshot(task, runId));
+                    if (execution.getRuntimeControlSnapshot() instanceof com.fasterxml.jackson.databind.node.ObjectNode snapshot)
+                        snapshot.put("requiresCommitRecovery", atomicModelRefresh.requiresCommitRecovery(task, execution));
                     final IngestionTask intentTask = task;
                     Boolean saved = txTemplate.execute(status -> saveTriggerIntent(intentTask, execution, runId));
                     if (!Boolean.TRUE.equals(saved)) return;
@@ -1407,6 +1419,18 @@ public class IngestionTaskService {
             conf.put("backfill_window_end", execution.getBackfillWindowEnd().toString());
         }
         return conf;
+    }
+
+    private boolean savePreparedFileTarget(IngestionExecution prepared) {
+        var current = executionRepository.findByIdForUpdate(prepared.getId()).orElseThrow();
+        if (!statusEquals(current.getStatus(), "preparing")
+            || !java.util.Objects.equals(current.getPreparationClaimId(), prepared.getPreparationClaimId())) return false;
+        JsonNode frozen = atomicModelRefresh.managedFileBinding(current);
+        JsonNode proposed = atomicModelRefresh.managedFileBinding(prepared);
+        if (frozen != null && !frozen.equals(proposed)) throw new IllegalStateException("FILE_TARGET_BINDING_ALREADY_FROZEN");
+        current.setTargetTables(prepared.getTargetTables().deepCopy());
+        executionRepository.saveAndFlush(current);
+        return true;
     }
 
     private boolean saveTriggerIntent(IngestionTask task, IngestionExecution prepared, String runId) {
@@ -1958,6 +1982,9 @@ public class IngestionTaskService {
         if (task != null && task.getId() != null) {
             context.put("taskId", task.getId().toString());
         }
+        JsonNode fileBinding = atomicModelRefresh.managedFileBinding(execution);
+        if (fileBinding != null) context.put("fileWriteBinding", OBJECT_MAPPER.convertValue(fileBinding,
+            new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>() {}));
         if (isBackfillExecution(execution)) {
             context.put("backfillColumn", execution.getBackfillColumn());
             context.put("backfillWindowStart", execution.getBackfillWindowStart().toString());

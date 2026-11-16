@@ -150,7 +150,7 @@ public class IngestionExecutionCommandService {
             IngestionExecution current = requireOwnedExecution(work.taskId(), work.executionId(), true);
             if (!samePendingRun(current, work)) return executionMapper.toDto(current);
             IngestionTask runtimeTask = accessContracts.materializeExecutionTask(current.getTask(), current.getTaskRevisionId());
-            if (!atomicRefresh.requiresCommitRecovery(runtimeTask)) {
+            if (!atomicRefresh.requiresCommitRecovery(runtimeTask, current)) {
                 if (stopConfirmed) {
                     current.setStatus("cancelled");
                     current.setEndTime(Instant.now());

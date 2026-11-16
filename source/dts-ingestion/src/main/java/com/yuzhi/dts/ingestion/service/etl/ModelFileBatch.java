@@ -63,6 +63,10 @@ record ModelFileBatch(
      * in. {@code columns} maps every writable target column, in table order, to its SQL type.
      */
     int write(Connection connection, String target, String stage, Map<String, String> columns) throws SQLException {
+        return write(connection, target, stage, columns, false);
+    }
+
+    int write(Connection connection, String target, String stage, Map<String, String> columns, boolean autoId) throws SQLException {
         if (!columns.containsKey(DtsOdsTechnicalColumns.TASK_ID) || !columns.containsKey(DtsOdsTechnicalColumns.EXECUTION_ID)) {
             throw new IllegalStateException(MISSING_COLUMNS);
         }
@@ -84,6 +88,7 @@ record ModelFileBatch(
         List<String> parameters = new ArrayList<>();
         for (Map.Entry<String, String> column : columns.entrySet()) {
             String name = column.getKey();
+            if (autoId && "id".equalsIgnoreCase(name)) continue; // Target assigns IDs after scoped deletion; staged IDs may collide with other tasks.
             String quoted = quote(name);
             String type = column.getValue();
             names.add(quoted);

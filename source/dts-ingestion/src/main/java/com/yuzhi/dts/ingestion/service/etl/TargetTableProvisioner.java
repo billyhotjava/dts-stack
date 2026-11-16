@@ -173,14 +173,11 @@ public class TargetTableProvisioner {
                             if (!ownsLandingTable(task, plan.target())) {
                                 throw new IllegalStateException(foreignCreateNewTargetMessage(displayName(plan.target())));
                             }
-                            if (fileLandingPolicy.loadMode() == FileLoadMode.APPEND) {
-                                // Earlier files stay; the batch itself replaces only rows of the same file.
-                                ensureColumns(connection, plan.target(), plan.odsColumns());
-                                applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
-                                LOG.info("Kept managed file landing table {} for appending task {}", plan.target().qualifiedName(), task.getId());
-                                continue;
-                            }
-                            dropTable(connection, plan.target());
+                            // Data replacement must never drop the last valid batch before the new load succeeds.
+                            ensureColumns(connection, plan.target(), plan.odsColumns());
+                            applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
+                            LOG.info("Kept managed file landing table {} for task {}", plan.target().qualifiedName(), task.getId());
+                            continue;
                         }
                         createTable(connection, plan.target(), plan.odsColumns(), false, fileAutoId);
                         applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
@@ -226,6 +223,20 @@ public class TargetTableProvisioner {
                     plan.sourceColumns(),
                     plan.odsColumns()
                 );
+            }
+            if (execution != null && ManagedFileTargetBinding.candidate(task) && isPostgres(targetInfo.jdbcUrl())) {
+                String dataSourceId = null;
+                for (String key : List.of("targetDataSourceId", "destinationDataSourceId", "dataSourceId")) {
+                    dataSourceId = normalizeText(writerConfig.get(key));
+                    if (StringUtils.hasText(dataSourceId)) break;
+                }
+                if (!StringUtils.hasText(dataSourceId))
+                    throw new IllegalStateException("FILE_ATOMIC_TARGET_DATASOURCE_REQUIRED：安全文件写入需要已登记的目标数据源");
+                var plan = plans.getFirst();
+                Map<String, String> expected = new LinkedHashMap<>();
+                for (var column : plan.odsColumns()) expected.put(column.name(), mapType(column));
+                ManagedFileTargetBinding.capture(connection, task, execution, dataSourceId,
+                    plan.target().schema(), plan.target().table(), expected);
             }
         } catch (Exception ex) {
             throw new IllegalStateException("自动建表失败: " + ex.getMessage(), ex);

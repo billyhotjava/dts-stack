@@ -163,6 +163,12 @@ public class AddaxJobService {
                     runtimeContext);
             }
         }
+        if (!ModelTargetGuard.isBound(writerConfig) && "full_refresh".equalsIgnoreCase(syncMode)
+            && runtimeContext != null && runtimeContext.get(ManagedFileTargetBinding.KEY) instanceof Map<?,?> fileBinding) {
+            @SuppressWarnings("unchecked")
+            Map<String,Object> binding = (Map<String,Object>) fileBinding;
+            AtomicModelRefreshPlan.configureFile(resolvedJob, binding, runtimeContext);
+        }
         String jobDir = resolveJobDir();
         String jobName = buildJobName(taskName);
         Path dir = Paths.get(jobDir);

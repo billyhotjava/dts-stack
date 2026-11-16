@@ -292,7 +292,7 @@ public class AirflowExecutionSyncService {
         // Read latest-attempt ownership before dirtying the entity: this query must not force an early flush.
         boolean hasNewerExecution = executionRepository.existsLaterAttempt(execution.getTask().getId(), execution.getId());
         boolean targetAlreadyCommitted = false;
-        if (AtomicModelRefreshPlan.required(task)) {
+        if (AtomicModelRefreshPlan.required(task, execution)) {
             try {
                 var target = atomicRefresh.observeCommit(task, execution);
                 if (target.state() == AtomicModelRefreshService.CommitState.UNKNOWN) {
@@ -337,13 +337,13 @@ public class AirflowExecutionSyncService {
                 }
             }
         }
-        if (!"success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task)) {
+        if (!"success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task, execution)) {
             execution.setRowsWritten(0L); // Accepted scratch rows were never committed to the model table.
             if ("failed".equalsIgnoreCase(status))
                 errorMessage = "暂存阶段：" + (StringUtils.hasText(errorMessage) ? errorMessage : "接入未完成")
                     + " 本批次未提交到模型表，原数据已保留。";
         }
-        if ("success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task) && !targetAlreadyCommitted) {
+        if ("success".equalsIgnoreCase(status) && AtomicModelRefreshPlan.required(task, execution) && !targetAlreadyCommitted) {
             try {
                 atomicRefresh.commit(task, execution);
             } catch (Exception failure) {
@@ -451,7 +451,7 @@ public class AirflowExecutionSyncService {
     }
 
     private void cleanModelRefreshStageAfterCommit(IngestionTask task, IngestionExecution execution) {
-        if (!AtomicModelRefreshPlan.required(task)) return;
+        if (!AtomicModelRefreshPlan.required(task, execution)) return;
         Runnable cleanup = () -> {
             try {
                 atomicRefresh.cleanup(task, execution.getId());
