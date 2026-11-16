@@ -1,0 +1,23 @@
+[
+  {
+    "container": "dts-stack_dts-dataservice_1",
+    "tag": "dts-dataservice:1.0.0",
+    "runningImageId": "sha256:edbdd871f08cee3d622b5c6c590fb1dbebd3aaa9d7cf25407a90afc3fbf669b6",
+    "tagImageId": "sha256:edbdd871f08cee3d622b5c6c590fb1dbebd3aaa9d7cf25407a90afc3fbf669b6",
+    "wouldChangeOnRecreate": false
+  },
+  {
+    "container": "dts-stack_dts-admin-webapp_1",
+    "tag": "dts-admin-webapp:1.0.0",
+    "runningImageId": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+    "tagImageId": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+    "wouldChangeOnRecreate": false
+  },
+  {
+    "container": "dts-stack_dts-analytics_1",
+    "tag": "dts-analytics:1.0.0",
+    "runningImageId": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+    "tagImageId": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+    "wouldChangeOnRecreate": false
+  }
+]

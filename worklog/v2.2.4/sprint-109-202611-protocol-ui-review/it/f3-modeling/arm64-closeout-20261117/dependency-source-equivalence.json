@@ -1,0 +1,27 @@
+{
+  "previousF2ImageSourceSha": "6b7f07c2fc2f8c81239e61fa124b989216027068",
+  "integratedImageSourceSha": "b2c70a9667dd3c1f07953daeee7c44ab607185d1",
+  "objects": {
+    "source/dts-admin": {
+      "previousF2BuildObject": "d6b2685033b73f78529cae17a41ecfc58ed8b2d3",
+      "integratedBuildObject": "d6b2685033b73f78529cae17a41ecfc58ed8b2d3",
+      "equal": true
+    },
+    "source/dts-ingestion": {
+      "previousF2BuildObject": "872b14187106bed076bd2fe45661e7880a2242b0",
+      "integratedBuildObject": "872b14187106bed076bd2fe45661e7880a2242b0",
+      "equal": true
+    },
+    "source/dts-common": {
+      "previousF2BuildObject": "876f09465ae9d1b4e64e6923bdb38568fc5dc364",
+      "integratedBuildObject": "876f09465ae9d1b4e64e6923bdb38568fc5dc364",
+      "equal": true
+    },
+    "source/pom.xml": {
+      "previousF2BuildObject": "0ed27b6a4d8257377536b0b5d7c991b9dd2fe5ae",
+      "integratedBuildObject": "0ed27b6a4d8257377536b0b5d7c991b9dd2fe5ae",
+      "equal": true
+    }
+  },
+  "scope": "Build dependencies to align test-stack SHA; no F2 business source edits or F2 acceptance claims"
+}

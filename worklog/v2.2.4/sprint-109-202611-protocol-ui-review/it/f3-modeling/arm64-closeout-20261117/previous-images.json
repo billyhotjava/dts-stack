@@ -1,0 +1,34 @@
+{
+  "sourceSha": "4848f4578d54840665df86502a3a91b1ec66a12a",
+  "imgversionSha256": "8bee06f80137e55e58746828b6d9c5e925315c82298455dfb8ef1697f7e530ef",
+  "imagesBeforeBuild": [
+    {
+      "key": "IMAGE_DTS_PLATFORM",
+      "tag": "dts-platform:1.0.0",
+      "id": "sha256:1414f38866e9906c58806612b64339034ed67af1cde8955f3a3f43074fe1c1fb",
+      "architecture": "arm64",
+      "size": 892465678
+    },
+    {
+      "key": "IMAGE_DTS_PLATFORM_WEBAPP",
+      "tag": "dts-platform-webapp:1.0.0",
+      "id": "sha256:09060340fc3c35aa1a349fcdcd65f16560c11249f555fb87234b9547b31472a4",
+      "architecture": "arm64",
+      "size": 97879862
+    },
+    {
+      "key": "IMAGE_DBT",
+      "tag": "dts-dbt:1.10.0",
+      "id": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+      "architecture": "arm64",
+      "size": 261152716
+    },
+    {
+      "key": "IMAGE_AIRFLOW",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "id": "sha256:0bb76fc6c5ec1f2fbf4f0c966f749b73d3635edbdad74b121e82e3b06872d895",
+      "architecture": "arm64",
+      "size": 1609480104
+    }
+  ]
+}

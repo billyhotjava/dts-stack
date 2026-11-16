@@ -1,0 +1,33 @@
+{
+  "removedOwnedSupersededArchives": [
+    "/opt/prod/s10/v2.2.4/builds/legacy-dist/dts-platform_1.0.0-20261117054412.tar",
+    "/opt/prod/s10/v2.2.4/builds/legacy-dist/dts-platform-webapp_1.0.0-20261117054412.tar",
+    "/opt/prod/s10/v2.2.4/builds/legacy-dist/dts-dbt_1.10.0-20261117054412.tar",
+    "/opt/prod/s10/v2.2.4/builds/legacy-dist/dts-airflow-om_2.9.3-om-20261117054412.tar",
+    "/tmp/f3-arm64-b2c70a966.tar.gz"
+  ],
+  "removedOwnedExtraction": "/tmp/f3-package-review-b2c70a966",
+  "retainedVerifiedJars": [
+    {
+      "module": "dts-admin",
+      "retainedJar": "/opt/prod/s10/v2.2.4/builds/dts-admin/dts-admin.jar",
+      "sha256": "95a64d4caa8dc1a6f22fec82daec32e15609381f788411e1dc5b5b61f099fad0",
+      "removedGeneratedDirectory": "/opt/prod/s10/v2.2.4/source/dts-admin/target"
+    },
+    {
+      "module": "dts-ingestion",
+      "retainedJar": "/opt/prod/s10/v2.2.4/builds/dts-ingestion/dts-ingestion.jar",
+      "sha256": "2df20bdda276efce51add833b6b53a85298f55a7c789c67faf6428a745f34715",
+      "removedGeneratedDirectory": "/opt/prod/s10/v2.2.4/source/dts-ingestion/target"
+    },
+    {
+      "module": "dts-platform",
+      "retainedJar": "/opt/prod/s10/v2.2.4/builds/dts-platform/dts-platform.jar",
+      "sha256": "f6f78dd6f9a936bd87b9c6b638b13fc7d4005cfe8139edecf1291bbd60a9356a",
+      "removedGeneratedDirectory": "/opt/prod/s10/v2.2.4/source/dts-platform/target"
+    }
+  ],
+  "availableGiBAfter": 51.89207458496094,
+  "imagesDeleted": false,
+  "deploymentChanged": false
+}

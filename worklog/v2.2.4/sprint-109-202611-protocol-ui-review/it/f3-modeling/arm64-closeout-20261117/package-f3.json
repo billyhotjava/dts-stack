@@ -1,0 +1,92 @@
+{
+  "sourceSha": "b2c70a9667dd3c1f07953daeee7c44ab607185d1",
+  "runtimePackage": "/tmp/f3-arm64-b2c70a966.tar.gz",
+  "sizeBytes": 1407696621,
+  "sha256": "8ced1476a9fd4416d1fa6b756c8929d60ab1519716adb69b04ebb1d60c56df6b",
+  "includesImageArchives": true,
+  "selectedImageArchives": [
+    "dts-airflow-om_2.9.3-om-20261117054412.tar",
+    "dts-dbt_1.10.0-20261117054412.tar",
+    "dts-platform-webapp_1.0.0-20261117054412.tar",
+    "dts-platform_1.0.0-20261117054412.tar"
+  ],
+  "runtimeFilesMatchSource": {
+    "services/dts-dbt/run-with-plan.py": "3a612f23a4afb8c682425eefce4795c018e09e7999e4999c58a2c445a105be5d",
+    "services/dts-dbt/run-model-build.sh": "236a18298422db32d7770c342aa2a1636f1c786acbeb56d919fdc7f34b994201",
+    "services/dts-dbt/macros/dts_data_run.sql": "5cc2e7255a70f9792233b80a255e8ae2ee14c4e37154b31ad3bf21a47a01d609",
+    "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py": "75eefaf6444b753521ba6430b9c92123b25e694b096ab179b61a9a45a2e3502f",
+    "services/dts-dbt/dbt_packages.sha256": "2035bcd86fb15594497ab37a27633e8cc9a4b7ea5ac1b02d38081791e59afa10",
+    "imgversion.conf": "8bee06f80137e55e58746828b6d9c5e925315c82298455dfb8ef1697f7e530ef"
+  },
+  "releaseManifest": {
+    "formatVersion": 1,
+    "version": "b2c70a9667dd",
+    "sourceCommit": "b2c70a9667dd3c1f07953daeee7c44ab607185d1",
+    "architecture": "arm64",
+    "generatedAt": "2026-11-16T21:50:45.916811+00:00",
+    "images": [
+      {
+        "archive": "dts-airflow-om_2.9.3-om-20261117054412.tar",
+        "sha256": "f038dd49bd460caa81518ca0492d0467ab95d8ba2e96994949fd54a5dd85127f",
+        "images": [
+          {
+            "imageId": "sha256:cb5ef643ca5c6cc1ab998bde455a99404fd689e29e927b729786b7c17a0d4773",
+            "tags": [
+              "dts-airflow-om:2.9.3-om"
+            ],
+            "architecture": "arm64",
+            "os": "linux",
+            "sourceRevision": "b2c70a9667dd3c1f07953daeee7c44ab607185d1"
+          }
+        ]
+      },
+      {
+        "archive": "dts-dbt_1.10.0-20261117054412.tar",
+        "sha256": "fd5ef52397c9b5d81d813070b2e6c7ea7b27d52e29b1486be311bee54766fa68",
+        "images": [
+          {
+            "imageId": "sha256:803a9aa91ebbc01c552d3dd49d25d5f29ced143c8bfa2de9cb79a23e168f624d",
+            "tags": [
+              "dts-dbt:1.10.0"
+            ],
+            "architecture": "arm64",
+            "os": "linux",
+            "sourceRevision": "b2c70a9667dd3c1f07953daeee7c44ab607185d1"
+          }
+        ]
+      },
+      {
+        "archive": "dts-platform-webapp_1.0.0-20261117054412.tar",
+        "sha256": "0abb64bdb1a24bcca789b6a5cbf73b351d426b68f9a668722d784fbd39725163",
+        "images": [
+          {
+            "imageId": "sha256:42dcf7129cd92f3d115836f9e7c309a66eb8686a2f3e5f5dd25a8ec0dd20f22f",
+            "tags": [
+              "dts-platform-webapp:1.0.0"
+            ],
+            "architecture": "arm64",
+            "os": "linux",
+            "sourceRevision": "b2c70a9667dd3c1f07953daeee7c44ab607185d1"
+          }
+        ]
+      },
+      {
+        "archive": "dts-platform_1.0.0-20261117054412.tar",
+        "sha256": "0f3e610dd23b19d7714214d6849d9ba3744d9df8ac312d7048e0ab60a05d5068",
+        "images": [
+          {
+            "imageId": "sha256:dbb2cc4e6e87b106ef54e74f2929ad185829b3169856268542c7d83c2c4fac03",
+            "tags": [
+              "dts-platform:1.0.0"
+            ],
+            "architecture": "arm64",
+            "os": "linux",
+            "sourceRevision": "b2c70a9667dd3c1f07953daeee7c44ab607185d1"
+          }
+        ]
+      }
+    ],
+    "imagesIncluded": true,
+    "runtimeFilesRequired": true
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "postgresDataDirectory": "/data/dts-stack/services/dts-pg/data",
+  "observedAllocatedKiB": 5885636,
+  "availableBytesForUpgrade": 55307902976,
+  "dataDirectoryFitsOnce": true,
+  "backup": "NOT_RUN",
+  "restoreRehearsal": "NOT_RUN",
+  "note": "Space observation only; excludes growth and other backup content. No database files copied or modified."
+}

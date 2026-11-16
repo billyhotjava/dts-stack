@@ -1,0 +1,37 @@
+{
+  "localTestedCodeCommit": "4848f4578d54840665df86502a3a91b1ec66a12a",
+  "arm64BuildCommit": "b2c70a9667dd3c1f07953daeee7c44ab607185d1",
+  "onlySubsequentChanges": "package contract fixture and verification document; 31 contract tests rerun and passed",
+  "objects": {
+    "source": {
+      "localTestedCommitObject": "64bdde9ab6ff608e0139eb8c83af2c54b744bab5",
+      "arm64BuildCommitObject": "64bdde9ab6ff608e0139eb8c83af2c54b744bab5",
+      "equal": true
+    },
+    "services": {
+      "localTestedCommitObject": "887efbd22bd40c8a53993284b6cf4846c36632ae",
+      "arm64BuildCommitObject": "887efbd22bd40c8a53993284b6cf4846c36632ae",
+      "equal": true
+    },
+    "builds": {
+      "localTestedCommitObject": "9a39f793b7126bc4f4bfb9b82a8b6fe623840eb8",
+      "arm64BuildCommitObject": "9a39f793b7126bc4f4bfb9b82a8b6fe623840eb8",
+      "equal": true
+    },
+    "bin": {
+      "localTestedCommitObject": "93a151cedb4463058f70bbfc7e29e8b6cdc404d6",
+      "arm64BuildCommitObject": "93a151cedb4463058f70bbfc7e29e8b6cdc404d6",
+      "equal": true
+    },
+    ".dockerignore": {
+      "localTestedCommitObject": "a055626ec67ebc22701e93367e6a633e096ece6d",
+      "arm64BuildCommitObject": "a055626ec67ebc22701e93367e6a633e096ece6d",
+      "equal": true
+    },
+    "imgversion.conf": {
+      "localTestedCommitObject": "46ac232919bc3ae28935e324e6eec4845acb63c3",
+      "arm64BuildCommitObject": "46ac232919bc3ae28935e324e6eec4845acb63c3",
+      "equal": true
+    }
+  }
+}

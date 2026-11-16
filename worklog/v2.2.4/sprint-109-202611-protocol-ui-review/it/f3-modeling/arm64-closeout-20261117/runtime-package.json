@@ -1,0 +1,28 @@
+{
+  "sourceSha": "b2c70a9667dd3c1f07953daeee7c44ab607185d1",
+  "runtimePackage": "/tmp/f3-runtime-b2c70a966.tar.gz",
+  "sizeBytes": 101583376,
+  "sha256": "38d345b60b6f55a2766f0d2dd1fa8de0b1c80d302cfc73bcbb584aa58365f904",
+  "includesImageArchives": false,
+  "deliveryMode": "six same-SHA formally built preloaded images plus runtime file package",
+  "offlineFullDelivery": "NOT_RUN",
+  "runtimeFilesMatchSource": {
+    "services/dts-dbt/run-with-plan.py": "3a612f23a4afb8c682425eefce4795c018e09e7999e4999c58a2c445a105be5d",
+    "services/dts-dbt/run-model-build.sh": "236a18298422db32d7770c342aa2a1636f1c786acbeb56d919fdc7f34b994201",
+    "services/dts-dbt/macros/dts_data_run.sql": "5cc2e7255a70f9792233b80a255e8ae2ee14c4e37154b31ad3bf21a47a01d609",
+    "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py": "75eefaf6444b753521ba6430b9c92123b25e694b096ab179b61a9a45a2e3502f",
+    "services/dts-dbt/dbt_packages.sha256": "2035bcd86fb15594497ab37a27633e8cc9a4b7ea5ac1b02d38081791e59afa10",
+    "imgversion.conf": "8bee06f80137e55e58746828b6d9c5e925315c82298455dfb8ef1697f7e530ef"
+  },
+  "vendoredPackagesLock": "PASS",
+  "releaseManifest": {
+    "formatVersion": 1,
+    "version": "b2c70a9667dd",
+    "sourceCommit": "b2c70a9667dd3c1f07953daeee7c44ab607185d1",
+    "architecture": "arm64",
+    "generatedAt": "2026-11-16T22:09:26.021575+00:00",
+    "images": [],
+    "imagesIncluded": false,
+    "runtimeFilesRequired": true
+  }
+}
