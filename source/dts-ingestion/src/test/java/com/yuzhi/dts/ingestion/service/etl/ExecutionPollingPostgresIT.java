@@ -152,6 +152,40 @@ class ExecutionPollingPostgresIT {
         verify(platform, times(2)).triggerQualityWorkflowByPolicyRef(anyString(), eq("INGESTION"), eq(Long.toString(id)));
     }
 
+    @Test
+    void successfulSyncCommitsPendingIntentBeforeTheIndependentWorkerDispatches() {
+        long id = running();
+        jdbc.update("update ingestion_execution set quality_policy_ref=? where id=?",
+            "dataset:00000000-0000-0000-0000-000000000021", id);
+        service.syncRunningExecutions();
+        assertThat(status(id)).isEqualTo("success");
+        assertThat(jdbc.queryForObject("select quality_workflow_status from ingestion_execution where id=?",
+            String.class, id)).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("select quality_workflow_attempt_count from ingestion_execution where id=?",
+            Integer.class, id)).isZero();
+        verify(platform, never()).triggerQualityWorkflowByPolicyRef(any(), any(), any());
+        var store = new com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowAttemptStore(
+            executions, mock(AuditService.class));
+        var proxy = new ProxyFactory(store);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
+        var workflow = new com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowService(
+            (com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowAttemptStore) proxy.getProxy(), platform);
+        when(platform.triggerQualityWorkflowByPolicyRef(anyString(), eq("INGESTION"), eq(Long.toString(id))))
+            .thenAnswer(call -> {
+                assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+                assertThat(status(id)).isEqualTo("success");
+                return new PlatformInfraClient.QualityWorkflowReceipt("queued-workflow", "queued-run");
+            });
+        var worker = new com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowRetryScheduler(executions, workflow);
+        worker.retryDueWorkflows();
+        assertThat(jdbc.queryForObject("select quality_workflow_id from ingestion_execution where id=?",
+            String.class, id)).isEqualTo("queued-workflow");
+        assertThat(status(id)).isEqualTo("success");
+        worker.retryDueWorkflows();
+        verify(platform, times(1)).triggerQualityWorkflowByPolicyRef(any(), any(), any());
+    }
+
     void setBatchSize(int size) {
         when(settings.getSettings(IngestionSettingsService.SERVICE_AIRFLOW)).thenReturn(
             new IngestionSettingsService.SettingsSnapshot(Map.of("executionPollEnabled", true, "executionPollBatchSize", size)));

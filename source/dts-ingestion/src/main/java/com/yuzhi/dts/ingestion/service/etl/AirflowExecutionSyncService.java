@@ -8,7 +8,6 @@ import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.service.IngestionAccessContractService;
 import com.yuzhi.dts.ingestion.service.IngestionTaskService;
-import com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowService;
 import com.yuzhi.dts.ingestion.service.etl.rollback.RollbackRecoveryService;
 import com.yuzhi.dts.ingestion.service.audit.AuditService;
 import com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService;
@@ -63,7 +62,6 @@ public class AirflowExecutionSyncService {
 
     @Autowired
     private AtomicModelRefreshService atomicRefresh;
-    private PostIngestionQualityWorkflowService postIngestionQualityWorkflowService;
 
     public AirflowExecutionSyncService(
         IngestionExecutionRepository executionRepository,
@@ -101,13 +99,6 @@ public class AirflowExecutionSyncService {
     @Autowired
     void setRollbackRecoveryService(@Lazy RollbackRecoveryService rollbackRecoveryService) {
         this.rollbackRecoveryService = rollbackRecoveryService;
-    }
-
-    @Autowired
-    void setPostIngestionQualityWorkflowService(
-        PostIngestionQualityWorkflowService postIngestionQualityWorkflowService
-    ) {
-        this.postIngestionQualityWorkflowService = postIngestionQualityWorkflowService;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -532,7 +523,6 @@ public class AirflowExecutionSyncService {
             if (rollbackRecoveryService != null) {
                 rollbackRecoveryService.recordSuccessfulRevalidation(task, execution);
             }
-            triggerPostIngestionQualityCheck(task, execution);
             return;
         }
 
@@ -856,44 +846,5 @@ public class AirflowExecutionSyncService {
      * The success transaction first persists PENDING; dispatch runs only after commit,
      * and the retry scheduler recovers a process stop between those two steps.
      */
-    private void triggerPostIngestionQualityCheck(IngestionTask task, IngestionExecution execution) {
-        if (task == null) {
-            return;
-        }
-        String qualityPolicyRef = execution == null ? null : execution.getQualityPolicyRef();
-        if (!StringUtils.hasText(qualityPolicyRef)) {
-            LOG.debug("[quality] no official qualityPolicyRef bound for task={}, skipping post-ingestion quality", task.getId());
-            return;
-        }
-        if (execution == null || execution.getId() == null) {
-            LOG.warn("event=post_ingestion_quality_workflow_not_registered taskId={} reason=execution_id_missing", task.getId());
-            return;
-        }
-        Long executionId = execution.getId();
-        Long taskId = task.getId();
-        Runnable dispatch = () -> triggerPostIngestionQualityCheckNow(taskId, executionId);
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    dispatch.run();
-                }
-            });
-            return;
-        }
-        dispatch.run();
-    }
 
-    private void triggerPostIngestionQualityCheckNow(Long taskId, Long executionId) {
-        try {
-            postIngestionQualityWorkflowService.trigger(executionId);
-        } catch (RuntimeException ex) {
-            LOG.warn(
-                "event=post_ingestion_quality_workflow_registration_failed taskId={} executionId={} errorType={}",
-                taskId,
-                executionId,
-                ex.getClass().getSimpleName()
-            );
-        }
-    }
 }

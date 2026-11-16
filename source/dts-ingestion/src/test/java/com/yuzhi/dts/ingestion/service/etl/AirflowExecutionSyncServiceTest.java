@@ -75,7 +75,6 @@ class AirflowExecutionSyncServiceTest {
             auditService,
             org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
-        syncService.setPostIngestionQualityWorkflowService(postIngestionQualityWorkflowService);
         org.springframework.test.util.ReflectionTestUtils.setField(syncService, "atomicRefresh", atomicRefresh);
         org.mockito.Mockito
             .lenient()
@@ -170,17 +169,7 @@ class AirflowExecutionSyncServiceTest {
         pollBatch(execution);
         when(airflowClient.getDagRunLookup("dag-quality", "manual__quality"))
             .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
-        when(postIngestionQualityWorkflowService.trigger(203L)).thenReturn(
-            new PostIngestionQualityWorkflowService.AttemptResult(
-                203L,
-                "quality-workflow-21",
-                "quality-run-21",
-                "TRIGGERED",
-                1,
-                null,
-                null
-            )
-        );
+
 
         TransactionSynchronizationManager.initSynchronization();
         List<TransactionSynchronization> synchronizations;
@@ -194,8 +183,12 @@ class AirflowExecutionSyncServiceTest {
             TransactionSynchronizationManager.clearSynchronization();
         }
 
-        assertThat(synchronizations).hasSize(1);
+        assertThat(synchronizations).isEmpty();
         synchronizations.forEach(TransactionSynchronization::afterCommit);
+        verify(postIngestionQualityWorkflowService, never()).trigger(203L);
+        when(executionRepository.findDueQualityWorkflowRetries(any(), any())).thenReturn(List.of(execution));
+        new com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowRetryScheduler(
+            executionRepository, postIngestionQualityWorkflowService).retryDueWorkflows();
         verify(postIngestionQualityWorkflowService).trigger(203L);
     }
 

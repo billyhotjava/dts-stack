@@ -44,3 +44,5 @@
 2026-11-16：T04的只读查询、后台补齐和诊断切片通过开发验证，见[记录](../../assets/history-query-implementation-20261116.md)。原运行身份与完整验收仍有缺口，Task继续IN_PROGRESS。
 
 2026-11-16：T03质量交接切片完成源码与开发验证，521项后端、20项前台检查通过，见[记录](../../assets/quality-handoff-implementation-20261116.md)。血缘交接与真实联调仍未完成，Task保持IN_PROGRESS。
+
+2026-11-16：T03移除数据库/API成功路径的直接质量请求和afterCommit网络回调；专用后台调度消费已提交PENDING，见[记录](../../assets/quality-dispatch-isolation-implementation-20261116.md)。血缘仍未完成。

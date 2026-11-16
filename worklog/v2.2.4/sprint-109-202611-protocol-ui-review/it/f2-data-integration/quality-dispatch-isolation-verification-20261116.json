@@ -1,0 +1,3246 @@
+{
+  "scope": "F2/S3/T03 and F2/S4/T01 quality dispatch isolation developer slice",
+  "status": "PASS_DEVELOPER_SLICE_TASKS_IN_PROGRESS",
+  "date": "2026-11-16",
+  "environment": {
+    "host": "116.204.84.99",
+    "directory": "/opt/prod/s10/v2.2.4",
+    "branch": "v2.2.4",
+    "architecture": "linux/arm64",
+    "baseHeadAtFreeze": "cdb46c9acac5de3d02af56f24f0dcc260c59a9dd",
+    "candidateWasUncommitted": true,
+    "database": "f2_b1_20261115 unique QA schemas and owned peer databases; no business data",
+    "credentialsRecorded": false
+  },
+  "sourceHashes": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "bafc244fcbfbc245e960e03b32cf9b2a642f26995918bfebe85546e926bc60cd",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java": "ab05721cf2f24a56577c92c656aafedc99f43bd819790099b5413d170dbd50ef",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java": "410258cb901ef1bc07a4f3ed503af6c80594fad41e3381a8d331ace46d09593d",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/config/PostIngestionQualitySchedulingConfiguration.java": "7d3921fad3f249bb88ceadfa467589bc255eacc9854505a0c771c9fef5897164",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java": "855e34f2122f0d150d2e469c6a816707d343cc9e3dd6e10f24078542a115af92",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java": "b6929275baa9c9db9a3f83171bbbedd445dedaeb0403c34345a88b74cfac42c9",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java": "780a7bceff560b8aae31c3d8c9b7989b9f1b55dcf81b6824f8a1191c0c7add42",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/config/PostIngestionQualitySchedulingConfigurationTest.java": "1a573c7152d127febf23f95ec8bb70fa6eb52fa514cffa046efc9924e1be801a"
+  },
+  "behavior": {
+    "producer": "success transaction persists PENDING and nextRetryAt only; no immediate quality dispatch or afterCommit HTTP callback",
+    "worker": "original query max50, fixed delay default30000ms, original execution idempotency key and 120s lease, max3 attempts",
+    "scheduler": "ingestionQualityScheduler; pool1; prefix ingestion-quality-; defaultCandidate=false; removeOnCancel; awaitTerminationSeconds5",
+    "latency": "quality can remain PENDING until the next worker round; never a quality pass"
+  },
+  "java": {
+    "suites": [
+      {
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IncrementalSyncServiceTest"
+      },
+      {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskFullRefreshExecutionTest"
+      },
+      {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowExecutionSyncServiceTest"
+      },
+      {
+        "tests": 57,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AddaxJobServiceTest"
+      },
+      {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskExecutionFilterTest"
+      },
+      {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskAdmissionTransactionTest"
+      },
+      {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiHttpSourceConnectorTest"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiSourceConfigNormalizerTest"
+      },
+      {
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiHttpEngineTest"
+      },
+      {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiIngestionExecutorTest"
+      },
+      {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiRawLandingServiceTest"
+      },
+      {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AtomicModelRefreshPostgresIT"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ModelFileBatchPostgresIT"
+      },
+      {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "OdsReadinessEvidencePostgresIT"
+      },
+      {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IncrementalReadSnapshotPostgresIT"
+      },
+      {
+        "tests": 39,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ExecutionPollingPostgresIT"
+      },
+      {
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionPreparationPostgresIT"
+      },
+      {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowPinnedTriggerTest"
+      },
+      {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowAdapterTest"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionExecutionCommandServiceTest"
+      },
+      {
+        "tests": 97,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskServiceTest"
+      },
+      {
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskResourceTest"
+      },
+      {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionRuntimeControlTest"
+      },
+      {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionCancellationObserverTest"
+      },
+      {
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowClientTest"
+      },
+      {
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowDagServiceTest"
+      },
+      {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionHistorySyncMigrationPostgresIT"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionHistorySyncResourceTest"
+      },
+      {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionHistorySchedulingConfigurationTest"
+      },
+      {
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "PostIngestionQualityWorkflowServiceTest"
+      },
+      {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "PlatformInfraClientTest"
+      },
+      {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "PostIngestionQualityWorkflowRetrySchedulerTest"
+      },
+      {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "PostIngestionQualitySchedulingConfigurationTest"
+      }
+    ],
+    "totalSuites": 33,
+    "tests": 524,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "scope": "new scheduler configuration and existing quality worker only; producer removals verified by behavior tests, not a whole-service coverage claim",
+    "classes": [
+      {
+        "source": "com/yuzhi/dts/ingestion/config/PostIngestionQualitySchedulingConfiguration.java",
+        "counters": [
+          {
+            "type": "INSTRUCTION",
+            "missed": "0",
+            "covered": "21"
+          },
+          {
+            "type": "LINE",
+            "missed": "0",
+            "covered": "7"
+          },
+          {
+            "type": "COMPLEXITY",
+            "missed": "0",
+            "covered": "2"
+          },
+          {
+            "type": "METHOD",
+            "missed": "0",
+            "covered": "2"
+          },
+          {
+            "type": "CLASS",
+            "missed": "0",
+            "covered": "1"
+          }
+        ]
+      },
+      {
+        "source": "com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java",
+        "counters": [
+          {
+            "type": "INSTRUCTION",
+            "missed": "0",
+            "covered": "41"
+          },
+          {
+            "type": "LINE",
+            "missed": "0",
+            "covered": "16"
+          },
+          {
+            "type": "COMPLEXITY",
+            "missed": "0",
+            "covered": "4"
+          },
+          {
+            "type": "METHOD",
+            "missed": "0",
+            "covered": "4"
+          },
+          {
+            "type": "CLASS",
+            "missed": "0",
+            "covered": "1"
+          }
+        ]
+      }
+    ],
+    "coveredLines": 23,
+    "executableLines": 23
+  },
+  "tdd": {
+    "producerRed": "2 failures before production edits: database still registered callback; API still dispatched synchronously",
+    "testFixtureCorrection": "new scheduling test initially registered two Probe beans; fixed fixture and reran actual scheduling proof"
+  },
+  "methods": {
+    "postgresql": "actual success commit -> stored PENDING/attempt0 -> actual bounded repository worker -> REQUIRES_NEW lease and receipt transactions -> no duplicate request on next poll",
+    "platformHttp": "deterministic mock, not real platform ledger acceptance",
+    "springScheduling": "real Boot task auto-configuration and actual production retry job blocked on a latch; default single-thread scheduled probe runs while quality remains blocked",
+    "frontend": "unchanged; no new UI test claim"
+  },
+  "commands": {
+    "java": "flock -w 30 /tmp/dts-v224-maven-test.lock docker run --rm --network container:dts-model-fixes-test-20261113 --memory 2g --security-opt seccomp=unconfined --ulimit core=0 -e MAVEN_OPTS=-Xmx768m --env-file /tmp/f2-b1-pg.env -v /opt/prod/s10/v2.2.4:/workspace -v /root/.m2:/root/.m2 -w /workspace/source maven:3.9.9-eclipse-temurin-21 ./mvnw -o -q -pl dts-ingestion -am -Dsurefire.failIfNoSpecifiedTests=false -Dtest=IncrementalSyncServiceTest,IngestionTaskFullRefreshExecutionTest,AirflowExecutionSyncServiceTest,AddaxJobServiceTest,IngestionTaskExecutionFilterTest,IngestionTaskAdmissionTransactionTest,ApiHttpSourceConnectorTest,ApiSourceConfigNormalizerTest,ApiHttpEngineTest,ApiIngestionExecutorTest,ApiRawLandingServiceTest,AtomicModelRefreshPostgresIT,ModelFileBatchPostgresIT,OdsReadinessEvidencePostgresIT,IncrementalReadSnapshotPostgresIT,ExecutionPollingPostgresIT,IngestionPreparationPostgresIT,AirflowPinnedTriggerTest,AirflowAdapterTest,IngestionExecutionCommandServiceTest,IngestionTaskServiceTest,IngestionTaskResourceTest,IngestionRuntimeControlTest,IngestionCancellationObserverTest,AirflowClientTest,AirflowDagServiceTest,IngestionHistorySyncMigrationPostgresIT,IngestionHistorySyncResourceTest,IngestionHistorySchedulingConfigurationTest,PostIngestionQualityWorkflowServiceTest,PlatformInfraClientTest,PostIngestionQualityWorkflowRetrySchedulerTest,PostIngestionQualitySchedulingConfigurationTest '-DargLine=-javaagent:/root/.m2/repository/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/workspace/source/dts-ingestion/target/f2-postdispatch-jacoco.exec,append=false,includes=com.yuzhi.dts.ingestion.config.PostIngestionQualitySchedulingConfiguration*:com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowRetryScheduler*' test",
+    "jacoco": "./mvnw -o -q -pl dts-ingestion -am -Djacoco.dataFile=/workspace/source/dts-ingestion/target/f2-postdispatch-jacoco.exec org.jacoco:jacoco-maven-plugin:0.8.13:report",
+    "graph": "official LocalBackend class/method impact; full analyze --index-only --force with FTS bigram; detect_changes(scope=all) before commit"
+  },
+  "graph": {
+    "operationStatus": "PASS",
+    "evidence": "graph-quality-dispatch-isolation-precommit-20261116.json",
+    "preEditClassImpacts": [
+      {
+        "target": "AirflowExecutionSyncService",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService",
+            "name": "AirflowExecutionSyncService",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+            "bean": {
+              "framework": "spring",
+              "role": "component",
+              "annotation": "org.springframework.stereotype.Component"
+            }
+          },
+          "direction": "upstream",
+          "impactedCount": 79,
+          "risk": "MEDIUM",
+          "riskSharedAxes": "MEDIUM",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 1,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {
+            "1": 1,
+            "2": 2,
+            "3": 76
+          },
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "name": "02-data-ingestion-stability-review-20261113.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "name": "capability-and-design.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ],
+            "3": [
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+                "name": "implementation-handoff-20261114.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+                "name": "T01-建立接入规模与可验证环境基线.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+                "name": "T02-确认执行状态与接入业务规则.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+                "name": "T03-制定测试矩阵和资源预算.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+                "name": "T01-冻结并持久化本次抽取边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+                "name": "T02-处理同水位迟提交和增量更新去重.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+                "name": "T03-统一源库时区与补数字面量.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+                "name": "T04-执行增量补数及恢复对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+                "name": "T01-按归属和留存策略回收一次性运行文件.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+                "name": "T02-补齐接入诊断指标审计与运行手册.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+                "name": "T03-验证重启停机及长期运行退化.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+                "name": "T01-执行跨Story集成和功能回归.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+                "name": "T02-执行资源预算与并发稳定性验收.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+                "name": "T03-准备正式构建离线交付与回退方案.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+                "name": "T04-完成真实业务验收与需求关闭核对.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+                "name": "T01-提供接入事实查询与消费判断接口.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+                "name": "T02-按已部署物理版本维护接入目标绑定.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+                "name": "T03-验证模块故障隔离与状态消费边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+                "name": "T01-核定ETL与ELT边界及算子执行契约.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+                "name": "T02-贯通已有图形配置到真实加工结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+                "name": "T03-补齐确定性去重与结果排序.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+                "name": "T04-补齐合并与条件拆分执行.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+                "name": "T05-替换脚本模拟运行并接入受控执行.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+                "name": "T06-验收ETL服务与无代码加工完整链路.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+                "name": "T01-拆分触发准备阶段长事务.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+                "name": "T02-确认底层停止后完成取消.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+                "name": "T03-统一活动执行检查与目标冲突控制.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+                "name": "T04-处理异步投递拒绝与准备记录恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+                "name": "T05-验证触发取消与重试竞态.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+                "name": "T01-按单执行隔离状态同步事务.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+                "name": "T02-保留目标提交幂等并补齐跨库恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+                "name": "T03-隔离血缘质量及重试后续动作.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+                "name": "T04-去除执行历史查询中的同步回填副作用.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+                "name": "T01-隔离定时任务并验证调度公平性.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+                "name": "T02-为已支持数据库配置分层超时.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+                "name": "T03-协调任务队列连接池与过载反馈.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+                "name": "T01-合并上传解析并统一能力上限.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+                "name": "T02-复用执行前解密校验结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+                "name": "T03-验证上传保密边界与资源释放.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+                "name": "T01-定义并实现期次覆盖与重复导入规则.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+                "name": "T02-保留贴源原值并衔接业务类型映射.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+                "name": "T03-实现可预览且可追溯的清洗配方.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+                "name": "T04-隔离异常行并维持发布完整性.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+                "name": "T05-在现有接入向导展示批次与清洗结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+                "name": "T01-按页有界落库并一致推进检查点.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+                "name": "T02-统一API执行资源与超时终止.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+                "name": "T03-验证通用REST采集与恢复边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+                "name": "T01-补齐MQ采集和消费恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+                "name": "T02-补齐JSON文件离线采集.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+                "name": "T03-补齐日志文件离线采集.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+                "name": "T04-形成可交付实时采集方案与恢复链路.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+                "name": "T01-验收通用文件定时批量与数据库矩阵.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+                "name": "T02-完成ERP实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+                "name": "T03-完成PLM实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+                "name": "T04-完成QMIS实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+                "name": "T05-完成人员组织接入联调与边界验证.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+                "name": "T06-联通接入批次与既有质量处置.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+                "name": "T07-衔接已批准批次到分析与源文件更新.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+                "name": "dbt-elt-ownership-and-slices-20261114.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ]
+          },
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "target": "IngestionTaskService",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService",
+            "name": "IngestionTaskService",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+            "bean": {
+              "framework": "spring",
+              "role": "service",
+              "annotation": "org.springframework.stereotype.Service"
+            },
+            "aop": {
+              "framework": "spring",
+              "proxied": "possible",
+              "behaviors": [
+                {
+                  "annotation": "org.springframework.transaction.annotation.Transactional",
+                  "behavior": "transactional",
+                  "declaredOn": "class",
+                  "activation": "unknown",
+                  "evidenceId": "CodeElement:spring-aop:Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService:99:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+                }
+              ],
+              "advices": [],
+              "resolvedPointcuts": [],
+              "unresolvedPointcuts": []
+            }
+          },
+          "direction": "upstream",
+          "impactedCount": 90,
+          "risk": "MEDIUM",
+          "riskSharedAxes": "MEDIUM",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 11,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {
+            "1": 11,
+            "2": 3,
+            "3": 76
+          },
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java:IngestionExecutionSubmissionService.IngestionExecutionSubmissionService#3",
+                "name": "IngestionExecutionSubmissionService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionSubmissionService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java:IngestionTaskDesignService.IngestionTaskDesignService#5",
+                "name": "IngestionTaskDesignService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java:IngestionRetryService.IngestionRetryService#5",
+                "name": "IngestionRetryService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java:IngestionTaskResource.IngestionTaskResource#16",
+                "name": "IngestionTaskResource",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java:InternalApiIngestionResource.InternalApiIngestionResource#2",
+                "name": "InternalApiIngestionResource",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "name": "AirflowExecutionSyncService.java",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+                "name": "IngestionRetryService.java",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+                "name": "InternalApiIngestionResource.java",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:worklog/v2.2.3/audit/2026-09-12-01-architecture-audit.md",
+                "name": "2026-09-12-01-architecture-audit.md",
+                "filePath": "worklog/v2.2.3/audit/2026-09-12-01-architecture-audit.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "name": "02-data-ingestion-stability-review-20261113.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.setIngestionTaskService#1",
+                "name": "setIngestionTaskService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.3/audit/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.3/audit/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "name": "capability-and-design.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ],
+            "3": [
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+                "name": "implementation-handoff-20261114.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+                "name": "T01-建立接入规模与可验证环境基线.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+                "name": "T02-确认执行状态与接入业务规则.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+                "name": "T03-制定测试矩阵和资源预算.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+                "name": "T01-冻结并持久化本次抽取边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+                "name": "T02-处理同水位迟提交和增量更新去重.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+                "name": "T03-统一源库时区与补数字面量.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+                "name": "T04-执行增量补数及恢复对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+                "name": "T01-按归属和留存策略回收一次性运行文件.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+                "name": "T02-补齐接入诊断指标审计与运行手册.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+                "name": "T03-验证重启停机及长期运行退化.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+                "name": "T01-执行跨Story集成和功能回归.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+                "name": "T02-执行资源预算与并发稳定性验收.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+                "name": "T03-准备正式构建离线交付与回退方案.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+                "name": "T04-完成真实业务验收与需求关闭核对.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+                "name": "T01-提供接入事实查询与消费判断接口.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+                "name": "T02-按已部署物理版本维护接入目标绑定.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+                "name": "T03-验证模块故障隔离与状态消费边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+                "name": "T01-核定ETL与ELT边界及算子执行契约.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+                "name": "T02-贯通已有图形配置到真实加工结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+                "name": "T03-补齐确定性去重与结果排序.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+                "name": "T04-补齐合并与条件拆分执行.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+                "name": "T05-替换脚本模拟运行并接入受控执行.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+                "name": "T06-验收ETL服务与无代码加工完整链路.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+                "name": "T01-拆分触发准备阶段长事务.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+                "name": "T02-确认底层停止后完成取消.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+                "name": "T03-统一活动执行检查与目标冲突控制.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+                "name": "T04-处理异步投递拒绝与准备记录恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+                "name": "T05-验证触发取消与重试竞态.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+                "name": "T01-按单执行隔离状态同步事务.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+                "name": "T02-保留目标提交幂等并补齐跨库恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+                "name": "T03-隔离血缘质量及重试后续动作.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+                "name": "T04-去除执行历史查询中的同步回填副作用.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+                "name": "T01-隔离定时任务并验证调度公平性.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+                "name": "T02-为已支持数据库配置分层超时.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+                "name": "T03-协调任务队列连接池与过载反馈.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+                "name": "T01-合并上传解析并统一能力上限.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+                "name": "T02-复用执行前解密校验结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+                "name": "T03-验证上传保密边界与资源释放.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+                "name": "T01-定义并实现期次覆盖与重复导入规则.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+                "name": "T02-保留贴源原值并衔接业务类型映射.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+                "name": "T03-实现可预览且可追溯的清洗配方.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+                "name": "T04-隔离异常行并维持发布完整性.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+                "name": "T05-在现有接入向导展示批次与清洗结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+                "name": "T01-按页有界落库并一致推进检查点.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+                "name": "T02-统一API执行资源与超时终止.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+                "name": "T03-验证通用REST采集与恢复边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+                "name": "T01-补齐MQ采集和消费恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+                "name": "T02-补齐JSON文件离线采集.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+                "name": "T03-补齐日志文件离线采集.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+                "name": "T04-形成可交付实时采集方案与恢复链路.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+                "name": "T01-验收通用文件定时批量与数据库矩阵.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+                "name": "T02-完成ERP实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+                "name": "T03-完成PLM实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+                "name": "T04-完成QMIS实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+                "name": "T05-完成人员组织接入联调与边界验证.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+                "name": "T06-联通接入批次与既有质量处置.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+                "name": "T07-衔接已批准批次到分析与源文件更新.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+                "name": "dbt-elt-ownership-and-slices-20261114.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ]
+          },
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "target": "PostIngestionQualityWorkflowRetryScheduler",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java:PostIngestionQualityWorkflowRetryScheduler",
+            "name": "PostIngestionQualityWorkflowRetryScheduler",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java",
+            "bean": {
+              "framework": "spring",
+              "role": "component",
+              "annotation": "org.springframework.stereotype.Component"
+            }
+          },
+          "direction": "upstream",
+          "impactedCount": 79,
+          "risk": "MEDIUM",
+          "riskSharedAxes": "MEDIUM",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 1,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {
+            "1": 1,
+            "2": 2,
+            "3": 76
+          },
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "name": "02-data-ingestion-stability-review-20261113.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "name": "capability-and-design.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ],
+            "3": [
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/s10/model-lifecycle-decoupling-20261114/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+                "name": "implementation-handoff-20261114.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/implementation-handoff-20261114.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+                "name": "T01-建立接入规模与可验证环境基线.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T01-建立接入规模与可验证环境基线.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+                "name": "T02-确认执行状态与接入业务规则.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T02-确认执行状态与接入业务规则.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+                "name": "T03-制定测试矩阵和资源预算.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S0-基线与实施规则/T03-制定测试矩阵和资源预算.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+                "name": "T01-冻结并持久化本次抽取边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T01-冻结并持久化本次抽取边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+                "name": "T02-处理同水位迟提交和增量更新去重.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T02-处理同水位迟提交和增量更新去重.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+                "name": "T03-统一源库时区与补数字面量.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T03-统一源库时区与补数字面量.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+                "name": "T04-执行增量补数及恢复对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S1-数据库增量与补数准确性/T04-执行增量补数及恢复对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+                "name": "T01-按归属和留存策略回收一次性运行文件.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T01-按归属和留存策略回收一次性运行文件.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+                "name": "T02-补齐接入诊断指标审计与运行手册.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T02-补齐接入诊断指标审计与运行手册.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+                "name": "T03-验证重启停机及长期运行退化.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S10-运行文件留存与运维恢复/T03-验证重启停机及长期运行退化.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+                "name": "T01-执行跨Story集成和功能回归.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T01-执行跨Story集成和功能回归.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+                "name": "T02-执行资源预算与并发稳定性验收.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T02-执行资源预算与并发稳定性验收.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+                "name": "T03-准备正式构建离线交付与回退方案.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T03-准备正式构建离线交付与回退方案.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+                "name": "T04-完成真实业务验收与需求关闭核对.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S11-联合验收与正式交付准备/T04-完成真实业务验收与需求关闭核对.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+                "name": "T01-提供接入事实查询与消费判断接口.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T01-提供接入事实查询与消费判断接口.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+                "name": "T02-按已部署物理版本维护接入目标绑定.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T02-按已部署物理版本维护接入目标绑定.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+                "name": "T03-验证模块故障隔离与状态消费边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S12-接入独立与跨模块状态协作/T03-验证模块故障隔离与状态消费边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+                "name": "T01-核定ETL与ELT边界及算子执行契约.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T01-核定ETL与ELT边界及算子执行契约.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+                "name": "T02-贯通已有图形配置到真实加工结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T02-贯通已有图形配置到真实加工结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+                "name": "T03-补齐确定性去重与结果排序.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T03-补齐确定性去重与结果排序.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+                "name": "T04-补齐合并与条件拆分执行.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T04-补齐合并与条件拆分执行.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+                "name": "T05-替换脚本模拟运行并接入受控执行.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T05-替换脚本模拟运行并接入受控执行.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+                "name": "T06-验收ETL服务与无代码加工完整链路.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S13-图形加工与ETL服务衔接/T06-验收ETL服务与无代码加工完整链路.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+                "name": "T01-拆分触发准备阶段长事务.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T01-拆分触发准备阶段长事务.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+                "name": "T02-确认底层停止后完成取消.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T02-确认底层停止后完成取消.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+                "name": "T03-统一活动执行检查与目标冲突控制.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T03-统一活动执行检查与目标冲突控制.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+                "name": "T04-处理异步投递拒绝与准备记录恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T04-处理异步投递拒绝与准备记录恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+                "name": "T05-验证触发取消与重试竞态.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S2-安全触发取消与超时收尾/T05-验证触发取消与重试竞态.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+                "name": "T01-按单执行隔离状态同步事务.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T01-按单执行隔离状态同步事务.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+                "name": "T02-保留目标提交幂等并补齐跨库恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T02-保留目标提交幂等并补齐跨库恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+                "name": "T03-隔离血缘质量及重试后续动作.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T03-隔离血缘质量及重试后续动作.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+                "name": "T04-去除执行历史查询中的同步回填副作用.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S3-状态同步与跨库恢复/T04-去除执行历史查询中的同步回填副作用.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+                "name": "T01-隔离定时任务并验证调度公平性.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T01-隔离定时任务并验证调度公平性.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+                "name": "T02-为已支持数据库配置分层超时.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T02-为已支持数据库配置分层超时.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+                "name": "T03-协调任务队列连接池与过载反馈.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S4-调度隔离与外部连接超时/T03-协调任务队列连接池与过载反馈.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+                "name": "T01-合并上传解析并统一能力上限.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T01-合并上传解析并统一能力上限.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+                "name": "T02-复用执行前解密校验结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T02-复用执行前解密校验结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+                "name": "T03-验证上传保密边界与资源释放.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S5-Excel上传与解析资源控制/T03-验证上传保密边界与资源释放.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+                "name": "T01-定义并实现期次覆盖与重复导入规则.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T01-定义并实现期次覆盖与重复导入规则.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+                "name": "T02-保留贴源原值并衔接业务类型映射.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T02-保留贴源原值并衔接业务类型映射.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+                "name": "T03-实现可预览且可追溯的清洗配方.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T03-实现可预览且可追溯的清洗配方.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+                "name": "T04-隔离异常行并维持发布完整性.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T04-隔离异常行并维持发布完整性.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+                "name": "T05-在现有接入向导展示批次与清洗结果.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S6-文件批次幂等与受控清洗/T05-在现有接入向导展示批次与清洗结果.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+                "name": "T01-按页有界落库并一致推进检查点.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T01-按页有界落库并一致推进检查点.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+                "name": "T02-统一API执行资源与超时终止.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T02-统一API执行资源与超时终止.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+                "name": "T03-验证通用REST采集与恢复边界.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S7-API分页落库与取消安全/T03-验证通用REST采集与恢复边界.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+                "name": "T01-补齐MQ采集和消费恢复.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T01-补齐MQ采集和消费恢复.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+                "name": "T02-补齐JSON文件离线采集.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T02-补齐JSON文件离线采集.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+                "name": "T03-补齐日志文件离线采集.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T03-补齐日志文件离线采集.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+                "name": "T04-形成可交付实时采集方案与恢复链路.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S8-消息队列半结构化与实时采集/T04-形成可交付实时采集方案与恢复链路.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+                "name": "T01-验收通用文件定时批量与数据库矩阵.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T01-验收通用文件定时批量与数据库矩阵.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+                "name": "T02-完成ERP实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T02-完成ERP实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+                "name": "T03-完成PLM实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T03-完成PLM实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+                "name": "T04-完成QMIS实际接入联调与对账.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T04-完成QMIS实际接入联调与对账.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+                "name": "T05-完成人员组织接入联调与边界验证.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T05-完成人员组织接入联调与边界验证.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+                "name": "T06-联通接入批次与既有质量处置.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T06-联通接入批次与既有质量处置.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+                "name": "T07-衔接已批准批次到分析与源文件更新.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/stories/S9-平台接入验收与业务系统联调/T07-衔接已批准批次到分析与源文件更新.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+                "name": "dbt-elt-ownership-and-slices-20261114.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-elt-ownership-and-slices-20261114.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ]
+          },
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "target": "IngestionPreparationPostgresIT",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java:IngestionPreparationPostgresIT",
+            "name": "IngestionPreparationPostgresIT",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+          "epistemic": "exact",
+          "summary": {
+            "direct": 0,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {},
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {},
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "target": "AirflowExecutionSyncServiceTest",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java:AirflowExecutionSyncServiceTest",
+            "name": "AirflowExecutionSyncServiceTest",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+          "epistemic": "exact",
+          "summary": {
+            "direct": 0,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {},
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {},
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      }
+    ],
+    "preEditMethodImpacts": [
+      {
+        "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.applyObservedExecution#7",
+        "result": {
+          "target": {
+            "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.applyObservedExecution#7",
+            "name": "applyObservedExecution",
+            "type": "Method",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 3,
+          "risk": "LOW",
+          "riskSharedAxes": "LOW",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 2,
+            "processes_affected": 0,
+            "modules_affected": 2
+          },
+          "byDepthCounts": {
+            "1": 2,
+            "2": 1
+          },
+          "affected_processes": [],
+          "affected_modules": [
+            {
+              "name": "Service",
+              "hits": 2,
+              "impact": "direct"
+            },
+            {
+              "name": "Etl",
+              "hits": 1,
+              "impact": "direct"
+            }
+          ],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.markExecution#6",
+                "name": "markExecution",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.syncRunningExecutions#0",
+                "name": "syncRunningExecutions",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.recoverStaleExecutions#0",
+                "name": "recoverStaleExecutions",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ]
+          },
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeApiTriggerPhase#3",
+        "result": {
+          "target": {
+            "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeApiTriggerPhase#3",
+            "name": "executeApiTriggerPhase",
+            "type": "Method",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 2,
+          "risk": "LOW",
+          "riskSharedAxes": "LOW",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 1,
+            "processes_affected": 0,
+            "modules_affected": 1
+          },
+          "byDepthCounts": {
+            "1": 1,
+            "2": 1
+          },
+          "affected_processes": [],
+          "affected_modules": [
+            {
+              "name": "Service",
+              "hits": 1,
+              "impact": "direct"
+            }
+          ],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeAirflowTriggerPhase#4",
+                "name": "executeAirflowTriggerPhase",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService$2.afterCommit#0",
+                "name": "afterCommit",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                "relationType": "CALLS",
+                "confidence": 1,
+                "processes": []
+              }
+            ]
+          },
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.triggerPostIngestionQualityCheck#2",
+        "result": {
+          "target": {
+            "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.triggerPostIngestionQualityCheck#2",
+            "name": "triggerPostIngestionQualityCheck",
+            "type": "Method",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 4,
+          "risk": "LOW",
+          "riskSharedAxes": "LOW",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 1,
+            "processes_affected": 0,
+            "modules_affected": 2
+          },
+          "byDepthCounts": {
+            "1": 1,
+            "2": 2,
+            "3": 1
+          },
+          "affected_processes": [],
+          "affected_modules": [
+            {
+              "name": "Service",
+              "hits": 3,
+              "impact": "direct"
+            },
+            {
+              "name": "Etl",
+              "hits": 1,
+              "impact": "indirect"
+            }
+          ],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.applyObservedExecution#7",
+                "name": "applyObservedExecution",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.markExecution#6",
+                "name": "markExecution",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              },
+              {
+                "depth": 2,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.syncRunningExecutions#0",
+                "name": "syncRunningExecutions",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ],
+            "3": [
+              {
+                "depth": 3,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.recoverStaleExecutions#0",
+                "name": "recoverStaleExecutions",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ]
+          },
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.triggerPostIngestionQualityCheck#2",
+        "result": {
+          "target": {
+            "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.triggerPostIngestionQualityCheck#2",
+            "name": "triggerPostIngestionQualityCheck",
+            "type": "Method",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 3,
+          "risk": "LOW",
+          "riskSharedAxes": "LOW",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 1,
+            "processes_affected": 0,
+            "modules_affected": 1
+          },
+          "byDepthCounts": {
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "affected_processes": [],
+          "affected_modules": [
+            {
+              "name": "Service",
+              "hits": 2,
+              "impact": "direct"
+            }
+          ],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeApiTriggerPhase#3",
+                "name": "executeApiTriggerPhase",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeAirflowTriggerPhase#4",
+                "name": "executeAirflowTriggerPhase",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ],
+            "3": [
+              {
+                "depth": 3,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService$2.afterCommit#0",
+                "name": "afterCommit",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                "relationType": "CALLS",
+                "confidence": 1,
+                "processes": []
+              }
+            ]
+          },
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      }
+    ],
+    "testImpacts": [
+      {
+        "target": "IngestionTaskServiceTest",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java:IngestionTaskServiceTest",
+            "name": "IngestionTaskServiceTest",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+          "epistemic": "exact",
+          "summary": {
+            "direct": 0,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {},
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {},
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      },
+      {
+        "target": "ExecutionPollingPostgresIT",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java:ExecutionPollingPostgresIT",
+            "name": "ExecutionPollingPostgresIT",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+          "epistemic": "exact",
+          "summary": {
+            "direct": 0,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {},
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {},
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      }
+    ],
+    "limitations": "global process/call caps; UNKNOWN tests confirmed by actual source and test execution; full change analysis can include foreign work while commit stays scoped",
+    "indexedAt": "2026-11-16T00:33:27.870Z",
+    "indexedCommit": "cdb46c9acac5de3d02af56f24f0dcc260c59a9dd",
+    "sourceHashesMatched": 8,
+    "summary": {
+      "changed_count": 101,
+      "affected_count": 0,
+      "changed_files": 33,
+      "risk_level": "low"
+    },
+    "partial": false,
+    "truncated": false,
+    "fts": "enabled; bigram; keyword query succeeded"
+  },
+  "remaining": [
+    "durable lineage handoff",
+    "database lineage receiver must reject older observations before mutating current mappings",
+    "other scheduled jobs grouping and fairness/resource budget",
+    "real quality/lineage/assets integration",
+    "permanent quality failure manual retry entry",
+    "formal build/delivery/deployment/full page and customer acceptance"
+  ],
+  "stages": {
+    "sourceAndDeveloperTests": "PASS",
+    "formalBuildDelivery": "NOT_RUN",
+    "containerDeployment": "NOT_RUN",
+    "realPageAcceptance": "NOT_RUN",
+    "customerAcceptance": "NOT_RUN"
+  },
+  "commitIdentity": "Git commit containing these source hashes and evidence; no circular self SHA"
+}

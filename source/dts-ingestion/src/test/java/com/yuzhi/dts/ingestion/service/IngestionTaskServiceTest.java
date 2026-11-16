@@ -134,8 +134,6 @@ class IngestionTaskServiceTest {
     @Mock
     private PlatformInfraClient platformInfraClient;
 
-    @Mock
-    private PostIngestionQualityWorkflowService postIngestionQualityWorkflowService;
 
     @Mock
     private SourceConnectorRegistry sourceConnectorRegistry;
@@ -199,7 +197,6 @@ class IngestionTaskServiceTest {
             Runnable::run
         );
         ingestionTaskService.setSecretMigrationService(secretMigrationService);
-        ingestionTaskService.setPostIngestionQualityWorkflowService(postIngestionQualityWorkflowService);
         ingestionTaskService.setRequiresNewExecutor(requiresNewExecutor);
         ingestionTaskService.setJdbcMetadataService(jdbcMetadataService);
         lenient().when(requiresNewExecutor.execute(any())).thenAnswer(invocation ->
@@ -2029,17 +2026,7 @@ class IngestionTaskServiceTest {
             execution.setQualityPolicyRef("dataset:00000000-0000-0000-0000-000000000001");
             return null;
         });
-        when(postIngestionQualityWorkflowService.trigger(anyLong())).thenAnswer(invocation ->
-            new PostIngestionQualityWorkflowService.AttemptResult(
-                invocation.getArgument(0),
-                "quality-workflow-api-1",
-                "quality-run-api-1",
-                "TRIGGERED",
-                1,
-                null,
-                null
-            )
-        );
+
 
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(sourceResolver.resolve(sourceId, List.of())).thenReturn(
@@ -2091,7 +2078,7 @@ class IngestionTaskServiceTest {
         verify(sourceConnectorRegistry).find(contextCaptor.capture());
         verify(apiConnector).buildExecutionPlan(contextCaptor.getValue());
         verify(apiIngestionExecutor).execute(eq(plan), eq(task), any(IngestionExecution.class));
-        verify(postIngestionQualityWorkflowService).trigger(anyLong());
+        verify(platformInfraClient, never()).triggerQualityWorkflowByPolicyRef(any(), any(), any());
         verify(airflowAdapter, never()).triggerIfRequested(any(), any(), anyBoolean());
         verify(addaxJobService, never()).resolveWriterColumnsIfNeeded(anyString());
 
@@ -2101,6 +2088,8 @@ class IngestionTaskServiceTest {
             assertThat(saved.getStatus()).isEqualTo("success");
             assertThat(saved.getRowsRead()).isEqualTo(12L);
             assertThat(saved.getRowsWritten()).isEqualTo(12L);
+            assertThat(saved.getQualityWorkflowStatus()).isEqualTo("PENDING");
+            assertThat(saved.getQualityWorkflowNextRetryAt()).isNotNull();
             assertThat(saved.getEndTime()).isNotNull();
         });
 

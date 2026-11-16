@@ -24,7 +24,7 @@ public class PostIngestionQualityWorkflowRetryScheduler {
         this.workflowService = workflowService;
     }
 
-    @Scheduled(fixedDelayString = "${dts.ingestion.quality-workflow-retry-delay-ms:30000}")
+    @Scheduled(scheduler = "ingestionQualityScheduler", fixedDelayString = "${dts.ingestion.quality-workflow-retry-delay-ms:30000}")
     public void retryDueWorkflows() {
         executionRepository
             .findDueQualityWorkflowRetries(Instant.now(), PageRequest.of(0, 50))

@@ -145,7 +145,6 @@ public class IngestionTaskService {
     private RollbackRecoveryService rollbackRecoveryService;
     private JdbcMetadataService jdbcMetadataService;
     private com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard;
-    private PostIngestionQualityWorkflowService postIngestionQualityWorkflowService;
 
     public IngestionTaskService(
         IngestionTaskRepository taskRepository,
@@ -216,13 +215,6 @@ public class IngestionTaskService {
     @Autowired
     void setSecretMigrationService(IngestionTaskSecretMigrationService secretMigrationService) {
         this.secretMigrationService = secretMigrationService;
-    }
-
-    @Autowired
-    void setPostIngestionQualityWorkflowService(
-        PostIngestionQualityWorkflowService postIngestionQualityWorkflowService
-    ) {
-        this.postIngestionQualityWorkflowService = postIngestionQualityWorkflowService;
     }
 
     @Autowired
@@ -1148,7 +1140,6 @@ public class IngestionTaskService {
             if (rollbackRecoveryService != null) {
                 rollbackRecoveryService.recordSuccessfulRevalidation(completedTask, completedExecution);
             }
-            triggerPostIngestionQualityCheck(completedTask, completedExecution);
             syncExecutionLineageQuietly(completedTask, completedExecution);
             auditApiExecution(completedTask, completedExecution, true, null);
             log.info("Completed API execution {} for task ID: {}", completedExecution.getExecutionId(), taskId);
@@ -1783,32 +1774,6 @@ public class IngestionTaskService {
     }
 
     private record ApiExecutionWork(IngestionTask task, IngestionExecution execution) {}
-
-    /** API ingestion commits success before invoking the durable post-run quality command. */
-    private void triggerPostIngestionQualityCheck(IngestionTask task, IngestionExecution execution) {
-        if (task == null || execution == null) {
-            return;
-        }
-        String qualityPolicyRef = execution.getQualityPolicyRef();
-        if (!StringUtils.hasText(qualityPolicyRef)) {
-            log.debug("[quality] no official qualityPolicyRef bound for API task={}, skipping", task.getId());
-            return;
-        }
-        if (execution.getId() == null) {
-            log.warn("event=post_ingestion_quality_workflow_not_registered taskId={} reason=execution_id_missing", task.getId());
-            return;
-        }
-        try {
-            postIngestionQualityWorkflowService.trigger(execution.getId());
-        } catch (RuntimeException ex) {
-            log.warn(
-                "event=post_ingestion_quality_workflow_registration_failed taskId={} executionId={} errorType={}",
-                task.getId(),
-                execution.getId(),
-                ex.getClass().getSimpleName()
-            );
-        }
-    }
 
     private SourceConnectorContext buildSourceConnectorContext(
         IngestionTask task,
