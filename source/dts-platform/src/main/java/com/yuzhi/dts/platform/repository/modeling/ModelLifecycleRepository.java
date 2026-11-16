@@ -86,6 +86,53 @@ public class ModelLifecycleRepository {
             .findFirst();
     }
 
+    /** Resolves the immutable implementation selected by one candidate entry, never the editor head. */
+    public Optional<ImplementationView> findCandidateImplementation(String tenantId, UUID candidateId, UUID entryId) {
+        List<ImplementationView> found = jdbcTemplate.query(
+            """
+            select distinct e.implementation_id, e.model_spec_id, e.plan_id, e.revision as model_revision,
+                   e.checksum as model_checksum, r.ownership, a.project_key, e.dbt_unique_id,
+                   r.revision as implementation_revision, r.content_checksum, r.input_mode,
+                   r.inputs_json::text, r.field_mappings_json::text, r.settings_json::text, r.materialization
+              from modeling_model_release_candidate_entry e
+              join modeling_model_release_candidate c on c.tenant_id=e.tenant_id and c.id=e.candidate_id
+               and c.plan_id=e.plan_id and c.status=e.status
+              join modeling_model_implementation_revision r on r.tenant_id=e.tenant_id
+               and r.implementation_id=e.implementation_id and r.revision=e.implementation_revision
+               and r.content_checksum=e.implementation_checksum and r.ownership=e.implementation_mode
+              join modeling_dbt_artifact a on a.model_spec_id=e.model_spec_id and a.plan_id=e.plan_id
+               and a.revision=e.revision and a.model_checksum=e.checksum
+               and a.implementation_revision=r.revision and a.ownership=r.ownership
+               and a.dbt_unique_id=e.dbt_unique_id and a.artifact_type='SQL'
+             where e.tenant_id=? and e.candidate_id=? and e.id=?
+             limit 2
+            """,
+            (row, number) -> new ImplementationView(
+                row.getObject("implementation_id", UUID.class), row.getObject("model_spec_id", UUID.class),
+                row.getObject("plan_id", UUID.class), row.getInt("model_revision"), row.getString("model_checksum"),
+                ImplementationMode.valueOf(row.getString("ownership")), row.getString("project_key"),
+                row.getString("dbt_unique_id"), "ACTIVE", row.getInt("implementation_revision"),
+                row.getString("content_checksum"), InputMode.valueOf(row.getString("input_mode")),
+                readInputs(InputMode.valueOf(row.getString("input_mode")), row.getString("inputs_json")),
+                readFieldMappings(row.getString("field_mappings_json")), readSettings(row.getString("settings_json")),
+                row.getString("materialization")),
+            tenantId, candidateId, entryId);
+        return found.size() == 1 ? Optional.of(found.getFirst()) : Optional.empty();
+    }
+
+    /** Locks the exact append-only implementation revision while its publication receipt is written. */
+    public boolean lockImplementationRevision(String tenantId, UUID modelSpecId, ImplementationView expected) {
+        return !jdbcTemplate.queryForList(
+            """
+            select r.id from modeling_model_implementation_revision r
+              join modeling_model_implementation i on i.tenant_id=r.tenant_id and i.id=r.implementation_id
+             where r.tenant_id=? and i.model_spec_id=? and r.implementation_id=?
+               and r.revision=? and r.content_checksum=? and r.ownership=?
+             for share of r
+            """, UUID.class, tenantId, modelSpecId, expected.id(), expected.implementationRevision(),
+            expected.implementationChecksum(), expected.ownership().name()).isEmpty();
+    }
+
     public List<ImplementationView> findInputImplementations(String tenantId, java.util.Collection<UUID> ids) {
         if (ids.isEmpty()) return List.of();
         if (ids.size() > 201) throw new IllegalArgumentException("Input window exceeds 201 models");

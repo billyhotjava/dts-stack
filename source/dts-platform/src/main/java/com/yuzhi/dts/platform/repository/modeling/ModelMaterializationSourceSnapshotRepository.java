@@ -14,7 +14,8 @@ public class ModelMaterializationSourceSnapshotRepository {
     private static final String CURRENT_INPUTS_SELECT = """
         select c.tenant_id, c.plan_id, e.model_spec_id, e.revision as model_revision,
                e.checksum as model_checksum, r.input_mode, r.inputs_json::text as inputs_json,
-               model_revision.snapshot_json -> 'sourceRefs' as source_refs_json
+               model_revision.snapshot_json -> 'sourceRefs' as source_refs_json,
+               r.revision as implementation_revision, r.content_checksum as implementation_checksum, coalesce(e.dbt_unique_id,i.dbt_unique_id) as dbt_unique_id
           from modeling_model_release_candidate c
           join modeling_model_release_candidate_entry e
             on e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.status = c.status
@@ -30,15 +31,17 @@ public class ModelMaterializationSourceSnapshotRepository {
            and i.model_checksum = e.checksum and i.ownership = e.implementation_mode
            and i.status = 'ACTIVE'
           left join modeling_model_implementation_revision r
-            on r.tenant_id = i.tenant_id and r.implementation_id = i.id
-           and r.revision = i.implementation_revision
-           and r.content_checksum = i.current_implementation_checksum
+            on r.tenant_id = e.tenant_id and r.implementation_id = coalesce(e.implementation_id,i.id)
+           and r.revision = coalesce(e.implementation_revision, i.implementation_revision)
+           and r.content_checksum = coalesce(e.implementation_checksum, i.current_implementation_checksum)
+           and r.ownership = e.implementation_mode
         """;
 
     private static final String LOCKED_INPUTS_SELECT = """
         select c.tenant_id, c.plan_id, e.model_spec_id, e.revision as model_revision,
                e.checksum as model_checksum, r.input_mode, r.inputs_json::text as inputs_json,
-               model_revision.snapshot_json -> 'sourceRefs' as source_refs_json
+               model_revision.snapshot_json -> 'sourceRefs' as source_refs_json,
+               r.revision as implementation_revision, r.content_checksum as implementation_checksum, e.dbt_unique_id
           from modeling_model_release_candidate c
           join modeling_model_release_candidate_entry e
             on e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.status = c.status
@@ -71,7 +74,8 @@ public class ModelMaterializationSourceSnapshotRepository {
                pipeline_run.model_checksum,
                implementation_revision.input_mode,
                implementation_revision.inputs_json::text as inputs_json,
-               model_revision.snapshot_json -> 'sourceRefs' as source_refs_json
+               model_revision.snapshot_json -> 'sourceRefs' as source_refs_json,
+               pipeline_run.implementation_revision, pipeline_run.implementation_checksum, binding_entry.dbt_unique_id
           from modeling_operational_run_dispatch dispatch
           join modeling_plan_execution_binding binding
             on binding.id = dispatch.binding_id
@@ -195,41 +199,33 @@ public class ModelMaterializationSourceSnapshotRepository {
         return snapshots;
     }
 
-    public List<InputSnapshot> findPublishedInput(
-        String tenantId,
-        UUID modelSpecId,
-        int modelRevision,
-        String modelChecksum
-    ) {
+    /** Resolves a published upstream receipt at all six pins, even after its editor head has advanced. */
+    public List<InputSnapshot> findPublishedInput(String tenantId, UUID modelSpecId, int modelRevision,
+        String modelChecksum, int implementationRevision, String implementationChecksum, String dbtUniqueId) {
         return jdbcTemplate.query(
             """
-            select s.tenant_id, s.plan_id, s.id as model_spec_id, s.revision as model_revision,
-                   s.current_checksum as model_checksum, r.input_mode, r.inputs_json::text as inputs_json,
-                   model_revision.snapshot_json -> 'sourceRefs' as source_refs_json
-              from modeling_model_spec s
+            select distinct event.tenant_id, event.plan_id, event.model_spec_id, event.model_revision,
+                   event.model_checksum, r.input_mode, r.inputs_json::text as inputs_json,
+                   model_revision.snapshot_json -> 'sourceRefs' as source_refs_json,
+                   r.revision as implementation_revision, r.content_checksum as implementation_checksum,
+                   event.details_json ->> 'dbtUniqueId' as dbt_unique_id
+              from modeling_model_lifecycle_event event
               join modeling_model_spec_revision model_revision
-                on model_revision.tenant_id = s.tenant_id
-               and model_revision.model_spec_id = s.id
-               and model_revision.revision = s.revision
-               and model_revision.content_checksum = s.current_checksum
-               and model_revision.contract_version = 2
-              join modeling_model_implementation i
-                on i.tenant_id = s.tenant_id and i.plan_id = s.plan_id
-               and i.model_spec_id = s.id and i.model_revision = s.revision
-               and i.model_checksum = s.current_checksum and i.status = 'ACTIVE'
-              join modeling_model_implementation_revision r
-                on r.tenant_id = i.tenant_id and r.implementation_id = i.id
-               and r.revision = i.implementation_revision
-               and r.content_checksum = i.current_implementation_checksum
-             where s.tenant_id = ? and s.id = ? and s.revision = ?
-               and s.current_checksum = ? and s.status = 'PUBLISHED' and s.contract_version = 2
-            """,
-            ModelMaterializationSourceSnapshotRepository::map,
-            tenantId,
-            modelSpecId,
-            modelRevision,
-            modelChecksum
-        );
+                on model_revision.tenant_id=event.tenant_id and model_revision.model_spec_id=event.model_spec_id
+               and model_revision.revision=event.model_revision and model_revision.content_checksum=event.model_checksum
+               and model_revision.contract_version=2
+              join modeling_model_implementation i on i.tenant_id=event.tenant_id
+               and i.model_spec_id=event.model_spec_id and i.plan_id=event.plan_id
+              join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id and r.implementation_id=i.id
+               and r.revision=? and r.content_checksum=?
+             where event.tenant_id=? and event.model_spec_id=? and event.model_revision=? and event.model_checksum=?
+               and event.event_type='RELEASE' and event.status='PUBLISHED'
+               and event.details_json ->> 'implementationRevision'=r.revision::text
+               and event.details_json ->> 'implementationChecksum'=r.content_checksum
+               and event.details_json ->> 'dbtUniqueId'=?
+             limit 2
+            """, ModelMaterializationSourceSnapshotRepository::map, implementationRevision, implementationChecksum,
+            tenantId, modelSpecId, modelRevision, modelChecksum, dbtUniqueId);
     }
 
     public java.util.Optional<SourceBindingDescriptor> findSourceBindingDescriptor(
@@ -274,7 +270,10 @@ public class ModelMaterializationSourceSnapshotRepository {
             row.getString("model_checksum"),
             row.getString("input_mode"),
             row.getString("inputs_json"),
-            row.getString("source_refs_json")
+            row.getString("source_refs_json"),
+            row.getInt("implementation_revision"),
+            row.getString("implementation_checksum"),
+            row.getString("dbt_unique_id")
         );
     }
 
@@ -302,7 +301,10 @@ public class ModelMaterializationSourceSnapshotRepository {
         String modelChecksum,
         String inputMode,
         String inputsJson,
-        String sourceRefsJson
+        String sourceRefsJson,
+        int implementationRevision,
+        String implementationChecksum,
+        String dbtUniqueId
     ) {}
 
     public record SourceBindingDescriptor(

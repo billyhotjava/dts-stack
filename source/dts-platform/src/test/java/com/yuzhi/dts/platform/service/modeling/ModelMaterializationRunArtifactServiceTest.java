@@ -283,7 +283,7 @@ class ModelMaterializationRunArtifactServiceTest {
         String inputs = "[{\"sourceBindingId\":\"" + bindingId + "\",\"resolvedVersion\":\"v1\"}]";
         when(snapshots.findDispatchInputs(GROUP_ID)).thenReturn(List.of(new InputSnapshot(
             sourceTenant, sourcePlan, MODEL_ID, 7, "c".repeat(64), "PHYSICAL_ASSET", inputs, null
-        )));
+        , 4, "c".repeat(64), "model.dts.upstream")));
         ModelMaterializationAvailabilityPinRepository pins = mock(ModelMaterializationAvailabilityPinRepository.class);
         when(pins.lockSnapshot(GROUP_ID)).thenReturn(new PinnedSnapshot(GROUP_ID, true, NOW, 1, List.of(
             new AvailabilityPin(bindingId, CatalogAssetType.DATASET, "fixture-source", "AVAILABLE", 0, 0, "legacy-default", "v1")

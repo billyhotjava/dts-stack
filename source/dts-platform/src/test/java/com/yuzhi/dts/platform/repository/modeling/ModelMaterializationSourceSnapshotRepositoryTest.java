@@ -110,6 +110,6 @@ class ModelMaterializationSourceSnapshotRepositoryTest {
             "PHYSICAL_ASSET",
             "[]",
             "[]"
-        );
+        , 4, "c".repeat(64), "model.dts.upstream");
     }
 }

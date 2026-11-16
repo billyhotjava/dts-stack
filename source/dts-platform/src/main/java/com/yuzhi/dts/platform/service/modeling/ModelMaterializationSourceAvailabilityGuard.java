@@ -427,12 +427,21 @@ public class ModelMaterializationSourceAvailabilityGuard {
             UUID modelSpecId = uuid(input.path("modelSpecId").asText(null));
             int revision = input.path("revision").asInt(0);
             String checksum = input.path("checksum").asText(null);
-            if (modelSpecId == null || revision <= 0 || checksum == null || checksum.isBlank()) {
+            int implementationRevision = input.path("implementationRevision").asInt(0);
+            String implementationChecksum = input.path("implementationChecksum").asText(null);
+            String dbtUniqueId = input.path("dbtUniqueId").asText(null);
+            if (modelSpecId == null || revision <= 0 || checksum == null || !checksum.matches("[a-f0-9]{64}") ||
+                implementationRevision < 1 || implementationChecksum == null ||
+                !implementationChecksum.matches("[a-f0-9]{64}") || dbtUniqueId == null || dbtUniqueId.isBlank()) {
                 throw unavailable(boundaryId, owner.modelSpecId(), "An upstream model pin is invalid");
             }
-            ModelPin pin = new ModelPin(modelSpecId, revision, checksum);
+            ModelPin pin = new ModelPin(modelSpecId, revision, checksum,
+                implementationRevision, implementationChecksum, dbtUniqueId);
             InputSnapshot snapshot = candidateInputs.get(pin);
             if (snapshot == null) {
+                if (candidateInputs.keySet().stream().anyMatch(selected -> selected.modelSpecId().equals(modelSpecId))) {
+                    throw unavailable(boundaryId, owner.modelSpecId(), "An upstream implementation differs from the fixed run scope");
+                }
                 if (!allowPublishedHead) {
                     throw unavailable(boundaryId, owner.modelSpecId(), "An upstream model is outside the fixed operational scope");
                 }
@@ -440,7 +449,10 @@ public class ModelMaterializationSourceAvailabilityGuard {
                     owner.tenantId(),
                     modelSpecId,
                     revision,
-                    checksum
+                    checksum,
+                    implementationRevision,
+                    implementationChecksum,
+                    dbtUniqueId
                 );
                 if (published.size() != 1) {
                     throw unavailable(boundaryId, owner.modelSpecId(), "An upstream implementation snapshot is stale");
@@ -485,9 +497,11 @@ public class ModelMaterializationSourceAvailabilityGuard {
         }
     }
 
-    private record ModelPin(UUID modelSpecId, int revision, String checksum) {
+    private record ModelPin(UUID modelSpecId, int revision, String checksum,
+        int implementationRevision, String implementationChecksum, String dbtUniqueId) {
         private static ModelPin of(InputSnapshot snapshot) {
-            return new ModelPin(snapshot.modelSpecId(), snapshot.modelRevision(), snapshot.modelChecksum());
+            return new ModelPin(snapshot.modelSpecId(), snapshot.modelRevision(), snapshot.modelChecksum(),
+                snapshot.implementationRevision(), snapshot.implementationChecksum(), snapshot.dbtUniqueId());
         }
     }
 

@@ -451,6 +451,41 @@ public class ModelReleaseCandidateRepository {
         return Map.copyOf(byId);
     }
 
+    /** Checks the selected immutable revisions; a newer editor head is not execution drift. */
+    public Map<UUID, CurrentModelReference> findPinnedModelReferences(String tenantId, UUID planId,
+        List<EntryView> entries, boolean lockRows) {
+        requireTenantAndId(tenantId, planId);
+        if (entries.isEmpty()) return Map.of();
+        if (entries.size() > com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.MAX_SCOPE_ENTRIES) {
+            throw new IllegalArgumentException("Candidate scope exceeds its supported window");
+        }
+        ArrayList<Object> args = new ArrayList<>();
+        for (EntryView entry : entries) {
+            args.add(entry.modelSpecId()); args.add(entry.revision()); args.add(entry.checksum());
+            args.add(entry.implementationMode().name());
+        }
+        args.add(tenantId); args.add(planId);
+        String values = String.join(",", java.util.Collections.nCopies(entries.size(), "(?::uuid,?::int,?::text,?::text)"));
+        List<CurrentModelReference> references = jdbcTemplate.query(
+            """
+            select s.id, s.plan_id, r.revision, r.content_checksum, requested.mode as implementation_mode
+              from (values %s) requested(id,revision,checksum,mode)
+              join modeling_model_spec s on s.id=requested.id
+              join modeling_model_spec_revision r on r.tenant_id=s.tenant_id and r.model_spec_id=s.id
+               and r.revision=requested.revision and r.content_checksum=requested.checksum
+               and r.snapshot_json ->> 'implementationMode'=requested.mode
+             where s.tenant_id=? and s.plan_id=? and s.contract_version=2 and r.contract_version=2
+               and s.status<>'ARCHIVED' and r.status<>'ARCHIVED'
+            %s
+            """.formatted(values, lockRows ? "for share of s,r" : ""),
+            (row, number) -> new CurrentModelReference(row.getObject("id", UUID.class),
+                row.getObject("plan_id", UUID.class), row.getInt("revision"), row.getString("content_checksum"),
+                ImplementationMode.valueOf(row.getString("implementation_mode"))), args.toArray());
+        LinkedHashMap<UUID, CurrentModelReference> found = new LinkedHashMap<>();
+        references.forEach(reference -> found.put(reference.modelSpecId(), reference));
+        return Map.copyOf(found);
+    }
+
     public List<CandidateView> list(
         String tenantId,
         UUID planId,

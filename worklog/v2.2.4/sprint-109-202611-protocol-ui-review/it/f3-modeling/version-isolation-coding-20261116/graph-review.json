@@ -1,0 +1,114 @@
+{
+  "status": "SCOPED_CHECK_PASS_GLOBAL_INDEX_LIMITS_UNRESOLVED",
+  "checks": {
+    "staged": {
+      "flags": [],
+      "summary": {
+        "changed_count": 97,
+        "affected_count": 16,
+        "changed_files": 38,
+        "risk_level": "critical"
+      }
+    },
+    "all": {
+      "flags": [],
+      "summary": {
+        "changed_count": 221,
+        "affected_count": 16,
+        "changed_files": 70,
+        "risk_level": "critical"
+      }
+    },
+    "compareAndSetDefinitionV2": {
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 2,
+        "processes_affected": 1,
+        "modules_affected": 2
+      }
+    },
+    "publishPinned": {
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    "findCandidateImplementation": {
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    "findPinnedModelReferences": {
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    "ModelSpecApplicationService": {
+      "risk": "CRITICAL",
+      "flags": [],
+      "summary": {
+        "direct": 140,
+        "processes_affected": 0,
+        "modules_affected": 7
+      }
+    },
+    "ModelMaterializationBuildRepository": {
+      "risk": "CRITICAL",
+      "flags": [],
+      "summary": {
+        "direct": 37,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    "ModelMaterializationSourceAvailabilityGuard": {
+      "risk": "CRITICAL",
+      "flags": [],
+      "summary": {
+        "direct": 33,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    "_validate_runtime_spec": {
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 4,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    }
+  },
+  "index": {
+    "nodes": 199278,
+    "edges": 508859,
+    "clusters": 4723,
+    "flows": 1058,
+    "sourceLog": "gitnexus-index.log"
+  },
+  "globalLimits": [
+    "directory-scan 20000",
+    "java sibling injection 200",
+    "callable candidates 32",
+    "process entry point ranking 200/trace/branch budget",
+    "cross-language property inference unresolved",
+    "FTS disabled"
+  ],
+  "functionalTests": "NOT_RUN_UNTIL_ALL_CODE_COMPLETE",
+  "formalBuild": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "pageAcceptance": "NOT_RUN"
+}

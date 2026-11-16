@@ -139,7 +139,7 @@ public class PlanOperationalRuntimeSpecService {
             lease.profileLeaseId(),
             lease.expiresAt(),
             lease.credentialVersionRef()
-        );
+        ).withDbtCommand("run");
     }
 
     private static void requireRuntime(RuntimeRecord runtime) {

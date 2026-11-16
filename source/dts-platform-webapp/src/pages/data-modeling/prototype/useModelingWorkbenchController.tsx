@@ -158,7 +158,10 @@ export function useModelingWorkbenchController() {
 	const draftDomainId = draft?.domainId || "";
 	const draftPlanId = draft && isModelSpecDraft(draft) ? draft.planId : "";
 	const { editorContext, setEditorSources, setModelSourceContext } = useModelSourceContext(context, draftPlanId, setContext);
-	const editorAccess = useMemo(() => resolveWorkbenchEditorAccess(canMaintain, draft), [canMaintain, draft]);
+	const editorAccess = useMemo(
+		() => resolveWorkbenchEditorAccess(canMaintain, draft, wizardStep === "definition"),
+		[canMaintain, draft, wizardStep],
+	);
 	const dirty = draft !== null && cleanFingerprint !== null && modelDraftFingerprint(draft) !== cleanFingerprint;
 	const saveNeeded = dirty || modelDraftNeedsImplementationRecovery(draft, context?.implementationCapabilities);
 	const replaceDraft = useCallback((nextDraft: ModelDraft | null) => {
@@ -518,7 +521,7 @@ export function useModelingWorkbenchController() {
 				: validateModelDraftSaveInput(preparedDraft, context.implementationCapabilities);
 		setValidationErrors(nextValidationErrors);
 		if (Object.keys(nextValidationErrors).length) return false;
-		if (preparedDraft.base && (wizardStep !== "definition" || authoring.context?.openDraft)) {
+		if (preparedDraft.base && wizardStep !== "definition") {
 			return await authoring.save("VISUAL");
 		}
 		savingRef.current = true;

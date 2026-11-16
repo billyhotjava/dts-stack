@@ -67,6 +67,22 @@ public class ModelLifecyclePublicationService {
         return new Publication(published, release);
     }
 
+    /** Data publication appends its own receipt without rewriting any design revision or editor head. */
+    @Transactional
+    public Publication publishPinned(String tenantId, String actorId, ModelSpecView model,
+        ImplementationView implementation, PublishCommand command, Instant now) {
+        if (!lifecycle.lockImplementationRevision(tenantId, model.id(), implementation)) throw implementationConflict();
+        if (model.revision() != implementation.revision() || !model.checksum().equals(implementation.modelChecksum()) ||
+            !model.id().equals(implementation.modelSpecId()) || !model.planId().equals(implementation.planId()) ||
+            model.implementationMode() != implementation.ownership() || model.status() == ModelStatus.ARCHIVED) {
+            throw conflict();
+        }
+        LifecycleEventView release = lifecycle.recordEvent(tenantId, actorId, model, EventType.RELEASE,
+            "REGISTERING", command.idempotencyKey().trim(), command.comment(), null,
+            Map.of("approvedRevision", model.revision(), "definitionHeadUnchanged", true), implementation, now);
+        return new Publication(model, release);
+    }
+
     @Transactional
     public LifecycleEventView rollback(
         String tenantId,

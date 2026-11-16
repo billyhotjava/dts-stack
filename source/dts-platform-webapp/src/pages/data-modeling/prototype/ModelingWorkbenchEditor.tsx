@@ -105,7 +105,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 	const conceptDimension = isConceptDimensionDraft(draft);
 	const persisted = Boolean(selectedModel);
 	const published = Boolean(
-		selectedModel && (authoringContext?.publishedForkRequired || selectedModel.status === "PUBLISHED"),
+		!props.definitionOnly && selectedModel && (authoringContext?.publishedForkRequired || selectedModel.status === "PUBLISHED"),
 	);
 	const codeReferenceOnly = !props.definitionOnly && isModelSpecDraft(draft) && Boolean(draft.codeAuthoritative);
 	const effectiveReadOnly = readOnly || codeReferenceOnly;

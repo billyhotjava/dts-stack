@@ -94,7 +94,7 @@ public class ModelDefinitionPublicationService {
             model.revision()!=locked.revision() || !Objects.equals(model.checksum(),locked.checksum())) {
             throw conflict("MODEL_DEFINITION_REVISION_CONFLICT","已保存的设计已变化，请刷新后核对指定修订");
         }
-        if (model.status()==ModelStatus.ARCHIVED || !"DRAFT".equals(locked.status()) && !"PUBLISHED".equals(locked.status())) {
+        if (model.status()==ModelStatus.ARCHIVED || "ARCHIVED".equals(locked.status())) {
             throw conflict("MODEL_DEFINITION_STATUS_INVALID","当前模型不可发布定义");
         }
         Event previous=events.latest(tenant,modelId).orElse(null);

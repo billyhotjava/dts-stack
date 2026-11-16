@@ -240,12 +240,12 @@ public class ModelMaterializationRuntimeSpecService {
             runtime.scopedBundleChecksum(),
             runtime.structureBuild()
                 ? withTechnicalNodes(runtime.selector(), dispatches.technicalNodes(runtime.tenantId(), runtime.candidateId()))
-                : includeAncestors(runtime.selector()),
+                : runtime.selector(),
             lease.targetName(),
             lease.profileLeaseId(),
             lease.expiresAt(),
             lease.credentialVersionRef()
-        ).withDbtCommand(runtime.structureBuild() ? "run-empty" : null);
+        ).withDbtCommand(runtime.structureBuild() ? "run-empty" : "run");
         try {
             auditRuntimeSpecConsumed(
                 runtime,
@@ -272,14 +272,6 @@ public class ModelMaterializationRuntimeSpecService {
         java.util.Arrays.stream(selector.trim().split("[,\\s]+")).filter(value -> !value.isBlank()).forEach(nodes::add);
         if (technicalNodes != null) nodes.addAll(technicalNodes);
         return String.join(" ", nodes);
-    }
-
-    private static String includeAncestors(String selector) {
-        return java.util.Arrays
-            .stream(selector.trim().split("[,\\s]+"))
-            .filter(value -> !value.isBlank())
-            .map(value -> value.startsWith("+") ? value : "+" + value)
-            .collect(java.util.stream.Collectors.joining(" "));
     }
 
     private void auditRuntimeSpecConsumed(
@@ -375,7 +367,7 @@ public class ModelMaterializationRuntimeSpecService {
         String candidateImageDigest,
         String imageRef,
         String evidenceManifestSha256,
-        /** Absent for an ordinary build so that older Airflow runtimes keep accepting the spec. */
+        /** Explicit action separates model computation from optional data-test execution. */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
         String dbtCommand
     ) {

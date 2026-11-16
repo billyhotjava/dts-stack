@@ -39,7 +39,7 @@ export function ModelWizardEditorActions({
 		context.implementation.modelChecksum === context.model.checksum;
 	const canProceed = !definition && !dirty && implementationCurrent && !pending;
 	const allowed = context?.allowedActions || [];
-	const enabled = published
+	const enabled = definition ? !readOnly : published
 		? allowed.includes("FORK_DRAFT")
 		: canProceed ||
 			(!readOnly &&

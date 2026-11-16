@@ -1300,10 +1300,8 @@ public class ModelReleaseCandidateService {
         boolean lockRows
     ) {
         if (entries.isEmpty()) return List.of();
-        List<UUID> modelSpecIds = entries.stream().map(EntryView::modelSpecId).toList();
-        Map<UUID, CurrentModelReference> current = lockRows
-            ? repository.findCurrentModelReferences(tenantId, planId, modelSpecIds)
-            : repository.findCurrentModelReferencesForRead(tenantId, planId, modelSpecIds);
+        Map<UUID, CurrentModelReference> current =
+            repository.findPinnedModelReferences(tenantId, planId, entries, lockRows);
         return entries
             .stream()
             .map(entry ->

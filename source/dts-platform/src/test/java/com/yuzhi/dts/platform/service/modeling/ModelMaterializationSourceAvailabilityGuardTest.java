@@ -129,7 +129,7 @@ class ModelMaterializationSourceAvailabilityGuardTest {
     void operationalUpstreamCannotFallBackToTheCurrentPublishedHead() {
         UUID upstream = UUID.randomUUID();
         InputSnapshot root = new InputSnapshot("tenant-a", PLAN, MODEL, 2, "a".repeat(64), "UPSTREAM_MODEL",
-            "[{\"modelSpecId\":\"" + upstream + "\",\"revision\":3,\"checksum\":\"" + "b".repeat(64) + "\"}]", "[]");
+            "[{\"modelSpecId\":\"" + upstream + "\",\"revision\":3,\"checksum\":\"" + "b".repeat(64) + "\",\"implementationRevision\":4,\"implementationChecksum\":\"" + "c".repeat(64) + "\",\"dbtUniqueId\":\"model.dts.upstream\"}]", "[]", 4, "c".repeat(64), "model.dts.upstream");
         when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root));
 
         assertThatThrownBy(() -> guard.pinnedOperationalSources(DISPATCH))
@@ -159,18 +159,18 @@ class ModelMaterializationSourceAvailabilityGuardTest {
             2,
             "a".repeat(64),
             "UPSTREAM_MODEL",
-            "[{\"modelSpecId\":\"" + upstream + "\",\"revision\":3,\"checksum\":\"" + "b".repeat(64) + "\"}]",
+            "[{\"modelSpecId\":\"" + upstream + "\",\"revision\":3,\"checksum\":\"" + "b".repeat(64) + "\",\"implementationRevision\":4,\"implementationChecksum\":\"" + "c".repeat(64) + "\",\"dbtUniqueId\":\"model.dts.upstream\"}]",
             "[]"
-        );
+        , 4, "c".repeat(64), "model.dts.upstream");
         when(snapshots.findDispatchInputs(CANDIDATE)).thenReturn(List.of(root));
-        when(snapshots.findPublishedInput("tenant-a", upstream, 3, "b".repeat(64)))
+        when(snapshots.findPublishedInput("tenant-a", upstream, 3, "b".repeat(64), 4, "c".repeat(64), "model.dts.upstream"))
             .thenReturn(List.of(physical(upstream)));
         when(sourceValidation.isCurrentBindingForExecution("tenant-a", PLAN, SOURCE, "source-version-1"))
             .thenReturn(true);
 
         assertThatCode(() -> guard.requireDispatchCurrent(CANDIDATE)).doesNotThrowAnyException();
 
-        verify(snapshots).findPublishedInput("tenant-a", upstream, 3, "b".repeat(64));
+        verify(snapshots).findPublishedInput("tenant-a", upstream, 3, "b".repeat(64), 4, "c".repeat(64), "model.dts.upstream");
         verify(sourceValidation).isCurrentBindingForExecution("tenant-a", PLAN, SOURCE, "source-version-1");
     }
 
@@ -185,7 +185,7 @@ class ModelMaterializationSourceAvailabilityGuardTest {
             "GENERATED",
             "[{\"generator\":\"designer\"}]",
             "[{\"sourceBindingId\":\"" + SOURCE + "\",\"resolvedVersion\":\"source-version-1\"}]"
-        );
+        , 4, "c".repeat(64), "model.dts.upstream");
         when(snapshots.findCandidateInputs("tenant-a", CANDIDATE, 4)).thenReturn(List.of(generated));
         when(sourceValidation.isCurrentBindingForExecution("tenant-a", PLAN, SOURCE, "source-version-1"))
             .thenReturn(true);
@@ -353,6 +353,6 @@ class ModelMaterializationSourceAvailabilityGuardTest {
             "PHYSICAL_ASSET",
             "[{\"sourceBindingId\":\"" + SOURCE + "\",\"resolvedVersion\":\"source-version-1\"}]",
             "[]"
-        );
+        , 4, "c".repeat(64), "model.dts.upstream");
     }
 }

@@ -468,7 +468,7 @@ public class ModelSpecApplicationService {
         } else if (current.domainId() != null) {
             requireDataDomain(currentDomain);
         }
-        if (current.status() != ModelStatus.DRAFT) {
+        if (current.status() == ModelStatus.ARCHIVED || !definitionOnly && current.status() != ModelStatus.DRAFT) {
             throw new ModelSpecException(
                 "MODEL_SPEC_STATUS_READONLY",
                 "Only DRAFT ModelSpecs can be replaced",
@@ -483,7 +483,9 @@ public class ModelSpecApplicationService {
             throw new ModelSpecException("MODEL_SPEC_DIMENSION_DEFINITION_IMMUTABLE",
                 "An existing dimension definition pin cannot be replaced by reimport", ModelSpecException.Kind.UNPROCESSABLE);
         }
-        ModelSpecView replacement = codec.toUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef);
+        ModelSpecView replacement = definitionOnly
+            ? codec.toDefinitionUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef)
+            : codec.toUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef);
         requireDimensionDefinitionRef(replacement);
         rejectIssues(definitionOnly ? ModelSpecContract.validateDefinitionView(replacement) : ModelSpecContract.validateEditableView(replacement));
         requireUniqueDimensionVariant(serverTenantId, replacement, current.id());
@@ -519,14 +521,9 @@ public class ModelSpecApplicationService {
         String snapshot = codec.write(replacement);
         int updated;
         try {
-            updated = repository.compareAndSetV2(
-                serverTenantId,
-                actorId,
-                current.revision(),
-                current.checksum(),
-                replacement,
-                snapshot
-            );
+            updated = definitionOnly
+                ? repository.compareAndSetDefinitionV2(serverTenantId, actorId, current.revision(), current.checksum(), replacement, snapshot)
+                : repository.compareAndSetV2(serverTenantId, actorId, current.revision(), current.checksum(), replacement, snapshot);
         } catch (DataIntegrityViolationException exception) {
             throw translateConstraint(exception);
         }
@@ -558,7 +555,7 @@ public class ModelSpecApplicationService {
         planWriteAccess.requireEdit(tenantId, modelSpecId, actorId);
         DomainResolution currentDomain = validateWriteContext(tenantId, actorId, current.planId(), current.domainId());
         requireExpected(current, expected);
-        if (current.status() != ModelStatus.DRAFT && current.status() != ModelStatus.PUBLISHED) {
+        if (current.status() == ModelStatus.ARCHIVED) {
             throw new ModelSpecException("MODEL_SPEC_STATUS_READONLY", "仅可从可维护模型派生新的草稿修订", ModelSpecException.Kind.CONFLICT);
         }
         ModelSpecView historical = revision(tenantId, source);
@@ -615,9 +612,8 @@ public class ModelSpecApplicationService {
         String snapshot = codec.write(replacement);
         int changed;
         try {
-            changed = current.status() == ModelStatus.PUBLISHED
-                ? repository.compareAndSetPublishedToDraftV2(tenantId, actorId, current.revision(), current.checksum(), replacement, snapshot)
-                : repository.compareAndSetV2(tenantId, actorId, current.revision(), current.checksum(), replacement, snapshot);
+            changed = repository.compareAndSetDefinitionV2(
+                tenantId, actorId, current.revision(), current.checksum(), replacement, snapshot);
         } catch (DataIntegrityViolationException conflict) {
             ModelSpecException translated = translateConstraint(conflict);
             translated.initCause(conflict);

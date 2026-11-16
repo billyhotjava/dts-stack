@@ -92,12 +92,23 @@ public class ModelSpecSnapshotCodec {
 
     public ModelSpecView toUpdatedView(ModelSpecView current, UpdateModelSpecCommand command, int revision, Instant now,
         DimensionDefinitionRef importedDefinitionRef) {
+        return toUpdatedView(current, command, revision, now, importedDefinitionRef, current.status());
+    }
+
+    /** New design revisions are independent of the state of earlier validation or delivery work. */
+    public ModelSpecView toDefinitionUpdatedView(ModelSpecView current, UpdateModelSpecCommand command,
+        int revision, Instant now, DimensionDefinitionRef importedDefinitionRef) {
+        return toUpdatedView(current, command, revision, now, importedDefinitionRef, ModelStatus.DRAFT);
+    }
+
+    private ModelSpecView toUpdatedView(ModelSpecView current, UpdateModelSpecCommand command, int revision,
+        Instant now, DimensionDefinitionRef importedDefinitionRef, ModelStatus status) {
         DimensionDefinitionRef definitionRef = importedDefinitionRef == null ? current.dimensionDefinitionRef() : importedDefinitionRef;
         CreateModelSpecCommand updatedContent = asCreate(command, current, definitionRef);
         return toView(
             current.id(),
             updatedContent,
-            current.status(),
+            status,
             revision,
             contentChecksum(updatedContent),
             current.createdAt(),

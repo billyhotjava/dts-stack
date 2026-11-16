@@ -765,6 +765,20 @@ public class ModelSpecRepository {
         ModelSpecView replacement,
         String snapshot
     ) {
+        return compareAndSetV2(tenantId, actorId, expectedRevision, expectedChecksum, replacement, snapshot, false);
+    }
+
+    /** Advances only the editable head; immutable definition publications and running versions are untouched. */
+    public int compareAndSetDefinitionV2(String tenantId, String actorId, int expectedRevision,
+        String expectedChecksum, ModelSpecView replacement, String snapshot) {
+        if (replacement.status() != ModelStatus.DRAFT || replacement.revision() != expectedRevision + 1) {
+            throw new IllegalArgumentException("Definition changes must append a new DRAFT revision");
+        }
+        return compareAndSetV2(tenantId, actorId, expectedRevision, expectedChecksum, replacement, snapshot, true);
+    }
+
+    private int compareAndSetV2(String tenantId, String actorId, int expectedRevision,
+        String expectedChecksum, ModelSpecView replacement, String snapshot, boolean definitionOnly) {
         return jdbcTemplate.update(
             """
             update modeling_model_spec
@@ -776,11 +790,10 @@ public class ModelSpecRepository {
                    standard_bindings = cast(? as jsonb), generation_strategy = cast(? as jsonb),
                    dimension_profile = cast(? as jsonb),
                    data_mart_id = ?, variant_code = ?, business_process_id = ?, subject_domain_id = ?,
-                   current_checksum = ?, revision = ?, version = version + 1, last_modified_date = ?
+                   status = ?, current_checksum = ?, revision = ?, version = version + 1, last_modified_date = ?
              where tenant_id = ? and id = ? and contract_version = 2
                and revision = ? and current_checksum = ?
-               and status = 'DRAFT'
-            """,
+            """ + (definitionOnly ? " and status <> 'ARCHIVED'" : " and status = 'DRAFT'"),
             replacement.domainId(),
             replacement.layer().name(),
             replacement.warehouseLayerCode(),
@@ -807,6 +820,7 @@ public class ModelSpecRepository {
             replacement.variantCode(),
             replacement.businessProcessId(),
             replacement.subjectDomainId(),
+            replacement.status().name(),
             replacement.checksum(),
             replacement.revision(),
             Timestamp.from(replacement.updatedAt()),

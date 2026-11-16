@@ -85,7 +85,7 @@ _LEGACY_RUNTIME_CERTIFICATION_KEYS = frozenset(
 # Optional: absent means the ordinary "build". "run-empty" creates release-build table
 # structures without reading upstream data (dbt run --empty --full-refresh).
 _OPTIONAL_RUNTIME_SPEC_KEYS = frozenset({"dbtCommand"})
-_DBT_COMMANDS = frozenset({"build", "run-empty"})
+_DBT_COMMANDS = frozenset({"build", "run", "run-empty"})
 _RUNTIME_SPEC_KEYS = (
     _BASE_RUNTIME_SPEC_KEYS
     | _LEGACY_RUNTIME_CERTIFICATION_KEYS
@@ -329,8 +329,8 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, str]:
     )
     if dbt_command not in _DBT_COMMANDS:
         raise ValueError("dbtCommand is invalid")
-    if dbt_command != "build" and purpose != "RELEASE_BUILD":
-        raise ValueError("dbtCommand is only supported for release builds")
+    if dbt_command == "run-empty" and purpose != "RELEASE_BUILD":
+        raise ValueError("run-empty is only supported for release builds")
     normalized = {
         "pipelineRunGroupId": _uuid_text(
             runtime_spec["pipelineRunGroupId"], "pipelineRunGroupId"

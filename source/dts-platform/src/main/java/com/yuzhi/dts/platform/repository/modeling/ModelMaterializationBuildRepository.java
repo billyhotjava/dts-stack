@@ -557,13 +557,13 @@ public class ModelMaterializationBuildRepository
                    e.artifact_bundle_checksum as locked_artifact_bundle_checksum,
                    e.dependency_snapshot_checksum as locked_dependency_snapshot_checksum,
                    e.active_claim_key as locked_active_claim_key,
-                   i.id as current_implementation_id,
-                   i.implementation_revision as current_implementation_revision,
-                   i.current_implementation_checksum as current_implementation_checksum,
-                   i.ownership, i.project_key, i.dbt_unique_id,
-                   i.input_mode, i.inputs_json::text as inputs_json,
-                   i.settings_json::text as settings_json,
-                   i.materialization
+                   e.implementation_id as current_implementation_id,
+                   r.revision as current_implementation_revision,
+                   r.content_checksum as current_implementation_checksum,
+                   r.ownership, split_part(e.dbt_unique_id, '.', 2) as project_key, e.dbt_unique_id,
+                   r.input_mode, r.inputs_json::text as inputs_json,
+                   r.settings_json::text as settings_json,
+                   r.materialization
               from modeling_model_release_candidate c
               join modeling_model_release_candidate_entry e
                 on e.tenant_id = c.tenant_id and e.candidate_id = c.id
@@ -571,16 +571,16 @@ public class ModelMaterializationBuildRepository
                 on i.tenant_id = e.tenant_id
                and i.plan_id = e.plan_id
                and i.model_spec_id = e.model_spec_id
-               and i.model_revision = e.revision
-               and i.model_checksum = e.checksum
-               and i.ownership = e.implementation_mode
-               and i.status = 'ACTIVE'
+               and i.id = e.implementation_id
+              join modeling_model_implementation_revision r on r.tenant_id=e.tenant_id
+               and r.implementation_id=e.implementation_id and r.revision=e.implementation_revision
+               and r.content_checksum=e.implementation_checksum and r.ownership=e.implementation_mode
              where c.tenant_id = ? and c.id = ? and c.version = ?
                and c.status = ?
                and e.status = ?
              order by e.sort_order, e.id
             """ +
-            (lockRows ? " for update of c, e, i" : "");
+            (lockRows ? " for update of c, e for share of r" : "");
         return jdbcTemplate.query(
             query,
             (row, rowNumber) -> {
@@ -1979,11 +1979,22 @@ public class ModelMaterializationBuildRepository
             }
             int revision = input.path("revision").asInt(0);
             String checksum = input.path("checksum").asText("");
+            int implementationRevision = input.path("implementationRevision").asInt(0);
+            String implementationChecksum = input.path("implementationChecksum").asText("");
+            String dbtUniqueId = input.path("dbtUniqueId").asText("");
+            if (revision < 1 || !CHECKSUM.matcher(checksum).matches() || implementationRevision < 1 ||
+                !CHECKSUM.matcher(implementationChecksum).matches() || !DBT_UNIQUE_ID.matcher(dbtUniqueId).matches()) {
+                throw failure("MODEL_UPSTREAM_PIN_INVALID", "Runnable upstream inputs require all six version pins",
+                    Kind.UNPROCESSABLE, Map.of("modelSpecId", row.modelSpecId(), "upstreamModelSpecId", upstreamId));
+            }
             BuildEntryRow sameCandidate = candidateModels.get(upstreamId);
             if (sameCandidate != null) {
                 if (
                     sameCandidate.modelRevision() != revision ||
-                    !sameCandidate.modelChecksum().equals(checksum)
+                    !sameCandidate.modelChecksum().equals(checksum) ||
+                    sameCandidate.implementationRevision() != implementationRevision ||
+                    !sameCandidate.implementationChecksum().equals(implementationChecksum) ||
+                    !sameCandidate.dbtUniqueId().equals(dbtUniqueId)
                 ) {
                     throw failure(
                         "MODEL_UPSTREAM_PIN_STALE",
@@ -2000,11 +2011,12 @@ public class ModelMaterializationBuildRepository
                     select 1
                       from modeling_model_spec s
                       join modeling_model_spec_revision revision
-                        on revision.model_spec_id = s.id
+                        on revision.tenant_id=s.tenant_id and revision.model_spec_id = s.id
                        and revision.revision = ?
                        and revision.content_checksum = ?
                      where s.tenant_id = ? and s.id = ?
-                       and s.contract_version = 2
+                       and s.contract_version = 2 and revision.contract_version=2 and s.status<>'ARCHIVED'
+                       and s.plan_id=?
                        and exists (
                            select 1
                              from modeling_model_lifecycle_event event
@@ -2014,6 +2026,9 @@ public class ModelMaterializationBuildRepository
                               and event.model_checksum = revision.content_checksum
                               and event.event_type = 'RELEASE'
                               and event.status = 'PUBLISHED'
+                              and event.details_json ->> 'implementationRevision' = ?
+                              and event.details_json ->> 'implementationChecksum' = ?
+                              and event.details_json ->> 'dbtUniqueId' = ?
                               and event.details_json ->> 'executionTargetKey' = ?
                               and upper(event.details_json ->> 'environment') = upper(?)
                        )
@@ -2024,13 +2039,17 @@ public class ModelMaterializationBuildRepository
                 checksum,
                 candidate.tenantId(),
                 upstreamId,
+                candidate.planId(),
+                Integer.toString(implementationRevision),
+                implementationChecksum,
+                dbtUniqueId,
                 candidate.executionTargetKey(),
                 candidate.environment()
             );
             if (!Boolean.TRUE.equals(published)) {
                 throw failure(
                     "MODEL_UPSTREAM_NOT_PUBLISHED",
-                    "Upstream model must be current and published or included in the same candidate",
+                    "The pinned upstream version must be published to this target or explicitly included in this candidate",
                     Kind.UNPROCESSABLE,
                     Map.of("modelSpecId", row.modelSpecId(), "upstreamModelSpecId", upstreamId)
                 );

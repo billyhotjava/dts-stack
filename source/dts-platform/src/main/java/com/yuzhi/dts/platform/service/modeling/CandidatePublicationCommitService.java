@@ -38,7 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Commits ModelSpec, Catalog, lineage, binding, outbox and Candidate publication as one local transaction. */
+/** Publishes the candidate's pinned version into Catalog, lineage, binding and outbox without changing the design head. */
 @Service
 public class CandidatePublicationCommitService {
 
@@ -269,7 +269,7 @@ public class CandidatePublicationCommitService {
                 model.id() +
                 ":r" +
                 model.revision();
-            var published = lifecyclePublication.publish(
+            var published = lifecyclePublication.publishPinned(
                 tenantId,
                 actorId,
                 model,
@@ -474,14 +474,15 @@ public class CandidatePublicationCommitService {
         PublicationEntryEvidence observation
     ) {
         StoredModelSpec stored = modelSpecs
-            .findCurrent(candidate.tenantId(), observation.modelSpecId())
+            .findRevision(candidate.tenantId(), observation.modelSpecId(), observation.modelRevision())
             .orElseThrow(() -> modelConflict(candidate, observation.modelSpecId()));
-        if (!stored.currentHead() || stored.currentSnapshot() == null || stored.currentSnapshot().isBlank()) {
+        if (stored.currentSnapshot() == null || stored.currentSnapshot().isBlank()) {
             throw modelConflict(candidate, observation.modelSpecId());
         }
         ModelSpecView model = codec.readView(stored.currentSnapshot());
         if (
-            (model.status() != ModelStatus.DRAFT && model.status() != ModelStatus.PUBLISHED) ||
+            model.status() == ModelStatus.ARCHIVED ||
+            !codec.matchesStoredContentChecksum(stored.currentSnapshot(), model, observation.modelChecksum()) ||
             !candidate.planId().equals(model.planId()) ||
             !observation.modelSpecId().equals(model.id()) ||
             model.revision() != observation.modelRevision() ||
@@ -498,7 +499,7 @@ public class CandidatePublicationCommitService {
         ModelSpecView model
     ) {
         ImplementationView implementation = lifecycle
-            .findImplementation(candidate.tenantId(), observation.modelSpecId())
+            .findCandidateImplementation(candidate.tenantId(), candidate.id(), observation.entryId())
             .orElseThrow(() -> modelConflict(candidate, observation.modelSpecId()));
         if (
             !"ACTIVE".equals(implementation.status()) ||

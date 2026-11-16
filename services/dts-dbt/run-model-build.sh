@@ -191,7 +191,7 @@ stop_run() {
   cleanup_state
 }
 
-# $1: "build" runs dbt build; "run-empty" creates table structures only
+# $1: "run" computes models; "build" also runs tests; "run-empty" creates structures only
 # (dbt run --empty --full-refresh): no upstream rows are read and no tests run.
 build_run() {
   dbt_action=$1
@@ -304,7 +304,7 @@ PY_THREAD
         --select "$selector" &
   else
     DBT_LOG_PATH="$run_output_dir/logs" \
-      setsid flock -x "$STATE_ROOT/executor.lock" dbt build \
+      setsid flock -x "$STATE_ROOT/executor.lock" dbt "$dbt_action" \
         --project-dir "$project_dir" \
         --target-path "$run_output_dir/target" \
         --profiles-dir "$profile_dir" \
@@ -329,7 +329,8 @@ if [ "$#" -gt 0 ]; then
 fi
 case "$action" in
   build) build_run build "$@" ;;
+  run) build_run run "$@" ;;
   run-empty) build_run run-empty "$@" ;;
   stop) stop_run "$@" ;;
-  *) fail DBT_MANAGED_ACTION_INVALID 'Only build, run-empty and stop are supported' ;;
+  *) fail DBT_MANAGED_ACTION_INVALID 'Only build, run, run-empty and stop are supported' ;;
 esac
