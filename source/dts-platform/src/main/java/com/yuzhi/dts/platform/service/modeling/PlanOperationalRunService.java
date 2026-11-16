@@ -362,13 +362,17 @@ public class PlanOperationalRunService {
                 Kind.CONFLICT
             );
         }
-        var pinnedSources = sourceAvailability.pinnedOperationalSources(opened.pipelineRunGroupId());
+        var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId());
+        var pinnedSources = inputSnapshot.sources();
         ModelingSqlReadSetGuard.requireArtifacts(scope.entries(), pinnedSources);
         Optional<PreparedDispatch> existing = runs.findPrepared(
             opened.pipelineRunGroupId()
         );
         if (existing.isPresent()) {
             PreparedDispatch prepared = existing.orElseThrow();
+            if (!inputSnapshot.dependencies().isEmpty()) {
+                scopedProjects.requirePinnedDependencyArtifacts(prepared.projectBundleChecksum(), inputSnapshot.dependencies());
+            }
             ModelRuntimeSpecTokenCodec.IssuedToken restored =
                 tokens.restore(
                     prepared.groupId(),
@@ -415,7 +419,7 @@ public class PlanOperationalRunService {
         String dependencyBundleChecksum = runs.deploymentBundleChecksum(opened.pipelineRunGroupId());
         ScopedCandidateProject project =
             scopedProjects.prepareCandidate(ImportedDbtSourceDefinitions.attach(
-                PinnedDbtSourceArtifacts.attach(scope.entries(), pinnedSources),
+                PinnedDbtSourceArtifacts.attach(OperationalModelDependencies.attach(scope.entries(), inputSnapshot.dependencies()), pinnedSources),
                 pinnedSources,
                 scopedProjects.sourceDefinitions(dependencyBundleChecksum)
             ), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, dependencyBundleChecksum);

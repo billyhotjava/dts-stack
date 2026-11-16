@@ -2,6 +2,8 @@ package com.yuzhi.dts.platform.repository.modeling;
 
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException.Kind;
+import com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Pin;
+import com.yuzhi.dts.platform.service.modeling.OperationalModelDependencies.Relation;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -153,6 +155,77 @@ public class ModelMaterializationSourceSnapshotRepository {
             throw operationalInputMismatch();
         }
         return snapshots;
+    }
+
+    /** One bounded query; newest physical evidence wins before checking the requested version. */
+    public List<Relation> findOperationalDependencyRelations(UUID groupId, List<UUID> modelIds) {
+        if (modelIds.isEmpty()) return List.of();
+        String placeholders = String.join(",", java.util.Collections.nCopies(modelIds.size(), "?"));
+        String sql = """
+            with runtime as (
+                select d.tenant_id, b.environment, d.execution_target_key
+                  from modeling_operational_run_dispatch d
+                  join modeling_plan_execution_binding b on b.tenant_id=d.tenant_id and b.id=d.binding_id
+                   and b.desired_scope_checksum=d.scope_checksum and b.execution_target_key=d.execution_target_key
+                 where d.id=?
+            ), ranked as (
+                select o.model_spec_id, o.model_revision, o.model_checksum,
+                       o.implementation_revision, o.implementation_checksum,
+                       coalesce(ce.dbt_unique_id, be.dbt_unique_id) as dbt_unique_id,
+                       runtime.execution_target_key, o.adapter, o.database_name, o.schema_name, o.identifier,
+                       (o.verified and o.relation_exists and exists (
+                           select 1 from modeling_model_implementation i
+                           join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id
+                            and r.implementation_id=i.id and r.revision=o.implementation_revision
+                            and r.content_checksum=o.implementation_checksum
+                           join modeling_model_spec_revision definition on definition.tenant_id=i.tenant_id
+                            and definition.model_spec_id=i.model_spec_id and definition.revision=o.model_revision
+                            and definition.content_checksum=o.model_checksum and definition.contract_version=2
+                            where i.tenant_id=o.tenant_id and i.model_spec_id=o.model_spec_id
+                       ) and ((o.run_purpose='RELEASE_BUILD' and c.origin not in ('STRUCTURE_BUILD','SCHEMA_ONLY_INTENT')
+                                and d.status='COMPLETED' and p.status in ('BUILT','SUCCEEDED'))
+                           or (o.run_purpose='OPERATIONAL_RUN' and od.status='COMPLETED' and p.status='SUCCEEDED'))
+                         and not exists (
+                           select 1 from modeling_ods_generation_fence f where f.tenant_id=o.tenant_id
+                            and f.model_spec_id=o.model_spec_id and f.execution_target_key=runtime.execution_target_key
+                            and (f.suspended or o.created_date<=f.invalidated_before)
+                       )) as available,
+                       row_number() over (partition by o.model_spec_id
+                           order by o.observed_at desc, o.created_date desc, o.id desc) as rank
+                  from runtime
+                  join modeling_physical_relation_observation o on o.tenant_id=runtime.tenant_id
+                  join modeling_pipeline_run p on p.tenant_id=o.tenant_id and p.id=o.pipeline_run_id
+                   and p.pipeline_run_group_id=o.pipeline_run_group_id and p.run_purpose=o.run_purpose
+                   and p.model_spec_id=o.model_spec_id and p.model_revision=o.model_revision
+                   and p.model_checksum=o.model_checksum and p.implementation_revision=o.implementation_revision
+                   and p.implementation_checksum=o.implementation_checksum
+                  left join modeling_model_release_candidate c on c.tenant_id=o.tenant_id and c.id=o.release_candidate_id
+                  left join modeling_materialization_dispatch d on d.tenant_id=o.tenant_id and d.id=o.pipeline_run_group_id
+                   and d.candidate_id=c.id
+                  left join modeling_model_release_candidate_entry ce on ce.tenant_id=o.tenant_id and ce.candidate_id=c.id
+                   and ce.model_spec_id=o.model_spec_id and ce.revision=o.model_revision and ce.checksum=o.model_checksum
+                   and ce.implementation_revision=o.implementation_revision and ce.implementation_checksum=o.implementation_checksum
+                  left join modeling_operational_run_dispatch od on od.tenant_id=o.tenant_id and od.id=o.pipeline_run_group_id
+                   and od.binding_id=p.execution_binding_id and od.binding_version=p.binding_version
+                  left join modeling_plan_execution_binding b on b.tenant_id=od.tenant_id and b.id=od.binding_id
+                  left join modeling_execution_binding_entry_snapshot be on be.tenant_id=o.tenant_id and be.binding_id=b.id
+                   and be.model_spec_id=o.model_spec_id and be.model_revision=o.model_revision and be.model_checksum=o.model_checksum
+                   and be.implementation_revision=o.implementation_revision and be.implementation_checksum=o.implementation_checksum
+                 where o.model_spec_id in (%s)
+                   and ((o.run_purpose='RELEASE_BUILD' and c.environment=runtime.environment
+                         and c.execution_target_key=runtime.execution_target_key)
+                     or (o.run_purpose='OPERATIONAL_RUN' and b.environment=runtime.environment
+                         and od.execution_target_key=runtime.execution_target_key))
+            ) select * from ranked where rank=1 order by model_spec_id
+            """.formatted(placeholders);
+        List<Object> arguments = new java.util.ArrayList<>();
+        arguments.add(groupId);
+        arguments.addAll(modelIds);
+        return jdbcTemplate.query(sql, (row, number) -> new Relation(
+            new Pin(row.getObject("model_spec_id", UUID.class), row.getInt("model_revision"), row.getString("model_checksum"),
+                row.getInt("implementation_revision"), row.getString("implementation_checksum"), row.getString("dbt_unique_id")),
+            row.getString("execution_target_key"), row.getString("adapter"), row.getString("database_name"),
+            row.getString("schema_name"), row.getString("identifier"), row.getBoolean("available")), arguments.toArray());
     }
 
     /** Resolves a published upstream receipt at all six pins, even after its editor head has advanced. */

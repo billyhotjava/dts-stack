@@ -1,0 +1,201 @@
+{
+  "baseCommit": "d0ead7def176c41146f478a864c1578c85371835",
+  "currentHeadBeforeCheckpoint": "909d9a660e6928bd31985f25df57fb736700a9d4",
+  "environment": "local /opt/prod/s10/s10-stack; Java 21; Maven 3.9.13; amd64",
+  "tests": [
+    {
+      "class": "OperationalModelDependenciesTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationSourceAvailabilityGuardTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanOperationalRunServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanExecutionDeploymentServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanExecutionHealthServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "CandidatePublicationCommitServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "CandidateRollbackCommitServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "DbtScopedProjectServiceTest",
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "DbtScopedProjectDeclarationConflictTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationSourceSnapshotRepositoryTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanOperationalRuntimeSpecServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanOperationalRunArtifactServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationRunArtifactServiceTest",
+      "tests": 53,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationPlanServiceTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "tests": 194,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "sqlIntegrationTests": "COMPILED_NOT_RUN",
+  "formalBuild": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "realPageAcceptance": "NOT_RUN",
+  "graph": "Graph rebuilt; FTS degraded with Invalid UTF-8; process inference budgets remain UNRESOLVED. See graph-results.json after precommit analysis.",
+  "sources": [
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelMaterializationSourceSnapshotRepository.java",
+      "sha256": "5e11a0bd1ee06f90e92db1b57f297b69e355e4af487f10abfcbb0387f5f5c156"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java",
+      "sha256": "7b70aec27a77b513496b897798923c7be6be61d5ef9aee818a9de5910c514437"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionJobDeploymentService.java",
+      "sha256": "c123889ff0b1366f8871e8269f8871e64c6de8cc0e7def533ae9f9d89a708454"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationSourceAvailabilityGuard.java",
+      "sha256": "6bee57f2f30216e13eff43ce094606a0564303f86a60e4b95263d6dd0a30bd43"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanExecutionDeploymentService.java",
+      "sha256": "8a22346e85eec5cf6907b241614fd32be30dc7d23b217d5162917bd1d8275370"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRunService.java",
+      "sha256": "ac805d36759c7416b047639a15198048d05480afdbaa57436d71e65d5e52c2c1"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OperationalModelDependencies.java",
+      "sha256": "d8558dff0109f9c672130278ee9074abccec86233db46253fca0a5bdaf5c4a0a"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/CandidatePublicationRepositoryIT.java",
+      "sha256": "ff72356082066fd104941e3796ee8fba66e8710b834b1d8a12eaf36b43d01d9c"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelMaterializationSourceSnapshotRepositoryTest.java",
+      "sha256": "bb6b5b69acfa8ecdad9d89b97543afcfcffbac5f866ddc1ba6ba0bb5c790b692"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionIsolationPostgresTest.java",
+      "sha256": "aed13ff4e9998af32b87451d321ccb6ee1f0a8cb3e3051a791e6fc70e5253625"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/OperationalModelDependenciesPostgresIT.java",
+      "sha256": "cddb2dfb10358a14dcca7397b9cee678c73d72c5a00257746e345e273b8a77e9"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/CandidatePublicationCommitServiceTest.java",
+      "sha256": "4128f0848fc687e14d1d7b40d5ed513a9a5da6b77c87bbd9f0133e6698038c1e"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/CandidateRollbackCommitServiceTest.java",
+      "sha256": "65a97b0dc99ae51f7ec5b08636b0d282a0662b21f44afd869c52e8446ada6599"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationSourceAvailabilityGuardTest.java",
+      "sha256": "ba83267a4ba103478bc8ad152ba913a7904aa4f46285f8f6fe4846752a03d71e"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanExecutionDeploymentServiceTest.java",
+      "sha256": "ffe288e94f29231723b8dbd73669a320b1f246bf288a08d4e6d37c46696315fc"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanExecutionHealthServiceTest.java",
+      "sha256": "3a3ab2769d16fb2b5ca93f01a9f5f0399cd74ac982462f736e1c5a9e5304c817"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRunServiceTest.java",
+      "sha256": "0fd2a4d913ec3c25c40d5814a6492b17648e3cc8e281dd8675cbcad28cfa927b"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OperationalModelDependenciesTest.java",
+      "sha256": "011552fa81a4b71827003eb9f2b4a1f83b2e5a1d0bc53e6ef9caafbbd2a12908"
+    }
+  ],
+  "newResolverCoverage": {
+    "BRANCH": {
+      "covered": 39,
+      "missed": 5
+    },
+    "LINE": {
+      "covered": 59,
+      "missed": 3
+    }
+  },
+  "newResolverGraphRisk": "UNKNOWN: exact typed usage confirmed in ModelMaterializationSourceAvailabilityGuard and the code tests; absence of resolved callers is not evidence of no use."
+}

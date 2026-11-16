@@ -43,6 +43,9 @@ public class ModelMaterializationSourceAvailabilityGuard {
     private final ModelMaterializationAvailabilityPinRepository pins;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private OperationalModelDependencies operationalDependencies;
+
     public ModelMaterializationSourceAvailabilityGuard(
         ModelMaterializationSourceSnapshotRepository snapshots,
         ModelSpecSourceValidationPort sourceValidation,
@@ -89,7 +92,14 @@ public class ModelMaterializationSourceAvailabilityGuard {
     /** Operational runs use only the published identities captured by their fixed run scope. */
     @Transactional(readOnly = true)
     public List<PinnedSourceDefinition> pinnedOperationalSources(UUID groupId) {
-        return requireCurrent(snapshots.findOperationalInputs(groupId), groupId, false)
+        return pinnedOperationalInputs(groupId).sources();
+    }
+
+    @Transactional(readOnly = true)
+    public OperationalInputs pinnedOperationalInputs(UUID groupId) {
+        List<InputSnapshot> roots = snapshots.findOperationalInputs(groupId);
+        Map<ModelPin, InputSnapshot> external = new java.util.LinkedHashMap<>();
+        List<PinnedSourceDefinition> sources = requireCurrent(roots, groupId, false, external)
             .stream()
             .map(request -> pinnedSource(request, groupId))
             .filter(java.util.Objects::nonNull)
@@ -97,7 +107,15 @@ public class ModelMaterializationSourceAvailabilityGuard {
                 .thenComparing(PinnedSourceDefinition::tableName)
                 .thenComparing(definition -> definition.sourceBindingId().toString()))
             .toList();
+        List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact> dependencies = external.isEmpty()
+            ? List.of() : operationalDependencies.resolve(groupId, roots.getFirst().tenantId(), roots.getFirst().planId(),
+                external.keySet().stream().map(pin -> new OperationalModelDependencies.Pin(pin.modelSpecId(), pin.revision(),
+                    pin.checksum(), pin.implementationRevision(), pin.implementationChecksum(), pin.dbtUniqueId())).toList());
+        return new OperationalInputs(sources, dependencies);
     }
+
+    public record OperationalInputs(List<PinnedSourceDefinition> sources,
+        List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact> dependencies) {}
 
     private PinnedSourceDefinition pinnedSource(PhysicalSourceRequest request, UUID dispatchId) {
         SourceRef source = sourceValidation
@@ -247,6 +265,11 @@ public class ModelMaterializationSourceAvailabilityGuard {
     private List<PhysicalSourceRequest> requireCurrent(
         List<InputSnapshot> roots, UUID boundaryId, boolean allowPublishedHead
     ) {
+        return requireCurrent(roots, boundaryId, allowPublishedHead, null);
+    }
+
+    private List<PhysicalSourceRequest> requireCurrent(List<InputSnapshot> roots, UUID boundaryId,
+        boolean allowPublishedHead, Map<ModelPin, InputSnapshot> external) {
         if (roots == null || roots.isEmpty()) {
             throw unavailable(boundaryId, null, "Materialization input snapshot is missing");
         }
@@ -275,7 +298,8 @@ public class ModelMaterializationSourceAvailabilityGuard {
                     boundaryId,
                     candidateInputs,
                     pending,
-                    allowPublishedHead
+                    allowPublishedHead,
+                    external
                 );
                 case "GENERATED" -> validateGeneratedSources(
                     snapshot,
@@ -421,7 +445,8 @@ public class ModelMaterializationSourceAvailabilityGuard {
         UUID boundaryId,
         Map<ModelPin, InputSnapshot> candidateInputs,
         ArrayDeque<InputSnapshot> pending,
-        boolean allowPublishedHead
+        boolean allowPublishedHead,
+        Map<ModelPin, InputSnapshot> external
     ) {
         for (JsonNode input : inputs) {
             UUID modelSpecId = uuid(input.path("modelSpecId").asText(null));
@@ -443,7 +468,9 @@ public class ModelMaterializationSourceAvailabilityGuard {
                     throw unavailable(boundaryId, owner.modelSpecId(), "An upstream implementation differs from the fixed run scope");
                 }
                 if (!allowPublishedHead) {
-                    throw unavailable(boundaryId, owner.modelSpecId(), "An upstream model is outside the fixed operational scope");
+                    if (external == null) throw unavailable(boundaryId, owner.modelSpecId(), "An upstream model is outside the fixed operational scope");
+                    external.putIfAbsent(pin, owner);
+                    continue;
                 }
                 List<InputSnapshot> published = snapshots.findPublishedInput(
                     owner.tenantId(),

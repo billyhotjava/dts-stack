@@ -68,7 +68,7 @@ class PlanExecutionHealthServiceTest {
 
         assertThat(binding.state()).isEqualTo("ONLINE");
         assertThat(binding.primaryBlocker()).isNull();
-        assertThat(binding.allowedActions()).containsExactly("RUN_NOW");
+        assertThat(binding.allowedActions()).containsExactly("RUN_NOW", "PAUSE");
     }
 
     @Test
@@ -110,7 +110,7 @@ class PlanExecutionHealthServiceTest {
         assertThat(binding.primaryBlocker().owner())
             .isEqualTo("RELEASE_OPERATOR");
         assertThat(binding.allowedActions()).containsExactly(
-            "REPAIR_DEPLOYMENT"
+            "PAUSE", "REPAIR_DEPLOYMENT"
         );
     }
 
@@ -211,7 +211,10 @@ class PlanExecutionHealthServiceTest {
             null,
             null,
             null,
-            null
+            null,
+            1,
+            "c".repeat(64),
+            false
         );
     }
 

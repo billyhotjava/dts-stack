@@ -49,6 +49,7 @@ class ModelMaterializationSourceAvailabilityGuardTest {
     private final ModelMaterializationAvailabilityPinRepository pins = mock(
         ModelMaterializationAvailabilityPinRepository.class
     );
+    private final OperationalModelDependencies dependencies = mock(OperationalModelDependencies.class);
     private ModelMaterializationSourceAvailabilityGuard guard;
 
     @BeforeEach
@@ -60,6 +61,7 @@ class ModelMaterializationSourceAvailabilityGuardTest {
             pins,
             new ObjectMapper()
         );
+        org.springframework.test.util.ReflectionTestUtils.setField(guard, "operationalDependencies", dependencies);
     }
 
     @Test
@@ -131,12 +133,37 @@ class ModelMaterializationSourceAvailabilityGuardTest {
         InputSnapshot root = new InputSnapshot("tenant-a", PLAN, MODEL, 2, "a".repeat(64), "UPSTREAM_MODEL",
             "[{\"modelSpecId\":\"" + upstream + "\",\"revision\":3,\"checksum\":\"" + "b".repeat(64) + "\",\"implementationRevision\":4,\"implementationChecksum\":\"" + "c".repeat(64) + "\",\"dbtUniqueId\":\"model.dts.upstream\"}]", "[]", 4, "c".repeat(64), "model.dts.upstream");
         when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root));
+        var pin = new OperationalModelDependencies.Pin(upstream, 3, "b".repeat(64), 4, "c".repeat(64), "model.dts.upstream");
+        when(dependencies.resolve(DISPATCH, "tenant-a", PLAN, List.of(pin))).thenThrow(
+            new PlanExecutionException("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE", "上游缺少物理计算结果", PlanExecutionException.Kind.CONFLICT));
 
         assertThatThrownBy(() -> guard.pinnedOperationalSources(DISPATCH))
-            .isInstanceOf(ModelReleaseCandidateException.class)
-            .hasMessageContaining("fixed operational scope");
+            .isInstanceOf(PlanExecutionException.class)
+            .hasMessageContaining("物理计算结果");
+        verify(dependencies).resolve(DISPATCH, "tenant-a", PLAN, List.of(pin));
         verify(snapshots).findOperationalInputs(DISPATCH);
         org.mockito.Mockito.verifyNoMoreInteractions(snapshots);
+    }
+
+    @Test
+    void externalModelIsVerifiedAsAPhysicalDependencyWithoutTraversingItsOriginalSources() {
+        UUID upstream = UUID.randomUUID();
+        var pin = new OperationalModelDependencies.Pin(upstream, 3, "b".repeat(64), 4, "c".repeat(64), "model.dts.upstream");
+        InputSnapshot root = new InputSnapshot("tenant-a", PLAN, MODEL, 2, "a".repeat(64), "UPSTREAM_MODEL",
+            "[{\"modelSpecId\":\"" + upstream + "\",\"revision\":3,\"checksum\":\"" + "b".repeat(64)
+            + "\",\"implementationRevision\":4,\"implementationChecksum\":\"" + "c".repeat(64)
+            + "\",\"dbtUniqueId\":\"model.dts.upstream\"}]", "[]", 1, "d".repeat(64), "model.dts.child");
+        when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root));
+        var artifact = new com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact(
+            "models/.dts-pinned-dependencies/upstream.sql", "e".repeat(64), "select * from \"warehouse\".\"dwd\".\"upstream\"");
+        when(dependencies.resolve(DISPATCH, "tenant-a", PLAN, List.of(pin))).thenReturn(List.of(artifact));
+
+        var inputs = guard.pinnedOperationalInputs(DISPATCH);
+        assertThat(inputs.sources()).isEmpty();
+        assertThat(inputs.dependencies()).containsExactly(artifact);
+        verify(snapshots).findOperationalInputs(DISPATCH);
+        org.mockito.Mockito.verifyNoMoreInteractions(snapshots);
+        org.mockito.Mockito.verifyNoInteractions(sourceValidation, catalogAvailability);
     }
 
     @Test
@@ -147,6 +174,39 @@ class ModelMaterializationSourceAvailabilityGuardTest {
             .isInstanceOf(ModelReleaseCandidateException.class)
             .extracting(error -> ((ModelReleaseCandidateException) error).code())
             .isEqualTo(ModelMaterializationSourceAvailabilityGuard.SOURCE_UNAVAILABLE);
+    }
+
+    @Test
+    void aSelectedUpstreamUsesItsFixedInputsWithoutASeparatePhysicalReuseLookup() {
+        InputSnapshot upstream = physical(MODEL);
+        InputSnapshot root = operationalChild(upstream.modelSpecId(), upstream.implementationChecksum());
+        when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root, upstream));
+        when(sourceValidation.isCurrentBindingForExecution("tenant-a", PLAN, SOURCE, "source-version-1")).thenReturn(true);
+        when(sourceValidation.resolveCurrentBindingForExecutionCompiler("tenant-a", PLAN, SOURCE, "source-version-1"))
+            .thenReturn(Optional.of(new SourceRef(SourceKind.TABLE, "public.sales", Layer.ODS, SourceRole.PRIMARY,
+                null, null, null, 0, SOURCE, "source-version-1")));
+
+        var result = guard.pinnedOperationalInputs(DISPATCH);
+        assertThat(result.sources()).hasSize(1);
+        assertThat(result.dependencies()).isEmpty();
+        org.mockito.Mockito.verifyNoInteractions(dependencies);
+    }
+
+    @Test
+    void aMismatchedSelectedImplementationCannotBeReplacedByAnExternalLookup() {
+        InputSnapshot root = operationalChild(MODEL, "d".repeat(64));
+        when(snapshots.findOperationalInputs(DISPATCH)).thenReturn(List.of(root, physical(MODEL)));
+        assertThatThrownBy(() -> guard.pinnedOperationalInputs(DISPATCH))
+            .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("differs from the fixed run scope");
+        org.mockito.Mockito.verifyNoInteractions(dependencies);
+    }
+
+    private InputSnapshot operationalChild(UUID upstream, String implementationChecksum) {
+        return new InputSnapshot("tenant-a", PLAN, UUID.fromString("60000000-0000-0000-0000-000000000006"),
+            1, "f".repeat(64), "UPSTREAM_MODEL",
+            "[{\"modelSpecId\":\"" + upstream + "\",\"revision\":3,\"checksum\":\"" + "b".repeat(64)
+                + "\",\"implementationRevision\":4,\"implementationChecksum\":\"" + implementationChecksum
+                + "\",\"dbtUniqueId\":\"model.dts.upstream\"}]", "[]", 1, "e".repeat(64), "model.dts.child");
     }
 
     @Test

@@ -102,13 +102,24 @@ public class DbtScopedProjectService {
     /** Rebuild runtime overlays only from the dependency bundle captured by explicit deployment. */
     public ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
         String dependencyBundleChecksum) {
+        return prepareCandidate(entries, origin, dependencyBundleChecksum, false);
+    }
+
+    /** Captures a paused task's code; source readiness is checked when a run is prepared. */
+    public ScopedCandidateProject prepareDeployment(List<CandidateArtifactEntry> entries) {
+        return prepareCandidate(entries, CandidateOrigin.BATCH_WORKBENCH, null, true);
+    }
+
+    private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
+        String dependencyBundleChecksum, boolean deferManagedDependencies) {
         java.util.Objects.requireNonNull(origin, "candidate origin is required");
         Path workspaceDir = resolveWorkspaceDir();
         Path dependencyDir = dependencyBundleChecksum == null
             ? workspaceDir : verifyCandidateProject(dependencyBundleChecksum);
         Path scopedRoot = workspaceDir.resolve(SCOPED_ROOT_DIR);
         cleanupScopedRuns(scopedRoot);
-        CandidateOverlay overlay = validateCandidateOverlay(dependencyDir, entries);
+        CandidateOverlay overlay = validateCandidateOverlay(dependencyDir, entries, origin,
+            dependencyBundleChecksum != null, deferManagedDependencies);
         if (origin == CandidateOrigin.STRUCTURE_BUILD &&
             !Files.isRegularFile(workspaceDir.resolve(STRUCTURE_MACRO), LinkOption.NOFOLLOW_LINKS)) {
             throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_MISSING",
@@ -144,6 +155,24 @@ public class DbtScopedProjectService {
         } catch (RuntimeException failure) {
             deleteRecursively(temporary);
             throw failure;
+        }
+    }
+
+    /** Recovered runs retain the physical relations already written into their immutable package. */
+    public void requirePinnedDependencyArtifacts(String bundleChecksum, List<CandidateArtifact> dependencies) {
+        Path project = verifyCandidateProject(bundleChecksum);
+        for (CandidateArtifact dependency : dependencies) {
+            try {
+                String path = candidateArtifactPath(dependency.path());
+                String expected = artifactContent(dependency, null, CandidateOrigin.BATCH_WORKBENCH);
+                if (!Files.readString(project.resolve(path), StandardCharsets.UTF_8).equals(expected)) {
+                    throw new ScopedProjectException("MATERIALIZATION_PINNED_INPUT_DRIFT",
+                        "已准备运行的上游物理目标发生变化，请创建新的运行");
+                }
+            } catch (IOException failure) {
+                throw new ScopedProjectException("MATERIALIZATION_PINNED_INPUT_DRIFT",
+                    "无法读取已准备运行的固定上游物理目标", failure);
+            }
         }
     }
 
@@ -328,7 +357,10 @@ public class DbtScopedProjectService {
 
     private CandidateOverlay validateCandidateOverlay(
         Path workspaceDir,
-        List<CandidateArtifactEntry> requestedEntries
+        List<CandidateArtifactEntry> requestedEntries,
+        CandidateOrigin origin,
+        boolean frozenDependencies,
+        boolean deferManagedDependencies
     ) {
         if (requestedEntries == null || requestedEntries.isEmpty()) {
             throw new ScopedProjectException("MATERIALIZATION_SCOPE_EMPTY", "Candidate artifact scope is empty");
@@ -451,8 +483,6 @@ public class DbtScopedProjectService {
                 );
             }
         }
-        bindManagedDependencyProxies(artifactsByPath, artifactsByNode);
-        validateCandidateDependencyGraph(artifactsByNode);
         Map<String, Path> workspaceNodes = indexResourceFiles(
             workspaceDir.resolve("models"),
             Set.of(".sql")
@@ -461,9 +491,16 @@ public class DbtScopedProjectService {
         for (Map.Entry<String, CandidateArtifact> node : artifactsByNode.entrySet()) {
             Path workspaceNode = workspaceNodes.get(node.getKey());
             if (workspaceNode == null) continue;
+            CandidateArtifact artifact = node.getValue();
+            if (frozenDependencies && artifact.path().startsWith("models/.dts-pinned-dependencies/")
+                && "EPHEMERAL".equals(artifact.nodeKind()) && "ephemeral".equals(artifact.materialization())) continue;
             try {
-                String workspaceChecksum = sha256(Files.readAllBytes(workspaceNode));
-                if (!workspaceChecksum.equals(node.getValue().contentChecksum())) {
+                String workspaceContent = Files.readString(workspaceNode, StandardCharsets.UTF_8);
+                String workspaceChecksum = sha256(workspaceContent.getBytes(StandardCharsets.UTF_8));
+                CandidateArtifactEntry identity = entries.stream()
+                    .filter(entry -> dbtSelector(entry.dbtUniqueId()).equals(node.getKey())).findFirst().orElse(null);
+                boolean exactFrozenArtifact = frozenDependencies && workspaceContent.equals(artifactContent(artifact, identity, origin));
+                if (!workspaceChecksum.equals(artifact.contentChecksum()) && !exactFrozenArtifact) {
                     throw new ScopedProjectException(
                         "MATERIALIZATION_NODE_CONFLICT",
                         "Candidate node conflicts with the dbt workspace: " + node.getKey()
@@ -477,6 +514,8 @@ public class DbtScopedProjectService {
                 );
             }
         }
+        bindManagedDependencyProxies(artifactsByPath, artifactsByNode, deferManagedDependencies);
+        validateCandidateDependencyGraph(artifactsByNode);
         return new CandidateOverlay(
             List.copyOf(entries),
             List.copyOf(selectors),
@@ -531,12 +570,15 @@ public class DbtScopedProjectService {
      */
     private void bindManagedDependencyProxies(
         Map<String, CandidateArtifact> artifactsByPath,
-        Map<String, CandidateArtifact> artifactsByNode
+        Map<String, CandidateArtifact> artifactsByNode,
+        boolean deferBinding
     ) {
         Pattern placeholder = Pattern.compile(
-            "\\A\\{\\{ config\\(materialized='ephemeral', tags=\\['dts-managed-dependency'\\]\\) \\}\\}\\n" +
-            "-- Managed dependency proxy for (model\\.[A-Za-z_][A-Za-z0-9_]*\\.([A-Za-z_][A-Za-z0-9_]*)). Do not rename or delete\\.\\n" +
-            "select 1 as _dts_dependency_placeholder where 1 = 0\\n?\\z"
+            "\\A" + Pattern.quote("{{ config(materialized='ephemeral', tags=['dts-managed-dependency']) }}\n"
+                + "-- Managed dependency proxy for ")
+                + "(model\\.[A-Za-z_][A-Za-z0-9_]*\\.([A-Za-z_][A-Za-z0-9_]*))"
+                + Pattern.quote(". Do not rename or delete.\nselect 1 as _dts_dependency_placeholder where 1 = 0")
+                + "\\n?\\z"
         );
         for (CandidateArtifact artifact : List.copyOf(artifactsByPath.values())) {
             if (!artifact.path().startsWith("models/.dts_dependencies/dts_ref_")) continue;
@@ -545,6 +587,7 @@ public class DbtScopedProjectService {
                 throw new ScopedProjectException("MODEL_DBT_DEPENDENCY_PROXY_INVALID",
                     "Managed upstream placeholder was modified: " + artifact.path());
             }
+            if (deferBinding) continue;
             String selector = match.group(2);
             String proxy = sqlNodeName(artifact.path());
             if (selector.equals(proxy) || !artifactsByNode.containsKey(selector)) {
@@ -743,14 +786,7 @@ public class DbtScopedProjectService {
             CandidateArtifactEntry identity = entriesBySelector.get(
                 sqlNodeName(artifact.path())
             );
-            String content = modelMaterializationConfig(artifact) + (identity == null
-                ? artifact.content()
-                : artifact.content() +
-                (artifact.content().endsWith("\n") ? "" : "\n") +
-                releaseIdentityConfig(identity));
-            if (origin == CandidateOrigin.STRUCTURE_BUILD && sqlNodeName(artifact.path()) != null) {
-                content += (content.endsWith("\n") ? "" : "\n") + structureConfig(artifact, identity);
-            }
+            String content = artifactContent(artifact, identity, origin);
             Files.writeString(
                 target,
                 content,
@@ -759,6 +795,16 @@ public class DbtScopedProjectService {
                 StandardOpenOption.TRUNCATE_EXISTING
             );
         }
+    }
+
+    private String artifactContent(CandidateArtifact artifact, CandidateArtifactEntry identity,
+        CandidateOrigin origin) throws JsonProcessingException {
+        String content = modelMaterializationConfig(artifact) + (identity == null ? artifact.content()
+            : artifact.content() + (artifact.content().endsWith("\n") ? "" : "\n") + releaseIdentityConfig(identity));
+        if (origin == CandidateOrigin.STRUCTURE_BUILD && sqlNodeName(artifact.path()) != null) {
+            content += (content.endsWith("\n") ? "" : "\n") + structureConfig(artifact, identity);
+        }
+        return content;
     }
 
     /**

@@ -131,7 +131,7 @@ public class ModelDefinitionJobDeploymentService {
                     input.publicationId(),input.modelChecksum(),input.implementationId(),
                     input.implementationRevision(),input.implementationChecksum())));
         }
-        var project=projects.prepareCandidate(artifacts);
+        var project=projects.prepareDeployment(artifacts);
         var deployment=deployments.createSnapshot(new DeploymentTarget(tenant,plan,env,target.trim()),entries,
             request.deploymentId(),actor,Instant.now(),project.bundleChecksum(),requestChecksum);
         projects.retainDeploymentProject(project.bundleChecksum());

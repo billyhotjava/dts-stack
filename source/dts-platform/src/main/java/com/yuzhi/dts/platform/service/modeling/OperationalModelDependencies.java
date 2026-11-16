@@ -1,0 +1,117 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
+import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnapshotRepository;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
+/** Reads already computed upstreams without adding them to the task's execution selectors. */
+@Service
+public class OperationalModelDependencies {
+    private final ModelMaterializationSourceSnapshotRepository snapshots;
+    private final ModelingSourceScopeGuard access;
+    private final ModelMaterializationProperties properties;
+
+    public OperationalModelDependencies(ModelMaterializationSourceSnapshotRepository snapshots,
+        ModelingSourceScopeGuard access, ModelMaterializationProperties properties) {
+        this.snapshots = snapshots;
+        this.access = access;
+        this.properties = properties;
+    }
+
+    public List<CandidateArtifact> resolve(UUID groupId, String tenant, UUID planId, List<Pin> requested) {
+        if (requested.isEmpty()) return List.of();
+        Map<UUID, Pin> unique = new LinkedHashMap<>();
+        for (Pin pin : requested) {
+            Pin previous = unique.putIfAbsent(pin.modelSpecId(), pin);
+            if (previous != null && !previous.equals(pin)) throw unavailable("上游模型包含冲突的固定版本");
+        }
+        if (unique.size() > 100) throw unavailable("一次运行最多引用100个外部模型");
+        List<UUID> ids = unique.keySet().stream().sorted().toList();
+        access.requireModels(tenant, planId, ids);
+        List<Relation> observed = snapshots.findOperationalDependencyRelations(groupId, ids);
+        if (observed.size() != unique.size()) throw unavailable("上游模型缺少当前环境的物理计算结果");
+        Map<String, UUID> selectors = new LinkedHashMap<>();
+        List<CandidateArtifact> artifacts = new ArrayList<>();
+        for (Relation relation : observed) {
+            Pin pin = unique.remove(relation.pin().modelSpecId());
+            if (pin == null || !pin.equals(relation.pin()) || !relation.available()
+                || !properties.getExecutionTargetKey().equals(relation.executionTargetKey())
+                || !properties.getAdapter().equalsIgnoreCase(relation.adapter())) {
+                throw unavailable("上游物理结果与任务固定的模型、加工版本或执行目标不一致");
+            }
+            String selector = selector(pin.dbtUniqueId());
+            if (selectors.putIfAbsent(selector, pin.modelSpecId()) != null) throw unavailable("上游模型使用了重复的运行节点名");
+            String sql = "{{ config(materialized='ephemeral', tags=['dts-pinned-dependency'], "
+                + "meta={'modelSpecId': '" + pin.modelSpecId() + "', 'modelRevision': " + pin.modelRevision()
+                + ", 'modelChecksum': '" + pin.modelChecksum() + "', 'implementationRevision': " + pin.implementationRevision()
+                + ", 'implementationChecksum': '" + pin.implementationChecksum() + "'}) }}\n"
+                + "-- model " + pin.modelSpecId() + "/" + pin.modelRevision() + "/" + pin.modelChecksum()
+                + "; implementation " + pin.implementationRevision() + "/" + pin.implementationChecksum() + "\n"
+                + "select * from " + identifier(relation.databaseName()) + "." + identifier(relation.schemaName())
+                + "." + identifier(relation.identifier()) + "\n";
+            artifacts.add(new CandidateArtifact("models/.dts-pinned-dependencies/" + selector + ".sql",
+                checksum(sql), sql, "EPHEMERAL", "ephemeral"));
+        }
+        if (!unique.isEmpty()) throw unavailable("上游模型物理结果不完整");
+        return artifacts.stream().sorted(Comparator.comparing(CandidateArtifact::path)).toList();
+    }
+
+    static List<CandidateArtifactEntry> attach(List<CandidateArtifactEntry> entries, List<CandidateArtifact> dependencies) {
+        if (dependencies.isEmpty()) return entries;
+        if (entries.isEmpty()) throw unavailable("运行模型范围为空");
+        for (CandidateArtifactEntry entry : entries) {
+            String selected = selector(entry.dbtUniqueId());
+            if (dependencies.stream().anyMatch(dependency -> dependency.path().endsWith("/" + selected + ".sql"))) {
+                throw unavailable("上游物理依赖与所选运行节点冲突");
+            }
+        }
+        CandidateArtifactEntry first = entries.getFirst();
+        List<CandidateArtifact> files = new ArrayList<>(first.artifacts());
+        files.addAll(dependencies);
+        List<CandidateArtifactEntry> result = new ArrayList<>(entries);
+        result.set(0, new CandidateArtifactEntry(first.modelSpecId(), first.modelRevision(), first.modelChecksum(),
+            first.implementationRevision(), first.implementationChecksum(), first.dbtUniqueId(), List.copyOf(files)));
+        return List.copyOf(result);
+    }
+
+    private static String selector(String uniqueId) {
+        if (uniqueId == null || !uniqueId.matches("^model\\.[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$")) {
+            throw unavailable("上游模型缺少有效运行节点引用");
+        }
+        return uniqueId.substring(uniqueId.lastIndexOf('.') + 1);
+    }
+
+    private static String identifier(String value) {
+        if (value == null || !value.matches("^[A-Za-z_][A-Za-z0-9_]*$")) throw unavailable("上游物理目标名称无效");
+        return "\"" + value + "\"";
+    }
+
+    private static String checksum(String sql) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(sql.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static PlanExecutionException unavailable(String message) {
+        return new PlanExecutionException("MODEL_OPERATIONAL_UPSTREAM_UNAVAILABLE", message, PlanExecutionException.Kind.CONFLICT);
+    }
+
+    public record Pin(UUID modelSpecId, int modelRevision, String modelChecksum,
+        int implementationRevision, String implementationChecksum, String dbtUniqueId) {}
+    public record Relation(Pin pin, String executionTargetKey, String adapter,
+        String databaseName, String schemaName, String identifier, boolean available) {}
+}

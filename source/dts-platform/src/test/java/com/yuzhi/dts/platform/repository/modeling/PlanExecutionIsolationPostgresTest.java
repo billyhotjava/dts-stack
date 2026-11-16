@@ -45,10 +45,13 @@ class PlanExecutionIsolationPostgresTest {
                 desired_scope_checksum text, desired_deployment_checksum text, deployed_checksum text, dag_id text,
                 deployment_status text, activation_required boolean, airflow_paused boolean, created_by text, created_date timestamptz,
                 last_modified_by text, last_modified_date timestamptz, last_error_code text, last_error_message text,
-                unique(tenant_id, plan_id, environment, execution_target_key));
+                job_key text, job_revision int, dependency_bundle_checksum text, deployment_request_checksum text,
+                unique(tenant_id, plan_id, environment, execution_target_key, job_key, job_revision));
             create table modeling_plan_execution_binding_entry (id uuid primary key, tenant_id text, binding_id uuid,
                 model_spec_id uuid, published_release_id uuid, model_revision int, dbt_unique_id text, target_identifier text,
-                artifact_checksum text, dependency_snapshot_checksum text, created_date timestamptz);
+                artifact_checksum text, dependency_snapshot_checksum text, created_date timestamptz,
+                definition_publication_id uuid, model_checksum text, implementation_id uuid,
+                implementation_revision int, implementation_checksum text);
             create table modeling_pipeline_run (id uuid primary key, tenant_id text, model_spec_id uuid, idempotency_key text,
                 status text, airflow_dag_id text, airflow_run_id text, dbt_selector text, target text, started_date timestamptz,
                 version int, created_date timestamptz, last_modified_date timestamptz, plan_id uuid, model_revision int,
@@ -68,19 +71,40 @@ class PlanExecutionIsolationPostgresTest {
         UUID implementation = UUID.randomUUID();
         jdbc.update("insert into modeling_model_spec_revision values ('t', ?, 2, ?, ?::jsonb)",
             model, publishedChecksum, "{\"fields\":[{\"name\":\"account_id\"}]}");
-        jdbc.update("insert into modeling_model_implementation values (?, 't', ?, 2, 1, ?, 'DESIGNER_GENERATED', 'model.budget')",
+        jdbc.update("insert into modeling_model_implementation values (?, 't', ?, 2, 1, ?, 'DESIGNER_GENERATED', 'model.dts.budget')",
             implementation, model, "e".repeat(64));
         jdbc.update("insert into modeling_model_implementation_revision values ('t', ?, 1, ?, 'DESIGNER_GENERATED')",
             implementation, "e".repeat(64));
-        jdbc.update("insert into modeling_dbt_artifact values (?, ?, 2, ?, 1, 'DESIGNER_GENERATED', 'model.budget', " +
+        jdbc.update("insert into modeling_dbt_artifact values (?, ?, 2, ?, 1, 'DESIGNER_GENERATED', 'model.dts.budget', " +
             "'budget', 'models/budget.sql', ?, 'select 42 as account_id', 'MODEL', 'table', 'SQL', 'COMPILED')",
             UUID.randomUUID(), model, publishedChecksum, "f".repeat(64));
         String facts = new ObjectMapper().writeValueAsString(java.util.Map.of(
-            "executionTargetKey", "warehouse", "environment", "prod", "dbtUniqueId", "model.budget", "targetIdentifier", "budget",
+            "executionTargetKey", "warehouse", "environment", "prod", "dbtUniqueId", "model.dts.budget", "targetIdentifier", "budget",
             "artifactChecksum", "c".repeat(64), "dependencySnapshotChecksum", "d".repeat(64), "physicalAssetId", UUID.randomUUID(),
             "implementationRevision", 1, "implementationChecksum", "e".repeat(64)));
         jdbc.update("insert into modeling_model_lifecycle_event values (?, 't', ?, 2, ?, 'RELEASE', 'PUBLISHED', ?::jsonb, now())", release, model, publishedChecksum, facts);
         jdbc.update("insert into modeling_model_release_candidate values (?, 't', ?, 'prod', 'warehouse', 'PUBLISHED', now())", candidateId, plan);
+        jdbc.execute("""
+            alter table modeling_model_spec_revision add column contract_version int default 2;
+            alter table modeling_model_implementation add column plan_id uuid;
+            alter table modeling_model_implementation_revision add column materialization text default 'table';
+            alter table modeling_model_implementation_revision add column input_mode text default 'GENERATED';
+            alter table modeling_model_implementation_revision add column inputs_json jsonb default '[]';
+            alter table modeling_model_implementation_revision add column field_mappings_json jsonb default '[]';
+            alter table modeling_model_implementation_revision add column settings_json jsonb default '{}';
+            alter table modeling_dbt_artifact add column plan_id uuid;
+            alter table modeling_model_lifecycle_event add column plan_id uuid;
+            create table modeling_model_definition_event (id uuid,tenant_id text,model_spec_id uuid,
+                model_revision int,model_checksum text,action text);
+            """);
+        jdbc.update("update modeling_model_implementation set plan_id=?", plan);
+        jdbc.update("update modeling_dbt_artifact set plan_id=?", plan);
+        jdbc.update("update modeling_model_lifecycle_event set plan_id=?", plan);
+        try (var resource = getClass().getResourceAsStream("/config/liquibase/changelog/20261116_07_definition_execution_binding.xml")) {
+            String changelog = new String(java.util.Objects.requireNonNull(resource).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            int start = changelog.indexOf("CREATE VIEW modeling_execution_binding_entry_snapshot");
+            jdbc.execute(changelog.substring(start, changelog.indexOf(';', start) + 1));
+        }
         var candidate=mock(CandidateView.class);
         when(candidate.id()).thenReturn(candidateId); when(candidate.tenantId()).thenReturn("t"); when(candidate.planId()).thenReturn(plan);
         when(candidate.environment()).thenReturn("prod"); when(candidate.executionTargetKey()).thenReturn("warehouse");
@@ -90,14 +114,15 @@ class PlanExecutionIsolationPostgresTest {
         assertThat(deployments.publishedTargets("other", plan)).isEmpty();
         var scope=publications.loadPublishedScope(candidate);
         assertThat(scope).hasSize(1); assertThat(scope.getFirst().modelRevision()).isEqualTo(2);
-        tx.executeWithoutResult(status -> publications.rebuildManualBinding(candidate, scope, "operator", Instant.now()));
+        UUID deploymentId = UUID.randomUUID();
+        tx.executeWithoutResult(status -> deployments.createSnapshot(candidate, scope, deploymentId, "operator", Instant.now(), "f".repeat(64)));
         var binding=deployments.bindings("t", plan, false).getFirst();
         assertThat(binding.status()).isEqualTo("DEPLOYING");
         assertThat(new PlanExecutionBindingRepository(jdbc).requiresActivation(binding.id())).isTrue();
         assertThat(jdbc.queryForObject("select airflow_paused from modeling_plan_execution_binding", Boolean.class)).isTrue();
-        // Same-scope explicit redeployment must still advance CAS and return to the paused deployment state.
-        tx.executeWithoutResult(status -> publications.rebuildManualBinding(candidate, scope, "operator", Instant.now()));
-        assertThat(deployments.bindings("t", plan, false).getFirst().version()).isEqualTo(2);
+        // Replaying a request keeps its independent immutable deployment and control version.
+        assertThat(deployments.replay("t", plan, deploymentId, "operator", java.util.List.of(release))).isPresent();
+        assertThat(deployments.bindings("t", plan, false).getFirst().version()).isEqualTo(1);
         jdbc.update("update modeling_plan_execution_binding set deployment_status='ACTIVE', deployed_checksum=desired_deployment_checksum");
         binding=deployments.bindings("t", plan, false).getFirst();
         assertThat(deployments.enable("t", binding, "operator")).isTrue();
@@ -113,7 +138,7 @@ class PlanExecutionIsolationPostgresTest {
 
         // The deployed implementation remains runnable after both editable heads move.
         jdbc.update("update modeling_model_implementation set model_revision=3, implementation_revision=2, " +
-            "current_implementation_checksum=?, ownership='DBT_MANAGED', dbt_unique_id='model.changed'",
+            "current_implementation_checksum=?, ownership='DBT_MANAGED', dbt_unique_id='model.dts.changed'",
             "9".repeat(64));
         var runs = new PlanOperationalRunRepository(jdbc);
         UUID groupId = jdbc.queryForObject("select pipeline_run_group_id from modeling_pipeline_run", UUID.class);
@@ -121,14 +146,14 @@ class PlanExecutionIsolationPostgresTest {
         assertThat(artifact.modelRevision()).isEqualTo(2);
         assertThat(artifact.implementationRevision()).isEqualTo(1);
         assertThat(artifact.implementationChecksum()).isEqualTo("e".repeat(64));
-        assertThat(artifact.dbtUniqueId()).isEqualTo("model.budget");
+        assertThat(artifact.dbtUniqueId()).isEqualTo("model.dts.budget");
         assertThat(artifact.artifacts().getFirst().content()).isEqualTo("select 42 as account_id");
         UUID lease = UUID.randomUUID();
         jdbc.update("insert into modeling_dbt_runtime_profile_lease values (?, 't', 'test-credential-version')", lease);
         jdbc.update("update modeling_operational_run_dispatch set profile_lease_id=?, status='SUBMITTED'", lease);
         var evidence = runs.loadEvidenceScope(groupId).entries().getFirst();
         assertThat(evidence.implementationMode()).isEqualTo("DESIGNER_GENERATED");
-        assertThat(evidence.dbtUniqueId()).isEqualTo("model.budget");
+        assertThat(evidence.dbtUniqueId()).isEqualTo("model.dts.budget");
         assertThat(evidence.expectedColumns()).containsExactly("account_id");
 
         UUID missingModel = UUID.randomUUID();

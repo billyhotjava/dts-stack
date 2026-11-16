@@ -95,7 +95,7 @@ public class PlanExecutionDeploymentService {
                 "所选模型包含重复产出表，请调整执行范围", Kind.CONFLICT);
         }
         access.requireOperation(tenant, selected.stream().map(PublishedModelBinding::modelSpecId).toList(), actor);
-        var project = scopedProjects.prepareCandidate(deployments.artifacts(candidate, selected));
+        var project = scopedProjects.prepareDeployment(deployments.artifacts(candidate, selected));
         var result = deployments.createSnapshot(candidate, selected, request.deploymentId(), actor, Instant.now(), project.bundleChecksum());
         scopedProjects.retainDeploymentProject(project.bundleChecksum());
         return result;

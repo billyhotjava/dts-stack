@@ -66,7 +66,7 @@ class CandidatePublicationCommitServiceTest {
         verify(modelSpecs, never()).findCurrent(anyString(), any());
         verify(lifecycle, never()).findImplementation(anyString(), any());
         verify(publications, never()).registerModel(any(), any(), any(), any(), any(), anyString(), any());
-        verify(publications, never()).rebuildManualBinding(any(), any(), anyString(), any());
+        verify(publications, never()).loadPublishedScope(any());
         ArgumentCaptor<PlatformEventRequest> event = ArgumentCaptor.forClass(PlatformEventRequest.class);
         verify(outbox).publishInternal(event.capture());
         assertThat(event.getValue().payload()).containsEntry("entryCount", 1).containsEntry("assetRegistrationState", "PENDING");

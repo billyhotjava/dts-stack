@@ -7,6 +7,7 @@ import com.yuzhi.dts.platform.repository.modeling.*;
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationRepository.PublishedModelBinding;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.Binding;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.*;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.DeployRequest;
@@ -23,40 +24,54 @@ class PlanExecutionDeploymentServiceTest {
     final ReleaseDutyResolver duties = mock(ReleaseDutyResolver.class);
     final PlanExecutionHealthService health = mock(PlanExecutionHealthService.class);
     final AirflowClient airflow = mock(AirflowClient.class);
-    final PlanExecutionDeploymentService service = new PlanExecutionDeploymentService(deployments, candidates, publications, models, access, duties, health, airflow);
-    final UUID plan = UUID.randomUUID(), id = UUID.randomUUID(), release = UUID.randomUUID(), model = UUID.randomUUID();
+    final DbtScopedProjectService projects = mock(DbtScopedProjectService.class);
+    final PlanExecutionDeploymentService service = new PlanExecutionDeploymentService(deployments, candidates, publications, models, access, duties, health, airflow, projects);
+    final UUID plan = UUID.randomUUID(), id = UUID.randomUUID(), release = UUID.randomUUID(), model = UUID.randomUUID(), deploymentId = UUID.randomUUID();
     final CandidateView candidate = mock(CandidateView.class);
-    final PublishedModelBinding entry = new PublishedModelBinding(model, release, 2, "model.a", "a", "checksum", "dependencies", UUID.randomUUID());
+    final PublishedModelBinding entry = new PublishedModelBinding(model, release, 2, "model.dts.a", "a", "a".repeat(64), "b".repeat(64), UUID.randomUUID());
     @BeforeEach void setup() {
         when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_OPERATOR));
         when(access.canMaintain("t", plan, "a")).thenReturn(true);
         when(candidates.find("t", id)).thenReturn(Optional.of(candidate));
-        when(candidate.planId()).thenReturn(plan); when(candidate.id()).thenReturn(id);
+        when(candidate.tenantId()).thenReturn("t"); when(candidate.planId()).thenReturn(plan); when(candidate.id()).thenReturn(id);
         when(candidate.status()).thenReturn(DeliveryStatus.PUBLISHED); when(candidate.version()).thenReturn(9);
         when(candidate.environment()).thenReturn("prod"); when(candidate.executionTargetKey()).thenReturn("target");
         when(publications.loadPublishedScope(candidate)).thenReturn(List.of(entry));
+        when(deployments.artifacts(candidate, List.of(entry))).thenReturn(List.of());
+        when(projects.prepareDeployment(List.of())).thenReturn(new DbtScopedProjectService.ScopedCandidateProject(
+            "/frozen/project", "a", "f".repeat(64), List.of()));
+        when(deployments.createSnapshot(eq(candidate), eq(List.of(entry)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64))))
+            .thenReturn(new PlanExecutionDeploymentRepository.Deployment(deploymentId, 1, "c".repeat(64), false));
     }
-    DeployRequest request(int version) { return new DeployRequest(id, 9, List.of(release), version); }
+    DeployRequest request() { return new DeployRequest(id, 9, List.of(release), deploymentId); }
     @Test void deploymentRequiresAnExplicitFrozenSelection() {
-        service.deploy("t", "a", plan, request(0));
+        service.deploy("t", "a", plan, request());
         verify(access).requireOperation("t", List.of(model), "a");
-        verify(publications).rebuildManualBinding(eq(candidate), eq(List.of(entry)), eq("a"), any());
+        verify(deployments).createSnapshot(eq(candidate), eq(List.of(entry)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
+        verify(projects).retainDeploymentProject("f".repeat(64));
         verifyNoInteractions(airflow);
     }
     @Test void changedReleaseScopeCannotSilentlyDeploy() {
-        assertThatThrownBy(() -> service.deploy("t", "a", plan, new DeployRequest(id, 9, List.of(UUID.randomUUID()), 0)))
+        assertThatThrownBy(() -> service.deploy("t", "a", plan, new DeployRequest(id, 9, List.of(UUID.randomUUID()), deploymentId)))
             .isInstanceOf(PlanExecutionException.class);
-        verify(publications, never()).rebuildManualBinding(any(), any(), any(), any());
+        verify(deployments, never()).createSnapshot(any(CandidateView.class), anyList(), any(), anyString(), any(), anyString());
     }
-    @Test void activeRunOrBindingDriftPreventsReplacement() {
-        when(deployments.bindings("t", plan, true)).thenReturn(List.of(new Binding(UUID.randomUUID(), 3, "prod", "target", "dag", "ACTIVE", true)));
-        assertThatThrownBy(() -> service.deploy("t", "a", plan, request(3))).isInstanceOf(PlanExecutionException.class);
+    @Test void newPausedDeploymentDoesNotReplaceAnExistingActiveTask() {
+        service.deploy("t", "a", plan, request());
+        verify(deployments).createSnapshot(eq(candidate), eq(List.of(entry)), eq(deploymentId), eq("a"), any(), eq("f".repeat(64)));
+        verify(deployments, never()).bindings(anyString(), any(), anyBoolean());
         verifyNoInteractions(airflow);
-        verify(publications, never()).rebuildManualBinding(any(), any(), any(), any());
+    }
+    @Test void repeatedRequestUsesItsFixedTaskAndRechecksAuthorization() {
+        var fixed = new PlanExecutionDeploymentRepository.Deployment(deploymentId, 2, "c".repeat(64), true);
+        when(deployments.replay("t", plan, deploymentId, "a", List.of(release))).thenReturn(Optional.of(fixed));
+        org.assertj.core.api.Assertions.assertThat(service.deploy("t", "a", plan, request())).isSameAs(fixed);
+        verify(access).requireBindingOperation("t", plan, deploymentId, "a");
+        verifyNoInteractions(publications, projects, airflow);
     }
     @Test void publisherWithoutOperatorDutyCannotDeploy() {
         when(duties.currentDuties()).thenReturn(Set.of());
-        assertThatThrownBy(() -> service.deploy("t", "a", plan, request(0))).isInstanceOf(PlanExecutionException.class);
+        assertThatThrownBy(() -> service.deploy("t", "a", plan, request())).isInstanceOf(PlanExecutionException.class);
         verifyNoInteractions(candidates, publications, airflow);
     }
     @Test void enableRequiresVersionAndServerReadyAction() {

@@ -68,7 +68,7 @@ class CandidatePublicationRepositoryIT {
     private PlatformEventOutboxService outbox;
 
     @Test
-    void rebuildsOnlyTheRequestedEnvironmentRollsBackAtomicallyAndRejectsLegacyFacts() {
+    void explicitDeploymentFreezesOnlySelectedModelsAndKeepsIndependentTaskRevisions() {
         TestScope scope = TestScope.create();
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         try {
@@ -79,103 +79,33 @@ class CandidatePublicationRepositoryIT {
                 seedPublishedModel(scope, scope.testModelId(), scope.testReleaseId(), "TEST", true);
             });
             CandidateView candidate = candidate(scope);
-            PublishedModelBinding committed = new PublishedModelBinding(
-                scope.prodModelId(),
-                scope.prodReleaseId(),
-                1,
-                dbtUniqueId(scope.prodModelId()),
-                targetIdentifier(scope.prodModelId()),
-                "c".repeat(64),
-                "d".repeat(64)
-            );
-
-            assertThatThrownBy(() ->
-                transaction.executeWithoutResult(status -> {
-                    publications.rebuildManualBinding(
-                        candidate,
-                        List.of(committed),
-                        "release-operator",
-                        NOW
-                    );
-                    throw new IllegalStateException("inject-after-binding");
-                })
-            )
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("inject-after-binding");
+            PublishedModelBinding selected = new PublishedModelBinding(scope.prodModelId(), scope.prodReleaseId(), 1,
+                dbtUniqueId(scope.prodModelId()), targetIdentifier(scope.prodModelId()), "c".repeat(64), "d".repeat(64));
+            var deployments = new PlanExecutionDeploymentRepository(jdbcTemplate);
+            UUID first = UUID.randomUUID();
+            assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+                deployments.createSnapshot(candidate, List.of(selected), first, "release-operator", NOW, "f".repeat(64));
+                throw new IllegalStateException("inject-after-binding");
+            })).hasMessage("inject-after-binding");
             assertThat(bindingCount(scope)).isZero();
 
-            transaction.executeWithoutResult(status ->
-                publications.rebuildManualBinding(
-                    candidate,
-                    List.of(committed),
-                    "release-operator",
-                    NOW
-                )
-            );
-            assertThat(bindingCount(scope)).isEqualTo(1);
-            assertThat(bindingDagId(scope))
-                .matches("dts_plan_[0-9a-f]{32}")
-                .doesNotContain("release_build");
-            assertThat(bindingModelIds(scope))
-                .containsExactlyInAnyOrder(scope.prodModelId(), scope.secondProdModelId());
-
-            String operationalChecksum = bindingDeploymentChecksum(scope);
-            transaction.executeWithoutResult(status ->
-                jdbcTemplate.update(
-                    """
-                    update modeling_plan_execution_binding
-                       set dag_id = 'dts_release_build_postgres_primary',
-                           desired_deployment_checksum = ?,
-                           deployed_checksum = ?,
-                           deployment_status = 'ACTIVE'
-                     where tenant_id = ? and plan_id = ? and environment = 'PROD'
-                       and execution_target_key = ?
-                    """,
-                    "e".repeat(64),
-                    "e".repeat(64),
-                    scope.tenantId(),
-                    scope.planId(),
-                    TARGET_KEY
-                )
-            );
-            transaction.executeWithoutResult(status ->
-                publications.rebuildManualBinding(
-                    candidate,
-                    List.of(committed),
-                    "release-operator",
-                    NOW.plusSeconds(1)
-                )
-            );
-            assertThat(bindingDagId(scope)).matches("dts_plan_[0-9a-f]{32}");
-            assertThat(bindingDeploymentChecksum(scope))
-                .isEqualTo(operationalChecksum)
-                .isNotEqualTo("e".repeat(64));
-            assertThat(bindingVersion(scope)).isEqualTo(2);
+            transaction.executeWithoutResult(status -> deployments.createSnapshot(candidate, List.of(selected),
+                first, "release-operator", NOW, "f".repeat(64)));
+            assertThat(bindingModelIds(scope)).containsExactly(scope.prodModelId());
+            assertThat(bindingDagId(scope)).isEqualTo("dts_plan_" + first.toString().replace("-", ""));
+            assertThat(bindingVersion(scope)).isEqualTo(1);
             assertThat(bindingDeploymentStatus(scope)).isEqualTo("DEPLOYING");
+            String firstChecksum = bindingDeploymentChecksum(scope);
 
-            transaction.executeWithoutResult(status ->
-                jdbcTemplate.update(
-                    "update modeling_model_lifecycle_event set details_json = '{}'::jsonb where id = ?",
-                    scope.testReleaseId()
-                )
-            );
-            assertThatThrownBy(() ->
-                transaction.executeWithoutResult(status ->
-                    publications.rebuildManualBinding(
-                        candidate,
-                        List.of(committed),
-                        "release-operator",
-                        NOW.plusSeconds(1)
-                    )
-                )
-            )
-                .isInstanceOf(ModelReleaseCandidateException.class)
-                .satisfies(error ->
-                    assertThat(((ModelReleaseCandidateException) error).code())
-                        .isEqualTo("MODEL_PLAN_BINDING_RELEASE_FACTS_REQUIRED")
-                );
-            assertThat(bindingModelIds(scope))
-                .containsExactlyInAnyOrder(scope.prodModelId(), scope.secondProdModelId());
+            // Unselected publication metadata cannot silently expand an existing task.
+            jdbcTemplate.update("update modeling_model_lifecycle_event set details_json='{}'::jsonb where id=?", scope.testReleaseId());
+            UUID second = UUID.randomUUID();
+            transaction.executeWithoutResult(status -> deployments.createSnapshot(candidate, List.of(selected),
+                second, "release-operator", NOW.plusSeconds(1), "f".repeat(64)));
+            assertThat(bindingCount(scope)).isEqualTo(2);
+            assertThat(jdbcTemplate.queryForObject("select job_revision from modeling_plan_execution_binding where id=?", Integer.class, second)).isEqualTo(2);
+            assertThat(jdbcTemplate.queryForObject("select desired_deployment_checksum from modeling_plan_execution_binding where id=?", String.class, first)).isEqualTo(firstChecksum);
+            assertThat(jdbcTemplate.queryForObject("select count(*) from modeling_plan_execution_binding_entry where binding_id=?", Integer.class, second)).isEqualTo(1);
         } finally {
             transaction.executeWithoutResult(status -> cleanup(scope));
         }
@@ -2068,12 +1998,7 @@ class CandidatePublicationRepositoryIT {
                 )
             );
         }
-        publications.rebuildManualBinding(
-            candidate,
-            List.copyOf(bindings),
-            "release-operator",
-            NOW
-        );
+        // Publication records facts only; task deployment is an explicit, separate command.
         outbox.publishInternal(
             new PlatformEventRequest(
                 eventId,
@@ -2180,8 +2105,7 @@ class CandidatePublicationRepositoryIT {
                 scope.planId()
             )
         ).isEqualTo(visibleCount);
-        assertThat(bindingCount(scope))
-            .isEqualTo(visibleCount == 0 ? 0 : 1);
+        assertThat(bindingCount(scope)).isZero();
         assertThat(
             jdbcTemplate.queryForObject(
                 """
@@ -2199,7 +2123,7 @@ class CandidatePublicationRepositoryIT {
                 scope.planId(),
                 TARGET_KEY
             )
-        ).isEqualTo(visibleCount);
+        ).isZero();
         assertThat(
             jdbcTemplate.queryForObject(
                 "select count(*) from platform_event_outbox where event_id = ?",

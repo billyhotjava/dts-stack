@@ -61,7 +61,7 @@ class PlanOperationalRunServiceTest {
         ).thenReturn(opened);
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
-        when(fixture.scoped.prepareCandidate(List.of())).thenReturn(
+        when(fixture.scoped.prepareCandidate(List.of(), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, "e".repeat(64))).thenReturn(
             new DbtScopedProjectService.ScopedCandidateProject(
                 "/server-owned/project",
                 "dim_finance",
@@ -163,7 +163,7 @@ class PlanOperationalRunServiceTest {
         assertThat(result.status()).isEqualTo("COMPLETED");
         assertThat(result.replayed()).isTrue();
         verify(fixture.runs, never()).loadScope(any());
-        verify(fixture.scoped, never()).prepareCandidate(any());
+        verify(fixture.scoped, never()).prepareCandidate(any(), any(), any());
         verify(fixture.airflow, never()).getDagRun(any(), any());
         verify(fixture.airflow, never()).triggerDag(any(), any());
     }
@@ -190,7 +190,7 @@ class PlanOperationalRunServiceTest {
         ).thenReturn(opened("PENDING", false));
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
-        when(fixture.scoped.prepareCandidate(List.of())).thenReturn(
+        when(fixture.scoped.prepareCandidate(List.of(), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, "e".repeat(64))).thenReturn(
             new DbtScopedProjectService.ScopedCandidateProject(
                 "/server-owned/project",
                 "dim_finance",
@@ -242,7 +242,7 @@ class PlanOperationalRunServiceTest {
 
         verify(fixture.runs).markSubmitted(GROUP_ID, NOW);
         verify(fixture.airflow, never()).triggerDag(any(), any());
-        verify(fixture.scoped, never()).prepareCandidate(any());
+        verify(fixture.scoped, never()).prepareCandidate(any(), any(), any());
     }
 
     @Test
@@ -252,7 +252,7 @@ class PlanOperationalRunServiceTest {
         when(fixture.airflow.getDagRun("dts_plan_binding", "run-1")).thenReturn(Optional.empty());
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
-        when(fixture.scoped.prepareCandidate(List.of())).thenThrow(new DbtScopedProjectService.ScopedProjectException("MATERIALIZATION_ARTIFACT_INVALID", "invalid"));
+        when(fixture.scoped.prepareCandidate(List.of(), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, "e".repeat(64))).thenThrow(new DbtScopedProjectService.ScopedProjectException("MATERIALIZATION_ARTIFACT_INVALID", "invalid"));
 
         assertThat(fixture.service.reconcilePendingManualRuns()).isEqualTo(1);
 
@@ -289,10 +289,10 @@ class PlanOperationalRunServiceTest {
         ));
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
         UUID sourceId = UUID.randomUUID();
-        when(fixture.sources.pinnedOperationalSources(GROUP_ID)).thenReturn(List.of(
+        when(fixture.sources.pinnedOperationalInputs(GROUP_ID)).thenReturn(new ModelMaterializationSourceAvailabilityGuard.OperationalInputs(List.of(
             new ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition(sourceId, "pinned-v1", "public", "public", "sales")
-        ));
-        when(fixture.scoped.prepareCandidate(any())).thenThrow(
+        ), List.of()));
+        when(fixture.scoped.prepareCandidate(any(), any(), any())).thenThrow(
             new DbtScopedProjectService.ScopedProjectException("MATERIALIZATION_BUNDLE_WRITE_FAILED", "fixture stop after capture")
         );
 
@@ -304,7 +304,7 @@ class PlanOperationalRunServiceTest {
             && entries.getFirst().artifacts().getFirst().content().contains("schema: public")
             && entries.getFirst().artifacts().getFirst().content().contains("- name: sales")
             && entries.getFirst().artifacts().getFirst().content().contains(sourceId + "/pinned-v1")
-        ));
+        ), eq(ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH), eq("e".repeat(64)));
         assertThat(entry.artifacts()).isEmpty();
         verify(fixture.airflow, never()).triggerDag(any(), any());
     }
@@ -316,7 +316,7 @@ class PlanOperationalRunServiceTest {
         when(fixture.airflow.getDagRun("dts_plan_binding", "run-1")).thenReturn(Optional.empty());
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
-        when(fixture.sources.pinnedOperationalSources(GROUP_ID)).thenThrow(new ModelReleaseCandidateException(
+        when(fixture.sources.pinnedOperationalInputs(GROUP_ID)).thenThrow(new ModelReleaseCandidateException(
             ModelMaterializationSourceAvailabilityGuard.SOURCE_UNAVAILABLE, "pinned source unavailable",
             ModelReleaseCandidateException.Kind.UNPROCESSABLE, Map.of()
         ));
@@ -324,7 +324,7 @@ class PlanOperationalRunServiceTest {
         fixture.service.reconcilePendingManualRuns();
 
         verify(fixture.runs).markUnknown(GROUP_ID, ModelMaterializationSourceAvailabilityGuard.SOURCE_UNAVAILABLE, NOW);
-        verify(fixture.scoped, never()).prepareCandidate(any());
+        verify(fixture.scoped, never()).prepareCandidate(any(), any(), any());
         verify(fixture.airflow, never()).triggerDag(any(), any());
     }
 
@@ -335,7 +335,7 @@ class PlanOperationalRunServiceTest {
         when(fixture.airflow.getDagRun("dts_plan_binding", "run-1")).thenReturn(Optional.empty());
         when(fixture.runs.loadScope(GROUP_ID)).thenReturn(scope());
         when(fixture.runs.findPrepared(GROUP_ID)).thenReturn(Optional.empty());
-        when(fixture.sources.pinnedOperationalSources(GROUP_ID)).thenThrow(new PlanExecutionException(
+        when(fixture.sources.pinnedOperationalInputs(GROUP_ID)).thenThrow(new PlanExecutionException(
             "MODEL_OPERATIONAL_SOURCE_SNAPSHOT_MISSING", "Missing published input snapshot", PlanExecutionException.Kind.CONFLICT
         ));
 
@@ -352,6 +352,10 @@ class PlanOperationalRunServiceTest {
         DbtScopedProjectService scoped =
             mock(DbtScopedProjectService.class);
         ModelMaterializationSourceAvailabilityGuard sources = mock(ModelMaterializationSourceAvailabilityGuard.class);
+        when(sources.pinnedOperationalInputs(GROUP_ID)).thenReturn(
+            new ModelMaterializationSourceAvailabilityGuard.OperationalInputs(List.of(), List.of()));
+        when(runs.deploymentBundleChecksum(GROUP_ID)).thenReturn("e".repeat(64));
+        when(scoped.sourceDefinitions("e".repeat(64))).thenReturn(Set.of());
         ModelRuntimeSpecTokenCodec tokens =
             mock(ModelRuntimeSpecTokenCodec.class);
         AirflowClient airflow = mock(AirflowClient.class);

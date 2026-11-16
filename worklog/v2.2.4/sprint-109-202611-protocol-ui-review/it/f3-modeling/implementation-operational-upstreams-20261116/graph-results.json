@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "scope": "all",
+      "summary": {
+        "changed_count": 162,
+        "affected_count": 0,
+        "changed_files": 22,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processCoverage": "UNRESOLVED"
+    },
+    {
+      "scope": "staged",
+      "summary": {
+        "changed_count": 162,
+        "affected_count": 0,
+        "changed_files": 22,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processCoverage": "UNRESOLVED"
+    },
+    {
+      "scope": "staged",
+      "summary": {
+        "changed_count": 162,
+        "affected_count": 0,
+        "changed_files": 22,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processCoverage": "UNRESOLVED"
+    }
+  ],
+  "fullTextSearch": "DEGRADED_INVALID_UTF8",
+  "processInference": "UNRESOLVED: whole-repository process ranking, branch/depth and cross-language budgets remain; zero is not an all-clear"
+}
