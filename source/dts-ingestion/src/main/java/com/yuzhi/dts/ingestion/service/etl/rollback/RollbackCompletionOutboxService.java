@@ -76,6 +76,7 @@ public class RollbackCompletionOutboxService {
     }
 
     @Scheduled(
+        scheduler = "ingestionRollbackDispatchScheduler",
         initialDelayString = "${dts.ingestion.rollback-outbox-initial-delay-ms:5000}",
         fixedDelayString = "${dts.ingestion.rollback-outbox-poll-ms:5000}"
     )

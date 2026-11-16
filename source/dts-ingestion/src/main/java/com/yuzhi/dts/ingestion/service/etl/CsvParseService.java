@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class CsvParseService {
 
-    private static final int MAX_ROWS = 100_000;
+    private static final int MAX_ROWS = FileParsingLimits.MAX_ROWS;
     private static final int TYPE_CONFIDENCE_THRESHOLD = 80;
     private static final Pattern LONG_PATTERN = Pattern.compile("^-?\\d+$");
     private static final Pattern DECIMAL_PATTERN = Pattern.compile("^-?\\d+\\.\\d+$");
@@ -53,7 +53,7 @@ public class CsvParseService {
     }
 
     public List<FileUploadService.FileColumn> parseHeaders(InputStream inputStream) throws IOException {
-        List<List<String>> records = readRecords(inputStream);
+        List<List<String>> records = readRecords(inputStream, 2);
         if (records.isEmpty()) {
             return List.of();
         }
@@ -154,53 +154,83 @@ public class CsvParseService {
     }
 
     private List<List<String>> readRecords(InputStream inputStream) throws IOException {
+        return readRecords(inputStream, Integer.MAX_VALUE);
+    }
+
+    private List<List<String>> readRecords(InputStream inputStream, int recordLimit) throws IOException {
         List<List<String>> records = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
+        var decoder = StandardCharsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                FileParsingLimits.bounded(inputStream, FileParsingLimits.CSV_BYTES, "CSV"), decoder))) {
             List<String> record = new ArrayList<>();
             StringBuilder field = new StringBuilder();
             boolean inQuotes = false;
+            long cells = 0;
+            long textChars = 0;
             int ch;
             while ((ch = reader.read()) != -1) {
+                if (field.length() > FileParsingLimits.MAX_CELL_CHARS) {
+                    throw new IllegalArgumentException("CSV 单元格内容过长，最大支持 " + FileParsingLimits.MAX_CELL_CHARS + " 字符");
+                }
                 if (ch == '"') {
                     reader.mark(1);
                     int next = reader.read();
-                    if (inQuotes && next == '"') {
-                        field.append('"');
-                    } else {
+                    if (inQuotes && next == '"') field.append('"');
+                    else {
                         inQuotes = !inQuotes;
-                        if (next != -1) {
-                            reader.reset();
-                        }
+                        if (next != -1) reader.reset();
                     }
                     continue;
                 }
                 if (ch == ',' && !inQuotes) {
-                    record.add(field.toString());
-                    field.setLength(0);
+                    addField(record, field);
                     continue;
                 }
                 if ((ch == '\n' || ch == '\r') && !inQuotes) {
                     if (ch == '\r') {
                         reader.mark(1);
                         int next = reader.read();
-                        if (next != '\n' && next != -1) {
-                            reader.reset();
-                        }
+                        if (next != '\n' && next != -1) reader.reset();
                     }
-                    record.add(field.toString());
+                    addField(record, field);
+                    for (String value : record) textChars += value.length();
+                    if (textChars > FileParsingLimits.MAX_TEXT_CHARS) throw new IllegalArgumentException("CSV 文本内容超过接入上限");
+                    if (!records.isEmpty()) cells += record.size();
+                    if (cells > FileParsingLimits.MAX_CELLS) throw new IllegalArgumentException("CSV 数据单元格过多");
                     records.add(record);
+                    if (records.size() > FileParsingLimits.MAX_ROWS + 1) {
+                        throw new IllegalArgumentException("CSV 最大支持 " + FileParsingLimits.MAX_ROWS + " 行数据");
+                    }
+                    if (records.size() >= recordLimit) return records;
                     record = new ArrayList<>();
-                    field.setLength(0);
                     continue;
                 }
                 field.append((char) ch);
             }
+            if (inQuotes) throw new IllegalArgumentException("CSV 引号未闭合，位置在第 " + (records.size() + 1) + " 条记录");
             if (!record.isEmpty() || field.length() > 0) {
-                record.add(field.toString());
+                addField(record, field);
+                for (String value : record) textChars += value.length();
+                if (textChars > FileParsingLimits.MAX_TEXT_CHARS) throw new IllegalArgumentException("CSV 文本内容超过接入上限");
+                if (!records.isEmpty()) cells += record.size();
+                if (cells > FileParsingLimits.MAX_CELLS || records.size() > FileParsingLimits.MAX_ROWS) {
+                    throw new IllegalArgumentException("CSV 行数或数据单元格超过接入上限");
+                }
                 records.add(record);
             }
         }
         return records;
+    }
+
+    private void addField(List<String> record, StringBuilder field) {
+        if (field.length() > FileParsingLimits.MAX_CELL_CHARS) throw new IllegalArgumentException("CSV 单元格内容过长");
+        record.add(field.toString());
+        field.setLength(0);
+        if (record.size() > FileParsingLimits.MAX_COLUMNS) {
+            throw new IllegalArgumentException("CSV 最大支持 " + FileParsingLimits.MAX_COLUMNS + " 列");
+        }
     }
 
     private String stripBom(String value) {

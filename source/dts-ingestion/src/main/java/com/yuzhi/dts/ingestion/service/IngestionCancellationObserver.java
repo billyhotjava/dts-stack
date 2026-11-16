@@ -21,7 +21,7 @@ public class IngestionCancellationObserver {
         this.commands = commands;
     }
 
-    @Scheduled(fixedDelayString = "${dts.airflow.cancellation-poll-interval-ms:10000}")
+    @Scheduled(scheduler = "ingestionControlScheduler", fixedDelayString = "${dts.airflow.cancellation-poll-interval-ms:10000}")
     public void observe() {
         if (afterId >= throughId) {
             afterId = 0;

@@ -52,13 +52,13 @@ public class IngestionRetryService {
      * Scheduled scan for executions due for retry.
      * Runs at a configurable interval (default 30s).
      */
-    @Scheduled(fixedDelayString = "${dts.ingestion.auto-retry.scan-interval-ms:30000}")
+    @Scheduled(scheduler = "ingestionRuntimeScheduler", fixedDelayString = "${dts.ingestion.auto-retry.scan-interval-ms:30000}")
     public void processRetryQueue() {
         if (!properties.getAutoRetry().isEnabled()) {
             return;
         }
         reconcileUnscheduledFailures();
-        List<IngestionExecution> dueRetries = executionRepository.findDueForRetry(Instant.now());
+        List<IngestionExecution> dueRetries = executionRepository.findDueForRetry(Instant.now(), org.springframework.data.domain.PageRequest.of(0, 50));
         if (dueRetries.isEmpty()) {
             return;
         }
@@ -198,14 +198,19 @@ public class IngestionRetryService {
     }
 
     private void reconcileUnscheduledFailures() {
+        Set<String> categories = properties.getAutoRetry().getRetryableCategorySet();
+        if (categories.isEmpty()) return;
         requiresNewExecutor.executeWithoutResult(() -> {
             List<IngestionExecution> stranded = entityManager.createQuery(
                     "select e from IngestionExecution e join fetch e.task t "
                         + "where lower(e.status) = 'failed' and e.nextRetryAt is null "
                         + "and e.retryExhausted = false and lower(t.status) = 'active' "
-                        + "and not exists (select c.id from IngestionExecution c where c.parentExecutionId = e.id)",
+                        + "and e.failureCategory in :categories "
+                        + "and not exists (select c.id from IngestionExecution c where c.parentExecutionId = e.id) "
+                        + "order by e.createdAt asc, e.id asc",
                     IngestionExecution.class
                 )
+                .setParameter("categories", categories)
                 .setMaxResults(RECONCILIATION_BATCH_SIZE)
                 .getResultList();
             for (IngestionExecution execution : stranded) {

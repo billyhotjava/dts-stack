@@ -257,17 +257,25 @@ public class FileUploadService {
             if (!Files.exists(filePath)) {
                 throw new IllegalArgumentException("文件不存在: " + filePath);
             }
+            if (Files.size(filePath) > FileParsingLimits.CSV_BYTES + 1024 * 1024) {
+                throw new IllegalArgumentException("上传文件超过接入大小上限");
+            }
             byte[] stored = Files.readAllBytes(filePath);
             if (isEncryptedFile(filePath.getFileName().toString(), stored)) {
                 return decryptStoredPayload(stored);
             }
             return stored;
-        } catch (Exception ex) {
+        } catch (java.io.IOException ex) {
             throw new IllegalStateException("读取上传文件失败: " + ex.getMessage(), ex);
         }
     }
 
     public ManagedUpload verifyManagedUpload(String fileId, String expectedPlainSha256) {
+        return verifyManagedUpload(fileId, expectedPlainSha256, plain -> {});
+    }
+
+    public ManagedUpload verifyManagedUpload(String fileId, String expectedPlainSha256,
+                                             java.util.function.Consumer<byte[]> inspectPlain) {
         String normalizedFileId = StringUtils.hasText(fileId) ? fileId.trim() : null;
         if (
             !StringUtils.hasText(normalizedFileId)
@@ -294,24 +302,27 @@ public class FileUploadService {
                 throw new IllegalStateException("MANAGED_FILE_PATH_INVALID: 受管上传文件不在规范目录");
             }
 
+            if (Files.size(canonicalHostPath) > FileParsingLimits.CSV_BYTES + 1024 * 1024) {
+                throw new IllegalArgumentException("受管文件超过接入大小上限");
+            }
             byte[] stored = Files.readAllBytes(canonicalHostPath);
             if (!isEncryptedFile(canonicalHostPath.getFileName().toString(), stored)) {
                 throw new IllegalStateException("MANAGED_FILE_ENCRYPTION_REQUIRED: 受管上传不是有效密文");
             }
             byte[] plain = decryptStoredPayload(stored);
+            FileParsingLimits.size(plain.length, detectFileTypeFromPath(canonicalHostPath));
             String actualPlainSha256 = sha256(plain);
             if (!expectedPlainSha256.trim().equalsIgnoreCase(actualPlainSha256)) {
                 throw new IllegalStateException("FILE_CHECKSUM_MISMATCH: 文件明文摘要与密级封存不一致");
             }
+            inspectPlain.accept(plain);
             return new ManagedUpload(
                 normalizedFileId,
                 canonicalHostPath.toString(),
                 ADDAX_CONTAINER_DIR + "/" + UPLOADS_SUBDIR + "/" + canonicalHostPath.getFileName(),
                 actualPlainSha256
             );
-        } catch (IllegalStateException ex) {
-            throw ex;
-        } catch (Exception ex) {
+        } catch (java.io.IOException ex) {
             throw new IllegalStateException("MANAGED_FILE_VERIFICATION_FAILED: " + ex.getMessage(), ex);
         }
     }
@@ -396,9 +407,11 @@ public class FileUploadService {
             StringUtils.hasText(crypto.currentKeyVersion())
         );
 
+        FileParsingLimits.size(file.getSize(), fileType);
         byte[] plain;
         try {
             plain = file.getBytes();
+            FileParsingLimits.size(plain.length, fileType);
             LOG.info(
                 "Ingestion file upload bytes read: traceId={}, fileId={}, declaredSize={}, actualSize={}, contentType={}",
                 traceId,
@@ -407,7 +420,7 @@ public class FileUploadService {
                 plain.length,
                 contentType
             );
-        } catch (Exception ex) {
+        } catch (java.io.IOException ex) {
             LOG.info(
                 "Ingestion file upload bytes read failed: traceId={}, fileId={}, name={}, declaredSize={}, contentType={}, error={}",
                 traceId,
@@ -527,14 +540,14 @@ public class FileUploadService {
                     requestedSheetName
                 );
                 if ("excel".equals(fileType)) {
-                    sheetIndex = resolveRequestedExcelSheetIndex(plain, requestedSheetIndex, requestedSheetName);
-                    sheetName = resolveRequestedSheetName(plain, sheetIndex);
-                    sheets = listExcelSheets(plain);
+                    var parsed = parseUploadedPayload(plain, fileId, fileType, requestedSheetIndex, requestedSheetName, 0);
+                    sheetIndex = parsed.sheetIndex();
+                    sheetName = parsed.sheetName();
+                    sheets = parsed.sheets();
+                    columns = parsed.columns();
+                } else {
+                    columns = parseHeadersForUpload(plain, fileType, null);
                 }
-                String headerSheetSelector = sheetName != null
-                    ? sheetName
-                    : (sheetIndex == null ? null : String.valueOf(sheetIndex));
-                columns = parseHeadersForUpload(plain, fileType, headerSheetSelector);
                 rowCount = 0;
                 errorCount = 0;
                 preview = null;
@@ -640,14 +653,15 @@ public class FileUploadService {
         String requestedSheetName,
         int previewLimit
     ) {
+        FileParsingLimits.size(plain.length, fileType);
         if ("excel".equals(fileType)) {
-            int sheetIndex = resolveRequestedExcelSheetIndex(plain, requestedSheetIndex, requestedSheetName);
-            List<SheetMetadata> sheets = listExcelSheets(plain);
-            String sheetName = resolveRequestedSheetNameFromMetadata(sheets, sheetIndex);
-            try {
-                return parseExcelPreview(plain, fileId, sheetIndex, sheetName, previewLimit, sheets);
-            } catch (Exception ex) {
-                throw new IllegalStateException("解析 Excel 文件失败: " + ex.getMessage(), ex);
+            try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
+                List<SheetMetadata> sheets = listExcelSheets(workbook);
+                int sheetIndex = resolveRequestedExcelSheetIndex(sheets, requestedSheetIndex, requestedSheetName);
+                String sheetName = resolveRequestedSheetNameFromMetadata(sheets, sheetIndex);
+                return parseExcelPreview(workbook, plain, fileId, sheetIndex, sheetName, previewLimit, sheets);
+            } catch (java.io.IOException ex) {
+                throw new IllegalArgumentException("解析 Excel 文件失败: " + ex.getMessage(), ex);
             }
         }
 
@@ -676,7 +690,7 @@ public class FileUploadService {
                     ""
                 );
             } catch (Exception ex) {
-                throw new IllegalStateException("解析 CSV 文件失败: " + ex.getMessage(), ex);
+                throw new IllegalArgumentException("解析 CSV 文件失败: " + ex.getMessage(), ex);
             }
         }
 
@@ -684,15 +698,15 @@ public class FileUploadService {
     }
 
     private List<FileColumn> parseHeadersForUpload(byte[] plain, String fileType, String sheetSelector) {
-        try {
-            if ("excel".equals(fileType)) {
+        FileParsingLimits.size(plain.length, fileType);
+        if ("excel".equals(fileType)) {
+            try {
                 return parseExcelHeaders(plain, sheetSelector);
+            } catch (java.io.IOException failure) {
+                throw new IllegalArgumentException("Excel 表头无法读取", failure);
             }
-            return parseCsvHeaders(plain);
-        } catch (Exception ex) {
-            LOG.warn("Failed to parse file headers: {}", ex.getMessage());
-            return List.of();
         }
+        return parseCsvHeaders(plain);
     }
 
     private List<FileColumn> toFileColumns(List<com.yuzhi.dts.ingestion.service.dto.ColumnInfo> columns) {
@@ -705,81 +719,29 @@ public class FileUploadService {
     }
 
     private ParsedUploadPayload parseExcelPreview(
+        Workbook workbook,
         byte[] plain,
         String fileId,
         int sheetIndex,
         String sheetName,
         int previewLimit,
         List<SheetMetadata> sheets
-    ) throws Exception {
-        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
-            Sheet sheet = resolveSheet(workbook, sheetIndex);
-            Row headerRow = sheet == null ? null : sheet.getRow(0);
-            if (sheet == null || headerRow == null) {
-                return new ParsedUploadPayload(
-                    fileId,
-                    "",
-                    "excel",
-                    plain,
-                    List.of(),
-                    sheets,
-                    sheetName,
-                    sheetIndex,
-                    0,
-                    0,
-                    List.of(),
-                    null,
-                    sha256(plain),
-                    (long) plain.length,
-                    crypto.currentKeyVersion(),
-                    ""
-                );
-            }
-
-            int colCount = Math.max(headerRow.getLastCellNum(), 0);
-            Set<String> used = new LinkedHashSet<>();
-            List<FileColumn> columns = new ArrayList<>();
-            Row sampleRow = ExcelSheetSupport.firstDataRow(sheet);
-            for (int i = 0; i < colCount; i++) {
-                Cell headerCell = headerRow.getCell(i);
-                String rawLabel = cellToString(headerCell);
-                String label = rawLabel == null ? "" : rawLabel.trim();
-                String name = SqlFieldNameResolver.resolve(label, i, used);
-                String type = "string";
-                if (sampleRow != null) {
-                    type = inferTypeFromCell(sampleRow.getCell(i));
-                }
-                columns.add(new FileColumn(name, type, label));
-            }
-
-            int dataStartRow = 1;
-            int lastRowNum = sheet.getLastRowNum();
-            int rowCount = 0;
-            List<List<String>> preview = new ArrayList<>();
-            for (int rowIndex = dataStartRow; rowIndex <= lastRowNum; rowIndex++) {
-                Row row = sheet.getRow(rowIndex);
-                if (ExcelSheetSupport.isBlankRow(row)) {
-                    // S10DC-167: style-only rows carry no values; never count or preview them.
-                    continue;
-                }
-                List<String> rowData = normalizeExcelRow(row, colCount);
-                rowCount++;
-                if (preview.size() < previewLimit) {
-                    preview.add(rowData);
-                }
-            }
+    ) {
+        Sheet sheet = resolveSheet(workbook, sheetIndex);
+        Row headerRow = sheet == null ? null : sheet.getRow(0);
+        if (sheet == null || headerRow == null) {
             return new ParsedUploadPayload(
                 fileId,
                 "",
                 "excel",
                 plain,
-                columns,
+                List.of(),
                 sheets,
                 sheetName,
                 sheetIndex,
-                rowCount,
                 0,
-                preview,
+                0,
+                List.of(),
                 null,
                 sha256(plain),
                 (long) plain.length,
@@ -787,6 +749,56 @@ public class FileUploadService {
                 ""
             );
         }
+
+        int colCount = Math.max(headerRow.getLastCellNum(), 0);
+        Set<String> used = new LinkedHashSet<>();
+        List<FileColumn> columns = new ArrayList<>();
+        Row sampleRow = ExcelSheetSupport.firstDataRow(sheet);
+        for (int i = 0; i < colCount; i++) {
+            Cell headerCell = headerRow.getCell(i);
+            String rawLabel = cellToString(headerCell);
+            String label = rawLabel == null ? "" : rawLabel.trim();
+            String name = SqlFieldNameResolver.resolve(label, i, used);
+            String type = "string";
+            if (sampleRow != null) {
+                type = inferTypeFromCell(sampleRow.getCell(i));
+            }
+            columns.add(new FileColumn(name, type, label));
+        }
+
+        int dataStartRow = 1;
+        int lastRowNum = sheet.getLastRowNum();
+        int rowCount = 0;
+        List<List<String>> preview = new ArrayList<>();
+        for (int rowIndex = dataStartRow; rowIndex <= lastRowNum; rowIndex++) {
+            Row row = sheet.getRow(rowIndex);
+            if (ExcelSheetSupport.isBlankRow(row)) {
+                // S10DC-167: style-only rows carry no values; never count or preview them.
+                continue;
+            }
+            rowCount++;
+            if (preview.size() < previewLimit) {
+                preview.add(normalizeExcelRow(row, colCount));
+            }
+        }
+        return new ParsedUploadPayload(
+            fileId,
+            "",
+            "excel",
+            plain,
+            columns,
+            sheets,
+            sheetName,
+            sheetIndex,
+            rowCount,
+            0,
+            preview,
+            null,
+            sha256(plain),
+            (long) plain.length,
+            crypto.currentKeyVersion(),
+            ""
+        );
     }
 
     private String resolveRequestedSheetNameFromMetadata(List<SheetMetadata> sheets, int sheetIndex) {
@@ -798,8 +810,7 @@ public class FileUploadService {
         return null;
     }
 
-    private int resolveRequestedExcelSheetIndex(byte[] plain, Integer requestedSheetIndex, String requestedSheetName) {
-        List<SheetMetadata> sheets = listExcelSheets(plain);
+    private int resolveRequestedExcelSheetIndex(List<SheetMetadata> sheets, Integer requestedSheetIndex, String requestedSheetName) {
         if (requestedSheetIndex != null) {
             int index = requestedSheetIndex;
             for (SheetMetadata meta : sheets) {
@@ -807,6 +818,7 @@ public class FileUploadService {
                     return index;
                 }
             }
+            throw new IllegalArgumentException("工作表序号超出范围");
         }
         if (StringUtils.hasText(requestedSheetName)) {
             for (SheetMetadata meta : sheets) {
@@ -814,6 +826,7 @@ public class FileUploadService {
                     return meta.index();
                 }
             }
+            throw new IllegalArgumentException("未找到指定工作表");
         }
         // S10DC-167: without an explicit choice prefer the first worksheet that holds data.
         for (SheetMetadata meta : sheets) {
@@ -824,28 +837,14 @@ public class FileUploadService {
         return sheets.isEmpty() ? 0 : sheets.get(0).index();
     }
 
-    private String resolveRequestedSheetName(byte[] plain, int sheetIndex) {
-        for (SheetMetadata meta : listExcelSheets(plain)) {
-            if (meta.index() == sheetIndex) {
-                return meta.name();
-            }
+    private List<SheetMetadata> listExcelSheets(Workbook workbook) {
+        List<SheetMetadata> result = new ArrayList<>();
+        for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
+            Sheet sheet = workbook.getSheetAt(i);
+            FileParsingLimits.sheet(sheet);
+            result.add(new SheetMetadata(i, sheet.getSheetName(), ExcelSheetSupport.countDataRows(sheet)));
         }
-        return null;
-    }
-
-    private List<SheetMetadata> listExcelSheets(byte[] plain) {
-        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
-            List<SheetMetadata> result = new ArrayList<>();
-            for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
-                Sheet sheet = workbook.getSheetAt(i);
-                String name = sheet == null ? ("Sheet" + i) : sheet.getSheetName();
-                result.add(new SheetMetadata(i, name, ExcelSheetSupport.countDataRows(sheet)));
-            }
-            return result;
-        } catch (Exception ex) {
-            LOG.warn("Failed to list excel sheets: {}", ex.getMessage());
-            return List.of();
-        }
+        return result;
     }
 
     private Sheet resolveSheet(Workbook workbook, int sheetIndex) {
@@ -1115,7 +1114,7 @@ public class FileUploadService {
         return name.replaceAll("[^a-zA-Z0-9._-]", "_");
     }
 
-    public List<FileColumn> parseExcelHeaders(byte[] plain) throws Exception {
+    public List<FileColumn> parseExcelHeaders(byte[] plain) throws java.io.IOException {
         return parseExcelHeaders(plain, null);
     }
 
@@ -1123,10 +1122,12 @@ public class FileUploadService {
      * Header columns of the worksheet a task reads. A blank selector keeps the legacy first-sheet
      * behaviour; otherwise the selector is the saved sheet name or zero-based index (S10DC-167).
      */
-    public List<FileColumn> parseExcelHeaders(byte[] plain, String sheetSelector) throws Exception {
+    public List<FileColumn> parseExcelHeaders(byte[] plain, String sheetSelector) throws java.io.IOException {
+        FileParsingLimits.size(plain.length, "excel");
         List<FileColumn> columns = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
             Sheet sheet = ExcelSheetSupport.resolveSheet(workbook, sheetSelector);
+            FileParsingLimits.sheet(sheet);
             if (sheet == null) {
                 return columns;
             }
@@ -1154,12 +1155,12 @@ public class FileUploadService {
     private List<FileColumn> parseCsvHeaders(byte[] plain) {
         try (InputStream inputStream = new ByteArrayInputStream(plain)) {
             return parseCsvHeaders(inputStream);
-        } catch (Exception ex) {
-            throw new IllegalStateException(ex);
+        } catch (java.io.IOException ex) {
+            throw new IllegalArgumentException("CSV 表头无法读取，请检查 UTF-8 编码", ex);
         }
     }
 
-    private List<FileColumn> parseCsvHeaders(InputStream inputStream) throws Exception {
+    private List<FileColumn> parseCsvHeaders(InputStream inputStream) throws java.io.IOException {
         return csvParseService.parseHeaders(inputStream);
     }
 

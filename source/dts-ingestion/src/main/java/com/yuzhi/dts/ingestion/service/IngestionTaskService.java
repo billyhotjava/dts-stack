@@ -1291,14 +1291,12 @@ public class IngestionTaskService {
                     }
                 }
                 if (!isTriggerPreparationActive(executionId, claimId)) return;
-                verifyManagedFileTask(task);
+                verifyManagedFileTask(task, true);
                 var source = prepared == null ? resolveSource(task, null) : prepared.source();
                 Map<String, Object> readerOverrides = isBackfillExecution(execution)
                     ? incrementalSyncService.buildBackfillReaderRuntimeOverrides(task, source, execution.getBackfillColumn(),
                         execution.getBackfillWindowStart(), execution.getBackfillWindowEnd())
                     : incrementalSyncService.buildReaderRuntimeOverrides(task, source, execution);
-                validateExcelFormulaOrFail(task);
-                validateUploadedFileColumnsOrFail(task);
                 task = prepareExecutionAddaxJob(task, source, readerOverrides, buildExecutionRuntimeContext(task, execution), execution);
                 execution.setDroppedTables(resolveDroppedTables(task));
                 if (!isTriggerPreparationActive(executionId, claimId)) return;
@@ -2008,6 +2006,10 @@ public class IngestionTaskService {
     }
 
     private void verifyManagedFileTask(IngestionTask task) {
+        verifyManagedFileTask(task, false);
+    }
+
+    private void verifyManagedFileTask(IngestionTask task, boolean inspectContents) {
         if (task == null || !isFileSourceType(task.getSourceType())) {
             return;
         }
@@ -2033,7 +2035,8 @@ public class IngestionTaskService {
         }
         FileUploadService.ManagedUpload verified = fileUploadService.verifyManagedUpload(
             fileId,
-            fileChecksum
+            fileChecksum,
+            plain -> { if (inspectContents) validateUploadedFileContents(task, plain); }
         );
         com.fasterxml.jackson.databind.node.ObjectNode canonicalConfig =
             sourceConfig != null && sourceConfig.isObject()
@@ -4128,71 +4131,17 @@ public class IngestionTaskService {
             || !java.util.Objects.equals(before.getPreCheckStatus(), current.getPreCheckStatus());
     }
 
-    private void validateExcelFormulaOrFail(IngestionTask task) {
-        if (task == null) {
-            return;
-        }
-        if (!isFileSourceType(task.getSourceType())) {
-            return;
-        }
-
-        String sourceType = StringUtils.hasText(task.getSourceType()) ? task.getSourceType().toLowerCase(java.util.Locale.ROOT) : null;
-        if ("csv".equals(sourceType) || "txtfilereader".equals(sourceType)) {
-            return;
-        }
-
-        String fileType = resolveUploadedFileType(task);
-        if (StringUtils.hasText(fileType) && ("csv".equalsIgnoreCase(fileType) || "txt".equalsIgnoreCase(fileType))) {
-            return;
-        }
-
-        String filePath = resolveUploadedFilePath(task.getSourceConfig());
-        if (!StringUtils.hasText(filePath)) {
-            return;
-        }
-        byte[] plain = fileUploadService.readPlainBytes(Path.of(filePath));
-        String sheetSelector = resolveSourceSheetSelector(task.getSourceConfig());
-        if (StringUtils.hasText(sheetSelector)) {
-            excelParseService.validateFormulaCells(plain, sheetSelector);
+    private void validateUploadedFileContents(IngestionTask task, byte[] plain) {
+        String fileType = normalizeUploadedFileType(resolveUploadedFileType(task));
+        int expected = resolveExpectedFileColumnCount(task.getSourceConfig());
+        int actual;
+        if (isCsvLikeExtension(fileType)) {
+            actual = resolveUploadedFileColumnCount(fileType, plain, resolveSourceSheetSelector(task.getSourceConfig()));
         } else {
-            excelParseService.validateFormulaCells(plain);
+            actual = excelParseService.validateForExecution(plain, resolveSourceSheetSelector(task.getSourceConfig()));
         }
-    }
-
-    private void validateUploadedFileColumnsOrFail(IngestionTask task) {
-        if (task == null || !isFileSourceType(task.getSourceType())) {
-            return;
-        }
-
-        int expectedColumns = resolveExpectedFileColumnCount(task.getSourceConfig());
-        if (expectedColumns < 1) {
-            return;
-        }
-
-        String filePath = resolveUploadedFilePath(task.getSourceConfig());
-        if (!StringUtils.hasText(filePath)) {
-            return;
-        }
-
-        String fileType = resolveUploadedFileType(task);
-        byte[] plain = fileUploadService.readPlainBytes(Path.of(filePath));
-        int actualColumns = resolveUploadedFileColumnCount(
-            fileType,
-            plain,
-            resolveSourceSheetSelector(task.getSourceConfig())
-        );
-        if (actualColumns < 1) {
-            return;
-        }
-
-        if (actualColumns != expectedColumns) {
-            throw new IllegalArgumentException(
-                String.format(
-                    "入湖文件列数与配置不一致：配置 %d 列，实际 %d 列，请检查文件头/分隔符/是否使用了错误文件",
-                    expectedColumns,
-                    actualColumns
-                )
-            );
+        if (expected > 0 && actual != expected) {
+            throw new IllegalArgumentException("入湖文件列数与配置不一致：配置 " + expected + " 列，实际 " + actual + " 列");
         }
     }
 

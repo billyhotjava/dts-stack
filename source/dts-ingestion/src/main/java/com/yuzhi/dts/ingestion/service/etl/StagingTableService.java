@@ -272,7 +272,7 @@ public class StagingTableService {
      * Scheduled cleanup: every hour, check for expired staging tables via metadata table.
      * Drops ACTIVE tables where lastAccessedAt + ttlHours < now.
      */
-    @Scheduled(fixedRate = 3600000)
+    @Scheduled(scheduler = "ingestionMaintenanceScheduler", fixedRate = 3600000)
     public void cleanupExpired() {
         // Query all ACTIVE staging tables, then check per-table TTL
         List<StagingTableMetadata> activeTables = metadataRepository

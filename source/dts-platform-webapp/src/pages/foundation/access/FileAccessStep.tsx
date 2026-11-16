@@ -53,6 +53,7 @@ type Props = {
 };
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_EXCEL_SIZE = 20 * 1024 * 1024;
 const ALLOWED_FILE_TYPES = new Set([
 	"text/csv",
 	"application/csv",
@@ -66,9 +67,10 @@ const ALLOWED_FILE_TYPES = new Set([
 
 export const validateOfflineFile = (file: File) => {
 	const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
-	if (extension !== ".csv" && extension !== ".xlsx") return "仅支持 .csv 和 .xlsx 文件";
+	if (extension !== ".csv" && extension !== ".xlsx" && extension !== ".xls") return "仅支持 CSV、XLS 和 XLSX 文件";
 	if (file.size <= 0) return "不能上传空文件";
-	if (file.size > MAX_FILE_SIZE) return "文件不能超过 50MB";
+	const limit = extension === ".csv" ? MAX_FILE_SIZE : MAX_EXCEL_SIZE;
+	if (file.size > limit) return extension === ".csv" ? "CSV 文件不能超过 50MB" : "Excel 文件不能超过 20MB";
 	if (file.type && !ALLOWED_FILE_TYPES.has(file.type.toLowerCase())) return "文件 MIME 类型与允许格式不匹配";
 	return null;
 };
@@ -474,7 +476,7 @@ export function FileAccessStep({
 				<SecureUpload
 					secretModule
 					userClassificationRank={userClassificationRank}
-					accept=".xlsx,.csv"
+					accept=".xlsx,.xls,.csv"
 					showUploadList={false}
 					disabled={uploading || userClassificationRank === undefined}
 					beforeUpload={(file) => {
@@ -496,7 +498,7 @@ export function FileAccessStep({
 						选择并上传文件
 					</Button>
 				</SecureUpload>
-				<Typography.Text type="secondary">支持 CSV/XLSX，最大 50MB</Typography.Text>
+				<Typography.Text type="secondary">支持 CSV（最大 50MB）、XLS/XLSX（最大 20MB）</Typography.Text>
 			</Space>
 			{fileUploadResult ? (
 				<Alert

@@ -186,13 +186,13 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
      */
     @Query("""
         select e from IngestionExecution e join fetch e.task t
-        where e.status = 'failed'
+        where e.status = 'failed' and lower(t.status) = 'active'
           and e.retryExhausted = false
           and e.nextRetryAt is not null
           and e.nextRetryAt <= :now
-        order by e.nextRetryAt asc
+        order by e.nextRetryAt asc, e.id asc
         """)
-    List<IngestionExecution> findDueForRetry(@Param("now") Instant now);
+    List<IngestionExecution> findDueForRetry(@Param("now") Instant now, Pageable pageable);
 
     @Query("""
         select e from IngestionExecution e join fetch e.task t
@@ -206,5 +206,13 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     @Query("select e.executionId from IngestionExecution e where e.task.id=:taskId and e.airflowDagId=:dagId and e.executionId in :runIds")
     List<String> findHistoryRunIds(@Param("taskId") Long taskId, @Param("dagId") String dagId,
         @Param("runIds") java.util.Collection<String> runIds);
+
+    @Query("select coalesce(max(e.id),0) from IngestionExecution e where lower(e.status)='preparing'")
+    long findMaxPreparingExecutionId();
+
+    @Query("select e from IngestionExecution e join fetch e.task where lower(e.status)='preparing' "
+        + "and e.createdAt <= :cutoff and e.id > :afterId and e.id <= :throughId order by e.id asc")
+    List<IngestionExecution> findStalePreparing(@Param("cutoff") Instant cutoff, @Param("afterId") long afterId,
+                                              @Param("throughId") long throughId, Pageable pageable);
 
 }

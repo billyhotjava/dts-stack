@@ -30,7 +30,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -100,100 +99,27 @@ public class AirflowExecutionSyncService {
         this.rollbackRecoveryService = rollbackRecoveryService;
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    @Transactional
-    public void recoverStaleExecutions() {
-        reconcileAdmissionDags();
-        long thresholdMinutes = properties.getStaleExecutionThresholdMinutes() != null
-            ? properties.getStaleExecutionThresholdMinutes() : 60L;
-        Instant cutoff = Instant.now().minus(Duration.ofMinutes(thresholdMinutes));
+    private long preparingAfterId;
+    private long preparingThroughId;
+    private org.springframework.scheduling.TaskScheduler runtimeScheduler;
+    private org.springframework.scheduling.TaskScheduler controlScheduler;
 
-        List<IngestionExecution> staleExecutions = executionRepository.findByStatusesIgnoreCase(
-            List.of("running", "preparing")
-        );
-
-        int recovered = 0;
-        for (IngestionExecution execution : staleExecutions) {
-            try {
-                Instant referenceTime = execution.getStartTime() != null
-                    ? execution.getStartTime() : execution.getCreatedAt();
-                if (referenceTime != null && referenceTime.isAfter(cutoff)) {
-                    continue; // not stale yet
-                }
-
-                IngestionTask canonicalTask = execution.getTask();
-                IngestionTask task = materializeExecutionTask(execution, canonicalTask);
-                boolean resolvedFromAirflow = false;
-
-                if (task != null && Boolean.TRUE.equals(task.getAirflowEnabled())) {
-                    String dagId = StringUtils.hasText(execution.getAirflowDagId())
-                        ? execution.getAirflowDagId()
-                        : task.getAirflowDagId();
-                    String dagRunId = execution.getExecutionId();
-                    if (StringUtils.hasText(dagId) && StringUtils.hasText(dagRunId)) {
-                        try {
-                            AirflowClient.DagRunLookupResult dagRunLookup = airflowClient.getDagRunLookup(dagId, dagRunId);
-                            Map<String, Object> dagRun = dagRunLookup.dagRun();
-                            if (dagRunLookup.found()) {
-                                String state = toText(dagRun.get("state"));
-                                if (StringUtils.hasText(state)) {
-                                    String normalized = state.trim().toLowerCase(Locale.ROOT);
-                                    if ("success".equals(normalized)) {
-                                        markExecution(execution, task, "success", null, dagId, dagRunId);
-                                        LOG.warn("[recovery] execution {} recovered from Airflow as success", execution.getId());
-                                        resolvedFromAirflow = true;
-                                    } else if ("failed".equals(normalized) || "error".equals(normalized)) {
-                                        String failureMessage = resolveAirflowFailureMessage(dagId, dagRunId, state);
-                                        markExecution(execution, task, "failed", failureMessage, dagId, dagRunId);
-                                        LOG.warn("[recovery] execution {} recovered from Airflow as failed", execution.getId());
-                                        resolvedFromAirflow = true;
-                                    }
-                                }
-                            } else if (dagRunLookup.notFound()) {
-                                String failureMessage = resolveMissingDagRunMessage(dagId, dagRunId, dagRunLookup.message());
-                                markExecution(execution, task, "failed", failureMessage, dagId, dagRunId);
-                                LOG.warn("[recovery] execution {} recovered from Airflow as missing dag run", execution.getId());
-                                resolvedFromAirflow = true;
-                            }
-                        } catch (Exception airflowEx) {
-                            LOG.warn("[recovery] execution {} failed to query Airflow: {}", execution.getId(), airflowEx.getMessage());
-                        }
-                    }
-                }
-
-                if (!resolvedFromAirflow) {
-                    execution.setStatus("failed");
-                    execution.setEndTime(Instant.now());
-                    execution.setErrorMessage("执行状态在服务重启后无法恢复，已标记为失败");
-                    execution.setFailureCategory("RUNTIME");
-                    execution.setFailureAdvice(ExecutionFailureClassifier.advice("RUNTIME"));
-                    try {
-                        executionRepository.save(execution);
-                    } catch (OptimisticLockException ole) {
-                        LOG.warn("[recovery] optimistic lock conflict on execution {} — skipping", execution.getId());
-                        continue;
-                    }
-
-                    if (canonicalTask != null) {
-                        canonicalTask.setLastExecutionStatus("failed");
-                        taskRepository.save(canonicalTask);
-                    }
-                    LOG.warn("[recovery] execution {} marked as failed (zombie recovery)", execution.getId());
-                }
-                recovered++;
-            } catch (Exception ex) {
-                LOG.warn("[recovery] failed to recover execution {}: {}", execution.getId(), ex.getMessage(), ex);
-            }
-        }
-        if (recovered > 0) {
-            LOG.warn("[recovery] recovered {} stale execution(s) on startup", recovered);
-        } else if (!staleExecutions.isEmpty()) {
-            LOG.info("[recovery] found {} in-progress execution(s) but none exceeded stale threshold of {} minutes",
-                staleExecutions.size(), thresholdMinutes);
-        }
+    @Autowired
+    void setRecoverySchedulers(
+        @org.springframework.beans.factory.annotation.Qualifier("ingestionRuntimeScheduler") org.springframework.scheduling.TaskScheduler runtimeScheduler,
+        @org.springframework.beans.factory.annotation.Qualifier("ingestionControlScheduler") org.springframework.scheduling.TaskScheduler controlScheduler
+    ) {
+        this.runtimeScheduler = runtimeScheduler;
+        this.controlScheduler = controlScheduler;
     }
 
-    @Scheduled(fixedDelayString = "${dts.airflow.execution-poll-interval-ms:15000}")
+    @EventListener(ApplicationReadyEvent.class)
+    public void recoverStaleExecutions() {
+        runtimeScheduler.schedule(this::syncRunningExecutions, Instant.now());
+        controlScheduler.schedule(this::sweepStalePreparingExecutions, Instant.now());
+    }
+
+    @Scheduled(scheduler = "ingestionRuntimeScheduler", fixedDelayString = "${dts.airflow.execution-poll-interval-ms:15000}")
     public void syncRunningExecutions() {
         reconcileAdmissionDags();
         IngestionSettingsService.SettingsSnapshot settings = settingsService.getSettings(IngestionSettingsService.SERVICE_AIRFLOW);
@@ -294,54 +220,57 @@ public class AirflowExecutionSyncService {
      * forever, because startup recovery only sees executions already past the threshold at boot.
      * Converge such orphans to failed once they exceed the stale threshold (S10DC-175).
      */
-    @Scheduled(fixedDelayString = "${dts.ingestion.preparing-timeout-sweep-interval-ms:60000}")
-    @Transactional
+    @Scheduled(scheduler = "ingestionControlScheduler", fixedDelayString = "${dts.ingestion.preparing-timeout-sweep-interval-ms:60000}")
     public void sweepStalePreparingExecutions() {
         expireStalePreparingExecutions();
     }
 
     int expireStalePreparingExecutions() {
-        long thresholdMinutes = properties.getStaleExecutionThresholdMinutes() != null
+        long minutes = properties.getStaleExecutionThresholdMinutes() != null
             ? properties.getStaleExecutionThresholdMinutes() : 60L;
-        Instant now = Instant.now();
-        Instant cutoff = now.minus(Duration.ofMinutes(Math.max(1L, thresholdMinutes)));
-        List<IngestionExecution> preparing = executionRepository.findByStatusWithTask("preparing");
+        Instant cutoff = Instant.now().minus(Duration.ofMinutes(Math.max(1L, minutes)));
+        if (preparingAfterId >= preparingThroughId) {
+            preparingAfterId = 0;
+            preparingThroughId = executionRepository.findMaxPreparingExecutionId();
+        }
+        var candidates = executionRepository.findStalePreparing(cutoff, preparingAfterId, preparingThroughId, PageRequest.of(0, 50));
+        if (candidates.isEmpty()) {
+            preparingAfterId = preparingThroughId;
+            return 0;
+        }
         int expired = 0;
-        for (IngestionExecution execution : preparing) {
-            Instant createdAt = execution.getCreatedAt() != null ? execution.getCreatedAt() : execution.getStartTime();
-            if (createdAt == null || createdAt.isAfter(cutoff)) {
-                continue;
-            }
-            String message = "执行准备阶段超过 " + thresholdMinutes + " 分钟未进入运行（后台准备线程已中断），已自动标记为失败";
-            if (execution.getStartTime() == null) {
-                execution.setStartTime(createdAt);
-            }
-            execution.setStatus("failed");
-            execution.setEndTime(now);
-            execution.setErrorMessage(message);
-            execution.setFailureCategory(ExecutionFailureClassifier.CATEGORY_RUNTIME);
-            execution.setFailureAdvice(ExecutionFailureClassifier.advice(ExecutionFailureClassifier.CATEGORY_RUNTIME));
+        for (var candidate : candidates) {
+            preparingAfterId = candidate.getId();
+            Boolean changed;
             try {
-                executionRepository.save(execution);
-            } catch (OptimisticLockException ole) {
-                LOG.warn("[preparing-timeout] optimistic lock conflict on execution {} — skipping", execution.getId());
+                changed = executionTransactions.execute(tx -> {
+                    var execution = executionRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+                    if (execution == null || !"preparing".equalsIgnoreCase(execution.getStatus())
+                        || execution.getCreatedAt().isAfter(cutoff)) return false;
+                    boolean latest = !executionRepository.existsLaterAttempt(execution.getTask().getId(), execution.getId());
+                    boolean unclaimed = Boolean.TRUE.equals(execution.getPreparationClaimRequired())
+                        && execution.getPreparationClaimId() == null;
+                    Instant now = Instant.now();
+                    execution.setStatus(unclaimed ? "failed" : "cancel_requested");
+                    execution.setEndTime(unclaimed ? now : null);
+                    execution.setErrorMessage(unclaimed
+                        ? "执行准备等待超过 " + minutes + " 分钟，尚未开始处理，已结束本次等待"
+                        : "执行准备超过 " + minutes + " 分钟，已请求取消，等待准备线程或原运行停止确认");
+                    execution.setFailureCategory(ExecutionFailureClassifier.CATEGORY_RUNTIME);
+                    execution.setFailureAdvice(ExecutionFailureClassifier.advice(ExecutionFailureClassifier.CATEGORY_RUNTIME));
+                    executionRepository.save(execution);
+                    if (latest) {
+                        execution.getTask().setLastExecutionStatus(execution.getStatus());
+                        taskRepository.save(execution.getTask());
+                    }
+                    return true;
+                });
+            } catch (RuntimeException failure) {
+                LOG.warn("event=preparation_recovery_failed executionId={} errorType={}",
+                    candidate.getId(), failure.getClass().getSimpleName());
                 continue;
             }
-            IngestionTask canonicalTask = execution.getTask();
-            if (canonicalTask != null) {
-                if ("preparing".equalsIgnoreCase(canonicalTask.getLastExecutionStatus())) {
-                    canonicalTask.setLastExecutionStatus("failed");
-                    taskRepository.save(canonicalTask);
-                }
-                Map<String, Object> meta = new LinkedHashMap<>();
-                meta.put("taskId", canonicalTask.getId());
-                meta.put("executionId", execution.getId());
-                meta.put("failureCategory", ExecutionFailureClassifier.CATEGORY_RUNTIME);
-                meta.put("error", message);
-                auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, canonicalTask.getName(), meta);
-            }
-            expired++;
-            LOG.warn("[preparing-timeout] execution {} stuck in preparing since {}, marked failed", execution.getId(), createdAt);
+            if (Boolean.TRUE.equals(changed)) expired++;
         }
         return expired;
     }
@@ -350,19 +279,6 @@ public class AirflowExecutionSyncService {
         if (ingestionTaskService != null) {
             ingestionTaskService.reconcileAdmissionDagDeployments();
         }
-    }
-
-    private void markExecution(
-        IngestionExecution execution,
-        IngestionTask task,
-        String status,
-        String errorMessage,
-        String dagId,
-        String dagRunId
-    ) {
-        applyObservedExecution(execution, task, status, errorMessage, dagId, dagRunId,
-            ("success".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status))
-                ? resolveAddaxStatistics(dagId, dagRunId) : null);
     }
 
     private void applyObservedExecution(

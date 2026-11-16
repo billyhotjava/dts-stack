@@ -41,17 +41,14 @@ public class ExcelParseService {
     private static final Pattern SIGNED_NUMBER_PATTERN = Pattern.compile("^[+-]\\s*" + NUMERIC_BODY_REGEX + "$");
     private static final Pattern WRAPPED_NEGATIVE_NUMBER_PATTERN =
         Pattern.compile("^[({]\\s*([+-]?\\s*" + NUMERIC_BODY_REGEX + ")\\s*[)}]$");
-    /** Maximum file size: 20MB */
-    private static final long MAX_FILE_SIZE = 20 * 1024 * 1024;
     /** Maximum rows to parse */
-    private static final int MAX_ROWS = 100_000;
+    private static final int MAX_ROWS = FileParsingLimits.MAX_ROWS;
 
     public ParseResult parse(MultipartFile file) throws Exception {
-        if (file.getSize() > MAX_FILE_SIZE) {
-            throw new IllegalArgumentException(
-                "Excel 文件过大（" + (file.getSize() / 1024 / 1024) + "MB），最大支持 20MB");
+        FileParsingLimits.size(file.getSize(), "excel");
+        try (var input = file.getInputStream()) {
+            return parse(input);
         }
-        return parse(file.getInputStream());
     }
 
     public ParseResult parse(java.io.InputStream inputStream) throws Exception {
@@ -65,8 +62,9 @@ public class ExcelParseService {
      * as data (S10DC-167).
      */
     public ParseResult parse(java.io.InputStream inputStream, String sheetSelector) throws Exception {
-        try (Workbook workbook = WorkbookFactory.create(inputStream)) {
+        try (Workbook workbook = WorkbookFactory.create(FileParsingLimits.bounded(inputStream, FileParsingLimits.EXCEL_BYTES, "Excel"))) {
             Sheet sheet = ExcelSheetSupport.resolveSheet(workbook, sheetSelector);
+            FileParsingLimits.sheet(sheet);
             if (sheet == null) {
                 return new ParseResult(0, List.of(), List.of(), List.of(), List.of());
             }
@@ -86,7 +84,7 @@ public class ExcelParseService {
                 return new ParseResult(0, List.of(), List.of(), List.of(), List.of());
             }
 
-            int colCount = headerRow.getLastCellNum();
+            int colCount = Math.max(headerRow.getLastCellNum(), 0);
             List<String> headers = new ArrayList<>(colCount);
             for (int c = 0; c < colCount; c++) {
                 Cell cell = headerRow.getCell(c);
@@ -199,15 +197,22 @@ public class ExcelParseService {
     }
 
     public void validateFormulaCells(byte[] plain, String sheetSelector) {
+        validateForExecution(plain, sheetSelector);
+    }
+
+    /** One workbook for full formula validation and the selected header width. */
+    public int validateForExecution(byte[] plain, String sheetSelector) {
         if (plain == null || plain.length == 0) {
             throw new IllegalArgumentException("Excel 文件为空");
         }
+        FileParsingLimits.size(plain.length, "excel");
         try (Workbook workbook = WorkbookFactory.create(new java.io.ByteArrayInputStream(plain))) {
             FormulaEvaluator evaluator = workbook.getCreationHelper().createFormulaEvaluator();
             for (Sheet sheet : resolveSheetsToValidate(workbook, sheetSelector)) {
                 if (sheet == null) {
                     continue;
                 }
+                FileParsingLimits.sheet(sheet);
                 for (int r = 0; r <= sheet.getLastRowNum(); r++) {
                     Row row = sheet.getRow(r);
                     if (row == null) {
@@ -233,6 +238,9 @@ public class ExcelParseService {
                     }
                 }
             }
+            Sheet selected = ExcelSheetSupport.resolveSheet(workbook, sheetSelector);
+            Row header = selected == null ? null : selected.getRow(0);
+            return header == null ? 0 : Math.max(header.getLastCellNum(), 0);
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {

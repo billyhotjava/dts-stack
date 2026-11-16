@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="f2-recovery-poll-indexes-20261116" author="dts" runInTransaction="false">
+        <sql>CREATE INDEX CONCURRENTLY idx_ingestion_preparing_recovery
+            ON ingestion_execution(id,created_at) WHERE lower(status)='preparing'</sql>
+        <sql>CREATE INDEX CONCURRENTLY idx_ingestion_due_retry
+            ON ingestion_execution(next_retry_at,id)
+            WHERE status='failed' AND retry_exhausted=false AND next_retry_at IS NOT NULL</sql>
+        <rollback>
+            <sql>DROP INDEX CONCURRENTLY IF EXISTS idx_ingestion_due_retry</sql>
+            <sql>DROP INDEX CONCURRENTLY IF EXISTS idx_ingestion_preparing_recovery</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
