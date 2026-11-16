@@ -32,6 +32,10 @@ public class OrganizationNode extends AbstractAuditingEntity<Long> implements Se
     @Column(name = "parent_code", length = 128)
     private String parentCode;
 
+    /** Parent code exactly as MDM pushed it; parent_code is cleared when the parent is missing. "" = no parent. */
+    @Column(name = "mdm_parent_code", length = 128)
+    private String mdmParentCode;
+
     @Column(name = "short_name", length = 256)
     private String shortName;
 
@@ -118,6 +122,14 @@ public class OrganizationNode extends AbstractAuditingEntity<Long> implements Se
 
     public void setParentCode(String parentCode) {
         this.parentCode = parentCode;
+    }
+
+    public String getMdmParentCode() {
+        return mdmParentCode;
+    }
+
+    public void setMdmParentCode(String mdmParentCode) {
+        this.mdmParentCode = mdmParentCode;
     }
 
     public String getShortName() {

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+      Sprint-110 F1/T02：保存院方推送的原始上级部门代码。
+      parent_code 在父部门缺失时会被清空（部门挂到根下），对外接口需要输出院方原值。
+      空值表示不是院方推送的部门，或院方还没有重新全量推送过；空字符串表示院方推送时没有上级。
+    -->
+    <changeSet id="20261117-01-organization-node-mdm-parent-code" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="organization_node" columnName="mdm_parent_code"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="organization_node">
+            <column name="mdm_parent_code" type="varchar(128)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

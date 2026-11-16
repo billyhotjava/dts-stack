@@ -155,6 +155,7 @@ public class OrganizationService {
                 node.setDeptCode(r.deptCode());
                 node.setOrgCode(r.orgCode());
                 node.setParentCode(r.parentCode());
+                node.setMdmParentCode(StringUtils.defaultString(r.parentCode()));
                 node.setName(StringUtils.defaultIfBlank(r.deptName(), r.shortName()));
                 node.setShortName(r.shortName());
                 node.setStatus(r.status());

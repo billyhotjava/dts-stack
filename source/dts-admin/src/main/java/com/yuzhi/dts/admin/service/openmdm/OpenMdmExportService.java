@@ -2,11 +2,11 @@ package com.yuzhi.dts.admin.service.openmdm;
 
 import com.yuzhi.dts.admin.domain.AdminKeycloakUser;
 import com.yuzhi.dts.admin.domain.OrganizationNode;
-import com.yuzhi.dts.admin.domain.PersonProfile;
-import com.yuzhi.dts.admin.domain.enumeration.PersonLifecycleStatus;
+import com.yuzhi.dts.admin.domain.PersonImportRecord;
 import com.yuzhi.dts.admin.repository.AdminKeycloakUserRepository;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
-import com.yuzhi.dts.admin.repository.PersonProfileRepository;
+import com.yuzhi.dts.admin.repository.PersonImportRecordRepository;
+import com.yuzhi.dts.admin.security.TriadAccountRegistry;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog.PersonnelSecurityLevel;
 import java.time.Clock;
 import java.time.Instant;
@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +36,10 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Each list is read with one query per table (no per-row lookups). A row that cannot be converted is skipped
  * with a warning so that one bad record does not block the whole export.
+ *
+ * <p>Persons come from the account snapshot {@code admin_keycloak_user}, which every MDM push and local account
+ * change keeps current (person_profile has had no writer since 4d53821ba). Fields that only MDM carries (diepId,
+ * sort, partnerCodes, the raw security level) come from the newest applied MDM import record of the account.
  */
 @Service
 public class OpenMdmExportService {
@@ -48,28 +53,32 @@ public class OpenMdmExportService {
     private static final Logger LOG = LoggerFactory.getLogger(OpenMdmExportService.class);
 
     private final OrganizationRepository organizationRepository;
-    private final PersonProfileRepository personProfileRepository;
     private final AdminKeycloakUserRepository keycloakUserRepository;
+    private final PersonImportRecordRepository importRecordRepository;
+    private final TriadAccountRegistry triadAccounts;
     private final Clock clock;
 
     @Autowired
     public OpenMdmExportService(
         OrganizationRepository organizationRepository,
-        PersonProfileRepository personProfileRepository,
-        AdminKeycloakUserRepository keycloakUserRepository
+        AdminKeycloakUserRepository keycloakUserRepository,
+        PersonImportRecordRepository importRecordRepository,
+        TriadAccountRegistry triadAccounts
     ) {
-        this(organizationRepository, personProfileRepository, keycloakUserRepository, Clock.systemUTC());
+        this(organizationRepository, keycloakUserRepository, importRecordRepository, triadAccounts, Clock.systemUTC());
     }
 
     OpenMdmExportService(
         OrganizationRepository organizationRepository,
-        PersonProfileRepository personProfileRepository,
         AdminKeycloakUserRepository keycloakUserRepository,
+        PersonImportRecordRepository importRecordRepository,
+        TriadAccountRegistry triadAccounts,
         Clock clock
     ) {
         this.organizationRepository = organizationRepository;
-        this.personProfileRepository = personProfileRepository;
         this.keycloakUserRepository = keycloakUserRepository;
+        this.importRecordRepository = importRecordRepository;
+        this.triadAccounts = triadAccounts;
         this.clock = clock;
     }
 
@@ -82,9 +91,11 @@ public class OpenMdmExportService {
     @Transactional(readOnly = true)
     public OpenMdmExportResponse<OpenMdmUserItem> exportUsers() {
         List<OrganizationNode> nodes = organizationRepository.findAll(Sort.by("id"));
-        List<PersonProfile> persons = personProfileRepository.findAll(Sort.by("id"));
-        List<AdminKeycloakUser> accounts = keycloakUserRepository.findAll();
-        return wrap(toUserItems(persons, accounts, nodes));
+        List<AdminKeycloakUser> accounts = keycloakUserRepository
+            .findAllExcludingUsernames(triadAccounts.protectedUsernames(), Pageable.unpaged(Sort.by("id")))
+            .getContent();
+        List<PersonImportRecord> mdmRecords = importRecordRepository.findLatestAppliedMdmRecords();
+        return wrap(toUserItems(accounts, mdmRecords, nodes));
     }
 
     private <T> OpenMdmExportResponse<T> wrap(List<T> items) {
@@ -148,7 +159,11 @@ public class OpenMdmExportService {
         };
     }
 
-    private static String parentCode(OrganizationNode node) {
+    /** MDM's own parent code ("" = MDM top level); departments not (yet) pushed with it use the tree. */
+    static String parentCode(OrganizationNode node) {
+        if (node.getMdmParentCode() != null) {
+            return node.getMdmParentCode().trim();
+        }
         String direct = trim(node.getParentCode());
         if (direct != null) {
             return direct;
@@ -160,53 +175,51 @@ public class OpenMdmExportService {
     // ---------------------------------------------------------------- persons
 
     static List<OpenMdmUserItem> toUserItems(
-        List<PersonProfile> persons,
-        Collection<AdminKeycloakUser> accounts,
+        List<AdminKeycloakUser> accounts,
+        Collection<PersonImportRecord> mdmRecords,
         List<OrganizationNode> nodes
     ) {
         OrgCodes orgCodes = new OrgCodes(nodes);
-        Map<String, AdminKeycloakUser> byPersonCode = new HashMap<>();
-        Map<String, AdminKeycloakUser> byUsername = new HashMap<>();
-        for (AdminKeycloakUser account : accounts) {
-            String personCode = lower(account.getPersonCode());
-            if (personCode != null) {
-                byPersonCode.putIfAbsent(personCode, account);
-            }
-            String username = lower(account.getUsername());
-            if (username != null) {
-                byUsername.putIfAbsent(username, account);
-            }
+        Map<String, PersonImportRecord> mdmByKeycloakId = new HashMap<>();
+        for (PersonImportRecord record : mdmRecords) {
+            mdmByKeycloakId.putIfAbsent(record.getKeycloakUserId(), record);
         }
         Set<String> seen = new HashSet<>();
-        List<OpenMdmUserItem> items = new ArrayList<>(persons.size());
-        for (PersonProfile person : persons) {
-            String userCode = trim(person.getPersonCode());
+        List<String> unknownLevels = new ArrayList<>();
+        List<OpenMdmUserItem> items = new ArrayList<>(accounts.size());
+        for (AdminKeycloakUser account : accounts) {
+            // MDM persons are keyed by their MDM userCode; local persons by their DTS account.
+            String userCode = firstText(account.getPersonCode(), account.getUsername());
             try {
-                if (userCode == null) {
-                    LOG.warn("open-mdm.export.user.skipped id={} reason=USER_CODE_MISSING", person.getId());
+                if (userCode.isEmpty()) {
+                    LOG.warn("open-mdm.export.user.skipped id={} reason=USER_CODE_MISSING", account.getId());
                     continue;
                 }
                 if (!seen.add(userCode)) {
                     LOG.warn("open-mdm.export.user.skipped userCode={} reason=USER_CODE_DUPLICATE", userCode);
                     continue;
                 }
-                String key = userCode.toLowerCase(Locale.ROOT);
-                AdminKeycloakUser account = byPersonCode.getOrDefault(key, byUsername.get(key));
-                Map<String, Object> attributes = person.getAttributes() == null ? Map.of() : person.getAttributes();
-                String deptCode = firstText(person.getDeptCode(), account == null ? null : account.getDeptCode());
+                PersonImportRecord mdm = account.getKeycloakId() == null ? null : mdmByKeycloakId.get(account.getKeycloakId());
+                Map<String, Object> attributes = mdm == null || mdm.getAttributes() == null ? Map.of() : mdm.getAttributes();
+                String deptCode = firstText(account.getDeptCode(), mdm == null ? null : mdm.getDeptCode());
                 String orgCode = firstText(orgCodes.ofDeptCode(deptCode), stringValue(attributes.get("orgCode")));
+                String level = mdm == null ? snapshotLevel(account) : mdmLevel(attributes.get("securityLevel"), account);
+                if (level == null) {
+                    unknownLevels.add(userCode + "=" + attributes.get("securityLevel"));
+                    level = String.valueOf(PersonnelSecurityLevel.GENERAL.number());
+                }
                 items.add(
                     new OpenMdmUserItem(
-                        text(person.getExternalId()),
+                        mdm == null ? "" : text(mdm.getExternalId()),
                         userCode,
-                        firstText(person.getFullName(), account == null ? null : account.getFullName()),
-                        userStatus(account, person.getLifecycleStatus()),
-                        text(person.getGrade()),
-                        securityLevel(account, attributes),
+                        firstText(account.getFullName(), mdm == null ? null : mdm.getFullName()),
+                        account.getMdmEnabled() == 0 ? 0 : 1,
+                        mdm == null ? "" : text(mdm.getGrade()),
+                        level,
                         orgCode,
                         deptCode,
-                        time(person.getCreatedDate()),
-                        time(person.getLastModifiedDate()),
+                        time(account.getCreatedDate()),
+                        time(account.getLastModifiedDate()),
                         partnerCodes(attributes.get("partnerCodes"))
                     )
                 );
@@ -214,22 +227,35 @@ public class OpenMdmExportService {
                 LOG.warn("open-mdm.export.user.skipped userCode={} reason={}", userCode, ex.getClass().getSimpleName());
             }
         }
+        if (!unknownLevels.isEmpty()) {
+            // One line per export (every sync), listing at most 20 persons, instead of one line per person.
+            LOG.warn(
+                "open-mdm.export.user.security-level-unknown count={} output=0 samples={}",
+                unknownLevels.size(),
+                unknownLevels.subList(0, Math.min(20, unknownLevels.size()))
+            );
+        }
         return items;
     }
 
-    /** MDM state wins over the Keycloak account state; persons without an account follow their lifecycle. */
-    static int userStatus(AdminKeycloakUser account, PersonLifecycleStatus lifecycle) {
-        if (account != null) {
-            return account.getMdmEnabled() == 0 ? 0 : 1;
+    /**
+     * T02: MDM's own 0/1/2 is passed through unchanged; any other value MDM sent returns null so the caller logs it
+     * and outputs "0". A record without a level falls back to the account snapshot.
+     */
+    static String mdmLevel(Object raw, AdminKeycloakUser account) {
+        String value = raw == null ? null : trim(String.valueOf(raw));
+        if (value == null) {
+            return snapshotLevel(account);
         }
-        return lifecycle == null || lifecycle == PersonLifecycleStatus.ACTIVE ? 1 : 0;
+        return switch (value) {
+            case "0", "1", "2" -> value;
+            default -> null;
+        };
     }
 
-    static String securityLevel(AdminKeycloakUser account, Map<String, Object> attributes) {
-        PersonnelSecurityLevel level = account == null ? null : PersonnelSecurityLevel.parse(account.getPersonSecurityLevel());
-        if (level == null) {
-            level = PersonnelSecurityLevel.parse(attributes.get("securityLevel"));
-        }
+    /** Local persons: the level DTS keeps on the account (GENERAL/IMPORTANT/CORE). */
+    static String snapshotLevel(AdminKeycloakUser account) {
+        PersonnelSecurityLevel level = PersonnelSecurityLevel.parse(account.getPersonSecurityLevel());
         return String.valueOf(level == null ? PersonnelSecurityLevel.GENERAL.number() : level.number());
     }
 

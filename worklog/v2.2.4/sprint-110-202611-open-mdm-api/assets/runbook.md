@@ -32,7 +32,8 @@ docker exec <dataservice 容器> curl -s http://127.0.0.1:8084/management/health
 | `reason=HTTP_401` | admin 与 dataservice 的 `DTS_DATASERVICE_TO_ADMIN_TOKEN` 是否一致；admin 是否在 .env 修改后重建过 | 改 .env 后重建 admin 和 dataservice |
 | `reason=SERVICE_TOKEN_NOT_CONFIGURED` | dataservice 容器环境变量 | 补 .env 后重建 dataservice |
 | `reason=ROW_COUNT_DROP:x/y` | admin 主数据是否被大量删除 | 新数据少于上一份 50% 时拒绝替换；确认是正常删除后，临时调低 `DTS_DATASERVICE_MDM_MIN_RETAIN_RATIO` 重建，同步后改回 |
-| 接口返回空列表 | admin 部门是否有 `dept_code`、是否有人员档案 | admin 日志 `open-mdm.export.dept.skipped reason=DEPT_CODE_MISSING` 表示被跳过的行 |
+| 接口返回空列表 | admin 部门是否有 `dept_code`；`admin_keycloak_user` 是否有人员 | admin 日志 `open-mdm.export.dept.skipped reason=DEPT_CODE_MISSING` 表示被跳过的行 |
+| admin 日志 `open-mdm.export.user.security-level-unknown count=N` | 日志 `samples` 列出的人员和院方原值（最多 20 个） | 院方推送了 0/1/2 以外的密级，对外按 `"0"` 输出；请院方更正后重新推送 |
 | 调用方 403 `IP_NOT_ALLOWED` | 待发送表或 admin 审计中的 `clientIp` | 白名单要填 Traefik 看到的来源地址；伪造 `X-Forwarded-For` 无效 |
 | 作废令牌后还能调 | 是否部署了多个实例 | 单实例下立即生效；多实例不支持 |
 | `auditBacklog` 持续增长 | admin 是否在运行；调用量是否持续超过每秒 20 次 | admin 恢复后自动补送；高频调用方设每秒上限 |

@@ -71,7 +71,7 @@
 | 9 | 部门：`OrganizationNode` 有 dept_code/org_code/parent_code/short_name/status/sort_order/mdm_type，**没有 diepId**；时间来自 `AbstractAuditingEntity` | `dts-admin/.../domain/OrganizationNode.java:17-60` |
 | 10 | 院方部门同步只在 `syncFromMdm` 写 status；本地新建部门 status 可能为空 | `OrganizationService.java:155-162` |
 | 11 | 父部门缺失时挂到根节点，并清空 parentCode | `OrganizationService.java` orphanToRoot 分支（约 `:167-173`） |
-| 12 | 人员：`PersonProfile` 的 person_code/account=userCode，external_id=diepId，national_id=身份证（明文），院方 sort 存进 `grade`，其余院方原始字段整包存 `attributes`（含 orgCode、partnerCodes、createTime、updateTime、securityLevel） | `MdmGatewayService.java:403-430`、`PersonProfile.java:22-86` |
+| 12 | 人员：`PersonProfile` 的 person_code/account=userCode，external_id=diepId，national_id=身份证（明文），院方 sort 存进 `grade`，其余院方原始字段整包存 `attributes`（含 orgCode、partnerCodes、createTime、updateTime、securityLevel） | `MdmGatewayService.java:403-430`、`PersonProfile.java:22-86`。**2026-11-17 更正**：`person_profile` 自 4d53821ba（2026-04-18）起已无写入，院方人员实际写入 Keycloak 账号、快照 `admin_keycloak_user`，以及每次推送的导入明细 `person_import_record`（`attributes` 为院方原始字段）。导出改读后两者，见 F1/T02 |
 | 13 | 人员表没有 org_code；本地新增人员没有 orgCode，要按所属部门推出 | 同上 |
 | 14 | 人员有两个状态：院方主数据状态 `mdmEnabled`，DTS 账号状态 Keycloak `enabled`（新同步账号默认禁用，提交 595b18d3a） | `PersonnelImportService.java:259-270`、`AdminKeycloakUser` |
 | 15 | 人员密级存为 GENERAL/IMPORTANT/CORE（对应 0/1/2）；院方 0～2 以外的数字会被当成"一般" | `dts-common/.../SecurityLevelCatalog.java:42-45,75-95` |

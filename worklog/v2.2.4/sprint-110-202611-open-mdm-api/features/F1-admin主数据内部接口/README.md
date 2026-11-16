@@ -29,20 +29,22 @@ dts-admin 作为组织、人员数据的所有者，提供只在内网可用的 
 | 部门 `parentCode` | 输出院方原始上级代码；没有原始值时用树上的上级代码（账本 #11，见 T02） |
 | 部门 `type` | 固定输出 `"部门"`，不读 `mdm_type`（Q4，2026-11-16 用户确认：组织就是部门） |
 | `createTime`/`changeTime`/`updateTime` | 取 DTS 记录的创建和最后修改时间，按 `Asia/Shanghai` 格式化为 `yyyy-MM-dd HH:mm:ss` |
-| 用户 `status` | 取院方主数据状态 `mdmEnabled`（1/0），**不取** Keycloak 账号状态（账本 #14）；本地新增人员按人员生命周期状态 |
-| 用户 `orgCode` | 按所属部门 `deptCode` 查部门的 `org_code`；查不到时取 `attributes.orgCode` |
-| 用户 `sort` | 取 `grade` 列（院方 sort 存在这里，账本 #12） |
-| 用户 `securityLevel` | GENERAL/IMPORTANT/CORE → `"0"/"1"/"2"`；院方原值保留规则见 T02 |
+| 用户来源 | 账号快照 `admin_keycloak_user`，排除 sysadmin/authadmin/auditadmin/opadmin；院方才有的字段取该账号最近一次成功应用的院方推送明细（`person_import_record`，见 T02） |
+| 用户 `userCode` | 院方人员取 `person_code`；本地人员（无 `person_code`）取 DTS 登录账号 |
+| 用户 `status` | 取 `mdmEnabled`（1/0），**不取** Keycloak 账号状态（账本 #14）；本地人员同样取 `mdmEnabled`（新建默认 1） |
+| 用户 `orgCode` | 按所属部门 `deptCode` 查部门的 `org_code`；查不到时取院方推送明细 `attributes.orgCode` |
+| 用户 `sort` | 院方推送明细的 `grade`（院方 sort 存在这里，账本 #12）；本地人员为 `""` |
+| 用户 `securityLevel` | 院方人员：院方原值 0/1/2 原样输出，其他值输出 `"0"` 并告警（T02）；院方未给值或本地人员：账号密级 GENERAL/IMPORTANT/CORE → `"0"/"1"/"2"` |
 | 用户 `identityCard` | 内部接口不输出，`national_id` 不出 admin（ADR-7）；对外的空字符串由 dataservice 填 |
-| 用户 `partnerCodes` | `attributes.partnerCodes`：数组用英文逗号拼接；字符串原样输出；空值输出 `""` |
-| 用户 `diepId` | `external_id`，空值输出 `""` |
+| 用户 `partnerCodes` | 院方推送明细 `attributes.partnerCodes`：数组用英文逗号拼接；字符串原样输出；空值输出 `""` |
+| 用户 `diepId` | 院方推送明细的 `external_id`；本地人员或空值输出 `""` |
 
 ## Task 列表
 
 | ID | Task | 优先级 | 状态 | 依赖 |
 |---|---|---|---|---|
 | [T01](T01-内部导出接口与字段换算.md) | 内部导出接口与字段换算 | P0 | READY | F1/T03 |
-| [T02](T02-院方原值保真.md) | 院方原值保真（上级代码、密级原值） | P1 | DRAFT | - |
+| [T02](T02-院方原值保真.md) | 院方原值保真（上级代码、密级原值），并改正人员来源 | P1 | IN_PROGRESS | - |
 | [T03](T03-服务间令牌与审计字典登记.md) | dataservice 服务间令牌与审计字典登记 | P0 | READY | - |
 
 ## Definition of Ready
