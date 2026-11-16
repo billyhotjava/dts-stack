@@ -64,8 +64,8 @@ public class AuditForwarder {
                     }
                     case REJECTED -> {
                         int attempts = event.attempts() + 1;
-                        repository.markRetry(event.id(), attempts, now.plus(maxBackoff()), "REJECTED", result.error());
-                        log.error("event=audit_forward_rejected id={} attempts={} reason={}", event.id(), attempts, result.error());
+                        repository.markRejected(event.id(), attempts, result.error());
+                        log.error("event=audit_forward_rejected id={} attempts={} reason={} retry=stopped", event.id(), attempts, result.error());
                     }
                 }
             }

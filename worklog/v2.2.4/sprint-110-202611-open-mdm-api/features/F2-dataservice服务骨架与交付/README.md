@@ -1,7 +1,7 @@
 # F2：dts-dataservice 服务骨架与交付
 
 **优先级**：P0
-**状态**：READY（Q6 已确认内存足够）
+**状态**：IN_PROGRESS（T01 完成；T02 的现场升级缺口见 assets/release-plan.md）
 
 ## 目标
 

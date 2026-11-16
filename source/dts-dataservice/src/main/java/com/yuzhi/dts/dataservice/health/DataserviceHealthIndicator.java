@@ -52,6 +52,7 @@ public class DataserviceHealthIndicator implements HealthIndicator {
         List<String> warnings = new ArrayList<>();
         Map<String, Object> snapshots = new LinkedHashMap<>();
         long backlog;
+        long rejected;
         try {
             Map<String, SnapshotState> states = new LinkedHashMap<>();
             snapshotRepository.findAllStates().forEach(state -> states.put(state.dataset(), state));
@@ -64,6 +65,7 @@ public class DataserviceHealthIndicator implements HealthIndicator {
                 }
             }
             backlog = outboxRepository.countPending();
+            rejected = outboxRepository.countRejected();
         } catch (DataAccessException ex) {
             return Health.down().withDetail("error", "DB_UNAVAILABLE").build();
         }
@@ -71,7 +73,7 @@ public class DataserviceHealthIndicator implements HealthIndicator {
             warnings.add("audit backlog " + backlog);
         }
         Health.Builder builder = warnings.isEmpty() ? Health.up() : Health.status(WARN);
-        return builder.withDetail("snapshots", snapshots).withDetail("auditBacklog", backlog).withDetail("warnings", warnings).build();
+        return builder.withDetail("snapshots", snapshots).withDetail("auditBacklog", backlog).withDetail("auditRejected", rejected).withDetail("warnings", warnings).build();
     }
 
     private static Map<String, Object> describe(SnapshotState state) {

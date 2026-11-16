@@ -74,12 +74,13 @@ class AuditForwarderTest {
     }
 
     @Test
-    void rejectedEventsStayQueuedAtMaxInterval() {
+    void rejectedEventsStopRetrying() {
         PendingEvent a = new PendingEvent(UUID.randomUUID(), "{}", 0);
         when(repository.findDue(NOW, 100)).thenReturn(List.of(a));
         when(client.submit(anyString())).thenReturn(new AdminAuditClient.Result(AdminAuditClient.Outcome.REJECTED, "HTTP_422"));
         forwarder.forwardDue();
-        verify(repository).markRetry(a.id(), 1, NOW.plus(Duration.ofMinutes(5)), "REJECTED", "HTTP_422");
+        verify(repository).markRejected(a.id(), 1, "HTTP_422");
+        verify(repository, never()).markRetry(any(), anyInt(), any(), anyString(), anyString());
     }
 
     @Test

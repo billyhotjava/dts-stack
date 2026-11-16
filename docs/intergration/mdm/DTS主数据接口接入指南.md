@@ -117,7 +117,7 @@ Authorization: Bearer {访问令牌}
 | 4 | 部门简称 | shortName | String | |
 | 5 | 部门代码 | deptCode | String | **唯一标识**，第三方系统应以此字段关联部门 |
 | 6 | 上级部门代码 | parentCode | String | 顶级节点为空 |
-| 7 | 启用标识 | status | String | 停用：0；启用：1 |
+| 7 | 启用标识 | status | String | 停用：0；启用：1。来自院方主数据的部门按院方原值输出；DTS 本地新建的部门为 1（DTS 不停用部门，删除的部门不再出现在结果中） |
 | 8 | 排序号 | sort | String | |
 | 9 | 组织编码 | orgCode | String | |
 | 10 | 创建时间 | createTime | String | 该记录在 DTS 中的创建时间，yyyy-MM-dd HH:mm:ss |

@@ -502,7 +502,9 @@ public class AuditRecorder {
             List<String> roleList = actorRoles.isEmpty() ? List.of() : List.copyOf(actorRoles);
 
             return new ResolvedAudit(
-                recorder.now(),
+                // Sibling services send the time the operation happened; keep it so audits resent after an
+                // admin outage are not stamped with the delivery time.
+                occurredAt != null ? occurredAt : recorder.now(),
                 StringUtils.hasText(sourceSystem) ? sourceSystem : DEFAULT_SOURCE_SYSTEM,
                 actorId.trim(),
                 actorName,

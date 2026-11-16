@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.dataservice.audit.AuditOutboxRepository;
 import com.yuzhi.dts.dataservice.access.AccessCache;
 import com.yuzhi.dts.dataservice.access.CallCounter;
 import com.yuzhi.dts.dataservice.mdm.AdminOpenMdmClient;
@@ -23,6 +24,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,6 +76,27 @@ class DataservicePostgresIT {
 
     @MockitoBean
     AdminOpenMdmClient adminClient;
+
+    @Autowired
+    AuditOutboxRepository outbox;
+
+    @Test
+    void rejectedAuditLeavesTheQueueAndTheBacklog() {
+        jdbc.execute("truncate ds_audit_outbox");
+        java.time.Instant now = java.time.Instant.now();
+        UUID rejected = UUID.randomUUID();
+        UUID waiting = UUID.randomUUID();
+        outbox.insert(rejected, "APP_CREATE", "{}", now);
+        outbox.insert(waiting, "OPEN_MDM_QUERY", "{}", now);
+        outbox.markRejected(rejected, 1, "HTTP_422");
+
+        assertThat(outbox.findDue(now.plusSeconds(3600), 10)).extracting(AuditOutboxRepository.PendingEvent::id)
+            .containsExactly(waiting);
+        assertThat(outbox.countPending()).isEqualTo(1);
+        assertThat(outbox.countRejected()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select last_error from ds_audit_outbox where id = ?", String.class, rejected))
+            .isEqualTo("HTTP_422");
+    }
 
     @Test
     void fullOpenApiFlow() throws Exception {

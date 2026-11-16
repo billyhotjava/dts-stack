@@ -1,7 +1,7 @@
 # Sprint-110：第三方主数据接口与独立数据服务
 
 **时间**：2026-11
-**状态**：READY（2026-11-16 Q1～Q6 已确认；G0 交付基线未验证；未开始编码）
+**状态**：IN_PROGRESS（2026-11-16 代码合入 v2.2.4，84.99 正式构建、部署、首轮联调完成，见 `it/README.md`；2026-11-17 按评审意见修复审计时间和被拒审计重试，补齐 G0/G1/G3/G4 文档；25.38 现场验收未开始）
 **类型**：Implementation + Architecture
 **目标**：第三方系统使用 DTS 发放的令牌，从登记的服务器 IP 调用 `/openapi/mdm/v1/depts|users`，拿到的字段、过滤和错误返回与《DTS 主数据接口接入指南》一致；dts-admin 或 dts-platform 停机时，对外接口仍能用最后一份数据继续提供服务。
 
@@ -99,24 +99,24 @@
 
 | Gate | 项目 | 状态 | 证据 | 未过则关联 Task |
 |---|---|---|---|---|
-| G0 | 交付基线 | PENDING | `it/baseline.md`（未建） | F5/T01 |
+| G0 | 交付基线 | PARTIAL | `it/baseline.md`（84.99 可用但无带编码主数据；25.38 未验证） | F5/T01 |
 | G0 | 领域与数据画像 | PASS | 账本 #9-22；type 按用户确认固定为"部门" | - |
 | G0 | 领域不变量自检 | PASS | 本文档 ADR 与自检段 | - |
 | G1 | 契约链贯通 | PASS | 本文档 §端到端契约链；ADR-10 管理端认证 | - |
-| G1 | 非功能预算 | PENDING | `assets/nfr-budget.md`（未建） | F5/T01 |
-| G3 | 发布安全 | PENDING | `assets/release-plan.md`（未建） | F2/T02 |
-| G4 | 可运维性 | PENDING | `assets/runbook.md`（未建） | F5/T01 |
-| G4 | DoD 验收 | PENDING | `it/` | F5/T02 |
+| G1 | 非功能预算 | PASS | `assets/nfr-budget.md`（单实例约束、资源、时效、审计送达能力） | F5/T01 |
+| G3 | 发布安全 | PARTIAL | `assets/release-plan.md`（手工步骤与回滚已写；升级工具缺口待确认） | F2/T02 |
+| G4 | 可运维性 | PASS | `assets/runbook.md` | F5/T01 |
+| G4 | DoD 验收 | PARTIAL | `it/README.md`（84.99 首轮；25.38 未做） | F5/T02 |
 
 ## Feature 列表
 
 | ID | Feature | Task 数 | 优先级 | 状态 |
 |---|---|---|---|---|
-| [F1](features/F1-admin主数据内部接口/README.md) | dts-admin 组织人员内部接口 | 3 | P0 | READY |
-| [F2](features/F2-dataservice服务骨架与交付/README.md) | dts-dataservice 服务骨架与交付 | 2 | P0 | READY |
-| [F3](features/F3-外部应用接入控制/README.md) | 外部应用接入控制 | 4 | P0 | READY |
-| [F4](features/F4-主数据对外接口/README.md) | 主数据快照与对外接口 | 3 | P0 | READY |
-| [F5](features/F5-联调验收与文档定稿/README.md) | 联调验收与文档定稿 | 2 | P0 | DRAFT |
+| [F1](features/F1-admin主数据内部接口/README.md) | dts-admin 组织人员内部接口 | 3 | P0 | IN_PROGRESS |
+| [F2](features/F2-dataservice服务骨架与交付/README.md) | dts-dataservice 服务骨架与交付 | 2 | P0 | IN_PROGRESS |
+| [F3](features/F3-外部应用接入控制/README.md) | 外部应用接入控制 | 4 | P0 | IN_PROGRESS |
+| [F4](features/F4-主数据对外接口/README.md) | 主数据快照与对外接口 | 3 | P0 | IN_PROGRESS |
+| [F5](features/F5-联调验收与文档定稿/README.md) | 联调验收与文档定稿 | 2 | P0 | IN_PROGRESS |
 
 **依赖顺序**：F1 与 F2 可并行 → F3/T01-T03 → F4 → F3/T04（界面）→ F5。
 

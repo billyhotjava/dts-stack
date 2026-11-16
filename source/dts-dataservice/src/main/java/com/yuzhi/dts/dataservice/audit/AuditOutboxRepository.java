@@ -31,7 +31,7 @@ public class AuditOutboxRepository {
 
     public List<PendingEvent> findDue(Instant now, int limit) {
         return jdbc.query(
-            "select id, payload::text as payload, attempts from ds_audit_outbox where sent_at is null and next_attempt_at <= ? " +
+            "select id, payload::text as payload, attempts from ds_audit_outbox where sent_at is null and stage <> 'REJECTED' and next_attempt_at <= ? " +
             "order by created_at, id limit ?",
             (rs, n) -> new PendingEvent(rs.getObject("id", UUID.class), rs.getString("payload"), rs.getInt("attempts")),
             Timestamp.from(now),
@@ -54,8 +54,19 @@ public class AuditOutboxRepository {
         );
     }
 
+    /** dts-admin refused the event itself (4xx other than auth): sending it again cannot succeed, so stop. */
+    public void markRejected(UUID id, int attempts, String error) {
+        jdbc.update("update ds_audit_outbox set attempts = ?, stage = 'REJECTED', last_error = ? where id = ?", attempts, error, id);
+    }
+
+    /** Events still waiting to be delivered; rejected events are not part of the backlog. */
     public long countPending() {
-        Long n = jdbc.queryForObject("select count(*) from ds_audit_outbox where sent_at is null", Long.class);
+        Long n = jdbc.queryForObject("select count(*) from ds_audit_outbox where sent_at is null and stage <> 'REJECTED'", Long.class);
+        return n == null ? 0 : n;
+    }
+
+    public long countRejected() {
+        Long n = jdbc.queryForObject("select count(*) from ds_audit_outbox where stage = 'REJECTED'", Long.class);
         return n == null ? 0 : n;
     }
 
