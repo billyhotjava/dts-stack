@@ -16,6 +16,7 @@ final class ModelImplementationSettingsContract {
         "casts",
         "fieldExpressions",
         "pipeline",
+        "relationshipIntents",
         "deduplicateBy",
         "deduplication",
         "dedupBy",
@@ -44,6 +45,7 @@ final class ModelImplementationSettingsContract {
         if (!KEYS.containsAll(settings.keySet())) {
             throw new IllegalArgumentException("settings contains an unsupported key");
         }
+        ModelRelationshipIntent.read(settings);
         Object casts = settings.get("casts");
         if (casts != null) {
             if (!(casts instanceof Map<?, ?> values)) throw new IllegalArgumentException("casts must be an object");

@@ -32,17 +32,9 @@ class ModelDecimalTextParserPostgresIT {
                 try(var s=c.createStatement()) {
                     s.execute("create temporary table dts_decimal_parser_input(record_id integer,amount numeric,batch_time timestamp,"+rawColumn+" text) on commit drop");
                 }
-                try(var s=c.prepareStatement("insert into dts_decimal_parser_input values (?,1,timestamp '2026-11-16 00:00:00',?)")) {
-                    for(int i=0;i<samples.size();i++){s.setInt(1,i);s.setString(2,samples.get(i).raw());s.addBatch();}
-                    s.executeBatch();
-                }
-                try(var s=c.createStatement();var rows=s.executeQuery("select row_id from ("+sql+") parsed order by record_id")) {
-                    for(var sample:samples){assertThat(rows.next()).isTrue();assertThat(rows.getString(1)).as("value %s",sample.raw()).isEqualTo(sample.expected());}
-                    assertThat(rows.next()).isFalse();
-                }
-                try(var s=c.createStatement();var rows=s.executeQuery("select "+rawColumn+" from dts_decimal_parser_input order by record_id")) {
-                    for(var sample:samples){assertThat(rows.next()).isTrue();assertThat(rows.getString(1)).isEqualTo(sample.raw());}
-                }
+                ModelParserPostgresAssertions.samples(c,"dts_decimal_parser_input",rawColumn,sql,
+                    ModelParserPostgresAssertions.nullable(expression,"DECIMAL",type),samples.stream()
+                        .map(sample->new ModelParserPostgresAssertions.Sample(sample.raw(),sample.expected())).toList(),"DTS_PARSE_DECIMAL_INVALID_");
             } finally {c.rollback();}
         }
     }

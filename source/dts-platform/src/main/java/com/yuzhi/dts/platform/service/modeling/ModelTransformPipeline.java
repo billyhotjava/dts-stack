@@ -239,6 +239,8 @@ public final class ModelTransformPipeline {
                 var decimalIssue = ModelDecimalTextParser.targetIssue(expressions, fieldMap(result), settings.get("casts"), mappings);
                 var timestampIssue = ModelTimestampTextParser.targetIssue(expressions, fieldMap(result), settings.get("casts"), mappings);
                 if (dateIssue != null || decimalIssue != null || timestampIssue != null) throw error("BASELINE_PARSER_TYPE", path);
+                var referenceIssue = ModelReferenceCodeMapping.targetIssue(expressions, fieldMap(result), settings.get("casts"), mappings);
+                if (referenceIssue != null) throw error("REFERENCE_CODE_TARGET_TEXT", path + "." + referenceIssue.targetField());
                 yield result;
             }
             case SOURCE -> {
@@ -275,6 +277,8 @@ public final class ModelTransformPipeline {
                 if (timestampIssue != null) throw error("TIMESTAMP_TARGET_TYPE", path + "." + timestampIssue.targetField());
                 if (dateIssue != null) throw error("DATE_TARGET_TYPE", path + "." + dateIssue.targetField());
                 if (decimalIssue != null) throw error("DECIMAL_TARGET_TYPE", path + "." + decimalIssue.targetField());
+                var referenceIssue = ModelReferenceCodeMapping.targetIssue(expressions, types, null, mappings);
+                if (referenceIssue != null) throw error("REFERENCE_CODE_TARGET_TEXT", path + "." + referenceIssue.targetField());
                 yield result;
             }
             case FILTER -> {
@@ -491,9 +495,11 @@ public final class ModelTransformPipeline {
         if (depth > 32 || ++budget[0] > 50000) throw error("CONFIGURATION_BUDGET", "pipeline");
         if (value instanceof String text) {
             budget[1] += text.length();
-            if (text.length() > 4096 || budget[1] > 2_000_000 || text.contains("{{") || text.contains("{%") || text.contains("{#") || text.indexOf('\0') >= 0) {
+            if (text.length() > ModelReferenceCodeMapping.MAX_LITERAL_LENGTH || budget[1] > 2_000_000 || text.contains("{{") || text.contains("{%") || text.contains("{#") || text.indexOf('\0') >= 0) {
                 throw error("LITERAL_BUDGET_OR_TEMPLATE", "pipeline");
             }
+            // Large literals are allowed only when they are a validated, bounded reference snapshot.
+            if (text.length() > 4096) ModelReferenceCodeMapping.read(text);
         } else if (value instanceof Map<?, ?> values) {
             values.forEach((key, item) -> { literalBudget(key, depth + 1, budget); literalBudget(item, depth + 1, budget); });
         } else if (value instanceof List<?> values) {

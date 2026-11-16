@@ -12,8 +12,63 @@ const draft = (): ModelSpecDraft =>
 		dependsOn: [{ modelSpecId: "upstream", revision: 3 }],
 		authoringImplementationInputs: [{ ...reference }],
 		fieldMappings: [{ sourceField: "src_0.id", targetField: "id" }],
+		casts: {},
+		filters: [],
+		deduplicateBy: [],
+		joins: [],
+		groupBy: [],
+		aggregations: [],
 	}) as unknown as ModelSpecDraft;
 describe("definition inputs are logical model references", () => {
+	it("persists an unfinished relationship without inventing a source or an executable input", () => {
+		const intent = {
+			dimensionModelSpecId: "dimension-1",
+			dimensionRevision: 2,
+			dimensionChecksum: "b".repeat(64),
+			cardinality: "MANY_TO_ONE" as const,
+			keys: [{ factField: "", dimensionField: "id" }],
+			referenceCheck: true,
+			nullPolicy: "IGNORE" as const,
+		};
+		const original = {
+			...draft(),
+			implementationInputMode: "" as const,
+			dependsOn: [],
+			fieldMappings: [],
+			authoringImplementationInputs: [],
+			relationshipIntents: [intent],
+		};
+		const saved = definitionInputsOf(original);
+		expect(saved).toMatchObject({
+			schemaVersion: 2,
+			inputMode: null,
+			inputs: [],
+			fieldMappings: [],
+			processing: { relationshipIntents: [intent] },
+		});
+		const restored = hydrateDefinitionInputs(
+			{ ...original, relationshipIntents: [] },
+			{ value: saved, etag: "draft-2" },
+		);
+		expect(restored.relationshipIntents).toEqual([intent]);
+		expect(restored.implementationInputMode).toBe("");
+		expect(definitionInputsOf(restored)).toEqual(saved);
+		expect(definitionInputsOf({ ...restored, relationshipIntents: [] })).toBeNull();
+	});
+	it("an empty relationship collection does not force an empty definition to choose a source", () => {
+		expect(
+			definitionInputsOf({ ...draft(), implementationInputMode: "", fieldMappings: [], relationshipIntents: [] }),
+		).toBeNull();
+	});
+	it("an explicit relationship clear overrides the committed intent when a mapped draft is reopened", () => {
+		const original = { ...draft(), relationshipIntents: [] };
+		const saved = definitionInputsOf(original);
+		expect(saved?.processing).toHaveProperty("relationshipIntents", []);
+		expect(
+			hydrateDefinitionInputs({ ...draft(), relationshipIntents: [{} as never] }, { value: saved, etag: "draft-2" })
+				.relationshipIntents,
+		).toEqual([]);
+	});
 	it("saves an unbuilt upstream without fabricating an implementation version", () => {
 		expect(definitionInputsOf(draft())?.inputs).toEqual([reference]);
 	});

@@ -377,7 +377,9 @@ public class ModelMaterializationRuntimeSpecService {
         /** Explicit action separates model computation from optional data-test execution. */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
         String dbtCommand,
-        ModelExecutionBudget executionBudget
+        ModelExecutionBudget executionBudget,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        ModelRunPlanArtifacts.Ref executionPlan
     ) {
         public RuntimeSpecView {
             Objects.requireNonNull(executionBudget, "executionBudget is required");
@@ -406,21 +408,27 @@ public class ModelMaterializationRuntimeSpecService {
             this(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName, profileLeaseId,
                 expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
                 dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, null, ModelExecutionBudget.defaults());
+                evidenceManifestSha256, null, ModelExecutionBudget.defaults(),null);
         }
 
         public RuntimeSpecView withDbtCommand(String command) {
             return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
                 profileLeaseId, expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
                 dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, command, executionBudget);
+                evidenceManifestSha256, command, executionBudget,executionPlan);
         }
 
         public RuntimeSpecView withExecutionBudget(ModelExecutionBudget budget) {
             return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
                 profileLeaseId, expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
                 dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, dbtCommand, budget);
+                evidenceManifestSha256, dbtCommand, budget,executionPlan);
+        }
+
+        public RuntimeSpecView withExecutionPlan(ModelRunPlanArtifacts.Ref plan) {
+            return new RuntimeSpecView(pipelineRunGroupId,runPurpose,projectBundleChecksum,selector,targetName,profileLeaseId,
+                expiresAt,credentialVersionRef,runtimeProfileId,candidateProfileId,dbtCoreVersion,dbtPostgresVersion,adapter,
+                databaseType,requirementsLockSha256,candidateImageDigest,imageRef,evidenceManifestSha256,dbtCommand,executionBudget,plan);
         }
 
         public RuntimeSpecView(

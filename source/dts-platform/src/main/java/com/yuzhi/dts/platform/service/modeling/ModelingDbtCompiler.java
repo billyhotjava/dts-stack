@@ -97,7 +97,7 @@ public final class ModelingDbtCompiler {
         Map<String, String> files = new java.util.LinkedHashMap<>();
         files.put(stgName + ".sql", ModelImplementationSqlRenderer.renderEphemeralStg(projection, columns));
         files.put(name + ".sql", renderModelSql(projection, columns, fieldTypes, stgName, executionPlan));
-        files.put(name + ".yml", renderRunnableSchema(model, columns, fieldTypes, name));
+        files.put(name + ".yml", renderSchema(model, columns, fieldTypes, name, true, projection));
         return new CompiledArtifacts(outputDirectory, Map.copyOf(files));
     }
 
@@ -389,6 +389,14 @@ public final class ModelingDbtCompiler {
         String resourceName,
         boolean includeModelTests
     ) {
+        return renderSchema(model,columns,fieldTypes,resourceName,includeModelTests,null);
+    }
+
+    private static String renderSchema(
+        ModelingCompilerContract.CompilerModel model,List<String> columns,Map<String,ValidatedField> fieldTypes,
+        String resourceName,boolean includeModelTests,ModelSpecCompilerProjection.ImplementationProjection projection
+    ) {
+        var relationships=projection==null ? List.<ModelRelationshipIntent.Intent>of() : ModelRelationshipIntent.read(projection.settings());
         StringBuilder yaml = new StringBuilder("version: 2\nmodels:\n  - name: ")
             .append(resourceName)
             .append("\n    description: \"")
@@ -434,9 +442,8 @@ public final class ModelingDbtCompiler {
                     yaml.append("          dts_standard_element_id: \"").append(escape(standard)).append("\"\n");
                 }
             }
-            if (model.grain().keys().stream().anyMatch(key -> column.equals(key))) {
-                yaml.append("        tests:\n          - not_null\n");
-            }
+            yaml.append(ModelRelationshipIntent.columnTests(relationships,projection==null ? List.of() : projection.inputs(),column,
+                model.grain().keys().stream().anyMatch(key -> column.equals(key))));
         }
         return yaml.toString();
     }

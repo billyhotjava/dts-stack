@@ -18,7 +18,8 @@ final class ModelFieldExpressionSupport {
         new FunctionDefinition("COALESCE", "空值填入指定文本", 2, List.of()),
         new FunctionDefinition(ModelDateTextParser.FUNCTION, "日期文本解析", 2, ModelDateTextParser.formats()),
         new FunctionDefinition(ModelDecimalTextParser.FUNCTION, "金额文本解析", 2, ModelDecimalTextParser.formats()),
-        new FunctionDefinition(ModelTimestampTextParser.FUNCTION, "日期时间文本解析", 2, ModelTimestampTextParser.formats())
+        new FunctionDefinition(ModelTimestampTextParser.FUNCTION, "日期时间文本解析", 2, ModelTimestampTextParser.formats()),
+        new FunctionDefinition(ModelReferenceCodeMapping.FUNCTION, "参考码表映射", 2, List.of())
     );
     private ModelFieldExpressionSupport() {}
     public record FunctionDefinition(String code, String label, int argumentCount, List<String> formatOptions) {
@@ -37,11 +38,13 @@ final class ModelFieldExpressionSupport {
         if (!(config.get("version") instanceof Number v) || v.doubleValue() != 1) fail("VERSION_UNSUPPORTED", "version");
         if (!(config.get("fields") instanceof List<?> fields) || fields.isEmpty() || fields.size() > 200) fail("BUDGET", "fields");
         Set<String> targets = new HashSet<>();
+        int[] expressionBudget = new int[]{0, 0};
         for (Object item : (List<?>) config.get("fields")) {
             if (!(item instanceof Map<?, ?> binding) || !binding.keySet().equals(Set.of("targetField", "expression"))) fail("INVALID", "fields");
             Map<?, ?> binding = (Map<?, ?>) item;
             if (!(binding.get("targetField") instanceof String target) || !IDENTIFIER.matcher(target).matches() || !targets.add(target)) fail("TARGET_INVALID", "fields");
-            validateNode(binding.get("expression"), 0, new int[]{0}, binding.get("targetField").toString());
+            expressionBudget[0] = 0;
+            validateNode(binding.get("expression"), 0, expressionBudget, binding.get("targetField").toString());
         }
     }
 
@@ -58,8 +61,14 @@ final class ModelFieldExpressionSupport {
         validateNode(args.get(0), depth + 1, count, path + ".input");
         if (function.argumentCount() == 2) {
             if (++count[0] > 64 || !(args.get(1) instanceof Map<?, ?> literal) || !literal.keySet().equals(Set.of("kind", "value")) ||
-                !"LITERAL".equals(literal.get("kind")) || !(literal.get("value") instanceof String text) || text.length() > 1024 ||
+                !"LITERAL".equals(literal.get("kind")) || !(literal.get("value") instanceof String text)
+                || text.length() > (ModelReferenceCodeMapping.FUNCTION.equals(function.code()) ? ModelReferenceCodeMapping.MAX_LITERAL_LENGTH : 1024) ||
                 text.indexOf('\0') >= 0 || text.contains("{{") || text.contains("{%") || text.contains("{#")) fail("LITERAL_INVALID", path + ".default");
+            count[1] += ((String) ((Map<?, ?>) args.get(1)).get("value")).getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+            if (count[1] > 2_000_000) fail("BUDGET", path);
+            if (ModelReferenceCodeMapping.FUNCTION.equals(function.code())) {
+                ModelReferenceCodeMapping.read((String) ((Map<?, ?>) args.get(1)).get("value"));
+            }
             if (ModelDateTextParser.FUNCTION.equals(function.code()) &&
                 !ModelDateTextParser.supports((String) ((Map<?, ?>) args.get(1)).get("value"))) {
                 fail("DATE_FORMAT_UNSUPPORTED", path + ".format");
@@ -102,12 +111,27 @@ final class ModelFieldExpressionSupport {
             case "EMPTY_TO_NULL" -> "nullif(" + value + ", '')";
             case "UPPER" -> "upper(" + value + ")";
             case "LOWER" -> "lower(" + value + ")";
-            case ModelTimestampTextParser.FUNCTION -> ModelTimestampTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"));
-            case ModelDateTextParser.FUNCTION -> ModelDateTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"));
-            case ModelDecimalTextParser.FUNCTION -> ModelDecimalTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"), targetType);
+            case ModelReferenceCodeMapping.FUNCTION -> ModelReferenceCodeMapping.render(value,
+                (String) ((Map<?, ?>) args.get(1)).get("value"), targetType);
+            case ModelTimestampTextParser.FUNCTION -> requireParsed(value,
+                rawValue -> ModelTimestampTextParser.render(rawValue,(String)((Map<?,?>)args.get(1)).get("value")),"TIMESTAMP");
+            case ModelDateTextParser.FUNCTION -> requireParsed(value,
+                rawValue -> ModelDateTextParser.render(rawValue,(String)((Map<?,?>)args.get(1)).get("value")),"DATE");
+            case ModelDecimalTextParser.FUNCTION -> requireParsed(value,
+                rawValue -> ModelDecimalTextParser.render(rawValue,(String)((Map<?,?>)args.get(1)).get("value"),targetType),"DECIMAL");
             case "COALESCE" -> "coalesce(" + value + ", E'" + ((String) ((Map<?, ?>) args.get(1)).get("value")).replace("\\", "\\\\").replace("'", "''") + "')";
             default -> throw new IllegalArgumentException("IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED");
         };
+    }
+
+    /** NULL remains a normal input; a non-NULL value that cannot be parsed must not become a successful NULL result. */
+    private static String requireParsed(String input,java.util.function.Function<String,String> parser,String kind) {
+        String raw="__dts_expression_input.value";
+        return "(select __dts_expression_parse.value from (select "+input+" as value offset 0) __dts_expression_input"
+            +" cross join lateral (select "+parser.apply(raw)+" as value offset 0) __dts_expression_parse"
+            +" where case when "+raw+" is not null and __dts_expression_parse.value is null"
+            // Depend on the input length so PostgreSQL cannot fold the failing cast before CASE chooses its branch.
+            +" then ('DTS_PARSE_"+kind+"_INVALID_' || char_length(cast("+raw+" as text))::text)::boolean else true end)";
     }
 
     private static void fail(String reason, String path) {

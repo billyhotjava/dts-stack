@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestBody;
 
 /** Operator-only plan execution commands; users never supply DAG/runtime internals. */
 @RestController
@@ -98,14 +99,18 @@ public class PlanExecutionBindingResource {
         @RequestHeader(
             value = "Idempotency-Key",
             required = false
-        ) String idempotencyKey
+        ) String idempotencyKey,
+        @RequestBody(required=false) PlannedRunRequest request
     ) {
-        OperationalRunView result = runs.openManual(
+        if(request==null || request.runPlanId()==null || request.checksum()==null) {
+            throw new PlanExecutionException("MODEL_RUN_PLAN_REQUIRED","请先生成并确认输入范围与预算，再提交运行",PlanExecutionException.Kind.INVALID);
+        }
+        OperationalRunView result = runs.openPlanned(
             serverTenantId,
             actorProvider.currentActor().ownerId(),
             planId,
             bindingId,
-            idempotencyKey
+            idempotencyKey,request.runPlanId(),request.checksum()
         );
         return ResponseEntity
             .status(
@@ -115,6 +120,24 @@ public class PlanExecutionBindingResource {
             )
             .body(ApiResponses.ok(result));
     }
+    public record PlannedRunRequest(UUID runPlanId,String checksum) {}
+
+    @PostMapping("/{bindingId}/runs/{groupId}/cancel")
+    @PreAuthorize(RELEASE_OPERATOR_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.Control>> cancel(
+        @PathVariable UUID planId,@PathVariable UUID bindingId,@PathVariable UUID groupId) {
+        return ResponseEntity.accepted().body(ApiResponses.ok(runs.cancel(serverTenantId,
+            actorProvider.currentActor().ownerId(),planId,bindingId,groupId)));
+    }
+
+    @PostMapping("/{bindingId}/runs/{groupId}/recover")
+    @PreAuthorize(RELEASE_OPERATOR_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.Control>> recover(
+        @PathVariable UUID planId,@PathVariable UUID bindingId,@PathVariable UUID groupId,@RequestBody RecoveryRequest request) {
+        return ResponseEntity.accepted().body(ApiResponses.ok(runs.recover(serverTenantId,
+            actorProvider.currentActor().ownerId(),planId,bindingId,groupId,request==null ? null : request.requestId())));
+    }
+    public record RecoveryRequest(UUID requestId) {}
 
     @ExceptionHandler(PlanExecutionException.class)
     public ResponseEntity<Map<String, String>> handle(

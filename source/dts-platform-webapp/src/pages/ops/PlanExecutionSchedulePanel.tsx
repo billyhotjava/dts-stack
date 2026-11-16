@@ -1,6 +1,7 @@
 import { Alert, Button, Pagination, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cancelModelRun, recoverModelRun } from "@/api/modelRunPlanApi";
 import {
 	enablePlanExecution,
 	getPlanExecutionWorkspace,
@@ -8,11 +9,11 @@ import {
 	type PlanOperationalRunResult,
 	pausePlanExecution,
 	repairPlanExecutionBinding,
-	runPlanExecutionNow,
 } from "@/api/modelSpecApi";
 import { listWarehousePlans, type WarehousePlanHeader } from "@/api/warehousePlanApi";
 import { CompactTable } from "@/components/table";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
+import { ModelRunPlanDialog } from "./ModelRunPlanDialog";
 import { instanceStatusColor, instanceStatusLabel } from "./opsRunPresentation";
 import { PlanExecutionPublicationPicker } from "./PlanExecutionPublicationPicker";
 import { PlanExecutionScopeDialog } from "./PlanExecutionScopeDialog";
@@ -55,6 +56,8 @@ export function PlanExecutionSchedulePanel({
 	const [notice, setNotice] = useState("");
 	const [submittedRun, setSubmittedRun] = useState<PlanOperationalRunResult | null>(null);
 	const [fixedScope, setFixedScope] = useState<ScheduleRow | null>(null);
+	const [runScope, setRunScope] = useState<ScheduleRow | null>(null);
+	const recoveryKeys = useRef<Record<string, string>>({});
 
 	const load = useCallback(async () => {
 		const current = ++sequence.current;
@@ -110,21 +113,45 @@ export function PlanExecutionSchedulePanel({
 		};
 	}, [load]);
 
-	const runNow = useCallback(
+	const cancelRun = useCallback(
 		async (row: ScheduleRow) => {
+			const group = row.binding.latestOperationalRun.pipelineRunGroupId;
+			if (!group) return;
 			setBusyBinding(row.binding.id);
 			setNotice("");
-			setSubmittedRun(null);
 			try {
-				const submitted = await runPlanExecutionNow(row.plan.id, row.binding.id, crypto.randomUUID());
-				setSubmittedRun(submitted);
-				setNotice(`「${row.plan.name}」已提交运行，结果会出现在任务实例中。`);
-				await load();
+				await cancelModelRun(row.plan.id, row.binding.id, group);
 			} catch (error) {
-				setNotice(normalizeModelingRequestFailure(error, "运行计划未能启动。").message);
+				setNotice(normalizeModelingRequestFailure(error, "停止请求提交失败").message);
+				return;
 			} finally {
 				setBusyBinding("");
 			}
+			setNotice("已提交停止请求，实例状态将在执行器确认后更新。");
+			await load();
+		},
+		[load],
+	);
+
+	const recoverRun = useCallback(
+		async (row: ScheduleRow) => {
+			const group = row.binding.latestOperationalRun.pipelineRunGroupId;
+			if (!group) return;
+			setBusyBinding(row.binding.id);
+			setNotice("");
+			try {
+				const key = recoveryKeys.current[group] || crypto.randomUUID();
+				recoveryKeys.current[group] = key;
+				await recoverModelRun(row.plan.id, row.binding.id, group, key);
+				delete recoveryKeys.current[group];
+			} catch (error) {
+				setNotice(normalizeModelingRequestFailure(error, "恢复确认请求提交失败").message);
+				return;
+			} finally {
+				setBusyBinding("");
+			}
+			setNotice("已提交恢复确认请求，将核对进程和已提交结果，不重新执行数据加工。");
+			await load();
 		},
 		[load],
 	);
@@ -257,7 +284,9 @@ export function PlanExecutionSchedulePanel({
 				key: "actions",
 				render: (_, row) => (
 					<Space wrap>
-						<Button size="small" onClick={() => setFixedScope(row)}>查看固定版本</Button>
+						<Button size="small" onClick={() => setFixedScope(row)}>
+							查看固定版本
+						</Button>
 						{row.binding.latestOperationalRun.airflowRunId && onViewRun ? (
 							<Button
 								size="small"
@@ -285,10 +314,10 @@ export function PlanExecutionSchedulePanel({
 							<Button
 								disabled={Boolean(busyBinding)}
 								loading={busyBinding === row.binding.id}
-								onClick={() => void runNow(row)}
+								onClick={() => setRunScope(row)}
 								size="small"
 							>
-								立即运行并核验
+								配置并运行
 							</Button>
 						) : null}
 						{row.binding.allowedActions.includes("REPAIR_DEPLOYMENT") ? (
@@ -301,11 +330,21 @@ export function PlanExecutionSchedulePanel({
 								修复部署
 							</Button>
 						) : null}
+						{row.binding.allowedActions.includes("STOP_RUN") && row.binding.latestOperationalRun.pipelineRunGroupId ? (
+							<Button size="small" danger disabled={Boolean(busyBinding)} onClick={() => void cancelRun(row)}>
+								停止本次运行
+							</Button>
+						) : null}
+						{row.binding.allowedActions.includes("RECOVER_RUN") ? (
+							<Button size="small" disabled={Boolean(busyBinding)} onClick={() => void recoverRun(row)}>
+								重新确认停止
+							</Button>
+						) : null}
 					</Space>
 				),
 			},
 		],
-		[busyBinding, repair, runNow, enable, pause, onViewRun],
+		[busyBinding, repair, enable, pause, onViewRun, cancelRun, recoverRun],
 	);
 
 	return (
@@ -366,8 +405,34 @@ export function PlanExecutionSchedulePanel({
 				rowClassName={(row) => (focusPlanId && row.plan.id === focusPlanId ? "ops-schedule-focus" : "")}
 				locale={{ emptyText: "暂无已部署的加工任务" }}
 			/>
-            {fixedScope ? <PlanExecutionScopeDialog planId={fixedScope.plan.id} planName={fixedScope.plan.name}
-                bindingId={fixedScope.binding.id} onClose={() => setFixedScope(null)} /> : null}
+			{fixedScope ? (
+				<PlanExecutionScopeDialog
+					planId={fixedScope.plan.id}
+					planName={fixedScope.plan.name}
+					bindingId={fixedScope.binding.id}
+					onClose={() => setFixedScope(null)}
+				/>
+			) : null}
+			{runScope ? (
+				<ModelRunPlanDialog
+					key={runScope.binding.id}
+					planId={runScope.plan.id}
+					planName={runScope.plan.name}
+					bindingId={runScope.binding.id}
+					onPolicySaved={() => {
+						setRunScope(null);
+						setNotice("定时运行配置已保存，将读取所选接入任务最新已提交批次，并沿用已确认的日期范围和预算。");
+						void load();
+					}}
+					onClose={() => setRunScope(null)}
+					onSubmitted={(run) => {
+						setRunScope(null);
+						setSubmittedRun(run);
+						setNotice("运行已提交，可在任务实例查看进度和结果。");
+						void load();
+					}}
+				/>
+			) : null}
 		</section>
 	);
 }

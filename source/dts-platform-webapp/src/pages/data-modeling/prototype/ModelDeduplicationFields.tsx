@@ -17,6 +17,10 @@ export function ModelDeduplicationFields({ draft, supported, onChange }: Props) 
 		<section className="dmx-processing-order" data-processing-section="deduplication" aria-label="去重保留规则">
 			<h4>去重保留规则</h4>
 			<p>按业务键分组，先比较业务排序字段，再按稳定字段升序选择。稳定字段应能区分同优先级记录，不代表业务时间。</p>
+			{rule ? <p>同一业务键的排序字段和稳定字段组合仍有重复时，本次运行失败，请补充能区分记录的字段。</p> : null}
+			{draft.deduplicateBy.length > 0 && !rule ? (
+				<p>当前为未指定保留顺序的旧配置；请补齐排序、发布并重新部署后，再发起受控数据运行。</p>
+			) : null}
 			{!supported ? (
 				<output>当前执行目标未提供指定排序能力；已有配置保持只读，可移除排序配置后保存，或先升级执行服务。</output>
 			) : null}

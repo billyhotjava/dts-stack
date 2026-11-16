@@ -1,0 +1,44 @@
+# F3 发布安全计划
+
+日期：2026-11-17。范围：本轮C1～C4及受控运行源码；不包含F2发布。风险：高，涉及不可变运行计划、取消恢复、物理身份及跨服务运行协议。G3状态：GAP，尚未正式构建、部署或回退演练，不宣称可上线。
+
+## 迁移策略
+
+| 阶段 | 内容 | 本次范围 | 证据/限制 |
+| --- | --- | --- | --- |
+| Expand | 运行计划表、取消/恢复/策略/占用字段、物理来源及对象ID、查询与唯一索引 | 是 | 12个changeSet在独立真实PostgreSQL最小历史夹具执行、重入及前置条件验证；非现场完整升级 |
+| Migrate | 历史物理身份回填、默认确认、业务数据改写 | 否 | 历史身份保持UNKNOWN，不猜测来源/OID或补造完整覆盖声明 |
+| Contract | 删除原字段、旧审计或历史运行 | 否 | 不借本轮迁移删除业务记录 |
+
+两个新增changelog均有显式rollback段；已有大表索引使用独立非事务changeSet的CONCURRENTLY。占用唯一索引要求活跃运行先收尾，否则前置条件HALT。失败后须核对pg_index有效性与Liquibase记录，不允许用MARK_RAN掩盖失败。新增列和表不等于可随时drop；已有新记录后仅保留扩展schema并前向修复，禁止执行破坏性rollback丢弃运行证据。
+
+## 消费者与部署顺序
+
+| 消费者 | 变更与依据 | 处置 |
+| --- | --- | --- |
+| dts-platform仓库/服务/REST | ModelRunPlanContract、PlanOperationalRunService、物理观测和结构确认账本 | 先停新触发、收尾活跃运行，备份，验证迁移，再切换同SHA后端 |
+| Airflow工厂 | services/dts-airflow/extra/dts_runtime/dbt_task_factory.py | 与平台和运行脚本同时交付，不能混用停止/回执协议 |
+| dbt运行器及平台宏 | run-model-build.sh、run-with-plan.py、macros/dts_data_run.sql | 正式包必须包含脚本、唯一平台宏和固定依赖；不现场联网补装/写补丁 |
+| 原建模/运维/目录图前端 | modelSpecApi、模型工作台、运维运行计划、共享LineageGraph | 同SHA资源；原菜单/角色保留。新关系草稿仅设计空模式，旧客户端不得覆盖 |
+| F2接入消费者 | ModelIngestionTargetService（本轮只读） | 使用已部署物理版本与明确事实，不让F3发布/质量/资产状态控制接入生命周期 |
+
+GitNexus预编辑已报告ModelLifecycleContract、ModelLifecycleService、ModelRunPlanContract、modelSpecApi和共享LineageGraph等HIGH/CRITICAL影响；最终detect-changes另附统一验证记录。调用图有跨语言/动态调用和索引上限，零调用不作为无影响结论。
+
+## 发布和回退步骤
+
+1. 本机完成测试/图分析，明确提交并推送；84.99干净v2.2.4工作区fetch与ff-only同步，逐字核对目标SHA。
+2. 读取该提交imgversion.conf，通过仓库builds/dts-build.sh正式入口构建所需dts-platform、dts-platform-webapp、dts-dbt和Airflow产物。记录旧选定镜像ID、新镜像ID/架构、源码SHA、构建manifest及交付包校验和；不得自定tag。
+3. 正式包完成后才准备具体部署变更，取得用户确认。部署目录仅接收正式包/Compose配置，不从开发目录起第二套环境，不对运行容器cp或挂载源码。
+4. 部署前停止新触发并按协议确认进程/数据库停止；保存数据库与选定服务配置/旧镜像引用。迁移前备份和恢复须在隔离环境演练；当前为NOT_RUN。
+5. 优先在同schema上前向修复。应用退回须选择能识别新计划/事件/草稿的兼容版本，并暂停未兼容的编辑和触发入口；旧运行计划过期后重新生成，新策略声明重新人工确认。
+6. 已提交范围替换/增量数据不随应用回退撤销；需依据独立业务备份和回执制定恢复。影子目标切换与业务数据恢复另行确认，不自动回滚数据。
+
+回退命令、备份恢复和演练结果：GAP，须基于最终包、实际Compose服务名、已保留镜像ID和数据库备份填写后执行；当前不提供未经核对的部署/删表命令。
+
+## 发布前未关闭项
+
+- dts-platform全量仍有140项原HEAD同名失败，未将基线比较计为PASS。
+- ARM64正式包、容器功能、认证后的完整页面、真实规模预算与回退演练未通过；组件mock和最小迁移夹具不代替这些证据。
+- 清洗和更正SQL已有真实数据库验证，但跨服务dbt/Airflow整链仍待同包验证。
+
+结果见[统一验证记录](../../../it/f3-modeling/implementation-closeout-20261117/README.md)。在这些GAP关闭前保持相关Task未完成，不标记F3或G3/G4通过。

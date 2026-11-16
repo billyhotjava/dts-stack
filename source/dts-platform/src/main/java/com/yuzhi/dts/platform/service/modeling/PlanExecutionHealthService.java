@@ -80,7 +80,7 @@ public class PlanExecutionHealthService {
                 .desiredDeploymentChecksum()
                 .equals(binding.deployedChecksum());
         boolean scheduleMatches = scheduleMatches(binding, actual);
-        boolean activeRun = Set.of("QUEUED", "SUBMITTED", "UNKNOWN")
+        boolean activeRun = Set.of("PENDING","CLAIMED","QUEUED","SUBMITTED","RUNNING","UNKNOWN","CANCEL_REQUESTED")
             .contains(Objects.toString(binding.latestRunStatus(), ""));
         boolean dependencyBundleFixed = binding.dependencyBundleChecksum() != null
             && binding.dependencyBundleChecksum().matches("^[0-9a-f]{64}$");
@@ -96,6 +96,8 @@ public class PlanExecutionHealthService {
             && deploymentChecksumMatches && "OBSERVED".equals(actual.state()) && scheduleMatches
             && (Boolean.TRUE.equals(actual.paused()) || Boolean.TRUE.equals(binding.persistedAirflowPaused()));
         List<String> allowedActions = new ArrayList<>();
+        if (access.operatorWithPlanAccess() && activeRun) allowedActions.add("STOP_RUN");
+        if (access.operatorWithPlanAccess() && "UNKNOWN".equals(binding.latestRunStatus())) allowedActions.add("RECOVER_RUN");
         if (access.operatorWithPlanAccess() && executionAvailable && !activeRun) {
             allowedActions.add("RUN_NOW");
         }

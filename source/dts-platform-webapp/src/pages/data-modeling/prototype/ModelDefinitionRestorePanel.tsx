@@ -87,7 +87,7 @@ export function ModelDefinitionRestorePanel({
 		return () => onSendingChange?.(false);
 	}, [sending, onSendingChange]);
 
-	const unsupported = head?.status === "ARCHIVED";
+	const unsupported = Boolean(head && !["DRAFT", "PUBLISHED", "WITHDRAWN"].includes(head.status));
 	const invalidOrder = head && (source.revision > head.revision || head.revision >= 2147483647);
 	const disabled = Boolean(
 		blockedReason || !head || unsupported || invalidOrder || loading || sending || uncertain || result,

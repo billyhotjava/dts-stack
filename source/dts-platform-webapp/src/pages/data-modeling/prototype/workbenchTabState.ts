@@ -11,6 +11,10 @@ const KEYS = [
 	"catalogDatasetId",
 	"createKind",
 	"categoryId",
+	"fromOdsModelId",
+	"fromOdsRevision",
+	"fromOdsChecksum",
+	"draftIntentId",
 ];
 export function safeWorkbenchQuery(value: string | URLSearchParams): string {
 	const input = new URLSearchParams(value),
@@ -27,6 +31,7 @@ export function workbenchObjectKey(query: string): string {
 		dimension = p.get("dimensionDefinitionId");
 	if (model) return `model:${model}:${p.get("revision") || "current"}:${p.get("environment") || "default"}`;
 	if (dimension) return `dimension:${dimension}:${p.get("revision") || "current"}:${p.get("environment") || "default"}`;
+	if (p.has("createKind") && p.get("draftIntentId")) return `create:${p.get("draftIntentId")}`;
 	return p.has("createKind") ? "" : "directory";
 }
 export function openWorkbenchTab(tabs: WorkbenchTab[], query: string, newId: string) {
@@ -43,7 +48,10 @@ export function persistedWorkbenchTabs(tabs: WorkbenchTab[]): WorkbenchTab[] {
 	return tabs
 		.filter(
 			(t) =>
-				t.id !== "directory" && Boolean(workbenchObjectKey(t.query)) && workbenchObjectKey(t.query) !== "directory",
+				t.id !== "directory" &&
+				!new URLSearchParams(t.query).has("createKind") &&
+				Boolean(workbenchObjectKey(t.query)) &&
+				workbenchObjectKey(t.query) !== "directory",
 		)
 		.slice(0, MAX_WORKBENCH_TABS - 1)
 		.map((t) => ({ id: t.id, query: safeWorkbenchQuery(t.query) }));
@@ -64,7 +72,13 @@ export function restoreWorkbenchTabs(raw: string | null): WorkbenchTab[] {
 				continue;
 			const query = safeWorkbenchQuery(row.query),
 				key = workbenchObjectKey(query);
-			if (!key || key === "directory" || result.some((t) => workbenchObjectKey(t.query) === key)) continue;
+			if (
+				!key ||
+				key === "directory" ||
+				new URLSearchParams(query).has("createKind") ||
+				result.some((t) => workbenchObjectKey(t.query) === key)
+			)
+				continue;
 			result.push({ id: row.id, query });
 		}
 		return result;

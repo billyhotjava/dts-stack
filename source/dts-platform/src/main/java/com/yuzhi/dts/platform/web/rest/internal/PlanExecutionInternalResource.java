@@ -36,6 +36,13 @@ import org.springframework.web.bind.annotation.RestController;
 )
 public class PlanExecutionInternalResource {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.service.modeling.ModelTrialRunService trials;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository runRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.service.modeling.ModelRunRecoveryService recovery;
+
     private final PlanOperationalRunService runs;
     private final PlanOperationalRuntimeSpecService runtimeSpecs;
     private final PlanOperationalRunArtifactService artifacts;
@@ -79,6 +86,17 @@ public class PlanExecutionInternalResource {
         return runtimeSpecs.consume(token);
     }
 
+    @org.springframework.web.bind.annotation.GetMapping("/run-groups/{groupId}/control")
+    public com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.Control control(@PathVariable UUID groupId) {
+        return runRepository.control(groupId);
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/run-groups/{groupId}/recovery/{requestId}")
+    public com.yuzhi.dts.platform.service.modeling.ModelRunRecoveryService.RecoveryContext recoveryContext(
+        @PathVariable UUID groupId,@PathVariable UUID requestId) {
+        return recovery.context(groupId,requestId);
+    }
+
     @PostMapping("/run-groups/{groupId}/sync-probe")
     public RunArtifactView syncAndProbe(
         @PathVariable UUID groupId,
@@ -93,6 +111,16 @@ public class PlanExecutionInternalResource {
         @RequestBody FinalizeCommand command
     ) {
         return artifacts.finalizeRun(groupId, command);
+    }
+
+    @PostMapping("/run-groups/{groupId}/trial-results")
+    public com.fasterxml.jackson.databind.JsonNode trialResults(@PathVariable UUID groupId, @RequestBody SyncProbeCommand command) {
+        return trials.verify(groupId, command);
+    }
+
+    @PostMapping("/run-groups/{groupId}/trial-finalize")
+    public RunArtifactView finalizeTrial(@PathVariable UUID groupId, @RequestBody FinalizeCommand command) {
+        return trials.finalizeRun(groupId, command);
     }
 
     @ExceptionHandler(PlanExecutionException.class)

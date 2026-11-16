@@ -1081,7 +1081,7 @@ public class ModelMaterializationRunArtifactService {
                     errorCode,
                     observed.observedAt(),
                     createdAt
-                )
+                ).withPhysicalIdentity(observed.dataSourceId(), observed.objectId())
             );
         }
         return List.copyOf(evidence);
@@ -1467,8 +1467,9 @@ public class ModelMaterializationRunArtifactService {
     ) {}
 
     public record FinalizeCommand(String outcome,
-        @JsonDeserialize(using = FailureReceiptDeserializer.class) DbtProcessFailure dbtFailure) {
-        public FinalizeCommand(String outcome) { this(outcome, null); }
+        @JsonDeserialize(using = FailureReceiptDeserializer.class) DbtProcessFailure dbtFailure,UUID stoppedLeaseId) {
+        public FinalizeCommand(String outcome) { this(outcome,null,null); }
+        public FinalizeCommand(String outcome,DbtProcessFailure dbtFailure) { this(outcome,dbtFailure,null); }
         public FinalizeCommand {
             if (dbtFailure != null && !"FAILED".equals(outcome)) {
                 throw new IllegalArgumentException("Process failure requires FAILED outcome");

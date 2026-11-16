@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
+import com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.GeneratedInput;
@@ -251,9 +252,9 @@ public class ModelStructureBuildService {
             if (!ods.containsKey(model.model().id())) targetTables.put(model.model().id(), targetTable(model.implementation()));
         }
         Map<String, OdsTargetSchemaInspector.Observation> observed = schemas.inspect(List.copyOf(new LinkedHashSet<>(targetTables.values())));
-        Map<UUID, String> recorded = tenantId == null || environment == null || observations == null || materialization == null
+        Map<UUID, PhysicalRelationObservationRepository.PhysicalIdentity> recorded = tenantId == null || environment == null || observations == null || materialization == null
             ? Map.of()
-            : observations.builtRelations(tenantId, environment, materialization.getExecutionTargetKey(), targetTables.keySet());
+            : observations.latestIdentities(tenantId, environment, materialization.getExecutionTargetKey(), targetTables.keySet());
 
         List<TargetView> targets = new ArrayList<>();
         for (ResolvedModel model : models) {
@@ -266,7 +267,9 @@ public class ModelStructureBuildService {
             String table = targetTables.get(id);
             OdsTargetSchemaInspector.Observation observation = observed.get(table);
             TargetAction action;
-            if (observation == null || !observation.structure().exists()) {
+            if (observation == null) throw new ModelReleaseCandidateException("MODEL_STRUCTURE_OBSERVATION_UNAVAILABLE",
+                "未取得目标表的结构观测，请重新检查目标，不能按表不存在继续构建", Kind.UNPROCESSABLE);
+            if (!observation.structure().exists()) {
                 action = TargetAction.CREATE;
             } else {
                 Map<String, OdsSchemaDiff.Column> existing = observation.structure().columns().stream().collect(
@@ -281,7 +284,8 @@ public class ModelStructureBuildService {
                     targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.COLUMNS_CHANGED));
                     continue;
                 }
-                if (!table.equals(recorded.get(id))) {
+                var identity = recorded.get(id);
+                if (identity == null || !identity.matches(observation)) {
                     targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED));
                     continue;
                 }

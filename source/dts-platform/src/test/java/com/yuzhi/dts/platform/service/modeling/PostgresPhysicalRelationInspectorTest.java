@@ -46,6 +46,7 @@ class PostgresPhysicalRelationInspectorTest {
         when(relation.executeQuery()).thenReturn(relationRows);
         when(relationRows.next()).thenReturn(true, false);
         when(relationRows.getString("relkind")).thenReturn("r");
+        when(relationRows.getLong("object_id")).thenReturn(42L);
         when(columns.executeQuery()).thenReturn(columnRows);
         when(columnRows.next()).thenReturn(true, true, false);
         when(columnRows.getInt("ordinal_position"))
@@ -67,6 +68,8 @@ class PostgresPhysicalRelationInspectorTest {
         );
 
         assertThat(observation.exists()).isTrue();
+        assertThat(observation.dataSourceId()).isEqualTo(target.dataSourceId());
+        assertThat(observation.objectId()).isEqualTo(42L);
         assertThat(observation.actualType())
             .isEqualTo(ExpectedRelationType.TABLE);
         assertThat(observation.columns())

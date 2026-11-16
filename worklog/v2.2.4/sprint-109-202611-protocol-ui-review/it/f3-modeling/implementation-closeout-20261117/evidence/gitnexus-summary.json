@@ -1,0 +1,655 @@
+{
+  "baselineSha": "76b334955d61dca8afdd9e7ab11cffc6e7fb9e92",
+  "scope": "all",
+  "tool": "GitNexus 1.6.12 MCP detect_changes",
+  "index": {
+    "nodes": 205863,
+    "edges": 526744,
+    "clusters": 4930,
+    "flows": 1061,
+    "fts": "degraded: invalid UTF-8 for File/Method/Property FTS; graph completed",
+    "processDiscovery": "capped by indexer; absent flows do not mean no impact"
+  },
+  "wholeDiff": {
+    "changed_count": 1829,
+    "affected_count": 27,
+    "changed_files": 240,
+    "risk_level": "critical",
+    "listingTruncated": true,
+    "accepted": false
+  },
+  "completeReview": {
+    "method": "Four disjoint file subsets in detached sparse worktrees at baseline SHA; apply exact staged binary diff; MCP scope all with explicit worktree and canonical graph. Main source unchanged; each selected file is byte-identical to main.",
+    "changed_files": 240,
+    "changed_symbols_union": 1829,
+    "affected_processes_union": 27,
+    "partial": false,
+    "truncated": false,
+    "risk_level": "critical",
+    "shards": [
+      {
+        "paths": [
+          ".dockerignore",
+          "services/dts-airflow/extra/tests/test_dbt_execution_budget.py",
+          "services/dts-dbt/macros/dts_data_run.sql",
+          "source/dts-platform-webapp/e2e/fixtures/f3-closeout/data.ts",
+          "source/dts-platform-webapp/src/api/modelModuleFactsApi.ts",
+          "source/dts-platform-webapp/src/api/modelRunPlanApi.ts",
+          "source/dts-platform-webapp/src/components/lineage/LineageGraph.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionRestorePanel.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelNodeOriginalRowDialog.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelOdsDraftEntry.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelRelationshipIntentEditor.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelStructureOwnershipAction.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVersionGraphPanel.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelCreateDraftQuery.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldSources.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchService.ts",
+          "source/dts-platform-webapp/src/pages/ops/ModelChangeIntentFields.tsx",
+          "source/dts-platform-webapp/src/pages/ops/PlanExecutionSchedulePanel.tsx",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/governance/StdCodeValueRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelRelationFactsRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/ManagedDbtDataMaterialization.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelChangeImpactPolicy.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldExpressionSupport.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleContract.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelModuleFactsContract.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRelationshipIntent.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputReceiptService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunSchemaArtifacts.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureConfirmationService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelUpstreamDataPlanner.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsTargetSchemaInspector.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRunArtifactService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PostgresPhysicalRelationInspector.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReferenceCodeSnapshotResource.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelTransformPipelineResource.java",
+          "source/dts-platform/src/main/resources/config/liquibase/changelog/20261116_20_model_run_plan.xml",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/etl/ManagedDbtDataMaterializationTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReferenceCodeMappingPostgresIT.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanSqlCompilerTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelVersionGraphServiceTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRunServiceTest.java",
+          "source/dts-platform/src/test/resources/fixtures/f3-closeout/migration-baseline.sql",
+          "tests/test_model_run_plan_runtime.py",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/implementation-closeout-contracts-20261117.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/release-plan-20261117.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T02-验证大数据预算与模块故障隔离.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T02-按已提交批次固定可见输入快照.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T03-完善原工作台步骤编辑与字段传播.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T02-在原关系图确认星型关系与测试意图.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S4-物理结构部署与目标绑定/T04-提供结构迁移与部署回退边界.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/T04-按范围管理历史补数与更正.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T01-完善建模工作台与版本操作.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/browser-results.json",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/chrome95-390.png"
+        ],
+        "summary": {
+          "changed_count": 609,
+          "affected_count": 0,
+          "changed_files": 60,
+          "risk_level": "low"
+        },
+        "partial": false,
+        "truncated": false
+      },
+      {
+        "paths": [
+          "bin/lib/dts-runtime-files.sh",
+          "services/dts-airflow/extra/tests/test_dbt_failure_reporting.py",
+          "services/dts-dbt/run-model-build.sh",
+          "source/dts-platform-webapp/e2e/fixtures/f3-closeout/entry.tsx",
+          "source/dts-platform-webapp/src/api/modelNodePreviewApi.ts",
+          "source/dts-platform-webapp/src/api/modelSpecApi.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/AdvancedDbtWorkspace.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldCleaning.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelNodePreviewPanel.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelRelationshipIntentEditor.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelStructureOwnershipAction.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelVersionGraphPanel.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.modal-refresh.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionCreation.test.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelRelationshipIntents.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+          "source/dts-platform-webapp/src/pages/ops/ModelRunPlanDialog.test.tsx",
+          "source/dts-platform-webapp/src/pages/ops/opsRunPresentation.ts",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelLifecycleRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelRunPlanRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtDagService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/QualitySqlScopeValidator.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCommittedOutputRecovery.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationExecutionPlanner.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelModuleFactsService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelOdsConsumptionService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRelationshipIntentValidationService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanAdmission.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelTransformPipeline.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelVersionGraphService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OperationalModelDependencies.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRunEvidenceService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/DefaultPhysicalPreviewPolicyAdapter.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelRunPlanResource.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelVersionGraphResource.java",
+          "source/dts-platform/src/main/resources/config/liquibase/changelog/20261117_01_model_physical_identity.xml",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelChangeImpactPolicyTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReferenceCodeMappingTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanContractTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildServiceTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecServiceTest.java",
+          "source/dts-platform/src/test/resources/fixtures/f3-closeout/migrations.xml",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/implementation-platform-macro-source-20261117.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/task-index.csv",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T03-走查完整UI并完成正式能力验收.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T03-实现更正删除与局部增量重算语义.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T03-定位坏行并区分模型错误与质量结果.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T03-分开展示设计依赖部署与运行影响.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S5-ELT实现与任务部署/T01-统一加工实现版本归属.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/T05-取消恢复与失败后保留成功事实.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T02-完善运行预算与开发运维联动.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/chrome156-1366.png",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/css-build-check.json"
+        ],
+        "summary": {
+          "changed_count": 405,
+          "affected_count": 10,
+          "changed_files": 60,
+          "risk_level": "high"
+        },
+        "partial": false,
+        "truncated": false
+      },
+      {
+        "paths": [
+          "builds/dts-build.sh",
+          "services/dts-airflow/extra/tests/test_dbt_task_factory.py",
+          "services/dts-dbt/run-with-plan.py",
+          "source/dts-platform-webapp/e2e/fixtures/f3-closeout/index.html",
+          "source/dts-platform-webapp/src/api/modelOdsConsumptionApi.ts",
+          "source/dts-platform-webapp/src/api/modelStructureChangePlanApi.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelBuildEvidencePanel.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelLogicalDependencies.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelOdsConsumptionPanel.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceCodeEditor.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReleaseScopeSummary.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTimestampTextCleaning.test.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWizardEditorActions.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelDefinitionLogicalInputs.test.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.test.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/workbenchTabState.ts",
+          "source/dts-platform-webapp/src/pages/ops/ModelRunPlanDialog.tsx",
+          "source/dts-platform/pom.xml",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelMaterializationSourceSnapshotRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelVersionGraphRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtRuntimeProfileLeaseService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/governance/ReferenceCodeService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeduplicationSettings.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSettingsContract.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRunArtifactService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewDiagnostics.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReferenceCodeMapping.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunDatabaseStopService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanArtifacts.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanSqlCompiler.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureChangePlanService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelTransformPipelineSqlRenderer.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingDbtCompiler.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PhysicalRelationInspector.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRunService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelModuleFactsResource.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelStructureChangePlanResource.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionBindingResource.java",
+          "source/dts-platform/src/main/resources/config/liquibase/master.xml",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDateTextParserPostgresIT.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelOdsConsumptionServiceTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRelationshipIntentTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanCorrectionPostgresIT.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelStructureConfirmationServiceTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanExecutionHealthServiceTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PostgresPhysicalRelationInspectorTest.java",
+          "source/dts-platform/src/test/resources/fixtures/f3-closeout/module-facts-schema.sql",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/coding-closeout-20261117.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/implementation-run-recovery-and-preview-20261117.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S1-模型边界与状态契约/T01-统一模型与物理对象身份.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S11-离线数据清洗与异常处理/T03-固定日期数值与参考码表语义.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T04-验证确定性幂等与并发更正.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S14-受控节点预览与坏行定位/T04-完善预览过期缓存取消与页面反馈.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S4-物理结构部署与目标绑定/T01-生成结构变更计划并确定唯一维护方.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/T02-在隔离目标执行受控试算.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S7-模块事实消费与故障隔离/T01-提供按版本范围查询的事实接口.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S8-现有页面与跨模块操作体验/T03-呈现模块条件与操作权限.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/chrome156-390.png",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/platform-baseline-failures.json"
+        ],
+        "summary": {
+          "changed_count": 412,
+          "affected_count": 18,
+          "changed_files": 60,
+          "risk_level": "critical"
+        },
+        "partial": false,
+        "truncated": false
+      },
+      {
+        "paths": [
+          "services/dts-airflow/extra/dts_runtime/dbt_task_factory.py",
+          "services/dts-dbt/README.md",
+          "source/dts-platform-webapp/e2e/f3-closeout-browser.spec.ts",
+          "source/dts-platform-webapp/playwright.f3-closeout.config.ts",
+          "source/dts-platform-webapp/src/api/modelReferenceCodeApi.ts",
+          "source/dts-platform-webapp/src/api/modelVersionGraphApi.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDeduplicationFields.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelModuleFactsPanel.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelOdsConsumptionPanel.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelRelationshipGraphAction.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelStructureChangePlanPanel.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelTransformPipelineEditor.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchDialog.history.test.tsx",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/Sprint91DualMode.source-contract.test.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelFieldExpressions.ts",
+          "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelTransformationSettings.ts",
+          "source/dts-platform-webapp/src/pages/ops/ModelChangeIntentFields.test.tsx",
+          "source/dts-platform-webapp/src/pages/ops/PlanExecutionSchedulePanel.test.tsx",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/governance/StdCodeMappingRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelModuleFactsRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/PhysicalRelationObservationRepository.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ImportedDbtSourceDefinitions.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationSqlRenderer.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewPolicy.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReferenceCodeSnapshotService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanContract.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunRecoveryService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureConfirmationCommitService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelTrialRunService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSqlReadSetGuard.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanExecutionHealthService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRuntimeSpecService.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelOdsConsumptionResource.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelStructureConfirmationResource.java",
+          "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/PlanExecutionInternalResource.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelModuleFactsPostgresTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDecimalTextParserPostgresIT.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelParserPostgresAssertions.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRelationshipIntentValidationServiceTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelTextCleaningCompilationTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/PlanOperationalRunArtifactServiceTest.java",
+          "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelReleaseSuperAdminAuthorizationTest.java",
+          "tests/test_dts_runtime_files.sh",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/dbt-discussion-task-matrix.csv",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/page-task-matrix.csv",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S1-模型边界与状态契约/T03-登记现有耦合与迁移基线.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S12-确定性去重与批次增量/T01-定义去重保留顺序与冲突规则.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S13-多步骤可视化与dbt编译/T01-扩展统一步骤图与旧配置规范化.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S15-从ODS发起建模与版本图谱/T01-从已落地ODS定位来源并发起模型草稿.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S4-物理结构部署与目标绑定/T03-按已部署物理版本对接F2绑定.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S6-受控试算与数据运行/T03-分别执行首次装载与增量更新.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S7-模块事实消费与故障隔离/T02-消费接入覆盖范围并保持独立.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/README.md",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/chrome95-1366.png",
+          "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/implementation-closeout-20261117/evidence/source-sha256.json"
+        ],
+        "summary": {
+          "changed_count": 403,
+          "affected_count": 3,
+          "changed_files": 60,
+          "risk_level": "medium"
+        },
+        "partial": false,
+        "truncated": false
+      }
+    ],
+    "fullResultUncompressedSha256": "4fc62b1d9fa2294132ce852d8aeba4bb5b45711292c6f529a7fe6a1238aa7c67"
+  },
+  "affected_processes": [
+    {
+      "id": "proc_41_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useModelingWorkbenchController",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_42_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useModelingWorkbenchController",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_43_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useModelingWorkbenchController",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_44_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useModelingWorkbenchController",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_73_modeltransformpipeli",
+      "name": "ModelTransformPipelineNodeFields → Keys",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "expressionSteps",
+          "step": 3
+        },
+        {
+          "symbol": "nodeIssue",
+          "step": 4
+        }
+      ]
+    },
+    {
+      "id": "proc_74_modeltransformpipeli",
+      "name": "ModelTransformPipelineNodeFields → Object",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "expressionSteps",
+          "step": 3
+        },
+        {
+          "symbol": "nodeIssue",
+          "step": 4
+        }
+      ]
+    },
+    {
+      "id": "proc_75_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseUserInfo",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "useModelingWorkbenchController",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_134_modeltransformpipeli",
+      "name": "ModelTransformPipelineNodeFields → ReadModelReferenceCodeRule",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "readModelReferenceCodeRule",
+          "step": 4
+        }
+      ]
+    },
+    {
+      "id": "proc_135_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseWorkbenchTabScope",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "useModelingWorkbenchController",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_136_modelingworkbenchbod",
+      "name": "ModelingWorkbenchBody → UseMenuStore",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "useModelingWorkbenchController",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_90_createchangerequest",
+      "name": "CreateChangeRequest → NormalizeValue",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "failure",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_163_createchangerequest",
+      "name": "CreateChangeRequest → GetId",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "failure",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_216_createchangerequest",
+      "name": "CreateChangeRequest → NormalizeResourceId",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "failure",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_217_createchangerequest",
+      "name": "CreateChangeRequest → Read",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "failure",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_218_createchangerequest",
+      "name": "CreateChangeRequest → Write",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "failure",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_219_createcustomrole",
+      "name": "CreateCustomRole → SetAction",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_220_createcustomrole",
+      "name": "CreateCustomRole → SetPayloadJson",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_221_createcustomrole",
+      "name": "CreateCustomRole → SetResourceId",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_222_createcustomrole",
+      "name": "CreateCustomRole → SetResourceType",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_372_createmenu",
+      "name": "CreateMenu → SetAction",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_373_createmenu",
+      "name": "CreateMenu → SetPayloadJson",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_374_createmenu",
+      "name": "CreateMenu → SetResourceId",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_375_createmenu",
+      "name": "CreateMenu → SetResourceType",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_447_createroleassignment",
+      "name": "CreateRoleAssignment → SetAction",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_448_createroleassignment",
+      "name": "CreateRoleAssignment → SetPayloadJson",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_449_createroleassignment",
+      "name": "CreateRoleAssignment → SetResourceId",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_450_createroleassignment",
+      "name": "CreateRoleAssignment → SetResourceType",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "read",
+          "step": 2
+        }
+      ]
+    }
+  ]
+}

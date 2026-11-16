@@ -53,28 +53,87 @@ require_target() {
 
 cleanup_state() {
   if [ -d "$state_dir" ] && [ ! -L "$state_dir" ]; then
-    rm -f -- "$state_dir/pid"
+    rm -f -- "$state_dir/pid" "$state_dir/plan"
     rmdir -- "$state_dir" 2>/dev/null || true
   fi
 }
 
 cleanup_execution() {
-  if [ -n "${child_pid:-}" ] && kill -0 "$child_pid" 2>/dev/null; then
+  if [ -n "${child_pid:-}" ] && process_group_alive "$child_pid"; then
     kill -TERM -- "-$child_pid" 2>/dev/null || true
   fi
-  cleanup_state
+  if [ -z "${plan_id:-}" ] || [ "${database_stop_confirmed:-0}" = 1 ]; then
+    cleanup_state
+  fi
+}
+
+require_state_root() {
+  umask 077
+  if [ -e "$STATE_ROOT" ] || [ -L "$STATE_ROOT" ]; then
+    [ -d "$STATE_ROOT" ] && [ ! -L "$STATE_ROOT" ] \
+      || fail DBT_MANAGED_STATE_INVALID 'Managed run state root is invalid'
+  else
+    mkdir -p -m 0700 "$STATE_ROOT" \
+      || fail DBT_MANAGED_STATE_INVALID 'Unable to create managed run state root'
+  fi
+  [ -d "$STATE_ROOT" ] && [ ! -L "$STATE_ROOT" ] \
+    || fail DBT_MANAGED_STATE_INVALID 'Managed run state root changed'
+  # Maximum execution is one day. Keep cancelled-start markers for two days,
+  # then retire only identities with neither a profile nor a retained execution state.
+  find "$STATE_ROOT" -maxdepth 1 -type f \( -name '*.guard' -o -name '*.cancelled' \) -mtime +2 \
+    | while IFS= read -r retired; do
+        retired_name=${retired##*/}
+        retired_id=${retired_name%.*}
+        if [ ! -e "$PROFILE_ROOT/$retired_id" ] && [ ! -e "$STATE_ROOT/$retired_id" ]; then
+          rm -f -- "$retired"
+        fi
+      done
+}
+
+lock_start_boundary() {
+  require_state_root
+  [ ! -L "$STATE_ROOT/$run_id.guard" ] && [ ! -L "$STATE_ROOT/$run_id.cancelled" ] \
+    || fail DBT_MANAGED_STATE_INVALID 'Managed execution boundary is invalid'
+  exec 9>"$STATE_ROOT/$run_id.guard"
+  flock -w 5 9 || fail DBT_MANAGED_STOP_UNCONFIRMED 'Managed start/stop boundary is busy'
 }
 
 process_matches_run() {
   expected_pid=$1
   expected_run_id=$2
-  [ -r "/proc/$expected_pid/cmdline" ] || return 1
-  command_line=$(tr '\000' ' ' < "/proc/$expected_pid/cmdline")
-  case "$command_line" in
-    *"dbt build"*"$PROFILE_ROOT/$expected_run_id"*) return 0 ;;
-    *"dbt run"*"$PROFILE_ROOT/$expected_run_id"*) return 0 ;;
-    *) return 1 ;;
-  esac
+  python3 - "$expected_pid" "$PROFILE_ROOT/$expected_run_id" <<'PY'
+from pathlib import Path
+import sys
+
+group = int(sys.argv[1])
+lease = sys.argv[2].encode()
+for process in Path('/proc').glob('[0-9]*'):
+    try:
+        fields = (process / 'stat').read_text().rsplit(')', 1)[1].split()
+        if int(fields[2]) != group:
+            continue
+        command = (process / 'cmdline').read_bytes()
+    except (FileNotFoundError, ProcessLookupError):
+        # A process can exit between the directory scan and these two reads.
+        continue
+    if lease in command and (b'run-with-plan.py' in command or b'dbt' in command):
+        sys.exit(0)
+sys.exit(1)
+PY
+}
+
+process_group_alive() {
+  kill -0 -- "-$1" 2>/dev/null
+}
+
+stop_planned_database() {
+  if [ "${process_stop_only:-0}" = 1 ]; then return 0; fi
+  if [ -f "$state_dir/plan" ] && [ ! -L "$state_dir/plan" ]; then
+    planned_id=$(sed -n '1p' "$state_dir/plan")
+    require_uuid "$planned_id"
+    python3 "$PROJECT_ROOT/run-with-plan.py" stop "$PROFILE_ROOT/$run_id" "$planned_id" \
+      || fail DBT_MANAGED_STOP_UNCONFIRMED 'Managed database execution or snapshot cleanup is not confirmed'
+  fi
 }
 
 require_mount_mode() {
@@ -152,6 +211,8 @@ stop_run() {
     || fail DBT_MANAGED_ARGUMENTS_INVALID 'stop requires one managed run id'
   run_id=$1
   require_uuid "$run_id"
+  lock_start_boundary
+  : > "$STATE_ROOT/$run_id.cancelled"
   state_dir="$STATE_ROOT/$run_id"
   if [ ! -e "$state_dir" ] && [ ! -L "$state_dir" ]; then
     return 0
@@ -163,7 +224,8 @@ stop_run() {
   pid=$(sed -n '1p' "$state_dir/pid")
   printf '%s\n' "$pid" | grep -Eq '^[1-9][0-9]*$' \
     || fail DBT_MANAGED_STATE_INVALID 'Managed run pid is invalid'
-  if ! kill -0 "$pid" 2>/dev/null; then
+  if ! process_group_alive "$pid"; then
+    stop_planned_database
     cleanup_state
     return 0
   fi
@@ -172,22 +234,23 @@ stop_run() {
 
   kill -TERM -- "-$pid" 2>/dev/null || true
   count=0
-  while kill -0 "$pid" 2>/dev/null && [ "$count" -lt 100 ]; do
+  while process_group_alive "$pid" && [ "$count" -lt 100 ]; do
     sleep 0.1
     count=$((count + 1))
   done
-  if kill -0 "$pid" 2>/dev/null; then
+  if process_group_alive "$pid"; then
     process_matches_run "$pid" "$run_id" \
       || fail DBT_MANAGED_PROCESS_MISMATCH 'Managed run process identity changed'
     kill -KILL -- "-$pid" 2>/dev/null || true
   fi
   count=0
-  while kill -0 "$pid" 2>/dev/null && [ "$count" -lt 100 ]; do
+  while process_group_alive "$pid" && [ "$count" -lt 100 ]; do
     sleep 0.1
     count=$((count + 1))
   done
-  kill -0 "$pid" 2>/dev/null \
+  process_group_alive "$pid" \
     && fail DBT_MANAGED_STOP_UNCONFIRMED 'Managed run did not stop'
+  stop_planned_database
   cleanup_state
 }
 
@@ -196,7 +259,7 @@ stop_run() {
 build_run() {
   dbt_action=$1
   shift
-  [ "$#" -eq 6 ] || [ "$#" -eq 8 ] \
+  [ "$#" -eq 6 ] || [ "$#" -eq 8 ] || [ "$#" -eq 11 ] \
     || fail DBT_MANAGED_ARGUMENTS_INVALID 'build requires managed identity and an optional execution budget'
   run_id=$1
   bundle_checksum=$2
@@ -207,6 +270,16 @@ build_run() {
   # Six-argument invocations from the supported previous runtime still get finite ceilings.
   execution_timeout=${7-3600}
   execution_threads=${8-4}
+  plan_id=${9-}
+  plan_checksum=${10-}
+  plan_mode=${11-}
+  if [ -n "$plan_id" ]; then
+    require_uuid "$plan_id"
+    require_checksum "$plan_checksum"
+    case "$plan_mode" in TRIAL|INITIALIZE|INCREMENTAL|BACKFILL) ;; *) fail DBT_MANAGED_ARGUMENTS_INVALID 'Invalid planned execution mode' ;; esac
+    [ -f "$PROJECT_ROOT/run-with-plan.py" ] && [ ! -L "$PROJECT_ROOT/run-with-plan.py" ] \
+      || fail DBT_RUNTIME_PLANNER_UNAVAILABLE 'Managed plan executor is unavailable'
+  fi
   printf '%s\n' "$execution_timeout" | grep -Eq '^[1-9][0-9]{0,4}$' \
     && [ "$execution_timeout" -le 86400 ] \
     || fail DBT_EXECUTION_BUDGET_INVALID 'Execution timeout must be between 1 and 86400 seconds'
@@ -267,14 +340,9 @@ except (RuntimeError, OSError) as failure:
 PY_THREAD
   require_runtime_check DBT_RUNTIME_VERIFIER_FAILED "$RUNTIME_VERIFIER" --verify-install
 
-  umask 077
-  if [ -e "$STATE_ROOT" ] || [ -L "$STATE_ROOT" ]; then
-    [ -d "$STATE_ROOT" ] && [ ! -L "$STATE_ROOT" ] \
-      || fail DBT_MANAGED_STATE_INVALID 'Managed run state root is invalid'
-  else
-    mkdir -m 0700 "$STATE_ROOT" \
-      || fail DBT_MANAGED_STATE_INVALID 'Unable to create managed run state root'
-  fi
+  lock_start_boundary
+  [ ! -e "$STATE_ROOT/$run_id.cancelled" ] \
+    || fail MODEL_RUN_CANCELLED 'Managed execution was stopped before startup'
   state_dir="$STATE_ROOT/$run_id"
   if [ -e "$state_dir" ] || [ -L "$state_dir" ]; then
     [ -d "$state_dir" ] && [ ! -L "$state_dir" ] \
@@ -290,6 +358,7 @@ PY_THREAD
   fi
   mkdir -m 0700 "$state_dir" \
     || fail DBT_MANAGED_STATE_INVALID 'Unable to create managed run state'
+  if [ -n "$plan_id" ]; then printf '%s\n' "$plan_id" > "$state_dir/plan"; fi
   run_output_root="$PROJECT_ROOT/.dts-run-artifacts"
   run_output_dir="$run_output_root/$group_id"
   [ ! -L "$run_output_root" ] && [ ! -L "$run_output_dir" ] && [ ! -L "$run_output_dir/logs" ] \
@@ -300,43 +369,43 @@ PY_THREAD
   rm -rf -- "$run_output_dir/target" \
     || fail DBT_MANAGED_OUTPUT_UNAVAILABLE 'Unable to clear previous run results'
   child_pid=''
+  database_stop_confirmed=0
   trap 'cleanup_execution' EXIT
   trap 'if [ -n "$child_pid" ]; then kill -TERM -- "-$child_pid" 2>/dev/null || true; fi' HUP INT TERM
 
   if [ "$dbt_action" = run-empty ]; then
-    DBT_LOG_PATH="$run_output_dir/logs" \
-      PGOPTIONS="-c statement_timeout=$((execution_timeout * 1000)) -c lock_timeout=$((execution_timeout * 1000))" \
-      setsid timeout --signal=TERM --kill-after=10s "${execution_timeout}s" \
-        flock -x "$STATE_ROOT/executor.lock" dbt run \
-        --empty \
-        --full-refresh \
-        --project-dir "$project_dir" \
-        --target-path "$run_output_dir/target" \
-        --profiles-dir "$profile_dir" \
-        --target "$target_name" \
-        --threads "$execution_threads" \
-        --select "$selector" &
+    set -- dbt run --empty --full-refresh
   else
-    DBT_LOG_PATH="$run_output_dir/logs" \
-      PGOPTIONS="-c statement_timeout=$((execution_timeout * 1000)) -c lock_timeout=$((execution_timeout * 1000))" \
-      setsid timeout --signal=TERM --kill-after=10s "${execution_timeout}s" \
-        flock -x "$STATE_ROOT/executor.lock" dbt "$dbt_action" \
-        --project-dir "$project_dir" \
-        --target-path "$run_output_dir/target" \
-        --profiles-dir "$profile_dir" \
-        --target "$target_name" \
-        --threads "$execution_threads" \
-        --select "$selector" &
+    set -- dbt "$dbt_action"
   fi
+  set -- "$@" --project-dir "$project_dir" --target-path "$run_output_dir/target" --profiles-dir "$profile_dir" \
+    --target "$target_name" --threads "$execution_threads" --select "$selector"
+  if [ -n "$plan_id" ]; then
+    set -- python3 "$PROJECT_ROOT/run-with-plan.py" "$profile_dir" "$project_dir" "$group_id" "$plan_id" \
+      "$plan_checksum" "$plan_mode" "$target_name" -- "$@"
+  fi
+  DBT_LOG_PATH="$run_output_dir/logs" \
+    PGOPTIONS="-c statement_timeout=$((execution_timeout * 1000)) -c lock_timeout=$((execution_timeout * 1000))" \
+    setsid timeout --signal=TERM --kill-after=10s "${execution_timeout}s" flock -x "$STATE_ROOT/executor.lock" "$@" 9>&- &
   child_pid=$!
   printf '%s\n' "$child_pid" > "$state_dir/pid"
+  flock -u 9
+  exec 9>&-
   set +e
   wait "$child_pid"
   status=$?
   set -e
+  if [ -n "$plan_id" ]; then
+    if [ "$status" -eq 0 ]; then
+      database_stop_confirmed=1
+    else
+      stop_planned_database
+      database_stop_confirmed=1
+    fi
+  fi
   if [ "$status" -eq 124 ]; then
     printf '{"status":"FAILED","code":"DBT_EXECUTION_TIMEOUT","message":"Managed execution exceeded its time budget","exitCode":%s}\n' "$status" >&2
-  elif [ "$status" -ne 0 ] && { [ ! -f "$run_output_dir/target/manifest.json" ] || [ ! -f "$run_output_dir/target/run_results.json" ]; }; then
+  elif [ "$status" -ne 0 ] && [ -z "$plan_id" ] && { [ ! -f "$run_output_dir/target/manifest.json" ] || [ ! -f "$run_output_dir/target/run_results.json" ]; }; then
     printf '{"status":"FAILED","code":"DBT_PROCESS_NO_ARTIFACTS","message":"dbt process failed without complete run artifacts; inspect the dbt task log","exitCode":%s}\n' "$status" >&2
   fi
   exit "$status"
@@ -351,5 +420,6 @@ case "$action" in
   run) build_run run "$@" ;;
   run-empty) build_run run-empty "$@" ;;
   stop) stop_run "$@" ;;
-  *) fail DBT_MANAGED_ACTION_INVALID 'Only build, run, run-empty and stop are supported' ;;
+  stop-process) process_stop_only=1; stop_run "$@" ;;
+  *) fail DBT_MANAGED_ACTION_INVALID 'Only build, run, run-empty, stop and stop-process are supported' ;;
 esac

@@ -1,6 +1,7 @@
 import { validateModelDraftSaveInput } from "./services/modelDraftSaveValidation";
 import { getDimensionDefinition, getDimensionDefinitionRevision } from "@/api/dimensionDefinitionApi";
 import { MODEL_KIND_CONFIG } from "./services/modelWorkbenchService";
+import { createModelDraftFromMenu, modelCreateDraftQuery } from "./services/modelCreateDraftQuery";
 import { getModelSpec, getModelSpecRevision } from "@/api/modelSpecApi";
 import { useWorkbenchSearchParams, useWorkbenchTabScope } from "./ModelWorkbenchTabScope";
 import { type ModelDesignSection, normalizeDesignSection } from "./modelDesignSections";
@@ -37,7 +38,6 @@ import {
 } from "./services/modelDefinitionCreation";
 import {
 	conceptDimensionDraftFromView,
-	emptyModelDraft,
 	isConceptDimensionDraft,
 	isDimensionTableDraft,
 	isModelSpecDraft,
@@ -234,13 +234,8 @@ export function useModelingWorkbenchController() {
 					createKind &&
 					Object.prototype.hasOwnProperty.call(MODEL_KIND_CONFIG, createKind)
 				) {
-					const nextDraft = emptyModelDraft(createKind, next);
-					const category = next.domains.find(
-						(d) => d.id === searchParamsRef.current.get("categoryId") && !d.parentCode,
-					);
-					const domains = category ? next.domains.filter((d) => d.parentCode === category.code) : [];
-					if (searchParamsRef.current.has("categoryId") && searchParamsRef.current.get("categoryId"))
-						nextDraft.domainId = domains.length === 1 ? domains[0].id : "";
+					const nextDraft = await modelCreateDraftQuery(createKind, next, searchParamsRef.current);
+					if (requestEpoch.current !== epoch) return null;
 					replaceDraft(nextDraft);
 					setSelectedModelId("");
 					setSelectedDimensionId("");
@@ -443,29 +438,10 @@ export function useModelingWorkbenchController() {
 		});
 	};
 
-	const createModel = (kind: ModelCreateKind, categoryId = "") => {
-		if (tabScope) {
-			tabScope.create(kind, categoryId);
-			return;
-		}
-		if (savingRef.current || !context || !confirmDiscard()) return;
-		const next = emptyModelDraft(kind, context);
-		if (categoryId) {
-			const category = context.domains.find((item) => item.id === categoryId && !item.parentCode);
-			const domains = category ? context.domains.filter((item) => item.parentCode === category.code) : [];
-			next.domainId = domains.length === 1 ? domains[0].id : "";
-		}
-		replaceDraft(next);
-		setSelectedModelId("");
-		setSelectedDimensionId("");
-		setDialog(null);
-		syncWorkbenchUrl((params) => {
-			params.delete("modelSpecId");
-			params.delete("dimensionDefinitionId");
-			params.set("step", "definition");
-			params.set("view", "visual");
-		});
-	};
+	const createModel = (kind: ModelCreateKind, categoryId = "") => createModelDraftFromMenu(kind, categoryId, {
+		createTab: tabScope?.create, context, busy: savingRef.current, confirmDiscard, replaceDraft,
+		clearSelection: () => { setSelectedModelId(""); setSelectedDimensionId(""); setDialog(null); }, syncWorkbenchUrl,
+	});
 
 	const save = async (advance = true): Promise<boolean> => {
 		if (savingRef.current || !draft || !context || !canMaintain) return false;

@@ -37,7 +37,8 @@ vi.mock("./useModelingAccess", () => ({
 		isPending: false,
 		isError: false,
 		data: {
-			canModel: true, canReleaseModels: true,
+			canModel: true,
+			canReleaseModels: true,
 			canSelectDepartment: false,
 			departmentCode: "dept-test",
 			departments: [{ code: "dept-test", name: "测试部门" }],
@@ -168,6 +169,15 @@ beforeEach(() => {
 			modelRevision: 1,
 			modelChecksum: "checksum",
 			readState: "OK",
+			progress: {
+				state: mocks.state === "SUCCEEDED" ? "READY" : "NOT_READY",
+				reasonCode: mocks.state === "SUCCEEDED" ? "READY" : "MODEL_STRUCTURE_MISSING",
+				message: mocks.state === "SUCCEEDED" ? "结构与本次结果已就绪" : "尚未就绪",
+				taskId: null,
+				executionId: null,
+				upstreams: [],
+				observedAt: null,
+			},
 			reasonCode: null,
 			build: {
 				state: mocks.state,
@@ -226,7 +236,7 @@ it.each([
 	mocks.state = "SUCCEEDED";
 	await click(close);
 	expect(page()).toBe("4");
-	expect(row().textContent).toContain("构建完成");
+	expect(row().textContent).toContain("已就绪");
 	expect((container.querySelector('[aria-label="搜索模型列表"]') as HTMLInputElement).value).toBe("Model");
 	expect((container.querySelector('[aria-label="按数据域筛选"]') as HTMLSelectElement).value).toBe("domain-test");
 	expect(container.textContent).toContain("生成构建发布单（1）");

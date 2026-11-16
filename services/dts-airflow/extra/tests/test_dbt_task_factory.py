@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -33,9 +34,23 @@ def load_factory():
     return module
 
 
+class FakeClock:
+    def __init__(self):
+        self.elapsed = 0.0
+
+    def monotonic(self):
+        return self.elapsed
+
+    def advance(self, seconds):
+        self.elapsed += seconds
+
+
 class FakeProcess:
-    def __init__(self, wait_results, output=None):
+    clock = None
+
+    def __init__(self, wait_results, output=None, elapsed_results=None):
         self.wait_results = list(wait_results)
+        self.elapsed_results = list(elapsed_results or [])
         self.stdout = None if output is None else io.StringIO(output)
         self.wait_timeouts = []
         self.returncode = None
@@ -45,6 +60,11 @@ class FakeProcess:
     def wait(self, timeout=None):
         self.wait_timeouts.append(timeout)
         result = self.wait_results.pop(0)
+        if self.clock is not None:
+            if self.elapsed_results:
+                self.clock.advance(self.elapsed_results.pop(0))
+            elif isinstance(result, subprocess.TimeoutExpired):
+                self.clock.advance(timeout)
         if isinstance(result, BaseException):
             raise result
         self.returncode = result
@@ -94,6 +114,13 @@ class DbtTaskFactoryTest(unittest.TestCase):
         cls.factory = load_factory()
 
     def setUp(self):
+        self.clock = FakeClock()
+        clock = mock.patch.object(self.factory.time, "monotonic", self.clock.monotonic)
+        clock.start()
+        self.addCleanup(clock.stop)
+        process_clock = mock.patch.object(FakeProcess, "clock", self.clock)
+        process_clock.start()
+        self.addCleanup(process_clock.stop)
         runtime = mock.patch.object(
             self.factory,
             "_require_dbt_runtime_container",
@@ -1169,7 +1196,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 side_effect=RuntimeError("cleanup unconfirmed"),
             ),
         ):
-            with self.assertRaisesRegex(RuntimeError, "cleanup unconfirmed"):
+            with self.assertRaisesRegex(RuntimeError, "upstream task failed"):
                 self.factory._finalize_task(
                     ti=task_instance,
                     dag_run=dag_run,
@@ -1178,6 +1205,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
         self.assertFalse(
             any(kwargs.get("method") == "DELETE" for _, kwargs in requests)
         )
+        self.assertEqual(requests[0][1]["payload"]["dbtFailure"]["errorCode"], "DBT_MANAGED_STOP_UNCONFIRMED")
 
     def test_finalizer_fails_run_when_prepare_runtime_has_no_xcom(self):
         runtime = self.runtime_spec()
@@ -1253,13 +1281,13 @@ class DbtTaskFactoryTest(unittest.TestCase):
                         if kwargs.get("method") == "DELETE"
                         else "finalize"
                     )
-                    or {}
+                    or {"status": "BUILT"}
                 ),
             ),
             mock.patch.object(
                 self.factory,
                 "_stop_dbt_execution",
-                side_effect=lambda *_args: events.append("cleanup"),
+                side_effect=lambda *_args, **_kwargs: events.append("cleanup"),
             ) as stop_container,
         ):
             self.factory._finalize_task(
@@ -1271,8 +1299,9 @@ class DbtTaskFactoryTest(unittest.TestCase):
             "dts-dbt",
             runtime["profileLeaseId"],
             "/opt/dbt",
+            process_only=False,
         )
-        self.assertEqual(events, ["finalize", "cleanup", "delete"])
+        self.assertEqual(events, ["cleanup", "finalize", "delete"])
 
     def test_platform_request_errors_do_not_expose_dynamic_lease_path(self):
         lease_id = self.runtime_spec()["profileLeaseId"]
@@ -1337,7 +1366,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
         self.assertIn("verify-dbt-runtime", source)
         self.assertIn("setsid timeout --signal=TERM --kill-after=10s", source)
         self.assertIn('flock -x "$STATE_ROOT/executor.lock"', source)
-        self.assertIn("dbt build", source)
+        self.assertIn('set -- dbt "$dbt_action"', source)
         self.assertIn("build) build_run", source)
         self.assertIn("stop) stop_run", source)
         self.assertNotIn("docker run", source)

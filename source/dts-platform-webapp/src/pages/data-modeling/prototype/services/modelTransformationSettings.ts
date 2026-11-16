@@ -55,8 +55,8 @@ export const renameDeduplicationField = (
 			}
 		: rule;
 
-export const draftProcessingSettings = (draft: ModelSpecDraft): Record<string, unknown> =>
-	draft.pipeline
+export const draftProcessingSettings = (draft: ModelSpecDraft): Record<string, unknown> => ({
+	...(draft.pipeline
 		? { pipeline: draft.pipeline }
 		: {
 				...(draft.fieldExpressions ? { fieldExpressions: draft.fieldExpressions } : {}),
@@ -67,7 +67,9 @@ export const draftProcessingSettings = (draft: ModelSpecDraft): Record<string, u
 				...(draft.joins.length ? { joins: draft.joins } : {}),
 				...(draft.groupBy.length ? { groupBy: draft.groupBy } : {}),
 				...(draft.aggregations.length ? { aggregations: draft.aggregations } : {}),
-			};
+			}),
+	...(draft.relationshipIntents !== undefined ? { relationshipIntents: draft.relationshipIntents } : {}),
+});
 
 export const modelTransformationSettings = (
 	draft: ModelSpecDraft,
@@ -78,6 +80,7 @@ export const modelTransformationSettings = (
 		"pipeline",
 		"casts",
 		"fieldExpressions",
+		"relationshipIntents",
 		"deduplicateBy",
 		"dedupBy",
 		"deduplication",
@@ -88,6 +91,8 @@ export const modelTransformationSettings = (
 	]);
 	if (draft.pipeline && capabilities && !capabilities.settingKeys.includes("pipeline"))
 		throw new Error("当前执行目标尚不支持多步骤加工，已保留配置");
+	if (draft.relationshipIntents?.length && capabilities && !capabilities.settingKeys.includes("relationshipIntents"))
+		throw new Error("当前执行目标尚不支持关系检测意图，已保留配置");
 	const graphIssue = draft.pipeline ? pipelineIssue(draft) : null;
 	if (graphIssue) throw new Error(graphIssue);
 	if (draft.deduplication && capabilities && !capabilities.settingKeys.includes("deduplication"))

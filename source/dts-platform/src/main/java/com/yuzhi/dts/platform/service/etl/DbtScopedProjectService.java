@@ -112,6 +112,25 @@ public class DbtScopedProjectService {
 
     private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
         String dependencyBundleChecksum, boolean deferManagedDependencies) {
+        return prepareCandidate(entries,origin,dependencyBundleChecksum,deferManagedDependencies,Set.of());
+    }
+
+    /** The base is verified first; only its selected SQL can receive the server-generated plan overlay. */
+    public ScopedCandidateProject preparePlannedRun(ScopedCandidateProject base,List<CandidateArtifactEntry> plannedEntries) {
+        Path frozen=verifyCandidateProject(base.bundleChecksum());
+        validateCandidateOverlay(frozen,base.entries(),CandidateOrigin.BATCH_WORKBENCH,true,false);
+        var allowed=base.entries().stream().flatMap(entry -> entry.artifacts().stream()).map(CandidateArtifact::path)
+            .filter(path -> path.endsWith(".sql")).collect(java.util.stream.Collectors.toSet());
+        var expected=base.entries().stream().map(entry -> List.of(entry.modelSpecId(),entry.modelRevision(),entry.modelChecksum(),
+            entry.implementationRevision(),entry.implementationChecksum(),entry.dbtUniqueId())).toList();
+        var actual=plannedEntries.stream().map(entry -> List.of(entry.modelSpecId(),entry.modelRevision(),entry.modelChecksum(),
+            entry.implementationRevision(),entry.implementationChecksum(),entry.dbtUniqueId())).toList();
+        if(!expected.equals(actual)) throw new ScopedProjectException("MODEL_RUN_PLAN_SCOPE_CHANGED","受控运行不得替换任务中的模型或版本");
+        return prepareCandidate(plannedEntries,CandidateOrigin.BATCH_WORKBENCH,base.bundleChecksum(),false,allowed);
+    }
+
+    private ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin,
+        String dependencyBundleChecksum, boolean deferManagedDependencies,Set<String> plannedSqlPaths) {
         java.util.Objects.requireNonNull(origin, "candidate origin is required");
         Path workspaceDir = resolveWorkspaceDir();
         Path dependencyDir = dependencyBundleChecksum == null
@@ -119,7 +138,7 @@ public class DbtScopedProjectService {
         Path scopedRoot = workspaceDir.resolve(SCOPED_ROOT_DIR);
         cleanupScopedRuns(scopedRoot);
         CandidateOverlay overlay = validateCandidateOverlay(dependencyDir, entries, origin,
-            dependencyBundleChecksum != null, deferManagedDependencies);
+            dependencyBundleChecksum != null, deferManagedDependencies,plannedSqlPaths);
         if (origin == CandidateOrigin.STRUCTURE_BUILD &&
             !Files.isRegularFile(workspaceDir.resolve(STRUCTURE_MACRO), LinkOption.NOFOLLOW_LINKS)) {
             throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_MISSING",
@@ -129,6 +148,7 @@ public class DbtScopedProjectService {
         try {
             Files.createDirectories(temporary);
             copyRootFiles(dependencyDir, temporary);
+            if (!plannedSqlPaths.isEmpty()) writePlannedProjectConfiguration(temporary);
             copyDirectoryIfExists(dependencyDir.resolve("macros"), temporary.resolve("macros"));
             copyVendoredPackages(dependencyDir, temporary);
             copyDirectoryIfExists(dependencyDir.resolve("packages"), temporary.resolve("packages"));
@@ -318,6 +338,39 @@ public class DbtScopedProjectService {
         }
     }
 
+    private void writePlannedProjectConfiguration(Path project) throws IOException {
+        Map<Object,Object> configuration=readProjectConfiguration(project);
+        Object start=configuration.get("on-run-start");
+        if (start!=null && !List.of().equals(start) && !"".equals(start)
+            && !List.of("{{ ensure_date_helpers() }}").equals(start)) {
+            throw new ScopedProjectException("MODEL_RUN_PROJECT_HOOK_UNSUPPORTED",
+                "工程包含额外的运行前操作，请改为独立受控任务后再生成数据运行计划");
+        }
+        Object end=configuration.get("on-run-end");
+        if (end!=null && !List.of().equals(end) && !"".equals(end)) {
+            throw new ScopedProjectException("MODEL_RUN_PROJECT_HOOK_UNSUPPORTED",
+                "工程包含额外的运行后操作，请改为独立受控任务后再生成数据运行计划");
+        }
+        requireNoProjectModelHooks(configuration.get("models"));
+        // Date helper installation belongs to structure deployment, which precedes data-only writes.
+        configuration.remove("on-run-start");
+        configuration.remove("on-run-end");
+        Files.writeString(project.resolve("dbt_project.yml"),new Yaml().dump(configuration),StandardCharsets.UTF_8);
+    }
+
+    private static void requireNoProjectModelHooks(Object value) {
+        if (!(value instanceof Map<?,?> mapping)) return;
+        for (var item:mapping.entrySet()) {
+            String key=String.valueOf(item.getKey()).replaceFirst("^\\+", "");
+            if (Set.of("pre-hook","pre_hook","post-hook","post_hook","grants").contains(key)
+                && item.getValue()!=null && !List.of().equals(item.getValue()) && !Map.of().equals(item.getValue()) && !"".equals(item.getValue())) {
+                throw new ScopedProjectException("MODEL_RUN_PROJECT_HOOK_UNSUPPORTED",
+                    "工程模型配置包含额外执行或授权操作，不能纳入当前数据运行预算");
+            }
+            requireNoProjectModelHooks(item.getValue());
+        }
+    }
+
     private void writeStructureProof(Path project) throws IOException {
         Map<Object, Object> configuration = readProjectConfiguration(project);
         Object original = configuration.get("vars");
@@ -362,6 +415,13 @@ public class DbtScopedProjectService {
         boolean frozenDependencies,
         boolean deferManagedDependencies
     ) {
+        return validateCandidateOverlay(workspaceDir,requestedEntries,origin,frozenDependencies,deferManagedDependencies,Set.of());
+    }
+
+    private CandidateOverlay validateCandidateOverlay(
+        Path workspaceDir,List<CandidateArtifactEntry> requestedEntries,CandidateOrigin origin,
+        boolean frozenDependencies,boolean deferManagedDependencies,Set<String> plannedSqlPaths
+    ) {
         if (requestedEntries == null || requestedEntries.isEmpty()) {
             throw new ScopedProjectException("MATERIALIZATION_SCOPE_EMPTY", "Candidate artifact scope is empty");
         }
@@ -393,7 +453,7 @@ public class DbtScopedProjectService {
                 );
             }
             for (CandidateArtifact artifact : entry.artifacts()) {
-                String normalizedPath = candidateArtifactPath(artifact.path());
+                String normalizedPath = candidateArtifactPath(artifact.path(),!plannedSqlPaths.isEmpty());
                 byte[] bytes = artifact.content().getBytes(StandardCharsets.UTF_8);
                 if (bytes.length > MAX_ARTIFACT_BYTES) {
                     throw new ScopedProjectException(
@@ -492,6 +552,7 @@ public class DbtScopedProjectService {
             Path workspaceNode = workspaceNodes.get(node.getKey());
             if (workspaceNode == null) continue;
             CandidateArtifact artifact = node.getValue();
+            if(frozenDependencies && plannedSqlPaths.contains(artifact.path())) continue;
             if (frozenDependencies && artifact.path().startsWith("models/.dts-pinned-dependencies/")
                 && "EPHEMERAL".equals(artifact.nodeKind()) && "ephemeral".equals(artifact.materialization())) continue;
             try {
@@ -681,6 +742,10 @@ public class DbtScopedProjectService {
     }
 
     private String candidateArtifactPath(String rawPath) {
+        return candidateArtifactPath(rawPath,false);
+    }
+
+    private String candidateArtifactPath(String rawPath,boolean managedPlan) {
         if (!StringUtils.hasText(rawPath)) {
             throw new ScopedProjectException("MATERIALIZATION_ARTIFACT_INVALID", "Candidate artifact path is required");
         }
@@ -698,7 +763,7 @@ public class DbtScopedProjectService {
             !(
                 (normalized.startsWith("models/") &&
                     (normalized.endsWith(".sql") || normalized.endsWith(".yml") || normalized.endsWith(".yaml"))) ||
-                (isMacroPath(normalized) && normalized.endsWith(".sql"))
+                (isMacroPath(normalized) && normalized.endsWith(".sql")) || (managedPlan && isManagedPlanFile(normalized))
             )
         ) {
             throw new ScopedProjectException(
@@ -734,6 +799,7 @@ public class DbtScopedProjectService {
         Set<String> visitedWorkspaceNodes = new LinkedHashSet<>();
         ArrayDeque<String> pendingRefs = new ArrayDeque<>();
         for (CandidateArtifact artifact : overlay.artifactsByPath().values()) {
+            if(isManagedPlanFile(artifact.path())) continue;
             requiredSources.addAll(extractSources(artifact.content()));
             pendingRefs.addAll(extractRefs(artifact.content()));
         }
@@ -770,6 +836,10 @@ public class DbtScopedProjectService {
             .collect(LinkedHashSet::new, Set::add, Set::addAll);
         requiredSources.removeAll(candidateSources);
         copyRelevantSourceFiles(workspaceDir, scopedProjectDir, requiredSources);
+    }
+
+    private static boolean isManagedPlanFile(String path) {
+        return ".dts-runtime/run-plan.json".equals(path) || path.matches("\\.dts-runtime/trial/[0-9a-f-]{36}\\.json");
     }
 
     private void writeCandidateArtifacts(
@@ -974,10 +1044,13 @@ public class DbtScopedProjectService {
 
     /** dbt or the platform runtime invokes these without a model call site, so packages must never redefine them. */
     private static final Pattern PLATFORM_INVOKED_MACRO = Pattern.compile(
-        "generate_[a-z_]*_name|.*__.*|materialization_.*|test_.*|ensure_date_helpers|truncate_relation"
+        "generate_[a-z_]*_name|.*__.*|materialization_.*|test_.*|ensure_date_helpers|truncate_relation|"
+            +"run_hooks|statement|noop_statement|run_query|make_temp_relation|get_create_table_as_sql|get_quoted_csv|"
+            +"load_relation|load_result|should_full_refresh|is_incremental|dts_data_run_abort"
     );
     private static final Pattern MACRO_DEFINITION = Pattern.compile("\\{%-?\\s*macro\\s+([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern MATERIALIZATION_DEFINITION = Pattern.compile("\\{%-?\\s*materialization\\b");
+    private static final Pattern MANAGED_DATA_MATERIALIZATION = Pattern.compile("\\{%-?\\s*materialization\\s+dts_data_run\\b");
 
     /**
      * Package macros may replace an ordinary workspace macro at the same path, so the macro the read-set guard expanded
@@ -993,6 +1066,10 @@ public class DbtScopedProjectService {
                 for (Path file : files.filter(Files::isRegularFile).filter(file -> file.toString().endsWith(".sql")).sorted().toList()) {
                     String relative = workspaceDir.relativize(file).toString().replace('\\', '/');
                     String content = Files.readString(file, StandardCharsets.UTF_8);
+                    if (!relative.equals(ManagedDbtDataMaterialization.artifact().path()) &&
+                        (MANAGED_DATA_MATERIALIZATION.matcher(content).find() || macroNames(content).contains("dts_data_run_abort"))) {
+                        throw macroConflict("Workspace business macro redefines the managed data materialization: " + relative);
+                    }
                     workspaceContent.put(relative, content);
                     macroNames(content).forEach(name -> workspaceOwners.putIfAbsent(name, relative));
                 }
@@ -1002,6 +1079,19 @@ public class DbtScopedProjectService {
         }
         for (CandidateArtifact macro : artifacts) {
             if (!isMacroPath(macro.path())) continue;
+            if (macro.path().equals(ManagedDbtDataMaterialization.artifact().path())) {
+                if (!ManagedDbtDataMaterialization.matches(macro)) {
+                    throw macroConflict("Candidate macro replaces the platform data materialization");
+                }
+                String runtimeCopy = workspaceContent.get(macro.path());
+                if (runtimeCopy != null && !runtimeCopy.equals(macro.content())) {
+                    throw macroConflict("The frozen runtime data materialization differs from the platform version");
+                }
+                continue;
+            }
+            if (MANAGED_DATA_MATERIALIZATION.matcher(macro.content()).find()) {
+                throw macroConflict("Candidate business macro redefines the managed data materialization");
+            }
             for (String name : macroNames(macro.content())) {
                 if (PLATFORM_INVOKED_MACRO.matcher(name).matches()) {
                     throw macroConflict("Candidate macro redefines a platform-invoked macro: " + name);

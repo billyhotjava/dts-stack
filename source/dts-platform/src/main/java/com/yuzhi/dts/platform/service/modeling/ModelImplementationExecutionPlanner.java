@@ -101,6 +101,10 @@ public final class ModelImplementationExecutionPlanner {
                 return invalid(decimalIssue.code(), "settings.fieldExpressions",
                     "字段 " + decimalIssue.targetField() + " 的金额解析需要文本或十进制数值类型及对应转换", "UPDATE_FIELD_EXPRESSIONS");
             }
+            var referenceIssue = ModelReferenceCodeMapping.targetIssue(ModelFieldExpressionSupport.expressions(command.settings()),
+                fieldTypes, command.settings().get("casts"), command.fieldMappings());
+            if (referenceIssue != null) return invalid(referenceIssue.code(), "settings.fieldExpressions",
+                "字段 " + referenceIssue.targetField() + " 的标准编码须保存为文本，避免丢失前导零", "UPDATE_FIELD_EXPRESSIONS");
         }
         List<String> keyFields = owner == null || owner.fields() == null
             ? List.of()

@@ -251,6 +251,7 @@ export type ModelLifecycleEventType =
 	| "REVIEW_APPROVED"
 	| "RELEASE"
 	| "ROLLBACK"
+	| "STRUCTURE_CONFIRMATION"
 	| "RUN";
 export type ModelLifecycleEvent = {
 	id: string;
@@ -977,7 +978,7 @@ export type PlanExecutionBinding = {
 	latestOperationalRun: PlanOperationalRun;
 	latestRelation: PlanExecutionRelationEvidence;
 	primaryBlocker?: PlanExecutionBlocker | null;
-	allowedActions: ("RUN_NOW" | "REPAIR_DEPLOYMENT" | "ENABLE" | "PAUSE")[];
+	allowedActions: ("RUN_NOW" | "REPAIR_DEPLOYMENT" | "ENABLE" | "PAUSE" | "STOP_RUN" | "RECOVER_RUN")[];
 	jobRevision: number;
 	modelCount: number;
 };
@@ -1095,10 +1096,12 @@ export const getPlanExecutionWorkspace = (planId: string) =>
 		_skipErrorToast: true,
 	} as any);
 
-export const runPlanExecutionNow = (planId: string, bindingId: string, idempotencyKey: string) =>
+export const runPlanExecutionNow = (planId: string, bindingId: string, idempotencyKey: string,
+    data: { runPlanId: string; checksum: string }) =>
 	api.post<PlanOperationalRunResult>({
 		url: `${planExecutionBindingResource(planId)}/${encodeURIComponent(bindingId)}/runs`,
 		headers: { "Idempotency-Key": idempotencyKey },
+		data,
 		_skipErrorToast: true,
 	} as any);
 

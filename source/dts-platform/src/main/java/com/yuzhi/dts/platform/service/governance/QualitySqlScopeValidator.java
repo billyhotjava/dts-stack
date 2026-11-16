@@ -170,6 +170,13 @@ public final class QualitySqlScopeValidator {
      * callers raise it only where large, trusted-format SQL is expected (S106: pre-build read-set guard).
      */
     public static Set<String> modelingReadTables(String sql, int parseTimeoutMillis) {
+        return modelingQueryShape(sql, parseTimeoutMillis).tables();
+    }
+
+    public record ModelingQueryShape(Set<String> tables, boolean aggregates, boolean analytics) {}
+
+    /** Uses the same admitted AST as the read-set guard; runtime planning must not invent a second SQL parser. */
+    public static ModelingQueryShape modelingQueryShape(String sql, int parseTimeoutMillis) {
         try {
             Statements statements = CCJSqlParserUtil.parseStatements(sql, parser ->
                 configureParser(parser, IdentifierDialect.HIVE, parseTimeoutMillis)
@@ -180,11 +187,11 @@ public final class QualitySqlScopeValidator {
             SecurityTablesFinder finder = new SecurityTablesFinder(IdentifierDialect.HIVE, false);
             Set<String> tables = finder.getTables(statements.get(0));
             if (finder.rejected()) throw new ModelingReadSetRejected(modelingReason(finder.reasonCode(), finder.detail()));
-            return Set.copyOf(tables);
+            return new ModelingQueryShape(Set.copyOf(tables), finder.aggregates, finder.analytics);
         } catch (ModelingReadSetRejected rejected) {
             throw rejected;
         } catch (Exception failure) {
-            throw new ModelingReadSetRejected("SQL 无法解析或解析超时" + parserHint(failure));
+            throw new ModelingReadSetRejected("SQL 无法解析或解析超时" + parserHint(failure), failure);
         }
     }
 
@@ -193,6 +200,7 @@ public final class QualitySqlScopeValidator {
         ModelingReadSetRejected(String message) {
             super(message);
         }
+        ModelingReadSetRejected(String message, Throwable cause) { super(message, cause); }
     }
 
     private static String modelingReason(String reasonCode, String detail) {
@@ -348,6 +356,8 @@ public final class QualitySqlScopeValidator {
         private static final Set<List<String>> MODEL_PLATFORM_FUNCTIONS = Set.of(List.of("public", "dts_try_to_date"));
         private String reasonCode;
         private String detail;
+        private boolean aggregates;
+        private boolean analytics;
 
         private SecurityTablesFinder(IdentifierDialect identifierDialect) {
             this(identifierDialect, true);
@@ -389,6 +399,7 @@ public final class QualitySqlScopeValidator {
 
         @Override
         public <S> Void visit(PlainSelect select, S context) {
+            aggregates |= select.getGroupBy() != null;
             inspectFromItem(select);
             inspectFromItem(select.getFromItem());
             if (select.getJoins() != null) {
@@ -561,6 +572,8 @@ public final class QualitySqlScopeValidator {
         public <S> Void visit(Function function, S context) {
             List<String> nameParts = function.getMultipartName();
             String name = nameParts != null && nameParts.size() == 1 ? nameParts.get(0) : null;
+            aggregates |= name != null && Set.of("sum", "count", "avg", "min", "max", "array_agg", "string_agg")
+                .contains(name.toLowerCase(Locale.ROOT));
             if (consumerPolicy && name != null && Set.of("make_date", "array_agg").contains(name.toLowerCase(Locale.ROOT))) {
                 boolean aggregate = "array_agg".equalsIgnoreCase(name);
                 int arguments = function.getParameters() == null ? 0 : function.getParameters().size();
@@ -701,10 +714,15 @@ public final class QualitySqlScopeValidator {
 
         @Override
         public <S> Void visit(AnalyticExpression expression, S context) {
+            analytics = true;
+            boolean supportedFrame = expression.getWindowElement() == null || !consumerPolicy
+                && "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW".equals(
+                    expression.getWindowElement().toString().trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT));
             if (qualityPolicy || expression.getName() == null ||
-                !Set.of("row_number", "lag", "lead", "count", "sum", "avg", "min", "max").contains(expression.getName().toLowerCase(Locale.ROOT)) ||
+                !Set.of("row_number", "rank", "dense_rank", "lag", "lead", "count", "sum", "avg", "min", "max").contains(expression.getName().toLowerCase(Locale.ROOT)) ||
+                consumerPolicy && Set.of("rank", "dense_rank").contains(expression.getName().toLowerCase(Locale.ROOT)) ||
                 expression.getKeep() != null || expression.getHavingClause() != null || expression.getLimit() != null ||
-                expression.getWindowElement() != null ||
+                !supportedFrame ||
                 StringUtils.hasText(expression.getWindowName()) || (expression.getFuncOrderBy() != null && !expression.getFuncOrderBy().isEmpty())) {
                 rejectSyntax("窗口/分析函数"); return null;
             }

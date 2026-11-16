@@ -52,48 +52,59 @@ type DialogPayload = {
 };
 
 export function ModelWorkbenchDialog({
-    onOpenRevision,
-    definitionReadOnly = false,
-    restoreBlockedReason,
-    onOpenCurrent,
+	onOpenRevision,
+	definitionReadOnly = false,
+	restoreBlockedReason,
+	onOpenCurrent,
 	dialog,
 	onClose,
 	model,
 	canMaintain,
 }: {
 	dialog: WorkbenchDialog;
-    definitionReadOnly?: boolean;
-    restoreBlockedReason?: string;
-    onOpenCurrent?: () => void;
-    onOpenRevision?:(revision:number)=>void;
+	definitionReadOnly?: boolean;
+	restoreBlockedReason?: string;
+	onOpenCurrent?: () => void;
+	onOpenRevision?: (revision: number) => void;
 	onClose: () => void;
 	model: ModelSpecView | null;
 	canMaintain: boolean;
 }) {
 	const [payload, setPayload] = useState<DialogPayload | null>(null);
-    const requestEpoch=useRef(0);
+	const requestEpoch = useRef(0);
 	const [loading, setLoading] = useState(false);
 	const [failure, setFailure] = useState<{ kind: "permission" | "request"; message: string } | null>(null);
 
-    const load=useCallback(async()=>{
-        const epoch=++requestEpoch.current;
-        if(!dialog || !model || ["build","release","preview","advanced","definition-publication"].includes(dialog))return;
-        setLoading(true);setFailure(null);
-        try {
-            let next:DialogPayload|null=null;
-            if(dialog==="association")next={dependencies:await getModelSpecDependencies(model.id)};
-            else if(dialog==="gates" || dialog==="quality")next={gates:await getModelSpecStageGates(model.id)};
-            else if(["versions","releases","logs"].includes(dialog))next={lifecycle:await getModelLifecycle(model.id)};
-            if(epoch===requestEpoch.current)setPayload(next);
-        }catch(error){if(epoch===requestEpoch.current){setPayload(null);setFailure(normalizeModelingRequestFailure(error,"模型附加信息读取失败。"));}}
-        finally{if(epoch===requestEpoch.current)setLoading(false);}
-    },[dialog,model]);
+	const load = useCallback(async () => {
+		const epoch = ++requestEpoch.current;
+		if (!dialog || !model || ["build", "release", "preview", "advanced", "definition-publication"].includes(dialog))
+			return;
+		setLoading(true);
+		setFailure(null);
+		try {
+			let next: DialogPayload | null = null;
+			if (dialog === "association") next = { dependencies: await getModelSpecDependencies(model.id) };
+			else if (dialog === "gates" || dialog === "quality") next = { gates: await getModelSpecStageGates(model.id) };
+			else if (["versions", "releases", "logs"].includes(dialog))
+				next = { lifecycle: await getModelLifecycle(model.id) };
+			if (epoch === requestEpoch.current) setPayload(next);
+		} catch (error) {
+			if (epoch === requestEpoch.current) {
+				setPayload(null);
+				setFailure(normalizeModelingRequestFailure(error, "模型附加信息读取失败。"));
+			}
+		} finally {
+			if (epoch === requestEpoch.current) setLoading(false);
+		}
+	}, [dialog, model]);
 
 	useEffect(() => {
 		setPayload(null);
 		setFailure(null);
 		void load();
-        return()=>{requestEpoch.current++;};
+		return () => {
+			requestEpoch.current++;
+		};
 	}, [load]);
 
 	if (!dialog || !model) return null;
@@ -105,7 +116,7 @@ export function ModelWorkbenchDialog({
 	const title = {
 		association: "模型关联关系",
 		versions: "版本记录",
-        "definition-publication": "定义发布",
+		"definition-publication": "定义发布",
 		releases: "发布记录",
 		logs: "生命周期日志",
 		quality: "质量检查",
@@ -122,12 +133,25 @@ export function ModelWorkbenchDialog({
 			title={title}
 			wide
 		>
-            {dialog === "definition-publication" || dialog === "versions" ?
-                <ModelDefinitionPublicationPanel key={"definition-publication:"+model.id} modelId={model.id}
-                    readOnly={definitionReadOnly} onOpenRevision={onOpenRevision} /> : null}
-            {dialog === "versions" ? <ModelDefinitionHistory key={model.id} modelId={model.id} onOpenRevision={onOpenRevision}
-                    canRestore={canMaintain && !definitionReadOnly} restoreBlockedReason={restoreBlockedReason} onOpenCurrent={onOpenCurrent} /> : null}
-            {dialog === "definition-publication" ? null : loading ? (
+			{dialog === "definition-publication" || dialog === "versions" ? (
+				<ModelDefinitionPublicationPanel
+					key={"definition-publication:" + model.id}
+					modelId={model.id}
+					readOnly={definitionReadOnly}
+					onOpenRevision={onOpenRevision}
+				/>
+			) : null}
+			{dialog === "versions" ? (
+				<ModelDefinitionHistory
+					key={model.id}
+					modelId={model.id}
+					onOpenRevision={onOpenRevision}
+					canRestore={canMaintain && !definitionReadOnly}
+					restoreBlockedReason={restoreBlockedReason}
+					onOpenCurrent={onOpenCurrent}
+				/>
+			) : null}
+			{dialog === "definition-publication" ? null : loading ? (
 				<RequestState description="正在读取服务端事实。" kind="loading" title="正在加载" />
 			) : failure ? (
 				<RequestState
@@ -137,14 +161,14 @@ export function ModelWorkbenchDialog({
 					title="加载失败"
 				/>
 			) : (
-				<DialogContent dialog={dialog} model={model} payload={payload} onOpenRevision={onOpenRevision}/>
+				<DialogContent dialog={dialog} model={model} payload={payload} onOpenRevision={onOpenRevision} />
 			)}
 		</Modal>
 	);
 }
 
 function DialogContent({
-    onOpenRevision,
+	onOpenRevision,
 	dialog,
 	model,
 	payload,
@@ -152,7 +176,7 @@ function DialogContent({
 	dialog: Exclude<WorkbenchDialog, "build" | "release" | "preview" | "definition-publication" | null>;
 	model: ModelSpecView;
 	payload: DialogPayload | null;
-    onOpenRevision?:(revision:number)=>void;
+	onOpenRevision?: (revision: number) => void;
 }) {
 	if (!payload) return <RequestState description="服务端未返回该能力的数据。" kind="empty" title="暂无数据" />;
 	if (dialog === "association" && payload.dependencies) {
@@ -167,7 +191,14 @@ function DialogContent({
 			{
 				title: "固定版本",
 				dataIndex: "pinnedRevision",
-				render: (value: number) => onOpenRevision && value>0 ? <Button type="link" onClick={()=>onOpenRevision(value)}>r{value} · 查看设计</Button> : `r${value}`,
+				render: (value: number) =>
+					onOpenRevision && value > 0 ? (
+						<Button type="link" onClick={() => onOpenRevision(value)}>
+							r{value} · 查看设计
+						</Button>
+					) : (
+						`r${value}`
+					),
 			},
 			{
 				title: "当前版本",
@@ -177,14 +208,14 @@ function DialogContent({
 			{
 				title: "状态",
 				dataIndex: "state",
-				render: (value: string) => <Status tone={value === "CURRENT" ? "success" : "warning"}>{statusLabel(value)}</Status>,
+				render: (value: string) => (
+					<Status tone={value === "CURRENT" ? "success" : "warning"}>{statusLabel(value)}</Status>
+				),
 			},
 		];
 		return (
 			<>
-				{!graph.edges.length ? (
-					<RequestState kind="empty" title="暂无关联" />
-				) : null}
+				{!graph.edges.length ? <RequestState kind="empty" title="暂无关联" /> : null}
 				<CompactTable<ModelSpecDependencyGraph["edges"][number]>
 					columns={dependencyColumns}
 					dataSource={graph.edges}
@@ -196,21 +227,39 @@ function DialogContent({
 	}
 	if (dialog === "quality" && payload.gates)
 		return <ModelQualityConstraintPanel gates={payload.gates} modelName={model.name} />;
-	if (dialog === "gates" && payload.gates)
-		return (
-			<ModelStageGatePanel gates={payload.gates} targetStage="DESIGNED" />
-		);
+	if (dialog === "gates" && payload.gates) return <ModelStageGatePanel gates={payload.gates} targetStage="DESIGNED" />;
 	if ((dialog === "versions" || dialog === "releases" || dialog === "logs") && payload.lifecycle) {
 		const events =
 			dialog === "releases"
 				? payload.lifecycle.events.filter((event) => event.eventType === "RELEASE" || event.eventType === "ROLLBACK")
 				: payload.lifecycle.events;
 		const lifecycleColumns: CompactColumns<ModelLifecycleTimeline["events"][number]> = [
-			{ title: "事件", dataIndex: "eventType" },
+			{
+				title: "事件",
+				dataIndex: "eventType",
+				render: (value: string) =>
+					({
+						COMPILE: "编译",
+						TEST: "检测",
+						REVIEW_SUBMITTED: "提交审核",
+						REVIEW_APPROVED: "审核通过",
+						RELEASE: "发布",
+						ROLLBACK: "回退",
+						RUN: "数据运行",
+						STRUCTURE_CONFIRMATION: "历史结构归属确认",
+					})[value] || "历史操作",
+			},
 			{
 				title: "模型版本",
 				dataIndex: "revision",
-				render: (value: number) => onOpenRevision && value>0 ? <Button type="link" onClick={()=>onOpenRevision(value)}>r{value} · 查看设计</Button> : `r${value}`,
+				render: (value: number) =>
+					onOpenRevision && value > 0 ? (
+						<Button type="link" onClick={() => onOpenRevision(value)}>
+							r{value} · 查看设计
+						</Button>
+					) : (
+						`r${value}`
+					),
 			},
 			{
 				title: "状态",
@@ -231,9 +280,7 @@ function DialogContent({
 		];
 		return (
 			<>
-				{!events.length ? (
-					<RequestState kind="empty" title="暂无记录" />
-				) : null}
+				{!events.length ? <RequestState kind="empty" title="暂无记录" /> : null}
 				<CompactTable<ModelLifecycleTimeline["events"][number]>
 					columns={lifecycleColumns}
 					dataSource={events}

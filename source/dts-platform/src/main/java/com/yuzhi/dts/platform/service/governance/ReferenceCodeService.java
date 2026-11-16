@@ -712,6 +712,48 @@ public class ReferenceCodeService {
             .toList();
     }
 
+    public record ModelingMappingValue(String sourceCode, String standardCode) {}
+    public record ModelingMappingSnapshot(String codeTypeId, String codeTypeCode, String version, String sourceSystem,
+        List<ModelingMappingValue> values) {}
+
+    /** Small, repeatable governance-owned snapshot; compilation never queries the live directory. */
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ,
+        propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, timeout = 5)
+    public ModelingMappingSnapshot modelingMapping(String codeTypeId, String sourceSystem, String activeDept) {
+        if (sourceSystem == null || sourceSystem.isBlank() || sourceSystem.length() > 64) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择来源系统编码");
+        }
+        StdCodeDirectory directory = directoryRepository.findById(codeTypeId)
+            .orElseThrow(() -> new EntityNotFoundException("码表不存在"));
+        ensureDeptAccess(directory, activeDept);
+        if (!Integer.valueOf(1).equals(directory.getStatus()) || !StringUtils.hasText(directory.getVersion())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "参考码表须先发布并设置版本");
+        }
+        var mappings = mappingRepository.findByCodeTypeIdAndSourceSysOrderBySrcCodeAsc(codeTypeId, sourceSystem,
+            org.springframework.data.domain.PageRequest.of(0, 1000));
+        if (mappings.hasNext() || mappings.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "可视化映射要求所选来源系统包含1至1000条映射");
+        }
+        var rows = mappings.stream().map(row -> new ModelingMappingValue(row.getSrcCode(), row.getStdCode())).toList();
+        java.util.Set<String> sourceKeys = new java.util.HashSet<>();
+        java.util.Set<String> targetKeys = new java.util.HashSet<>();
+        for (var row : rows) {
+            if (row.sourceCode() == null || !row.sourceCode().matches("[A-Za-z0-9_.:/+-]{1,64}")
+                || row.standardCode() == null || !row.standardCode().matches("[A-Za-z0-9_.:/+-]{1,64}")
+                || !sourceKeys.add(row.sourceCode())) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "映射键须为1至64位稳定英文或数字编码，且同一来源编码只能对应一个标准编码");
+            }
+            targetKeys.add(row.standardCode());
+        }
+        var registered = valueRepository.findByCodeTypeIdAndCodeValueIn(codeTypeId, targetKeys).stream()
+            .map(StdCodeValue::getCodeValue).collect(java.util.stream.Collectors.toSet());
+        if (!registered.equals(targetKeys)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "部分标准编码不在当前码表中，请先修正映射");
+        }
+        return new ModelingMappingSnapshot(codeTypeId, directory.getCodeTypeCode(), directory.getVersion(), sourceSystem, rows);
+    }
+
     public ReferenceCodeMappingDto createMapping(
         String codeTypeId,
         ReferenceCodeMappingRequest request,

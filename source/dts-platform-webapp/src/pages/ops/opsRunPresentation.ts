@@ -33,12 +33,17 @@ export function instanceStatusLabel(status?: string | null) {
 		TIMED_OUT: "超时",
 		TIMEOUT: "超时",
 		WARN: "有告警",
+		TRIAL_SUCCEEDED: "试算成功",
+		TRIAL_FAILED: "试算失败",
+		CANCEL_REQUESTED: "正在停止",
 	};
 	return labels[value] || statusLabel(value, "待确认");
 }
 
 export function instanceStatusColor(status?: string | null) {
 	const value = String(status || "").toUpperCase();
+	if (value === "TRIAL_FAILED") return "red";
+	if (value === "TRIAL_SUCCEEDED") return "green";
 	if (isFailedInstanceStatus(value)) return "red";
 	if (["SUCCESS", "SUCCEEDED", "FINISHED", "PASSED", "PASS"].includes(value)) return "green";
 	if (["RUNNING", "BUILDING"].includes(value)) return "blue";

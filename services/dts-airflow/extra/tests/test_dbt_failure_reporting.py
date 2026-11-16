@@ -1,4 +1,5 @@
 import io
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -8,6 +9,13 @@ from test_dbt_task_factory import FakeProcess, load_factory
 
 class DbtFailureReportingTest(unittest.TestCase):
     def setUp(self):
+        class AirflowSkipException(Exception):
+            pass
+        exceptions = mock.patch.dict(sys.modules, {
+            "airflow.exceptions": SimpleNamespace(AirflowSkipException=AirflowSkipException)
+        })
+        exceptions.start()
+        self.addCleanup(exceptions.stop)
         self.factory = load_factory()
         self.runtime = {
             'pipelineRunGroupId': '10000000-0000-0000-0000-000000000001',

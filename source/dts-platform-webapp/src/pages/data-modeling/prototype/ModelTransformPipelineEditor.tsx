@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { ModelInputFieldSource } from "@/api/modelInputInspectionApi";
+import { ModelNodePreviewPanel } from "./ModelNodePreviewPanel";
 import { ModelTransformPipelineNodeFields } from "./ModelTransformPipelineNodeFields";
 import { Button } from "./PrototypePrimitives";
 import {
@@ -285,6 +286,7 @@ export function ModelTransformPipelineEditor({
 				</output>
 			) : null}
 			{!schemaSaved ? <small>可以先编辑步骤；保存当前模型字段设计后再使用服务端步骤检查。</small> : null}
+			{node ? <ModelNodePreviewPanel draft={draft} selectedStepId={node.id} schemaSaved={schemaSaved} /> : null}
 			<div className="dmx-pipeline__layout">
 				<aside>
 					<ol aria-label="加工步骤">

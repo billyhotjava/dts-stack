@@ -1,0 +1,568 @@
+{
+  "baselineSha": "76b334955d61dca8afdd9e7ab11cffc6e7fb9e92",
+  "full_final_failed_cases": 140,
+  "baseline_failed_cases": 140,
+  "new_failures": [],
+  "failures": [
+    {
+      "className": "com.yuzhi.dts.platform.repository.modeling.DbtArtifactExecutionSettingsTest",
+      "testName": "actualOperationalMapperRestoresWholeBundleSettingsForEachSqlNode"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.repository.modeling.PlanExecutionIsolationPostgresTest",
+      "testName": "explicitDeploymentLocksPublishedRevisionAndActivationBeforeRunningAnOlderRevision"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepositoryTest",
+      "testName": "loadScopeOnlySelectsRunnableSqlAndYamlArtifacts"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepositoryTest",
+      "testName": "rejectsLegacyReleaseDagBeforeCreatingAnOperationalDispatch"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.etl.DbtWorkspaceBootstrapTest",
+      "testName": "loadConfig_shouldBootstrapMinimalDbtWorkspace"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.etl.DbtWorkspaceBootstrapTest",
+      "testName": "loadConfig_shouldNotOverwriteExistingDbtProjectFile"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.governance.IndicatorPublishPreviewServiceTest",
+      "testName": "derivedValidationAlsoRunsArtifactCompileGate"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.infra.DataSourceSelectionServiceTest",
+      "testName": "departmentMaintainerCannotForgeActiveDepartmentHeader"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelCheckServiceTest",
+      "testName": "checksTheUpstreamsThePlanWouldBuildAndNamesTheirUnsafeTargets"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelLegacyOdsBuildRecoveryTest",
+      "testName": "closesTheOdsBlockedReleaseBeforeStartingStructures"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateLiquibaseTest",
+      "testName": "permitsEmptyRollbackButRejectsSilentDataLoss"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "anImportResetCannotEndATrialWhoseModelIsStillCurrent"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "anImportResetEndsAPassedTrialOfAnArchivedModelUnderTheCancellationAccessRule"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "atomicallyMarksTheCandidateAndEntriesStaleWhenTheModelRevisionDrifts"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "backgroundQualityUsesInitiatorThroughRealTransitionService(boolean)[1]"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "backgroundQualityUsesInitiatorThroughRealTransitionService(boolean)[2]"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "convergesAConcurrentSamePayloadCommandToTheCommittedReplay"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "explicitDriftRefreshCannotMarkACurrentCandidateStale"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "explicitRematerializationRestartsTheBuiltCandidateWithoutInventingCanonicalDrift"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "finalCommitTransitionLeavesTheSingleSpecializedAuditToItsOrchestrator"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "postBuildTransitionBecomesStaleWhenMaterializationSnapshotDrifts"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "publicationRequestIsTheSingleAtomicLedgerEventForStartingQuality"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "qualityPassPinsEvidenceInTheAppendOnlySnapshotAndStillReplaysAsCommandResult"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "readProjectionIncludesMaterializationSnapshotDriftWithoutTakingWriteLocks"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "rejectsAnIllegalTransitionWithoutWritingAnEvent"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "retrySnapshotDriftUsesTheOriginalCommandReceiptToTransitionStale"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "submitterCanPublishTheSameCandidateWithoutInventingApprovalEvidence"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "submitterCannotApproveTheSameCandidate"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "testName": "submitterCannotRejectTheSameCandidate"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelReleaseReviewPolicyTest",
+      "testName": "reviewerCanEnterPublishingAndCompleteItWithoutLosingApprovalAudit"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSchemaCandidateScopePostgresTest",
+      "testName": "compiledSchemaPlanDoesNotRequireAnImplementationForLogicalUpstream"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSchemaCandidateScopePostgresTest",
+      "testName": "previewReturnsBusinessBlockerWithoutPoisoningCallerTransaction"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+      "testName": "allowsDraftDomainCorrectionAcrossWritableBusinessCategories"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+      "testName": "allowsDraftDomainCorrectionWithoutRewritingActiveReferences"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+      "testName": "allowsDraftDomainCorrectionWithoutRewritingLifecycleEvidence"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+      "testName": "correctsAnEditableDraftCategoryToAValidDataDomain"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+      "testName": "savedDefinitionAdvancesWithMetadataWhileLiveSourceChecksRemainSeparate"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecDomainCorrectionPostgresTest",
+      "testName": "persistsCorrectedDomainWithRevisionFenceAndDetectsExecutionEvidence"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecV2FixtureTest",
+      "testName": "createSchemaRequiresOnlyCoreScalarsAndKeepsCollectionsStructurallyOptional"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelSpecV2FixtureTest",
+      "testName": "rootSchemaAndProductionDecoderExposeOnlyTheMinimalInteractiveCreateRequest"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ModelingBuildReviewRegressionTest",
+      "testName": "includesMissingUpstreamsWithoutSchedulingDataRuns"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.ReleaseDutyResolverTest",
+      "testName": "doesNotPromoteDepartmentLeadersOrUnrelatedPlatformRoles"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.S10UnboundIntegratedImportTest",
+      "testName": "anUnboundDraftRemainsEditableInsideItsAuthorizedPlan(String)[1]"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.S10UnboundIntegratedImportTest",
+      "testName": "anUnboundDraftRemainsEditableInsideItsAuthorizedPlan(String)[2]"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.authoring.ModelAuthoringMigrationServiceTest",
+      "testName": "springSelectsTheProductionConstructor"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest",
+      "testName": "reopeningAuthoringReturnsTheLatestSavedWorkingFiles"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest",
+      "testName": "visualSaveRecompilesManagedFilesAndPreservesCurrentUnmanagedFiles"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest",
+      "testName": "visualSaveRejectsAChangedCurrentLegacySchemaDespiteFrozenEvidence"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest",
+      "testName": "visualSaveUpgradesAProvenLegacySchemaAtTheCurrentVersionPath"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest",
+      "testName": "visualSaveUpgradesUnchangedFrozenCompilerFilesWhenGeneratedContentHasEvolved"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.serving.CatalogModelSemanticSyncCommandServiceTest",
+      "testName": "repeatedRetryIsIdempotentWhenProjectionIsAlreadyPending"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.serving.CatalogModelSemanticSyncCommandServiceTest",
+      "testName": "retriesFailedProjectionWithCasAndAuditWithoutChangingServingPointer"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.serving.CatalogModelServingProjectionRepositoryTest",
+      "testName": "missingCurrentBuildEvidenceCannotChangeExistingServing"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest",
+      "testName": "blankDomainStaysEmptyAndManualProcessIsPersistedAsDomainOwnedData"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest",
+      "testName": "confirmationRejectsForeignDomainIdsWithoutPartialUpdates"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest",
+      "testName": "installsOnceAndPreservesDomainOwnedChangesOnRepeatedInstall"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest",
+      "testName": "manualDimensionIsImmediatelyConfirmedAndCanEnterTheMatrix"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest",
+      "testName": "referencedDimensionCannotBeDeleted"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest",
+      "testName": "templateFactsMustBeConfirmedAtomicallyBeforeTheyEnterTheMatrix"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanStageProjectionServiceTest",
+      "testName": "completesDataStandardOnlyWhenEveryDeclaredFieldHasSavedBindingEvidence"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanStageProjectionServiceTest",
+      "testName": "marksFullyBoundDataStandardEvidenceStaleWhenProfessionalOwnerHasDrifted"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanStageProjectionServiceTest",
+      "testName": "projectsWarehouseAndModelOwnersWithoutAnyStageEvidenceRows"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanStageProjectionServiceTest",
+      "testName": "routesDataStandardToAServerOwnedModelStandardsTab"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.service.workbench.WorkbenchAuditRateLimiterTest",
+      "testName": "allows_up_to_60_calls_per_minute_then_blocks_61st"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ForwardAuthDisplayNameTest",
+      "testName": "transportsChineseDisplayNameWithoutIllegalHttpHeaderBytes"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.GoldenChainModelingResourceTest",
+      "testName": "buildDbtMigrationInventoryReturnsRiskSummary"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.GoldenChainModelingResourceTest",
+      "testName": "buildOdsDbtSourceCandidateReturnsBusinessReadyYamlAndStage"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.GoldenChainModelingResourceTest",
+      "testName": "evaluateModelReleaseGateReturnsPublishDecisionAndWarnings"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.GoldenChainResourceTest",
+      "testName": "detailReturnsOrderedStagesAndBusinessNextAction"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.GoldenChainResourceTest",
+      "testName": "listChainsReturnsSingleWorkbenchPayload"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.GoldenChainResourceTest",
+      "testName": "missingOrUnauthorizedChainFailsClosedAsNotFound"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.KeycloakAuthResourceSessionContractTest",
+      "testName": "loginAuthenticatesKeycloakOnceAndLoadsAdminProfileWithoutPasswordReplay"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.KeycloakAuthResourceSessionContractTest",
+      "testName": "loginFallsBackToLegacyAdminLoginWhenProfileEndpointFails"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.KeycloakAuthResourceSessionContractTest",
+      "testName": "loginFallsBackToLegacyAdminLoginWhenProfileEndpointIsMissing"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ModelBuildIntentResourceTest",
+      "testName": "buildIntentUsesExistingInstituteMaintainerAuthorities"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ModelReleaseSuperAdminAuthorizationTest",
+      "testName": "opAdminCanStartBuildAndPublicationIntents"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ReportsResourceWebMvcTest",
+      "testName": "dataOwnerShouldCreate"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ReportsResourceWebMvcTest",
+      "testName": "employeeShouldNotUpdateOrDelete"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ReportsResourceWebMvcTest",
+      "testName": "employeeShouldReadPublishedOnly"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ReportsResourceWebMvcTest",
+      "testName": "visitShouldForwardScreenMetadataToService"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.ReportsResourceWebMvcTest",
+      "testName": "visitShouldReportDenyOnAccessDeniedAndAuditFail"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "authorizesThePlanBeforeReturningItsRelationshipGraph"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "categoryForbiddenIsAStable403AndCanonicalPayloadRejectsLegacyFields"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "categoryWriteRequiresIfMatchAndReturnsStructuredConflictWithoutLosingTheDraftVersion"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "createsListsAndLoadsUsingOnlyTheServerTenant"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "doesNotProjectAGraphWhenThePlanReadPolicyHidesThePlan"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "filtersThePlanLedgerAndRejectsUnauthorizedSourceReadsBeforeLoadingPayload"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "getsAndSavesCanonicalCategoriesWithBodyVersionAndCategoryEtag"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "getsCanonicalPolicyAndReturnsItsVersionInTheBody"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "mapsCreateIdempotencyConflictToHttp409"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "mapsRelationshipGraphSigningUnavailableToAStableServiceUnavailableResponse"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "mapsRelationshipGraphTimeoutToAStableServiceUnavailableResponse"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "passesTheOptionalRelationshipGraphCursorAfterAuthorizingThePlan"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "rejectsANullInitialSourceWithAStableBadRequest"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "rejectsForgedOwnerAndMissingAuthenticatedActorBeforeCreating"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "rejectsTenantIdInRequestBody"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "rejectsUnauthorizedPlanAndBaselineWritesBeforeWriting"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "reportsAStaleBaselineValidationAsAPlanConflict"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "reportsTheConflictingEditUnitEtag"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "requiresPlanHeadIfMatchForUpdateAndArchive"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "returnsStableBadRequestForAnInvalidRelationshipGraphCursor"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "returnsStableConflictAndNotFoundResponsesWithCurrentEtag"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "returnsTheCanonicalNineStageProjectionForTheServerTenant"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.WarehousePlanResourceTest",
+      "testName": "savesAllBaselineEditUnitsWithIndependentEtagsAndConfirmsTheBaseline"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogDomainResourceWebMvcTest",
+      "testName": "createDefaultsCatalogFactsAndReturnsTheExistingJsonShape"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogDomainResourceWebMvcTest",
+      "testName": "createRejectsClientSuppliedIdBeforeSaving"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogDomainResourceWebMvcTest",
+      "testName": "createRejectsUnknownOrNullCatalogFactEnumsWithStableBadRequest"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogDomainResourceWebMvcTest",
+      "testName": "departmentDataOwnerCannotWritePlatformArchitectureDictionary"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogDomainResourceWebMvcTest",
+      "testName": "restrictedCreateWithoutAnExistingPermissionFactIsForbidden"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogDomainResourceWebMvcTest",
+      "testName": "updateAcceptsOnlyKnownCatalogFactEnums"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "executeAndRollbackRequireStrictChecksumBodiesAndAuditFullCounts"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "failAuditOutageDoesNotMaskBadRequestOrConflictResponses"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "failAuditOutageDoesNotMaskTheOriginalForbiddenResponse"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "maintainerDryRunReturnsReportAndWritesExactlyOneCanonicalSuccessAudit"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "malformedChecksumAndUnexpectedBodyFieldReturnBadRequestAndOneFailAuditEach"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "ordinaryUserIsRejectedByTheRealGovernanceGuardAndDenialIsCanonicallyAudited"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "servicePlanConflictReturns409AndOneCanonicalFailAudit"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagMigrationResourceTest",
+      "testName": "successAuditOutageDoesNotChangeExecuteOrRollbackResponses"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "anonymousWriteIsUnauthorizedWithSecurityFiltersEnabled"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "assetTagCapabilityReturnsTrueWithoutMutation"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "authorizedBatchWritesOneBusinessAuditInsteadOfPerAssetAudits"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "batchOverFiveHundredReturnsReadableBadRequest"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "batchOverOneHundredTagsIsRejectedBeforePermissionAndMutation"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "catalogMaintainerCanWriteThroughTheLocalGovernanceGuard"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "categoryAndTagRequestConstraintsMirrorDatabaseLengths"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "deleteTagFailureUsesThePreDeleteBusinessCodeAndPreservesTheOriginalFailure"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "governanceWriteDenialProducesCanonicalFailAudit"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "invalidPaginationReturnsReadableBadRequest"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "invalidRequestBodyIsRejectedBeforeTheMaintainerServiceCall"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "mixedBatchPermissionDenialPerformsNoMutationAndWritesOneFailAudit"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "ordinaryGrantedUserCanTagAssetAndWritesCanonicalSuccessAudit"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "ordinaryGrantedUserCanUntagAssetAndWritesCanonicalSuccessAudit"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "ordinaryUserCanReadAndTagListDefaultsToTenItemsPerPage"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "ordinaryUserIsForbiddenFromGovernanceWriteEndpoints"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "readableAssetTagListReturnsTags"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "remainingGovernanceWritesUseTheirExactCanonicalSuccessActions"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "singleAssetOverOneHundredTagsIsRejectedBeforePermissionAndMutation"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "singleAssetUntagOverOneHundredTagsIsRejectedBeforePermissionAndMutation"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "unreadableAssetTagListIsHiddenAndNeverQueried"
+    },
+    {
+      "className": "com.yuzhi.dts.platform.web.rest.catalog.CatalogTagResourceTest",
+      "testName": "unresolvableAssetTagCapabilityFailsClosedWithoutMutation"
+    }
+  ]
+}

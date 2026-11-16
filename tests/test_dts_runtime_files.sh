@@ -18,7 +18,11 @@ if dts_managed_runtime_file services/dts-dbt/models/site_generated.sql; then exi
 if dts_managed_runtime_file services/dts-dbt/profiles/profiles.yml; then exit 1; fi
 dts_managed_runtime_file services/dts-dbt/macros/parse_date_safe.sql
 dts_managed_runtime_file services/dts-dbt/macros/dts_unique_combination.sql
+dts_managed_runtime_file services/dts-dbt/macros/dts_data_run.sql
+dts_managed_runtime_file services/dts-dbt/run-with-plan.py
 for business_file in services/dts-dbt/macros/site_macro.sql \
+  services/dts-dbt/dbt_model/macros/dts_data_run.sql \
+  services/dts-dbt/macros/site/dts_data_run.sql \
   services/dts-dbt/macros/site/get_custom_schema.sql \
   services/dts-dbt/.dts-scoped-runs/candidate-abc/run.sh \
   services/dts-airflow/dags/dts_release_build_postgres_primary.py \

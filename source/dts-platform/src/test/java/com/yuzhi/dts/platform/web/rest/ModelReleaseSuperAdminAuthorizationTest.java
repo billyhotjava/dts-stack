@@ -82,7 +82,8 @@ class ModelReleaseSuperAdminAuthorizationTest {
                 "runNow",
                 UUID.class,
                 UUID.class,
-                String.class
+                String.class,
+                PlanExecutionBindingResource.PlannedRunRequest.class
             ),
             "MODEL_RELEASE_OPERATORS"
         );

@@ -200,8 +200,15 @@ public interface PhysicalRelationInspector {
         List<PhysicalColumn> columns,
         String columnsChecksum,
         Instant observedAt,
-        String errorCode
+        String errorCode,
+        java.util.UUID dataSourceId,
+        Long objectId
     ) {
+        public PhysicalRelationObservation(boolean exists, ExpectedRelationType actualType,
+            List<PhysicalColumn> columns, String columnsChecksum, Instant observedAt, String errorCode) {
+            this(exists, actualType, columns, columnsChecksum, observedAt, errorCode, null, null);
+        }
+
         public PhysicalRelationObservation {
             columns = columns == null
                 ? List.of()
@@ -210,6 +217,9 @@ public interface PhysicalRelationInspector {
                 throw new IllegalArgumentException(
                     "observedAt is required"
                 );
+            }
+            if (objectId != null && (objectId < 1 || dataSourceId == null || !exists)) {
+                throw new IllegalArgumentException("physical object id requires an existing, source-bound relation");
             }
             if (exists) {
                 if (

@@ -37,6 +37,39 @@ class ModelDefinitionInputsPostgresTest {
     UUID model;
     UUID binding;
     JsonNode inputs;
+    @Test void logicalRelationshipDraftSurvivesReloadBeforeAnySourceIsChosen() {
+        when(owner.modelType()).thenReturn(ModelType.FACT);when(owner.sourceRefs()).thenReturn(List.of());
+        var value=mapper.createObjectNode();value.put("schemaVersion",2).putNull("inputMode");
+        value.putArray("inputs");value.putArray("fieldMappings");
+        value.set("processing",mapper.valueToTree(java.util.Map.of("relationshipIntents",List.of(relationshipDraft()))));
+        var saved=service.save("tenant","alice",owner,value,null,false);
+        assertThat(service.load("tenant","alice",owner).value()).isEqualTo(value);
+        assertThat(new ModelDefinitionInputsService(jdbc,mapper,fields,audits,previews).load("tenant","alice",owner).etag()).isEqualTo(saved.etag());
+        verifyNoInteractions(fields,previews);
+    }
+    @Test void pipelineAndRelationshipDraftsShareTheSameSaveWithoutMovingIntentIntoTransformSteps() {
+        when(owner.modelType()).thenReturn(ModelType.FACT);
+        var value=(com.fasterxml.jackson.databind.node.ObjectNode)inputs.deepCopy();
+        value.put("schemaVersion",2);value.putArray("fieldMappings");
+        var pipeline=java.util.Map.of("version",1,"output","unfinished","nodes",List.of(java.util.Map.of(
+            "id","unfinished","kind","TARGET","inputs",List.of(),"config",java.util.Map.of())));
+        value.set("processing",mapper.valueToTree(java.util.Map.of("pipeline",pipeline,"relationshipIntents",List.of(relationshipDraft()))));
+        service.save("tenant","alice",owner,value,null,false);
+        assertThat(service.load("tenant","alice",owner).value()).isEqualTo(value);
+        verifyNoInteractions(fields,previews);
+    }
+    @Test void designOnlyModeCannotSmuggleAMappingOrADataTransformation() {
+        var value=mapper.createObjectNode();value.put("schemaVersion",2).putNull("inputMode");
+        value.putArray("inputs");value.putArray("fieldMappings");
+        value.set("processing",mapper.valueToTree(java.util.Map.of("casts",java.util.Map.of("customer_id","text"))));
+        assertThatThrownBy(()->service.save("tenant","alice",owner,value,null,false)).isInstanceOf(ModelSpecException.class);
+        value.set("processing",mapper.createObjectNode());value.set("fieldMappings",inputs.path("fieldMappings"));
+        assertThatThrownBy(()->service.save("tenant","alice",owner,value,null,false)).isInstanceOf(ModelSpecException.class);
+    }
+    private static java.util.Map<String,Object> relationshipDraft() {
+        return java.util.Map.of("dimensionModelSpecId",UUID.randomUUID().toString(),"dimensionRevision",2,"dimensionChecksum","b".repeat(64),
+            "cardinality","MANY_TO_ONE","keys",List.of(java.util.Map.of("factField","","dimensionField","id")),"referenceCheck",true,"nullPolicy","IGNORE");
+    }
     @BeforeAll static void schema() throws Exception {
         schemaName = "jira51_" + UUID.randomUUID().toString().replace("-", "");
         dataSource = new DriverManagerDataSource(System.getenv("DTS_JIRA51_PG_URL") + "?currentSchema=" + schemaName, "jira51", "jira51-test-only");

@@ -397,6 +397,10 @@ class PlanOperationalRunServiceTest {
                 Clock.fixed(NOW, ZoneOffset.UTC)
             );
         org.springframework.test.util.ReflectionTestUtils.setField(service, "executionAuthorization", mock(ModelingExecutionAuthorization.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planDocuments",
+            mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"runPlans",mock(ModelRunPlanService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planAdmission",mock(ModelRunPlanAdmission.class));
         return new Fixture(
             runs,
             scoped,

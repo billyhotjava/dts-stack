@@ -17,6 +17,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/modeling/model-specs/{id}/implementation/pipeline")
 public class ModelTransformPipelineResource {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.service.modeling.ModelNodePreviewService previews;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider actors;
     private final ModelSpecApplicationService models;
     private final String tenant;
     public ModelTransformPipelineResource(ModelSpecApplicationService models,
@@ -48,6 +52,39 @@ public class ModelTransformPipelineResource {
     public record StepRequest(int modelRevision, String modelChecksum, int inputCount, Object pipeline, String selectedStepId) {}
     public record StepResult(UUID modelSpecId, int modelRevision, String modelChecksum,
         ModelTransformPipeline.Inspection inspection, String inspectedStepId, String executionStatus) {}
+
+    @PostMapping("/previews")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelNodePreviewService.Result>> preview(
+        @PathVariable UUID id,@RequestBody com.yuzhi.dts.platform.service.modeling.ModelNodePreviewService.Request request) {
+        var actor=actors.currentActor();
+        return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            previews.submit(tenant,actor.ownerId(),actor.ownerDepartmentId(),id,request)));
+    }
+
+    @GetMapping("/previews/{previewId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelNodePreviewService.Result>> previewResult(
+        @PathVariable UUID id,@PathVariable UUID previewId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            previews.get(tenant,actors.currentActor().ownerId(),id,previewId)));
+    }
+
+    @PostMapping("/previews/{previewId}/cancel")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelNodePreviewService.Result>> cancelPreview(
+        @PathVariable UUID id,@PathVariable UUID previewId) throws java.sql.SQLException {
+        return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            previews.cancel(tenant,actors.currentActor().ownerId(),id,previewId)));
+    }
+
+    @GetMapping("/sources/{sourceId}/committed-batch/{taskId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact>> previewBatch(
+        @PathVariable UUID id,@PathVariable UUID sourceId,@PathVariable long taskId,@RequestParam String environment) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            previews.selectBatch(tenant,id,sourceId,taskId,environment)));
+    }
 
     @PostMapping("/inspect-step")
     @PreAuthorize("isAuthenticated()")

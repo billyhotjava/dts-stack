@@ -59,6 +59,14 @@ public class PlanOperationalRunArtifactService {
     private final ModelMaterializationProperties properties;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    @Autowired
+    private PlanOperationalRunEvidenceService evidenceCommit;
+    @Autowired
+    private ModelCommittedOutputRecovery committedOutputs;
+    @Autowired
+    private ModelRunInputReceiptService inputReceipts;
+    @Autowired
+    private ModelRunDatabaseStopService databaseStop;
 
     @Autowired
     public PlanOperationalRunArtifactService(
@@ -145,39 +153,40 @@ public class PlanOperationalRunArtifactService {
                 Kind.CONFLICT
             );
         }
+        var completed=runs.completion(groupId);
+        if (completed.isPresent()) {
+            var result=completed.orElseThrow();
+            return new RunArtifactView(groupId,result.status(),null,result.modelCount());
+        }
         try {
             scopedProjects.verifyCandidateProject(scope.projectBundleChecksum());
+            inputReceipts.verify(groupId);
             Path project = scopedProjects.resolveRunArtifactDirectory(groupId);
             JsonNode manifest = readArtifact(project, "manifest.json");
             JsonNode results = readArtifact(project, "run_results.json");
             UUID invocationId = invocation(manifest, results);
             ManifestValidation manifestValidation =
                 validateManifest(scope, manifest);
-            validateResults(
+            List<EvidenceEntry> succeeded = validateResults(
                 scope,
                 results,
                 manifestValidation.runtimeUniqueIds()
             );
             Instant now = clock.instant();
-            int dbtSucceeded = runs.markDbtSucceeded(
-                groupId,
-                invocationId,
-                now
-            );
-            if (dbtSucceeded != scope.entries().size()) {
-                throw failure(
-                    "MODEL_DBT_RUN_IDENTITY_MISMATCH",
-                    "Operational pipeline scope changed during sync",
-                    Kind.CONFLICT
-                );
-            }
+            EvidenceScope successfulScope = new EvidenceScope(scope.pipelineRunGroupId(),scope.tenantId(),scope.bindingId(),
+                scope.bindingVersion(),scope.executionTargetKey(),scope.projectBundleChecksum(),scope.profileLeaseId(),
+                scope.credentialVersionRef(),succeeded);
             List<ObservationWrite> evidence = observe(
-                scope,
+                successfulScope,
                 invocationId,
                 manifestValidation.locators(),
                 now
             );
-            observations.appendAll(evidence);
+            if (!evidence.isEmpty() && !evidenceCommit.save(groupId,invocationId,evidence,now)) {
+                var durable=runs.completion(groupId).orElseThrow(() -> failure(
+                    "MODEL_DBT_RUN_IDENTITY_MISMATCH","运行状态已变化",Kind.CONFLICT));
+                return new RunArtifactView(groupId,durable.status(),null,durable.modelCount());
+            }
             ObservationWrite failed = evidence
                 .stream()
                 .filter(item -> !item.verified())
@@ -190,13 +199,10 @@ public class PlanOperationalRunArtifactService {
                     Kind.CONFLICT
                 );
             }
-            if (
-                runs.markRelationsVerified(groupId, now) !=
-                scope.entries().size()
-            ) {
+            if (succeeded.size() != scope.entries().size()) {
                 throw failure(
-                    "MODEL_DBT_RUN_IDENTITY_MISMATCH",
-                    "Operational relation evidence is incomplete",
+                    "MODEL_DBT_RUN_RESULT_FAILED",
+                    "部分模型运行失败，已提交并核验的模型结果保留",
                     Kind.CONFLICT
                 );
             }
@@ -207,7 +213,7 @@ public class PlanOperationalRunArtifactService {
                 scope.entries().size()
             );
         } catch (RuntimeException failed) {
-            runs.finalizeFailed(
+            runs.markUnknown(
                 groupId,
                 stableCode(failed),
                 clock.instant()
@@ -227,6 +233,9 @@ public class PlanOperationalRunArtifactService {
                 Kind.INVALID
             );
         }
+        if (!"SUCCEEDED".equals(command.outcome()) && !"FAILED".equals(command.outcome())) {
+            throw failure("MODEL_DBT_RUN_REQUEST_INVALID","Finalize outcome is invalid",Kind.INVALID);
+        }
         EvidenceScope scope = runs.loadEvidenceScope(groupId);
         var processFailure = command.dbtFailure();
         if (processFailure != null && !processFailure.matches(groupId, scope.projectBundleChecksum())) {
@@ -234,34 +243,55 @@ public class PlanOperationalRunArtifactService {
             processFailure = null;
         }
         Instant now = clock.instant();
-        int count;
-        if ("SUCCEEDED".equals(command.outcome())) {
-            count = runs.finalizeSucceeded(groupId, now);
-        } else if ("FAILED".equals(command.outcome())) {
-            count = runs.finalizeFailed(
-                groupId,
-                processFailure != null && processFailure.errorCode() != null
-                    ? processFailure.errorCode() : "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",
-                now
-            );
-        } else {
-            throw failure(
-                "MODEL_DBT_RUN_REQUEST_INVALID",
-                "Finalize outcome is invalid",
-                Kind.INVALID
-            );
+        if (runs.completion(groupId).isEmpty() && processFailure != null
+            && "DBT_MANAGED_STOP_UNCONFIRMED".equals(processFailure.errorCode())) {
+            runs.markUnknown(groupId, processFailure.errorCode(), now);
+            if (runs.completion(groupId).isEmpty()) return new RunArtifactView(groupId, "UNKNOWN", null, 0);
         }
+        if (runs.completion(groupId).isEmpty()) {
+            try {
+                databaseStop.confirm(scope,command.stoppedLeaseId());
+            } catch (PlanExecutionException unconfirmed) {
+                runs.markUnknown(groupId,unconfirmed.code(),now);
+                if (runs.completion(groupId).isEmpty()) return new RunArtifactView(groupId,"UNKNOWN",null,0);
+            }
+        }
+        if ("FAILED".equals(command.outcome()) && runs.completion(groupId).isEmpty()) {
+            try {
+                for (var committed:committedOutputs.find(scope)) {
+                    var partial=new EvidenceScope(scope.pipelineRunGroupId(),scope.tenantId(),scope.bindingId(),scope.bindingVersion(),
+                        scope.executionTargetKey(),scope.projectBundleChecksum(),scope.profileLeaseId(),scope.credentialVersionRef(),List.of(committed.entry()));
+                    var verified=observe(partial,committed.invocationId(),Map.of(committed.entry().modelSpecId(),committed.locator()),now);
+                    if (verified.stream().anyMatch(item -> !item.verified())) {
+                        throw failure("MODEL_RUN_COMMIT_STATE_UNKNOWN","已提交数据的物理结果暂时无法核验",Kind.CONFLICT);
+                    }
+                    evidenceCommit.save(groupId,committed.invocationId(),verified,now);
+                }
+            } catch (PlanExecutionException unknown) {
+                // Confirmed process termination does not prove whether each model committed.
+                runs.markUnknown(groupId,"MODEL_RUN_COMMIT_STATE_UNKNOWN",now);
+                if (runs.completion(groupId).isEmpty()) return new RunArtifactView(groupId,"UNKNOWN",null,0);
+            }
+        }
+        if ("SUCCEEDED".equals(command.outcome())) {
+            runs.finalizeSucceeded(groupId, now);
+        } else if ("FAILED".equals(command.outcome())) {
+            if (processFailure != null && "MODEL_RUN_CANCELLED".equals(processFailure.errorCode())
+                && runs.control(groupId).cancelRequested()) runs.finalizeCancelled(groupId,now);
+            else runs.finalizeFailed(groupId,processFailure != null && processFailure.errorCode() != null
+                ? processFailure.errorCode() : "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",now);
+        }
+        var completion=runs.completion(groupId).orElseThrow(() -> failure(
+            "MODEL_DBT_FINALIZE_PRECONDITION_FAILED","运行结束状态尚未保存",Kind.CONFLICT));
         scopedProjects.releaseCandidateProject(
             scope.projectBundleChecksum()
         );
         leases.release(scope.profileLeaseId());
         return new RunArtifactView(
             groupId,
-            "SUCCEEDED".equals(command.outcome())
-                ? "SUCCEEDED"
-                : "FAILED",
+            completion.status(),
             null,
-            count
+            completion.modelCount()
         );
     }
 
@@ -496,33 +526,31 @@ public class PlanOperationalRunArtifactService {
         return matches.getFirst();
     }
 
-    private static void validateResults(
+    private static List<EvidenceEntry> validateResults(
         EvidenceScope scope,
         JsonNode results,
         Map<UUID, String> runtimeUniqueIds
     ) {
         Map<String, String> statuses = new LinkedHashMap<>();
         for (JsonNode result : results.path("results")) {
-            statuses.put(
+            if (statuses.put(
                 result.path("unique_id").asText(""),
                 result.path("status").asText("").toLowerCase()
-            );
+            ) != null) throw failure("MODEL_DBT_RUN_IDENTITY_MISMATCH","运行结果包含重复模型",Kind.CONFLICT);
         }
+        List<EvidenceEntry> succeeded = new ArrayList<>();
         for (EvidenceEntry entry : scope.entries()) {
-            if (
-                !"success".equals(
-                    statuses.get(
-                        runtimeUniqueIds.get(entry.pipelineRunId())
-                    )
-                )
-            ) {
+            String state=statuses.get(runtimeUniqueIds.get(entry.pipelineRunId()));
+            if (!Set.of("success","error","fail","skipped").contains(state == null ? "" : state)) {
                 throw failure(
-                    "MODEL_DBT_RUN_RESULT_FAILED",
-                    "dbt did not successfully build every published model",
+                    "MODEL_DBT_RUN_IDENTITY_MISMATCH",
+                    "运行结果缺少固定模型或包含无法识别的状态",
                     Kind.CONFLICT
                 );
             }
+            if ("success".equals(state)) succeeded.add(entry);
         }
+        return List.copyOf(succeeded);
     }
 
     private List<ObservationWrite> observe(
@@ -622,7 +650,7 @@ public class PlanOperationalRunArtifactService {
                     "OPERATIONAL_RUN",
                     scope.bindingId(),
                     scope.bindingVersion()
-                )
+                ).withPhysicalIdentity(observed.dataSourceId(), observed.objectId())
             );
         }
         return List.copyOf(result);
@@ -690,7 +718,7 @@ public class PlanOperationalRunArtifactService {
             case "view", "dts_structure_view" -> ExpectedRelationType.VIEW;
             case "materialized_view" ->
                 ExpectedRelationType.MATERIALIZED_VIEW;
-            case "table", "incremental", "dts_schema_only", "dts_structure_table" ->
+            case "table", "incremental", "dts_schema_only", "dts_structure_table", "dts_data_run" ->
                 ExpectedRelationType.TABLE;
             default -> throw failure(
                 "MODEL_DBT_MANIFEST_LOCATOR_INVALID",

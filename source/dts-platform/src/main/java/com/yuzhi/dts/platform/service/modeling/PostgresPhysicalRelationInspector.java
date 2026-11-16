@@ -29,7 +29,7 @@ public class PostgresPhysicalRelationInspector
     implements PhysicalRelationInspector {
 
     private static final String RELATION_SQL = """
-        select c.relkind::text as relkind
+        select c.relkind::text as relkind, c.oid::bigint as object_id
           from pg_catalog.pg_class c
           join pg_catalog.pg_namespace n
             on n.oid = c.relnamespace
@@ -52,6 +52,7 @@ public class PostgresPhysicalRelationInspector
             on n.oid = c.relnamespace
          where n.nspname = ?
            and c.relname = ?
+           and c.oid = ?::oid
            and a.attnum > 0
            and not a.attisdropped
          order by a.attnum
@@ -122,23 +123,26 @@ public class PostgresPhysicalRelationInspector
         requireBoundTarget(context, locator, target);
         try (Connection connection = targets.open(target)) {
             requireDatabase(connection, locator.databaseName());
-            ExpectedRelationType actualType = inspectType(
+            RelationMetadata relation = inspectType(
                 connection,
                 locator
             );
-            if (actualType == null) {
+            if (relation == null) {
                 return new PhysicalRelationObservation(
                     false,
                     null,
                     List.of(),
                     null,
                     clock.instant(),
-                    "MODEL_PHYSICAL_RELATION_NOT_FOUND"
+                    "MODEL_PHYSICAL_RELATION_NOT_FOUND",
+                    target.dataSourceId(),
+                    null
                 );
             }
             List<PhysicalColumn> columns = inspectColumns(
                 connection,
-                locator
+                locator,
+                relation.objectId()
             );
             if (columns.isEmpty()) {
                 throw failure(
@@ -148,11 +152,13 @@ public class PostgresPhysicalRelationInspector
             }
             return new PhysicalRelationObservation(
                 true,
-                actualType,
+                relation.type(),
                 columns,
                 columnsChecksum(columns),
                 clock.instant(),
-                null
+                null,
+                target.dataSourceId(),
+                relation.objectId()
             );
         } catch (PhysicalRelationInspectionException stable) {
             throw stable;
@@ -221,7 +227,9 @@ public class PostgresPhysicalRelationInspector
         }
     }
 
-    private static ExpectedRelationType inspectType(
+    private record RelationMetadata(ExpectedRelationType type, long objectId) {}
+
+    private static RelationMetadata inspectType(
         Connection connection,
         RelationLocator locator
     ) throws SQLException {
@@ -238,7 +246,7 @@ public class PostgresPhysicalRelationInspector
                     return null;
                 }
                 String kind = rows.getString("relkind");
-                return switch (kind == null ? "" : kind) {
+                ExpectedRelationType type = switch (kind == null ? "" : kind) {
                     case "r", "p", "f" ->
                         ExpectedRelationType.TABLE;
                     case "v" -> ExpectedRelationType.VIEW;
@@ -249,13 +257,15 @@ public class PostgresPhysicalRelationInspector
                         "Physical relation type is unsupported"
                     );
                 };
+                return new RelationMetadata(type, rows.getLong("object_id"));
             }
         }
     }
 
     private static List<PhysicalColumn> inspectColumns(
         Connection connection,
-        RelationLocator locator
+        RelationLocator locator,
+        long objectId
     ) throws SQLException {
         List<PhysicalColumn> columns = new ArrayList<>();
         try (
@@ -266,6 +276,7 @@ public class PostgresPhysicalRelationInspector
             query.setQueryTimeout(10);
             query.setString(1, locator.schemaName());
             query.setString(2, locator.identifier());
+            query.setLong(3, objectId);
             try (ResultSet rows = query.executeQuery()) {
                 while (rows.next()) {
                     columns.add(

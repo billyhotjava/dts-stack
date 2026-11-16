@@ -45,6 +45,7 @@ class ModelStructureBuildServiceTest {
     private static final UUID DWD = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID DWS = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final UUID DIM = UUID.fromString("00000000-0000-0000-0000-000000000004");
+    private static final UUID DATA_SOURCE = UUID.fromString("10000000-0000-0000-0000-000000000001");
 
     private final ModelReleaseCandidateApplicationService access = mock(ModelReleaseCandidateApplicationService.class);
     private final ModelReleaseCandidateRepository repository = mock(ModelReleaseCandidateRepository.class);
@@ -152,8 +153,8 @@ class ModelStructureBuildServiceTest {
             "dim_status", table("dim_status", true, "id"),
             "dim_level", table("dim_level", true, "id"));
         when(schemas.inspect(List.of("dim_type", "dim_status", "dim_level"))).thenReturn(tables);
-        when(records.builtRelations(eq(TENANT), eq("dev"), eq("pg-main"), any()))
-            .thenReturn(Map.of(DIM, "dim_type", DWS, "dim_level_old"));
+        when(records.latestIdentities(eq(TENANT), eq("dev"), eq("pg-main"), any()))
+            .thenReturn(identities(Map.of(DIM, "dim_type", DWS, "dim_level_old")));
 
         var targets = service.inspectTargets(TENANT, "dev", List.of(recorded, leftOver, renamed), Map.of());
 
@@ -228,7 +229,7 @@ class ModelStructureBuildServiceTest {
             "dwd_patent", missing, "dim_type", existingUpstream));
 
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "changed-upstream",
-            new StructureBuildCommand("dev", List.of(DWD), null)))
+            new StructureBuildCommand("dev", List.of(DWD), null, ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS)))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
                 assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
                 assertThat(failure.getMessage()).contains("dim_type", "保留", "数据");
@@ -312,7 +313,12 @@ class ModelStructureBuildServiceTest {
         var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
         properties.setExecutionTargetKey("pg-main");
         service.useBuildRecords(records, properties);
-        when(records.builtRelations(eq(TENANT), eq("dev"), eq("pg-main"), any())).thenReturn(targets);
+        when(records.latestIdentities(eq(TENANT), eq("dev"), eq("pg-main"), any())).thenReturn(identities(targets));
+    }
+
+    private static Map<UUID,com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity> identities(Map<UUID,String> targets) {
+        return targets.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,entry->
+            new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(DATA_SOURCE,"db","public",entry.getValue(),42L,true,true,UUID.randomUUID(),null)));
     }
 
     private void resolve(ResolvedModel... models) {
@@ -369,8 +375,21 @@ class ModelStructureBuildServiceTest {
         OdsSchemaDiff.Table structure = mock(OdsSchemaDiff.Table.class);
         when(structure.exists()).thenReturn(exists);
         when(structure.kind()).thenReturn("TABLE");
+        when(structure.objectId()).thenReturn(exists?42L:null);
         when(structure.columns()).thenReturn(observed);
-        return new OdsTargetSchemaInspector.Observation("db", "public", name, "f", Instant.EPOCH, structure);
+        return new OdsTargetSchemaInspector.Observation("db", "public", name, "f", Instant.EPOCH, structure,DATA_SOURCE);
+    }
+
+    @Test
+    void theSameTableNameAndColumnsCannotAuthorizeKeepingAReplacedPhysicalObject() {
+        recorded(Map.of(DWD,"dwd_patent"));
+        var actual=table("dwd_patent",true,"id");when(actual.structure().objectId()).thenReturn(99L);
+        when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent",actual));
+        var result=service.inspectTargets(TENANT,"dev",List.of(model(DWD,"dwd_patent","dwd_patent",List.of("id"))),Map.of());
+        assertThat(result).singleElement().satisfies(target->{
+            assertThat(target.action()).isEqualTo(TargetAction.REBUILD);assertThat(target.reason()).isEqualTo("NOT_RECORDED");
+        });
+        verifyNoInteractions(commands,starts);
     }
 
     private static CandidateView candidate(DeliveryStatus status) {

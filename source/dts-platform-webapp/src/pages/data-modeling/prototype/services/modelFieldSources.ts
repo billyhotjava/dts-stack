@@ -7,6 +7,7 @@ import type {
 } from "@/features/modeling/contracts/modelImplementationContract";
 import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { modelInputIds } from "./modelInputIdentity";
+import { relationshipIntentsFromSettings } from "./modelRelationshipIntents";
 import { deduplicationFromSettings, draftProcessingSettings } from "./modelTransformationSettings";
 import { activatePipeline, pipelineFromSettings } from "./modelTransformPipeline";
 import type { ModelSpecDraft } from "./modelWorkbenchService";
@@ -15,7 +16,8 @@ export type DefinitionSourceInput = PhysicalAssetImplementationInput | UpstreamM
 
 export type DefinitionInputs = {
 	schemaVersion: 1 | 2;
-	inputMode: ModelImplementationInputMode;
+	/** null retains a relationship-only draft before a processing source is chosen. */
+	inputMode: ModelImplementationInputMode | null;
 	inputs: DefinitionSourceInput[];
 	fieldMappings: ModelImplementationFieldMapping[];
 	processing?: Record<string, unknown>;
@@ -53,9 +55,19 @@ export const loadDefinitionInputs = (id: string) =>
 
 export function definitionInputsOf(draft: ModelSpecDraft): DefinitionInputs | null {
 	const processing = draftProcessingSettings(draft);
-	if (!draft.fieldMappings.length && !draft.definitionInputsEtag && !Object.keys(processing).length) return null;
+	const hasTransforms = Object.keys(processing).some((key) => key !== "relationshipIntents");
+	if (
+		!draft.fieldMappings.length &&
+		!draft.definitionInputsEtag &&
+		!hasTransforms &&
+		!draft.relationshipIntents?.length
+	)
+		return null;
 	if (!draft.implementationInputMode || draft.implementationInputMode === "GENERATED") {
-		if (!draft.fieldMappings.length && !Object.keys(processing).length) return null;
+		if (!draft.fieldMappings.length && !hasTransforms)
+			return draft.relationshipIntents?.length
+				? { schemaVersion: 2, inputMode: null, inputs: [], fieldMappings: [], processing }
+				: null;
 		throw new Error("请先选择字段对应关系的来源方式");
 	}
 	const order = modelInputIds(draft);
@@ -107,8 +119,12 @@ export function hydrateDefinitionInputs(draft: ModelSpecDraft, saved: SavedDefin
 			: draft;
 	return {
 		...processingDraft,
+		relationshipIntents:
+			processing && "relationshipIntents" in processing
+				? relationshipIntentsFromSettings(processing)
+				: draft.relationshipIntents,
 		definitionInputsEtag: saved.etag,
-		implementationInputMode: value.inputMode,
+		implementationInputMode: value.inputMode || "",
 		authoringImplementationInputs: value.inputs,
 		fieldMappings: pipeline ? [] : value.fieldMappings,
 		sourceRefs:

@@ -1,0 +1,492 @@
+import { Alert, Button, Checkbox, Input, InputNumber, Modal, Select, Space, Spin, Table, Typography } from "antd";
+import { useEffect, useRef, useState } from "react";
+import {
+	createModelRunPlan,
+	getModelRunCommittedBatch,
+	getModelRunOptions,
+	type ModelRunBudget,
+	type ModelRunInput,
+	type ModelRunMode,
+	type ModelRunOptions,
+	type ModelRunPlan,
+	saveModelRunPolicy,
+} from "@/api/modelRunPlanApi";
+import { type PlanOperationalRunResult, runPlanExecutionNow } from "@/api/modelSpecApi";
+import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
+import { emptyModelChangeDraft, modelChangeIntent, ModelChangeIntentFields } from "./ModelChangeIntentFields";
+
+type Props = {
+	planId: string;
+	planName: string;
+	bindingId: string;
+	onClose: () => void;
+	onSubmitted: (run: PlanOperationalRunResult) => void;
+	onPolicySaved: () => void;
+};
+const MODES = [
+	{ value: "TRIAL", label: "只读试算" },
+	{ value: "INCREMENTAL", label: "增量运行" },
+	{ value: "BACKFILL", label: "按日期范围补数" },
+	{ value: "INITIALIZE", label: "初始化全量数据" },
+];
+
+export function ModelRunPlanDialog({ planId, planName, bindingId, onClose, onSubmitted, onPolicySaved }: Props) {
+	const [options, setOptions] = useState<ModelRunOptions>();
+	const [failure, setFailure] = useState("");
+	const [loading, setLoading] = useState(true);
+	const [mode, setMode] = useState<ModelRunMode>("TRIAL");
+	const [inputs, setInputs] = useState<Record<string, ModelRunInput>>({});
+	const [taskIds, setTaskIds] = useState<Record<string, number | null>>({});
+	const [reading, setReading] = useState("");
+	const [field, setField] = useState("");
+	const [from, setFrom] = useState("");
+	const [to, setTo] = useState("");
+	const [budget, setBudget] = useState<ModelRunBudget>({
+		maxInputRows: 1000000,
+		maxOutputRowsPerModel: 1000000,
+		maxEstimatedCost: 1000000,
+		timeoutSeconds: 300,
+		threads: 1,
+	});
+	const [approved, setApproved] = useState<ModelRunPlan>();
+	const [busy, setBusy] = useState(false);
+	const [initializeConfirmed, setInitializeConfirmed] = useState(false);
+	const [replaceConfirmed, setReplaceConfirmed] = useState(false);
+	const [replacementReason, setReplacementReason] = useState("");
+	const [change, setChange] = useState(emptyModelChangeDraft);
+	const [now, setNow] = useState(Date.now());
+	const sequence = useRef(0);
+	const mounted = useRef(true);
+	const submitKey = useRef(crypto.randomUUID());
+	const invalidate = (preserveReplacement = false) => {
+		sequence.current++;
+		setApproved(undefined);
+		setFailure("");
+		setInitializeConfirmed(false);
+		if (!preserveReplacement) {
+			setReplaceConfirmed(false);
+			setChange((old) => ({ ...old, confirmed: false }));
+		}
+	};
+	useEffect(() => {
+		mounted.current = true;
+		let active = true;
+		getModelRunOptions(planId, bindingId)
+			.then(
+				(value) => {
+					if (!active) return;
+					setOptions(value);
+					setBudget((old) => ({
+						...old,
+						timeoutSeconds: Math.min(old.timeoutSeconds, value.executorLimits.timeoutSeconds),
+					}));
+				},
+				(error) => {
+					if (active) setFailure(normalizeModelingRequestFailure(error, "读取任务来源失败").message);
+				},
+			)
+			.finally(() => {
+				if (active) setLoading(false);
+			});
+		const timer = window.setInterval(() => setNow(Date.now()), 1000);
+		return () => {
+			active = false;
+			mounted.current = false;
+			sequence.current++;
+			window.clearInterval(timer);
+		};
+	}, [planId, bindingId]);
+
+	const readBatch = async (source: string) => {
+		const task = taskIds[source];
+		if (!task) return;
+		invalidate();
+		const current = sequence.current;
+		setReading(source);
+		try {
+			const value = await getModelRunCommittedBatch(planId, bindingId, source, task);
+			if (mounted.current && sequence.current === current) setInputs((old) => ({ ...old, [source]: value }));
+		} catch (error) {
+			if (mounted.current && sequence.current === current)
+				setFailure(normalizeModelingRequestFailure(error, "读取已提交批次失败").message);
+		} finally {
+			if (mounted.current) setReading("");
+		}
+	};
+	const estimate = async () => {
+		if (!options) return;
+		invalidate(true);
+		const current = sequence.current;
+		setBusy(true);
+		try {
+			const result = await createModelRunPlan(planId, bindingId, crypto.randomUUID(), {
+				bindingVersion: options.bindingVersion,
+				mode,
+				budget,
+				sources: options.sources.map((source) => {
+					const input = inputs[source.sourceBindingId];
+					return {
+						sourceBindingId: source.sourceBindingId,
+						resolvedVersion: source.resolvedVersion,
+						ingestionTaskId: input.taskId,
+						executionId: input.executionId,
+						batchId: input.batchId,
+						range: null,
+					};
+				}),
+				outputRange: field && from && to ? { field, fromInclusive: from, toExclusive: to } : null,
+				replacementReason: mode === "BACKFILL" ? replacementReason : null,
+				completeRangeReplacementConfirmed: mode === "BACKFILL" && replaceConfirmed,
+				changeIntent: modelChangeIntent(
+					change,
+					mode,
+					field && from && to ? { field, fromInclusive: from, toExclusive: to } : null,
+				),
+			});
+			if (mounted.current && sequence.current === current) {
+				setApproved(result);
+				submitKey.current = crypto.randomUUID();
+			}
+		} catch (error) {
+			if (mounted.current && sequence.current === current)
+				setFailure(normalizeModelingRequestFailure(error, "生成运行计划失败").message);
+		} finally {
+			if (mounted.current) setBusy(false);
+		}
+	};
+	const submit = async () => {
+		if (!approved) return;
+		setBusy(true);
+		setFailure("");
+		let result: PlanOperationalRunResult;
+		try {
+			result = await runPlanExecutionNow(planId, bindingId, submitKey.current, {
+				runPlanId: approved.id,
+				checksum: approved.checksum,
+			});
+		} catch (error) {
+			if (mounted.current) {
+				setFailure(normalizeModelingRequestFailure(error, "运行提交失败，可使用同一计划重试").message);
+				setBusy(false);
+			}
+			return;
+		}
+		if (mounted.current) {
+			setBusy(false);
+			onSubmitted(result);
+		}
+	};
+	const savePolicy = async () => {
+		if (!approved) return;
+		setBusy(true);
+		setFailure("");
+		try {
+			await saveModelRunPolicy(planId, bindingId, approved);
+		} catch (error) {
+			if (mounted.current) {
+				setFailure(normalizeModelingRequestFailure(error, "定时运行配置保存失败").message);
+				setBusy(false);
+			}
+			return;
+		}
+		if (mounted.current) {
+			setBusy(false);
+			onPolicySaved();
+		}
+	};
+	const complete = options?.sources.every((source) => inputs[source.sourceBindingId]);
+	const rangeValid = field && from && to && from < to;
+	const needsRange = mode === "TRIAL" || mode === "BACKFILL";
+	const changeValid =
+		mode === "INCREMENTAL"
+			? change.confirmed
+			: mode !== "BACKFILL" ||
+				change.kind === "RANGE_REBUILD" ||
+				(change.confirmed &&
+					(change.kind !== "KEY_OR_DATE_CHANGE" ||
+						(change.beforeFrom &&
+							change.beforeTo &&
+							change.beforeFrom < change.beforeTo &&
+							change.afterFrom &&
+							change.afterTo &&
+							change.afterFrom < change.afterTo)));
+	const expired = approved ? Date.parse(approved.expiresAt) <= now : false;
+	const changeBudget = (key: keyof ModelRunBudget, value: number | null) => {
+		invalidate();
+		setBudget((old) => ({ ...old, [key]: value ?? 0 }));
+	};
+	return (
+		<Modal
+			open
+			title={`${planName} · 运行计划`}
+			width={980}
+			onCancel={busy ? undefined : onClose}
+			maskClosable={false}
+			footer={
+				<Space wrap>
+					<Button disabled={busy} onClick={onClose}>
+						关闭
+					</Button>
+					<Button
+						loading={busy && !approved}
+						disabled={
+							loading ||
+							!complete ||
+							Boolean(reading) ||
+							(needsRange && !rangeValid) ||
+							!changeValid ||
+							(mode === "BACKFILL" && (replacementReason.trim().length < 5 || !replaceConfirmed)) ||
+							busy
+						}
+						onClick={() => void estimate()}
+					>
+						估算运行成本
+					</Button>
+					{mode === "INCREMENTAL" ? (
+						<Button disabled={!approved || expired || busy} onClick={() => void savePolicy()}>
+							保存为定时运行配置
+						</Button>
+					) : null}
+					<Button
+						type="primary"
+						loading={busy && Boolean(approved)}
+						disabled={
+							!approved ||
+							expired ||
+							busy ||
+							(mode === "INITIALIZE" && !initializeConfirmed) ||
+							(mode === "BACKFILL" && !replaceConfirmed)
+						}
+						onClick={() => void submit()}
+					>
+						{mode === "TRIAL" ? "提交只读试算" : "提交数据运行"}
+					</Button>
+				</Space>
+			}
+		>
+			{failure ? <Alert type="error" showIcon message={failure} style={{ marginBottom: 12 }} /> : null}
+			<Spin spinning={loading}>
+				<Space direction="vertical" size="middle" style={{ width: "100%" }}>
+					<Space wrap>
+						<Typography.Text>运行方式</Typography.Text>
+						<Select
+							aria-label="运行方式"
+							value={mode}
+							options={MODES}
+							style={{ width: 200 }}
+							disabled={busy}
+							onChange={(value) => {
+								invalidate();
+								setMode(value);
+								setInitializeConfirmed(false);
+							}}
+						/>
+					</Space>
+					<p>批次标识用于固定已提交输入；当前接入事实未声明业务范围完整覆盖。完整范围替换的确认由本次操作单独记录。</p>
+					<Table
+						size="small"
+						pagination={false}
+						scroll={{ x: 650 }}
+						rowKey="sourceBindingId"
+						dataSource={options?.sources || []}
+						columns={[
+							{ title: "固定来源", dataIndex: "reference" },
+							{
+								title: "接入任务编号",
+								render: (_, source) => (
+									<Space>
+										<InputNumber
+											aria-label={`${source.reference} 接入任务编号`}
+											min={1}
+											precision={0}
+											disabled={busy || Boolean(reading)}
+											value={taskIds[source.sourceBindingId]}
+											onChange={(value) => {
+												invalidate();
+												setTaskIds((old) => ({ ...old, [source.sourceBindingId]: value }));
+												setInputs((old) => {
+													const next = { ...old };
+													delete next[source.sourceBindingId];
+													return next;
+												});
+											}}
+										/>
+										<Button
+											loading={reading === source.sourceBindingId}
+											disabled={busy || Boolean(reading) || !taskIds[source.sourceBindingId]}
+											onClick={() => void readBatch(source.sourceBindingId)}
+										>
+											读取已提交批次
+										</Button>
+									</Space>
+								),
+							},
+							{
+								title: "已提交批次 / 行数",
+								render: (_, source) => {
+									const input = inputs[source.sourceBindingId];
+									return input ? `${input.batchId} / ${input.committedRows.toLocaleString()}` : "待选择";
+								},
+							},
+							{
+								title: "接入覆盖声明",
+								render: (_, source) => {
+									const coverage = inputs[source.sourceBindingId]?.coverageStatus;
+									return coverage === "RANGE"
+										? "按范围声明（边界待核实）"
+										: coverage === "AS_OF"
+											? "时点声明，非连续历史覆盖"
+											: coverage === "UNSPECIFIED"
+												? "未声明业务覆盖"
+												: "覆盖范围未知";
+								},
+							},
+						]}
+					/>
+					<Space wrap>
+						<Input
+							aria-label="日期字段"
+							placeholder="日期字段"
+							value={field}
+							disabled={busy}
+							style={{ width: 180 }}
+							onChange={(event) => {
+								invalidate();
+								setField(event.target.value);
+							}}
+						/>
+						<Input
+							aria-label="开始日期（含）"
+							type="date"
+							value={from}
+							disabled={busy}
+							style={{ width: 160 }}
+							onChange={(event) => {
+								invalidate();
+								setFrom(event.target.value);
+							}}
+						/>
+						<span>至</span>
+						<Input
+							aria-label="结束日期（不含）"
+							type="date"
+							value={to}
+							disabled={busy}
+							style={{ width: 160 }}
+							onChange={(event) => {
+								invalidate();
+								setTo(event.target.value);
+							}}
+						/>
+						<Typography.Text type="secondary">结束日期不包含在范围内</Typography.Text>
+					</Space>
+					<ModelChangeIntentFields
+						mode={mode}
+						value={change}
+						disabled={busy}
+						onChange={(value, confirmationOnly) => {
+							invalidate(confirmationOnly);
+							setChange(value);
+						}}
+					/>
+					<Space wrap>
+						{(
+							[
+								["maxInputRows", "最多输入行数"],
+								["maxOutputRowsPerModel", "每模型最多目标行数"],
+								["maxEstimatedCost", "最高估算成本"],
+								["timeoutSeconds", "运行时限（秒）"],
+								["threads", "并行数"],
+							] as const
+						).map(([key, label]) => (
+							<label key={key} htmlFor={`model-run-${key}`}>
+								{label}
+								<InputNumber
+									id={`model-run-${key}`}
+									aria-label={label}
+									min={1}
+									precision={0}
+									disabled={busy}
+									value={budget[key]}
+									max={
+										key === "threads"
+											? options?.executorLimits.threads
+											: key === "timeoutSeconds"
+												? options?.executorLimits.timeoutSeconds
+												: Number.MAX_SAFE_INTEGER
+									}
+									onChange={(value) => changeBudget(key, value)}
+									style={{ display: "block", width: 170 }}
+								/>
+							</label>
+						))}
+					</Space>
+					{mode === "INITIALIZE" ? (
+						<Checkbox
+							disabled={busy}
+							checked={initializeConfirmed}
+							onChange={(event) => setInitializeConfirmed(event.target.checked)}
+						>
+							确认重新生成所选模型的全部目标数据
+						</Checkbox>
+					) : null}
+					{mode === "BACKFILL" ? (
+						<>
+							<Input.TextArea
+								aria-label="范围替换依据"
+								placeholder="说明所选输入能用于重建该日期范围的依据"
+								value={replacementReason}
+								maxLength={500}
+								disabled={busy}
+								onChange={(event) => {
+									invalidate();
+									setReplacementReason(event.target.value);
+									setReplaceConfirmed(false);
+								}}
+							/>
+							<Checkbox
+								checked={replaceConfirmed}
+								disabled={busy}
+								onChange={(event) => {
+									invalidate(true);
+									setReplaceConfirmed(event.target.checked);
+								}}
+							>
+								确认所选输入包含该日期范围的完整有效明细（含未变更行），用于替换该范围内的目标数据
+							</Checkbox>
+						</>
+					) : null}
+					{approved ? (
+						<>
+							<Alert
+								showIcon
+								type={expired ? "warning" : "success"}
+								message={
+									expired
+										? "运行计划已过期，请重新估算"
+										: `目标 ${approved.target.database}.${approved.target.schema} · 任务版本 ${approved.bindingVersion} · 计划有效至 ${new Date(approved.expiresAt).toLocaleTimeString()}`
+								}
+							/>
+							<Table
+								size="small"
+								pagination={false}
+								scroll={{ x: 600 }}
+								rowKey={(row) => `${row.kind}:${row.objectId}`}
+								dataSource={approved.estimates}
+								columns={[
+									{
+										title: "对象",
+										render: (_, row) =>
+											`${row.kind === "INPUT" ? "输入" : row.kind === "UPSTREAM" ? "外部上游" : "模型"} ${row.objectId}`,
+									},
+									{ title: "估算行数", dataIndex: "outputRows" },
+									{ title: "估算成本", dataIndex: "totalCost" },
+								]}
+							/>
+						</>
+					) : null}
+				</Space>
+			</Spin>
+		</Modal>
+	);
+}

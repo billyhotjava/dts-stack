@@ -126,6 +126,12 @@ public class ModelDefinitionInputsService {
             || value.path("inputs").size() > 200 || !value.path("fieldMappings").isArray() || value.path("fieldMappings").size() > 500) throw invalid();
         boolean pipelineDraft = schemaVersion == 2 && value.path("processing").has("pipeline");
         if (schemaVersion == 2) validateProcessingDraft(value.path("processing"));
+        // A relationship-only private draft has no verified processing input yet.
+        if (schemaVersion == 2 && value.path("inputMode").isNull()) {
+            if (!value.path("inputs").isEmpty() || !value.path("fieldMappings").isEmpty()
+                || value.path("processing").properties().stream().anyMatch(entry -> !"relationshipIntents".equals(entry.getKey()))) throw invalid();
+            return;
+        }
         InputMode mode;
         List<ModelFieldSourcePreviewService.SourceInput> inputs;
         try {
@@ -191,15 +197,20 @@ public class ModelDefinitionInputsService {
                 "字段 " + target + " 的密级未确认或低于来源，请在字段显示设置中检查", ModelSpecException.Kind.UNPROCESSABLE);
         }
     }
-    private static void validateProcessingDraft(JsonNode processing) {
+    private void validateProcessingDraft(JsonNode processing) {
         if (!processing.isObject()) throw invalid();
         var keys = java.util.Set.of("pipeline", "casts", "fieldExpressions", "filters", "joins", "groupBy",
-            "aggregations", "deduplication", "deduplicateBy", "dedupBy");
+            "aggregations", "deduplication", "deduplicateBy", "dedupBy", "relationshipIntents");
         processing.fieldNames().forEachRemaining(key -> { if (!keys.contains(key)) throw invalid(); });
         processingBudget(processing, 0, new int[]{0});
         processingShape(processing);
+        try {
+            ModelRelationshipIntent.readDraft(mapper.convertValue(processing,new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String,Object>>() {}));
+        } catch (IllegalArgumentException malformed) {
+            var failure=invalid();failure.initCause(malformed);throw failure;
+        }
         if (!processing.has("pipeline")) return;
-        if (processing.size() != 1) throw invalid();
+        if (processing.size() != (processing.has("relationshipIntents") ? 2 : 1)) throw invalid();
         JsonNode graph = processing.path("pipeline");
         if (!graph.isObject() || graph.size() != 3 || !graph.path("version").isIntegralNumber() ||
             graph.path("version").asInt() != 1 || !graph.path("output").isTextual() || !graph.path("nodes").isArray() ||

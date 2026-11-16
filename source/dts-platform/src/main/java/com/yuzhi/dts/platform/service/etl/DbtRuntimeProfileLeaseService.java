@@ -176,7 +176,7 @@ public class DbtRuntimeProfileLeaseService {
                 profileKey,
                 targetName,
                 target,
-                endpoint
+                endpoint,leaseId
             )
         );
         try {
@@ -379,7 +379,7 @@ public class DbtRuntimeProfileLeaseService {
         String profileKey,
         String targetName,
         DbtTargetConnectionFactory.RuntimeTarget target,
-        JdbcEndpoint endpoint
+        JdbcEndpoint endpoint,UUID leaseId
     ) {
         String database = StringUtils.hasText(target.database())
             ? target.database().trim()
@@ -416,7 +416,7 @@ public class DbtRuntimeProfileLeaseService {
             "      schema: " +
             yamlString(required(schema, "schema")) +
             "\n" +
-            "      threads: 4\n"
+            "      threads: 4\n" + "      application_name: dts_model_"+leaseId.toString().replace("-", "")+"\n"
         );
     }
 

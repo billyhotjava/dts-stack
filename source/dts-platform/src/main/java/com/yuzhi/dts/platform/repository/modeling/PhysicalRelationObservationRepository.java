@@ -171,6 +171,76 @@ public class PhysicalRelationObservationRepository {
         );
     }
 
+    public record PhysicalIdentity(UUID dataSourceId, String database, String schema, String identifier,
+        Long objectId, boolean verified, boolean exists, UUID observationId, UUID confirmationId) {
+        public boolean matches(com.yuzhi.dts.platform.service.modeling.OdsTargetSchemaInspector.Observation actual) {
+            return verified && exists && dataSourceId != null && objectId != null && actual != null
+                && dataSourceId.equals(actual.dataSourceId()) && database.equals(actual.database())
+                && schema.equals(actual.schema()) && identifier.equals(actual.table())
+                && objectId.equals(actual.structure().objectId());
+        }
+    }
+
+    /** Last verified ownership survives a failed attempt. Reuse still compares it with a fresh physical inspection. */
+    public java.util.Map<UUID, PhysicalIdentity> latestIdentities(String tenant, String environment, String target,
+        java.util.Collection<UUID> modelIds) {
+        if (modelIds.isEmpty()) return java.util.Map.of();
+        if (modelIds.size() > 100) throw new IllegalArgumentException("At most 100 model identities can be queried");
+        List<Object> parameters = new ArrayList<>(List.of(tenant, environment, target, target));
+        parameters.addAll(modelIds);
+        String sql = """
+            select distinct on (o.model_spec_id) o.model_spec_id,o.data_source_id,o.database_name,o.schema_name,
+                   o.identifier,o.object_id,o.verified,o.relation_exists,o.id
+              from modeling_physical_relation_observation o
+              join modeling_pipeline_run p on p.tenant_id=o.tenant_id and p.id=o.pipeline_run_id
+               and p.model_spec_id=o.model_spec_id and p.model_revision=o.model_revision and p.model_checksum=o.model_checksum
+               and p.implementation_revision=o.implementation_revision and p.implementation_checksum=o.implementation_checksum
+               and p.pipeline_run_group_id=o.pipeline_run_group_id and p.run_purpose=o.run_purpose
+               and p.dbt_invocation_id=o.dbt_invocation_id and p.scoped_bundle_checksum=o.scoped_bundle_checksum
+              left join modeling_model_release_candidate c on c.tenant_id=o.tenant_id and c.id=o.release_candidate_id
+              left join modeling_operational_run_dispatch d on d.tenant_id=o.tenant_id and d.id=o.pipeline_run_group_id
+             where o.tenant_id=? and p.environment=? and o.verified and o.relation_exists
+               and ((o.run_purpose='RELEASE_BUILD' and c.execution_target_key=?)
+                 or (o.run_purpose='OPERATIONAL_RUN' and d.execution_target_key=?))
+               and o.model_spec_id in (%s)
+             order by o.model_spec_id,o.observed_at desc,o.created_date desc,o.id desc
+            """.formatted(String.join(",", java.util.Collections.nCopies(modelIds.size(), "?")));
+        java.util.Map<UUID, PhysicalIdentity> result = new java.util.LinkedHashMap<>();
+        jdbcTemplate.query(sql, row -> {
+            result.put(row.getObject("model_spec_id", UUID.class), new PhysicalIdentity(row.getObject("data_source_id", UUID.class),
+                row.getString("database_name"), row.getString("schema_name"), row.getString("identifier"),
+                row.getObject("object_id", Long.class), row.getBoolean("verified"), row.getBoolean("relation_exists"), row.getObject("id", UUID.class),null));
+        }, parameters.toArray());
+        List<Object> confirmationArguments=new ArrayList<>(List.of(tenant,environment,target)); confirmationArguments.addAll(modelIds);
+        jdbcTemplate.query("""
+            select distinct on (e.model_spec_id) e.model_spec_id,e.id,e.external_ref,
+                   (e.details_json #>> '{target,dataSourceId}')::uuid as source_id,
+                   e.details_json #>> '{target,databaseName}' as database_name,
+                   e.details_json #>> '{target,schemaName}' as schema_name,
+                   e.details_json #>> '{target,identifier}' as identifier,
+                   (e.details_json #>> '{target,objectId}')::bigint as object_id
+              from modeling_model_lifecycle_event e where e.tenant_id=?
+               and e.event_type='STRUCTURE_CONFIRMATION' and e.status='CONFIRMED'
+               and e.details_json ->> 'environment'=? and e.details_json ->> 'executionTargetKey'=?
+               and e.model_spec_id in (%s) order by e.model_spec_id,e.created_date desc,e.id desc
+            """.formatted(String.join(",",java.util.Collections.nCopies(modelIds.size(),"?"))),row -> {
+            UUID model=row.getObject("model_spec_id",UUID.class);
+            PhysicalIdentity previous=result.get(model);
+            if (previous!=null && previous.verified() && previous.exists()
+                && previous.observationId().toString().equals(row.getString("external_ref"))
+                && previous.database().equals(row.getString("database_name")) && previous.schema().equals(row.getString("schema_name"))
+                && previous.identifier().equals(row.getString("identifier"))) {
+                UUID source=row.getObject("source_id",UUID.class); Long oid=row.getObject("object_id",Long.class);
+                if (source!=null && oid!=null && (previous.dataSourceId()==null || previous.dataSourceId().equals(source))
+                    && (previous.objectId()==null || previous.objectId().equals(oid))) {
+                    result.put(model,new PhysicalIdentity(source,previous.database(),previous.schema(),previous.identifier(),oid,
+                        true,true,previous.observationId(),row.getObject("id",UUID.class)));
+                }
+            }
+        },confirmationArguments.toArray());
+        return java.util.Map.copyOf(result);
+    }
+
     private PersistedObservation append(
         ObservationWrite observation
     ) {
@@ -216,11 +286,11 @@ public class PhysicalRelationObservationRepository {
                 relation_exists, verified, column_count,
                 expected_columns_checksum, columns_checksum,
                 actual_columns, metadata_checksum, error_code,
-                observed_at, created_date
+                observed_at, created_date, data_source_id, object_id
             ) values (
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?, ?,
-                ?, ?
+                ?, ?, ?, ?
             )
             """,
             id,
@@ -262,7 +332,9 @@ public class PhysicalRelationObservationRepository {
             observation.metadataChecksum(),
             observation.errorCode(),
             Timestamp.from(observation.observedAt()),
-            Timestamp.from(observation.createdAt())
+            Timestamp.from(observation.createdAt()),
+            observation.dataSourceId(),
+            observation.objectId()
         );
         if (inserted != 1) {
             throw new IllegalStateException(
@@ -521,8 +593,34 @@ public class PhysicalRelationObservationRepository {
         Instant createdAt,
         String runPurpose,
         UUID executionBindingId,
-        int bindingVersion
+        int bindingVersion,
+        UUID dataSourceId,
+        Long objectId
     ) {
+        public ObservationWrite(String tenantId, UUID candidateId, int candidateVersion, UUID pipelineRunGroupId,
+            UUID pipelineRunId, UUID modelSpecId, int modelRevision, String modelChecksum, int implementationRevision,
+            String implementationChecksum, UUID dbtInvocationId, String scopedBundleChecksum, String adapter,
+            String credentialVersionRef, String databaseName, String schemaName, String identifier,
+            ExpectedRelationType expectedType, ExpectedRelationType actualType, boolean relationExists, boolean verified,
+            List<PhysicalColumn> actualColumns, String expectedColumnsChecksum, String columnsChecksum,
+            String metadataChecksum, String errorCode, Instant observedAt, Instant createdAt, String runPurpose,
+            UUID executionBindingId, int bindingVersion) {
+            this(tenantId, candidateId, candidateVersion, pipelineRunGroupId, pipelineRunId, modelSpecId, modelRevision,
+                modelChecksum, implementationRevision, implementationChecksum, dbtInvocationId, scopedBundleChecksum,
+                adapter, credentialVersionRef, databaseName, schemaName, identifier, expectedType, actualType,
+                relationExists, verified, actualColumns, expectedColumnsChecksum, columnsChecksum, metadataChecksum,
+                errorCode, observedAt, createdAt, runPurpose, executionBindingId, bindingVersion, null, null);
+        }
+
+        public ObservationWrite withPhysicalIdentity(UUID sourceId, Long oid) {
+            return new ObservationWrite(tenantId, candidateId, candidateVersion, pipelineRunGroupId, pipelineRunId,
+                modelSpecId, modelRevision, modelChecksum, implementationRevision, implementationChecksum,
+                dbtInvocationId, scopedBundleChecksum, adapter, credentialVersionRef, databaseName, schemaName,
+                identifier, expectedType, actualType, relationExists, verified, actualColumns, expectedColumnsChecksum,
+                columnsChecksum, metadataChecksum, errorCode, observedAt, createdAt, runPurpose, executionBindingId,
+                bindingVersion, sourceId, oid);
+        }
+
         public ObservationWrite(
             String tenantId,
             UUID candidateId,

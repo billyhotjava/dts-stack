@@ -137,7 +137,7 @@ class PlanExecutionHealthServiceTest {
         var binding = fixture.service.workspace("tenant-a", "operator-a", PLAN_ID)
             .bindings().getFirst();
 
-        assertThat(binding.allowedActions()).isEmpty();
+        assertThat(binding.allowedActions()).containsExactly("STOP_RUN");
         verifyNoInteractions(fixture.airflow);
     }
 

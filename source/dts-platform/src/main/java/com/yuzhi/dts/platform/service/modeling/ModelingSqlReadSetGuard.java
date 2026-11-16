@@ -16,6 +16,72 @@ public final class ModelingSqlReadSetGuard {
     public static void requireDeclared(String sql, Collection<String> physicalReferences) {
         requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY, true);
     }
+
+    /** Resolves the same static dbt reference subset after its read set has been admitted. */
+    static String resolveStaticSelect(String sql, java.util.function.Function<String, String> model,
+        java.util.function.BiFunction<String, String, String> source) {
+        return resolveStaticSelect(sql,model,source,ModelingSafeMacroLibrary.EMPTY);
+    }
+
+    static String resolveStaticSelect(String sql,java.util.function.Function<String,String> model,
+        java.util.function.BiFunction<String,String,String> source,ModelingSafeMacroLibrary macros) {
+        // Direct physical reads would bypass the immutable input snapshot, so this context admits templates only.
+        requireDeclared(sql,List.of(),macros,true);
+        String normalized = macros.expand(stripConfig(sql));
+        var references = Pattern.compile("\\{\\{\\s*(ref|source)\\s*\\(\\s*(['\"])([A-Za-z_][A-Za-z0-9_]*)\\2"
+            + "(?:\\s*,\\s*(['\"])([A-Za-z_][A-Za-z0-9_]*)\\4)?\\s*\\)\\s*}}", Pattern.CASE_INSENSITIVE).matcher(normalized);
+        StringBuilder result = new StringBuilder();
+        while (references.find()) {
+            String replacement;
+            if ("source".equalsIgnoreCase(references.group(1))) {
+                if (references.group(5) == null) throw denied("来源引用缺少表名");
+                replacement = source.apply(references.group(3), references.group(5));
+            } else {
+                if (references.group(5) != null) throw denied("运行预算暂不支持跨工程ref，请在当前工程明确来源");
+                replacement = model.apply(references.group(3));
+            }
+            references.appendReplacement(result, java.util.regex.Matcher.quoteReplacement(replacement));
+        }
+        references.appendTail(result);
+        if (result.indexOf("{{")>=0 || result.indexOf("{%")>=0 || result.indexOf("{#")>=0) throw denied(UNRESOLVED_JINJA);
+        return result.toString();
+    }
+
+    static String rewriteStaticSources(String sql,java.util.function.BiFunction<String,String,String> source) {
+        return rewriteStaticSources(sql,source,ModelingSafeMacroLibrary.EMPTY);
+    }
+
+    static String rewriteStaticSources(String sql,java.util.function.BiFunction<String,String,String> source,
+        ModelingSafeMacroLibrary macros) {
+        requireDeclared(sql,List.of(),macros,true);
+        var matcher=Pattern.compile("\\{\\{\\s*source\\s*\\(\\s*(['\"])([A-Za-z_][A-Za-z0-9_]*)\\1\\s*,\\s*(['\"])([A-Za-z_][A-Za-z0-9_]*)\\3\\s*\\)\\s*}}",
+            Pattern.CASE_INSENSITIVE).matcher(macros.expand(sql));
+        var result=new StringBuilder();
+        while(matcher.find()) matcher.appendReplacement(result,java.util.regex.Matcher.quoteReplacement(source.apply(matcher.group(2),matcher.group(4))));
+        matcher.appendTail(result);
+        return result.toString();
+    }
+
+    static String configPrefix(String sql) {
+        stripConfig(sql); // Validate the original literal-only configuration before preserving it.
+        var matcher=Pattern.compile("(?s)\\{\\{\\s*config\\s*\\((.*?)\\)\\s*}}").matcher(sql);
+        var result=new StringBuilder();
+        while(matcher.find()) result.append(matcher.group()).append('\n');
+        return result.toString();
+    }
+    static String withoutConfig(String sql) { return stripConfig(sql); }
+
+    static List<String> staticUniqueKey(String sql) {
+        String config=configPrefix(sql);
+        var key=Pattern.compile("\\bunique_key\\s*=\\s*(\\[[^]]*]|'[^']*'|\"[^\"]*\")").matcher(config);
+        List<String> result=new ArrayList<>();
+        while(key.find()) {
+            result.clear();
+            var names=Pattern.compile("(['\"])([A-Za-z_][A-Za-z0-9_]*)\\1").matcher(key.group(1));
+            while(names.find()) result.add(names.group(2));
+        }
+        return List.copyOf(result);
+    }
     /** Same check with the artifact path added to the reason, so a failed build names the file. */
     private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, String path, boolean checkTables) {
         try {
@@ -25,7 +91,10 @@ public final class ModelingSqlReadSetGuard {
             throw located(failure, path);
         }
     }
-    private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, boolean checkTables) {
+    static QualitySqlScopeValidator.ModelingQueryShape requireDeclaredShape(String sql, Collection<String> physicalReferences) {
+        return requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY, true);
+    }
+    private static QualitySqlScopeValidator.ModelingQueryShape requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, boolean checkTables) {
         Set<String> allowed = new HashSet<>();
         if (physicalReferences != null) physicalReferences.forEach(ref -> { if (ref != null) allowed.add(normalize(ref)); });
         // Safe expression macros are inlined first so the relations they wrap are still verified below.
@@ -42,20 +111,21 @@ public final class ModelingSqlReadSetGuard {
         if (resolved.indexOf("{{") >= 0 || resolved.indexOf("{#") >= 0 || resolved.indexOf("{%") >= 0) {
             throw denied(UNRESOLVED_JINJA);
         }
-        Set<String> tables;
+        QualitySqlScopeValidator.ModelingQueryShape shape;
         try {
-            tables = QualitySqlScopeValidator.modelingReadTables(resolved.toString(), PARSE_TIMEOUT_MILLIS);
+            shape = QualitySqlScopeValidator.modelingQueryShape(resolved.toString(), PARSE_TIMEOUT_MILLIS);
         } catch (IllegalArgumentException failure) {
             throw denied(failure instanceof QualitySqlScopeValidator.ModelingReadSetRejected
                 ? PLACEHOLDER.matcher(failure.getMessage()).replaceAll("{{ ref(...) }}") : "SQL 无法解析");
         }
-        if (!checkTables) return;
-        List<String> undeclared = tables.stream().map(ModelingSqlReadSetGuard::normalize)
+        if (!checkTables) return shape;
+        List<String> undeclared = shape.tables().stream().map(ModelingSqlReadSetGuard::normalize)
             .filter(table -> !allowed.contains(table)).distinct().sorted().toList();
         if (!undeclared.isEmpty()) {
             String shown = String.join("、", undeclared.subList(0, Math.min(5, undeclared.size())));
             throw denied("引用了未声明的表 " + shown + (undeclared.size() > 5 ? " 等 " + undeclared.size() + " 张" : "") + "，请先在模型来源中声明");
         }
+        return shape;
     }
     private static String stripConfig(String sql) {
         var blocks = Pattern.compile("(?s)\\{\\{\\s*config\\s*\\((.*?)\\)\\s*}}").matcher(sql);
@@ -184,7 +254,7 @@ public final class ModelingSqlReadSetGuard {
             .filter(artifact -> !RuntimeProvidedDbtMacros.contains(artifact.path(), artifact.content())).toList();
     }
 
-    private static ModelingSafeMacroLibrary macroLibrary(
+    static ModelingSafeMacroLibrary macroLibrary(
         List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries) {
         // Several models may carry the same macro file; identical copies count once, diverging copies are ambiguous.
         Map<String, String> macroFiles = new LinkedHashMap<>();

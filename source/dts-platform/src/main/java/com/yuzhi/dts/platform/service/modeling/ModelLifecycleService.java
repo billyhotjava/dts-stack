@@ -56,6 +56,11 @@ public class ModelLifecycleService {
     @org.springframework.beans.factory.annotation.Autowired
     public void setSourceFields(ModelSourceFieldsService sourceFields) { this.sourceFields = sourceFields; }
 
+    @Autowired
+    private ModelReferenceCodeSnapshotService referenceCodeSnapshots;
+    @Autowired
+    private ModelRelationshipIntentValidationService relationshipIntents;
+
     private final ModelImplementationInputPolicy inputPolicy;
     private final ModelLifecycleCommandReceiptRepository commandReceipts;
     private final AuditService auditService;
@@ -197,6 +202,7 @@ public class ModelLifecycleService {
         ModelImplementationInputPolicy.ValidationResult inputValidation =
             inputPolicy.validate(tenantId, model, pinned);
         if (!inputValidation.valid()) return validation(inputValidation);
+        requireReferenceCodeSnapshots(tenantId, modelSpecId, pinned);
         if (sourceFields != null && pinned.ownership() == ModelSpecContract.ImplementationMode.DESIGNER_GENERATED) sourceFields.requireValid(tenantId, model, pinned);
         return validation(
             ModelImplementationExecutionPlanner.plan(
@@ -805,6 +811,16 @@ public class ModelLifecycleService {
             ModelImplementationExecutionPlanner.plan(model, command, dbtUniqueId);
         if (!execution.valid()) {
             throw unprocessable(execution.code(), execution.blockers().getFirst().message());
+        }
+        requireReferenceCodeSnapshots(tenantId, model.id(), command);
+    }
+
+    private void requireReferenceCodeSnapshots(String tenant, UUID model, SaveImplementationCommand command) {
+        if (!ModelRelationshipIntent.read(command.settings()).isEmpty()) {
+            Objects.requireNonNull(relationshipIntents,"relationship intent service is required").require(tenant,modelSpecs.get(tenant,model),command);
+        }
+        if (!ModelReferenceCodeMapping.snapshots(command.settings()).isEmpty()) {
+            Objects.requireNonNull(referenceCodeSnapshots, "reference code snapshot service is required").require(tenant, model, command.settings());
         }
     }
 

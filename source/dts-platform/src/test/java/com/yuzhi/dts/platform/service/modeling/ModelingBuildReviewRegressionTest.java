@@ -94,15 +94,17 @@ class ModelingBuildReviewRegressionTest {
     private static TargetAction inspect(String expected, String actual, String materialization, String kind) {
         var schemas = mock(OdsTargetSchemaInspector.class);
         var service = new ModelStructureBuildService(null, null, null, null, null, null, schemas);
+        UUID source=UUID.randomUUID();
         var table = new OdsSchemaDiff.Table(true, kind, 1L,
             List.of(OdsSchemaDiff.Column.observed("value", actual, true, false, "NONE", null)), List.of());
         when(schemas.inspect(anyList())).thenReturn(Map.of("target_review",
-            new OdsTargetSchemaInspector.Observation("db", "public", "target_review", "checksum", Instant.EPOCH, table)));
+            new OdsTargetSchemaInspector.Observation("db", "public", "target_review", "checksum", Instant.EPOCH, table,source)));
         var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
         var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
         properties.setExecutionTargetKey("pg-review");
         service.useBuildRecords(records, properties);
-        when(records.builtRelations(eq(TENANT), eq("dev"), eq("pg-review"), any())).thenReturn(Map.of(GOOD, "target_review"));
+        when(records.latestIdentities(eq(TENANT), eq("dev"), eq("pg-review"), any())).thenReturn(Map.of(GOOD,
+            new com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.PhysicalIdentity(source,"db","public","target_review",1L,true,true,UUID.randomUUID(),null)));
         return service.inspectTargets(TENANT, "dev", List.of(node(GOOD, "target_review", expected, materialization)), Map.of()).getFirst().action();
     }
 

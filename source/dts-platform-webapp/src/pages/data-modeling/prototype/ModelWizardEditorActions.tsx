@@ -33,20 +33,24 @@ export function ModelWizardEditorActions({
 	onStash: () => void;
 }) {
 	const pending = context?.openDraft && context.openDraft.state !== "COMMITTED";
-	const implementationCurrent = context?.model && context.implementation &&
+	const implementationCurrent =
+		context?.model &&
+		context.implementation &&
 		context.implementation.modelSpecId === context.model.id &&
 		context.implementation.revision === context.model.revision &&
 		context.implementation.modelChecksum === context.model.checksum;
 	const canProceed = !definition && !dirty && implementationCurrent && !pending;
 	const allowed = context?.allowedActions || [];
-	const enabled = definition ? !readOnly : published
+	const enabled = published
 		? allowed.includes("FORK_DRAFT")
-		: canProceed ||
-			(!readOnly &&
-				(!persisted ||
-					allowed.some((action) =>
-						["SAVE", "EDIT_MODEL", "EDIT_IMPLEMENTATION", "VALIDATE", "COMMIT"].includes(action),
-					)));
+		: definition
+			? !readOnly
+			: canProceed ||
+				(!readOnly &&
+					(!persisted ||
+						allowed.some((action) =>
+							["SAVE", "EDIT_MODEL", "EDIT_IMPLEMENTATION", "VALIDATE", "COMMIT"].includes(action),
+						)));
 	const execute = published ? onFork : definition ? onSave : canProceed ? onNext : onSubmit;
 	return (
 		<div className="dmx-editor-toolbar" aria-label="当前步骤操作" role="toolbar">

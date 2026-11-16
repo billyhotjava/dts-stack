@@ -70,6 +70,27 @@ final class ModelDeduplicationSettings {
         return String.join(", ", result);
     }
 
+    static List<String> orderedTuple(List<?> partition,Map<?,?> ordering) {
+        var fields=new java.util.LinkedHashSet<String>();
+        partition.forEach(value -> fields.add((String)value));
+        for(Object raw:(List<?>)ordering.get("orderBy")) fields.add((String)((Map<?,?>)raw).get("field"));
+        for(Object raw:(List<?>)ordering.get("tieBreakers")) fields.add((String)raw);
+        return List.copyOf(fields);
+    }
+
+    /** Verify actual total-order uniqueness, rather than treating a declared tie-breaker as proof. */
+    static String uniqueOrderInput(String input,List<String> columns,List<String> tuple,String code) {
+        String count="__dts_order_ties",maximum="__dts_order_max";
+        while(columns.contains(count)) count+="_";
+        while(columns.contains(maximum) || maximum.equals(count)) maximum+="_";
+        String grouped=tuple.stream().map(name -> "i.\""+name+"\"").collect(java.util.stream.Collectors.joining(","));
+        String values=columns.stream().map(name -> "checked.\""+name+"\"").collect(java.util.stream.Collectors.joining(","));
+        return "select "+values+" from (select ordered.*,max(ordered.\""+count+"\") over () as \""+maximum+"\""
+            +" from (select i.*,count(*) over (partition by "+grouped+") as \""+count+"\" from "+input+" i) ordered) checked"
+            +" where case when checked.\""+maximum+"\">1 then ('DTS_"+code+"_ORDER_CONFLICT_' || checked.\""+maximum
+            +"\"::text)::boolean else true end";
+    }
+
     private static String field(Object value) {
         if (!(value instanceof String text) || !IDENTIFIER.matcher(text).matches()) fail("FIELD_INVALID");
         return (String) value;

@@ -79,62 +79,77 @@ public class DefaultPhysicalPreviewPolicyAdapter implements PhysicalPreviewPolic
         String actorId
     ) {
         try {
-            String stableKey = CatalogAssetKey.semanticModel(model.id().toString());
-            ClassificationFact tableFact = propagated("ASSET", stableKey);
-            if (tableFact == null) return unresolved(evidence);
-            CatalogDataset dataset = access.physicalAssetId() == null
-                ? null
-                : datasets.findById(access.physicalAssetId()).orElse(null);
-            List<String> tableLevels = new ArrayList<>();
-            tableLevels.add(normalizeLevel(tableFact.effectiveLevel()));
-            if (dataset != null && trim(dataset.getClassification()) != null) {
-                tableLevels.add(normalizeLevel(dataset.getClassification()));
-            }
-            String tableLevel = SecurityLevelCatalog.maxDataCode(tableLevels);
-            String userLevel = clearance.getCurrentUserExplicitMaxLevel().orElse(null);
-            if (userLevel == null || !canAccess(tableLevel, userLevel)) throw denied();
-            if (dataset == null) {
-                // The stable semantic key remains the governance anchor, but legacy IAM and
-                // masking stores are dataset-bound. Absence of that policy anchor is unknown,
-                // never an implicit raw-data ALLOW.
-                return unresolved(tableLevel, evidence);
-            }
-
-            List<IamDatasetPolicy> activePolicies = iamPolicies.findByDatasetIdAndSubjectTypeIgnoreCaseAndSubjectId(
-                    dataset.getId(),
-                    "USER",
-                    actorId
-                ).stream().filter(this::active).toList();
-            if (activePolicies.stream().anyMatch(policy -> !"FIELD".equalsIgnoreCase(trim(policy.getScope())))) {
-                return unresolved(evidence);
-            }
-            Map<String, List<String>> masks = masks(dataset);
-            Map<String, ColumnDecision> decisions = new LinkedHashMap<>();
-            for (var column : evidence.columns()) {
-                String normalizedColumn = normalize(column.name());
-                ClassificationFact columnFact = propagated("COLUMN", stableKey + "/column:" + normalizedColumn);
-                if (columnFact == null) {
-                    decisions.put(column.name(), unknown());
-                    continue;
-                }
-                String columnLevel = normalizeLevel(columnFact.effectiveLevel());
-                if (!canAccess(columnLevel, userLevel)) {
-                    decisions.put(column.name(), new ColumnDecision(ColumnPolicy.DENY, null));
-                    continue;
-                }
-                ColumnDecision iam = iamDecision(activePolicies, column.name());
-                if (iam.policy() == ColumnPolicy.UNKNOWN || iam.policy() == ColumnPolicy.DENY) {
-                    decisions.put(column.name(), iam);
-                    continue;
-                }
-                decisions.put(column.name(), maskingDecision(masks.get(normalizedColumn)));
-            }
-            return new PolicyDecision(tableLevel, decisions);
+            CatalogDataset dataset = access.physicalAssetId() == null ? null : datasets.findById(access.physicalAssetId()).orElse(null);
+            return resolveColumns(CatalogAssetKey.semanticModel(model.id().toString()), dataset, evidence.columns(), actorId);
         } catch (PhysicalPreviewException denied) {
             throw denied;
         } catch (RuntimeException unavailable) {
             return unresolved(evidence);
         }
+    }
+
+    /** Uses the same propagated classification, IAM and masking policy for draft input samples. */
+    public PolicyDecision resolveDataset(CatalogDataset dataset,
+        List<com.yuzhi.dts.platform.service.modeling.PhysicalRelationInspector.PhysicalColumn> columns, String actorId) {
+        return resolveColumns(CatalogAssetKey.dataset(dataset), dataset, columns, actorId);
+    }
+
+    private PolicyDecision resolveColumns(String stableKey, CatalogDataset dataset,
+        List<com.yuzhi.dts.platform.service.modeling.PhysicalRelationInspector.PhysicalColumn> columns, String actorId) {
+    ClassificationFact tableFact = propagated("ASSET", stableKey);
+    if (tableFact == null) return unresolved(null, columns);
+    List<String> tableLevels = new ArrayList<>();
+    tableLevels.add(normalizeLevel(tableFact.effectiveLevel()));
+    if (dataset != null && trim(dataset.getClassification()) != null) {
+        tableLevels.add(normalizeLevel(dataset.getClassification()));
+    }
+    String tableLevel = SecurityLevelCatalog.maxDataCode(tableLevels);
+    String userLevel = clearance.getCurrentUserExplicitMaxLevel().orElse(null);
+    if (userLevel == null || !canAccess(tableLevel, userLevel)) throw denied();
+    if (dataset == null) {
+        // The stable semantic key remains the governance anchor, but legacy IAM and
+        // masking stores are dataset-bound. Absence of that policy anchor is unknown,
+        // never an implicit raw-data ALLOW.
+        return unresolved(tableLevel, columns);
+    }
+
+    List<IamDatasetPolicy> activePolicies = iamPolicies.findByDatasetIdAndSubjectTypeIgnoreCaseAndSubjectId(
+            dataset.getId(),
+            "USER",
+            actorId
+        ).stream().filter(this::active).toList();
+    if (activePolicies.stream().anyMatch(policy -> !"FIELD".equalsIgnoreCase(trim(policy.getScope())))) {
+        return unresolved(null, columns);
+    }
+    Map<String, List<String>> masks = masks(dataset);
+    Map<String, ColumnDecision> decisions = new LinkedHashMap<>();
+    for (var column : columns) {
+        String normalizedColumn = normalize(column.name());
+        ClassificationFact columnFact = propagated("COLUMN", stableKey + "/column:" + normalizedColumn);
+        if (columnFact == null) {
+            decisions.put(column.name(), unknown());
+            continue;
+        }
+        String columnLevel = normalizeLevel(columnFact.effectiveLevel());
+        if (!canAccess(columnLevel, userLevel)) {
+            decisions.put(column.name(), new ColumnDecision(ColumnPolicy.DENY, null));
+            continue;
+        }
+        ColumnDecision iam = iamDecision(activePolicies, column.name());
+        if (iam.policy() == ColumnPolicy.UNKNOWN || iam.policy() == ColumnPolicy.DENY) {
+            decisions.put(column.name(), iam);
+            continue;
+        }
+        decisions.put(column.name(), maskingDecision(masks.get(normalizedColumn)));
+    }
+    return new PolicyDecision(tableLevel, decisions);
+    }
+
+    private static PolicyDecision unresolved(String classification,
+        List<com.yuzhi.dts.platform.service.modeling.PhysicalRelationInspector.PhysicalColumn> columns) {
+        Map<String,ColumnDecision> decisions=new LinkedHashMap<>();
+        columns.forEach(column -> decisions.put(column.name(),unknown()));
+        return new PolicyDecision(classification,decisions);
     }
 
     private ClassificationFact propagated(String type, String key) {

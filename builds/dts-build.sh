@@ -836,6 +836,17 @@ build_maven_module() {
   local module="$1"
   local jar_glob="$2"
   local out_jar="$3"
+  local dbt_macro_mount=()
+  if [[ "${module}" == "dts-platform" ]]; then
+    local dbt_macro_source="${REPO_ROOT}/services/dts-dbt/macros/dts_data_run.sql"
+    if [[ ! -f "${dbt_macro_source}" ]]; then
+      echo "[dts-build] ERROR: required platform dbt macro is missing: ${dbt_macro_source}" >&2
+      return 1
+    fi
+    # The Maven container mounts source/ at /workspace; the POM's canonical
+    # ../../services path therefore resolves under /services in this container.
+    dbt_macro_mount=(-v "${dbt_macro_source}:/services/dts-dbt/macros/dts_data_run.sql:ro")
+  fi
   local repo_lock_id
   local maven_lock_file
   local maven_lock_fd
@@ -956,6 +967,7 @@ SETTINGS_EOF
         ${security_opts[@]+"${security_opts[@]}"} \
         --entrypoint /bin/bash \
         -v "${REPO_ROOT}/source:/workspace" \
+        ${dbt_macro_mount[@]+"${dbt_macro_mount[@]}"} \
         -v "${MAVEN_SETTINGS_DIR}:${MAVEN_SETTINGS_DIR}" \
         -w /workspace \
         "$MAVEN_IMAGE" \
@@ -968,6 +980,7 @@ SETTINGS_EOF
         -e "JAVA_HOME=${MAVEN_CONTAINER_JAVA_HOME}" \
         -e "PATH=${container_path}" \
         -v "${REPO_ROOT}/source:/workspace" \
+        ${dbt_macro_mount[@]+"${dbt_macro_mount[@]}"} \
         -v "${MAVEN_SETTINGS_DIR}:${MAVEN_SETTINGS_DIR}" \
         -w /workspace \
         "$MAVEN_IMAGE" \
@@ -1473,6 +1486,12 @@ pack_deployment() {
     return 1
   fi
   cp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" "${pack_dir}/services/dts-dbt/"
+  if [[ ! -f "${REPO_ROOT}/services/dts-dbt/run-with-plan.py" ]]; then
+    echo "[dts-build] ERROR: approved dbt plan executor is missing" >&2
+    rm -rf "${tmp_dir}"
+    return 1
+  fi
+  cp "${REPO_ROOT}/services/dts-dbt/run-with-plan.py" "${pack_dir}/services/dts-dbt/"
 
   # Platform dbt packages are vendored because sites never run `dbt deps`.
   # Ship them only while they match their lock; dts-platform re-verifies the
@@ -1594,6 +1613,8 @@ pack_deployment() {
   local required_runtime_file
   for required_runtime_file in \
     services/dts-dbt/run-model-build.sh \
+    services/dts-dbt/run-with-plan.py \
+    services/dts-dbt/macros/dts_data_run.sql \
     services/dts-airflow/extra/dts_runtime/dbt_task_factory.py \
     bin/lib/dts-runtime-files.sh \
     bin/lib/dts-keycloak-realm.sh \

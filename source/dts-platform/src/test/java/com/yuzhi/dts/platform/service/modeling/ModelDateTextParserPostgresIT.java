@@ -3,7 +3,6 @@ package com.yuzhi.dts.platform.service.modeling;
 import static org.assertj.core.api.Assertions.*;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,24 +38,9 @@ class ModelDateTextParserPostgresIT {
                     statement.execute("set local datestyle to 'ISO, DMY'");
                     statement.execute("create temporary table dts_date_parser_input(record_id integer,amount numeric,batch_time timestamp,"+rawColumn+" text) on commit drop");
                 }
-                try(var insert=connection.prepareStatement("insert into dts_date_parser_input values (?,1,timestamp '2026-11-16 00:00:00',?)")) {
-                    for(int i=0;i<samples.size();i++) {
-                        insert.setInt(1,i);insert.setString(2,samples.get(i).raw());insert.addBatch();
-                    }
-                    insert.executeBatch();
-                }
-                Map<Integer,String> result=new LinkedHashMap<>();
-                try(var statement=connection.createStatement();var rows=statement.executeQuery(
-                    "select record_id,row_id from ("+sql+") parsed order by record_id")) {
-                    while(rows.next())result.put(rows.getInt(1),rows.getString(2));
-                }
-                assertThat(result).hasSize(samples.size());
-                for(int i=0;i<samples.size();i++)assertThat(result.get(i)).as("sample %s",i).isEqualTo(samples.get(i).expected());
-                try(var statement=connection.createStatement();var rows=statement.executeQuery(
-                    "select "+rawColumn+" from dts_date_parser_input order by record_id")) {
-                    for(var sample:samples) {assertThat(rows.next()).isTrue();assertThat(rows.getString(1)).isEqualTo(sample.raw());}
-                }
-                return result;
+                return ModelParserPostgresAssertions.samples(connection,"dts_date_parser_input",rawColumn,sql,
+                    ModelParserPostgresAssertions.nullable(expression,"DATE","STRING"),samples.stream()
+                        .map(sample->new ModelParserPostgresAssertions.Sample(sample.raw(),sample.expected())).toList(),"DTS_PARSE_DATE_INVALID_");
             } finally {connection.rollback();}
         }
     }

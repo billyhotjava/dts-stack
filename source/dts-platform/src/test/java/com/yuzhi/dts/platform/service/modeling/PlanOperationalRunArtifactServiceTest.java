@@ -108,9 +108,19 @@ class PlanOperationalRunArtifactServiceTest {
                 null
             )
         );
-        when(runs.markDbtSucceeded(GROUP_ID, INVOCATION_ID, NOW))
-            .thenReturn(1);
-        when(runs.markRelationsVerified(GROUP_ID, NOW)).thenReturn(1);
+        when(runs.recordVerifiedNode(any(),any(),any(),any())).thenReturn(true);
+        when(runs.acceptEvidence(GROUP_ID)).thenReturn(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"evidenceCommit",new PlanOperationalRunEvidenceService(runs,observations));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"inputReceipts",mock(ModelRunInputReceiptService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"databaseStop",mock(ModelRunDatabaseStopService.class));
+        var committed=mock(ModelCommittedOutputRecovery.class);
+        when(committed.find(any())).thenReturn(List.of());
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"committedOutputs",committed);
+        var completion=new java.util.concurrent.atomic.AtomicReference<PlanOperationalRunRepository.RunCompletion>();
+        when(runs.completion(GROUP_ID)).thenAnswer(call->java.util.Optional.ofNullable(completion.get()));
+        when(runs.finalizeFailed(org.mockito.ArgumentMatchers.eq(GROUP_ID),any(),org.mockito.ArgumentMatchers.eq(NOW))).thenAnswer(call->{
+            completion.set(new PlanOperationalRunRepository.RunCompletion("FAILED",1));return 1;
+        });
     }
 
     @Test
@@ -120,15 +130,24 @@ class PlanOperationalRunArtifactServiceTest {
         when(scopedProjects.resolveRunArtifactDirectory(GROUP_ID)).thenReturn(emptyRun);
         assertThatThrownBy(() -> service.syncAndProbe(GROUP_ID, new SyncProbeCommand("OPERATIONAL_RUN", BUNDLE_CHECKSUM)))
             .isInstanceOf(PlanExecutionException.class);
-        org.mockito.Mockito.verify(runs, org.mockito.Mockito.never()).markDbtSucceeded(any(), any(), any());
+        org.mockito.Mockito.verify(runs, org.mockito.Mockito.never()).recordVerifiedNode(any(),any(),any(),any());
     }
 
     @Test
     void operationalFailureKeepsTheOriginalProcessCode() {
         var receipt = new ModelMaterializationRunArtifactService.DbtProcessFailure(GROUP_ID, BUNDLE_CHECKSUM, 64, "DBT_RUNTIME_VERIFIER_UNAVAILABLE");
-        when(runs.finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW)).thenReturn(1);
         service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt));
         verify(runs).finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW);
+    }
+
+    @Test
+    void unconfirmedDatabaseStopRetainsTheOutputClaimAndProject() {
+        var receipt=new ModelMaterializationRunArtifactService.DbtProcessFailure(GROUP_ID,BUNDLE_CHECKSUM,-1,"DBT_MANAGED_STOP_UNCONFIRMED");
+        var result=service.finalizeRun(GROUP_ID,new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED",receipt));
+        assertThat(result.status()).isEqualTo("UNKNOWN");
+        verify(runs).markUnknown(GROUP_ID,"DBT_MANAGED_STOP_UNCONFIRMED",NOW);
+        verify(runs,org.mockito.Mockito.never()).finalizeFailed(any(),any(),any());
+        verify(scopedProjects,org.mockito.Mockito.never()).releaseCandidateProject(any());
     }
 
     @Test

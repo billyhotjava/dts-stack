@@ -20,7 +20,6 @@ import {
 	checkModels,
 	type ModelCheckResult,
 	publishReleaseCandidate,
-	type ReleaseCandidateEntryEvidence,
 	type ReleaseCandidateWorkbench,
 	rejectReleaseCandidateReview,
 	rerunReleaseCandidateGovernanceQuality,
@@ -32,12 +31,12 @@ import {
 	startModelPublicationIntent,
 	submitReleaseCandidateReview,
 } from "@/api/modelSpecApi";
-import { CompactTable } from "@/components/table";
 import type { CanonicalModelSpecView, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { IN_FLIGHT_REFRESH_MS, isCandidateInFlight, ModelBuildProgressNotice } from "./ModelBuildProgressNotice";
 import { type MaterializationBuildAction, ModelMaterializationActions } from "./ModelMaterializationActions";
 import { ModelBuildPlanPreview } from "./ModelBuildPlanPreview";
+import { ModelBuildEvidencePanel } from "./ModelBuildEvidencePanel";
 import { ModelReleaseWorkflowPanel } from "./ModelReleaseWorkflowPanel";
 import { ModelReleaseProgressDialog } from "./ModelReleaseProgressDialog";
 import { ModelReleaseScopeNotice, ModelReleaseScopeSummary } from "./ModelReleaseScopeSummary";
@@ -46,7 +45,6 @@ import { Button, RequestState } from "./PrototypePrimitives";
 import { RELEASE_ACTION_LABELS, RELEASE_BLOCKER_LABELS, type ReleaseWorkflowAction } from "./releaseActions";
 import { compileSelectedModels } from "./services/compileSelectedModels";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
-import { useModelMaterializationColumns } from "./useModelMaterializationColumns";
 import { useStructureBuild } from "./useStructureBuild";
 import { useModelingAuthorization } from "./useModelingAccess";
 
@@ -592,7 +590,6 @@ function ModelPublishFlow({
 			setBusy("");
 		}
 	};
-	const { evidenceColumns } = useModelMaterializationColumns();
 	const scopedGovernanceQuality = candidateContainsSelection ? workspace?.governanceQuality || null : null;
 	const materializeContent = (
 		<>
@@ -624,33 +621,8 @@ function ModelPublishFlow({
 					{structure.failure}
 				</div>
 			) : null}
-			<dl className="dmx-summary-list">
-				<dt>模型范围</dt>
-				<dd>{selection.map((model) => `${model.name} · r${model.revision}`).join("；")}</dd>
-				<dt>存储方式</dt>
-				<dd>{batch ? "按各模型代码策略" : primary?.materialization || "由加工策略决定"}</dd>
-				<dt>{evidenceIsHistorical ? "历史发布单" : "当前发布单"}</dt>
-				<dd>{selectedCandidateSummary}</dd>
-				<dt>主要阻断</dt>
-				<dd>
-					{materializationBlocker}
-				</dd>
-			</dl>
-			{selectedEvidence.length && evidenceIsHistorical ? (
-				<p className="dmx-capability-note">以下为历史运行结果，不代表当前模型修订的核验结果。</p>
-			) : null}
-			{selectedEvidence.length ? (
-				<div className="dmx-table-scroll dmx-materialization-evidence">
-					<CompactTable<ReleaseCandidateEntryEvidence>
-						columns={evidenceColumns}
-						dataSource={selectedEvidence}
-						pagination={false}
-						rowKey="candidateEntryId"
-					/>
-				</div>
-			) : (
-				<p className="dmx-capability-note">当前发布单尚无逐表执行记录。</p>
-			)}
+			<ModelBuildEvidencePanel models={selection} batch={batch} historical={evidenceIsHistorical}
+				candidateSummary={selectedCandidateSummary} blocker={materializationBlocker} evidence={selectedEvidence} />
 			{(
 				<ModelMaterializationActions
 					embedded={embedded}

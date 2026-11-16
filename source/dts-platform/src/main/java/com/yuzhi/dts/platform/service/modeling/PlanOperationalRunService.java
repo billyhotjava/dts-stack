@@ -37,6 +37,14 @@ public class PlanOperationalRunService {
 
     @Autowired
     private ModelingExecutionAuthorization executionAuthorization;
+    @Autowired
+    private ModelRunPlanService runPlans;
+    @Autowired
+    private ModelRunPlanAdmission planAdmission;
+    @Autowired
+    private com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository planDocuments;
+    @Autowired
+    private com.fasterxml.jackson.databind.ObjectMapper planJson;
     private final PlanOperationalRunRepository runs;
     private final DbtScopedProjectService scopedProjects;
     private final ModelMaterializationSourceAvailabilityGuard sourceAvailability;
@@ -113,6 +121,21 @@ public class PlanOperationalRunService {
         this.clock = Objects.requireNonNull(clock, "clock is required");
     }
 
+    public PlanOperationalRunRepository.Control cancel(String tenant,String actor,UUID plan,UUID binding,UUID group) {
+        requireOperator(tenant,actor,plan);
+        planAccess.requireBindingOperation(tenant,plan,binding,actor);
+        if (planDocuments.findByGroup(group).isEmpty()) throw failure("MODEL_RUN_PLAN_REQUIRED", "该历史运行不支持受控停止", Kind.CONFLICT);
+        return runs.requestCancel(tenant,plan,binding,group,clock.instant());
+    }
+
+    public PlanOperationalRunRepository.Control recover(String tenant,String actor,UUID plan,UUID binding,UUID group,UUID request) {
+        requireOperator(tenant,actor,plan);
+        planAccess.requireBindingOperation(tenant,plan,binding,actor);
+        if (request==null) throw failure("MODEL_RUN_RECOVERY_REQUEST_REQUIRED","请提供本次恢复确认的请求标识",Kind.INVALID);
+        if (planDocuments.findByGroup(group).isEmpty()) throw failure("MODEL_RUN_PLAN_REQUIRED","该历史运行不支持受控恢复",Kind.CONFLICT);
+        return runs.requestRecovery(tenant,plan,binding,group,request,clock.instant());
+    }
+
     public OperationalRunView openManual(
         String tenantId,
         String actorId,
@@ -161,6 +184,31 @@ public class PlanOperationalRunService {
         }
     }
 
+    public OperationalRunView openPlanned(String tenant,String actor,UUID planId,UUID bindingId,String key,
+        UUID runPlanId,String checksum) {
+        requireOperator(tenant,actor,planId);
+        required(key,"Idempotency-Key");
+        var plan=runPlans.get(tenant,actor,planId,runPlanId);
+        if(!bindingId.equals(plan.bindingId()) || !Objects.equals(checksum,plan.checksum())) {
+            throw new ModelSpecException("MODEL_RUN_PLAN_STALE","运行计划与所选任务不一致",ModelSpecException.Kind.CONFLICT);
+        }
+        if(plan.consumedRunGroupId()==null) plan=runPlans.requireCurrent(tenant,actor,planId,runPlanId,checksum);
+        Target target=currentTarget();
+        Instant now=clock.instant();
+        OpenedRun opened=planAdmission.consume(tenant,plan,target.targetName(),now);
+        if(opened.replayed() && Set.of("SUBMITTED","COMPLETED","FAILED","CANCELLED").contains(opened.status())) {
+            return view(opened,opened.status());
+        }
+        try(var identity=executionAuthorization.operational(opened)) {
+            Prepared prepared=prepare(opened,target,false,now);
+            submitManual(opened,prepared,now);
+            return view(opened,"SUBMITTED");
+        } catch(com.yuzhi.dts.platform.security.modeling.ModelingIdentityException failure) {
+            runs.markUnknown(opened.pipelineRunGroupId(),failure.code(),now);
+            throw failure;
+        }
+    }
+
     public ScheduledOpenView openScheduled(
         UUID bindingId,
         String dagRunId,
@@ -202,6 +250,8 @@ public class PlanOperationalRunService {
             );
         }
         try (var identity = executionAuthorization.system(opened)) {
+            var planned=runPlans.createScheduled(opened);
+            planAdmission.consumeScheduled(tenantId,planned,opened.pipelineRunGroupId(),clock.instant());
             Prepared prepared = prepare(opened, target, true, now);
             return new ScheduledOpenView(
                 opened.pipelineRunGroupId(),
@@ -259,6 +309,10 @@ public class PlanOperationalRunService {
                             "upstream_failed"
                         ).contains(state)
                     ) {
+                        if (planDocuments.findByGroup(opened.pipelineRunGroupId()).isPresent()) {
+                            runs.markUnknown(opened.pipelineRunGroupId(), "DBT_MANAGED_STOP_UNCONFIRMED", now);
+                            return;
+                        }
                         runs.finalizeFailed(
                             opened.pipelineRunGroupId(),
                             "MODEL_OPERATIONAL_AIRFLOW_RUN_FAILED",
@@ -270,6 +324,10 @@ public class PlanOperationalRunService {
                         "success".equals(state) &&
                         "SUBMITTED".equals(opened.status())
                     ) {
+                        if (planDocuments.findByGroup(opened.pipelineRunGroupId()).isPresent()) {
+                            runs.markUnknown(opened.pipelineRunGroupId(), "DBT_MANAGED_STOP_UNCONFIRMED", now);
+                            return;
+                        }
                         runs.finalizeFailed(
                             opened.pipelineRunGroupId(),
                             "MODEL_OPERATIONAL_FINALIZE_CALLBACK_MISSING",
@@ -364,13 +422,16 @@ public class PlanOperationalRunService {
         }
         var inputSnapshot = sourceAvailability.pinnedOperationalInputs(opened.pipelineRunGroupId());
         var pinnedSources = inputSnapshot.sources();
-        ModelingSqlReadSetGuard.requireArtifacts(scope.entries(), pinnedSources);
+        var planned=planDocuments.findByGroup(opened.pipelineRunGroupId());
+        var baseEntries=planned.isPresent()?ModelRunSchemaArtifacts.forDataRun(scope.entries(),
+            planned.orElseThrow().request().mode()!=ModelRunPlanContract.Mode.TRIAL):scope.entries();
+        ModelingSqlReadSetGuard.requireArtifacts(baseEntries, pinnedSources);
         Optional<PreparedDispatch> existing = runs.findPrepared(
             opened.pipelineRunGroupId()
         );
         if (existing.isPresent()) {
             PreparedDispatch prepared = existing.orElseThrow();
-            if (!inputSnapshot.dependencies().isEmpty()) {
+            if (!inputSnapshot.dependencies().isEmpty() && planDocuments.findByGroup(opened.pipelineRunGroupId()).isEmpty()) {
                 scopedProjects.requirePinnedDependencyArtifacts(prepared.projectBundleChecksum(), inputSnapshot.dependencies());
             }
             ModelRuntimeSpecTokenCodec.IssuedToken restored =
@@ -419,10 +480,18 @@ public class PlanOperationalRunService {
         String dependencyBundleChecksum = runs.deploymentBundleChecksum(opened.pipelineRunGroupId());
         ScopedCandidateProject project =
             scopedProjects.prepareCandidate(ImportedDbtSourceDefinitions.attach(
-                PinnedDbtSourceArtifacts.attach(OperationalModelDependencies.attach(scope.entries(), inputSnapshot.dependencies()), pinnedSources),
+                PinnedDbtSourceArtifacts.attach(OperationalModelDependencies.attach(baseEntries, inputSnapshot.dependencies()), pinnedSources),
                 pinnedSources,
                 scopedProjects.sourceDefinitions(dependencyBundleChecksum)
             ), ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, dependencyBundleChecksum);
+        if(planned.isPresent()) {
+            var plan=planned.orElseThrow();
+            var aliases=runPlans.aliases(opened.tenantId(),opened.planId(),plan);
+            var overlay=ModelRunPlanArtifacts.attach(scope.entries(),plan,aliases,planJson,opened.tenantId(),opened.pipelineRunGroupId());
+            overlay=ImportedDbtSourceDefinitions.attach(PinnedDbtSourceArtifacts.attach(overlay,pinnedSources),pinnedSources,
+                scopedProjects.sourceDefinitions(dependencyBundleChecksum));
+            project=scopedProjects.preparePlannedRun(project,overlay);
+        }
         ModelRuntimeSpecTokenCodec.IssuedToken issued =
             tokens.issue(opened.pipelineRunGroupId(), now);
         if (

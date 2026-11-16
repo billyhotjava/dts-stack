@@ -42,8 +42,8 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		expect(workflow).toContain("检查与记录");
 		const editor = source("ModelingWorkbenchEditor.tsx");
 		expect(editor.indexOf("<ModelCompactEditorActions")).toBeLessThan(editor.indexOf("<fieldset"));
-        expect(source("ModelCompactEditorActions.tsx")).toContain("ModelWorkbenchPrimaryActions");
-        expect(source("ModelCodeEditorActions.tsx")).toContain("ModelWorkbenchPrimaryActions");
+		expect(source("ModelCompactEditorActions.tsx")).toContain("ModelWorkbenchPrimaryActions");
+		expect(source("ModelCodeEditorActions.tsx")).toContain("ModelWorkbenchPrimaryActions");
 	});
 
 	it("treats provenance as evidence and removes ownership takeover", () => {
@@ -75,9 +75,7 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		expect(submit).toContain("shouldPersistBeforeAuthoringValidation(existing.state, dirty || baseChanged, codeDirty)");
 		expect(session).toContain("...open.modelSpecSnapshot,");
 		expect(session).toContain("modelSpec: currentDefinition");
-		expect(session).toContain(
-			"modelDraftFromView(value.model, value.implementation || null)",
-		);
+		expect(session).toContain("modelDraftFromView(value.model, value.implementation || null)");
 		expect(submit.indexOf("await persist(activeView)")).toBeLessThan(
 			submit.indexOf("await validateModelAuthoringDraft"),
 		);
@@ -91,16 +89,15 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		expect(validateStart).toBeGreaterThan(-1);
 		expect(retainCredential).toBeGreaterThan(validateStart);
 		expect(refreshContext).toBeGreaterThan(retainCredential);
-		expect(session).toContain("if (refreshedOpen) setFiles(authoringFilesOf(refreshedOpen))");
+		expect(session).toContain("const saved = authoringFilesOf(refreshedOpen)");
+		expect(session).toContain("setFiles(saved)");
+		expect(session).toContain("setSavedFiles(saved)");
 	});
 
 	it("replaces the consumed authoring draft with authoritative context after commit", () => {
 		const session = source("useModelAuthoringSession.ts");
 		const commitStart = session.indexOf("const committed = await commitModelAuthoringDraft");
-		const refreshContext = session.indexOf(
-			"const refreshed = await getModelAuthoringContext(modelId)",
-			commitStart,
-		);
+		const refreshContext = session.indexOf("const refreshed = await getModelAuthoringContext(modelId)", commitStart);
 		expect(commitStart).toBeGreaterThan(-1);
 		expect(refreshContext).toBeGreaterThan(commitStart);
 		expect(session).toContain("setAuthoringContext(refreshed)");

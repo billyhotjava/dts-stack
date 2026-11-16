@@ -100,5 +100,5 @@ it("preserves lifecycle events when the independent design history fails", async
 		root.render(<ModelWorkbenchDialog dialog="versions" model={model} canMaintain={false} onClose={vi.fn()} />),
 	);
 	expect(document.body.textContent).toContain("设计历史暂不可用");
-	expect(document.body.textContent).toContain("COMPILE");
+	expect(document.body.textContent).toContain("编译");
 });

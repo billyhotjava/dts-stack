@@ -37,6 +37,7 @@ public final class ModelLifecycleContract {
         RELEASE,
         ROLLBACK,
         RUN,
+        STRUCTURE_CONFIRMATION,
     }
 
     /** Immutable evidence categories consumed by the build, quality and release workbench. */

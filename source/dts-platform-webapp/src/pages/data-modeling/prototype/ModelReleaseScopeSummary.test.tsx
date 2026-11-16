@@ -91,9 +91,10 @@ it("does not add a confirmation when the selected roots already match the releas
 	expect(container.querySelector('input[type="checkbox"]')).toBeNull();
 });
 
-it("does not show a wider-scope notice when all entries are selected", async () => {
+it("still requires scope confirmation when only the displayed count matches", async () => {
 	await render({ selectedCount: 2 });
-	expect(container.textContent).toBe("");
+	expect(container.textContent).toContain("所属发布单包含 2 个模型");
+	expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
 });
 
 it("does not show a scope confirmation without a release", async () => {

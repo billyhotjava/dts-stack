@@ -1,0 +1,129 @@
+"""F3 managed input snapshots: fixed batches, physical identity and rollback."""
+
+import importlib.util
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import Mock
+from uuid import uuid4
+
+import psycopg2
+from psycopg2 import sql
+
+
+SPEC = importlib.util.spec_from_file_location(
+    "model_run_plan_runtime", Path(__file__).resolve().parents[1] / "services/dts-dbt/run-with-plan.py"
+)
+runtime = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runtime)
+
+
+class SourceIdentityTest(unittest.TestCase):
+    def test_unknown_identity_does_not_become_a_verified_object(self):
+        cursor = Mock()
+        runtime.verify_source_identity(cursor, {"objectId": None})
+        cursor.execute.assert_not_called()
+
+    def test_known_identity_must_match_after_the_relation_is_locked(self):
+        cursor = Mock()
+        cursor.fetchone.return_value = (42,)
+        fact = {"objectId": 42, "schemaName": "ods", "tableName": "payments"}
+        runtime.verify_source_identity(cursor, fact)
+        cursor.fetchone.return_value = (43,)
+        with self.assertRaises(runtime.PlanFailure) as rejected:
+            runtime.verify_source_identity(cursor, fact)
+        self.assertEqual(rejected.exception.code, "MODEL_RUN_INPUT_OBJECT_CHANGED")
+
+    def test_invalid_physical_identity_cannot_execute_sql(self):
+        for value in (True, 0, -1, "42", 4294967296):
+            with self.subTest(value=value):
+                cursor = Mock()
+                with self.assertRaises(runtime.PlanFailure):
+                    runtime.verify_source_identity(cursor, {"objectId": value})
+                cursor.execute.assert_not_called()
+
+
+@unittest.skipUnless(os.environ.get("DTS_F3_PG_DSN"), "DTS_F3_PG_DSN is required for isolated PostgreSQL tests")
+class InputSnapshotPostgresTest(unittest.TestCase):
+    def setUp(self):
+        self.dsn = os.environ["DTS_F3_PG_DSN"]
+        self.connection = psycopg2.connect(self.dsn)
+        self.addCleanup(self.connection.close)
+        self.connection.autocommit = True
+        params = self.connection.get_dsn_parameters()
+        self.assertTrue(params["dbname"].startswith("f3_"), "Only a dedicated f3_ test database is allowed")
+        self.source_schema = "f3_runtime_" + uuid4().hex
+        self.snapshot_schema = "__dts_plan_" + uuid4().hex
+        self.config = {
+            "host": params["host"], "port": params["port"], "dbname": params["dbname"],
+            "user": params["user"], "password": os.environ.get("DTS_F3_PG_PASSWORD", ""),
+            "application_name": "dts_model_" + uuid4().hex,
+        }
+        self.addCleanup(self.drop_owned_schemas)
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("create schema {}").format(sql.Identifier(self.source_schema)))
+            cursor.execute(sql.SQL("create table {}.payments (_dts_task_id bigint, _dts_batch_id text, amount integer)")
+                           .format(sql.Identifier(self.source_schema)))
+            cursor.execute(sql.SQL("insert into {}.payments values (7,'batch-a',10),(7,'batch-a',20),(7,'batch-b',999),(8,'batch-a',888)")
+                           .format(sql.Identifier(self.source_schema)))
+            cursor.execute("select c.oid::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname=%s and c.relname='payments'", (self.source_schema,))
+            oid = cursor.fetchone()[0]
+        self.fact = {
+            "sourceBindingId": str(uuid4()), "taskId": 7, "batchId": "batch-a", "committedRows": 2,
+            "schemaName": self.source_schema, "tableName": "payments", "objectId": oid,
+        }
+        self.plan = {"inputs": [self.fact], "upstreams": [], "request": {"budget": {"maxInputRows": 10, "timeoutSeconds": 10}}}
+
+    def drop_owned_schemas(self):
+        with self.connection.cursor() as cursor:
+            for schema in (self.source_schema, self.snapshot_schema):
+                cursor.execute(sql.SQL("drop schema if exists {} cascade").format(sql.Identifier(schema)))
+
+    def assert_snapshot_absent(self):
+        with self.connection.cursor() as cursor:
+            cursor.execute("select exists(select 1 from pg_namespace where nspname=%s)", (self.snapshot_schema,))
+            self.assertFalse(cursor.fetchone()[0])
+
+    def test_snapshot_copies_only_the_pinned_task_and_batch(self):
+        result = runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(result, {"inputRows": 2, "sourceRows": {self.fact["sourceBindingId"]: 2}, "upstreamRows": {}})
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("select amount from {}.{} order by amount").format(
+                sql.Identifier(self.snapshot_schema), sql.Identifier("input_" + self.fact["sourceBindingId"].replace("-", ""))))
+            self.assertEqual(cursor.fetchall(), [(10,), (20,)])
+
+    def test_same_name_replacement_with_equal_row_count_is_rejected(self):
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("drop table {}.payments").format(sql.Identifier(self.source_schema)))
+            cursor.execute(sql.SQL("create table {}.payments (_dts_task_id bigint, _dts_batch_id text, amount integer)")
+                           .format(sql.Identifier(self.source_schema)))
+            cursor.execute(sql.SQL("insert into {}.payments values (7,'batch-a',10),(7,'batch-a',20)")
+                           .format(sql.Identifier(self.source_schema)))
+        with self.assertRaises(runtime.PlanFailure) as rejected:
+            runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(rejected.exception.code, "MODEL_RUN_INPUT_OBJECT_CHANGED")
+        self.assert_snapshot_absent()
+
+    def test_changed_batch_rolls_back_the_snapshot_instead_of_accepting_partial_input(self):
+        self.fact["committedRows"] = 3
+        with self.assertRaises(runtime.PlanFailure) as rejected:
+            runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(rejected.exception.code, "MODEL_RUN_INPUT_BATCH_CHANGED")
+        self.assert_snapshot_absent()
+
+    def test_declared_input_budget_is_enforced_before_snapshot_commit(self):
+        self.plan["request"]["budget"]["maxInputRows"] = 1
+        with self.assertRaises(runtime.PlanFailure) as rejected:
+            runtime.prepare_inputs(self.config, self.plan, self.snapshot_schema, "tenant-a")
+        self.assertEqual(rejected.exception.code, "MODEL_RUN_INPUT_BUDGET_EXCEEDED")
+        self.assert_snapshot_absent()
+
+    def test_trial_count_check_uses_a_read_only_transaction(self):
+        with psycopg2.connect(self.dsn) as connection:
+            connection.set_session(readonly=True, autocommit=False)
+            self.assertEqual(runtime.verify_counts(connection, [self.fact], 10), 2)
+        self.assert_snapshot_absent()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -20,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PlanOperationalRuntimeSpecService {
 
+    @Autowired
+    private com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository planDocuments;
+
     private final PlanOperationalRunRepository runs;
     private final ModelRuntimeSpecTokenCodec tokens;
     private final DbtRuntimeProfileLeaseService leases;
@@ -97,6 +100,15 @@ public class PlanOperationalRuntimeSpecService {
         }
         requireRuntime(runtime);
         ModelExecutionBudget budget = properties.executionBudget();
+        var plan=planDocuments.findByGroup(runtime.groupId()).orElse(null);
+        if(plan!=null) {
+            if(!now.isBefore(plan.expiresAt())) throw failure("MODEL_RUN_PLAN_EXPIRED","运行计划已过期，请重新计划",Kind.CONFLICT);
+            var requested=plan.request().budget();
+            if(requested.timeoutSeconds()>budget.timeoutSeconds() || requested.threads()>budget.threads()) {
+                throw failure("MODEL_RUN_PLAN_BUDGET_CHANGED","执行器资源上限已变化，请重新计划",Kind.CONFLICT);
+            }
+            budget=new ModelExecutionBudget(requested.timeoutSeconds(),requested.threads());
+        }
         LeaseView lease;
         boolean issuedNow = runtime.profileLeaseId() == null;
         try {
@@ -120,6 +132,14 @@ public class PlanOperationalRuntimeSpecService {
                 Kind.UNAVAILABLE
             );
         }
+        if(plan!=null && !plan.target().credentialVersionRef().equals(lease.credentialVersionRef())) {
+            var changed=failure("MODEL_RUN_PLAN_TARGET_CHANGED","执行目标或凭据版本已变化，请重新计划",Kind.CONFLICT);
+            if(issuedNow) {
+                try { leases.release(lease.profileLeaseId()); }
+                catch(RuntimeException cleanup) { changed.addSuppressed(cleanup); }
+            }
+            throw changed;
+        }
         if (issuedNow) {
             if (
                 !runs.attachRuntimeLease(
@@ -136,7 +156,7 @@ public class PlanOperationalRuntimeSpecService {
                 );
             }
         }
-        return new RuntimeSpecView(
+        RuntimeSpecView view=new RuntimeSpecView(
             runtime.groupId(),
             "OPERATIONAL_RUN",
             runtime.projectBundleChecksum(),
@@ -146,6 +166,9 @@ public class PlanOperationalRuntimeSpecService {
             lease.expiresAt(),
             lease.credentialVersionRef()
         ).withDbtCommand("run").withExecutionBudget(budget);
+        if(plan!=null) view=view.withExecutionPlan(ModelRunPlanArtifacts.reference(plan))
+            .withDbtCommand("run");
+        return view;
     }
 
     private static void requireRuntime(RuntimeRecord runtime) {

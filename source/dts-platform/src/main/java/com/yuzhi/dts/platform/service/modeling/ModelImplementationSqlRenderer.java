@@ -109,6 +109,8 @@ final class ModelImplementationSqlRenderer {
         if (timestampTypeIssue != null) throw new CompileException(timestampTypeIssue.code() + ":" + timestampTypeIssue.targetField());
         var decimalTypeIssue = ModelDecimalTextParser.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
         if (decimalTypeIssue != null) throw new CompileException(decimalTypeIssue.code() + ":" + decimalTypeIssue.targetField());
+        var referenceTypeIssue = ModelReferenceCodeMapping.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
+        if (referenceTypeIssue != null) throw new CompileException(referenceTypeIssue.code() + ":" + referenceTypeIssue.targetField());
         String select = columns
 			.stream()
 			.map(column -> expressions.containsKey(column)
@@ -153,8 +155,17 @@ final class ModelImplementationSqlRenderer {
         }
         String partition = String.join(", ", dedupBy);
         String order = ModelDeduplicationSettings.orderSql(projection.settings(), columns);
+        String rankedInput="transformed";
+        if(order!=null) {
+            var tuple=ModelDeduplicationSettings.orderedTuple(dedupBy,(Map<?,?>)projection.settings().get("deduplication"));
+            sql.append(",\n__dts_order_checked as (\n").append(ModelDeduplicationSettings.uniqueOrderInput(
+                "transformed",columns,tuple,"DEDUP")).append("\n)");
+            rankedInput="__dts_order_checked";
+        }
         return sql.append(",\nranked as (\n    select transformed.*, row_number() over (partition by ")
-            .append(partition).append(" order by ").append(order == null ? partition : order).append(") as __dts_row_number\n    from transformed\n)\nselect\n")
+            .append(partition).append(" order by ").append(order == null ? partition : order)
+            .append(") as __dts_row_number\n    from ").append(rankedInput)
+            .append("transformed".equals(rankedInput)?"\n)\nselect\n":" transformed\n)\nselect\n")
             .append(columns.stream().map(column -> "    " + column).collect(Collectors.joining(",\n")))
             .append("\nfrom ranked\nwhere __dts_row_number = 1\n").toString();
     }

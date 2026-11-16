@@ -66,6 +66,14 @@ public final class ImportedDbtSourceDefinitions {
         return path != null && path.replace('\\', '/').toLowerCase(Locale.ROOT).startsWith(PATH_PREFIX);
     }
 
+    public static List<Definition> storedDefinitions(List<CandidateArtifactEntry> entries) {
+        List<Definition> result = new ArrayList<>();
+        for (var entry : entries) for (var artifact : entry.artifacts()) {
+            if (isImportedSource(artifact.path())) result.add(parse(artifact.content()));
+        }
+        return List.copyOf(result);
+    }
+
     /**
      * Replaces the stored per-source artifacts with one rendered definition file on the first entry.
      * Sources already defined by the workspace or by the pinned physical source file are dropped.

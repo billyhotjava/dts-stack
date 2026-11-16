@@ -230,7 +230,8 @@ it("atomically saves and returns definition inputs for an existing draft", async
 	const savedInputs = {
 		etag: "inputs-2",
 		value: {
-			schemaVersion: 1,
+			schemaVersion: 2,
+			processing: {},
 			inputMode: "PHYSICAL_ASSET",
 			inputs: [{ sourceBindingId, resolvedVersion: "v1" }],
 			fieldMappings: draft.fieldMappings,

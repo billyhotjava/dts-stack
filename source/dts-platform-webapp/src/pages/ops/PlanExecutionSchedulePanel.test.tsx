@@ -23,6 +23,27 @@ vi.mock("@/api/modelSpecApi", () => ({
 	enablePlanExecution: api.enablePlanExecution,
 	deployPlanExecution: api.deployPlanExecution,
 }));
+vi.mock("./ModelRunPlanDialog", () => ({
+	ModelRunPlanDialog: ({ onSubmitted }: { onSubmitted: (value: unknown) => void }) => (
+		<button
+			type="button"
+			onClick={() =>
+				onSubmitted({
+					pipelineRunGroupId: "group-one",
+					bindingId: "binding-a",
+					bindingVersion: 4,
+					triggerType: "MANUAL",
+					airflowDagId: "dts_plan_finance",
+					airflowRunId: "manual__finance_one",
+					status: "SUBMITTED",
+					replayed: false,
+				})
+			}
+		>
+			提交已确认计划
+		</button>
+	),
+}));
 
 import { PlanExecutionSchedulePanel } from "./PlanExecutionSchedulePanel";
 
@@ -124,11 +145,16 @@ it("runs a binding now and repairs another only through the actions the server a
 	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
 	const project = rows().find((row) => row.textContent?.includes("项目规划"));
 	expect(buttonIn(finance, "修复部署")).toBeUndefined();
-	expect(buttonIn(project, "立即运行并核验")).toBeUndefined();
+	expect(buttonIn(project, "配置并运行")).toBeUndefined();
 
-	await act(async () => buttonIn(finance, "立即运行并核验")?.click());
-	expect(api.runPlanExecutionNow).toHaveBeenCalledWith("plan-a", "binding-a", expect.any(String));
-	expect(container.textContent).toContain("「财务规划」已提交运行");
+	await act(async () => buttonIn(finance, "配置并运行")?.click());
+	expect(api.runPlanExecutionNow).not.toHaveBeenCalled();
+	await act(async () =>
+		Array.from(container.querySelectorAll("button"))
+			.find((button) => button.textContent === "提交已确认计划")
+			?.click(),
+	);
+	expect(container.textContent).toContain("运行已提交");
 
 	await act(async () =>
 		buttonIn(
@@ -201,7 +227,12 @@ it("links the submitted run using the server-returned DAG and run identities", a
 	});
 	await act(async () => root.render(<PlanExecutionSchedulePanel onViewRun={onViewRun} />));
 	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
-	await act(async () => buttonIn(finance, "立即运行并核验")?.click());
+	await act(async () => buttonIn(finance, "配置并运行")?.click());
+	await act(async () =>
+		Array.from(container.querySelectorAll("button"))
+			.find((button) => button.textContent === "提交已确认计划")
+			?.click(),
+	);
 	const view = Array.from(container.querySelectorAll("button")).find(
 		(item) => item.textContent?.replace(/\s/g, "") === "查看本次实例",
 	);

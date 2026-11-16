@@ -459,6 +459,15 @@
                     <exclude>config/**/*.yml</exclude>
                 </excludes>
             </resource>
+            <!-- The platform macro has one source; preserve SQL/Jinja bytes in the JAR. -->
+            <resource>
+                <directory>${project.basedir}/../../services/dts-dbt/macros</directory>
+                <targetPath>dbt-runtime</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>dts_data_run.sql</include>
+                </includes>
+            </resource>
         </resources>
         <plugins>
             <plugin>
@@ -509,6 +518,24 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>require-packaged-dbt-macro</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireFilesExist>
+                                    <files>
+                                        <file>${project.build.outputDirectory}/dbt-runtime/dts_data_run.sql</file>
+                                    </files>
+                                </requireFilesExist>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

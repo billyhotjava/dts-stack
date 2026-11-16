@@ -3,6 +3,7 @@ import type {
 	ModelFieldExpressions,
 } from "@/features/modeling/contracts/modelImplementationContract";
 import type { ModelSpecDraft } from "./modelWorkbenchService";
+import { readModelReferenceCodeRule } from "@/api/modelReferenceCodeApi";
 
 export type TextCleaningStep = { function: string; value?: string };
 export const DECIMAL_TEXT_FORMATS = [
@@ -47,7 +48,7 @@ const nodeIssue = (value: unknown, depth = 0): string | null => {
 			!keys(literal, ["kind", "value"]) ||
 			literal.kind !== "LITERAL" ||
 			typeof literal.value !== "string" ||
-			literal.value.length > 1024 ||
+			literal.value.length > (value.function === "MAP_REFERENCE_CODE" ? 262144 : 1024) ||
 			literal.value.includes("\u0000") ||
 			/\{[{%#]/.test(literal.value)
 		)
@@ -99,6 +100,23 @@ export const fieldExpressionIssue = (draft: ModelSpecDraft): string | null => {
 		return "清洗目标字段不存在，请调整规则";
 	for (const binding of draft.fieldExpressions.fields) {
 		const steps = expressionSteps(binding.expression);
+		if (steps?.some((step) => step.function === "MAP_REFERENCE_CODE")) {
+			if (steps.some((step) => step.function === "MAP_REFERENCE_CODE" && !readModelReferenceCodeRule(step.value)))
+				return `字段 ${binding.targetField} 请先固定参考码表版本与映射`;
+			const field = draft.fields.find((item) => item.name === binding.targetField);
+			const source =
+				draft.fieldMappings.find((mapping) => mapping.targetField === binding.targetField)?.sourceField ??
+				binding.targetField;
+			const cast = draft.casts[binding.targetField] ?? draft.casts[source];
+			if (
+				!field ||
+				!/^(string|text|varchar(?:\s*\(\s*[0-9]+\s*\))?|character varying(?:\s*\(\s*[0-9]+\s*\))?)$/i.test(
+					field.dataType.trim(),
+				) ||
+				(cast && cast !== "string")
+			)
+				return `字段 ${binding.targetField} 的标准编码须保存为文本，避免丢失前导零`;
+		}
 		if (
 			!steps?.some(
 				(step) =>
@@ -151,7 +169,7 @@ export const expressionFromSteps = (steps: TextCleaningStep[]): ModelFieldExpres
 			kind: "CALL",
 			function: step.function,
 			arguments:
-				step.function === "COALESCE"
+				step.function === "COALESCE" || step.function === "MAP_REFERENCE_CODE"
 					? [expression, { kind: "LITERAL", value: step.value ?? "" }]
 					: step.function === "PARSE_DATE"
 						? [expression, { kind: "LITERAL", value: step.value ?? "AUTO_YMD" }]
@@ -174,6 +192,7 @@ export const expressionSteps = (node: ModelFieldExpressionNode): TextCleaningSte
 		if (literal.kind !== "LITERAL") return null;
 		if (
 			node.function === "COALESCE" ||
+			node.function === "MAP_REFERENCE_CODE" ||
 			(node.function === "PARSE_DATE" && DATE_TEXT_FORMATS.some((format) => format.value === literal.value)) ||
 			(node.function === "PARSE_DECIMAL" && DECIMAL_TEXT_FORMATS.some((format) => format.value === literal.value)) ||
 			(node.function === "PARSE_TIMESTAMP" && TIMESTAMP_TEXT_FORMATS.some((format) => format.value === literal.value))
@@ -182,6 +201,7 @@ export const expressionSteps = (node: ModelFieldExpressionNode): TextCleaningSte
 		return null;
 	}
 	return node.function === "COALESCE" ||
+		node.function === "MAP_REFERENCE_CODE" ||
 		node.function === "PARSE_DATE" ||
 		node.function === "PARSE_DECIMAL" ||
 		node.function === "PARSE_TIMESTAMP"

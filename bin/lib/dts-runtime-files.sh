@@ -5,7 +5,7 @@
 # Two macros are bootstrapped by DbtConfigService and have the same ownership.
 dts_public_dbt_macro() {
   case "$1" in
-    get_custom_schema.sql|dts_schema_only.sql|dts_structure_create.sql|dts_empty_ref.sql|ensure_date_helpers.sql|parse_date_safe.sql|parse_numeric_safe.sql|nullif_placeholder.sql|truncate_relation.sql|dts_unique_combination.sql) return 0 ;;
+    get_custom_schema.sql|dts_schema_only.sql|dts_structure_create.sql|dts_data_run.sql|dts_empty_ref.sql|ensure_date_helpers.sql|parse_date_safe.sql|parse_numeric_safe.sql|nullif_placeholder.sql|truncate_relation.sql|dts_unique_combination.sql) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -19,7 +19,7 @@ dts_managed_runtime_file() {
     services/dts-airflow/dags/*|services/dts-dbt/.dts-scoped-runs/*|services/dts-dbt/.dts-run-artifacts/*|services/dts-dbt/models/*|services/dts-dbt/target/*|services/dts-dbt/logs/*|services/dts-dbt/seeds/*) return 1 ;;
     services/dts-dbt/macros/*)
       [[ "${1%/*}" == services/dts-dbt/macros ]] && dts_public_dbt_macro "${1##*/}" ;;
-    services/dts-dbt/run-model-build.sh|services/dts-dbt/run-tests.sh) return 0 ;;
+    services/dts-dbt/run-model-build.sh|services/dts-dbt/run-tests.sh|services/dts-dbt/run-with-plan.py) return 0 ;;
     services/dts-openmetadata/ingestion/run-dbt-ingestion.sh|services/dts-openmetadata/ingestion/dbt.yml) return 0 ;;
     services/dts-dbt/dbt_project.yml) return 0 ;;
     services/dts-dbt/packages.yml|services/dts-dbt/dbt_packages.sha256|services/dts-dbt/dbt_packages/*) return 0 ;;

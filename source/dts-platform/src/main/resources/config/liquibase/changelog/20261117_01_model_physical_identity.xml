@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+ <changeSet id="20261117_01_model_physical_identity" author="platform" dbms="postgresql">
+  <comment>Keep historical physical identities unknown; only a real warehouse observation may supply a source and object id.</comment>
+  <sql><![CDATA[
+   ALTER TABLE modeling_physical_relation_observation ADD COLUMN data_source_id uuid,
+    ADD COLUMN object_id bigint CHECK(object_id IS NULL OR (object_id>0 AND data_source_id IS NOT NULL AND relation_exists));
+  ]]></sql>
+  <rollback><sql>ALTER TABLE modeling_physical_relation_observation DROP COLUMN object_id,DROP COLUMN data_source_id;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_02_model_fact_observation_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql>CREATE INDEX CONCURRENTLY idx_model_fact_observation ON modeling_physical_relation_observation(tenant_id,model_spec_id,observed_at DESC,created_date DESC,id DESC);</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_fact_observation;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_03_model_fact_run_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql>CREATE INDEX CONCURRENTLY idx_model_fact_run ON modeling_pipeline_run(tenant_id,model_spec_id,environment,created_date DESC,id DESC) WHERE run_purpose='OPERATIONAL_RUN';</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_fact_run;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_04_model_fact_binding_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql>CREATE INDEX CONCURRENTLY idx_model_fact_binding ON modeling_plan_execution_binding_entry(tenant_id,model_spec_id,model_revision,binding_id);</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_fact_binding;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_05_model_structure_confirmation_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql><![CDATA[CREATE INDEX CONCURRENTLY idx_model_structure_confirmation ON modeling_model_lifecycle_event
+   (tenant_id,model_spec_id,(details_json ->> 'environment'),(details_json ->> 'executionTargetKey'),created_date DESC,id DESC)
+   WHERE event_type='STRUCTURE_CONFIRMATION' AND status='CONFIRMED';]]></sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_structure_confirmation;</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

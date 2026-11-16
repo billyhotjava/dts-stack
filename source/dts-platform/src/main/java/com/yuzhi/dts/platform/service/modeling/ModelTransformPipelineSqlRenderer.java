@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 /** Renders validated steps into the existing model's ephemeral staging SQL, never physical per-step models. */
 final class ModelTransformPipelineSqlRenderer {
+    static final String TRACE_COLUMN="__dts_preview_source_refs";
     private ModelTransformPipelineSqlRenderer() {}
 
     static String render(ModelSpecCompilerProjection.ImplementationProjection projection, List<String> columns) {
@@ -20,13 +21,26 @@ final class ModelTransformPipelineSqlRenderer {
 
     static String render(ModelSpecCompilerProjection.ImplementationProjection projection, ModelTransformPipeline.Plan plan,
         String selectedStep, List<String> columns) {
+        return render(projection,plan,selectedStep,columns,false);
+    }
+
+    static String renderPreview(ModelSpecCompilerProjection.ImplementationProjection projection,ModelTransformPipeline.Plan plan,
+        String selectedStep,List<String> columns) {
+        if(plan.fields().values().stream().flatMap(List::stream).anyMatch(field -> TRACE_COLUMN.equals(field.name()))) {
+            throw ModelTransformPipeline.error("PREVIEW_RESERVED_FIELD",selectedStep);
+        }
+        return render(projection,plan,selectedStep,columns,true);
+    }
+
+    private static String render(ModelSpecCompilerProjection.ImplementationProjection projection,ModelTransformPipeline.Plan plan,
+        String selectedStep,List<String> columns,boolean trace) {
         Set<String> needed = new HashSet<>();
         collect(plan, selectedStep, needed);
         StringBuilder sql = new StringBuilder("{{ config(materialized='ephemeral') }}\nwith ");
         boolean first = true;
         for (var node : plan.nodes()) {
             if (!needed.contains(node.id())) continue;
-            String body = body(projection, plan, node);
+            String body = body(projection, plan, node,trace);
             if (sql.length() + body.length() > ModelTransformPipeline.MAX_SQL_CHARACTERS) {
                 throw ModelTransformPipeline.error("SQL_BUDGET", node.id());
             }
@@ -35,7 +49,7 @@ final class ModelTransformPipelineSqlRenderer {
             first = false;
         }
         return sql.append("\nselect ").append(columns.stream().map(ModelTransformPipelineSqlRenderer::quote)
-            .collect(Collectors.joining(", "))).append("\nfrom ").append(cte(selectedStep)).append("\n").toString();
+            .collect(Collectors.joining(", "))).append(trace?", "+quote(TRACE_COLUMN):"").append("\nfrom ").append(cte(selectedStep)).append("\n").toString();
     }
 
     private static void collect(ModelTransformPipeline.Plan plan, String id, Set<String> needed) {
@@ -44,7 +58,7 @@ final class ModelTransformPipelineSqlRenderer {
     }
 
     private static String body(ModelSpecCompilerProjection.ImplementationProjection projection,
-        ModelTransformPipeline.Plan plan, ModelTransformPipeline.Node node) {
+        ModelTransformPipeline.Plan plan, ModelTransformPipeline.Node node,boolean trace) {
         var config = node.config();
         String input = node.inputs().isEmpty() ? "" : cte(node.inputs().getFirst());
         return switch (node.kind()) {
@@ -62,14 +76,14 @@ final class ModelTransformPipelineSqlRenderer {
                 if (!staging.startsWith(header)) throw ModelTransformPipeline.error("BASELINE_ARTIFACT", node.id());
                 String values = fields.stream().map(field -> ModelImplementationSqlRenderer.castToPostgresType(
                     "baseline." + quote(field.name()), field.dataType()) + " as " + quote(field.name())).collect(Collectors.joining(", "));
-                yield "select " + values + "\nfrom (\n" + staging.substring(header.length()) + ") baseline";
+                yield "select " + values + (trace?", '[]'::jsonb as "+quote(TRACE_COLUMN):"")+"\nfrom (\n" + staging.substring(header.length()) + ") baseline";
             }
             case SOURCE -> {
                 int index = ((Number) config.get("inputIndex")).intValue();
                 String fields = rows(config, "fields").stream().map(field ->
                     "src." + quote((String) field.get("sourceField")) + " as " + quote((String) field.get("name")))
                     .collect(Collectors.joining(", "));
-                yield "select " + fields + "\n" + ModelImplementationSqlRenderer.sourceFrom(projection.model().sourceRefs().get(index)) + " src";
+                yield "select " + fields + traceColumn(trace,"src")+"\n" + ModelImplementationSqlRenderer.sourceFrom(projection.model().sourceRefs().get(index)) + " src";
             }
             case MAP -> {
                 List<String> values = new ArrayList<>();
@@ -83,14 +97,14 @@ final class ModelTransformPipelineSqlRenderer {
                     if (characters > ModelTransformPipeline.MAX_SQL_CHARACTERS) throw ModelTransformPipeline.error("SQL_BUDGET", node.id());
                     values.add(column);
                 }
-                yield "select " + String.join(",\n", values) + "\nfrom " + input + " i";
+                yield "select " + String.join(",\n", values) + traceColumn(trace,"i")+"\nfrom " + input + " i";
             }
             case FILTER -> {
                 String conditions = rows(config, "filters").stream().map(filter ->
                     ModelImplementationSqlRenderer.renderFilter("i." + quote((String) filter.get("field")),
                         (String) filter.get("operator"), (String) filter.get("valueType"), filter.get("value")))
                     .collect(Collectors.joining("\n  and "));
-                yield "select " + selections(plan.fields().get(node.id()), "i") + "\nfrom " + input + " i\nwhere " + conditions;
+                yield "select " + selections(plan.fields().get(node.id()), "i") + traceColumn(trace,"i")+"\nfrom " + input + " i\nwhere " + conditions;
             }
             case DEDUP -> {
                 List<String> names = plan.fields().get(node.id()).stream().map(ModelTransformPipeline.Field::name).toList();
@@ -99,8 +113,12 @@ final class ModelTransformPipelineSqlRenderer {
                 String partition = ((List<?>) config.get("partitionBy")).stream().map(v -> "i." + quote((String) v))
                     .collect(Collectors.joining(", "));
                 String order = ordering(config, true);
-                yield "select " + selections(plan.fields().get(node.id()), "ranked") + "\nfrom (select i.*, row_number() over (partition by "
-                    + partition + " order by " + order + ") as " + quote(rankName) + "\nfrom " + input + " i) ranked\nwhere ranked."
+                var guardedFields=new ArrayList<String>(names);
+                if(trace) guardedFields.add(TRACE_COLUMN);
+                String guarded=ModelDeduplicationSettings.uniqueOrderInput(input,guardedFields,
+                    ModelDeduplicationSettings.orderedTuple((List<?>)config.get("partitionBy"),config),"DEDUP");
+                yield "select " + selections(plan.fields().get(node.id()), "ranked") + traceColumn(trace,"ranked")+"\nfrom (select i.*, row_number() over (partition by "
+                    + partition + " order by " + order + ") as " + quote(rankName) + "\nfrom (" + guarded + ") i) ranked\nwhere ranked."
                     + quote(rankName) + " = 1";
             }
             case JOIN -> {
@@ -110,7 +128,8 @@ final class ModelTransformPipelineSqlRenderer {
                 String conditions = rows(config, "conditions").stream().map(condition ->
                     "l." + quote((String) condition.get("leftField")) + " = r." + quote((String) condition.get("rightField")))
                     .collect(Collectors.joining(" and "));
-                yield "select " + values + "\nfrom " + cte(node.inputs().get(0)) + " l\n" + config.get("type") + " join "
+                String references=trace?", (coalesce(l."+quote(TRACE_COLUMN)+",'[]'::jsonb) || coalesce(r."+quote(TRACE_COLUMN)+",'[]'::jsonb)) as "+quote(TRACE_COLUMN):"";
+                yield "select " + values + references+"\nfrom " + cte(node.inputs().get(0)) + " l\n" + config.get("type") + " join "
                     + cte(node.inputs().get(1)) + " r on " + conditions;
             }
             case AGGREGATE -> {
@@ -120,7 +139,7 @@ final class ModelTransformPipelineSqlRenderer {
                     values.add(aggregate((String) aggregate.get("function"), (String) aggregate.get("sourceField")) +
                         " as " + quote((String) aggregate.get("name")));
                 }
-                yield "select " + String.join(", ", values) + "\nfrom " + input + " i" +
+                yield "select " + String.join(", ", values) + (trace?", '[]'::jsonb as "+quote(TRACE_COLUMN):"")+"\nfrom " + input + " i" +
                     (groups.isEmpty() ? "" : "\ngroup by " + String.join(", ", groups));
             }
             case UNION -> {
@@ -130,11 +149,21 @@ final class ModelTransformPipelineSqlRenderer {
                     String values = plan.fields().get(node.id()).stream().map(field ->
                         (available.containsKey(field.name()) ? "cast(i." + quote(field.name()) + " as " + field.dataType() + ")"
                             : "cast(null as " + field.dataType() + ")") + " as " + quote(field.name())).collect(Collectors.joining(", "));
-                    branches.add("select " + values + " from " + cte(branch) + " i");
+                    String references=trace?(Boolean.TRUE.equals(config.get("all"))?traceColumn(true,"i"):", '[]'::jsonb as "+quote(TRACE_COLUMN)):"";
+                    branches.add("select " + values + references+" from " + cte(branch) + " i");
                 }
                 yield String.join(Boolean.TRUE.equals(config.get("all")) ? "\nunion all\n" : "\nunion\n", branches);
             }
             case WINDOW -> {
+                boolean stable=rows(config,"columns").stream().anyMatch(column -> "ROW_NUMBER".equals(column.get("function"))
+                    || (Set.of("SUM","AVG").contains(column.get("function")) && "RUNNING_ROWS".equals(config.get("frame"))));
+                String windowInput=input;
+                if(stable) {
+                    var names=new ArrayList<>(plan.fields().get(node.inputs().getFirst()).stream().map(ModelTransformPipeline.Field::name).toList());
+                    if(trace) names.add(TRACE_COLUMN);
+                    windowInput="("+ModelDeduplicationSettings.uniqueOrderInput(input,names,
+                        ModelDeduplicationSettings.orderedTuple((List<?>)config.get("partitionBy"),config),"WINDOW")+")";
+                }
                 String partition = ((List<?>) config.get("partitionBy")).stream().map(v -> "i." + quote((String) v))
                     .collect(Collectors.joining(", "));
                 List<String> values = new ArrayList<>();
@@ -151,11 +180,13 @@ final class ModelTransformPipelineSqlRenderer {
                     values.add(call + " over (" + (partition.isEmpty() ? "" : "partition by " + partition + " ") +
                         "order by " + order + frame + ") as " + quote((String) column.get("name")));
                 }
-                yield "select " + String.join(", ", values) + "\nfrom " + input + " i";
+                yield "select " + String.join(", ", values) + traceColumn(trace,"i")+"\nfrom " + windowInput + " i";
             }
-            case TARGET -> "select " + selections(plan.fields().get(node.id()), "i") + "\nfrom " + input + " i";
+            case TARGET -> "select " + selections(plan.fields().get(node.id()), "i") + traceColumn(trace,"i")+"\nfrom " + input + " i";
         };
     }
+
+    private static String traceColumn(boolean trace,String alias) { return trace?", "+alias+"."+quote(TRACE_COLUMN):""; }
 
     private static String aggregate(String function, String source) {
         String argument = "*".equals(source) ? "*" : "i." + quote(source);

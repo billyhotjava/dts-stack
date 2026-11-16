@@ -127,6 +127,17 @@ public class DbtDagService {
         );
     }
 
+    public String ensureOperationalRecoveryDag() {
+        String id="dts_model_run_recovery";
+        Path directory=Path.of(resolveDagsDir(null)).toAbsolutePath().normalize();
+        writeAtomically(directory.resolve(id+".py"),"""
+            # airflow DAG discovery marker; technical stop/reconciliation only.
+            from dts_runtime.dbt_task_factory import build_dbt_recovery_dag
+            dag = build_dbt_recovery_dag()
+            """);
+        return id;
+    }
+
     private String resolveDagsDir(String layerGroup) {
         String dagsDir = airflowProperties.getDagsDir();
         if (StringUtils.hasText(dagsDir)) {

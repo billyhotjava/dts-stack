@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -512,6 +513,9 @@ public class PlanOperationalRunRepository {
                 select d.id
                   from modeling_operational_run_dispatch d
                  where d.trigger_type = 'MANUAL'
+                   and d.cancel_requested_at is null
+                   and d.recovery_request_id is null
+                   and coalesce(d.last_error_code,'') not in ('DBT_MANAGED_STOP_UNCONFIRMED','MODEL_RUN_COMMIT_STATE_UNKNOWN')
                    and d.status in (
                        'PENDING', 'CLAIMED', 'SUBMITTED', 'UNKNOWN'
                    )
@@ -683,8 +687,7 @@ public class PlanOperationalRunRepository {
         String errorCode,
         Instant now
     ) {
-        return (
-            jdbcTemplate.update(
+        int updated=jdbcTemplate.update(
                 """
                 update modeling_operational_run_dispatch
                    set status = 'UNKNOWN', last_error_code = ?,
@@ -697,9 +700,11 @@ public class PlanOperationalRunRepository {
                 Timestamp.from(now.plusSeconds(30)),
                 Timestamp.from(now),
                 groupId
-            ) ==
-            1
-        );
+            );
+        if (updated==1 && List.of("DBT_MANAGED_STOP_UNCONFIRMED","MODEL_RUN_COMMIT_STATE_UNKNOWN").contains(errorCode)) {
+            requestStopRecovery(groupId,stableUuid("model-stop-recovery:"+groupId),now,false);
+        }
+        return updated==1;
     }
 
     @Transactional
@@ -902,6 +907,17 @@ public class PlanOperationalRunRepository {
     }
 
     @Transactional
+    public boolean recordVerifiedNode(UUID group, UUID pipelineRun, UUID invocation, Instant now) {
+        if (lockTerminalRun(group)) return false;
+        return jdbcTemplate.update("""
+            update modeling_pipeline_run set status='BUILT',dbt_invocation_id=?,
+                started_date=coalesce(started_date,?),last_modified_date=?
+            where pipeline_run_group_id=? and id=? and run_purpose='OPERATIONAL_RUN'
+              and status in ('QUEUED','RUNNING','CANCEL_REQUESTED','DBT_SUCCEEDED','BUILT')
+            """,invocation,Timestamp.from(now),Timestamp.from(now),group,pipelineRun)==1;
+    }
+
+    @Transactional
     public int markDbtSucceeded(
         UUID groupId,
         UUID invocationId,
@@ -941,7 +957,78 @@ public class PlanOperationalRunRepository {
     }
 
     @Transactional
+    public Control requestCancel(String tenant, UUID plan, UUID binding, UUID group, Instant now) {
+        var states = jdbcTemplate.query("""
+            select d.status from modeling_operational_run_dispatch d
+            join modeling_plan_execution_binding b on b.id=d.binding_id and b.tenant_id=d.tenant_id
+            where d.id=? and d.tenant_id=? and d.binding_id=? and b.plan_id=? for update of d
+            """, (row, n) -> row.getString(1), group, tenant, binding, plan);
+        if (states.isEmpty()) throw failure("MODEL_OPERATIONAL_RUN_NOT_FOUND", "运行实例不存在", Kind.NOT_FOUND);
+        if (!List.of("COMPLETED", "FAILED", "BLOCKED").contains(states.getFirst())) {
+            jdbcTemplate.update("""
+                update modeling_operational_run_dispatch set cancel_requested_at=coalesce(cancel_requested_at,?),last_modified_at=? where id=?
+                """, Timestamp.from(now), Timestamp.from(now), group);
+            jdbcTemplate.update("""
+                update modeling_pipeline_run set status='CANCEL_REQUESTED',last_modified_date=?
+                where pipeline_run_group_id=? and run_purpose='OPERATIONAL_RUN' and status in ('QUEUED','RUNNING')
+                """, Timestamp.from(now), group);
+            Boolean notStarted = jdbcTemplate.queryForObject(
+                "select profile_lease_id is null and runtime_consumed_at is null from modeling_operational_run_dispatch where id=?", Boolean.class, group);
+            if (Boolean.TRUE.equals(notStarted)) finalizeCancelled(group, now);
+            else requestStopRecovery(group,stableUuid("model-stop-recovery:"+group),now,false);
+        }
+        return control(group);
+    }
+
+    @Transactional(readOnly=true)
+    public Control control(UUID group) {
+        return jdbcTemplate.query("select cancel_requested_at is not null,status from modeling_operational_run_dispatch where id=?",
+            (row,n) -> new Control(row.getBoolean(1),row.getString(2)),group).stream().findFirst()
+            .orElseThrow(() -> failure("MODEL_OPERATIONAL_RUN_NOT_FOUND","运行实例不存在",Kind.NOT_FOUND));
+    }
+
+    public record Control(boolean cancelRequested, String dispatchStatus) {}
+
+    @Transactional
+    public int finalizeCancelled(UUID group, Instant now) {
+        if (lockTerminalRun(group)) return 0;
+        int count=jdbcTemplate.update("""
+            update modeling_pipeline_run set status=case when status='BUILT' then 'SUCCEEDED' else 'CANCELLED' end,
+                finished_date=?,message=case when status='BUILT' then null else 'MODEL_RUN_CANCELLED' end,
+                operational_active_claim_key=null,operational_output_claim_key=null,last_modified_date=?
+            where pipeline_run_group_id=? and run_purpose='OPERATIONAL_RUN'
+                and status not in ('SUCCEEDED','FAILED','CANCELLED','TRIAL_SUCCEEDED','TRIAL_FAILED')
+            """,Timestamp.from(now),Timestamp.from(now),group);
+        jdbcTemplate.update("""
+            update modeling_operational_run_dispatch set status='FAILED',last_error_code='MODEL_RUN_CANCELLED',last_modified_at=?
+            where id=? and status not in ('COMPLETED','FAILED')
+            """,Timestamp.from(now),group);
+        return count;
+    }
+
+    @Transactional
+    public int finalizeTrial(UUID groupId, boolean succeeded, String errorCode, Instant now) {
+        if (lockTerminalRun(groupId)) return 0;
+        Boolean trial = jdbcTemplate.queryForObject(
+            "select exists(select 1 from modeling_run_plan where consumed_run_group_id=? and document->'request'->>'mode'='TRIAL')",
+            Boolean.class, groupId);
+        if (!Boolean.TRUE.equals(trial)) throw failure("MODEL_TRIAL_RUN_REQUIRED", "该实例不是只读试算", Kind.CONFLICT);
+        int count = jdbcTemplate.update("""
+            update modeling_pipeline_run
+               set status=?, finished_date=?, message=?, operational_active_claim_key=null,
+                   operational_output_claim_key=null,last_modified_date=?
+             where pipeline_run_group_id=? and run_purpose='OPERATIONAL_RUN'
+               and status not in ('TRIAL_SUCCEEDED','TRIAL_FAILED')
+            """, succeeded ? "TRIAL_SUCCEEDED" : "TRIAL_FAILED", Timestamp.from(now), errorCode, Timestamp.from(now), groupId);
+        jdbcTemplate.update("""
+            update modeling_operational_run_dispatch set status=?,last_error_code=?,last_modified_at=? where id=?
+            """, succeeded ? "COMPLETED" : "FAILED", errorCode, Timestamp.from(now), groupId);
+        return count;
+    }
+
+    @Transactional
     public int finalizeSucceeded(UUID groupId, Instant now) {
+        if (lockTerminalRun(groupId)) return 0;
         Integer expected = jdbcTemplate.queryForObject(
             """
             select count(*)
@@ -957,6 +1044,7 @@ public class PlanOperationalRunRepository {
             update modeling_pipeline_run
                set status = 'SUCCEEDED', finished_date = ?,
                    operational_active_claim_key = null,
+                   operational_output_claim_key = null,
                    last_modified_date = ?
              where pipeline_run_group_id = ?
                and run_purpose = 'OPERATIONAL_RUN'
@@ -992,15 +1080,17 @@ public class PlanOperationalRunRepository {
         String errorCode,
         Instant now
     ) {
+        if (lockTerminalRun(groupId)) return 0;
         int updated = jdbcTemplate.update(
             """
             update modeling_pipeline_run
-               set status = 'FAILED', finished_date = ?,
-                   message = ?, operational_active_claim_key = null,
+               set status = case when status='BUILT' then 'SUCCEEDED' else 'FAILED' end, finished_date = ?,
+                   message = case when status='BUILT' then null else ? end, operational_active_claim_key = null,
+                   operational_output_claim_key = null,
                    last_modified_date = ?
              where pipeline_run_group_id = ?
                and run_purpose = 'OPERATIONAL_RUN'
-               and status not in ('SUCCEEDED', 'FAILED')
+               and status not in ('SUCCEEDED', 'FAILED', 'CANCELLED', 'TRIAL_SUCCEEDED', 'TRIAL_FAILED')
             """,
             Timestamp.from(now),
             required(errorCode, "errorCode"),
@@ -1019,6 +1109,138 @@ public class PlanOperationalRunRepository {
             groupId
         );
         return updated;
+    }
+
+    /** A retry reports the committed outcome, even when its requested outcome differs. */
+    @Transactional(readOnly = true)
+    public Optional<RunCompletion> completion(UUID groupId) {
+        return jdbcTemplate.query("""
+            select d.status,d.last_error_code,count(pr.id) as model_count,
+                   coalesce(bool_or(pr.status in ('TRIAL_SUCCEEDED','TRIAL_FAILED')),false) as trial
+              from modeling_operational_run_dispatch d
+              left join modeling_pipeline_run pr on pr.pipeline_run_group_id=d.id
+               and pr.tenant_id=d.tenant_id and pr.run_purpose='OPERATIONAL_RUN'
+             where d.id=? and d.status in ('COMPLETED','FAILED','BLOCKED')
+             group by d.id,d.status,d.last_error_code
+            """, (row,n) -> {
+                String status;
+                if ("MODEL_RUN_CANCELLED".equals(row.getString("last_error_code"))) status="CANCELLED";
+                else if (row.getBoolean("trial")) status="COMPLETED".equals(row.getString("status")) ? "TRIAL_SUCCEEDED" : "TRIAL_FAILED";
+                else status="COMPLETED".equals(row.getString("status")) ? "SUCCEEDED" : "FAILED";
+                return new RunCompletion(status,row.getInt("model_count"));
+            },groupId).stream().findFirst();
+    }
+
+    public record RunCompletion(String status,int modelCount) {}
+
+    @Transactional
+    public Control requestRecovery(String tenant,UUID plan,UUID binding,UUID group,UUID request,Instant now) {
+        var eligible=jdbcTemplate.query("""
+            select d.status,d.cancel_requested_at,d.profile_lease_id
+              from modeling_operational_run_dispatch d
+              join modeling_plan_execution_binding b on b.id=d.binding_id and b.tenant_id=d.tenant_id
+             where d.id=? and d.tenant_id=? and d.binding_id=? and b.plan_id=? for update of d
+            """,(row,n) -> new RecoveryEligibility(row.getString("status"),row.getTimestamp("cancel_requested_at")!=null,
+                row.getObject("profile_lease_id",UUID.class)),group,tenant,binding,plan);
+        if (eligible.isEmpty()) throw failure("MODEL_OPERATIONAL_RUN_NOT_FOUND","运行实例不存在",Kind.NOT_FOUND);
+        var state=eligible.getFirst();
+        if (List.of("COMPLETED","FAILED","BLOCKED").contains(state.status())) return control(group);
+        if ((!"UNKNOWN".equals(state.status()) && !state.cancelRequested()) || state.leaseId()==null) {
+            throw failure("MODEL_RUN_RECOVERY_NOT_READY","仅已请求停止或待核验且已取得运行身份的实例可恢复确认",Kind.CONFLICT);
+        }
+        requestStopRecovery(group,request,now,true);
+        return control(group);
+    }
+
+    private record RecoveryEligibility(String status,boolean cancelRequested,UUID leaseId) {}
+
+    @Transactional
+    public void requestStopRecovery(UUID group,UUID requestId,Instant now,boolean explicit) {
+        jdbcTemplate.update("""
+            update modeling_operational_run_dispatch set
+                recovery_request_id=case when ? then ? else coalesce(recovery_request_id,?) end,
+                next_attempt_at=?,last_modified_at=?
+             where id=? and status in ('SUBMITTED','UNKNOWN','CLAIMED') and profile_lease_id is not null
+            """,explicit,requestId,requestId,Timestamp.from(now),Timestamp.from(now),group);
+    }
+
+    @Transactional
+    public Optional<StopRecovery> claimStopRecovery(Instant now) {
+        return jdbcTemplate.query("""
+            with candidate as (
+                select d.id from modeling_operational_run_dispatch d
+                 where d.status in ('SUBMITTED','UNKNOWN','CLAIMED') and d.recovery_request_id is not null
+                   and d.recovery_request_id is distinct from d.recovery_submitted_id
+                   and d.profile_lease_id is not null and (d.next_attempt_at is null or d.next_attempt_at<=?)
+                   and exists(select 1 from modeling_run_plan p where p.consumed_run_group_id=d.id)
+                 order by d.next_attempt_at nulls first,d.created_at,d.id for update skip locked limit 1
+            ) update modeling_operational_run_dispatch d set next_attempt_at=?,last_modified_at=?
+                from candidate where d.id=candidate.id returning d.id,d.recovery_request_id
+            """,(row,n) -> new StopRecovery(row.getObject("id",UUID.class),row.getObject("recovery_request_id",UUID.class)),
+            Timestamp.from(now),Timestamp.from(now.plusSeconds(60)),Timestamp.from(now)).stream().findFirst();
+    }
+
+    @Transactional
+    public void recoverySubmitted(UUID group,UUID request) {
+        jdbcTemplate.update("update modeling_operational_run_dispatch set recovery_submitted_id=? where id=? and recovery_request_id=?",
+            request,group,request);
+    }
+
+    @Transactional(readOnly=true)
+    public boolean isRecoveryRequest(UUID group,UUID request) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+            "select exists(select 1 from modeling_operational_run_dispatch where id=? and recovery_request_id=?)",
+            Boolean.class,group,request));
+    }
+
+    public record StopRecovery(UUID groupId,UUID requestId) {}
+
+    @Transactional
+    public boolean acceptEvidence(UUID groupId) {
+        return !lockTerminalRun(groupId);
+    }
+
+    /** Freeze output ownership in the existing run rows, independently of mutable task entries. */
+    @Transactional
+    public void claimOutputs(UUID groupId,com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.Target target) {
+        if (lockTerminalRun(groupId)) return;
+        var outputs=jdbcTemplate.query("""
+            select pr.id,e.target_identifier,pr.operational_output_claim_key
+              from modeling_pipeline_run pr
+              join modeling_operational_run_dispatch d on d.id=pr.pipeline_run_group_id and d.tenant_id=pr.tenant_id
+              join modeling_execution_binding_entry_snapshot e on e.binding_id=d.binding_id and e.tenant_id=pr.tenant_id
+               and e.model_spec_id=pr.model_spec_id and e.model_revision=pr.model_revision and e.model_checksum=pr.model_checksum
+               and e.implementation_revision=pr.implementation_revision and e.implementation_checksum=pr.implementation_checksum
+             where d.id=? and pr.run_purpose='OPERATIONAL_RUN'
+             order by e.target_identifier,pr.id
+            """,(row,n) -> new OutputClaim(row.getObject("id",UUID.class),row.getString("target_identifier"),
+                row.getString("operational_output_claim_key")),groupId);
+        requireCompleteOperationalScope(groupId,outputs.size());
+        for (var output:outputs) {
+            // A datasource/database/table name is reserved across plans, tenants and environment labels.
+            // Omitting schema is conservative: native dbt schema rules cannot evade the same-table claim.
+            String key=digest("model-output-v1:"+target.dataSourceId()+":"+target.database()+":"+output.identifier());
+            if (output.key()!=null && !output.key().equals(key)) {
+                throw failure("MODEL_RUN_OUTPUT_TARGET_CHANGED","运行实例的固定产出目标已经变化",Kind.CONFLICT);
+            }
+            try {
+                jdbcTemplate.update("update modeling_pipeline_run set operational_output_claim_key=? where id=?",
+                    key,output.runId());
+            } catch (DuplicateKeyException busy) {
+                var translated=failure("MODEL_OPERATIONAL_RUN_CONCURRENT","相同目标表已有运行实例，请等待该实例结束后再提交",Kind.CONFLICT);
+                translated.initCause(busy);
+                throw translated;
+            }
+        }
+    }
+
+    private record OutputClaim(UUID runId,String identifier,String key) {}
+
+    private boolean lockTerminalRun(UUID groupId) {
+        var states=jdbcTemplate.query("select status from modeling_operational_run_dispatch where id=? for update",
+            (row,n) -> row.getString(1),groupId);
+        if (states.isEmpty()) throw failure("MODEL_OPERATIONAL_RUN_NOT_FOUND","运行实例不存在",Kind.NOT_FOUND);
+        return List.of("COMPLETED","FAILED","BLOCKED").contains(states.getFirst());
     }
 
     @Transactional
@@ -1115,13 +1337,13 @@ public class PlanOperationalRunRepository {
                    and other.target_identifier=requested.target_identifier
                   join modeling_plan_execution_binding prior
                     on prior.id=other.binding_id and prior.tenant_id=other.tenant_id
-                   and prior.plan_id=? and prior.environment=? and prior.execution_target_key=?
+                   and prior.environment=? and prior.execution_target_key=?
                   join modeling_pipeline_run claim
                     on claim.tenant_id=prior.tenant_id and claim.execution_binding_id=prior.id
                    and claim.run_purpose='OPERATIONAL_RUN' and claim.operational_active_claim_key is not null
                  where requested.tenant_id=? and requested.binding_id=?
             )
-            """, Boolean.class, binding.planId(), binding.environment(), binding.executionTargetKey(),
+            """, Boolean.class, binding.environment(), binding.executionTargetKey(),
             binding.tenantId(), binding.id()));
     }
 

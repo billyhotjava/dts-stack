@@ -37,7 +37,13 @@ public class OdsTargetSchemaInspector {
             String table,
             String fingerprint,
             Instant inspectedAt,
-            OdsSchemaDiff.Table structure) {}
+            OdsSchemaDiff.Table structure,
+            java.util.UUID dataSourceId) {
+        public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
+            OdsSchemaDiff.Table structure) {
+            this(database, schema, table, fingerprint, inspectedAt, structure, null);
+        }
+    }
 
     public Map<String, Observation> inspect(List<String> identifiers) {
         var target = targets.resolveRuntimeTarget();
@@ -334,7 +340,8 @@ select c.relname, a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod) as p
                                 name,
                                 hash(canonical),
                                 inspectedAt,
-                                table));
+                                table,
+                                target.dataSourceId()));
             }
             return Map.copyOf(result);
         } finally {

@@ -86,6 +86,33 @@ public class ModelLifecycleRepository {
             .findFirst();
     }
 
+    /** Trust only mapping hashes actually stored in this model's immutable implementation revisions. */
+    public java.util.Set<String> savedReferenceCodeSnapshots(String tenantId, UUID modelSpecId, java.util.Set<String> hashes) {
+        if (hashes.isEmpty()) return java.util.Set.of();
+        if (hashes.size() > 32) throw new IllegalArgumentException("At most 32 reference snapshots are supported");
+        String sql = """
+            select distinct (literal.value #>> '{}')::jsonb #>> '{snapshot,checksum}' as checksum
+              from modeling_model_implementation i
+              join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id and r.implementation_id=i.id
+              cross join lateral jsonb_path_query(r.settings_json,
+                '$.** ? (@.kind == "CALL" && @.function == "MAP_REFERENCE_CODE").arguments[1].value') literal(value)
+             where i.tenant_id=? and i.model_spec_id=?
+               and (literal.value #>> '{}')::jsonb #>> '{snapshot,checksum}' in (%s)
+            """.formatted(String.join(",", java.util.Collections.nCopies(hashes.size(), "?")));
+        return jdbcTemplate.query(connection -> {
+            var statement = connection.prepareStatement(sql);
+            statement.setQueryTimeout(5);
+            statement.setString(1, tenantId); statement.setObject(2, modelSpecId);
+            int position = 3;
+            for (String hash : hashes) statement.setString(position++, hash);
+            return statement;
+        }, rows -> {
+            java.util.Set<String> found = new java.util.HashSet<>();
+            while (rows.next()) found.add(rows.getString("checksum"));
+            return java.util.Set.copyOf(found);
+        });
+    }
+
     /** Resolves the immutable implementation selected by one candidate entry, never the editor head. */
     public Optional<ImplementationView> findCandidateImplementation(String tenantId, UUID candidateId, UUID entryId) {
         List<ImplementationView> found = jdbcTemplate.query(

@@ -303,6 +303,15 @@ const registerCustomNodes = (() => {
 					});
 					return rect;
 				},
+				updateLabel(_cfg: unknown, item: Item) {
+					// The card already owns its title; the inherited updater would add a second label.
+					const model = item.getModel() as LineageNodeModel;
+					const group = item.getContainer();
+					group
+						.find((shape) => shape.get("name") === "card-title")!
+						.attr("text", model.label.length > 22 ? `${model.label.slice(0, 21)}…` : model.label);
+					group.find((shape) => shape.get("name") === "card-sub")!.attr("text", `${model.subTitle} · ${model.detail}`);
+				},
 				setState(name, value, item) {
 					if (!item) return;
 					const group = item.getContainer();

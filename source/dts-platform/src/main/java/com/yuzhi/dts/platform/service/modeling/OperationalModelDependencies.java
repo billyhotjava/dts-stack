@@ -113,5 +113,42 @@ public class OperationalModelDependencies {
     public record Pin(UUID modelSpecId, int modelRevision, String modelChecksum,
         int implementationRevision, String implementationChecksum, String dbtUniqueId) {}
     public record Relation(Pin pin, String executionTargetKey, String adapter,
-        String databaseName, String schemaName, String identifier, boolean available) {}
+        String databaseName, String schemaName, String identifier, boolean available,UUID dataRunGroupId,java.time.Instant observedAt) {
+        public Relation(Pin pin,String target,String adapter,String database,String schema,String identifier,boolean available) {
+            this(pin,target,adapter,database,schema,identifier,available,null,null);
+        }
+    }
+
+    public List<Relation> forBinding(String tenant,UUID plan,UUID binding,List<Pin> requested) {
+        var pins=checkedPins(tenant,plan,requested);
+        return checkedRelations(pins,snapshots.findBindingDependencyRelations(tenant,binding,pins.keySet().stream().sorted().toList()));
+    }
+
+    public List<Relation> forPreview(String tenant,UUID plan,String environment,List<Pin> requested) {
+        var pins=checkedPins(tenant,plan,requested);
+        return checkedRelations(pins,snapshots.findPreviewDependencyRelations(tenant,environment,properties.getExecutionTargetKey(),
+            pins.keySet().stream().sorted().toList()));
+    }
+
+    private Map<UUID,Pin> checkedPins(String tenant,UUID plan,List<Pin> requested) {
+        if(requested.size()>100) throw unavailable("一次计划最多引用100个外部模型");
+        var pins=new LinkedHashMap<UUID,Pin>();
+        for(var pin:requested) {
+            var previous=pins.putIfAbsent(pin.modelSpecId(),pin);
+            if(previous!=null && !previous.equals(pin)) throw unavailable("上游模型包含冲突的固定版本");
+        }
+        access.requireModels(tenant,plan,pins.keySet());
+        return pins;
+    }
+
+    private List<Relation> checkedRelations(Map<UUID,Pin> pins,List<Relation> rows) {
+        if(rows.size()!=pins.size()) throw unavailable("外部上游尚无当前环境的可用数据结果");
+        for(var row:rows) {
+            var pin=pins.remove(row.pin().modelSpecId());
+            if(!row.pin().equals(pin) || !row.available() || row.dataRunGroupId()==null || row.observedAt()==null
+                || !properties.getExecutionTargetKey().equals(row.executionTargetKey())
+                || !properties.getAdapter().equalsIgnoreCase(row.adapter())) throw unavailable("外部上游版本、数据结果或运行目标已变化");
+        }
+        return List.copyOf(rows);
+    }
 }

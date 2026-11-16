@@ -123,10 +123,9 @@ describe("AdvancedDbtWorkspace unified authoring view", () => {
 	it("edits the shared file state without calling a second API owner", async () => {
 		const value = props({ dirty: true });
 		await render(value);
-		const fileButton = Array.from(container.querySelectorAll("button")).find((item) =>
-			item.textContent?.includes("models/project.sql"),
-		);
-		act(() => fileButton?.click());
+		const fileButton = container.querySelector<HTMLElement>('[aria-label="models/project.sql"]');
+		expect(fileButton).not.toBeNull();
+		await act(async () => fileButton?.click());
 		const editor = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="编辑 models/project.sql"]');
 		expect(editor?.disabled).toBe(false);
 		act(() => {

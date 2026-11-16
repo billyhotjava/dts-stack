@@ -85,7 +85,7 @@ _LEGACY_RUNTIME_CERTIFICATION_KEYS = frozenset(
 )
 # Optional: absent means the ordinary "build". "run-empty" creates release-build table
 # structures without reading upstream data (dbt run --empty --full-refresh).
-_OPTIONAL_RUNTIME_SPEC_KEYS = frozenset({"dbtCommand", "executionBudget"})
+_OPTIONAL_RUNTIME_SPEC_KEYS = frozenset({"dbtCommand", "executionBudget", "executionPlan"})
 _DBT_COMMANDS = frozenset({"build", "run", "run-empty"})
 _RUNTIME_SPEC_KEYS = (
     _BASE_RUNTIME_SPEC_KEYS
@@ -112,6 +112,10 @@ _WRAPPER_FAILURE_CODE = re.compile(r'"code"\s*:\s*"([A-Z][A-Z0-9_]{2,63})"')
 _SECRET_ASSIGNMENT = re.compile('(?i)(\\b[A-Za-z0-9_-]*(?:password|passwd|secret|token|api[_-]?key)[A-Za-z0-9_-]*["\']?\\s*[=:]\\s*)("(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|[^\\s,}]+)')
 _URI_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/\s:@]+:[^/@\s]+@")
 _AUTHORIZATION = re.compile(r"(?i)(authorization[\"']?\s*[=:]\s*)(\"[^\"]*\"|[^,}\r\n]+)")
+_DATABASE_DIAGNOSTIC = re.compile(r"(?i)database error|invalid input syntax|value too long|numeric field overflow|(?:^|\s)(?:detail|context|line [0-9]+):")
+_PARSER_FAILURE = re.compile(r"DTS_PARSE_(DATE|DECIMAL|TIMESTAMP)_INVALID_[0-9]+")
+_ORDER_FAILURE = re.compile(r"DTS_(DEDUP|WINDOW)_ORDER_CONFLICT_[0-9]+")
+_REFERENCE_FAILURE = re.compile(r"DTS_REFERENCE_CODE_(UNMATCHED|MISSING)_[0-9]+")
 _DBT_FAILURE_XCOM_KEY = "dts_dbt_process_failure"
 _DBT_FAILURE_KEYS = frozenset({"pipelineRunGroupId", "projectBundleChecksum", "exitCode", "errorCode"})
 _DOCKER_ENGINE_TIMEOUT_SECONDS = 12.0
@@ -144,6 +148,7 @@ class _DbtOutputRelay:
         self._stream = stream
         self._lines = 0
         self.failure_code: str | None = None
+        self._database_error = False
         self._thread = threading.Thread(
             target=self._drain,
             name="dts-dbt-output",
@@ -168,10 +173,19 @@ class _DbtOutputRelay:
         line = _ANSI_ESCAPE.sub("", raw).rstrip()
         if not line.strip():
             return
-        if self.failure_code is None and _WRAPPER_FAILURE.search(line):
+        if _WRAPPER_FAILURE.search(line):
             matched = _WRAPPER_FAILURE_CODE.search(line)
-            if matched:
+            if matched and (self.failure_code is None or matched.group(1) == "DBT_MANAGED_STOP_UNCONFIRMED"):
                 self.failure_code = matched.group(1)
+        parsed_failure = _PARSER_FAILURE.search(line)
+        if self.failure_code is None and parsed_failure:
+            self.failure_code = f"MODEL_PARSE_{parsed_failure.group(1)}_INVALID"
+        order_failure = _ORDER_FAILURE.search(line)
+        if self.failure_code is None and order_failure:
+            self.failure_code = f"MODEL_{order_failure.group(1)}_ORDER_CONFLICT"
+        reference_failure = _REFERENCE_FAILURE.search(line)
+        if self.failure_code is None and reference_failure:
+            self.failure_code = f"MODEL_REFERENCE_CODE_{reference_failure.group(1)}"
         self._lines += 1
         if self._lines > _DBT_OUTPUT_MAX_LINES:
             if self._lines == _DBT_OUTPUT_MAX_LINES + 1:
@@ -183,6 +197,11 @@ class _DbtOutputRelay:
         line = _SECRET_ASSIGNMENT.sub(r"\1***", line)
         line = _URI_CREDENTIALS.sub(r"\1***:***@", line)
         line = _AUTHORIZATION.sub(r"\1***", line)
+        if _DATABASE_DIAGNOSTIC.search(line):
+            self._database_error = True
+        if self._database_error:
+            # Database diagnostics and following SQL excerpts can contain original business values.
+            line = "[database diagnostic omitted; inspect the structured run error code]"
         if len(line) > _DBT_OUTPUT_MAX_LINE_CHARS:
             line = line[:_DBT_OUTPUT_MAX_LINE_CHARS] + " ...(truncated)"
         LOG.info("dbt | %s", line)
@@ -342,6 +361,21 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, Any]:
         raise ValueError("dbtCommand is invalid")
     if dbt_command == "run-empty" and purpose != "RELEASE_BUILD":
         raise ValueError("run-empty is only supported for release builds")
+    execution_plan = runtime_spec.get("executionPlan")
+    if execution_plan is not None:
+        if purpose != "OPERATIONAL_RUN" or not isinstance(execution_plan, dict) or set(execution_plan) != {"id", "checksum", "mode", "expiresAt"}:
+            raise ValueError("executionPlan is invalid")
+        execution_plan = {
+            "id": _uuid_text(execution_plan["id"], "executionPlan id"),
+            "checksum": _checksum(execution_plan["checksum"], "executionPlan checksum"),
+            "mode": execution_plan["mode"],
+            "expiresAt": _required_text(execution_plan["expiresAt"], "executionPlan expiresAt"),
+        }
+        if execution_plan["mode"] not in {"TRIAL", "INITIALIZE", "INCREMENTAL", "BACKFILL"}:
+            raise ValueError("executionPlan mode is invalid")
+        expires = datetime.fromisoformat(execution_plan["expiresAt"].replace("Z", "+00:00"))
+        if expires.tzinfo is None:
+            raise ValueError("executionPlan expiry must contain timezone")
     normalized = {
         "pipelineRunGroupId": _uuid_text(
             runtime_spec["pipelineRunGroupId"], "pipelineRunGroupId"
@@ -367,6 +401,8 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, Any]:
     }
     if dbt_command != "build":
         normalized["dbtCommand"] = dbt_command
+    if execution_plan is not None:
+        normalized["executionPlan"] = execution_plan
     return normalized
 
 
@@ -426,6 +462,9 @@ def _build_docker_command(
         str(runtime["executionBudget"]["timeoutSeconds"]),
         str(runtime["executionBudget"]["threads"]),
     ]
+    if "executionPlan" in runtime:
+        plan = runtime["executionPlan"]
+        command.extend([plan["id"], plan["checksum"], plan["mode"]])
     return command
 
 
@@ -433,6 +472,8 @@ def _build_runtime_stop_command(
     container_name: str,
     lease_id: str,
     project_container_root: str,
+    *,
+    process_only: bool = False,
 ) -> list[str]:
     safe_container = _safe_name(container_name, "dbt runtime container name")
     if safe_container != _DBT_RUNTIME_CONTAINER_DEFAULT:
@@ -447,7 +488,7 @@ def _build_runtime_stop_command(
         "docker", "--host", _DOCKER_ENGINE_HOST, "exec",
         safe_container,
         "/bin/sh", str(project_root / _DBT_RUNTIME_WRAPPER),
-        "stop", _uuid_text(lease_id, "profileLeaseId"),
+        "stop-process" if process_only else "stop", _uuid_text(lease_id, "profileLeaseId"),
     ]
 
 
@@ -542,6 +583,8 @@ def _stop_dbt_execution(
     container_name: str,
     lease_id: str,
     project_container_root: str,
+    *,
+    process_only: bool = False,
 ) -> None:
     inspected = _inspect_dbt_runtime_container(container_name)
     if inspected is None:
@@ -554,6 +597,7 @@ def _stop_dbt_execution(
             container_name,
             lease_id,
             project_container_root,
+            process_only=process_only,
         ),
         check=True,
         timeout=(
@@ -843,7 +887,11 @@ def _dbt_build_task(**context: Any) -> None:
     process = None
     relay = None
     deadline = time.monotonic() + runtime["executionBudget"]["timeoutSeconds"]
+    next_renew = time.monotonic() + renew_interval
+    planned = "executionPlan" in runtime
     try:
+        if planned:
+            _check_run_control(runtime)
         process = subprocess.Popen(
             command,
             stdout=subprocess.PIPE,
@@ -860,10 +908,14 @@ def _dbt_build_task(**context: Any) -> None:
             if remaining <= 0:
                 raise DbtBuildProcessError(124, "DBT_EXECUTION_TIMEOUT")
             try:
-                return_code = process.wait(timeout=min(renew_interval, remaining))
+                return_code = process.wait(timeout=min(5.0 if planned else renew_interval, remaining, max(0.1, next_renew - time.monotonic())))
             except subprocess.TimeoutExpired:
                 if time.monotonic() >= deadline:
                     raise DbtBuildProcessError(124, "DBT_EXECUTION_TIMEOUT")
+                if planned:
+                    _check_run_control(runtime)
+                if time.monotonic() < next_renew:
+                    continue
                 renewed = _platform_request(
                     "/api/internal/modeling/materialization/profile-leases/"
                     f"{lease_id}/renew",
@@ -873,6 +925,7 @@ def _dbt_build_task(**context: Any) -> None:
                     lease_id,
                     "renew",
                 )
+                next_renew = time.monotonic() + renew_interval
                 continue
             if return_code != 0:
                 if relay is not None:
@@ -926,6 +979,12 @@ def _dbt_build_task(**context: Any) -> None:
                     + type(cleanup_failure).__name__
                 )
         if cleanup_failures:
+            context["ti"].xcom_push(key=_DBT_FAILURE_XCOM_KEY, value={
+                "pipelineRunGroupId": runtime["pipelineRunGroupId"],
+                "projectBundleChecksum": runtime["projectBundleChecksum"],
+                "exitCode": failure.returncode if isinstance(failure, DbtBuildProcessError) else -1,
+                "errorCode": "DBT_MANAGED_STOP_UNCONFIRMED",
+            })
             LOG.error(
                 "event=dbt_materialization_cleanup_unconfirmed failures=%s",
                 ",".join(cleanup_failures),
@@ -938,6 +997,20 @@ def _dbt_build_task(**context: Any) -> None:
         if relay is not None:
             relay.finish()
         raise
+
+
+def _check_run_control(runtime: dict[str, Any]) -> None:
+    if _run_control(runtime)["cancelRequested"]:
+        raise DbtBuildProcessError(130, "MODEL_RUN_CANCELLED")
+
+
+def _run_control(runtime: dict[str, Any]) -> dict[str, Any]:
+    control = _platform_request(
+        f"/api/internal/modeling/execution-bindings/run-groups/{runtime['pipelineRunGroupId']}/control", method="GET",
+    )
+    if not isinstance(control, dict) or type(control.get("cancelRequested")) is not bool:
+        raise RuntimeError("operational run control response is invalid")
+    return control
 
 
 def _read_dbt_failure(task_instance: Any, identity: dict[str, Any]) -> dict[str, Any] | None:
@@ -971,7 +1044,8 @@ def _sync_manifest_and_probe_task(**context: Any) -> None:
         receipt = _read_dbt_failure(context["ti"], runtime)
         if (receipt is None or receipt["exitCode"] in {20, 21, 64, 126, 127}
                 or (receipt["errorCode"] or "").startswith("DBT_RUNTIME_")
-                or receipt["errorCode"] == "DBT_PROCESS_NO_ARTIFACTS"):
+                or receipt["errorCode"] in {"DBT_PROCESS_NO_ARTIFACTS", "DBT_MANAGED_STOP_UNCONFIRMED"}
+                or runtime.get("executionPlan", {}).get("mode") == "TRIAL"):
             from airflow.exceptions import AirflowSkipException
             raise AirflowSkipException("dbt startup failed; preserve the process failure instead of reading stale artifacts")
     group_id = runtime["pipelineRunGroupId"]
@@ -982,7 +1056,7 @@ def _sync_manifest_and_probe_task(**context: Any) -> None:
     )
     _platform_request(
         f"/api/internal/modeling/{owner}/run-groups/"
-        f"{group_id}/sync-probe",
+        f"{group_id}/" + ("trial-results" if runtime.get("executionPlan", {}).get("mode") == "TRIAL" else "sync-probe"),
         payload={
             "runPurpose": runtime["runPurpose"],
             "projectBundleChecksum": runtime["projectBundleChecksum"],
@@ -995,6 +1069,8 @@ def _finalize_task(**context: Any) -> None:
     dag_run = context["dag_run"]
     runtime = None
     succeeded = False
+    stop_confirmed = False
+    release_profile = False
     try:
         raw_runtime = task_instance.xcom_pull(task_ids=_PREPARE_TASK_ID)
         if raw_runtime is not None:
@@ -1037,26 +1113,53 @@ def _finalize_task(**context: Any) -> None:
                 receipt = None
             if receipt is not None:
                 payload["dbtFailure"] = receipt
-        _platform_request(
+        # Confirm termination before releasing the server-side output claim/profile.
+        # A failed stop must retain the lease for controlled recovery.
+        stop_confirmed = runtime is None
+        if runtime is not None:
+            try:
+                _stop_dbt_execution(
+                    _dbt_runtime_container_name(), runtime["profileLeaseId"],
+                    os.getenv("DTS_DBT_PROJECT_CONTAINER_ROOT", _DBT_PROJECT_CONTAINER_ROOT_DEFAULT),
+                    process_only=bool(runtime.get("executionPlan")),
+                )
+                stop_confirmed = True
+                if runtime.get("executionPlan"):
+                    payload["stoppedLeaseId"] = runtime["profileLeaseId"]
+                if payload.get("dbtFailure", {}).get("errorCode") == "DBT_MANAGED_STOP_UNCONFIRMED":
+                    payload["dbtFailure"]["errorCode"] = "MODEL_DBT_EXECUTION_FAILED_AFTER_STOP"
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                succeeded = False
+                payload = {"outcome": "FAILED", "dbtFailure": {
+                    "pipelineRunGroupId": runtime["pipelineRunGroupId"],
+                    "projectBundleChecksum": runtime["projectBundleChecksum"],
+                    "exitCode": -1, "errorCode": "DBT_MANAGED_STOP_UNCONFIRMED",
+                }}
+                LOG.error("event=dbt_finalize_stop_unconfirmed run_group=%s", runtime["pipelineRunGroupId"])
+        if stop_confirmed and runtime is not None and runtime.get("executionPlan") and not succeeded:
+            if _run_control(runtime)["cancelRequested"]:
+                payload["dbtFailure"] = {
+                    "pipelineRunGroupId": runtime["pipelineRunGroupId"],
+                    "projectBundleChecksum": runtime["projectBundleChecksum"],
+                    "exitCode": 130, "errorCode": "MODEL_RUN_CANCELLED",
+                }
+        endpoint = "trial-finalize" if runtime is not None and runtime.get("executionPlan", {}).get("mode") == "TRIAL" else "finalize"
+        finalized = _platform_request(
             (
                 "/api/internal/modeling/materialization/run-groups/"
                 if identity["runPurpose"] == "RELEASE_BUILD"
                 else
                 "/api/internal/modeling/execution-bindings/run-groups/"
             )
-            + f"{identity['pipelineRunGroupId']}/finalize",
+            + f"{identity['pipelineRunGroupId']}/{endpoint}",
             payload=payload,
         )
+        successful_statuses = {"BUILT"} if identity["runPurpose"] == "RELEASE_BUILD" else {"SUCCEEDED", "TRIAL_SUCCEEDED"}
+        terminal_statuses = successful_statuses | ({"FAILED"} if identity["runPurpose"] == "RELEASE_BUILD" else {"FAILED", "CANCELLED", "TRIAL_FAILED"})
+        release_profile = isinstance(finalized, dict) and finalized.get("status") in terminal_statuses
+        succeeded = isinstance(finalized, dict) and finalized.get("status") in successful_statuses
     finally:
-        if runtime is not None:
-            _stop_dbt_execution(
-                _dbt_runtime_container_name(),
-                runtime["profileLeaseId"],
-                os.getenv(
-                    "DTS_DBT_PROJECT_CONTAINER_ROOT",
-                    _DBT_PROJECT_CONTAINER_ROOT_DEFAULT,
-                ),
-            )
+        if runtime is not None and stop_confirmed and release_profile:
             _platform_request(
                 "/api/internal/modeling/materialization/profile-leases/"
                 f"{runtime['profileLeaseId']}",
@@ -1064,6 +1167,49 @@ def _finalize_task(**context: Any) -> None:
             )
     if not succeeded:
         raise RuntimeError("materialization upstream task failed")
+
+
+def _recover_operational_run(**context: Any) -> None:
+    supplied = getattr(context["dag_run"], "conf", None)
+    if not isinstance(supplied, dict) or set(supplied) != {"pipelineRunGroupId", "recoveryRequestId"}:
+        raise ValueError("managed recovery identity is invalid")
+    group = _uuid_text(supplied["pipelineRunGroupId"], "pipelineRunGroupId")
+    request_id = _uuid_text(supplied["recoveryRequestId"], "recoveryRequestId")
+    identity = _platform_request(
+        f"/api/internal/modeling/execution-bindings/run-groups/{group}/recovery/{request_id}", method="GET",
+    )
+    if identity.get("pipelineRunGroupId") != group:
+        raise ValueError("managed recovery context does not match")
+    if identity.get("status") in {"SUCCEEDED", "FAILED", "CANCELLED", "TRIAL_SUCCEEDED", "TRIAL_FAILED"}:
+        return
+    lease = _uuid_text(identity.get("profileLeaseId"), "profileLeaseId")
+    checksum = _checksum(identity.get("projectBundleChecksum"), "projectBundleChecksum")
+    if identity.get("mode") not in {"TRIAL", "INITIALIZE", "INCREMENTAL", "BACKFILL"} or type(identity.get("cancelRequested")) is not bool:
+        raise ValueError("managed recovery scope is invalid")
+    _stop_dbt_execution(_dbt_runtime_container_name(), lease,
+                        os.getenv("DTS_DBT_PROJECT_CONTAINER_ROOT", _DBT_PROJECT_CONTAINER_ROOT_DEFAULT), process_only=True)
+    endpoint = "trial-finalize" if identity["mode"] == "TRIAL" else "finalize"
+    result = _platform_request(f"/api/internal/modeling/execution-bindings/run-groups/{group}/{endpoint}", payload={
+        "outcome": "FAILED", "stoppedLeaseId": lease,
+        "dbtFailure": {"pipelineRunGroupId": group, "projectBundleChecksum": checksum, "exitCode": 130,
+                       "errorCode": "MODEL_RUN_CANCELLED" if identity["cancelRequested"] else "MODEL_OPERATIONAL_EXECUTION_INTERRUPTED"},
+    })
+    if result.get("pipelineRunGroupId") != group or result.get("status") not in {
+        "SUCCEEDED", "FAILED", "CANCELLED", "TRIAL_SUCCEEDED", "TRIAL_FAILED"
+    }:
+        raise RuntimeError("managed recovery could not confirm the committed outcome")
+
+
+def build_dbt_recovery_dag():
+    from airflow import DAG
+    from airflow.operators.python import PythonOperator
+    import pendulum
+
+    dag = DAG(dag_id="dts_model_run_recovery", schedule=None, catchup=False, is_paused_upon_creation=False,
+              start_date=pendulum.datetime(2024, 1, 1, tz="UTC"), max_active_runs=4, tags=["model-stop-recovery"])
+    with dag:
+        PythonOperator(task_id="confirm_stop_and_reconcile", python_callable=_recover_operational_run, retries=0)
+    return dag
 
 
 def build_dbt_dag(

@@ -118,14 +118,11 @@ class PlanOperationalRuntimeSpecServiceTest {
             mock(PlanOperationalRunRepository.class);
         DbtRuntimeProfileLeaseService leases =
             mock(DbtRuntimeProfileLeaseService.class);
+        var service=new PlanOperationalRuntimeSpecService(runs,tokens,leases,properties,Clock.fixed(NOW,ZoneOffset.UTC));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planDocuments",
+            mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class));
         return new Fixture(
-            new PlanOperationalRuntimeSpecService(
-                runs,
-                tokens,
-                leases,
-                properties,
-                Clock.fixed(NOW, ZoneOffset.UTC)
-            ),
+            service,
             runs,
             tokens,
             leases

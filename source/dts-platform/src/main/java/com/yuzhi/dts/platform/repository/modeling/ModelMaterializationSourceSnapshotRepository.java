@@ -159,20 +159,35 @@ public class ModelMaterializationSourceSnapshotRepository {
 
     /** One bounded query; newest physical evidence wins before checking the requested version. */
     public List<Relation> findOperationalDependencyRelations(UUID groupId, List<UUID> modelIds) {
+        return findDependencyRelations("""
+            select d.tenant_id,b.environment,d.execution_target_key from modeling_operational_run_dispatch d
+            join modeling_plan_execution_binding b on b.tenant_id=d.tenant_id and b.id=d.binding_id
+             and b.desired_scope_checksum=d.scope_checksum and b.execution_target_key=d.execution_target_key where d.id=?
+            """,List.of(groupId),modelIds);
+    }
+
+    public List<Relation> findBindingDependencyRelations(String tenant,UUID binding,List<UUID> modelIds) {
+        return findDependencyRelations("""
+            select tenant_id,environment,execution_target_key from modeling_plan_execution_binding
+            where tenant_id=? and id=? and deployment_status='ACTIVE' and deployed_checksum=desired_deployment_checksum
+            """,List.of(tenant,binding),modelIds);
+    }
+
+    public List<Relation> findPreviewDependencyRelations(String tenant,String environment,String target,List<UUID> modelIds) {
+        return findDependencyRelations("select ?::varchar as tenant_id,?::varchar as environment,?::varchar as execution_target_key",
+            List.of(tenant,environment,target),modelIds);
+    }
+
+    private List<Relation> findDependencyRelations(String runtime,List<Object> parameters,List<UUID> modelIds) {
         if (modelIds.isEmpty()) return List.of();
         String placeholders = String.join(",", java.util.Collections.nCopies(modelIds.size(), "?"));
         String sql = """
-            with runtime as (
-                select d.tenant_id, b.environment, d.execution_target_key
-                  from modeling_operational_run_dispatch d
-                  join modeling_plan_execution_binding b on b.tenant_id=d.tenant_id and b.id=d.binding_id
-                   and b.desired_scope_checksum=d.scope_checksum and b.execution_target_key=d.execution_target_key
-                 where d.id=?
-            ), ranked as (
+            with runtime as (%s), ranked as (
                 select o.model_spec_id, o.model_revision, o.model_checksum,
                        o.implementation_revision, o.implementation_checksum,
                        coalesce(ce.dbt_unique_id, be.dbt_unique_id) as dbt_unique_id,
                        runtime.execution_target_key, o.adapter, o.database_name, o.schema_name, o.identifier,
+                       o.pipeline_run_group_id as data_run_group_id,o.observed_at as data_observed_at,
                        (o.verified and o.relation_exists and exists (
                            select 1 from modeling_model_implementation i
                            join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id
@@ -184,7 +199,7 @@ public class ModelMaterializationSourceSnapshotRepository {
                             where i.tenant_id=o.tenant_id and i.model_spec_id=o.model_spec_id
                        ) and ((o.run_purpose='RELEASE_BUILD' and c.origin not in ('STRUCTURE_BUILD','SCHEMA_ONLY_INTENT')
                                 and d.status='COMPLETED' and p.status in ('BUILT','SUCCEEDED'))
-                           or (o.run_purpose='OPERATIONAL_RUN' and od.status='COMPLETED' and p.status='SUCCEEDED'))
+                           or (o.run_purpose='OPERATIONAL_RUN' and od.status in ('COMPLETED','FAILED') and p.status='SUCCEEDED'))
                          and not exists (
                            select 1 from modeling_ods_generation_fence f where f.tenant_id=o.tenant_id
                             and f.model_spec_id=o.model_spec_id and f.execution_target_key=runtime.execution_target_key
@@ -217,15 +232,17 @@ public class ModelMaterializationSourceSnapshotRepository {
                      or (o.run_purpose='OPERATIONAL_RUN' and b.environment=runtime.environment
                          and od.execution_target_key=runtime.execution_target_key))
             ) select * from ranked where rank=1 order by model_spec_id
-            """.formatted(placeholders);
+            """.formatted(runtime,placeholders);
         List<Object> arguments = new java.util.ArrayList<>();
-        arguments.add(groupId);
+        arguments.addAll(parameters);
         arguments.addAll(modelIds);
         return jdbcTemplate.query(sql, (row, number) -> new Relation(
             new Pin(row.getObject("model_spec_id", UUID.class), row.getInt("model_revision"), row.getString("model_checksum"),
                 row.getInt("implementation_revision"), row.getString("implementation_checksum"), row.getString("dbt_unique_id")),
             row.getString("execution_target_key"), row.getString("adapter"), row.getString("database_name"),
-            row.getString("schema_name"), row.getString("identifier"), row.getBoolean("available")), arguments.toArray());
+            row.getString("schema_name"), row.getString("identifier"), row.getBoolean("available"),
+            row.getObject("data_run_group_id",UUID.class),java.util.Optional.ofNullable(row.getTimestamp("data_observed_at"))
+                .map(java.sql.Timestamp::toInstant).orElse(null)), arguments.toArray());
     }
 
     /** Resolves a published upstream receipt at all six pins, even after its editor head has advanced. */
