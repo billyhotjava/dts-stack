@@ -1,13 +1,13 @@
+import {} from "@ant-design/icons";
+import { Button, Card, Modal, Tabs, Tag, Typography } from "antd";
+import type { ColumnsType } from "antd/es/table";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button, Card, Modal, Tabs, Tag, Typography } from "antd";
-import { actionColumn, CompactTable } from "@/components/table";
-import type { ColumnsType } from "antd/es/table";
-import {} from "@ant-design/icons";
-import { PageHeader } from "@/components/page-header";
-import { writeTextToClipboard } from "@/utils/clipboard";
 import { createToken, deleteToken, listMyTokens } from "@/api/platformApi";
+import { PageHeader } from "@/components/page-header";
+import { actionColumn, CompactTable } from "@/components/table";
 import { useUserRoles } from "@/store/userStore";
+import { writeTextToClipboard } from "@/utils/clipboard";
 import { ExternalAppsPanel } from "./external-apps/ExternalAppsPanel";
 import { hasOpAdminRole } from "./external-apps/labels";
 
@@ -151,9 +151,7 @@ export default function Page() {
 							</Card>
 						),
 					},
-					...(isOpAdmin
-						? [{ key: "external-apps", label: "外部应用", children: <ExternalAppsPanel /> }]
-						: []),
+					...(isOpAdmin ? [{ key: "external-apps", label: "外部应用", children: <ExternalAppsPanel /> }] : []),
 				]}
 			/>
 

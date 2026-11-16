@@ -151,7 +151,11 @@ async function call<T>(run: (http: AxiosInstance) => Promise<{ data: Envelope<T>
 		const response = await run(client);
 		const body = response.data;
 		if (!body || typeof body !== "object" || body.status !== 200) {
-			throw new ExternalAppsApiError("rejected", body?.message || "数据服务返回了无法识别的结果", body?.code ?? undefined);
+			throw new ExternalAppsApiError(
+				"rejected",
+				body?.message || "数据服务返回了无法识别的结果",
+				body?.code ?? undefined,
+			);
 		}
 		return body.data;
 	} catch (error) {

@@ -7,7 +7,7 @@ import { ExternalAppDetailDrawer } from "./ExternalAppDetailDrawer";
 import {
 	type AppCreateInput,
 	type ExternalAppListItem,
-	ExternalAppsApiError,
+	type ExternalAppsApiError,
 	externalAppsApi,
 	type PageResult,
 } from "./externalAppsApi";
@@ -35,7 +35,12 @@ export function ExternalAppsPanel() {
 	const load = useCallback(async () => {
 		setState((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
 		try {
-			const result = await externalAppsApi.list({ keyword: keyword.trim() || undefined, status, page, size: PAGE_SIZE });
+			const result = await externalAppsApi.list({
+				keyword: keyword.trim() || undefined,
+				status,
+				page,
+				size: PAGE_SIZE,
+			});
 			setState({ phase: "ready", page: result });
 		} catch (error) {
 			setState({ phase: "error", error: error as ExternalAppsApiError });
@@ -83,7 +88,11 @@ export function ExternalAppsPanel() {
 			title: "已授权接口",
 			dataIndex: "grants",
 			render: (grants: string[]) =>
-				grants?.length ? grants.map((code) => <Tag key={code}>{API_LABELS[code] ?? code}</Tag>) : <Text type="secondary">未授权</Text>,
+				grants?.length ? (
+					grants.map((code) => <Tag key={code}>{API_LABELS[code] ?? code}</Tag>)
+				) : (
+					<Text type="secondary">未授权</Text>
+				),
 		},
 		{ title: "有效令牌", dataIndex: "activeTokenCount", width: 90 },
 		{
@@ -243,7 +252,14 @@ function CreateAppModal({
 	};
 
 	return (
-		<Modal open={open} title="新建外部应用" onCancel={onClose} onOk={() => void submit()} confirmLoading={saving} destroyOnClose>
+		<Modal
+			open={open}
+			title="新建外部应用"
+			onCancel={onClose}
+			onOk={() => void submit()}
+			confirmLoading={saving}
+			destroyOnClose
+		>
 			<Form form={form} layout="vertical" preserve={false}>
 				<Form.Item
 					name="appCode"
@@ -256,7 +272,11 @@ function CreateAppModal({
 				>
 					<Input placeholder="例如 oa" maxLength={64} />
 				</Form.Item>
-				<Form.Item name="appName" label="应用名称" rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}>
+				<Form.Item
+					name="appName"
+					label="应用名称"
+					rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}
+				>
 					<Input placeholder="例如 办公系统" maxLength={128} />
 				</Form.Item>
 				<Form.Item name="ownerUnit" label="所属单位">

@@ -35,7 +35,10 @@ export function checkCidr(raw: string): CidrCheck {
 }
 
 /** Parses the textarea (one entry per line, or comma separated). */
-export function parseCidrLines(text: string): { values: string[]; errors: { line: number; value: string; reason: string }[] } {
+export function parseCidrLines(text: string): {
+	values: string[];
+	errors: { line: number; value: string; reason: string }[];
+} {
 	const values: string[] = [];
 	const errors: { line: number; value: string; reason: string }[] = [];
 	text

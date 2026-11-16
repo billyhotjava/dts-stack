@@ -1,4 +1,20 @@
-import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Input, InputNumber, Modal, Select, Space, Spin, Tabs, Tag, Typography } from "antd";
+import {
+	Alert,
+	Button,
+	Checkbox,
+	Descriptions,
+	Drawer,
+	Form,
+	Input,
+	InputNumber,
+	Modal,
+	Select,
+	Space,
+	Spin,
+	Tabs,
+	Tag,
+	Typography,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -9,8 +25,8 @@ import {
 	type AppUpdateInput,
 	type DailyStat,
 	type ExternalAppDetail,
-	type ExternalAppToken,
 	type ExternalAppsApiError,
+	type ExternalAppToken,
 	externalAppsApi,
 	type IssuedToken,
 } from "./externalAppsApi";
@@ -142,7 +158,11 @@ function BasicTab({ detail, onSaved }: TabProps) {
 				<Descriptions.Item label="最后修改">{`${detail.updatedBy || "-"} ${formatTime(detail.updatedAt)}`}</Descriptions.Item>
 			</Descriptions>
 			<Form form={form} layout="vertical">
-				<Form.Item name="appName" label="应用名称" rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}>
+				<Form.Item
+					name="appName"
+					label="应用名称"
+					rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}
+				>
 					<Input maxLength={128} />
 				</Form.Item>
 				<Space size="large" wrap>
@@ -255,7 +275,13 @@ function TokensTab({ detail, onSaved, onIssued }: TabProps & { onIssued: () => P
 				</Button>
 				<Text type="secondary">令牌只在发放时显示一次，DTS 不保存明文。</Text>
 			</Space>
-			<CompactTable rowKey={(r) => r.id} columns={columns} dataSource={detail.tokens} pagination={false} locale={{ emptyText: "尚未发放令牌" }} />
+			<CompactTable
+				rowKey={(r) => r.id}
+				columns={columns}
+				dataSource={detail.tokens}
+				pagination={false}
+				locale={{ emptyText: "尚未发放令牌" }}
+			/>
 			<Modal
 				open={issued != null}
 				title="新令牌（只显示这一次）"
@@ -339,7 +365,12 @@ function IpsTab({ detail, onSaved }: TabProps) {
 				<Alert type="warning" showIcon message="未配置 IP 白名单时，该应用的所有调用都会被拒绝。" />
 			) : null}
 			<Text type="secondary">每行一个 IP 或网段，例如 10.1.2.3 或 10.1.2.0/24；不允许 0.0.0.0/0。</Text>
-			<Input.TextArea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={"10.1.2.3\n10.1.3.0/24"} />
+			<Input.TextArea
+				rows={8}
+				value={text}
+				onChange={(e) => setText(e.target.value)}
+				placeholder={"10.1.2.3\n10.1.3.0/24"}
+			/>
 			{parsed.errors.length ? (
 				<Alert
 					type="error"

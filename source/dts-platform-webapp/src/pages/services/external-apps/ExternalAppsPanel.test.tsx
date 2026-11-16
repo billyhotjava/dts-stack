@@ -14,6 +14,9 @@ vi.mock("./externalAppsApi", async (importOriginal) => {
 
 const { ExternalAppsPanel } = await import("./ExternalAppsPanel");
 
+/** antd puts a space between two-character Chinese button labels ("重 试"). */
+const isRetry = (button: Element) => (button.textContent ?? "").replace(/\s/g, "") === "重试";
+
 const flush = async () => {
 	await act(async () => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
@@ -68,10 +71,12 @@ describe("ExternalAppsPanel (Sprint110 F3/T04)", () => {
 	});
 
 	it("keeps the outage inside the tab with a retry button", async () => {
-		list.mockRejectedValueOnce(new ExternalAppsApiError("unavailable", "数据服务暂不可用，请稍后重试；平台其他功能不受影响。"));
+		list.mockRejectedValueOnce(
+			new ExternalAppsApiError("unavailable", "数据服务暂不可用，请稍后重试；平台其他功能不受影响。"),
+		);
 		await render();
 		expect(container.textContent).toContain("数据服务暂不可用");
-		const retry = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("重试"));
+		const retry = Array.from(container.querySelectorAll("button")).find((b) => isRetry(b));
 		expect(retry).toBeTruthy();
 		list.mockResolvedValue({ items: [], total: 0, page: 0, size: 20 });
 		await act(async () => {
@@ -86,7 +91,7 @@ describe("ExternalAppsPanel (Sprint110 F3/T04)", () => {
 		list.mockRejectedValue(new ExternalAppsApiError("forbidden", "仅运维管理员（OP_ADMIN）可以管理外部应用。"));
 		await render();
 		expect(container.textContent).toContain("OP_ADMIN");
-		expect(Array.from(container.querySelectorAll("button")).some((b) => b.textContent?.includes("重试"))).toBe(false);
+		expect(Array.from(container.querySelectorAll("button")).some((b) => isRetry(b))).toBe(false);
 	});
 
 	it("lists apps with grants, IP count and today's calls", async () => {

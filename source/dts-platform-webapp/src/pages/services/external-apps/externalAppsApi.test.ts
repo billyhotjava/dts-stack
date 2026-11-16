@@ -9,7 +9,8 @@ import {
 	toExternalAppsError,
 } from "./externalAppsApi";
 
-const httpError = (status: number, data?: unknown) => Object.assign(new Error(`HTTP ${status}`), { response: { status, data } });
+const httpError = (status: number, data?: unknown) =>
+	Object.assign(new Error(`HTTP ${status}`), { response: { status, data } });
 
 function fakeClient(impl: Partial<Record<"get" | "post" | "put", (...args: unknown[]) => Promise<unknown>>>) {
 	return impl as unknown as AxiosInstance;
@@ -27,7 +28,9 @@ describe("externalAppsApi (Sprint110 F3/T04)", () => {
 	});
 
 	it("unwraps the {status:200,data} envelope", async () => {
-		const get = vi.fn().mockResolvedValue({ data: { status: 200, code: null, message: "OK", data: { items: [], total: 0, page: 0, size: 20 } } });
+		const get = vi.fn().mockResolvedValue({
+			data: { status: 200, code: null, message: "OK", data: { items: [], total: 0, page: 0, size: 20 } },
+		});
 		setDataserviceClient(fakeClient({ get }));
 		await expect(externalAppsApi.list({ page: 0 })).resolves.toEqual({ items: [], total: 0, page: 0, size: 20 });
 		expect(get).toHaveBeenCalledWith("/apps", { params: { page: 0 } });
@@ -44,7 +47,11 @@ describe("externalAppsApi (Sprint110 F3/T04)", () => {
 
 	it("keeps the server's business message for rejected writes", async () => {
 		setDataserviceClient(
-			fakeClient({ post: vi.fn().mockRejectedValue(httpError(409, { status: -1, code: "APP_CODE_EXISTS", message: "应用编码已存在" })) }),
+			fakeClient({
+				post: vi
+					.fn()
+					.mockRejectedValue(httpError(409, { status: -1, code: "APP_CODE_EXISTS", message: "应用编码已存在" })),
+			}),
 		);
 		const error = await externalAppsApi.create({ appCode: "oa", appName: "办公" }).catch((e) => e);
 		expect(error.kind).toBe("rejected");
@@ -60,7 +67,9 @@ describe("externalAppsApi (Sprint110 F3/T04)", () => {
 	});
 
 	it("sends the chosen token lifetime and never caches the token itself", async () => {
-		const post = vi.fn().mockResolvedValue({ data: { status: 200, data: { id: "t1", token: "dtsmdm_x", tokenHint: "abcd" } } });
+		const post = vi
+			.fn()
+			.mockResolvedValue({ data: { status: 200, data: { id: "t1", token: "dtsmdm_x", tokenHint: "abcd" } } });
 		setDataserviceClient(fakeClient({ post }));
 		const issued = await externalAppsApi.issueToken("app-1", 90);
 		expect(post).toHaveBeenCalledWith("/apps/app-1/tokens", { ttlDays: 90 });
