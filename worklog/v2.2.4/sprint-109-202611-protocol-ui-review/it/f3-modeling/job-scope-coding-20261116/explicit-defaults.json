@@ -1,0 +1,31 @@
+{
+  "status": "CODING_STATIC_CHECKS_ONLY",
+  "testsExecuted": false,
+  "formalBuildExecuted": false,
+  "deploymentExecuted": false,
+  "changes": [
+    "Default CURRENT_ONLY in all existing build/check/import entry points; WITH_MISSING_UPSTREAMS remains explicit.",
+    "Physical reuse accepts QUALITY_FAILED and REJECTED only with existing successful dispatch/run/physical observation and generation fences."
+  ],
+  "checks": {
+    "javaMainCompile": "PASS",
+    "typescript": "PASS",
+    "gitDiffCheck": "PASS"
+  },
+  "graph": {
+    "snapshot": "Worktree graph used for d035ddafc; this batch only changes existing literal defaults, SQL eligible states and copy. No new symbols or call edges.",
+    "processCoverage": "UNRESOLVED",
+    "preEditImpactFiles": "/tmp/f3-explicit-strategy-impact-*.json and /tmp/f3-next-coding-impact-ModelMaterializationPlanContract.json"
+  },
+  "sources": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationPlanContract.java": "99be66aed306484ee677b614852b808710d304a759b6387264151ecbc0692a1d",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java": "f5a700fa074317cd2f20d39993589379f0fd12ad94539f95cd1b909c39c46d5e",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java": "6f11879b2c6961855481a1089fb08661b2c2da28486cb207cbeb12ad160176dd",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java": "c04799a2b1da403375e8282a6292d9608ed0eed0f7df9ea6e89a355800abb943",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java": "9459c01a86fb9ce4447f47558fc0c3d1b55d882ff250a20d838e3a61e3fb3f44",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelPublishDialog.tsx": "545d31c798d6147168acf123c269c8fc6609dcdc8ab71c9dfa558846097cd091",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDeliveryDialog.tsx": "5ba4060b46144f3ee0d1c1d19d208d6fae8404f8bce393b384e912baf74eaf01",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelBuildPlanPreview.tsx": "7f86fab4db0e160c77e8dfb92c3155c48661d3ab3aec45ceb29ab632b7d50c7c",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelMaterializationPlanRelationReadAdapter.java": "3410e6db36d4ff25b3ed5ab1499f0fe2d189ecf93161034affa12ebe9d6180f0"
+  }
+}

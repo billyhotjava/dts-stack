@@ -126,7 +126,7 @@ public class ModelCheckService {
         if (requested.isEmpty()) throw invalid("modelSpecIds are required");
         if (requested.size() > MAX_MODELS) throw invalid("At most " + MAX_MODELS + " models can be checked at once");
         String environment = command.environment().trim();
-        Strategy strategy = command.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : command.strategy();
+        Strategy strategy = command.strategy() == null ? Strategy.CURRENT_ONLY : command.strategy();
         candidates.requireMaintainer(tenantId, actorId, planId);
 
         PlanResolution resolution = dependencies.resolvePlan(tenantId, planId, requested);

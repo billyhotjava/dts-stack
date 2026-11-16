@@ -116,7 +116,7 @@ public class ModelImportBatchDeliveryService {
         for (UUID id : request.modelSpecIds()) entries.add(new ScopeEntryCommand(id, entries.size(), "MATERIALIZATION_ROOT"));
         CommandResult created = candidates.create(tenant, actor, planId,
             new CreateCandidateCommand(planId, request.environment(), entries, request.idempotencyKey(), request.reason()),
-            request.planChecksum(), request.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : request.strategy());
+            request.planChecksum(), request.strategy() == null ? Strategy.CURRENT_ONLY : request.strategy());
         CandidateView candidate = created.candidate();
         // Lock the existing header and attach before starting: failure rolls back the grouping and start together.
         List<UUID> linked = jdbc.query("""

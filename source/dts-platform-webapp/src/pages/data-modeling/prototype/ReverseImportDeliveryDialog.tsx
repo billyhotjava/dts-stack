@@ -37,7 +37,7 @@ export function ReverseImportDeliveryDialog({
 	const [filter, setFilter] = useState("");
 	const [selected, setSelected] = useState<string[]>([]);
 	const [page, setPage] = useState(0);
-	const [strategy, setStrategy] = useState<MaterializationPlanStrategy>("WITH_MISSING_UPSTREAMS");
+	const [strategy, setStrategy] = useState<MaterializationPlanStrategy>("CURRENT_ONLY");
 	const [plan, setPlan] = useState<MaterializationPlanPreview | null>(null);
 	const [planIds, setPlanIds] = useState<string[]>([]);
 	const [planState, setPlanState] = useState("idle");

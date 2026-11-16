@@ -43,7 +43,7 @@ public final class ModelMaterializationPlanContract {
                 throw new IllegalArgumentException("environment is required and must not exceed 64 characters");
             }
             environment = environment.trim();
-            strategy = strategy == null ? Strategy.WITH_MISSING_UPSTREAMS : strategy;
+            strategy = strategy == null ? Strategy.CURRENT_ONLY : strategy;
             requestedModelSpecIds = requestedModelSpecIds == null
                 ? List.of()
                 : requestedModelSpecIds

@@ -20,10 +20,10 @@ export function ModelBuildPlanPreview({ check = null, strategy, setStrategy, cur
 					onChange={(event) => setStrategy(event.target.value as MaterializationPlanStrategy)}
 					value={strategy}
 				>
-					<option value="WITH_MISSING_UPSTREAMS">缺失上游一并构建（推荐）</option>
 					<option disabled={!currentOnlyAvailable} value="CURRENT_ONLY">
-						仅使用当前已验证上游
+						仅构建所选模型，复用已验证上游（默认）
 					</option>
+					<option value="WITH_MISSING_UPSTREAMS">明确包含缺失上游，一并构建</option>
 				</select>
 			</label>
 			<div className="dmx-materialization-plan-toolbar">

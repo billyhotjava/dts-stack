@@ -171,7 +171,7 @@ public class ModelStructureBuildService {
             problems.stream().map(ModelMaterializationPlanContract.Blocker::message).collect(Collectors.joining("；")),
             Kind.UNPROCESSABLE, Map.of("blockerCodes", problems.stream().map(ModelMaterializationPlanContract.Blocker::code).toList()));
         Set<UUID> structureIds = new java.util.TreeSet<>(requested);
-        if (command.strategy() == null || command.strategy() == Strategy.WITH_MISSING_UPSTREAMS) {
+        if (command.strategy() == Strategy.WITH_MISSING_UPSTREAMS) {
             plan.orderedEntries().stream().filter(entry -> entry.action() == ModelMaterializationPlanContract.Action.BUILD)
                 .map(ModelMaterializationPlanContract.OrderedEntry::modelSpecId).forEach(structureIds::add);
         }

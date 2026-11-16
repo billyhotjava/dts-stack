@@ -148,7 +148,7 @@ function ModelPublishFlow({
 	// Modeling reads only build facts; publication loads its own checks after an explicit entry.
 	const tab = step === "delivery" ? "publish" : "materialize";
 	const [environment, setEnvironment] = useState(initialEnvironment);
-	const [strategy, setStrategy] = useState<MaterializationPlanStrategy>("WITH_MISSING_UPSTREAMS");
+	const [strategy, setStrategy] = useState<MaterializationPlanStrategy>("CURRENT_ONLY");
 	const [reason, setReason] = useState("从模型工作台发布");
 	const buildIntent = useRef<{ signature: string; key: string } | null>(null);
 	const [workspace, setWorkspace] = useState<ReleaseCandidateWorkbench | null>(null);

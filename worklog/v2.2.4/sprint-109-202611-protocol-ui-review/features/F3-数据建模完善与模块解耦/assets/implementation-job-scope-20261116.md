@@ -19,3 +19,7 @@
 - 正式构建/交付包、容器部署、真实页面验收均NOT_RUN。
 
 编译、类型检查、静态规则、源码hash和图分析记录见[本批源码记录](../../../it/f3-modeling/job-scope-coding-20261116/README.md)。
+
+## 显式依赖范围补齐
+
+构建、检查、导入交付的缺省策略均改为CURRENT_ONLY；前台默认选项同步，不自动加入缺失上游。用户仍可明确选择包含缺失上游。物理复用不因QUALITY_FAILED/REJECTED整体阻断，但保留成功计算、已验证物理关系、版本和代际隔离的原有证明。主源码编译和类型检查通过，未运行测试；见[静态记录](../../../it/f3-modeling/job-scope-coding-20261116/explicit-defaults.json)。

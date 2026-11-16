@@ -390,9 +390,8 @@ public class ModelReleaseProgressService {
     }
 
     /**
-     * The build button. Releases that hold the models and can no longer move forward (changed models, failed builds)
-     * are closed first; then the missing tables are built and every model waits for its trial build, which starts as
-     * soon as its ODS data is there. One transaction: a failure leaves nothing half done.
+     * The structure action closes superseded reservations and prepares the explicitly confirmed DDL scope.
+     * Data calculation is a separate action; completing structure deployment never schedules a trial.
      */
     @Transactional
     public BuildResult build(String tenantId, String actorId, UUID planId, String intentKey, BuildCommand command) {
@@ -401,7 +400,7 @@ public class ModelReleaseProgressService {
         List<UUID> ids = ids(command.modelSpecIds());
         String intent = intentKey == null ? "" : intentKey.trim();
         if (intent.isEmpty() || intent.length() > 128) throw invalid("Idempotency-Key is required and must not exceed 128 characters");
-        Strategy strategy = command.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : command.strategy();
+        Strategy strategy = command.strategy() == null ? Strategy.CURRENT_ONLY : command.strategy();
 
         ProgressView current = progress(tenantId, actorId, planId, env, ids);
         if (current.primary().action() != PrimaryAction.BUILD) {
