@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="f2-ingestion-lineage-receipt-20261116" author="dts">
+        <createTable tableName="catalog_ingestion_lineage_receipt">
+            <column name="task_id" type="bigint"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="execution_sequence" type="bigint"/>
+            <column name="attempt_created_at" type="timestamp with time zone"/>
+            <column name="execution_ref" type="varchar(255)"/>
+            <column name="batch_ref" type="varchar(128)"/>
+            <column name="tables" type="integer"/>
+            <column name="message" type="text"/>
+            <column name="accepted_at" type="timestamp with time zone"/>
+        </createTable>
+        <sql>ALTER TABLE catalog_ingestion_lineage_receipt ADD CONSTRAINT ck_ingestion_lineage_receipt_identity
+            CHECK (execution_sequence IS NULL OR (execution_sequence &gt; 0 AND attempt_created_at IS NOT NULL AND execution_ref IS NOT NULL AND tables IS NOT NULL))</sql>
+        <rollback><dropTable tableName="catalog_ingestion_lineage_receipt"/></rollback>
+    </changeSet>
+</databaseChangeLog>

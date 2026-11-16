@@ -16,6 +16,7 @@ import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.etl.OdsTableMappingSyncService;
+import com.yuzhi.dts.platform.service.etl.IngestionLineageDeliveryService;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,7 @@ class CatalogLineageResourceIngestionExecutionTest {
     @Mock private InfraOdsTableMappingRepository mappingRepository;
     @Mock private InfraDataSourceRepository dataSourceRepository;
     @Mock private IngestionLineageWriter lineageWriter;
-    @Mock private OdsTableMappingSyncService mappingSyncService;
+    @Mock private IngestionLineageDeliveryService mappingSyncService;
     @Mock private AccessChecker accessChecker;
     @Mock private AuditService auditService;
 

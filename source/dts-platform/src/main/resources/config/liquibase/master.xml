@@ -308,4 +308,5 @@
     <include file="config/liquibase/changelog/20261106_01_catalog_lifecycle_single_confirmation.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_01_model_definition_publication.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_02_model_definition_restore.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261116_03_ingestion_lineage_receipt.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

@@ -137,3 +137,5 @@ S3/T04进入IN_PROGRESS：历史GET只读，后台按来源与页补齐，原运
 2026-11-16：S3/T03进入IN_PROGRESS；质量触发的成功门禁、错误分类、回执提交及旧尝试隔离已通过开发验证，见[质量交接记录](assets/quality-handoff-implementation-20261116.md)。血缘与真实联调继续实施。
 
 2026-11-16：成功路径仅保存质量PENDING，由专用后台调度发送；S3/T03和S4/T01相关切片见[质量投递隔离记录](assets/quality-dispatch-isolation-implementation-20261116.md)，完整血缘及调度验收继续推进。
+
+2026-11-16：S3/T03目录接收端已补齐原创建时间/ID排序、身份与重复回执、事务回滚和迁移验证，见[记录](assets/lineage-receipt-implementation-20261116.md)。持久化投递和真实联调仍未完成。

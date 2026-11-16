@@ -138,3 +138,5 @@ TC-F2-01～43正文已存在；此前工作区未跟踪，须随设计/任务成
 2026-11-16：S3/T03质量切片开发验证（31组521项后端、20项前台，含真实PostgreSQL回执提交失败恢复）见[质量交接证据](quality-handoff-verification-20261116.json)与[实施记录](../../features/F2-数据集成完善与稳定性治理/assets/quality-handoff-implementation-20261116.md)。血缘交接、平台真实联调及正式交付/部署/真实页面均未完成，Task保持IN_PROGRESS。
 
 2026-11-16：S3/T03、S4/T01质量投递隔离切片见[记录](../../features/F2-数据集成完善与稳定性治理/assets/quality-dispatch-isolation-implementation-20261116.md)及[证据](quality-dispatch-isolation-verification-20261116.json)。只提交质量PENDING，由独立调度领取，血缘恢复和全调度验收未完成。
+
+2026-11-16：S3/T03目录接收端开发验证（平台38、接入531，共569项）见[证据](lineage-receipt-verification-20261116.json)及[记录](../../features/F2-数据集成完善与稳定性治理/assets/lineage-receipt-implementation-20261116.md)。含旧历史大ID、重复/迟到、并发、提交回滚和迁移验证；Task仍IN_PROGRESS，正式交付/部署/真实页面与业务验收未完成。

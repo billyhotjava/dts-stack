@@ -17,6 +17,7 @@ import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.etl.OdsTableMappingSyncService;
+import com.yuzhi.dts.platform.service.etl.IngestionLineageDeliveryService;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import jakarta.validation.Valid;
 import java.time.Instant;
@@ -62,7 +63,7 @@ public class CatalogLineageResource {
     private final InfraOdsTableMappingRepository odsMappingRepo;
     private final InfraDataSourceRepository dataSourceRepo;
     private final IngestionLineageWriter ingestionLineageWriter;
-    private final OdsTableMappingSyncService odsTableMappingSyncService;
+    private final IngestionLineageDeliveryService ingestionLineageDeliveryService;
     private final AccessChecker accessChecker;
     private final AuditService audit;
 
@@ -74,7 +75,7 @@ public class CatalogLineageResource {
         InfraOdsTableMappingRepository odsMappingRepo,
         InfraDataSourceRepository dataSourceRepo,
         IngestionLineageWriter ingestionLineageWriter,
-        OdsTableMappingSyncService odsTableMappingSyncService,
+        IngestionLineageDeliveryService ingestionLineageDeliveryService,
         AccessChecker accessChecker,
         AuditService audit
     ) {
@@ -85,7 +86,7 @@ public class CatalogLineageResource {
         this.odsMappingRepo = odsMappingRepo;
         this.dataSourceRepo = dataSourceRepo;
         this.ingestionLineageWriter = ingestionLineageWriter;
-        this.odsTableMappingSyncService = odsTableMappingSyncService;
+        this.ingestionLineageDeliveryService = ingestionLineageDeliveryService;
         this.accessChecker = accessChecker;
         this.audit = audit;
     }
@@ -1193,7 +1194,7 @@ public class CatalogLineageResource {
             batchId,
             observedAt
         );
-        OdsTableMappingSyncService.SyncResult result = odsTableMappingSyncService.syncFromIngestionPayload(
+        OdsTableMappingSyncService.SyncResult result = ingestionLineageDeliveryService.syncFromIngestionPayload(
             isIngestionServiceCaller() ? payload : withoutTaskCreator(payload),
             observation
         );

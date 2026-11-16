@@ -16,6 +16,7 @@ import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.etl.OdsTableMappingSyncService;
+import com.yuzhi.dts.platform.service.etl.IngestionLineageDeliveryService;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +30,7 @@ import static org.mockito.Mockito.mock;
 
 class CatalogLineageResourceFileExecutionTest {
 
-    private final OdsTableMappingSyncService mappingSyncService = mock(OdsTableMappingSyncService.class);
+    private final IngestionLineageDeliveryService mappingSyncService = mock(IngestionLineageDeliveryService.class);
     private final CatalogLineageResource resource = new CatalogLineageResource(
         mock(CatalogDatasetRepository.class),
         mock(CatalogDatasetLineageRepository.class),

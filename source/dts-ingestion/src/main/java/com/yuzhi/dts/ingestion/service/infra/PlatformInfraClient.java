@@ -420,6 +420,7 @@ public class PlatformInfraClient {
         Map<String, Object> executionPayload = new LinkedHashMap<>();
         executionPayload.put("id", execution.getId());
         executionPayload.put("executionSequence", execution.getId());
+        executionPayload.put("createdAt", execution.getCreatedAt().toString());
         executionPayload.put("executionId", firstNonBlank(execution.getExecutionId(), execution.getId() == null ? null : execution.getId().toString()));
         executionPayload.put("batchId", execution.getBatchId());
         executionPayload.put("status", execution.getStatus());

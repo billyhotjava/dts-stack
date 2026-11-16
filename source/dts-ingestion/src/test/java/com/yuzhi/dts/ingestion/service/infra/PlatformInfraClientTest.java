@@ -171,6 +171,32 @@ class PlatformInfraClientTest {
     }
 
     @Test
+    void lineageNotificationReplaysTheOriginalAttemptCreationTime() {
+        PlatformInfraClient client = buildClient(props("env-runtime-secret"));
+        MockRestServiceServer server = bindServer(client);
+        IngestionTask task = new IngestionTask();
+        task.setId(31L);
+        task.setName("orders");
+        task.setSourceType("postgresql");
+        task.setSourceDataSourceId(DATA_SOURCE_ID);
+        IngestionExecution execution = new IngestionExecution();
+        execution.setId(1000L);
+        execution.setExecutionId("original-run");
+        execution.setBatchId("original-batch");
+        execution.setStatus("success");
+        execution.setCreatedAt(Instant.parse("2026-11-15T03:04:05.123456Z"));
+        server.expect(org.springframework.test.web.client.ExpectedCount.twice(),
+                requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andExpect(method(POST))
+            .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers
+                .jsonPath("$.execution.createdAt").value("2026-11-15T03:04:05.123456Z"))
+            .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":true}}", MediaType.APPLICATION_JSON));
+        assertThat(client.syncIngestionExecutionLineage(task, execution)).isTrue();
+        assertThat(client.syncIngestionExecutionLineage(task, execution)).isTrue();
+        server.verify();
+    }
+
+    @Test
     void triggerQualityWorkflowReturnsAggregateAndRuleRunIdentities() {
         PlatformInfraClient client = buildClient(props("env-runtime-secret"));
         MockRestServiceServer server = bindServer(client);
