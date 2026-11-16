@@ -46,7 +46,7 @@ DTS 向第三方应用系统提供以下两类主数据接口：
 
 | 项目 | 约定 |
 | --- | --- |
-| 传输协议 | HTTPS。如 DTS 使用单位自签发的证书，开通时由 DTS 管理员提供根证书，第三方系统需将其导入信任库，不得关闭证书校验 |
+| 传输协议 | HTTPS（必须）。本环境使用单位自签 CA 证书，须先导入根证书 `ca.crt` 才能调用，详见 3.6。禁止使用 HTTP，禁止关闭证书校验 |
 | 字符编码 | UTF-8 |
 | 返回格式 | JSON |
 | 时间格式 | `yyyy-MM-dd HH:mm:ss`，北京时间 |
@@ -54,7 +54,7 @@ DTS 向第三方应用系统提供以下两类主数据接口：
 
 ### 3.3 身份认证
 
-每次调用都必须在请求头中携带访问令牌：
+除连通性检查 `/ping` 外，每次调用都必须在请求头中携带访问令牌：
 
 ```
 Authorization: Bearer {访问令牌}
@@ -91,6 +91,57 @@ Authorization: Bearer {访问令牌}
 
 全量接口建议**每天同步 1～2 次**，在第三方系统本地保存一份，不要在每次业务操作时实时调用。
 
+### 3.6 HTTPS 调用与根证书导入
+
+本环境接口只通过 HTTPS 提供，使用单位自签发的 CA 证书。第三方系统必须导入根证书后才能建立可信连接；请按本节配置，不要改用 HTTP，也不要关闭证书校验。
+
+**为什么必须 HTTPS**
+
+- 访问令牌是长期凭证，返回内容包含人员、组织等敏感主数据，HTTP 明文传输会被链路嗅探截获。
+- 即使网关把 HTTP 重定向到 HTTPS，第一跳 HTTP 请求仍会明文携带令牌，等同泄露；必须直接用 `https://` 地址发起调用。
+- 关闭证书校验（如 `curl -k`、`verify=False`、信任所有证书）会使 HTTPS 失去防中间人能力，同样禁止。
+
+**根证书从哪里来**
+
+- 根证书文件为 `ca.crt`（PEM 格式，证书主题 `CN=DTS Local CA`），由 DTS 管理员在开通时随接口地址一并提供。
+- 该证书在 DTS 部署目录的 `services/certs/ca.crt` 生成；第三方无需自行生成，向管理员索取即可。
+- 接口地址的域名必须在该证书的 SAN（`*.基础域名`）范围内；若地址域名与证书不符，即使导入根证书也会校验失败，请联系管理员核对。
+
+**导入与调用方法**
+
+curl（用 `--cacert` 指定根证书，接口地址以 `https://` 开头）：
+
+```bash
+curl --cacert ca.crt \
+  "{DTS接口地址}/openapi/mdm/v1/depts?status=1&orgCode=9012" \
+  -H "Authorization: Bearer {访问令牌}"
+```
+
+Java（先把 `ca.crt` 导入 PKCS12 信任库，再按第 8 节加载为 SSLContext）：
+
+```bash
+keytool -importcert -trustcacerts -noprompt -alias dts-ca \
+  -file ca.crt -keystore dts-truststore.p12 -storetype PKCS12 -storepass changeit
+```
+
+Python（requests 用 `verify` 指向根证书）：
+
+```python
+import requests
+resp = requests.get(
+    "{DTS接口地址}/openapi/mdm/v1/users",
+    headers={"Authorization": "Bearer " + token},
+    params={"status": 1, "orgCode": "9012"},
+    verify="ca.crt",
+    timeout=60,
+)
+```
+
+**证书有效期与轮换**
+
+- 服务器证书有效期约 2 年、根证书约 10 年；到期前 DTS 管理员会换发并通知，若换发了新的根证书，第三方需重新导入 `ca.crt`。
+- 证书校验失败时应告警并联系管理员，不要通过关闭校验来绕过。
+
 ## 4 组织和部门全量数据接口
 
 根据查询条件返回组织和部门数据。
@@ -103,7 +154,7 @@ Authorization: Bearer {访问令牌}
 | 参数 | 参数名称 | 参数类型 | 是否必填 | 参数说明 | 示例 |
 | --- | --- | --- | --- | --- | --- |
 | status | 可用性 | Integer | 否 | 1：可用；0：不可用。不提供则返回所有状态的数据 | 1 |
-| orgCode | 组织编码 | String | 否 | 不提供则返回全院数据 | 9012 |
+| orgCode | 组织编码 | String | 否 | 不提供则返回全院数据；仅字母、数字、`-`、`_`，长度不超过 64 | 9012 |
 
 ### 4.2 返回字段
 
@@ -128,7 +179,7 @@ Authorization: Bearer {访问令牌}
 请求：
 
 ```bash
-curl -X GET "{DTS接口地址}/openapi/mdm/v1/depts?status=1&orgCode=9012" \
+curl --cacert ca.crt -X GET "{DTS接口地址}/openapi/mdm/v1/depts?status=1&orgCode=9012" \
   -H "Authorization: Bearer {访问令牌}"
 ```
 
@@ -182,7 +233,7 @@ curl -X GET "{DTS接口地址}/openapi/mdm/v1/depts?status=1&orgCode=9012" \
 | 参数 | 参数名称 | 参数类型 | 是否必填 | 参数说明 | 示例 |
 | --- | --- | --- | --- | --- | --- |
 | status | 可用性 | Integer | 否 | 1：可用；0：不可用。不提供则返回所有状态的数据 | 1 |
-| orgCode | 组织编码 | String | 否 | 不提供则返回全院数据 | 9012 |
+| orgCode | 组织编码 | String | 否 | 不提供则返回全院数据；仅字母、数字、`-`、`_`，长度不超过 64 | 9012 |
 
 ### 5.2 返回字段
 
@@ -208,7 +259,7 @@ curl -X GET "{DTS接口地址}/openapi/mdm/v1/depts?status=1&orgCode=9012" \
 请求：
 
 ```bash
-curl -X GET "{DTS接口地址}/openapi/mdm/v1/users?status=1&orgCode=9012" \
+curl --cacert ca.crt -X GET "{DTS接口地址}/openapi/mdm/v1/users?status=1&orgCode=9012" \
   -H "Authorization: Bearer {访问令牌}"
 ```
 
@@ -277,20 +328,39 @@ curl -X GET "{DTS接口地址}/openapi/mdm/v1/users?status=1&orgCode=9012" \
 
 ## 8 Java 调用示例
 
+下例先按 3.6 将 `ca.crt` 导入信任库 `dts-truststore.p12`，再加载为 SSLContext 发起 HTTPS 调用。
+
 ```java
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyStore;
 import java.time.Duration;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
 
 public class DtsMdmClient {
 
     public static void main(String[] args) throws Exception {
-        String baseUrl = "{DTS接口地址}";
+        String baseUrl = "{DTS接口地址}"; // 以 https:// 开头
         String token = System.getenv("DTS_MDM_TOKEN"); // 令牌从配置读取，不要写在代码里
 
+        // 加载仅含 DTS 根证书(ca.crt)的信任库，见 3.6
+        KeyStore ts = KeyStore.getInstance("PKCS12");
+        try (InputStream in = Files.newInputStream(Path.of("dts-truststore.p12"))) {
+            ts.load(in, "changeit".toCharArray());
+        }
+        TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        tmf.init(ts);
+        SSLContext ssl = SSLContext.getInstance("TLS");
+        ssl.init(null, tmf.getTrustManagers(), null);
+
         HttpClient client = HttpClient.newBuilder()
+            .sslContext(ssl)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
@@ -330,3 +400,4 @@ public class DtsMdmClient {
 | V1.0（草案） | 2026-11-16 | 首次编写：组织和部门、用户两个全量查询接口 |
 | V1.0（草案）修订 2 | 2026-11-16 | 身份证号不提供（字段保留、固定为空）；调用频率默认不限制，可按系统单独设置上限；部门 type 固定为"部门" |
 | V1.0（草案）修订 | 2026-11-16 | 部门 diepId 暂不提供；时间字段明确为 DTS 记录时间；用户状态明确为主数据状态；补充证书与网关错误说明；失败 status 统一为 -1 |
+| V1.0（草案）修订 3 | 2026-11-17 | 补充 HTTPS 调用与根证书 ca.crt 导入方法（3.6）；明确禁止 HTTP 与关闭证书校验；curl/Java 示例加入根证书；/ping 免令牌；orgCode 字符集与长度约束 |
