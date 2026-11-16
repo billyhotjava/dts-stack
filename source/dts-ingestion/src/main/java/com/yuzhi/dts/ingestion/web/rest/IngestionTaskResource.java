@@ -215,8 +215,19 @@ public class IngestionTaskResource {
         String rejectPolicy,
         String windowStart,
         String windowEnd,
-        String windowTimezone
-    ) {}
+        String windowTimezone,
+        String sourceTimeZone,
+        Map<String,Object> incrementalPolicy
+    ) {
+        public SyncSpec(String mode, String destinationMode, ScheduleSpec schedule, NamespaceSpec namespace,
+            String prefix, String incrementalColumn, String incrementalType, String initialWatermark,
+            Integer taskConcurrency, Integer sourceConcurrency, Integer projectConcurrency, String projectKey,
+            String priority, String rejectPolicy, String windowStart, String windowEnd, String windowTimezone) {
+            this(mode, destinationMode, schedule, namespace, prefix, incrementalColumn, incrementalType, initialWatermark,
+                taskConcurrency, sourceConcurrency, projectConcurrency, projectKey, priority, rejectPolicy,
+                windowStart, windowEnd, windowTimezone, null, null);
+        }
+    }
 
     public record ScheduleSpec(String type, String cron, Integer intervalMinutes) {}
 
@@ -1692,6 +1703,19 @@ public class IngestionTaskResource {
             String incrementalColumn = normalize(sync.incrementalColumn());
             String incrementalType = normalize(sync.incrementalType());
             String initialWatermark = normalize(sync.initialWatermark());
+            if (sync.incrementalPolicy() != null) {
+                com.yuzhi.dts.ingestion.service.etl.IncrementalReplayPolicy.from(
+                    objectMapper.valueToTree(sync.incrementalPolicy()), incrementalType);
+                config.put("incrementalPolicy", sync.incrementalPolicy());
+            }
+            String sourceTimeZone = normalize(sync.sourceTimeZone());
+            if (StringUtils.hasText(sourceTimeZone)) {
+                try {
+                    config.put("sourceTimeZone", java.time.ZoneId.of(sourceTimeZone).getId());
+                } catch (java.time.DateTimeException invalidZone) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "源字段时区无效", invalidZone);
+                }
+            }
             if (!StringUtils.hasText(incrementalColumn)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "增量同步缺少增量列配置");
             }

@@ -96,8 +96,16 @@ public class TargetTableProvisioner {
             LOG.warn("Target jdbcUrl missing, skip auto-create tables for task={}", task.getId());
             return;
         }
+        FileBatchScope scope = FileBatchScope.of(task);
+        if (scope != null && !isPostgres(targetInfo.jdbcUrl()))
+            throw new IllegalStateException("FILE_SCOPE_POSTGRES_REQUIRED：按范围写入当前仅支持PostgreSQL目标");
         boolean fileAutoId = isFileSource(task, readerConfig) && isPostgres(targetInfo.jdbcUrl())
             && Boolean.parseBoolean(String.valueOf(readerConfig.get("_autoId")).trim());
+        IncrementalReplayPolicy replay = IncrementalReplayPolicy.of(task);
+        if (replay != null && (!isPostgres(targetInfo.jdbcUrl())
+            || StringUtils.hasText(normalizeText(writerConfig.get("_columnPrefix")))
+            || StringUtils.hasText(normalizeText(writerConfig.get("_columnSuffix")))))
+            throw new IllegalStateException("INCREMENTAL_REPLAY_TARGET_UNSUPPORTED：回看须使用同名字段的PostgreSQL目标");
         FileLandingPolicy fileLandingPolicy = resolveFileLandingPolicy(readerConfig, writerConfig, targetInfo.jdbcUrl());
         if (fileLandingPolicy != null && mappings.size() != 1) {
             throw new IllegalStateException("文件落地策略仅允许配置一个目标表");
@@ -159,6 +167,8 @@ public class TargetTableProvisioner {
                     if (modelTargets != null) modelTargets.requireUnboundAllowed(task,connection,plan.target().schema(),plan.target().table());
                     createSchemaIfNeeded(connection, plan.target().schema());
                     boolean exists = tableExists(connection, plan.target());
+                    if (replay != null && exists && !ownsLandingTable(task, plan.target()))
+                        throw new IllegalStateException("INCREMENTAL_REPLAY_TARGET_OWNERSHIP_REQUIRED：回看只写入本任务管理的目标表");
                     if (fileLandingPolicy != null && exists && !transactionalDdl) {
                         throw new IllegalStateException("替换已有文件落地表仅支持 PostgreSQL");
                     }
@@ -199,6 +209,8 @@ public class TargetTableProvisioner {
                         LOG.info("Recreated managed file landing table {} for task {}", plan.target().qualifiedName(), task.getId());
                     }
                 }
+                if (replay != null) for (var plan : plans)
+                    replay.validateTarget(connection, plan.target().qualifiedName());
                 if (transactionalDdl) {
                     connection.commit();
                 }

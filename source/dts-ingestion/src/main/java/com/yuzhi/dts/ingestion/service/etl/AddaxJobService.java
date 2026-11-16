@@ -155,6 +155,8 @@ public class AddaxJobService {
             applyFullRefreshPreSql(resolvedJob, runtimeContext, appendedFileHash(readerConfig));
         }
         applyReaderRuntimeOverridesToJob(resolvedJob, runtimeReaderOverrides);
+        if (runtimeReaderOverrides != null)
+            IncrementalReplayPolicy.configure(resolvedJob, runtimeReaderOverrides.get("_incrementalWriteKeys"));
         if (ModelTargetGuard.isBound(writerConfig)) {
             BoundTargetJobMetadata.strip(resolvedJob);
             if ("full_refresh".equalsIgnoreCase(syncMode)) {
@@ -3420,6 +3422,15 @@ public class AddaxJobService {
         } catch(Exception failure) { throw new IllegalStateException("MODEL_INGESTION_JOB_UNREADABLE",failure); }
         managedWriterGuard.requireAllowed(task,job);
         resolveWriterColumnsIfNeeded(jobPath);
+        var replay = IncrementalReplayPolicy.of(task);
+        if (replay != null) {
+            try {
+                job = readManagedJob(Paths.get(jobPath));
+            } catch (Exception unreadable) {
+                throw new IllegalStateException("INCREMENTAL_JOB_UNREADABLE", unreadable);
+            }
+            IncrementalReplayPolicy.configure(job, replay.keys(), true);
+        }
     }
 
     @SuppressWarnings("unchecked")

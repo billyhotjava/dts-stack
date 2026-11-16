@@ -185,6 +185,18 @@ const buildSync = (values: AccessPlanFormValues, kind: AccessKind) => {
 		throw new Error("数据库增量采集需要配置增量列");
 	}
 	const config = incremental ? buildSyncConfigFromValues(values, false) : undefined;
+	if (incremental && (!values.incrementalStrategy || !values.incrementalSourceContractConfirmed))
+		throw new Error("请选择增量策略并确认源数据条件");
+	const keys = (values.incrementalKeyColumns || "")
+		.split(",")
+		.map((key) => key.trim())
+		.filter(Boolean);
+	if (incremental && values.incrementalStrategy === "bounded_replay") {
+		if (!keys.length || keys.some((key) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)))
+			throw new Error("请填写源表真实主键字段，多个字段用逗号分隔");
+		if (values.incrementalType === "number" ? !values.replayNumericLookback : !values.replayLookbackSeconds)
+			throw new Error("请填写回看范围");
+	}
 	return {
 		mode: kind === "file" ? "full_refresh" : values.syncMode || "full_refresh",
 		schedule: buildSyncScheduleSpec(values),
@@ -193,6 +205,19 @@ const buildSync = (values: AccessPlanFormValues, kind: AccessKind) => {
 			? {
 					incrementalColumn: config?.incrementalColumn,
 					incrementalType: config?.incrementalType,
+					sourceTimeZone: normalizeText(values.sourceTimeZone) || undefined,
+					incrementalPolicy: {
+						strategy: values.incrementalStrategy,
+						sourceContractConfirmed: values.incrementalSourceContractConfirmed === true,
+						...(values.incrementalStrategy === "bounded_replay"
+							? {
+									keyColumns: keys,
+									...(values.incrementalType === "number"
+										? { numericLookback: values.replayNumericLookback }
+										: { lookbackSeconds: values.replayLookbackSeconds }),
+								}
+							: {}),
+					},
 					initialWatermark: config?.initialWatermark,
 				}
 			: {}),
@@ -276,7 +301,19 @@ const buildFileLandingSpec = (
 ): FileLandingSpec => {
 	const structureMode = values.fileStructureMode === "reference_existing" ? "reference_existing" : "manual";
 	const landingMode = values.fileLandingMode === "recreate_existing" ? "recreate_existing" : "create_new";
-	const loadMode = values.fileLoadMode === "append" ? "append" : "replace";
+	const loadMode =
+		values.fileLoadMode === "replace_scope" ? "replace_scope" : values.fileLoadMode === "append" ? "append" : "replace";
+	const scoped = loadMode === "replace_scope" || (loadMode === "append" && values.fileScopedAppend === true);
+	if (scoped) {
+		if (landingMode === "recreate_existing") throw new Error("按范围写入不能重建整张表");
+		if (
+			!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(values.fileScopeCode?.trim() || "") ||
+			!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(values.filePeriodCode?.trim() || "")
+		)
+			throw new Error("请填写有效的业务范围和期次编码");
+		if (!values.fileScopeConfirmed || values.fileExpectedBatchId === undefined)
+			throw new Error("请预览并确认业务范围与期次");
+	}
 	const referenceTable = normalizeText(values.fileReferenceTable) || undefined;
 	const columnIssue = validateFileTargetColumns(file.columns)[0];
 	if (columnIssue) throw new Error(columnIssue.message);
@@ -291,6 +328,15 @@ const buildFileLandingSpec = (
 		structureMode,
 		landingMode,
 		loadMode,
+		...(scoped
+			? {
+					scopeCode: values.fileScopeCode?.trim(),
+					periodCode: values.filePeriodCode?.trim(),
+					expectedBatchId: values.fileExpectedBatchId,
+					expectedObjectId: values.fileExpectedObjectId,
+					scopeConfirmed: true,
+				}
+			: {}),
 		referenceDataSourceId: normalizeText(values.targetDataSourceId) || undefined,
 		referenceTable,
 		targetTable,
@@ -450,6 +496,14 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 	return {
 		...(legacy as Omit<Partial<AccessPlanFormValues>, "tableSelectionMode" | "selectedTables">),
 		modelTarget,
+		sourceTimeZone: optionalText(task.syncConfig?.sourceTimeZone),
+		incrementalStrategy: task.syncConfig?.incrementalPolicy?.strategy,
+		incrementalKeyColumns: Array.isArray(task.syncConfig?.incrementalPolicy?.keyColumns)
+			? task.syncConfig.incrementalPolicy.keyColumns.join(",")
+			: undefined,
+		replayLookbackSeconds: task.syncConfig?.incrementalPolicy?.lookbackSeconds,
+		replayNumericLookback: task.syncConfig?.incrementalPolicy?.numericLookback,
+		incrementalSourceContractConfirmed: false,
 		fileAutoId: modelTarget ? false : legacy.fileAutoId,
 		tableSelectionMode: legacy.tableSelectionMode === "manual" ? "manual" : "all",
 		selectedTables: parseTableEntries(legacy.selectedTables || legacy.readerTables),
@@ -464,6 +518,11 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 		fileStructureMode: fileLanding?.structureMode || "manual",
 		fileLandingMode: fileLanding?.landingMode || "create_new",
 		fileLoadMode: fileLanding?.loadMode || "replace",
+		fileScopedAppend: fileLanding?.loadMode === "append" && Boolean(fileLanding.scopeCode),
+		fileScopeCode: fileLanding?.scopeCode,
+		filePeriodCode: fileLanding?.periodCode,
+		fileExpectedBatchId: undefined,
+		fileScopeConfirmed: false,
 		fileReferenceTable: fileLanding?.referenceTable,
 		fileRecreateConfirmed: fileLanding?.recreateConfirmed === true,
 		fileClassification: extractManagedFileFromTask(task)?.classification || "INTERNAL",

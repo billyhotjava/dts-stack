@@ -22,6 +22,7 @@ import { Upload as SecureUpload } from "@/components/upload";
 import { CLASSIFICATION_LABELS_ZH, type ClassificationLevel, classificationRank } from "@/utils/classification";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { FileFieldMappingEditor } from "./FileFieldMappingEditor";
+import { FileScopeFields } from "./FileScopeFields";
 import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
 import { applyTargetSchemaTemplate, type TargetSchemaColumn } from "./shared/fileTargetSchemaMapping";
 import {
@@ -32,11 +33,13 @@ import {
 } from "./shared/modelTargetFileColumns";
 
 const LOAD_MODE_HELP = {
+	replace_scope: "使用完整文件替换选定业务范围和期次；执行前须核对当前批次并确认覆盖。",
 	replace: "每次执行后，本任务以前导入的数据由这次文件的数据替换；其他任务写入同一张表的数据不受影响。",
 	append: "保留本任务以前导入的文件；同一文件重新执行时替换其上次写入的行。不自动识别旧记录修改或删除。",
 } as const;
 
 type Props = {
+	taskId?: number;
 	form: FormInstance<AccessPlanFormValues>;
 	phase?: "source" | "resource";
 	fileUploadResult: ManagedFileUploadResult | null;
@@ -93,6 +96,7 @@ const CLASSIFICATION_OPTIONS = (Object.keys(CLASSIFICATION_LABELS_ZH) as Classif
 }));
 
 export function FileAccessStep({
+	taskId,
 	form: _form,
 	phase = "source",
 	fileUploadResult,
@@ -108,7 +112,9 @@ export function FileAccessStep({
 	const targetDataSourceId = Form.useWatch("targetDataSourceId", _form);
 	const structureMode = Form.useWatch("fileStructureMode", _form) || "manual";
 	const landingMode = Form.useWatch("fileLandingMode", _form) || "create_new";
-	const loadMode = Form.useWatch("fileLoadMode", _form) === "append" ? "append" : "replace";
+	const selectedLoadMode = Form.useWatch("fileLoadMode", _form);
+	const loadMode =
+		selectedLoadMode === "replace_scope" ? "replace_scope" : selectedLoadMode === "append" ? "append" : "replace";
 	const modelTarget = Form.useWatch("modelTarget", {
 		form: _form,
 		preserve: true,
@@ -272,16 +278,18 @@ export function FileAccessStep({
 				<Form.Item name="fileLoadMode" label="写入方式" extra={LOAD_MODE_HELP[loadMode]}>
 					<Radio.Group
 						onChange={(event) => {
-							if (event.target.value === "append" && landingMode === "recreate_existing") {
+							if (event.target.value !== "replace" && landingMode === "recreate_existing") {
 								_form.setFieldsValue({ fileLandingMode: "create_new", fileRecreateConfirmed: false });
 							}
 						}}
 						options={[
 							{ label: "替换本任务数据（默认）", value: "replace" },
+							{ label: "按业务范围和期次替换", value: "replace_scope" },
 							{ label: "追加新增文件", value: "append" },
 						]}
 					/>
 				</Form.Item>
+				<FileScopeFields form={_form} taskId={taskId} file={fileUploadResult} />
 				{appendToModel ? (
 					<ModelTargetBindingPicker form={_form} label="模型表" compact onLabelsChange={setModelLabels} />
 				) : null}
@@ -357,7 +365,7 @@ export function FileAccessStep({
 									{
 										label: "全量重建原表",
 										value: "recreate_existing",
-										disabled: structureMode !== "reference_existing" || loadMode === "append",
+										disabled: structureMode !== "reference_existing" || loadMode !== "replace",
 									},
 								]}
 							/>

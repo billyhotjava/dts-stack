@@ -3086,6 +3086,9 @@ public class IngestionTaskService {
                 }
             }
         }
+        if (task != null && task.getSyncConfig() != null
+            && "bounded_replay".equals(task.getSyncConfig().path("incrementalPolicy").path("strategy").asText()))
+            maxConcurrentRuns = 1; // One ordered replay writer per task, including cancellation drain.
         return new GovernancePolicy(
             maxConcurrentRuns,
             sourceConcurrencyLimit,

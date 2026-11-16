@@ -3,7 +3,7 @@ import type { ManagedFileColumn } from "@/api/ingestion";
 export type FileStructureMode = "manual" | "reference_existing";
 export type FileLandingMode = "create_new" | "recreate_existing";
 /** replace: keep only this task's latest file; append: keep earlier files, a re-run of the same file replaces itself. */
-export type FileLoadMode = "replace" | "append";
+export type FileLoadMode = "replace" | "replace_scope" | "append";
 export const FILE_APPEND_RECREATE_CONFLICT = "追加写入会保留已有数据，不能与“全量重建原表”同时使用";
 
 export type TargetSchemaColumn = {
@@ -23,6 +23,11 @@ export type FileLandingSpec = {
 	structureMode: FileStructureMode;
 	landingMode: FileLandingMode;
 	loadMode?: FileLoadMode;
+	scopeCode?: string;
+	periodCode?: string;
+	expectedBatchId?: string | null;
+	expectedObjectId?: number | null;
+	scopeConfirmed?: boolean;
 	referenceDataSourceId?: string;
 	referenceTable?: string;
 	targetTable: string;

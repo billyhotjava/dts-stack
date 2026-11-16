@@ -76,6 +76,12 @@ export default function AccessPlanWizardPage() {
 			return;
 		}
 		if (currentStep === 1) {
+			if (
+				kind === "file" &&
+				(values.fileLoadMode === "replace_scope" || (values.fileLoadMode === "append" && values.fileScopedAppend))
+			) {
+				await form.validateFields(["fileScopeCode", "filePeriodCode", "fileScopeConfirmed"]);
+			}
 			if (kind === "database" && values.tableSelectionMode === "manual" && !values.selectedTables.length) {
 				throw new Error("请选择需要接入的源表");
 			}
@@ -244,6 +250,7 @@ export default function AccessPlanWizardPage() {
 			<FileAccessStep
 				form={form}
 				phase="resource"
+				taskId={editId}
 				fileUploadResult={wizard.fileUploadResult}
 				onFileUploadResultChange={wizard.setFileUploadResult}
 				uploading={wizard.uploadingFile}
@@ -284,7 +291,11 @@ export default function AccessPlanWizardPage() {
 						showIcon
 						message="上传新文件"
 						description={`在第一步上传新文件，其余配置沿用原任务；保存后回到任务详情，确认即执行。当前写入方式：${
-							values.fileLoadMode === "append" ? "追加（保留以前的文件）" : "替换（只替换本任务以前导入的数据）"
+							values.fileLoadMode === "replace_scope"
+								? "按业务范围和期次替换"
+								: values.fileLoadMode === "append"
+									? "追加（保留以前的文件）"
+									: "替换（只替换本任务以前导入的数据）"
 						}，可在第二步修改。`}
 					/>
 				) : null}

@@ -1,4 +1,4 @@
-import { Alert, Button, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from "antd";
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
 import type { DefaultDestinationStatus } from "@/api/ingestion";
 import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
@@ -28,6 +28,8 @@ export function LandingScheduleStep({
 	const modelTarget = Form.useWatch("modelTarget", { form, preserve: true }) as AccessPlanFormValues["modelTarget"];
 	const scheduleType = Form.useWatch("scheduleType", form) || "manual";
 	const syncMode = Form.useWatch("syncMode", form) || "full_refresh";
+	const incrementalType = Form.useWatch("incrementalType", form) || "datetime";
+	const incrementalStrategy = Form.useWatch("incrementalStrategy", form);
 	const available = Boolean(
 		defaultDestination?.available && defaultDestination.writerTypeReady && defaultDestination.writerConfigReady,
 	);
@@ -99,8 +101,77 @@ export function LandingScheduleStep({
 						<Input />
 					</Form.Item>
 					<Form.Item name="incrementalType" label="增量类型">
-						<Select options={["datetime", "number", "string"].map((value) => ({ label: value, value }))} />
+						<Select
+							options={[
+								{ label: "本地日期时间", value: "datetime" },
+								{ label: "带时区日期时间", value: "timestamptz" },
+								{ label: "日期", value: "date" },
+								{ label: "数值", value: "number" },
+								{ label: "字符串", value: "string" },
+							]}
+						/>
 					</Form.Item>
+					<Form.Item name="sourceTimeZone" label="源字段时区" extra="时间范围补数按此时区换算源字段的本地时间">
+						<Input placeholder="例如 Asia/Shanghai 或 UTC" maxLength={100} />
+					</Form.Item>
+					<Form.Item
+						name="incrementalStrategy"
+						label="增量策略"
+						rules={[{ required: true, message: "请选择增量策略" }]}
+					>
+						<Select
+							onChange={() => form.setFieldValue("incrementalSourceContractConfirmed", false)}
+							options={[
+								{ label: "严格追加", value: "append_only" },
+								{
+									label: "回看并按主键更新",
+									value: "bounded_replay",
+									disabled: !["datetime", "timestamptz", "number"].includes(incrementalType),
+								},
+							]}
+						/>
+					</Form.Item>
+					{incrementalStrategy === "bounded_replay" ? (
+						<>
+							<Form.Item
+								name="incrementalKeyColumns"
+								label="源表主键字段"
+								rules={[{ required: true, message: "请填写真实源主键" }]}
+								extra="源和目标字段须同名，多个字段用逗号分隔"
+							>
+								<Input maxLength={1024} />
+							</Form.Item>
+							{incrementalType === "number" ? (
+								<Form.Item name="replayNumericLookback" label="数值回看范围" rules={[{ required: true }]}>
+									<Input maxLength={100} />
+								</Form.Item>
+							) : (
+								<Form.Item name="replayLookbackSeconds" label="回看秒数" rules={[{ required: true }]}>
+									<InputNumber min={1} max={2592000} precision={0} />
+								</Form.Item>
+							)}
+						</>
+					) : null}
+					<Form.Item
+						name="incrementalSourceContractConfirmed"
+						valuePropName="checked"
+						rules={[
+							{
+								validator: async (_, confirmed) => {
+									if (!confirmed) throw new Error("请确认源数据条件");
+								},
+							},
+						]}
+					>
+						<Checkbox>
+							{incrementalStrategy === "bounded_replay"
+								? "确认主键稳定、变更推进增量字段，迟提交不超过回看范围"
+								: "确认源数据只新增，增量值按实际提交顺序严格递增"}
+						</Checkbox>
+					</Form.Item>
+					{incrementalStrategy ? (
+						<Alert type="info" showIcon message="源记录的物理删除需要变更日志或明确删除事件，水位采集不会推断删除。" />
+					) : null}
 					<Form.Item name="initialWatermark" label="初始水位">
 						<Input />
 					</Form.Item>

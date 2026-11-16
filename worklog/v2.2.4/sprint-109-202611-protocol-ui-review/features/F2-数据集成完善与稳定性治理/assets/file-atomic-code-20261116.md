@@ -25,3 +25,5 @@ Addax仅装载本次暂存表；完整行数、零失败行、原运行状态及
 本批Java21 Maven -Dmaven.test.skip=true compile通过；没有新增或执行测试，没有运行数据库迁移、目标DDL、Airflow/Addax、浏览器或现场验收。没有正式镜像构建、打包、部署。
 
 修改前GitNexus：TargetTableProvisioner LOW（直接上游2）；AtomicModelRefreshService MEDIUM（4）；AddaxJobService MEDIUM（8）；AirflowExecutionSyncService MEDIUM（1）；ModelFileBatch LOW（1）。AtomicModelRefreshPlan为UNKNOWN，已用源码确认Addax、提交服务、同步和DAG调用，不将空流程集合视为无影响。沿已分析的任务服务/取消命令调用边界收窄变更，保留原模型分支。提交前重新索引及scope=all图变化检查，禁止partial/truncated作为通过。
+
+后续进展：本记录所列范围/期次待办已由[同日后续代码](coverage-and-replay-code-20261116.md)补入候选实现；原始行号、清洗衔接及测试仍未完成。保留本记录的历史检查结果，不用其证明后续协议行为。

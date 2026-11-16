@@ -34,6 +34,12 @@ public class AtomicModelRefreshService {
             if (!connection.getCatalog().equals(binding.path("databaseName").asText()))
                 throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
             sql.setQueryTimeout(10);
+            if (ModelFileBatch.of(task, execution) != null) {
+                String target = AtomicModelRefreshPlan.quote(binding.path("schemaName").asText()) + "."
+                    + AtomicModelRefreshPlan.quote(binding.path("tableName").asText());
+                if (task.getSourceConfig() != null && task.getSourceConfig().path("_fileLanding").isObject()) FileScopeLedger.preflight(connection, target, task.getId(), FileBatchScope.of(task),
+                    task.getSourceConfig().path("_fileHash").asText(null), execution.getEffectiveConfigChecksum());
+            }
             var values = JSON.convertValue(binding, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String,Object>>() {});
             sql.execute(ModelTargetGuard.isBound(task) ? AtomicModelRefreshPlan.preparationSql(values, execution.getId())
                 : AtomicModelRefreshPlan.filePreparationSql(values, execution.getId()));
@@ -227,6 +233,7 @@ public class AtomicModelRefreshService {
 
     private void replace(Connection connection,IngestionTask task,JsonNode binding,IngestionExecution execution) throws SQLException {
         ModelFileBatch fileBatch=ModelFileBatch.of(task,execution);
+        FileBatchScope scope = fileBatch == null ? null : FileBatchScope.of(task);
         String schema=binding.path("schemaName").asText(),table=binding.path("tableName").asText();
         if(!connection.getCatalog().equals(binding.path("databaseName").asText()))
             throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
@@ -247,25 +254,34 @@ public class AtomicModelRefreshService {
             if (!ModelTargetGuard.isBound(task)
                 && !binding.path("schemaFingerprint").asText().equals(ManagedFileTargetBinding.fingerprint(connection,target)))
                 throw new IllegalStateException("FILE_TARGET_SCHEMA_CHANGED");
-            java.util.List<Long> latest;
+            String scopeWhere = scope == null ? "" : """
+                 and btrim(r.task_snapshot#>>'{sourceConfig,_fileLanding,scopeCode}')=?
+                 and btrim(r.task_snapshot#>>'{sourceConfig,_fileLanding,periodCode}')=?
+                """;
+            var parameters = new java.util.ArrayList<Object>();
+            String latestSql;
             if (!ModelTargetGuard.isBound(task)) {
-                latest = ledger.queryForList("""
-                    select id from ingestion_execution where task_id=?
-                     and target_tables#>>'{0,fileWriteBinding,dataSourceId}'=?
-                     and target_tables#>>'{0,fileWriteBinding,objectId}'=?
-                    order by created_at desc,id desc limit 1
-                    """,Long.class,task.getId(),binding.path("dataSourceId").asText(),binding.path("objectId").asText());
+                latestSql = """
+                    select e.id from ingestion_execution e
+                     join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+                     where e.task_id=? and e.target_tables#>>'{0,fileWriteBinding,dataSourceId}'=?
+                     and e.target_tables#>>'{0,fileWriteBinding,objectId}'=?
+                    """;
+                parameters.addAll(java.util.List.of(task.getId(), binding.path("dataSourceId").asText(), binding.path("objectId").asText()));
             } else {
-                latest=ledger.queryForList("""
-                select e.id from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
-                 where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=?
-                   and r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}'=?
-                   and r.task_snapshot#>>'{destinationConfig,modelTarget,objectId}'=?
-                   and (cast(? as bigint) is null or e.task_id=cast(? as bigint))
-                 order by e.created_at desc,e.id desc limit 1
-                """,Long.class,binding.path("modelSpecId").asText(),binding.path("physicalVersion").asText(),binding.path("objectId").asText(),
-                fileBatch==null?null:task.getId(),fileBatch==null?null:task.getId());
+                latestSql = """
+                    select e.id from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+                     where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=?
+                       and r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}'=?
+                       and r.task_snapshot#>>'{destinationConfig,modelTarget,objectId}'=?
+                       and (cast(? as bigint) is null or e.task_id=cast(? as bigint))
+                    """;
+                parameters.addAll(java.util.Arrays.asList(binding.path("modelSpecId").asText(), binding.path("physicalVersion").asText(),
+                    binding.path("objectId").asText(), fileBatch == null ? null : task.getId(), fileBatch == null ? null : task.getId()));
             }
+            if (scope != null) { parameters.add(scope.scopeCode()); parameters.add(scope.periodCode()); }
+            java.util.List<Long> latest = ledger.queryForList(latestSql + scopeWhere + " order by e.created_at desc,e.id desc limit 1",
+                Long.class, parameters.toArray());
             if(latest.isEmpty() || !latest.getFirst().equals(execution.getId())) throw new IllegalStateException("MODEL_REFRESH_SUPERSEDED：已有更新接入批次，本批次未替换原数据");
             try(var rows=sql.executeQuery("select count(*) from "+stage)) {
                 rows.next();
@@ -290,7 +306,7 @@ public class AtomicModelRefreshService {
             int inserted;
             if(fileBatch!=null) {
                 inserted=fileBatch.write(connection,target,stage,columnTypes,
-                    !ModelTargetGuard.isBound(task) && task.getSourceConfig().path("_autoId").asBoolean(false));
+                    !ModelTargetGuard.isBound(task) && task.getSourceConfig().path("_autoId").asBoolean(false), scope, execution);
             } else {
                 sql.executeUpdate("DELETE FROM "+target);
                 inserted=sql.executeUpdate("INSERT INTO "+target+" ("+projection+") OVERRIDING SYSTEM VALUE SELECT "+projection+" FROM "+stage);

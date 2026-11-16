@@ -145,7 +145,13 @@ export const extractFileLandingFromTask = (task: IngestionTaskDTO): FileLandingS
 		version: 1,
 		structureMode: landing.structureMode === "reference_existing" ? "reference_existing" : "manual",
 		landingMode: landing.landingMode === "recreate_existing" ? "recreate_existing" : "create_new",
-		loadMode: landing.loadMode === "append" ? "append" : "replace",
+		loadMode:
+			landing.loadMode === "replace_scope" ? "replace_scope" : landing.loadMode === "append" ? "append" : "replace",
+		scopeCode: typeof landing.scopeCode === "string" ? landing.scopeCode : undefined,
+		periodCode: typeof landing.periodCode === "string" ? landing.periodCode : undefined,
+		expectedBatchId: typeof landing.expectedBatchId === "string" ? landing.expectedBatchId : null,
+		expectedObjectId: typeof landing.expectedObjectId === "number" ? landing.expectedObjectId : null,
+		scopeConfirmed: landing.scopeConfirmed === true,
 		referenceDataSourceId:
 			typeof landing.referenceDataSourceId === "string" ? landing.referenceDataSourceId : undefined,
 		referenceTable: typeof landing.referenceTable === "string" ? landing.referenceTable : undefined,
@@ -159,7 +165,12 @@ export const extractFileLandingFromTask = (task: IngestionTaskDTO): FileLandingS
 export const fileWriteModeLabel = (task: IngestionTaskDTO, modelBound: boolean): string | null => {
 	const landing = asRecord(asRecord(task.sourceConfig)._fileLanding);
 	if (!Object.keys(landing).length) return null;
-	if (landing.loadMode === "append") return "追加（增量）：保留以前的文件，同一文件重跑不重复";
+	if (landing.loadMode === "replace_scope")
+		return "按范围替换：" + String(landing.scopeCode || "") + " / " + String(landing.periodCode || "");
+	if (landing.loadMode === "append")
+		return landing.scopeCode
+			? "范围内追加：" + String(landing.scopeCode) + " / " + String(landing.periodCode || "")
+			: "追加：保留以前的文件，同一文件重跑不重复";
 	if (!modelBound && landing.landingMode === "recreate_existing") return "替换（全量）：重建目标表后写入";
 	return "替换（全量）：只替换本任务以前导入的数据";
 };

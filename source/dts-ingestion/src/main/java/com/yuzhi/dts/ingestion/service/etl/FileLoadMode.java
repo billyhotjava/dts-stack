@@ -11,12 +11,14 @@ import java.util.Locale;
  */
 public enum FileLoadMode {
     REPLACE,
+    REPLACE_SCOPE,
     APPEND;
 
     public static FileLoadMode from(Object raw) {
         String text = raw == null ? "" : raw.toString().trim().toLowerCase(Locale.ROOT);
         return switch (text) {
             case "", "replace" -> REPLACE;
+            case "replace_scope" -> REPLACE_SCOPE;
             case "append" -> APPEND;
             default -> throw new IllegalStateException("文件写入方式无效");
         };

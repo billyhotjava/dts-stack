@@ -42,6 +42,7 @@ public class ManagedFileLandingGuard {
         if (nameProblem != null) {
             throw new IllegalStateException(nameProblem);
         }
+        FileBatchScope.of(candidate); // Validate explicit coverage before accepting a saved plan.
         JsonNode landing = sourceConfig.path("_fileLanding");
         if (FileLoadMode.from(landing.path("loadMode").isValueNode() ? landing.path("loadMode").asText() : null) == FileLoadMode.APPEND
             && "recreate_existing".equals(landing.path("landingMode").asText())) {

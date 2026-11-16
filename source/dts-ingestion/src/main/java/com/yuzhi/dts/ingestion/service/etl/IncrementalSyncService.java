@@ -39,8 +39,6 @@ public class IncrementalSyncService {
 
     private static final Logger LOG = LoggerFactory.getLogger(IncrementalSyncService.class);
     private static final Pattern SAFE_SQL_IDENTIFIER = Pattern.compile("^[A-Za-z0-9_.$\"]+$");
-    /** Watermark values (dates, numbers) must not contain SQL meta-characters. */
-    private static final Pattern SAFE_WATERMARK_VALUE = Pattern.compile("^[A-Za-z0-9_.:\\-+T /]+$");
 
     private final IngestionIncrementalStateRepository stateRepository;
     private final IngestionIncrementalAuditRepository auditRepository;
@@ -78,22 +76,28 @@ public class IncrementalSyncService {
         List<String> tables = resolveSourceTables(task, source);
         if (tables.isEmpty()) throw new IllegalStateException("增量同步缺少源表配置");
         String baseWhere = resolveBaseWhere(task, source);
+        IncrementalReplayPolicy replay = IncrementalReplayPolicy.of(task);
         var jdbcInfo = sourceResolver.resolveJdbcInfo(task.getSourceDataSourceId());
+        IncrementalWatermarkSql.validate(config.type(), config.sourceTimeZone(), jdbcInfo.jdbcUrl());
         List<ReadRange> ranges = new ArrayList<>();
         for (String table : tables) {
+            if (replay != null) try (Connection connection = jdbcMetadataService.openConnection(jdbcInfo)) {
+                replay.validateSource(connection, table);
+            }
             var state = stateRepository.findByTaskIdAndSourceTableIgnoreCase(task.getId(), table).orElse(null);
             String checkpoint = state == null ? null : normalize(state.getLastSuccessWatermark());
             String lower = checkpoint == null ? normalize(config.initialWatermark()) : checkpoint;
-            String lowerWhere = lower == null ? null : config.column() + " > " + formatLiteral(config.type(), lower);
+            if (replay != null && checkpoint != null) lower = replay.lower(lower, config.type());
+            String lowerWhere = lower == null ? null : config.column() + (replay == null ? " > " : " >= ") + IncrementalWatermarkSql.literal(config.type(), lower, config.sourceTimeZone(), jdbcInfo.jdbcUrl());
             String queryWhere = combineWhere(baseWhere, lowerWhere);
-            String upper = querySourceMaxWatermark(jdbcInfo, table, config.column(), queryWhere);
+            String upper = querySourceMaxWatermark(jdbcInfo, table, config.column(), queryWhere, config.type());
             String boundedWhere = upper == null ? "1=0" : combineWhere(lowerWhere,
-                config.column() + " <= " + formatLiteral(config.type(), upper));
+                config.column() + " <= " + IncrementalWatermarkSql.literal(config.type(), upper, config.sourceTimeZone(), jdbcInfo.jdbcUrl()));
             ranges.add(new ReadRange(table, checkpoint, lower, upper, combineWhere(baseWhere, boundedWhere)));
         }
         execution.setIncrementalReadSnapshot(objectMapper.valueToTree(new ReadSnapshot(1, task.getId(),
             task.getSourceDataSourceId(), execution.getTaskRevisionId(), execution.getEffectiveConfigChecksum(),
-            config.column(), config.type(), Instant.now().toString(), ranges)));
+            config.column(), config.type(), Instant.now().toString(), ranges, config.sourceTimeZone())));
     }
 
     public Map<String, Object> buildReaderRuntimeOverrides(IngestionTask task,
@@ -118,7 +122,9 @@ public class IncrementalSyncService {
         aliases.forEach((alias, conditions) -> {
             if (conditions.size() == 1) perTableWhere.putIfAbsent(alias, conditions.iterator().next());
         });
-        return Map.of("_perTableWhere", perTableWhere);
+        IncrementalReplayPolicy replay = IncrementalReplayPolicy.of(task);
+        return replay == null ? Map.of("_perTableWhere", perTableWhere)
+            : Map.of("_perTableWhere", perTableWhere, "_incrementalWriteKeys", replay.keys());
     }
 
     private ReadSnapshot readSnapshot(IngestionTask task, IngestionExecution execution) {
@@ -148,7 +154,12 @@ public class IncrementalSyncService {
     public record ReadRange(String sourceTable, String checkpointWatermark, String lowerWatermark,
         String upperWatermark, String where) {}
     public record ReadSnapshot(int schemaVersion, Long taskId, java.util.UUID dataSourceId, Long taskRevisionId,
-        String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables) {}
+        String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables, String sourceTimeZone) {
+        public ReadSnapshot(int schemaVersion, Long taskId, java.util.UUID dataSourceId, Long taskRevisionId,
+            String configChecksum, String column, String type, String capturedAt, List<ReadRange> tables) {
+            this(schemaVersion, taskId, dataSourceId, taskRevisionId, configChecksum, column, type, capturedAt, tables, null);
+        }
+    }
 
     public String validateBackfillWindow(IngestionTask task, String column, Instant windowStart, Instant windowEnd) {
         if (task == null || task.getId() == null) {
@@ -189,22 +200,28 @@ public class IncrementalSyncService {
         String column,
         Instant windowStart,
         Instant windowEnd
-    ) {
+    ) throws Exception {
         String resolvedColumn = validateBackfillWindow(task, column, windowStart, windowEnd);
         if (hasQuerySql(task, resolvedSource)) {
             throw new IllegalStateException("按时间范围补数暂不支持 querySql，请改为表模式并配置 readerWhere");
         }
         IncrementalConfig config = parseConfig(task);
         List<String> sourceTables = resolveSourceTables(task, resolvedSource);
-        if (sourceTables.isEmpty()) {
-            return Map.of();
-        }
+        if (sourceTables.isEmpty()) throw new IllegalStateException("INCREMENTAL_BACKFILL_TABLE_REQUIRED：补数缺少源表配置");
         String baseWhere = resolveBaseWhere(task, resolvedSource);
-        String lower = resolvedColumn + " >= " + formatLiteral(config.type(), windowStart.toString());
-        String upper = resolvedColumn + " < " + formatLiteral(config.type(), windowEnd.toString());
+        var jdbcInfo = sourceResolver.resolveJdbcInfo(task.getSourceDataSourceId());
+        IncrementalWatermarkSql.validate(config.type(), config.sourceTimeZone(), jdbcInfo.jdbcUrl());
+        String lower = resolvedColumn + " >= " + IncrementalWatermarkSql.literal(config.type(),
+            IncrementalWatermarkSql.fromInstant(config.type(), windowStart, config.sourceTimeZone()), config.sourceTimeZone(), jdbcInfo.jdbcUrl());
+        String upper = resolvedColumn + " < " + IncrementalWatermarkSql.literal(config.type(),
+            IncrementalWatermarkSql.fromInstant(config.type(), windowEnd, config.sourceTimeZone()), config.sourceTimeZone(), jdbcInfo.jdbcUrl());
         String backfillWhere = "(" + lower + ") AND (" + upper + ")";
+        IncrementalReplayPolicy replay = IncrementalReplayPolicy.of(task);
         Map<String, String> perTableWhere = new java.util.LinkedHashMap<>();
         for (String sourceTable : sourceTables) {
+            if (replay != null) try (Connection connection = jdbcMetadataService.openConnection(jdbcInfo)) {
+                replay.validateSource(connection, sourceTable);
+            }
             String combinedWhere = StringUtils.hasText(baseWhere)
                 ? "(" + baseWhere + ") AND (" + backfillWhere + ")"
                 : backfillWhere;
@@ -224,7 +241,8 @@ public class IncrementalSyncService {
             windowStart,
             windowEnd
         );
-        return Map.of("_perTableWhere", perTableWhere);
+        return replay == null ? Map.of("_perTableWhere", perTableWhere)
+            : Map.of("_perTableWhere", perTableWhere, "_incrementalWriteKeys", replay.keys());
     }
 
     @org.springframework.transaction.annotation.Transactional
@@ -466,7 +484,7 @@ public class IncrementalSyncService {
         return normalize(resolvedSource.readerConfig().get("where"));
     }
 
-    private String querySourceMaxWatermark(JdbcMetadataService.JdbcConnectionInfo jdbcInfo, String sourceTable, String column, String where) throws Exception {
+    private String querySourceMaxWatermark(JdbcMetadataService.JdbcConnectionInfo jdbcInfo, String sourceTable, String column, String where, String type) throws Exception {
         if (!SAFE_SQL_IDENTIFIER.matcher(sourceTable).matches() || !SAFE_SQL_IDENTIFIER.matcher(column).matches()) {
             throw new IllegalStateException("增量表名或列名包含非法字符");
         }
@@ -476,8 +494,14 @@ public class IncrementalSyncService {
             try (ResultSet rs = stmt.executeQuery("SELECT MAX(" + column + ") FROM " + sourceTable
                 + (StringUtils.hasText(where) ? " WHERE " + where : ""))) {
                 if (!rs.next()) return null;
-                String value = rs.getString(1);
-                return StringUtils.hasText(value) ? value.trim() : null;
+                Object value = switch (IncrementalWatermarkSql.type(type)) {
+                    case "datetime" -> rs.getObject(1, java.time.LocalDateTime.class);
+                    case "date" -> rs.getObject(1, java.time.LocalDate.class);
+                    case "timestamptz" -> rs.getObject(1, java.time.OffsetDateTime.class);
+                    case "number" -> rs.getBigDecimal(1);
+                    default -> rs.getString(1);
+                };
+                return value == null ? null : value.toString();
             }
         }
     }
@@ -556,21 +580,6 @@ public class IncrementalSyncService {
         }
     }
 
-    private String formatLiteral(String type, String value) {
-        String normalizedValue = normalize(value);
-        if (!StringUtils.hasText(normalizedValue)) {
-            return "NULL";
-        }
-        if (!SAFE_WATERMARK_VALUE.matcher(normalizedValue).matches()) {
-            throw new IllegalStateException("增量水位值包含非法字符: " + normalizedValue);
-        }
-        String normalizedType = normalize(type);
-        if ("number".equalsIgnoreCase(normalizedType) || "numeric".equalsIgnoreCase(normalizedType)) {
-            return normalizedValue;
-        }
-        return "'" + normalizedValue.replace("'", "''") + "'";
-    }
-
     private String stripSchema(String table) {
         String normalized = normalize(table);
         if (!StringUtils.hasText(normalized)) {
@@ -591,7 +600,7 @@ public class IncrementalSyncService {
         if (!StringUtils.hasText(type)) {
             type = "datetime";
         }
-        return new IncrementalConfig(column, type, initial);
+        return new IncrementalConfig(column, IncrementalWatermarkSql.type(type), initial, normalize(raw.get("sourceTimeZone")));
     }
 
     private Map<String, Object> jsonToMap(JsonNode node) {
@@ -615,12 +624,7 @@ public class IncrementalSyncService {
     }
 
     private boolean isTimeWindowBackfillType(String type) {
-        String normalized = normalize(type);
-        if (!StringUtils.hasText(normalized)) {
-            return true;
-        }
-        String lower = normalized.toLowerCase(Locale.ROOT);
-        return !Set.of("number", "numeric", "integer", "bigint", "long", "int").contains(lower);
+        return Set.of("datetime", "date", "timestamptz").contains(IncrementalWatermarkSql.type(type));
     }
 
     private String normalize(Object value) {
@@ -632,5 +636,5 @@ public class IncrementalSyncService {
         return StringUtils.hasText(text) ? text : null;
     }
 
-    private record IncrementalConfig(String column, String type, String initialWatermark) {}
+    private record IncrementalConfig(String column, String type, String initialWatermark, String sourceTimeZone) {}
 }

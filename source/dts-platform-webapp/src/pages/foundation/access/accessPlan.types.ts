@@ -38,7 +38,13 @@ export type AccessPlanFormValues = {
 	scheduleCron?: string;
 	scheduleIntervalMinutes?: number;
 	incrementalColumn?: string;
-	incrementalType?: "datetime" | "number" | "string";
+	incrementalType?: "datetime" | "timestamptz" | "date" | "number" | "string";
+	sourceTimeZone?: string;
+	incrementalStrategy?: "append_only" | "bounded_replay";
+	incrementalKeyColumns?: string;
+	replayLookbackSeconds?: number;
+	replayNumericLookback?: string;
+	incrementalSourceContractConfirmed?: boolean;
 	initialWatermark?: string;
 	airflowEnabled: boolean;
 	runNow: boolean;
@@ -57,6 +63,12 @@ export type AccessPlanFormValues = {
 	fileStructureMode?: FileStructureMode;
 	fileLandingMode?: FileLandingMode;
 	fileLoadMode?: FileLoadMode;
+	fileScopedAppend?: boolean;
+	fileScopeCode?: string;
+	filePeriodCode?: string;
+	fileScopeConfirmed?: boolean;
+	fileExpectedBatchId?: string | null;
+	fileExpectedObjectId?: number | null;
 	fileReferenceTable?: string;
 	fileRecreateConfirmed?: boolean;
 	fileAutoId: boolean;

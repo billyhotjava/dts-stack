@@ -46,6 +46,8 @@ record ModelFileBatch(
         if (task.getId() == null || execution == null || execution.getId() == null) {
             throw new IllegalStateException("MODEL_REFRESH_TASK_REQUIRED");
         }
+        if (FileLoadMode.of(source) == FileLoadMode.APPEND && !hasText(text(source, "_fileHash")))
+            throw new IllegalStateException("FILE_BATCH_HASH_REQUIRED：追加文件缺少原始摘要，请重新上传后执行");
         return new ModelFileBatch(
             task.getId().toString(),
             execution.getId().toString(),
@@ -67,6 +69,14 @@ record ModelFileBatch(
     }
 
     int write(Connection connection, String target, String stage, Map<String, String> columns, boolean autoId) throws SQLException {
+        return write(connection, target, stage, columns, autoId, null, null);
+    }
+
+    int write(Connection connection, String target, String stage, Map<String, String> columns, boolean autoId,
+              FileBatchScope scope, IngestionExecution execution) throws SQLException {
+        if (mode == FileLoadMode.REPLACE_SCOPE && scope == null)
+            throw new IllegalStateException("FILE_SCOPE_CONFIRMATION_REQUIRED");
+        if (scope != null && execution == null) throw new IllegalStateException("FILE_SCOPE_EXECUTION_REQUIRED");
         if (!columns.containsKey(DtsOdsTechnicalColumns.TASK_ID) || !columns.containsKey(DtsOdsTechnicalColumns.EXECUTION_ID)) {
             throw new IllegalStateException(MISSING_COLUMNS);
         }
@@ -74,7 +84,14 @@ record ModelFileBatch(
         if (sameFileOnly && !columns.containsKey(DtsOdsTechnicalColumns.FILE_HASH)) {
             throw new IllegalStateException(MISSING_COLUMNS);
         }
-        if (!sameFileOnly || hasText(fileHash)) {
+        if (scope != null) {
+            if (!columns.containsKey(DtsOdsTechnicalColumns.BATCH_ID))
+                throw new IllegalStateException(MISSING_COLUMNS);
+            FileScopeLedger.deleteSuperseded(connection, target, this, scope, execution.getEffectiveConfigChecksum());
+        } else {
+            FileScopeLedger.preflight(connection, target, Long.valueOf(taskId), null, fileHash, null);
+        }
+        if (scope == null && (!sameFileOnly || hasText(fileHash))) {
             String delete = "DELETE FROM " + target + " WHERE CAST(" + quote(DtsOdsTechnicalColumns.TASK_ID) + " AS text) = ?"
                 + (sameFileOnly ? " AND CAST(" + quote(DtsOdsTechnicalColumns.FILE_HASH) + " AS text) = ?" : "");
             try (PreparedStatement statement = connection.prepareStatement(delete)) {
@@ -110,7 +127,9 @@ record ModelFileBatch(
             for (int index = 0; index < parameters.size(); index++) {
                 statement.setString(index + 1, parameters.get(index));
             }
-            return statement.executeUpdate();
+            int inserted = statement.executeUpdate();
+            if (scope != null) FileScopeLedger.record(connection, target, this, scope, execution, inserted);
+            return inserted;
         }
     }
 
