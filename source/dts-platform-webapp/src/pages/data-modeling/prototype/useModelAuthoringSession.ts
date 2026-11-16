@@ -81,6 +81,7 @@ export function useModelAuthoringSession({
 }: UseModelAuthoringSessionOptions) {
 	const [authoringContext, setAuthoringContext] = useState<ModelAuthoringContext | null>(null);
 	const [files, setFiles] = useState<DbtDraftFile[]>([]);
+	const [savedFiles, setSavedFiles] = useState<DbtDraftFile[]>([]);
 	const [codeDirty, setCodeDirty] = useState(false);
 	const [validation, setValidation] = useState<ModelAuthoringValidation | null>(null);
 	const [commit, setCommit] = useState<ModelAuthoringCommit | null>(null);
@@ -97,6 +98,7 @@ export function useModelAuthoringSession({
 		loadEpoch.current += 1;
 		setAuthoringContext(null);
 		setFiles([]);
+		setSavedFiles([]);
 		setCodeDirty(false);
 		setValidation(null);
 		setCommit(null);
@@ -146,6 +148,7 @@ export function useModelAuthoringSession({
 		};
 		setAuthoringContext(nextContext);
 		setFiles(nextFiles);
+		setSavedFiles(nextFiles);
 		setCodeDirty(false);
 		setValidation(null);
 		setCommit(null);
@@ -221,6 +224,7 @@ export function useModelAuthoringSession({
 		};
 		setAuthoringContext({ ...session.context, openDraft: nextOpen, projection: saved.projection });
 		setFiles(saved.files);
+		setSavedFiles(saved.files);
 		setCodeDirty(false);
 		setValidation(null);
 		setCommit(null);
@@ -288,7 +292,11 @@ export function useModelAuthoringSession({
 						expiresAt: checked.implementationValidation.expiresAt,
 					} satisfies DbtImplementationDraft);
 				setAuthoringContext({ ...refreshed, openDraft: nextOpen });
-				if (refreshedOpen) setFiles(authoringFilesOf(refreshedOpen));
+				if (refreshedOpen) {
+					const saved = authoringFilesOf(refreshedOpen);
+					setFiles(saved);
+					setSavedFiles(saved);
+				}
 			}
 			show(checked.modelIssues.length || checked.projectionIssues.length ? "校验完成，请处理诊断" : "模型草稿校验通过");
 		} catch (error) {
@@ -322,6 +330,7 @@ export function useModelAuthoringSession({
             const refreshed = await getModelAuthoringContext(modelId);
             setAuthoringContext(refreshed);
             setFiles(authoringFilesOf(refreshed.openDraft));
+            setSavedFiles(authoringFilesOf(refreshed.openDraft));
         } catch {
             throw new Error("模型代码已提交，但页面状态刷新失败。请刷新后继续。");
         }
@@ -364,6 +373,7 @@ export function useModelAuthoringSession({
 			const current = await getModelAuthoringContext(selectedModelId);
 			setAuthoringContext(current);
 			setFiles(authoringFilesOf(current.openDraft));
+			setSavedFiles(authoringFilesOf(current.openDraft));
 			if (
 				!current.allowedActions.includes("COMMIT") ||
 				!hasCurrentAuthoringValidation(current, checked) ||
@@ -407,6 +417,7 @@ export function useModelAuthoringSession({
 			const epoch = ++loadEpoch.current;
 			setAuthoringContext(null);
 			setFiles([]);
+			setSavedFiles([]);
 			setValidation(null);
 			setCommit(null);
 			setCodeDirty(false);
@@ -417,6 +428,7 @@ export function useModelAuthoringSession({
 				if (loadEpoch.current !== epoch) return false;
 				setAuthoringContext(value);
 				setFiles(authoringFilesOf(value.openDraft));
+				setSavedFiles(authoringFilesOf(value.openDraft));
 				const open = value.openDraft;
 				const matchesCurrentDefinition =
 					open?.modelSpecId === value.model.id &&
@@ -479,6 +491,7 @@ export function useModelAuthoringSession({
 		create,
 		failure,
 		files,
+		savedFiles,
 		focusNode,
 		invalidateValidation,
 		reload,

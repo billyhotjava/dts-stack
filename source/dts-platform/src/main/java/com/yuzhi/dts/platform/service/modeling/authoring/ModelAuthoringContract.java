@@ -1,9 +1,12 @@
 package com.yuzhi.dts.platform.service.modeling.authoring;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ImplementationView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FieldIssue;
+import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract;
+import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.FileEditingPolicyView;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.AuthoringOrigin;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitDraftRequest;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitView;
@@ -115,6 +118,11 @@ public final class ModelAuthoringContract {
             allowedActions = List.copyOf(allowedActions == null ? List.of() : allowedActions);
         }
 
+        @JsonProperty("filePolicy")
+        public FileEditingPolicyView filePolicy() {
+            return DbtImplementationDraftContract.fileEditingPolicy();
+        }
+
         public AuthoringContextView(
             ModelSpecView model,
             ImplementationView implementation,
@@ -137,6 +145,11 @@ public final class ModelAuthoringContract {
     ) {
         public AuthoringDraftView {
             allowedActions = List.copyOf(allowedActions == null ? List.of() : allowedActions);
+        }
+
+        @JsonProperty("filePolicy")
+        public FileEditingPolicyView filePolicy() {
+            return DbtImplementationDraftContract.fileEditingPolicy();
         }
     }
 

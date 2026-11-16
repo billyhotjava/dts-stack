@@ -257,6 +257,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 									dirty={authoringCodeDirty || dirty}
 									failure={authoringFailure}
 									files={authoringFiles}
+                                    savedFiles={authoring.savedFiles}
 									initialFocusNode={authoringFocusNode}
 									initialTargetPhysicalName={draft && isModelSpecDraft(draft) ? draft.physicalName : ""}
 									model={selectedModel}

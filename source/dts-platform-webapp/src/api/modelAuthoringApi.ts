@@ -4,6 +4,7 @@ import type { ModelSpecFieldIssue, ModelSpecView } from "@/features/modeling/con
 import type {
 	DbtDraftCommit,
 	DbtDraftFile,
+	DbtFileEditingPolicy,
 	DbtDraftSourceBundle,
 	DbtDraftValidation,
 	DbtImplementationDraft,
@@ -49,6 +50,7 @@ export type ModelAuthoringProvenance = {
 };
 
 export type ModelAuthoringContext = {
+	filePolicy?: DbtFileEditingPolicy;
 	model: ModelSpecView;
 	implementation?: ModelImplementationView | null;
 	provenance: ModelAuthoringProvenance;
@@ -61,6 +63,7 @@ export type ModelAuthoringContext = {
 };
 
 export type ModelAuthoringDraft = {
+	filePolicy?: DbtFileEditingPolicy;
 	model: ModelSpecView;
 	draft: DbtImplementationDraft;
 	provenance: ModelAuthoringProvenance;

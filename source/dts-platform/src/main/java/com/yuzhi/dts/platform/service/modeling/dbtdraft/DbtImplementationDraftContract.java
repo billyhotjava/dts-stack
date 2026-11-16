@@ -29,6 +29,7 @@ public final class DbtImplementationDraftContract {
     public static final int MAX_FILE_BYTES = 2 * 1024 * 1024;
     public static final int MAX_TOTAL_BYTES = 16 * 1024 * 1024;
     private static final int MAX_PATH_LENGTH = 512;
+    public static final String MANAGED_DEPENDENCY_PREFIX = "models/.dts_dependencies/";
     private static final Pattern WINDOWS_ABSOLUTE = Pattern.compile("^[A-Za-z]:/.*");
     private static final Pattern SHA_256 = Pattern.compile("^[0-9a-f]{64}$");
     private static final Pattern SENSITIVE_NAME_TOKEN = Pattern.compile(
@@ -58,6 +59,20 @@ public final class DbtImplementationDraftContract {
         ".cer",
         ".der"
     );
+
+    public record FileEditingPolicyView(int schemaVersion, int maxFiles, int maxFileBytes,
+        int maxTotalBytes, int maxPathLength, List<String> immutablePathPrefixes) {}
+
+    /** File limits and reserved paths are descriptive capabilities, independent of actor authorization. */
+    public static FileEditingPolicyView fileEditingPolicy() {
+        return new FileEditingPolicyView(1, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES,
+            MAX_PATH_LENGTH, List.of(MANAGED_DEPENDENCY_PREFIX));
+    }
+
+    public static boolean isManagedDependencyPath(String path) {
+        return path.equals(MANAGED_DEPENDENCY_PREFIX.substring(0, MANAGED_DEPENDENCY_PREFIX.length() - 1)) ||
+            path.startsWith(MANAGED_DEPENDENCY_PREFIX);
+    }
 
     private DbtImplementationDraftContract() {}
 

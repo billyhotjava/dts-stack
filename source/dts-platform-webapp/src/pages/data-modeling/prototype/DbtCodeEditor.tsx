@@ -22,6 +22,7 @@ export type DbtEditorFocusLocation = {
 };
 
 export function DbtCodeEditor({
+	scopeId,
 	path,
 	content,
 	readOnly,
@@ -30,6 +31,7 @@ export function DbtCodeEditor({
 	onChange,
 	onSave,
 }: {
+	scopeId?: string;
 	path: string;
 	content: string;
 	readOnly: boolean;
@@ -87,7 +89,7 @@ export function DbtCodeEditor({
 				options={{ automaticLayout: true, lineNumbers: "on", minimap: { enabled: false }, readOnly, scrollBeyondLastLine: false }}
 				onChange={(value) => onChange(value || "")}
 				onMount={handleMount}
-				path={`dbt-draft://${path}`}
+				path={scopeId ? "dbt-draft://" + encodeURIComponent(scopeId) + "/" + path : "dbt-draft://" + path}
 				value={content}
 			/>
 			{diagnostics.length ? <output className="dmx-dbt-code-editor__diagnostics">当前文件有 {diagnostics.length} 条诊断</output> : null}

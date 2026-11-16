@@ -1,0 +1,101 @@
+{
+  "status": "COMPLETE_WITH_GLOBAL_COVERAGE_LIMITS",
+  "testsExecuted": false,
+  "formalBuildExecuted": false,
+  "deploymentExecuted": false,
+  "globalGraphCoverage": "UNRESOLVED",
+  "index": {
+    "symbols": 200629,
+    "relationships": 512343,
+    "flows": 1053,
+    "maxInjectedSiblings": 512
+  },
+  "analysis": {
+    "ModelSpecApplicationService": {
+      "risk": "CRITICAL",
+      "summary": {
+        "direct": 137,
+        "processes_affected": 0,
+        "modules_affected": 8
+      },
+      "flags": []
+    },
+    "DbtImplementationDraftContract": {
+      "risk": "HIGH",
+      "summary": {
+        "direct": 25,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "ModelAuthoringContract": {
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 7,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "flags": []
+    },
+    "DbtImplementationDraftService": {
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 13,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "flags": []
+    },
+    "AdvancedDbtWorkspace": {
+      "risk": "LOW",
+      "summary": {
+        "direct": 3,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "DbtProjectFiles": {
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "useModelAuthoringSession": {
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "flags": []
+    },
+    "staged": {
+      "summary": {
+        "changed_count": 117,
+        "affected_count": 9,
+        "changed_files": 26,
+        "risk_level": "high"
+      },
+      "flags": []
+    },
+    "all": {
+      "summary": {
+        "changed_count": 183,
+        "affected_count": 9,
+        "changed_files": 45,
+        "risk_level": "high"
+      },
+      "flags": []
+    }
+  },
+  "notes": [
+    "HIGH contract risk reviewed; fields are additive file editing metadata.",
+    "ModelSpecApplicationService CRITICAL was inspected as graph connectivity sentinel and not edited in this batch.",
+    "Scope all includes unrelated F1/F2 changes; this commit uses the explicit owned file allowlist."
+  ]
+}

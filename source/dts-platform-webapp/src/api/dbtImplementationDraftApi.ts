@@ -4,6 +4,15 @@ import type { UpdateModelSpecCommand } from "@/features/modeling/contracts/model
 
 export type DbtDraftFile = { path: string; content: string };
 
+export type DbtFileEditingPolicy = {
+	schemaVersion: 1;
+	maxFiles: number;
+	maxFileBytes: number;
+	maxTotalBytes: number;
+	maxPathLength: number;
+	immutablePathPrefixes: string[];
+};
+
 export type DbtDraftBundleFile = DbtDraftFile & { checksum: string; byteSize: number };
 
 export type DbtDependencySnapshot = {

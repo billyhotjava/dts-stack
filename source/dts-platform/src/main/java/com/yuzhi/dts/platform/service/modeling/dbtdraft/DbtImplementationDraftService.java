@@ -710,20 +710,24 @@ public class DbtImplementationDraftService {
     }
 
     private void requireManagedFilesUnchanged(DraftRow current, List<FileInput> files) {
-        if (dependencies == null || current.sourceBundleSnapshot() == null) return;
-        SourceBundleView source = sourceBundleSnapshot(current.sourceBundleSnapshot());
-        if (source.dependencySnapshot() == null) return;
+        SourceBundleView source = current.sourceBundleSnapshot() == null ? null : sourceBundleSnapshot(current.sourceBundleSnapshot());
+        Map<String, String> immutable = new LinkedHashMap<>();
+        if (source != null && source.dependencySnapshot() != null) {
+            source.files().stream().filter(file -> DbtImplementationDraftContract.isManagedDependencyPath(file.path()))
+                .forEach(file -> immutable.put(file.path(), file.content()));
+        } else {
+            // Existing drafts without dependency snapshots may keep their stored reserved files, but cannot mutate them.
+            currentWorkingFiles(current).values().stream().filter(file -> DbtImplementationDraftContract.isManagedDependencyPath(file.path()))
+                .forEach(file -> immutable.put(file.path(), file.content()));
+        }
         Map<String, FileInput> submitted = new LinkedHashMap<>();
         files.forEach(file -> submitted.put(file.path(), file));
-        for (BundleFileView managed : source.files()) {
-            if (!managed.path().startsWith("models/.dts_dependencies/")) continue;
-            FileInput actual = submitted.get(managed.path());
-            if (actual == null || !Objects.equals(actual.content(), managed.content())) {
-                throw DbtImplementationDraftContract.unprocessable(
-                    "DBT_DRAFT_MANAGED_DEPENDENCY_IMMUTABLE",
-                    "System-managed dbt dependency files cannot be removed, renamed or edited"
-                );
-            }
+        boolean changed = immutable.entrySet().stream().anyMatch(entry ->
+            !submitted.containsKey(entry.getKey()) || !Objects.equals(submitted.get(entry.getKey()).content(), entry.getValue()));
+        boolean added = files.stream().anyMatch(file -> DbtImplementationDraftContract.isManagedDependencyPath(file.path()) && !immutable.containsKey(file.path()));
+        if (changed || added) {
+            throw DbtImplementationDraftContract.unprocessable(
+                "DBT_DRAFT_MANAGED_DEPENDENCY_IMMUTABLE", "系统依赖文件不能新增、删除、改名或编辑");
         }
     }
 

@@ -10,6 +10,8 @@ import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Con
 import type { DbtEditorFocusLocation } from "./DbtCodeEditor";
 import { dbtDraftStatusLabel } from "./dbtCodeEditorContract";
 import { ModelCodeEditorActions } from "./ModelCodeEditorActions";
+import { DbtProjectFiles } from "./DbtProjectFiles";
+import { isReadOnlyProjectPath } from "./dbtProjectFileOperations";
 import { OfflineMaintenanceNotice } from "./OfflineMaintenanceNotice";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 
@@ -34,6 +36,7 @@ export type AdvancedDbtWorkspaceProps = {
 	model: ModelSpecView;
 	context: ModelAuthoringContext | null;
 	files: DbtDraftFile[];
+	savedFiles?: DbtDraftFile[];
 	validation: ModelAuthoringValidation | null;
 	commit: ModelAuthoringCommit | null;
 	dirty: boolean;
@@ -58,6 +61,7 @@ export function AdvancedDbtWorkspace({
 	model,
 	context,
 	files,
+	savedFiles,
 	validation,
 	commit,
 	dirty,
@@ -79,8 +83,11 @@ export function AdvancedDbtWorkspace({
 }: AdvancedDbtWorkspaceProps) {
 	const draft = context?.openDraft || null;
 	const projection = context?.projection || null;
+    const baseline = savedFiles ?? draft?.sourceBundle?.files ?? [];
+    const filePolicy = context?.filePolicy?.schemaVersion === 1 ? context.filePolicy : null;
+    const scopeId = (context?.model.id || model.id) + "/" + (draft?.draftId || "readonly");
+
 	const [selectedPath, setSelectedPath] = useState("");
-	const [newPath, setNewPath] = useState("");
 	const [targetPhysicalName, setTargetPhysicalName] = useState(initialTargetPhysicalName.trim());
 	const [diagnosticFocus, setDiagnosticFocus] = useState<DbtEditorFocusLocation | null>(null);
 
@@ -108,7 +115,8 @@ export function AdvancedDbtWorkspace({
 	const selectedFile = files.find((file) => file.path === selectedPath) || null;
 	const selectedFileManaged = Boolean(selectedFile && isManagedDependencyPath(selectedFile.path));
 	const canEditImplementation = Boolean(
-		canMaintain && context?.allowedActions.includes("EDIT_IMPLEMENTATION") && draft?.state !== "COMMITTED" && !conflict,
+		canMaintain && context?.model.id === model.id && draft?.modelSpecId === model.id &&
+        context.allowedActions.includes("EDIT_IMPLEMENTATION") && draft.state !== "COMMITTED" && !conflict && !busy,
 	);
 	const diagnostics = [
 		...(validation?.implementationValidation?.diagnostics || []),
@@ -195,88 +203,31 @@ export function AdvancedDbtWorkspace({
 						<div className="dmx-capability-note">{projection.reasons.join("；")}</div>
 					) : null}
 					<div className="dmx-dbt-editor">
-						<aside>
-							<strong>草稿文件</strong>
-							{files.map((file) => (
-								<Button
-									className={selectedPath === file.path ? "active" : ""}
-									key={file.path}
-									onClick={() => {
-										setSelectedPath(file.path);
-										setDiagnosticFocus(null);
-									}}
-									type="text"
-								>
-									{file.path}
-									{isManagedDependencyPath(file.path) ? " · 系统依赖" : ""}
-									{diagnosticsFor(file.path).length ? ` · ${diagnosticsFor(file.path).length}` : ""}
-								</Button>
-							))}
-							<div>
-								<input
-									disabled={!canEditImplementation}
-									onChange={(event) => setNewPath(event.target.value)}
-									placeholder="models/example.sql"
-									value={newPath}
-								/>
-								<Button
-									disabled={
-										!canEditImplementation ||
-										!newPath.trim() ||
-										isManagedDependencyPath(newPath.trim()) ||
-										files.some((file) => file.path === newPath.trim())
-									}
-									onClick={() => {
-										const path = newPath.trim();
-										onFilesChange([...files, { path, content: "" }]);
-										setSelectedPath(path);
-										setNewPath("");
-									}}
-								>
-									新增
-								</Button>
-							</div>
-						</aside>
-						<section>
-							{selectedFile ? (
-								<>
-									<header>
-										<strong>
-											{selectedFile.path}
-											{selectedFileManaged ? " · 系统依赖" : ""}
-										</strong>
-										<Button
-											danger
-											disabled={!canEditImplementation || selectedFileManaged}
-											onClick={() => onFilesChange(files.filter((file) => file.path !== selectedFile.path))}
-										>
-											删除文件
-										</Button>
-									</header>
-									<Suspense
-										fallback={
-											<textarea aria-label={`编辑 ${selectedFile.path}`} disabled value={selectedFile.content} />
-										}
-									>
-										<LazyDbtCodeEditor
-											content={selectedFile.content}
-											diagnostics={diagnosticsFor(selectedFile.path)}
-											focusLocation={diagnosticFocus}
-											onChange={(content) =>
-												onFilesChange(
-													files.map((file) => (file.path === selectedFile.path ? { ...file, content } : file)),
-												)
-											}
-											onSave={onSave}
-											path={selectedFile.path}
-											readOnly={!canEditImplementation || selectedFileManaged}
-										/>
-									</Suspense>
-								</>
-							) : (
-								<RequestState description="选择已有文件或新增文件。" kind="empty" title="暂无选中文件" />
-							)}
-						</section>
+                        <DbtProjectFiles key={scopeId} files={files} savedFiles={baseline}
+                            selectedPath={selectedPath} policy={filePolicy} editable={canEditImplementation}
+                            scopeId={scopeId} onFilesChange={onFilesChange}
+                            onSelect={(path, location) => {
+                                setSelectedPath(path);
+                                setDiagnosticFocus(location ? { path, ...location, token: Date.now() } : null);
+                            }}
+                            renderEditor={(currentFile, actions) => <>
+                                <header>
+                                    <strong>{currentFile.path}{selectedFileManaged ? " · 系统依赖" : ""}</strong>
+                                    <Button type="text" onClick={actions.showChanges}>与上次保存比较</Button>
+                                    <Button danger disabled={!actions.canDelete} onClick={actions.requestDelete}>删除文件</Button>
+                                </header>
+                                <Suspense fallback={<textarea aria-label={"编辑 " + currentFile.path} disabled value={currentFile.content} />}>
+                                    <LazyDbtCodeEditor key={scopeId + ":" + currentFile.path} scopeId={scopeId}
+                                        content={currentFile.content} diagnostics={diagnosticsFor(currentFile.path)}
+                                        focusLocation={diagnosticFocus} path={currentFile.path}
+                                        onChange={(content) => onFilesChange(files.map((file) =>
+                                            file.path === currentFile.path ? { ...file, content } : file))}
+                                        onSave={onSave}
+                                        readOnly={!canEditImplementation || isReadOnlyProjectPath(currentFile.path, filePolicy?.immutablePathPrefixes)}
+                                    />
+                                </Suspense>
+                            </>}
+                        />
 						<ModelCodeEditorActions model={model} context={context} files={files} validation={validation} commit={commit}
                             dirty={dirty} busy={busy} conflict={conflict} failure={failure} canMaintain={canMaintain}
                             initialTargetPhysicalName={targetPhysicalName} onBack={onBack} onCreate={onCreate} onFilesChange={onFilesChange}

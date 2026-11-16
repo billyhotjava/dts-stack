@@ -1,0 +1,15 @@
+{
+  "source/dts-platform-webapp/src/api/dbtImplementationDraftApi.ts": "d119c592d5db4639f7b90353292e3f2d29454acba974e3cb078b372abe9a759d",
+  "source/dts-platform-webapp/src/api/modelAuthoringApi.ts": "3e791adc2c951a5a9581677292fe0662fbc446b735d5a5fc2c9d65fe5a20237f",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/AdvancedDbtWorkspace.tsx": "24395b87a88a181de226c026cb151cd2fd66790a689011f07486e7553dc65f8a",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/DbtCodeEditor.tsx": "151b78b0ca753c386a7053bfd55cb1ea05d6b94bb1862b616340e5e2e4052c05",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/DbtCodeDiff.tsx": "faebe7766cfd8536dbf3bbfca9f1bbc8bafae1e9c6779bae02590c0d16823c9d",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/DbtProjectChanges.tsx": "ac46032f967764e998510955bf5cf4cf823c8dc87452f8d9bd26cfd0733e6c37",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/DbtProjectFiles.tsx": "0a94c0a739017efeb99b5f59e7c05ad86609a672556023033cc098dc9fa6f741",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/dbtProjectFileOperations.ts": "149fa2aa917321f924275c19633e385591a78dc045e89cb633fa46e06c56c456",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx": "bbe6fb3840f528c1508ee9ebf4ce857b471cfd745206c800550c4a367d6036bf",
+  "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelAuthoringSession.ts": "2d7043ab12a09e14c4b8dd14f9643a4590c0c5f1598f466623b3d8544e54ee29",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringContract.java": "c51ca939bedce2ae07bdb2d689fdf92ebc33c1214d676df1ed614d2a5885c7d2",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftContract.java": "dafbac10c83292ae82f2480f45e82158000f7e5da9bc87c5d31cb081404e81c9",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftService.java": "a684d6d1ec70ae697247b109036f8693798f0e37fe57f34b05ab2373562222f0"
+}
