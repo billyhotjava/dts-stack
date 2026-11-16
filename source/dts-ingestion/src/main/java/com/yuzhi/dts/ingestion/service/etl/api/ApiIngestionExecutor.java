@@ -49,6 +49,7 @@ public class ApiIngestionExecutor {
 
     private final ControlledPlanRunner planRunner;
     private final ApiExecutionWorkers workers;
+    private final ApiRawLandingService rawLanding;
     private final MeterRegistry meterRegistry;
     private final ApiProperties apiProperties;
 
@@ -59,15 +60,20 @@ public class ApiIngestionExecutor {
         MeterRegistry meterRegistry,
         ApiProperties apiProperties
     ) {
-        this((plan, context, control) -> runHttpPlan(httpEngine, rawLandingService, plan, context, control), meterRegistry, apiProperties);
+        this.rawLanding = rawLandingService;
+        this.meterRegistry = meterRegistry;
+        this.apiProperties = java.util.Objects.requireNonNull(apiProperties, "apiProperties");
+        this.workers = new ApiExecutionWorkers(apiProperties.getExecutor().getPoolSize());
+        this.planRunner = (plan, context, control) -> runHttpPlan(httpEngine, rawLandingService, plan, context, control,
+            result -> applyLineageSnapshot(plan, context, result));
     }
 
     public ApiIngestionExecutor(ApiHttpEngine httpEngine, ApiRawLandingService rawLandingService) {
-        this((plan, context, control) -> runHttpPlan(httpEngine, rawLandingService, plan, context, control), null, new ApiProperties());
+        this(httpEngine, rawLandingService, null, new ApiProperties());
     }
 
     ApiIngestionExecutor(ApiHttpEngine httpEngine) {
-        this((plan, context, control) -> runHttpPlan(httpEngine, null, plan, context, control), null, new ApiProperties());
+        this(httpEngine, null, null, new ApiProperties());
     }
 
     ApiIngestionExecutor(PlanRunner planRunner) {
@@ -84,6 +90,7 @@ public class ApiIngestionExecutor {
     }
 
     private ApiIngestionExecutor(ControlledPlanRunner planRunner, MeterRegistry meterRegistry, ApiProperties apiProperties) {
+        this.rawLanding = null;
         this.planRunner = planRunner;
         this.meterRegistry = meterRegistry;
         this.apiProperties = java.util.Objects.requireNonNull(apiProperties, "apiProperties");
@@ -95,20 +102,32 @@ public class ApiIngestionExecutor {
         Long taskId = task.getId();
         long startNanos = System.nanoTime();
         ExecutionContext context = new ExecutionContext(taskId, execution.getId(), task.getName(), execution.getBatchId(), task, execution);
+        ApiIngestionResult resolved;
         try {
-            ApiIngestionResult result = runWithTimeout(plan, context);
-            ApiIngestionResult resolved = java.util.Objects.requireNonNull(result, "API 入湖执行未返回结果");
-            applyLineageSnapshot(plan, context, resolved);
-            recordMetrics(plan, context, resolved, null, startNanos);
-            return resolved;
+            resolved = java.util.Objects.requireNonNull(runWithTimeout(plan, context), "API 入湖执行未返回结果");
         } catch (RuntimeException ex) {
-            recordMetrics(plan, context, null, ex, startNanos);
+            if (!(ex instanceof ApiCommitUnconfirmedException))
+                recordMetrics(plan, context, null, ex, startNanos);
             throw ex;
         } catch (Exception ex) {
             IllegalStateException wrapped = new IllegalStateException("API 入湖执行失败: " + ex.getMessage(), ex);
             recordMetrics(plan, context, null, wrapped, startNanos);
             throw wrapped;
         }
+        try {
+            applyLineageSnapshot(plan, context, resolved);
+            recordMetrics(plan, context, resolved, null, startNanos);
+        } catch (RuntimeException postCommitFailure) {
+            if (resolved.success())
+                throw new ApiCommitUnconfirmedException("API 已完成目标提交，平台执行信息待原批次回执恢复", postCommitFailure);
+            throw postCommitFailure;
+        }
+        return resolved;
+    }
+
+    public ApiRawLandingService.CommitObservation observeCommit(IngestionTask task, IngestionExecution execution) throws Exception {
+        if (rawLanding == null) throw new IllegalStateException("API_RECEIPT_STORE_UNAVAILABLE");
+        return rawLanding.observeCommit(task, execution);
     }
 
     private ApiIngestionResult runWithTimeout(ExecutionPlan plan, ExecutionContext context) throws Exception {
@@ -148,8 +167,9 @@ public class ApiIngestionExecutor {
         ApiRawLandingService rawLandingService,
         ExecutionPlan plan,
         ExecutionContext context,
-        ApiExecutionWorkers.Control control
-    ) {
+        ApiExecutionWorkers.Control control,
+        java.util.function.Consumer<ApiIngestionResult> captureLineage
+    ) throws Exception {
         java.util.Objects.requireNonNull(httpEngine, "API HTTP 引擎未初始化");
         Map<String, String> checkpoints = rawLandingService != null && !isBackfill(context.execution())
             ? rawLandingService.loadCheckpoints(plan, context.task()) : Map.of();
@@ -168,7 +188,7 @@ public class ApiIngestionExecutor {
                     session.accept(page);
                     statistics.accept(page);
                 });
-                landing = session.publish();
+                landing = session.publish(captureLineage);
             }
         }
         Map<String, Object> metrics = statistics.metrics();

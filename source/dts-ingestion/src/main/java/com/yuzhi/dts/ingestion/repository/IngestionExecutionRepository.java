@@ -236,4 +236,12 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     List<IngestionExecution> findLatestCommittedFact(@Param("taskId") long taskId,
         @Param("environment") String environment, Pageable pageable);
 
+    @Query("select coalesce(max(e.id),0) from IngestionExecution e where lower(e.status) in ('running','cancel_requested') "
+        + "and e.executionId like 'api-%'")
+    long findMaxActiveNativeApiId();
+
+    @Query("select e.id from IngestionExecution e where lower(e.status) in ('running','cancel_requested') "
+        + "and e.executionId like 'api-%' and e.id > :afterId and e.id <= :throughId order by e.id asc")
+    List<Long> findActiveNativeApiIds(@Param("afterId") long afterId, @Param("throughId") long throughId, Pageable pageable);
+
 }

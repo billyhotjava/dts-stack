@@ -151,3 +151,5 @@ S3/T04进入IN_PROGRESS：历史GET只读，后台按来源与页补齐，原运
 2026-11-16：API逐页暂存、整批发布和真实工作线程占用代码见[记录](assets/api-streaming-code-20261116.md)。当前4 DONE / 14 IN_PROGRESS / 39 DRAFT；本轮只基本编译，测试与交付验收暂缓。
 
 2026-11-16：JDBC分层超时见[记录](assets/jdbc-timeouts-code-20261116.md)，API运行收尾观察与详情提示见[记录](assets/api-worker-facts-code-20261116.md)。当前4 DONE / 15 IN_PROGRESS / 38 DRAFT；本轮仅基本编译与类型检查，测试和交付验收未执行。
+
+2026-11-16：API原批次回执、取消收尾与跨库元数据恢复代码见[记录](assets/api-batch-receipt-code-20261116.md)。当前仍4 DONE / 15 IN_PROGRESS / 38 DRAFT，仅基本编译；旧数据库测试结果不证明新增API链。MQ仅在有实际队列输入时实施，不作为当前三类接入前置。

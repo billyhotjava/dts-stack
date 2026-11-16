@@ -974,7 +974,7 @@ public class IngestionTaskService {
         IngestionExecution execution = new IngestionExecution();
         execution.setTask(canonicalTask);
         execution.setStatus("preparing");
-        if (!isApiSourceTask(task)) execution.setPreparationClaimRequired(true);
+        execution.setPreparationClaimRequired(true);
         execution.setCreatedAt(Instant.now());
         execution.setReplaceMode(resolveReplaceMode(task, triggerMode));
         execution.setTriggerMode(normalizeTriggerMode(triggerMode));
@@ -1110,6 +1110,7 @@ public class IngestionTaskService {
         Long executionId = initialWork.execution().getId();
         IngestionTask runtimeTask = initialWork.task();
         boolean executionSucceeded = false;
+        boolean targetCommitted = false;
         try {
             if (StringUtils.hasText(governanceBlockedReason) && "QUEUE".equalsIgnoreCase(policy.rejectPolicy())) {
                 boolean ready = waitForGovernanceSlot(
@@ -1134,6 +1135,7 @@ public class IngestionTaskService {
             IngestionExecution runtimeExecution = claimed.execution();
             com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source = resolveSource(runtimeTask, null);
             ApiIngestionResult result = runApiIngestionPlan(runtimeTask, runtimeExecution, source);
+            targetCommitted = true;
 
             IngestionTask completedTask = runtimeTask;
             IngestionExecution completedExecution = txTemplate.execute(status ->
@@ -1159,11 +1161,18 @@ public class IngestionTaskService {
                 }
                 return;
             }
+            if (targetCommitted || hasUnconfirmedApiCommit(ex)) {
+                txTemplate.executeWithoutResult(status -> markApiCommitPending(taskId, executionId));
+                log.warn("event=api_commit_pending task={} execution={} error_type={}",
+                    taskId, executionId, ex.getClass().getSimpleName());
+                return;
+            }
             IngestionTask failedTask = runtimeTask;
             IngestionExecution failedExecution = txTemplate.execute(status ->
                 finalizeApiExecutionFailure(taskId, executionId, failedTask, failureMessage)
             );
-            if (failedExecution != null) {
+            if (failedExecution != null && !statusEquals(failedExecution.getStatus(), "cancel_requested")
+                && !statusEquals(failedExecution.getStatus(), "cancelled")) {
                 auditApiExecution(failedTask, failedExecution, false, failureMessage);
             }
             if (integrationFailure != null) {
@@ -1195,6 +1204,8 @@ public class IngestionTaskService {
             throw new IllegalStateException("Execution revision is not an API ingestion task");
         }
         execution.setExecutionId("api-" + UUID.randomUUID().toString().substring(0, 8));
+        execution.setRuntimeControlSnapshot(OBJECT_MAPPER.createObjectNode().put("apiCommitReceiptVersion", 1));
+        execution.setPreparationClaimId(UUID.randomUUID());
         execution.setStatus("running");
         execution.setStartTime(Instant.now());
         executionRepository.save(execution);
@@ -1632,8 +1643,9 @@ public class IngestionTaskService {
         IngestionExecution runtimeExecution,
         ApiIngestionResult result
     ) {
-        IngestionExecution execution = executionRepository.findById(executionId)
+        IngestionExecution execution = executionRepository.findByIdForUpdate(executionId)
             .orElseThrow(() -> new IllegalStateException("API execution not found during finalization: " + executionId));
+        if (statusEquals(execution.getStatus(), "success")) return copyApiExecution(execution);
         IngestionTask canonicalTask = taskRepository.findById(taskId)
             .orElseThrow(() -> new IllegalStateException("API task not found during finalization: " + taskId));
         entityManager.refresh(canonicalTask, LockModeType.PESSIMISTIC_WRITE);
@@ -1641,14 +1653,21 @@ public class IngestionTaskService {
         execution.setEndTime(Instant.now());
         execution.setRowsRead(result.rowsRead());
         execution.setRowsWritten(result.rowsWritten());
+        execution.setRowsFailed(0L);
+        execution.setErrorMessage(null);
+        execution.setFailureCategory(null);
+        execution.setFailureAdvice(null);
+        execution.setNextRetryAt(null);
         execution.setSourceTables(runtimeExecution.getSourceTables());
         execution.setTargetTables(runtimeExecution.getTargetTables());
         markPostIngestionQualityPending(execution);
         executionRepository.save(execution);
         lineageDeliveryStore.enqueue(execution);
-        canonicalTask.setLastExecutedAt(execution.getEndTime());
-        canonicalTask.setLastExecutionStatus("success");
-        taskRepository.save(canonicalTask);
+        if (isLatestApiAttempt(taskId, executionId)) {
+            canonicalTask.setLastExecutedAt(execution.getEndTime());
+            canonicalTask.setLastExecutionStatus("success");
+            taskRepository.save(canonicalTask);
+        }
         return copyApiExecution(execution);
     }
 
@@ -1669,11 +1688,11 @@ public class IngestionTaskService {
         IngestionTask runtimeTask,
         String failureMessage
     ) {
-        IngestionExecution execution = executionRepository.findById(executionId).orElse(null);
+        IngestionExecution execution = executionRepository.findByIdForUpdate(executionId).orElse(null);
         if (execution == null) {
             return null;
         }
-        if (statusEquals(execution.getStatus(), "cancelled") || statusEquals(execution.getStatus(), "cancel_requested")) {
+        if (statusEquals(execution.getStatus(), "success") || statusEquals(execution.getStatus(), "cancelled") || statusEquals(execution.getStatus(), "cancel_requested")) {
             return copyApiExecution(execution);
         }
         IngestionTask canonicalTask = taskRepository.findById(taskId).orElse(null);
@@ -1694,11 +1713,88 @@ public class IngestionTaskService {
         }
         retryService.scheduleRetryIfEligible(execution);
         executionRepository.save(execution);
-        if (canonicalTask != null) {
+        if (canonicalTask != null && isLatestApiAttempt(taskId, executionId)) {
             canonicalTask.setLastExecutionStatus("failed");
             taskRepository.save(canonicalTask);
         }
         return copyApiExecution(execution);
+    }
+
+    private boolean hasUnconfirmedApiCommit(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause())
+            if (cause instanceof com.yuzhi.dts.ingestion.service.etl.api.ApiCommitUnconfirmedException) return true;
+        return false;
+    }
+
+    private void markApiCommitPending(Long taskId, Long executionId) {
+        var current = executionRepository.findByIdForUpdate(executionId).orElse(null);
+        if (current == null || !taskId.equals(current.getTask().getId())) return;
+        if (!statusEquals(current.getStatus(), "running") && !statusEquals(current.getStatus(), "cancel_requested")) return;
+        current.setFailureCategory("API_COMMIT_PENDING");
+        current.setErrorMessage("API原批次提交结果待回执确认，请勿重复运行");
+        current.setFailureAdvice("系统将核对原目标批次回执，确认前保留执行占用");
+        current.setNextRetryAt(null);
+        executionRepository.save(current);
+    }
+
+    /** No HTTP collection is replayed: reconcile the frozen original execution against its target receipt. */
+    public void recoverNativeApiCommit(Long executionId) throws Exception {
+        ApiExecutionWork work = txTemplate.execute(status -> {
+            var execution = executionRepository.findById(executionId).orElse(null);
+            if (execution == null || !StringUtils.hasText(execution.getExecutionId())
+                || !execution.getExecutionId().startsWith("api-")
+                || (!statusEquals(execution.getStatus(), "running") && !statusEquals(execution.getStatus(), "cancel_requested"))) return null;
+            if (execution.getRuntimeControlSnapshot() == null
+                || execution.getRuntimeControlSnapshot().path("apiCommitReceiptVersion").asInt() != 1) {
+                log.warn("event=api_receipt_protocol_unavailable execution={}", executionId);
+                return null; // Legacy runs have no receipt obligation; absence is not proof of no commit.
+            }
+            if (accessContractService == null || execution.getTaskRevisionId() == null
+                || !StringUtils.hasText(execution.getEffectiveConfigChecksum()))
+                throw new IllegalStateException("API_RECOVERY_ORIGINAL_REVISION_REQUIRED");
+            return loadApiExecutionWork(execution.getTask().getId(), executionId);
+        });
+        if (work == null) return;
+        var observation = apiIngestionExecutor.observeCommit(work.task(), work.execution());
+        if (observation.state() == com.yuzhi.dts.ingestion.service.etl.api.ApiRawLandingService.CommitState.UNKNOWN) return;
+        if (observation.state() == com.yuzhi.dts.ingestion.service.etl.api.ApiRawLandingService.CommitState.COMMITTED) {
+            IngestionExecution completed = txTemplate.execute(status -> finalizeApiExecutionSuccess(
+                work.task().getId(), executionId, work.execution(), observation.result()));
+            if (completed != null && rollbackRecoveryService != null)
+                rollbackRecoveryService.recordSuccessfulRevalidation(work.task(), completed);
+            log.info("event=api_commit_recovered task={} execution={} rows={}",
+                work.task().getId(), executionId, observation.result().rowsWritten());
+        } else if (statusEquals(work.execution().getStatus(), "cancel_requested")
+            || "API_COMMIT_PENDING".equals(work.execution().getFailureCategory())) {
+            txTemplate.executeWithoutResult(status -> finishUncommittedApiExecution(work.task().getId(), executionId));
+        }
+    }
+
+    private void finishUncommittedApiExecution(Long taskId, Long executionId) {
+        var current = executionRepository.findByIdForUpdate(executionId).orElse(null);
+        if (current == null || !taskId.equals(current.getTask().getId())) return;
+        boolean cancelled = statusEquals(current.getStatus(), "cancel_requested");
+        if (!cancelled && !(statusEquals(current.getStatus(), "running")
+            && "API_COMMIT_PENDING".equals(current.getFailureCategory()))) return;
+        var task = current.getTask();
+        entityManager.refresh(task, LockModeType.PESSIMISTIC_WRITE);
+        current.setStatus(cancelled ? "cancelled" : "failed");
+        current.setEndTime(Instant.now());
+        current.setRowsWritten(0L);
+        current.setNextRetryAt(null);
+        current.setErrorMessage(cancelled ? null : "原API批次已确认未提交，请核查目标连接后重新执行");
+        current.setFailureCategory(cancelled ? null : "API_COMMIT_NOT_APPLIED");
+        current.setFailureAdvice(cancelled ? null : "原批次无提交回执且写入会话已释放，可人工重试原配置");
+        executionRepository.save(current);
+        if (isLatestApiAttempt(taskId, executionId)) {
+            task.setLastExecutionStatus(current.getStatus());
+            taskRepository.save(task);
+        }
+    }
+
+    private boolean isLatestApiAttempt(Long taskId, Long executionId) {
+        var latest = executionRepository.findLatestFactAttempt(taskId, null, org.springframework.data.domain.PageRequest.of(0, 1));
+        return !latest.isEmpty() && executionId.equals(latest.getFirst().getId());
     }
 
     private IngestionExecution copyApiExecution(IngestionExecution source) {
@@ -1707,6 +1803,7 @@ public class IngestionTaskService {
         copy.setVersion(source.getVersion());
         copy.setExecutionId(source.getExecutionId());
         copy.setTaskRevisionId(source.getTaskRevisionId());
+        copy.setRuntimeControlSnapshot(source.getRuntimeControlSnapshot() == null ? null : source.getRuntimeControlSnapshot().deepCopy());
         copy.setRevisionNumber(source.getRevisionNumber());
         copy.setEffectiveConfigChecksum(source.getEffectiveConfigChecksum());
         copy.setQualityPolicyRef(source.getQualityPolicyRef());

@@ -91,6 +91,9 @@ export default function AccessDataFactsPanel({ taskId }: { taskId: number }) {
 									.join("、") || "未记录"}
 							</Descriptions.Item>
 						</Descriptions>
+						{attempt?.failureCategory === "API_COMMIT_PENDING" && (
+							<Alert type="warning" showIcon message="本次数据提交结果正在核对，核对完成前请勿重复运行。" />
+						)}
 						{workerPhase === "STOP_REQUESTED" && (
 							<Alert type="warning" showIcon message="本次运行正在等待底层操作停止，结束后才能再次执行。" />
 						)}

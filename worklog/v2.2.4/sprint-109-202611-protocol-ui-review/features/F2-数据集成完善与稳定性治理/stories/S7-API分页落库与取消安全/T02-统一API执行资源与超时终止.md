@@ -46,3 +46,5 @@ ApiIngestionExecutorTest可控阻塞runner及真实HTTP/JDBC取消IT，核对线
 2026-11-16：本轮代码见[API分页与线程记录](../../assets/api-streaming-code-20261116.md)。仅Java基本编译通过，功能/并发/真实目标与协议验证暂缓；Task尚未验收。
 
 2026-11-16：同一原执行的本进程工作线程阶段已通过事实接口和现有详情提示呈现，见[代码记录](../../assets/api-worker-facts-code-20261116.md)。无本地记录返回UNKNOWN，不作为停止证明；只基本编译。
+
+2026-11-16：新增API原批次回执、目标会话lease与取消/元数据恢复代码见[记录](../../assets/api-batch-receipt-code-20261116.md)。仅基本编译和类型检查，事务/跨进程/取消与业务验收未执行。

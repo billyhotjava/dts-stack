@@ -19,6 +19,9 @@ public class IngestionRuntimeSchedulingConfiguration {
     @Bean(name = "ingestionRollbackDispatchScheduler", defaultCandidate = false)
     public ThreadPoolTaskScheduler rollbackDispatchScheduler() { return scheduler("ingestion-rollback-dispatch-"); }
 
+    @Bean(name = "ingestionApiRecoveryScheduler", defaultCandidate = false)
+    public ThreadPoolTaskScheduler apiRecoveryScheduler() { return scheduler("ingestion-api-recovery-"); }
+
     private ThreadPoolTaskScheduler scheduler(String prefix) {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);

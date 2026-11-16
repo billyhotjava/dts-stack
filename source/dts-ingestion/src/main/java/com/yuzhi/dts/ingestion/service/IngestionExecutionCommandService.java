@@ -62,6 +62,9 @@ public class IngestionExecutionCommandService {
     public IngestionExecutionDTO cancel(Long taskId, Long executionId) {
         CancellationWork work = transactions.execute(tx -> requestCancellation(taskId, executionId));
         if (!"cancel_requested".equals(normalize(work.response().getStatus()))) return work.response();
+        // Native API workers read this durable intent; their target session lease supplies stop/commit proof.
+        if (work.snapshot() != null && work.snapshot().path("apiCommitReceiptVersion").asInt() == 1)
+            return work.response();
         boolean signalUnconfirmed = false;
         try {
             requireSnapshotIdentity(work);
@@ -95,6 +98,9 @@ public class IngestionExecutionCommandService {
             return work(current);
         });
         if (!"cancel_requested".equals(normalize(work.response().getStatus()))) return work.response();
+        // Native API workers read this durable intent; their target session lease supplies stop/commit proof.
+        if (work.snapshot() != null && work.snapshot().path("apiCommitReceiptVersion").asInt() == 1)
+            return work.response();
         try {
             return reconcile(work);
         } catch (RuntimeException failure) {

@@ -40,6 +40,7 @@ public class ApiRawLandingService {
     private final CursorTracker cursorTracker = new CursorTracker();
     private final ApiProperties apiProperties;
     private final com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard modelTargets;
+    private final org.springframework.jdbc.core.JdbcTemplate executionLedger;
 
     public ApiRawLandingService(JdbcMetadataService metadataService, ObjectMapper objectMapper) {
         this(metadataService, null, objectMapper, new ApiProperties());
@@ -58,9 +59,16 @@ public class ApiRawLandingService {
         this(metadataService, sourceResolver, objectMapper, apiProperties, null);
     }
 
-    @Autowired
     public ApiRawLandingService(JdbcMetadataService metadataService, IngestionSourceResolver sourceResolver,
         ObjectMapper objectMapper, ApiProperties apiProperties, com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard modelTargets) {
+        this(metadataService, sourceResolver, objectMapper, apiProperties, modelTargets, null);
+    }
+
+    @Autowired
+    public ApiRawLandingService(JdbcMetadataService metadataService, IngestionSourceResolver sourceResolver,
+        ObjectMapper objectMapper, ApiProperties apiProperties, com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard modelTargets,
+        org.springframework.jdbc.core.JdbcTemplate executionLedger) {
+        this.executionLedger = executionLedger;
         this.modelTargets = modelTargets;
         this.metadataService = metadataService;
         this.sourceResolver = sourceResolver;
@@ -76,19 +84,49 @@ public class ApiRawLandingService {
     ) {
         try (LandingSession session = openSession(plan, task, execution, new ApiExecutionWorkers.Control(), loadCheckpoints(plan, task))) {
             for (ApiHttpEngine.ApiHttpResult page : pages) session.accept(page);
-            return session.publish();
+            return session.publish(result -> {});
+        } catch (Exception failure) {
+            throw new IllegalStateException("API落库会话失败", failure);
         }
     }
 
     LandingSession openSession(ExecutionPlan plan, IngestionTask task, IngestionExecution execution,
-        ApiExecutionWorkers.Control control, Map<String, String> checkpoints) {
+        ApiExecutionWorkers.Control control, Map<String, String> checkpoints) throws Exception {
+        ApiBatchCommitReceipt.requireIdentity(task, execution);
         Map<String, Object> sourceConfig = safeMap(safeMap(plan.payload()).get("sourceConfig"));
         Map<String, ResourceConfig> resources = resolveResources(sourceConfig);
+        LandingSession session = new LandingSession(plan, task, execution, control, sourceConfig, resources, checkpoints,
+            metadataService.openConnection(targetInfo(task)));
         try {
-            return new LandingSession(plan, task, execution, control, sourceConfig, resources, checkpoints,
-                metadataService.openConnection(targetInfo(task)));
+            session.claim();
+            return session;
         } catch (Exception failure) {
-            throw new IllegalStateException("API 暂存连接失败", failure);
+            try {
+                session.close();
+            } catch (RuntimeException closeFailure) {
+                failure.addSuppressed(closeFailure);
+            }
+            throw failure;
+        }
+    }
+
+    public enum CommitState { COMMITTED, NOT_COMMITTED, UNKNOWN }
+    public record CommitObservation(CommitState state, ApiIngestionResult result) {}
+
+    /** A target transaction lock drains the original publication before absence can be trusted. */
+    public CommitObservation observeCommit(IngestionTask task, IngestionExecution execution) throws Exception {
+        ApiBatchCommitReceipt.requireIdentity(task, execution);
+        try (Connection connection = metadataService.openConnection(targetInfo(task))) {
+            connection.setAutoCommit(false);
+            try {
+                if (!ApiBatchCommitReceipt.tryLease(connection, task, execution))
+                    return new CommitObservation(CommitState.UNKNOWN, null);
+                connection.rollback(); // Reset any pre-lease snapshot while retaining the session advisory lease.
+                ApiIngestionResult result = ApiBatchCommitReceipt.read(connection, objectMapper, task, execution);
+                return new CommitObservation(result == null ? CommitState.NOT_COMMITTED : CommitState.COMMITTED, result);
+            } finally {
+                connection.rollback();
+            }
         }
     }
 
@@ -104,6 +142,7 @@ public class ApiRawLandingService {
         private final Map<String, ResourceConfig> seen = new LinkedHashMap<>();
         private final Map<String, String> cursors = new LinkedHashMap<>();
         private final Map<String, String> originalCursors;
+        private final ApiPageStatistics statistics = new ApiPageStatistics();
         private final String stage = "dts_api_stage_" + UUID.randomUUID().toString().replace("-", "");
         private boolean initialized;
         private boolean published;
@@ -123,8 +162,25 @@ public class ApiRawLandingService {
             cursors.putAll(checkpoints);
         }
 
-        void accept(ApiHttpEngine.ApiHttpResult page) {
+        private void claim() throws Exception {
+            if (!ApiBatchCommitReceipt.tryLease(connection, task, execution))
+                throw new ApiCommitUnconfirmedException("原API执行仍有目标会话，需先核对原执行结果", null);
+            requireRunning();
+        }
+
+        private void requireRunning() {
             control.checkRunning();
+            if (executionLedger == null) return; // Detached parser/landing constructors have no native execution ledger.
+            String status = executionLedger.queryForObject(
+                "select status from ingestion_execution where id=? and task_id=?", String.class, execution.getId(), task.getId());
+            if ("cancel_requested".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status))
+                throw new ApiHttpException("API_RUNTIME_CANCELLED", "API执行已请求取消", null, 0);
+            if (!"running".equalsIgnoreCase(status))
+                throw new IllegalStateException("API_EXECUTION_NOT_RUNNING");
+        }
+
+        void accept(ApiHttpEngine.ApiHttpResult page) {
+            requireRunning();
             bytes += page.body() == null ? 0L : page.body().length;
             if (bytes > apiProperties.getLanding().getMaxStageBytes().toBytes())
                 throw new ApiHttpException("API_RUNTIME_STAGE_LIMIT", "API 本次采集量超过暂存上限，请缩小采集范围", null, 0);
@@ -151,18 +207,25 @@ public class ApiRawLandingService {
                 control.checkRunning();
                 connection.commit();
                 seen.put(resourceId, resource);
+                statistics.accept(page);
             } catch (Exception failure) {
                 rollback(connection, failure);
                 throw new IllegalStateException("API 分页暂存失败: " + resourceId, failure);
             }
         }
 
-        LandingResult publish() {
-            control.checkRunning();
+        LandingResult publish(java.util.function.Consumer<ApiIngestionResult> captureLineage) {
+            requireRunning();
             if (!initialized) return new LandingResult(0L, List.of(), Map.of());
             long written = 0L;
             Map<String, Object> metrics = new LinkedHashMap<>();
+            boolean commitStarted = false;
             try {
+                if (!ApiBatchCommitReceipt.tryLock(connection, task, execution))
+                    throw new ApiCommitUnconfirmedException("原API批次仍在提交，需先核对原批次回执", null);
+                ApiBatchCommitReceipt.ensure(connection);
+                if (ApiBatchCommitReceipt.read(connection, objectMapper, task, execution) != null)
+                    throw new ApiCommitUnconfirmedException("原API批次已提交，需恢复原执行记录", null);
                 ensureCheckpointTable(connection);
                 if (isCursorCheckpoint(plan) && !isBackfill(execution)) {
                     try (PreparedStatement lock = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
@@ -208,13 +271,26 @@ public class ApiRawLandingService {
                     }
                     writeCheckpointIfNeeded(connection, plan, task, execution, resource, cursors.get(resource.resourceId()));
                 }
+                metrics.putAll(statistics.metrics());
+                metrics.put("engine", plan.engine());
+                metrics.put("taskId", task.getId());
+                metrics.put("executionId", execution.getId());
+                metrics.put("rowsWritten", written);
+                captureLineage.accept(ApiIngestionResult.success(statistics.rowsRead(), written, metrics));
+                ApiBatchCommitReceipt.write(connection, objectMapper, task, execution,
+                    statistics.rowsRead(), written, metrics);
                 // A timeout before this point rolls back; once commit starts its actual result wins.
+                requireRunning();
                 control.beginCommit();
+                commitStarted = true;
                 connection.commit();
                 published = true;
                 return new LandingResult(written, List.of(), metrics);
             } catch (Exception failure) {
-                rollback(connection, failure);
+                boolean rolledBack = rollback(connection, failure);
+                if (failure instanceof ApiCommitUnconfirmedException unconfirmed) throw unconfirmed;
+                if (commitStarted || !rolledBack)
+                    throw new ApiCommitUnconfirmedException("API 数据提交结果待原批次回执确认", failure);
                 throw new IllegalStateException("API 批次发布失败", failure);
             }
         }
@@ -236,11 +312,13 @@ public class ApiRawLandingService {
         return Math.toIntExact(Math.max(1L, Math.min(Integer.MAX_VALUE, apiProperties.getReadTimeout().toSeconds())));
     }
 
-    private static void rollback(Connection connection, Exception failure) {
+    private static boolean rollback(Connection connection, Exception failure) {
         try {
             connection.rollback();
+            return true;
         } catch (java.sql.SQLException rollbackFailure) {
             failure.addSuppressed(rollbackFailure);
+            return false;
         }
     }
 
