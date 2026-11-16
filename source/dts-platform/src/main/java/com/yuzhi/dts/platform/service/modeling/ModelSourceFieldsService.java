@@ -25,6 +25,10 @@ public class ModelSourceFieldsService {
         this.loader = loader;
         this.physical = physical;
     }
+    private ModelPipelineSourcePolicy pipelineSources;
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPipelineSources(ModelPipelineSourcePolicy pipelineSources) { this.pipelineSources = pipelineSources; }
+
     public record Source(int index, ImplementationInput input, String alias, String schemaState, List<SourceField> fields) {}
     public record FieldIssue(UUID modelSpecId, String reason, UpstreamModelInput expected, UpstreamModelInput actual,
                              String fieldPath, String targetField, String sourceField, String inputAlias) implements ModelInputInspectionContract.Diagnostic {}
@@ -73,6 +77,11 @@ public class ModelSourceFieldsService {
         List<FieldIssue> issues = new ArrayList<>(directory.issues());
         // Unavailable metadata is distinct from a positively missing field.
         if (!issues.isEmpty()) return List.copyOf(issues);
+        if (command.settings().containsKey("pipeline")) {
+            if (pipelineSources == null) throw new IllegalStateException("Pipeline source policy is not configured");
+            pipelineSources.validate(tenantId, owner, command.inputs(), command.settings().get("pipeline"));
+            return List.of();
+        }
         Map<String, String> mappings = new LinkedHashMap<>();
         command.fieldMappings().forEach(mapping -> mappings.put(mapping.targetField(), mapping.sourceField()));
         Set<String> outputs = owner.fields().stream().map(ModelSpecContract.ModelField::name).collect(java.util.stream.Collectors.toSet());

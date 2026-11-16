@@ -489,6 +489,11 @@ public final class ModelLifecycleContract {
         List<ImplementationInput> inputs,
         Map<String, Object> settings
     ) {
+        if (settings.containsKey("pipeline")) {
+            if (inputMode == InputMode.GENERATED) throw ModelTransformPipeline.error("GENERATED_UNSUPPORTED", "pipeline");
+            ModelTransformPipeline.validateSourceCoverage(ModelTransformPipeline.read(settings.get("pipeline")), inputs.size());
+            return;
+        }
         Object value = settings.get("joins");
         List<?> joins = value instanceof List<?> values ? values : List.of();
         if (inputMode == InputMode.GENERATED) {

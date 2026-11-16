@@ -5,6 +5,10 @@ import type {
 import type { ModelSpecDraft } from "./modelWorkbenchService";
 
 export type TextCleaningStep = { function: string; value?: string };
+export const DECIMAL_TEXT_FORMATS = [
+	{ value: "PLAIN", label: "十进制数值（12340.50）" },
+	{ value: "COMMA_GROUPED", label: "允许标准千分位（12,340.50）" },
+] as const;
 export const DATE_TEXT_FORMATS = [
 	{ value: "AUTO_YMD", label: "自动识别年月日（-、/、8位）" },
 	{ value: "YYYY-MM-DD", label: "年-月-日（2026-11-16）" },
@@ -90,7 +94,7 @@ export const fieldExpressionIssue = (draft: ModelSpecDraft): string | null => {
 		return "清洗目标字段不存在，请调整规则";
 	for (const binding of draft.fieldExpressions.fields) {
 		const steps = expressionSteps(binding.expression);
-		if (!steps?.some((step) => step.function === "PARSE_DATE")) continue;
+		if (!steps?.some((step) => step.function === "PARSE_DATE" || step.function === "PARSE_DECIMAL")) continue;
 		const field = draft.fields.find((item) => item.name === binding.targetField);
 		if (!field) continue;
 		const type = field.dataType.trim().toLowerCase().replace(/\s+/g, " ");
@@ -102,8 +106,19 @@ export const fieldExpressionIssue = (draft: ModelSpecDraft): string | null => {
 			draft.fieldMappings.find((mapping) => mapping.targetField === binding.targetField)?.sourceField ??
 			binding.targetField;
 		const cast = draft.casts[binding.targetField] ?? draft.casts[source];
-		if (!supported || (cast && !["string", "date", "timestamp"].includes(cast)))
+		if (
+			steps.some((step) => step.function === "PARSE_DATE") &&
+			(!supported || (cast && !["string", "date", "timestamp"].includes(cast)))
+		)
 			return `字段 ${binding.targetField} 的日期解析需要文本、日期或不带时区的时间类型及对应转换`;
+		if (
+			steps.some((step) => step.function === "PARSE_DECIMAL") &&
+			(!/^(string|text|varchar(?:\s*\(\s*[0-9]+\s*\))?|character varying(?:\s*\(\s*[0-9]+\s*\))?|(?:decimal|numeric)(?:\s*\(\s*[0-9]+\s*,\s*[0-9]+\s*\))?)$/.test(
+				type,
+			) ||
+				(cast && !["string", "decimal"].includes(cast)))
+		)
+			return `字段 ${binding.targetField} 的金额解析需要文本或十进制数值类型及对应转换`;
 	}
 	return null;
 };
@@ -117,7 +132,9 @@ export const expressionFromSteps = (steps: TextCleaningStep[]): ModelFieldExpres
 					? [expression, { kind: "LITERAL", value: step.value ?? "" }]
 					: step.function === "PARSE_DATE"
 						? [expression, { kind: "LITERAL", value: step.value ?? "AUTO_YMD" }]
-						: [expression],
+						: step.function === "PARSE_DECIMAL"
+							? [expression, { kind: "LITERAL", value: step.value ?? "PLAIN" }]
+							: [expression],
 		}),
 		{ kind: "INPUT" },
 	);
@@ -132,12 +149,13 @@ export const expressionSteps = (node: ModelFieldExpressionNode): TextCleaningSte
 		if (literal.kind !== "LITERAL") return null;
 		if (
 			node.function === "COALESCE" ||
-			(node.function === "PARSE_DATE" && DATE_TEXT_FORMATS.some((format) => format.value === literal.value))
+			(node.function === "PARSE_DATE" && DATE_TEXT_FORMATS.some((format) => format.value === literal.value)) ||
+			(node.function === "PARSE_DECIMAL" && DECIMAL_TEXT_FORMATS.some((format) => format.value === literal.value))
 		)
 			return [...before, { function: node.function, value: literal.value }];
 		return null;
 	}
-	return node.function === "COALESCE" || node.function === "PARSE_DATE"
+	return node.function === "COALESCE" || node.function === "PARSE_DATE" || node.function === "PARSE_DECIMAL"
 		? null
 		: [...before, { function: node.function }];
 };

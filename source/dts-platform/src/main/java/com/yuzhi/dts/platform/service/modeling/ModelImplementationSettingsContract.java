@@ -15,6 +15,7 @@ final class ModelImplementationSettingsContract {
     static final Set<String> KEYS = Set.of(
         "casts",
         "fieldExpressions",
+        "pipeline",
         "deduplicateBy",
         "deduplication",
         "dedupBy",
@@ -85,6 +86,7 @@ final class ModelImplementationSettingsContract {
         ) {
             throw new IllegalArgumentException("retentionDays must be between 0 and 36000");
         }
+        ModelTransformPipeline.validateSettings(settings);
         ModelDeduplicationSettings.validate(settings);
         ModelFieldExpressionSupport.validate(settings);
     }
@@ -148,7 +150,8 @@ final class ModelImplementationSettingsContract {
 	private static void validateFilterScalar(String valueType, Object value) {
 		boolean valid = switch (valueType) {
 			case "STRING", "DATE", "TIMESTAMP" -> value instanceof String text && !text.isBlank();
-			case "NUMBER" -> value instanceof Number;
+            case "NUMBER" -> value instanceof Number || value instanceof String text &&
+                text.length() <= 1024 && text.matches("^[+-]?[0-9]+([.][0-9]+)?$");
 			case "BOOLEAN" -> value instanceof Boolean;
 			default -> false;
 		};

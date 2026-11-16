@@ -109,12 +109,23 @@ public class ModelDefinitionInputsService {
     public void promoteToImplementation(String tenant, String actor, UUID modelId, JsonNode snapshot) {
         JsonNode visual = snapshot == null ? null : snapshot.get("visualImplementation");
         if (visual == null || !visual.path("inputs").isArray() || !visual.path("fieldMappings").isArray()) return;
+        var drafts = rows(tenant, modelId, actor, true);
+        if (!drafts.isEmpty()) {
+            JsonNode saved;
+            try { saved = mapper.readTree(drafts.getFirst().snapshot()).path("definitionInputs"); }
+            catch (java.io.IOException invalid) { throw new IllegalStateException("Invalid stored definition draft", invalid); }
+            if (saved.path("schemaVersion").asInt() == 2 && saved.path("processing").has("pipeline") &&
+                !saved.path("processing").path("pipeline").equals(visual.path("settings").path("pipeline"))) return;
+        }
         jdbc.update("delete from modeling_dbt_implementation_draft where tenant_id=? and model_spec_id=? and actor_id=? and draft_phase='DEFINITION'", tenant, modelId, actor);
     }
 
     private void validate(String tenant, ModelSpecView owner, JsonNode value) {
-        if (value.toString().length() > 262144 || !value.isObject() || value.path("schemaVersion").asInt() != 1 || !value.path("inputs").isArray()
+        int schemaVersion = value.path("schemaVersion").asInt();
+        if (value.toString().length() > 262144 || !value.isObject() || (schemaVersion != 1 && schemaVersion != 2) || !value.path("inputs").isArray()
             || value.path("inputs").size() > 200 || !value.path("fieldMappings").isArray() || value.path("fieldMappings").size() > 500) throw invalid();
+        boolean pipelineDraft = schemaVersion == 2 && value.path("processing").has("pipeline");
+        if (schemaVersion == 2) validateProcessingDraft(value.path("processing"));
         InputMode mode;
         List<ModelFieldSourcePreviewService.SourceInput> inputs;
         try {
@@ -136,12 +147,21 @@ public class ModelDefinitionInputsService {
             if (!declared.equals(new java.util.HashSet<>(inputs))) throw invalid();
             List<ImplementationInput> physicalInputs = inputs.stream().map(ModelFieldSourcePreviewService.PhysicalReference.class::cast)
                 .map(pin -> (ImplementationInput) new PhysicalAssetInput(pin.sourceBindingId(), pin.resolvedVersion())).toList();
-            var directory = sourceFields.directory(tenant, owner, mode, physicalInputs);
-            if (!directory.issues().isEmpty()) throw new ModelSpecException("MODEL_DEFINITION_SOURCE_CHANGED", "来源已变化或无权访问，请重新读取", ModelSpecException.Kind.CONFLICT, directory.issues());
+            if (!pipelineDraft) {
+                var directory = sourceFields.directory(tenant, owner, mode, physicalInputs);
+                if (!directory.issues().isEmpty()) throw new ModelSpecException("MODEL_DEFINITION_SOURCE_CHANGED", "来源已变化或无权访问，请重新读取", ModelSpecException.Kind.CONFLICT, directory.issues());
+            }
         } else {
             var declared = owner.dependsOn().stream().collect(java.util.stream.Collectors.toMap(ModelSpecContract.ModelRevisionRef::modelSpecId, ModelSpecContract.ModelRevisionRef::revision));
             if (declared.size() != inputs.size() || inputs.stream().map(ModelFieldSourcePreviewService.UpstreamReference.class::cast).anyMatch(pin ->
                 Objects.equals(pin.modelSpecId(), owner.id()) || !Objects.equals(declared.get(pin.modelSpecId()), pin.revision()))) throw invalid();
+        }
+        if (pipelineDraft) {
+            if (!value.path("fieldMappings").isEmpty()) throw invalid();
+            // This is a bounded, actor-private design draft, not an executable implementation.
+            // Canonical implementation admission validates the full graph and ModelPipelineSourcePolicy.
+            // Incomplete steps never gain executable or source-verified status by saving a definition.
+            return;
         }
         java.util.Map<String,String> sourceLevels = new java.util.HashMap<>();
         for (int index = 0; index < inputs.size(); index++) {
@@ -171,6 +191,64 @@ public class ModelDefinitionInputsService {
                 "字段 " + target + " 的密级未确认或低于来源，请在字段显示设置中检查", ModelSpecException.Kind.UNPROCESSABLE);
         }
     }
+    private static void validateProcessingDraft(JsonNode processing) {
+        if (!processing.isObject()) throw invalid();
+        var keys = java.util.Set.of("pipeline", "casts", "fieldExpressions", "filters", "joins", "groupBy",
+            "aggregations", "deduplication", "deduplicateBy", "dedupBy");
+        processing.fieldNames().forEachRemaining(key -> { if (!keys.contains(key)) throw invalid(); });
+        processingBudget(processing, 0, new int[]{0});
+        processingShape(processing);
+        if (!processing.has("pipeline")) return;
+        if (processing.size() != 1) throw invalid();
+        JsonNode graph = processing.path("pipeline");
+        if (!graph.isObject() || graph.size() != 3 || !graph.path("version").isIntegralNumber() ||
+            graph.path("version").asInt() != 1 || !graph.path("output").isTextual() || !graph.path("nodes").isArray() ||
+            graph.path("nodes").isEmpty() || graph.path("nodes").size() > 64) throw invalid();
+        for (JsonNode node : graph.path("nodes")) {
+            if (!node.isObject() || node.size() != 4 || !node.path("id").isTextual() || node.path("id").asText().length() > 48 ||
+                !node.path("kind").isTextual() || node.path("kind").asText().length() > 32 ||
+                !node.path("inputs").isArray() || node.path("inputs").size() > 8 || !node.path("config").isObject()) throw invalid();
+            for (JsonNode input : node.path("inputs")) if (!input.isTextual() || input.asText().length() > 48) throw invalid();
+            if ("BASELINE".equals(node.path("kind").asText()) &&
+                (!node.path("config").path("settings").isObject() || !node.path("config").path("fieldMappings").isArray() ||
+                    !node.path("config").path("fields").isArray())) throw invalid();
+        }
+    }
+    private static void processingShape(JsonNode value) {
+        if (value.isObject()) {
+            var rows = java.util.Set.of("filters", "joins", "aggregations", "orderBy", "conditions", "fieldMappings", "columns", "arguments");
+            var names = java.util.Set.of("groupBy", "tieBreakers", "partitionBy", "deduplicateBy", "dedupBy", "inputs");
+            value.fields().forEachRemaining(entry -> {
+                JsonNode child = entry.getValue();
+                if (rows.contains(entry.getKey())) {
+                    if (!child.isArray()) throw invalid();
+                    for (JsonNode row : child) if (!row.isObject()) throw invalid();
+                }
+                if (names.contains(entry.getKey())) {
+                    if (!child.isArray()) throw invalid();
+                    for (JsonNode name : child) if (!name.isTextual()) throw invalid();
+                }
+                if ("fields".equals(entry.getKey())) {
+                    if (!child.isArray()) throw invalid();
+                    boolean objects = !child.isEmpty() && child.get(0).isObject();
+                    for (JsonNode field : child) if (objects ? !field.isObject() : !field.isTextual()) throw invalid();
+                }
+                if ("deduplication".equals(entry.getKey()) &&
+                    (!child.isObject() || child.size() != 2 || !child.path("orderBy").isArray() || !child.path("tieBreakers").isArray())) throw invalid();
+                if ("casts".equals(entry.getKey())) {
+                    if (!child.isObject()) throw invalid();
+                    child.elements().forEachRemaining(cast -> { if (!cast.isTextual()) throw invalid(); });
+                }
+                processingShape(child);
+            });
+        } else if (value.isArray()) value.elements().forEachRemaining(ModelDefinitionInputsService::processingShape);
+    }
+
+    private static void processingBudget(JsonNode value, int depth, int[] count) {
+        if (depth > 32 || ++count[0] > 50000 || value.isTextual() && value.asText().length() > 4096) throw invalid();
+        if (value.isContainerNode()) value.elements().forEachRemaining(child -> processingBudget(child, depth + 1, count));
+    }
+
     private static String hash(String text) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8))); }
         catch (NoSuchAlgorithmException unavailable) { throw new IllegalStateException(unavailable); }

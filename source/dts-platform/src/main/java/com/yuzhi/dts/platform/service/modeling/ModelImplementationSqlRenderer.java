@@ -65,6 +65,14 @@ final class ModelImplementationSqlRenderer {
 
     private ModelImplementationSqlRenderer() {}
     static String renderEphemeralStg(ModelSpecCompilerProjection.ImplementationProjection projection, List<String> columns) {
+        if (projection.settings().containsKey("pipeline")) {
+            if (projection.inputMode() == ModelLifecycleContract.InputMode.GENERATED ||
+                ModelSchemaOnlySupport.isSchemaOnly(projection.inputMode(), projection.inputs()) || !projection.fieldMappings().isEmpty()) {
+                throw ModelTransformPipeline.error("INPUT_CONFIGURATION", "pipeline");
+            }
+            ModelTransformPipeline.validateSettings(projection.settings());
+            return ModelTransformPipelineSqlRenderer.render(projection, columns);
+        }
         ModelFieldExpressionSupport.validate(projection.settings());
         if (projection.settings().containsKey("fieldExpressions") && projection.inputMode() == ModelLifecycleContract.InputMode.GENERATED) {
             throw new CompileException("IMPLEMENTATION_FIELD_EXPRESSION_GENERATED_UNSUPPORTED");
@@ -97,10 +105,12 @@ final class ModelImplementationSqlRenderer {
         projection.typedFields().forEach(field -> fieldTypes.put(field.name(), field.dataType()));
         var dateTypeIssue = ModelDateTextParser.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
         if (dateTypeIssue != null) throw new CompileException(dateTypeIssue.code() + ":" + dateTypeIssue.targetField());
+        var decimalTypeIssue = ModelDecimalTextParser.targetIssue(expressions, fieldTypes, projection.settings().get("casts"), projection.fieldMappings());
+        if (decimalTypeIssue != null) throw new CompileException(decimalTypeIssue.code() + ":" + decimalTypeIssue.targetField());
         String select = columns
 			.stream()
 			.map(column -> expressions.containsKey(column)
-                ? renderCleanedColumn(column, expressions.get(column), mappings, casts, sources.size())
+                ? renderCleanedColumn(column, expressions.get(column), mappings, casts, sources.size(), fieldTypes.get(column))
                 : renderProjectedColumn(column, mappings, casts, aggregations))
 			.collect(Collectors.joining(",\n"));
         StringBuilder sql = new StringBuilder("{{ config(materialized='ephemeral') }}\nwith ");
@@ -237,7 +247,7 @@ final class ModelImplementationSqlRenderer {
 
     private record DateRange(String startExpression, String endExpression) {}
 
-    private static String sourceFrom(ModelingCompilerContract.SourceRef source) {
+    static String sourceFrom(ModelingCompilerContract.SourceRef source) {
         return source.kind().equalsIgnoreCase("DBT_MODEL")
             ? "from {{ ref('" + source.ref() + "') }}"
             : "from {{ source('" + sourceNamespace(source) + "', '" + sourceName(source) + "') }}";
@@ -330,11 +340,11 @@ final class ModelImplementationSqlRenderer {
     }
 
     private static String renderCleanedColumn(String column, Object expression, Map<String, String> mappings,
-        Map<String, String> casts, int sourceCount) {
+        Map<String, String> casts, int sourceCount, String targetType) {
         String source = sourceExpression(column, mappings, sourceCount, "IMPLEMENTATION_FIELD_EXPRESSION_SOURCE_INVALID");
-        String renderedSource = ModelDateTextParser.included(expression) && IDENTIFIER.matcher(source).matches()
+        String renderedSource = (ModelDateTextParser.included(expression) || ModelDecimalTextParser.included(expression)) && IDENTIFIER.matcher(source).matches()
             ? "src_0." + source : source;
-        String sql = ModelFieldExpressionSupport.render(expression, renderedSource);
+        String sql = ModelFieldExpressionSupport.render(expression, renderedSource, targetType);
         String cast = casts.getOrDefault(column, casts.get(source));
         if (cast != null) sql = castExpression(sql, cast);
         return "        " + sql + " as " + column;
@@ -398,7 +408,7 @@ final class ModelImplementationSqlRenderer {
 		return List.copyOf(result);
 	}
 
-	private static String renderFilter(String field, String operator, String valueType, Object value) {
+	static String renderFilter(String field, String operator, String valueType, Object value) {
 		return switch (operator) {
 			case "IS_NULL" -> field + " is null";
 			case "IS_NOT_NULL" -> field + " is not null";
@@ -430,20 +440,34 @@ final class ModelImplementationSqlRenderer {
 			return switch (valueType) {
 				case "STRING" -> quote(requireTextValue(value));
 				case "NUMBER" -> {
-					if (!(value instanceof Number number)) throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
-					yield new BigDecimal(number.toString()).stripTrailingZeros().toPlainString();
+                    String decimal = value instanceof Number number ? number.toString() : value instanceof String text ? text : null;
+                    if (decimal == null || decimal.length() > 1024 ||
+                        value instanceof String && !decimal.matches("^[+-]?[0-9]+([.][0-9]+)?$")) {
+                        throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
+                    }
+                    BigDecimal parsed = new BigDecimal(decimal);
+                    if ((long) parsed.precision() - Math.min(0, parsed.scale()) > 4096 || parsed.scale() > 4096) {
+                        throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
+                    }
+                    yield parsed.stripTrailingZeros().toPlainString();
 				}
 				case "BOOLEAN" -> {
 					if (!(value instanceof Boolean bool)) throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
 					yield Boolean.toString(bool);
 				}
-				case "DATE" -> "date " + quote(LocalDate.parse(requireTextValue(value)).toString());
+                case "DATE" -> {
+                    LocalDate date = LocalDate.parse(requireTextValue(value));
+                    if (date.getYear() < 1 || date.getYear() > 9999) throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
+                    yield "date " + quote(date.toString());
+                }
 				case "TIMESTAMP" -> "cast(" + quote(validTimestamp(requireTextValue(value))) + " as timestamp)";
 				default -> throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
 			};
-		} catch (DateTimeException | NumberFormatException invalid) {
-			throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
-		}
+        } catch (DateTimeException | NumberFormatException invalid) {
+            var failure = new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
+            failure.initCause(invalid);
+            throw failure;
+        }
 	}
 
 	private static String requireTextValue(Object value) {
@@ -464,7 +488,11 @@ final class ModelImplementationSqlRenderer {
 	}
 
 	private static String quote(String value) {
-		return "'" + value.replace("'", "''") + "'";
+        if (value.contains("{{") || value.contains("{%") || value.contains("{#") || value.indexOf('\0') >= 0) {
+            throw new CompileException("IMPLEMENTATION_FILTER_VALUE_INVALID");
+        }
+        if (value.indexOf('\\') >= 0) return "E'" + value.replace("\\", "\\\\").replace("'", "''") + "'";
+        return "'" + value.replace("'", "''") + "'";
 	}
 
 	private static Map<String, AggregationSpec> aggregations(

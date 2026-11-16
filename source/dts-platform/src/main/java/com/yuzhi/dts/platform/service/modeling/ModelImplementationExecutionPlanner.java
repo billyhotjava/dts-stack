@@ -56,6 +56,16 @@ public final class ModelImplementationExecutionPlanner {
         String dbtUniqueId
     ) {
         if (owner != null && command != null) {
+            if (command.settings().containsKey("pipeline")) {
+                if (!command.fieldMappings().isEmpty() || command.inputMode() == InputMode.GENERATED) {
+                    return invalid("IMPLEMENTATION_PIPELINE_INPUT_CONFIGURATION", "settings.pipeline",
+                        "多步骤加工使用步骤内字段映射，且需要已固定的实际来源", "UPDATE_PIPELINE");
+                }
+                var pipeline = ModelTransformPipeline.read(command.settings().get("pipeline"));
+                ModelTransformPipeline.validateSourceCoverage(pipeline, command.inputs().size());
+                ModelTransformPipeline.validateOutput(pipeline, owner.fields().stream().map(field ->
+                    new ModelSpecCompilerProjection.CompilerField(field.name(), field.dataType(), field.nullable())).toList());
+            }
             List<String> fields = owner.fields().stream().map(ModelSpecContract.ModelField::name).toList();
             if (ModelDeduplicationSettings.unknownField(command.settings(), fields) != null) {
                 return invalid("IMPLEMENTATION_DEDUPLICATION_FIELD_UNKNOWN", "settings.deduplication",
@@ -78,6 +88,12 @@ public final class ModelImplementationExecutionPlanner {
             if (issue != null) {
                 return invalid(issue.code(), "settings.fieldExpressions",
                     "字段 " + issue.targetField() + " 的日期解析需要文本、日期或不带时区的时间类型及对应转换", "UPDATE_FIELD_EXPRESSIONS");
+            }
+            var decimalIssue = ModelDecimalTextParser.targetIssue(ModelFieldExpressionSupport.expressions(command.settings()), fieldTypes,
+                command.settings().get("casts"), command.fieldMappings());
+            if (decimalIssue != null) {
+                return invalid(decimalIssue.code(), "settings.fieldExpressions",
+                    "字段 " + decimalIssue.targetField() + " 的金额解析需要文本或十进制数值类型及对应转换", "UPDATE_FIELD_EXPRESSIONS");
             }
         }
         List<String> keyFields = owner == null || owner.fields() == null

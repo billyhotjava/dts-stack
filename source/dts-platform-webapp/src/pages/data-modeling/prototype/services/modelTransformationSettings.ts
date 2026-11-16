@@ -3,6 +3,7 @@ import type {
 	ModelImplementationDeduplication,
 } from "@/features/modeling/contracts/modelImplementationContract";
 import { fieldExpressionIssue } from "./modelFieldExpressions";
+import { pipelineIssue } from "./modelTransformPipeline";
 import type { ModelSpecDraft } from "./modelWorkbenchService";
 
 export const deduplicationFromSettings = (
@@ -54,12 +55,27 @@ export const renameDeduplicationField = (
 			}
 		: rule;
 
+export const draftProcessingSettings = (draft: ModelSpecDraft): Record<string, unknown> =>
+	draft.pipeline
+		? { pipeline: draft.pipeline }
+		: {
+				...(draft.fieldExpressions ? { fieldExpressions: draft.fieldExpressions } : {}),
+				...(Object.keys(draft.casts).length ? { casts: draft.casts } : {}),
+				...(draft.filters.length ? { filters: draft.filters } : {}),
+				...(draft.deduplicateBy.length ? { deduplicateBy: draft.deduplicateBy } : {}),
+				...(draft.deduplication ? { deduplication: draft.deduplication } : {}),
+				...(draft.joins.length ? { joins: draft.joins } : {}),
+				...(draft.groupBy.length ? { groupBy: draft.groupBy } : {}),
+				...(draft.aggregations.length ? { aggregations: draft.aggregations } : {}),
+			};
+
 export const modelTransformationSettings = (
 	draft: ModelSpecDraft,
 	previous: Record<string, unknown>,
 	capabilities?: ModelImplementationCapabilities,
 ): Record<string, unknown> => {
 	const controlled = new Set([
+		"pipeline",
 		"casts",
 		"fieldExpressions",
 		"deduplicateBy",
@@ -70,13 +86,17 @@ export const modelTransformationSettings = (
 		"groupBy",
 		"aggregations",
 	]);
+	if (draft.pipeline && capabilities && !capabilities.settingKeys.includes("pipeline"))
+		throw new Error("当前执行目标尚不支持多步骤加工，已保留配置");
+	const graphIssue = draft.pipeline ? pipelineIssue(draft) : null;
+	if (graphIssue) throw new Error(graphIssue);
 	if (draft.deduplication && capabilities && !capabilities.settingKeys.includes("deduplication"))
 		throw new Error("当前执行目标不支持已配置的去重排序，请先调整配置");
 	if (draft.fieldExpressions && capabilities && !capabilities.settingKeys.includes("fieldExpressions"))
 		throw new Error("当前执行目标不支持已配置的字段清洗，请先调整配置");
-	const cleaningIssue = fieldExpressionIssue(draft);
+	const cleaningIssue = draft.pipeline ? null : fieldExpressionIssue(draft);
 	if (cleaningIssue) throw new Error(cleaningIssue);
-	const issue = deduplicationIssue(draft);
+	const issue = draft.pipeline ? null : deduplicationIssue(draft);
 	if (issue) throw new Error(issue);
 	const retained = Object.fromEntries(
 		Object.entries(previous).filter(
@@ -91,14 +111,6 @@ export const modelTransformationSettings = (
 			.split(/[,，]/)
 			.map((field) => field.trim())
 			.filter(Boolean),
-		...(draft.fieldExpressions ? { fieldExpressions: draft.fieldExpressions } : {}),
-		...(Object.keys(draft.casts).length ? { casts: draft.casts } : {}),
-		...(draft.filters.length ? { filters: draft.filters } : {}),
-		...(draft.deduplicateBy.length ? { deduplicateBy: draft.deduplicateBy } : {}),
-		...(draft.deduplication ? { deduplication: draft.deduplication } : {}),
-		...(draft.joins.length ? { joins: draft.joins } : {}),
-		...(draft.aggregations.length
-			? { ...(draft.groupBy.length ? { groupBy: draft.groupBy } : {}), aggregations: draft.aggregations }
-			: {}),
+		...draftProcessingSettings(draft),
 	};
 };

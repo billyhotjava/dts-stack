@@ -7,15 +7,18 @@ import type {
 } from "@/features/modeling/contracts/modelImplementationContract";
 import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { modelInputIds } from "./modelInputIdentity";
+import { deduplicationFromSettings, draftProcessingSettings } from "./modelTransformationSettings";
+import { activatePipeline, pipelineFromSettings } from "./modelTransformPipeline";
 import type { ModelSpecDraft } from "./modelWorkbenchService";
 
 export type DefinitionSourceInput = PhysicalAssetImplementationInput | UpstreamModelRevisionInput;
 
 export type DefinitionInputs = {
-	schemaVersion: 1;
+	schemaVersion: 1 | 2;
 	inputMode: ModelImplementationInputMode;
 	inputs: DefinitionSourceInput[];
 	fieldMappings: ModelImplementationFieldMapping[];
+	processing?: Record<string, unknown>;
 };
 export type SavedDefinitionInputs = { value: DefinitionInputs | null; etag: string };
 export type SourceFieldPreview = {
@@ -49,9 +52,10 @@ export const loadDefinitionInputs = (id: string) =>
 	} as any);
 
 export function definitionInputsOf(draft: ModelSpecDraft): DefinitionInputs | null {
-	if (!draft.fieldMappings.length && !draft.definitionInputsEtag) return null;
+	const processing = draftProcessingSettings(draft);
+	if (!draft.fieldMappings.length && !draft.definitionInputsEtag && !Object.keys(processing).length) return null;
 	if (!draft.implementationInputMode || draft.implementationInputMode === "GENERATED") {
-		if (!draft.fieldMappings.length) return null;
+		if (!draft.fieldMappings.length && !Object.keys(processing).length) return null;
 		throw new Error("请先选择字段对应关系的来源方式");
 	}
 	const order = modelInputIds(draft);
@@ -70,18 +74,43 @@ export function definitionInputsOf(draft: ModelSpecDraft): DefinitionInputs | nu
 							throw new Error("上游模型缺少匹配的固定修订，请重新选择来源");
 						return { modelSpecId: pin.modelSpecId, revision: pin.revision, checksum: pin.checksum };
 					});
-	return { schemaVersion: 1, inputMode: draft.implementationInputMode, inputs, fieldMappings: draft.fieldMappings };
+	return {
+		schemaVersion: 2,
+		inputMode: draft.implementationInputMode,
+		inputs,
+		fieldMappings: draft.pipeline ? [] : draft.fieldMappings,
+		processing,
+	};
 }
 export function hydrateDefinitionInputs(draft: ModelSpecDraft, saved: SavedDefinitionInputs | null): ModelSpecDraft {
 	if (!saved) return draft;
 	if (!saved.value) return { ...draft, definitionInputsEtag: saved.etag };
 	const value = saved.value;
+	if (value.schemaVersion === 1 && draft.pipeline) return { ...draft, definitionInputsEtag: saved.etag };
+	const processing = value.schemaVersion === 2 ? value.processing || {} : null;
+	const pipeline = processing ? pipelineFromSettings(processing) : draft.pipeline;
+	const processingDraft = pipeline
+		? activatePipeline(draft, pipeline)
+		: processing
+			? {
+					...draft,
+					pipeline: null,
+					casts: (processing.casts || {}) as ModelSpecDraft["casts"],
+					filters: (processing.filters || []) as ModelSpecDraft["filters"],
+					fieldExpressions: (processing.fieldExpressions || null) as ModelSpecDraft["fieldExpressions"],
+					deduplicateBy: (processing.deduplicateBy || processing.dedupBy || []) as string[],
+					deduplication: deduplicationFromSettings(processing),
+					joins: (processing.joins || []) as ModelSpecDraft["joins"],
+					groupBy: (processing.groupBy || []) as string[],
+					aggregations: (processing.aggregations || []) as ModelSpecDraft["aggregations"],
+				}
+			: draft;
 	return {
-		...draft,
+		...processingDraft,
 		definitionInputsEtag: saved.etag,
 		implementationInputMode: value.inputMode,
 		authoringImplementationInputs: value.inputs,
-		fieldMappings: value.fieldMappings,
+		fieldMappings: pipeline ? [] : value.fieldMappings,
 		sourceRefs:
 			value.inputMode === "PHYSICAL_ASSET"
 				? value.inputs.map((input, index) => {

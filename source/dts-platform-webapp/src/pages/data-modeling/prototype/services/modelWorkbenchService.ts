@@ -1,3 +1,4 @@
+import { pipelineFromSettings, pipelineIssue, type TransformPipeline } from "./modelTransformPipeline";
 import { listDataMarts } from "@/api/dataMartApi";
 import type { ModelAuthoringSnapshot, ModelAuthoringSnapshotInput } from "@/api/dbtImplementationDraftApi";
 import {
@@ -157,6 +158,7 @@ export type ModelSpecDraft = {
 	deduplicateBy: string[];
 	deduplication?: ModelImplementationDeduplication | null;
 	fieldExpressions?: import("@/features/modeling/contracts/modelImplementationContract").ModelFieldExpressions | null;
+	pipeline?: TransformPipeline | null;
 	joins: ModelImplementationJoin[];
 	groupBy: string[];
 	aggregations: ModelImplementationAggregation[];
@@ -540,6 +542,7 @@ export function modelDraftFromView(
 		deduplicateBy: implementationStringList(structuredImplementation, "deduplicateBy"),
 		deduplication: deduplicationFromSettings(structuredImplementation?.settings),
 		fieldExpressions: fieldExpressionsFromSettings(structuredImplementation?.settings),
+		pipeline: pipelineFromSettings(structuredImplementation?.settings),
 		joins: implementationJoins(structuredImplementation),
 		groupBy: implementationStringList(structuredImplementation, "groupBy"),
 		aggregations: implementationAggregations(structuredImplementation),
@@ -1026,7 +1029,8 @@ const filterValueMatchesType = (filter: ModelImplementationFilter): boolean => {
 	if (filter.operator === "BETWEEN" && values.length !== 2) return false;
 	if (!["IN", "NOT_IN", "BETWEEN"].includes(filter.operator) && Array.isArray(filter.value)) return false;
 	return values.every((value) => {
-		if (filter.valueType === "NUMBER") return typeof value === "number" && Number.isFinite(value);
+        if (filter.valueType === "NUMBER") return typeof value === "number" && Number.isFinite(value) ||
+            typeof value === "string" && value.length <= 1024 && /^[+-]?[0-9]+(?:\.[0-9]+)?$/.test(value);
 		if (filter.valueType === "BOOLEAN") return typeof value === "boolean";
 		return typeof value === "string" && Boolean(value.trim());
 	});
@@ -1036,6 +1040,10 @@ export const SUMMARY_MEASURE_GUIDANCE =
 	"汇总表需要配置分组和至少一个聚合（如 COUNT、SUM），或在字段管理中把汇总结果字段设为“度量”；不做聚合的去重明细请使用明细表（DWD）建模。";
 
 const validateDesignerTransformations = (draft: ModelSpecDraft): string | null => {
+    if (draft.pipeline) {
+        if (draft.implementationInputMode === "GENERATED") return "多步骤加工需要固定的实际来源";
+        return pipelineIssue(draft);
+    }
 	const cleaningIssue = fieldExpressionIssue(draft);
 	if (cleaningIssue) return cleaningIssue;
 	const orderIssue = deduplicationIssue(draft);
@@ -1344,7 +1352,7 @@ const buildImplementationCommand = (
 	return {
 		inputMode: resolved.inputMode,
 		inputs: resolved.inputs as never,
-		fieldMappings: draft.fieldMappings.map((mapping) => ({
+		fieldMappings: (draft.pipeline ? [] : draft.fieldMappings).map((mapping) => ({
 			sourceField: mapping.sourceField.trim(),
 			targetField: mapping.targetField.trim(),
 		})),

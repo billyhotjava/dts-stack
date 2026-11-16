@@ -1,0 +1,182 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** Renders validated steps into the existing model's ephemeral staging SQL, never physical per-step models. */
+final class ModelTransformPipelineSqlRenderer {
+    private ModelTransformPipelineSqlRenderer() {}
+
+    static String render(ModelSpecCompilerProjection.ImplementationProjection projection, List<String> columns) {
+        ModelTransformPipeline.Plan plan = ModelTransformPipeline.read(projection.settings().get("pipeline"));
+        ModelTransformPipeline.validateSourceCoverage(plan, projection.inputs().size());
+        ModelTransformPipeline.validateOutput(plan, projection.typedFields());
+        return render(projection, plan, plan.output(), columns);
+    }
+
+    static String render(ModelSpecCompilerProjection.ImplementationProjection projection, ModelTransformPipeline.Plan plan,
+        String selectedStep, List<String> columns) {
+        Set<String> needed = new HashSet<>();
+        collect(plan, selectedStep, needed);
+        StringBuilder sql = new StringBuilder("{{ config(materialized='ephemeral') }}\nwith ");
+        boolean first = true;
+        for (var node : plan.nodes()) {
+            if (!needed.contains(node.id())) continue;
+            String body = body(projection, plan, node);
+            if (sql.length() + body.length() > ModelTransformPipeline.MAX_SQL_CHARACTERS) {
+                throw ModelTransformPipeline.error("SQL_BUDGET", node.id());
+            }
+            if (!first) sql.append(",\n");
+            sql.append(cte(node.id())).append(" as (\n").append(body).append("\n)");
+            first = false;
+        }
+        return sql.append("\nselect ").append(columns.stream().map(ModelTransformPipelineSqlRenderer::quote)
+            .collect(Collectors.joining(", "))).append("\nfrom ").append(cte(selectedStep)).append("\n").toString();
+    }
+
+    private static void collect(ModelTransformPipeline.Plan plan, String id, Set<String> needed) {
+        if (!needed.add(id)) return;
+        plan.node(id).inputs().forEach(input -> collect(plan, input, needed));
+    }
+
+    private static String body(ModelSpecCompilerProjection.ImplementationProjection projection,
+        ModelTransformPipeline.Plan plan, ModelTransformPipeline.Node node) {
+        var config = node.config();
+        String input = node.inputs().isEmpty() ? "" : cte(node.inputs().getFirst());
+        return switch (node.kind()) {
+            case BASELINE -> {
+                @SuppressWarnings("unchecked") Map<String, Object> settings = (Map<String, Object>) config.get("settings");
+                var fields = plan.fields().get(node.id());
+                var mappings = rows(config, "fieldMappings").stream().map(mapping ->
+                    new ModelLifecycleContract.FieldMapping((String) mapping.get("sourceField"), (String) mapping.get("targetField"))).toList();
+                var oldProjection = new ModelSpecCompilerProjection.ImplementationProjection(projection.model(), projection.tenantId(),
+                    projection.modelChecksum(), projection.implementationRevision(), projection.implementationChecksum(), projection.dbtUniqueId(),
+                    projection.inputMode(), projection.inputs(), mappings, settings, projection.materialization(),
+                    fields.stream().map(field -> new ModelSpecCompilerProjection.CompilerField(field.name(), field.dataType(), true)).toList());
+                String staging = ModelImplementationSqlRenderer.renderEphemeralStg(oldProjection, fields.stream().map(ModelTransformPipeline.Field::name).toList());
+                String header = "{{ config(materialized='ephemeral') }}\n";
+                if (!staging.startsWith(header)) throw ModelTransformPipeline.error("BASELINE_ARTIFACT", node.id());
+                String values = fields.stream().map(field -> ModelImplementationSqlRenderer.castToPostgresType(
+                    "baseline." + quote(field.name()), field.dataType()) + " as " + quote(field.name())).collect(Collectors.joining(", "));
+                yield "select " + values + "\nfrom (\n" + staging.substring(header.length()) + ") baseline";
+            }
+            case SOURCE -> {
+                int index = ((Number) config.get("inputIndex")).intValue();
+                String fields = rows(config, "fields").stream().map(field ->
+                    "src." + quote((String) field.get("sourceField")) + " as " + quote((String) field.get("name")))
+                    .collect(Collectors.joining(", "));
+                yield "select " + fields + "\n" + ModelImplementationSqlRenderer.sourceFrom(projection.model().sourceRefs().get(index)) + " src";
+            }
+            case MAP -> {
+                List<String> values = new ArrayList<>();
+                int characters = 0;
+                for (var field : rows(config, "fields")) {
+                    String type = ModelFieldPhysicalTypeContract.requireSupported((String) field.get("dataType")).postgresType();
+                    String value = ModelFieldExpressionSupport.render(field.get("expression"),
+                        "i." + quote((String) field.get("sourceField")), type);
+                    String column = ModelImplementationSqlRenderer.castToPostgresType(value, type) + " as " + quote((String) field.get("name"));
+                    characters += column.length();
+                    if (characters > ModelTransformPipeline.MAX_SQL_CHARACTERS) throw ModelTransformPipeline.error("SQL_BUDGET", node.id());
+                    values.add(column);
+                }
+                yield "select " + String.join(",\n", values) + "\nfrom " + input + " i";
+            }
+            case FILTER -> {
+                String conditions = rows(config, "filters").stream().map(filter ->
+                    ModelImplementationSqlRenderer.renderFilter("i." + quote((String) filter.get("field")),
+                        (String) filter.get("operator"), (String) filter.get("valueType"), filter.get("value")))
+                    .collect(Collectors.joining("\n  and "));
+                yield "select " + selections(plan.fields().get(node.id()), "i") + "\nfrom " + input + " i\nwhere " + conditions;
+            }
+            case DEDUP -> {
+                List<String> names = plan.fields().get(node.id()).stream().map(ModelTransformPipeline.Field::name).toList();
+                String rankName = "__dts_pipeline_rank";
+                while (names.contains(rankName)) rankName += "_";
+                String partition = ((List<?>) config.get("partitionBy")).stream().map(v -> "i." + quote((String) v))
+                    .collect(Collectors.joining(", "));
+                String order = ordering(config, true);
+                yield "select " + selections(plan.fields().get(node.id()), "ranked") + "\nfrom (select i.*, row_number() over (partition by "
+                    + partition + " order by " + order + ") as " + quote(rankName) + "\nfrom " + input + " i) ranked\nwhere ranked."
+                    + quote(rankName) + " = 1";
+            }
+            case JOIN -> {
+                String values = rows(config, "fields").stream().map(field ->
+                    ("LEFT".equals(field.get("side")) ? "l." : "r.") + quote((String) field.get("field")) + " as " +
+                    quote((String) field.get("name"))).collect(Collectors.joining(", "));
+                String conditions = rows(config, "conditions").stream().map(condition ->
+                    "l." + quote((String) condition.get("leftField")) + " = r." + quote((String) condition.get("rightField")))
+                    .collect(Collectors.joining(" and "));
+                yield "select " + values + "\nfrom " + cte(node.inputs().get(0)) + " l\n" + config.get("type") + " join "
+                    + cte(node.inputs().get(1)) + " r on " + conditions;
+            }
+            case AGGREGATE -> {
+                List<String> groups = ((List<?>) config.get("groupBy")).stream().map(v -> "i." + quote((String) v)).toList();
+                List<String> values = new ArrayList<>(groups);
+                for (var aggregate : rows(config, "aggregations")) {
+                    values.add(aggregate((String) aggregate.get("function"), (String) aggregate.get("sourceField")) +
+                        " as " + quote((String) aggregate.get("name")));
+                }
+                yield "select " + String.join(", ", values) + "\nfrom " + input + " i" +
+                    (groups.isEmpty() ? "" : "\ngroup by " + String.join(", ", groups));
+            }
+            case UNION -> {
+                List<String> branches = new ArrayList<>();
+                for (String branch : node.inputs()) {
+                    var available = ModelTransformPipeline.fieldMap(plan.fields().get(branch));
+                    String values = plan.fields().get(node.id()).stream().map(field ->
+                        (available.containsKey(field.name()) ? "cast(i." + quote(field.name()) + " as " + field.dataType() + ")"
+                            : "cast(null as " + field.dataType() + ")") + " as " + quote(field.name())).collect(Collectors.joining(", "));
+                    branches.add("select " + values + " from " + cte(branch) + " i");
+                }
+                yield String.join(Boolean.TRUE.equals(config.get("all")) ? "\nunion all\n" : "\nunion\n", branches);
+            }
+            case WINDOW -> {
+                String partition = ((List<?>) config.get("partitionBy")).stream().map(v -> "i." + quote((String) v))
+                    .collect(Collectors.joining(", "));
+                List<String> values = new ArrayList<>();
+                values.add(selections(plan.fields().get(node.inputs().getFirst()), "i"));
+                for (var column : rows(config, "columns")) {
+                    String function = (String) column.get("function");
+                    boolean ranking = Set.of("ROW_NUMBER", "RANK", "DENSE_RANK").contains(function);
+                    String call = ranking ? function.toLowerCase(java.util.Locale.ROOT) + "()"
+                        : aggregate(function, (String) column.get("sourceField"));
+                    String order = ordering(config, !"RANK".equals(function) && !"DENSE_RANK".equals(function));
+                    String frame = ranking ? "" : "RUNNING_ROWS".equals(config.get("frame"))
+                        ? " rows between unbounded preceding and current row"
+                        : " rows between unbounded preceding and unbounded following";
+                    values.add(call + " over (" + (partition.isEmpty() ? "" : "partition by " + partition + " ") +
+                        "order by " + order + frame + ") as " + quote((String) column.get("name")));
+                }
+                yield "select " + String.join(", ", values) + "\nfrom " + input + " i";
+            }
+            case TARGET -> "select " + selections(plan.fields().get(node.id()), "i") + "\nfrom " + input + " i";
+        };
+    }
+
+    private static String aggregate(String function, String source) {
+        String argument = "*".equals(source) ? "*" : "i." + quote(source);
+        return "COUNT_DISTINCT".equals(function) ? "count(distinct " + argument + ")" :
+            function.toLowerCase(java.util.Locale.ROOT) + "(" + argument + ")";
+    }
+    private static String ordering(Map<String, Object> config, boolean withTies) {
+        List<String> values = new ArrayList<>();
+        for (var row : rows(config, "orderBy")) {
+            values.add("i." + quote((String) row.get("field")) + " " + row.get("direction") + " nulls " + row.get("nulls"));
+        }
+        if (withTies) for (Object tie : (List<?>) config.get("tieBreakers")) values.add("i." + quote((String) tie) + " asc nulls last");
+        return String.join(", ", values);
+    }
+    private static String selections(List<ModelTransformPipeline.Field> fields, String alias) {
+        return fields.stream().map(field -> alias + "." + quote(field.name())).collect(Collectors.joining(", "));
+    }
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> rows(Map<String, Object> config, String key) {
+        return (List<Map<String, Object>>) config.get(key);
+    }
+    static String quote(String identifier) { return "\"" + identifier + "\""; }
+    private static String cte(String stepId) { return quote("dts_step_" + stepId); }
+}

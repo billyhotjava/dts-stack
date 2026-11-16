@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
 	ModelImplementationAggregation,
 	ModelImplementationAggregationFunction,
@@ -10,7 +10,9 @@ import type {
 } from "@/features/modeling/contracts/modelImplementationContract";
 import { ModelDeduplicationFields } from "./ModelDeduplicationFields";
 import { ModelFieldCleaning } from "./ModelFieldCleaning";
+import { ModelTransformPipelineEditor } from "./ModelTransformPipelineEditor";
 import { Button } from "./PrototypePrimitives";
+import { activatePipeline, baselineDraft, baselineNode, legacyPipeline } from "./services/modelTransformPipeline";
 import type { ModelSpecDraft, ModelWorkbenchContext } from "./services/modelWorkbenchService";
 import { implementationInputs } from "./services/modelWorkbenchService";
 import { summaryMeasureFields } from "./services/summaryMeasureFields";
@@ -22,6 +24,7 @@ type Props = {
 	context: ModelWorkbenchContext;
 	validationMessage?: string;
 	onChange: (draft: ModelSpecDraft) => void;
+	nestedBaseline?: boolean;
 };
 
 type InputAlias = {
@@ -104,8 +107,7 @@ const filterValueText = (filter: ModelImplementationFilter): string => {
 const parseScalar = (valueType: ModelImplementationFilterValueType, value: string): string | number | boolean => {
 	const normalized = value.trim();
 	if (valueType === "NUMBER") {
-		const number = Number(normalized);
-		return normalized && Number.isFinite(number) ? number : value;
+		return /^[+-]?[0-9]+(?:\.[0-9]+)?$/.test(normalized) ? normalized : value;
 	}
 	if (valueType === "BOOLEAN") {
 		if (normalized.toLowerCase() === "true") return true;
@@ -132,7 +134,14 @@ const defaultFilterValue = (valueType: ModelImplementationFilterValueType): Mode
 	return "";
 };
 
-export function ModelVisualTransformationFields({ draft, context, validationMessage, onChange }: Props) {
+export function ModelVisualTransformationFields({
+	draft,
+	context,
+	validationMessage,
+	onChange,
+	nestedBaseline,
+}: Props) {
+	const [pipelineMessage, setPipelineMessage] = useState("");
 	const aliases = visualTransformationInputAliases(draft, context);
 	const directory = useModelSourceFields(draft, context);
 	const sourceLabels = aliases.map((input) => input.label);
@@ -152,7 +161,7 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 	// Once the pinned field directory is known, unmapped target fields default to their same-name source field.
 	const autoMappedKey = useRef("");
 	useEffect(() => {
-		if (!canEdit || !directoryResolved) return;
+		if (!canEdit || !directoryResolved || draft.pipeline) return;
 		const next = defaultNameMappings(
 			draft.fields.map((field) => field.name.trim()).filter(Boolean),
 			directory.sources,
@@ -223,6 +232,43 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 		});
 	};
 
+	if (draft.pipeline && canEdit && !nestedBaseline) {
+		return (
+			<ModelTransformPipelineEditor
+				draft={draft}
+				context={context}
+				sources={directory.sources}
+				inputCount={aliases.length}
+				sourceLoading={directory.loading}
+				sourceError={directory.error}
+				onRefreshSources={directory.refresh}
+				onChange={onChange}
+				onRestore={() => {
+					const baseline = draft.pipeline?.nodes.find((node) => node.kind === "BASELINE");
+					if (baseline) onChange({ ...baselineDraft(draft, baseline), fields: draft.fields });
+				}}
+				renderBaseline={(node, update) => (
+					<ModelVisualTransformationFields
+						draft={baselineDraft(draft, node)}
+						context={context}
+						onChange={(next) => update(baselineNode(node, next))}
+						nestedBaseline
+					/>
+				)}
+			/>
+		);
+	}
+	const startPipeline = () => {
+		let pipeline: ReturnType<typeof legacyPipeline>;
+		try {
+			pipeline = legacyPipeline(draft);
+		} catch (error) {
+			setPipelineMessage(error instanceof Error ? error.message : "当前配置无法转换，原配置已保留");
+			return;
+		}
+		onChange(activatePipeline(draft, pipeline));
+	};
+
 	if (!canEdit) {
 		return (
 			<div className="dmx-visual-transform dmx-workbench-editor__wide-field">
@@ -242,6 +288,11 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 				<div>
 					<strong>可视化转换</strong>
 				</div>
+				{!nestedBaseline && context.implementationCapabilities.settingKeys.includes("pipeline") ? (
+					<Button disabled={!aliases.length || !namedFields.length} onClick={startPipeline}>
+						使用多步骤加工
+					</Button>
+				) : null}
 				<Button
 					disabled={!aliases.length || !namedFields.length}
 					onClick={() =>
@@ -260,6 +311,7 @@ export function ModelVisualTransformationFields({ draft, context, validationMess
 				</Button>
 			</div>
 
+			{pipelineMessage ? <p role="alert">{pipelineMessage}</p> : null}
 			<div className="dmx-visual-transform__aliases">
 				{aliases.map((input) => (
 					<span key={`${input.role}:${input.index}`}>

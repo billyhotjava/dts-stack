@@ -16,7 +16,8 @@ final class ModelFieldExpressionSupport {
         new FunctionDefinition("UPPER", "转大写", 1, List.of()),
         new FunctionDefinition("LOWER", "转小写", 1, List.of()),
         new FunctionDefinition("COALESCE", "空值填入指定文本", 2, List.of()),
-        new FunctionDefinition(ModelDateTextParser.FUNCTION, "日期文本解析", 2, ModelDateTextParser.formats())
+        new FunctionDefinition(ModelDateTextParser.FUNCTION, "日期文本解析", 2, ModelDateTextParser.formats()),
+        new FunctionDefinition(ModelDecimalTextParser.FUNCTION, "金额文本解析", 2, ModelDecimalTextParser.formats())
     );
     private ModelFieldExpressionSupport() {}
     public record FunctionDefinition(String code, String label, int argumentCount, List<String> formatOptions) {
@@ -62,6 +63,10 @@ final class ModelFieldExpressionSupport {
                 !ModelDateTextParser.supports((String) ((Map<?, ?>) args.get(1)).get("value"))) {
                 fail("DATE_FORMAT_UNSUPPORTED", path + ".format");
             }
+            if (ModelDecimalTextParser.FUNCTION.equals(function.code()) &&
+                !ModelDecimalTextParser.supports((String) ((Map<?, ?>) args.get(1)).get("value"))) {
+                fail("DECIMAL_FORMAT_UNSUPPORTED", path + ".format");
+            }
         }
     }
 
@@ -82,17 +87,18 @@ final class ModelFieldExpressionSupport {
         return result;
     }
 
-    static String render(Object raw, String mappedSource) {
+    static String render(Object raw, String mappedSource, String targetType) {
         Map<?, ?> node = (Map<?, ?>) raw;
         if ("INPUT".equals(node.get("kind"))) return "cast(" + mappedSource + " as text)";
         List<?> args = (List<?>) node.get("arguments");
-        String value = render(args.get(0), mappedSource);
+        String value = render(args.get(0), mappedSource, targetType);
         return switch ((String) node.get("function")) {
             case "TRIM" -> "trim(" + value + ")";
             case "EMPTY_TO_NULL" -> "nullif(" + value + ", '')";
             case "UPPER" -> "upper(" + value + ")";
             case "LOWER" -> "lower(" + value + ")";
             case ModelDateTextParser.FUNCTION -> ModelDateTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"));
+            case ModelDecimalTextParser.FUNCTION -> ModelDecimalTextParser.render(value, (String) ((Map<?, ?>) args.get(1)).get("value"), targetType);
             case "COALESCE" -> "coalesce(" + value + ", E'" + ((String) ((Map<?, ?>) args.get(1)).get("value")).replace("\\", "\\\\").replace("'", "''") + "')";
             default -> throw new IllegalArgumentException("IMPLEMENTATION_FIELD_EXPRESSION_FUNCTION_UNSUPPORTED");
         };
