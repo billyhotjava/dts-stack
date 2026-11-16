@@ -20,6 +20,7 @@ public final class AuditActorIdentity {
             case "_system:airflow" -> "工作流调度任务";
             case "_system:ingestion" -> "数据接入任务";
             case "_system:semantic-publish" -> "平台语义同步任务";
+            case "_system:open-api" -> "外部应用调用";
             case "_system:liquibase", "liquibase" -> "系统迁移";
             default -> "系统服务任务";
         };

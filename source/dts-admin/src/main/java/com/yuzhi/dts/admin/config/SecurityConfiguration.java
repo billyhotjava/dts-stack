@@ -76,6 +76,9 @@ public class SecurityConfiguration {
                     // the pairwise credential before reading the JSON body; permitAll only skips the OAuth2 resource
                     // server because callers are services, not Keycloak users.
                     .requestMatchers(mvc.pattern("/api/audit-events")).permitAll()
+                    // Open-MDM export for dts-dataservice: OpenMdmExportResource checks the pairwise service
+                    // token itself; Traefik refuses the path from outside (open-mdm-export-public-deny).
+                    .requestMatchers(mvc.pattern("/api/internal/open-mdm/**")).permitAll()
                     // MDM 回调/对接无需认证，由网关自身校验签名/令牌
                     .requestMatchers(mvc.pattern("/api/mdm/**")).permitAll()
                     // Admin service is governance-only: restrict all API endpoints to the triad roles

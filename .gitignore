@@ -64,6 +64,7 @@ source/dts-metrics-webapp/node_modules/
 source/dts-metrics-webapp/.vite-cache/
 source/dts-metrics-webapp/dist/
 source/dts-ingestion/target/
+source/dts-dataservice/target/
 builds/*/*.jar
 source/dts-bi-analytics/
 

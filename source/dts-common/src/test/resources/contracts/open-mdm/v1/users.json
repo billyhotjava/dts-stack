@@ -1,0 +1,59 @@
+{
+  "version": "v1",
+  "generatedAt": "2026-11-16 10:00:00",
+  "count": 4,
+  "items": [
+    {
+      "diepId": "9a3E1001",
+      "userCode": "zhangsan",
+      "userName": "张三",
+      "status": 1,
+      "sort": "1",
+      "securityLevel": "0",
+      "orgCode": "9012",
+      "deptCode": "901201",
+      "createTime": "2025-11-17 10:00:00",
+      "updateTime": "2026-11-01 09:30:00",
+      "partnerCodes": "zhangsan_jz1,zhangsan_jz2"
+    },
+    {
+      "diepId": "9a3E1002",
+      "userCode": "lisi",
+      "userName": "李四",
+      "status": 0,
+      "sort": "2",
+      "securityLevel": "1",
+      "orgCode": "9012",
+      "deptCode": "901201",
+      "createTime": "2025-11-17 10:00:00",
+      "updateTime": "2026-11-03 11:00:00",
+      "partnerCodes": ""
+    },
+    {
+      "diepId": "9a3E1003",
+      "userCode": "wangwu",
+      "userName": "王五",
+      "status": 1,
+      "sort": "3",
+      "securityLevel": "2",
+      "orgCode": "9012",
+      "deptCode": "901201",
+      "createTime": "2025-11-17 10:00:00",
+      "updateTime": "2026-11-01 09:30:00",
+      "partnerCodes": "wangwu_jz"
+    },
+    {
+      "diepId": "",
+      "userCode": "local_user",
+      "userName": "本地人员",
+      "status": 1,
+      "sort": "",
+      "securityLevel": "0",
+      "orgCode": "9012",
+      "deptCode": "LOCAL01",
+      "createTime": "2026-11-10 14:20:00",
+      "updateTime": "2026-11-10 14:20:00",
+      "partnerCodes": ""
+    }
+  ]
+}

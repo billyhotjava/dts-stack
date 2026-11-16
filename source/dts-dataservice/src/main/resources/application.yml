@@ -1,0 +1,73 @@
+server:
+  port: 8084
+  # Traefik is the only entry; forwarded headers are read explicitly via IpAddressUtils (D3).
+  forward-headers-strategy: none
+
+spring:
+  application:
+    name: dts-dataservice
+  datasource:
+    # ADR-1/ADR-2: own database only; never dts_admin / dts_platform.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://dts-pg:5432/dts_dataservice}
+    username: ${SPRING_DATASOURCE_USERNAME:dts_dataservice}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DTS_DATASERVICE_DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 5000
+  liquibase:
+    change-log: classpath:config/liquibase/master.xml
+    enabled: true
+  jackson:
+    default-property-inclusion: always
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+management:
+  endpoints:
+    web:
+      base-path: /management
+      exposure:
+        include:
+          - health
+          - info
+  endpoint:
+    health:
+      show-details: always
+      status:
+        order: DOWN,OUT_OF_SERVICE,WARN,UP,UNKNOWN
+        http-mapping:
+          WARN: 200
+  health:
+    diskspace:
+      enabled: false
+
+dts:
+  dataservice:
+    admin:
+      # Pairwise credential shared with dts-admin trusted-services.dts-dataservice (ADR-4).
+      base-url: ${DTS_ADMIN_BASE_URL:http://dts-admin:8081}
+      service-name: dts-dataservice
+      service-token: ${DTS_DATASERVICE_TO_ADMIN_TOKEN:}
+      connect-timeout: ${DTS_DATASERVICE_ADMIN_CONNECT_TIMEOUT:5s}
+      read-timeout: ${DTS_DATASERVICE_ADMIN_READ_TIMEOUT:30s}
+    mdm:
+      sync-enabled: ${DTS_DATASERVICE_MDM_SYNC_ENABLED:true}
+      sync-interval: ${DTS_DATASERVICE_MDM_SYNC_INTERVAL:5m}
+      initial-delay: ${DTS_DATASERVICE_MDM_SYNC_INITIAL_DELAY:15s}
+      # Reject a replacement that drops below this share of the previous row count.
+      min-retain-ratio: ${DTS_DATASERVICE_MDM_MIN_RETAIN_RATIO:0.5}
+      stale-warn-after: ${DTS_DATASERVICE_MDM_STALE_WARN_AFTER:1h}
+    openapi:
+      token-cache-ttl: ${DTS_DATASERVICE_TOKEN_CACHE_TTL:60s}
+      counter-flush-interval: ${DTS_DATASERVICE_COUNTER_FLUSH_INTERVAL:10s}
+    audit:
+      enabled: ${DTS_DATASERVICE_AUDIT_ENABLED:true}
+      batch-size: 100
+      poll-interval: 5s
+      max-backoff: 5m
+      backlog-warn: 100000
+      retain-sent: 7d

@@ -603,12 +603,20 @@ public class AuditIngestResource {
             boolean semanticPublish = "dts-analytics".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer)) &&
                 "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("operationCode"))) &&
                 "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("buttonCode")));
-            if (!platformProducer && !semanticPublish) {
+            // Open-MDM calls from third-party systems have no DTS user; dts-dataservice records them under one
+            // machine actor and only for the query action (Sprint110 F3/T03).
+            boolean openMdmQuery = "dts-dataservice".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer)) &&
+                "OPEN_MDM_QUERY".equals(text(body.get("operationCode"))) &&
+                "OPEN_MDM_QUERY".equals(text(body.get("buttonCode")));
+            if (!platformProducer && !semanticPublish && !openMdmQuery) {
                 return null;
             }
             for (Object candidate : candidates) {
                 if (candidate == null) continue;
                 String normalized = candidate.toString().trim().toLowerCase(Locale.ROOT);
+                if (openMdmQuery && normalized.equals("_system:open-api")) {
+                    return new ActorResolution(normalized, com.yuzhi.dts.admin.service.audit.AuditActorIdentity.displayName(normalized));
+                }
                 if (semanticPublish && normalized.equals("_system:semantic-publish")) {
                     return new ActorResolution(normalized, "平台语义同步任务");
                 }

@@ -39,6 +39,7 @@ public class ForwardAuthResource {
         "/api",
         "/analytics/api",
         "/bi/api",
+        "/dataservice/api",
         "/openapi",
         "/graphql",
         "/ws",

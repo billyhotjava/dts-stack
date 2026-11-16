@@ -17,7 +17,7 @@ dts-admin 作为组织、人员数据的所有者，提供只在内网可用的 
 | 部门 item | `OpenMdmDeptItem` | `diepId, type, deptName, shortName, deptCode, parentCode, status(String), sort, orgCode, createTime, changeTime`，全部 String |
 | 用户 item | `OpenMdmUserItem` | `diepId, userCode, userName, status(Integer), sort, securityLevel, orgCode, deptCode, createTime, updateTime, partnerCodes`（**不含 identityCard**，ADR-7） |
 | 错误 | 401 未通过服务间认证；503 数据读取失败 | 不返回内部异常信息 |
-| 配置 | `DTS_INBOUND_FROM_DATASERVICE` | dts-admin 侧的期望令牌，与 dataservice 的 `DTS_ADMIN_SERVICE_TOKEN` 一致 |
+| 配置 | `DTS_DATASERVICE_TO_ADMIN_TOKEN` | dts-admin 与 dataservice 用同一个变量（admin 作期望值，dataservice 作发送值） |
 | 审计字典 | dataservice 新动作登记 | 见 T03 |
 
 字段换算规则（唯一实现位置，见 T01）：

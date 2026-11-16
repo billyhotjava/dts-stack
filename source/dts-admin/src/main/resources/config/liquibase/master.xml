@@ -178,4 +178,5 @@
     <include file="config/liquibase/changelog/20261103-01_platform_audit_coverage.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261104_01_platform_http_audit_catalog.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_01_model_definition_publication_audit_catalog.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261116_02_dataservice_audit_catalog.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

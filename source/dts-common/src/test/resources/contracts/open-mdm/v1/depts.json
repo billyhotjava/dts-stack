@@ -1,0 +1,59 @@
+{
+  "version": "v1",
+  "generatedAt": "2026-11-16 10:00:00",
+  "count": 4,
+  "items": [
+    {
+      "diepId": "",
+      "type": "部门",
+      "deptName": "示例研究所",
+      "shortName": "示例所",
+      "deptCode": "9012",
+      "parentCode": "",
+      "status": "1",
+      "sort": "1",
+      "orgCode": "9012",
+      "createTime": "2025-11-17 10:00:00",
+      "changeTime": "2026-11-01 09:30:00"
+    },
+    {
+      "diepId": "",
+      "type": "部门",
+      "deptName": "示例一部",
+      "shortName": "一部",
+      "deptCode": "901201",
+      "parentCode": "9012",
+      "status": "1",
+      "sort": "10",
+      "orgCode": "9012",
+      "createTime": "2025-11-17 10:00:00",
+      "changeTime": "2026-11-01 09:30:00"
+    },
+    {
+      "diepId": "",
+      "type": "部门",
+      "deptName": "已撤销部门",
+      "shortName": "",
+      "deptCode": "901299",
+      "parentCode": "9012",
+      "status": "0",
+      "sort": "99",
+      "orgCode": "9012",
+      "createTime": "2025-11-17 10:00:00",
+      "changeTime": "2026-11-02 08:00:00"
+    },
+    {
+      "diepId": "",
+      "type": "部门",
+      "deptName": "本地补充部门",
+      "shortName": "",
+      "deptCode": "LOCAL01",
+      "parentCode": "9012",
+      "status": "1",
+      "sort": "",
+      "orgCode": "9012",
+      "createTime": "2026-11-10 14:20:00",
+      "changeTime": "2026-11-10 14:20:00"
+    }
+  ]
+}

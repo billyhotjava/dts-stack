@@ -19,7 +19,7 @@
 | ADR-1 | 对外服务放在哪里 | 新建 `dts-dataservice`，独立容器、独立数据库 `dts_dataservice` | platform 越来越大，外部调用不能被它拖住；也不能反过来占用 platform 的连接池 | 新增镜像、compose 服务、库、Traefik 路由、交付和升级步骤 |
 | ADR-2 | 服务之间怎么交互 | **不跨服务读写数据库**。只通过带版本号的内部接口交互；消费方保存本地快照，提供方停机时继续用最后一份 | 用户要求低耦合；表结构变化不会波及别的服务 | dataservice 不读 `dts_admin`、`dts_platform` 库 |
 | ADR-3 | 组织、人员字段由谁换算 | **dts-admin**（数据的所有者）在内部接口里按对外文档的字段输出；dataservice 只保存和过滤，不做业务换算 | 换算规则跟着数据走，避免两处各写一套（A4） | admin 新增 `/api/internal/open-mdm/v1/*` |
-| ADR-4 | 内部调用认证 | 复用 admin 现有的服务间令牌：请求头 `X-DTS-Service` + `X-DTS-Service-Token`，按服务配置 `DTS_INBOUND_FROM_<SERVICE>` | 已有机制，不另造（A4） | admin 新增 `DTS_INBOUND_FROM_DATASERVICE` 配置 |
+| ADR-4 | 内部调用认证 | 复用 admin 现有的服务间令牌：请求头 `X-DTS-Service` + `X-DTS-Service-Token`，按服务配置 `DTS_<SERVICE>_TO_ADMIN_TOKEN` | 已有机制，不另造（A4） | admin `trusted-services` 新增 `dts-dataservice`，令牌变量 `DTS_DATASERVICE_TO_ADMIN_TOKEN`（按现有 `<生产者>_TO_ADMIN_TOKEN` 命名） |
 | ADR-5 | 外部应用、令牌、授权归谁 | **dts-dataservice 自己管理**：外部应用、令牌、接口授权、IP 白名单、限额、调用统计 | 调用链路只依赖 dataservice 自己的库；platform 不在链路上 | platform 现有的 `svc_token`、`/openapi/{code}` **保留但不再扩展**，后续迁入 dataservice（另立 Sprint），避免长期两套令牌 |
 | ADR-6 | 审计 | dataservice 先把审计事件写进本库的待发送表，后台任务补送 dts-admin `/api/audit-events`；新动作在 admin 审计资源字典登记（D2） | admin 宕机不阻塞调用，审计也不丢 | admin 增加审计字典 changelog |
 | ADR-7 | 身份证号 | **不提供**（2026-11-16 用户确认）。admin 内部接口不输出，dataservice 不保存；对外字段保留但固定为 `""` | 不对外传身份证号，从源头消除泄露面；保留字段方便第三方沿用院方格式的解析代码 | 接入指南已改 |
@@ -92,8 +92,8 @@
 - Q6 内存：现场余量足够。
 - Q4 部门 type：组织就是部门，固定输出"部门"。
 
-**开放问题**：
-- Q7：哪个权限可以管理外部应用？现有权限矩阵只有 read/write/export（D4），F3/T01 开工时查数据服务中心现有的权限码，并按 write 粒度接入。
+**开放问题**：无。
+- Q7（2026-11-16 实现时确定）：外部应用管理要求 `ROLE_OP_ADMIN`，与平台"服务间令牌"管理的 `@PreAuthorize(OP_ADMIN)` 一致；仍属 D4 粗粒度。
 
 ## Gate Registry
 

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <!-- Sprint110 F1/T03: dts-dataservice audit actions (source_system = producer without the dts- prefix). -->
+    <changeSet id="20261116-02-dataservice-audit-catalog" author="claude" dbms="postgresql">
+        <preConditions onFail="HALT">
+            <tableExists tableName="audit_module_catalog"/>
+            <tableExists tableName="audit_action_catalog"/>
+            <tableExists tableName="audit_resource_dictionary"/>
+        </preConditions>
+        <comment>Register the external-app module and actions so dataservice events are not filed as unclassified.</comment>
+        <sql><![CDATA[
+            insert into audit_module_catalog (
+                source_system, module_key, module_name, parent_module_key, owner, enabled, order_value, version, updated_at
+            ) values
+                ('dataservice','services.external-apps','外部应用','services','dataservice',true,500,'sprint110-open-mdm-v1',current_timestamp)
+            on conflict (source_system,module_key) do update set
+                module_name=excluded.module_name,parent_module_key=excluded.parent_module_key,owner=excluded.owner,
+                enabled=excluded.enabled,order_value=excluded.order_value,version=excluded.version,updated_at=excluded.updated_at;
+
+            insert into audit_resource_dictionary (resource_key, display_name, category, enabled, order_value, updated_at)
+            values ('services.external-apps','外部应用','平台业务',true,500,current_timestamp)
+            on conflict (resource_key) do nothing;
+
+            insert into audit_action_catalog (
+                source_system, action_code, module_key, module_name, operation_code, operation_name,
+                operation_kind, resource_type, allow_empty_targets, enabled, version, updated_at
+            ) values
+                ('dataservice','OPEN_MDM_QUERY','services.external-apps','外部应用',
+                 'OPEN_MDM_QUERY','第三方调用主数据接口','QUERY','services.external-apps',true,true,'sprint110-open-mdm-v1',current_timestamp),
+                ('dataservice','DATASERVICE_APP_CREATE','services.external-apps','外部应用',
+                 'DATASERVICE_APP_CREATE','新建外部应用','CREATE','services.external-apps',false,true,'sprint110-open-mdm-v1',current_timestamp),
+                ('dataservice','DATASERVICE_APP_UPDATE','services.external-apps','外部应用',
+                 'DATASERVICE_APP_UPDATE','修改外部应用','UPDATE','services.external-apps',false,true,'sprint110-open-mdm-v1',current_timestamp),
+                ('dataservice','DATASERVICE_APP_DISABLE','services.external-apps','外部应用',
+                 'DATASERVICE_APP_DISABLE','停用外部应用','DISABLE','services.external-apps',false,true,'sprint110-open-mdm-v1',current_timestamp),
+                ('dataservice','DATASERVICE_TOKEN_ISSUE','services.external-apps','外部应用',
+                 'DATASERVICE_TOKEN_ISSUE','发放外部应用令牌','CREATE','services.external-apps',false,true,'sprint110-open-mdm-v1',current_timestamp),
+                ('dataservice','DATASERVICE_TOKEN_REVOKE','services.external-apps','外部应用',
+                 'DATASERVICE_TOKEN_REVOKE','作废外部应用令牌','REVOKE','services.external-apps',false,true,'sprint110-open-mdm-v1',current_timestamp),
+                ('dataservice','DATASERVICE_GRANT_CHANGE','services.external-apps','外部应用',
+                 'DATASERVICE_GRANT_CHANGE','变更外部应用接口授权','GRANT','services.external-apps',false,true,'sprint110-open-mdm-v1',current_timestamp),
+                ('dataservice','DATASERVICE_IP_CHANGE','services.external-apps','外部应用',
+                 'DATASERVICE_IP_CHANGE','变更外部应用 IP 白名单','UPDATE','services.external-apps',false,true,'sprint110-open-mdm-v1',current_timestamp)
+            on conflict (source_system,action_code) do update set
+                module_key=excluded.module_key,module_name=excluded.module_name,operation_code=excluded.operation_code,
+                operation_name=excluded.operation_name,operation_kind=excluded.operation_kind,resource_type=excluded.resource_type,
+                allow_empty_targets=excluded.allow_empty_targets,enabled=excluded.enabled,version=excluded.version,updated_at=excluded.updated_at;
+        ]]></sql>
+        <rollback><sql>select 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

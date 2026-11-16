@@ -56,6 +56,18 @@ class ForwardAuthResourceTest {
     }
 
     @Test
+    void keepsDataserviceManagementApiRequestsAsUnauthorizedResponses() {
+        ForwardAuthResource resource = new ForwardAuthResource("https://platform.example.com");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/forward-auth");
+        request.addHeader("X-Forwarded-Uri", "/dataservice/api/apps?page=0");
+
+        var response = resource.forwardAuth(null, request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(401);
+        assertThat(response.getHeaders().getFirst(HttpHeaders.LOCATION)).isNull();
+    }
+
+    @Test
     void redirectsCrossDomainUiRequestsBackToPlatformLogin() {
         ForwardAuthResource resource = new ForwardAuthResource("https://bi.example.com");
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/forward-auth");

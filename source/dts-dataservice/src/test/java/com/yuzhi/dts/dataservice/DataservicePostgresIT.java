@@ -1,0 +1,229 @@
+package com.yuzhi.dts.dataservice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.dataservice.access.AccessCache;
+import com.yuzhi.dts.dataservice.access.CallCounter;
+import com.yuzhi.dts.dataservice.mdm.AdminOpenMdmClient;
+import com.yuzhi.dts.dataservice.mdm.MdmDept;
+import com.yuzhi.dts.dataservice.mdm.MdmExportResponse;
+import com.yuzhi.dts.dataservice.mdm.MdmSnapshotSyncService;
+import com.yuzhi.dts.dataservice.mdm.MdmUser;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * End-to-end against a disposable PostgreSQL (Liquibase from scratch): management → token → open API.
+ * Run with DTS_DATASERVICE_PG_URL / _USER / _PASSWORD pointing at an empty database.
+ */
+@EnabledIfEnvironmentVariable(named = "DTS_DATASERVICE_PG_URL", matches = ".+")
+@SpringBootTest(properties = { "dts.dataservice.scheduling.enabled=false", "dts.dataservice.admin.service-token=it-token" })
+@AutoConfigureMockMvc
+class DataservicePostgresIT {
+
+    @DynamicPropertySource
+    static void datasource(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("DTS_DATASERVICE_PG_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("DTS_DATASERVICE_PG_USER"));
+        registry.add("spring.datasource.password", () -> System.getenv("DTS_DATASERVICE_PG_PASSWORD"));
+    }
+
+    private static final Path FIXTURES = Path.of("../dts-common/src/test/resources/contracts/open-mdm/v1");
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    ObjectMapper mapper;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MdmSnapshotSyncService sync;
+
+    @Autowired
+    CallCounter callCounter;
+
+    @Autowired
+    AccessCache accessCache;
+
+    @MockitoBean
+    AdminOpenMdmClient adminClient;
+
+    @Test
+    void fullOpenApiFlow() throws Exception {
+        jdbc.execute(
+            "truncate ds_call_counter_daily, ds_app_api_grant, ds_app_ip_allow, ds_app_token, ds_external_app, " +
+            "ds_mdm_dept_snapshot, ds_mdm_user_snapshot, ds_snapshot_state, ds_audit_outbox"
+        );
+
+        // 1. Before the first sync the open API answers 503 (ADR-8), never an empty list.
+        String token = provisionApp("oa_it", List.of("mdm.depts", "mdm.users"), List.of("10.1.2.0/24"));
+        mvc.perform(open("/openapi/mdm/v1/users", token, "10.1.2.3")).andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
+
+        // 2. Sync the shared contract fixtures.
+        when(adminClient.fetchDepts()).thenReturn(read("depts.json", MdmDept.class));
+        when(adminClient.fetchUsers()).thenReturn(read("users.json", MdmUser.class));
+        sync.syncAll();
+        assertThat(jdbc.queryForObject("select count(*) from ds_mdm_user_snapshot", Integer.class)).isEqualTo(4);
+
+        // 3. Successful calls, all four parameter combinations, guide field order, X-Data-As-Of.
+        String body = mvc
+            .perform(open("/openapi/mdm/v1/users", token, "10.1.2.3"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("X-Data-As-Of", "2026-11-16 10:00:00"))
+            .andExpect(jsonPath("$.status").value(200))
+            .andExpect(jsonPath("$.code").isEmpty())
+            .andExpect(jsonPath("$.data.length()").value(4))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        JsonNode first = mapper.readTree(body).get("data").get(0);
+        assertThat(fieldNames(first)).containsExactly(
+            "diepId", "userCode", "userName", "status", "sort", "identityCard", "securityLevel", "orgCode", "deptCode",
+            "createTime", "updateTime", "partnerCodes"
+        );
+        assertThat(first.get("identityCard").asText()).isEmpty();
+        assertThat(first.get("userCode").asText()).isEqualTo("zhangsan");
+        mvc.perform(open("/openapi/mdm/v1/users?status=1", token, "10.1.2.3")).andExpect(jsonPath("$.data.length()").value(3));
+        mvc.perform(open("/openapi/mdm/v1/users?orgCode=9012", token, "10.1.2.3")).andExpect(jsonPath("$.data.length()").value(4));
+        mvc.perform(open("/openapi/mdm/v1/users?status=0&orgCode=9012", token, "10.1.2.3")).andExpect(jsonPath("$.data.length()").value(1));
+        mvc
+            .perform(open("/openapi/mdm/v1/depts", token, "10.1.2.3"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].deptCode").value("9012"))
+            .andExpect(jsonPath("$.data[0].status").value("1"))
+            .andExpect(jsonPath("$.data[3].deptCode").value("LOCAL01"));
+
+        // 4. Error codes of the guide §6.
+        mvc.perform(open("/openapi/mdm/v1/users?status=9", token, "10.1.2.3")).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("PARAM_INVALID"));
+        mvc.perform(open("/openapi/mdm/v1/users", token, "10.9.9.9")).andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("IP_NOT_ALLOWED"));
+        mvc.perform(open("/openapi/mdm/v1/users", "dtsmdm_wrong", "10.1.2.3")).andExpect(status().isUnauthorized());
+        String limited = provisionApp("hr_it", List.of("mdm.depts"), List.of("10.1.2.3"));
+        mvc.perform(open("/openapi/mdm/v1/users", limited, "10.1.2.3")).andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("API_NOT_AUTHORIZED"));
+        mvc.perform(get("/openapi/mdm/v1/ping")).andExpect(status().isOk()).andExpect(jsonPath("$.message").value("OK"));
+
+        // 5. Statistics and audit outbox.
+        callCounter.flush();
+        Long calls = jdbc.queryForObject(
+            "select sum(c.calls) from ds_call_counter_daily c join ds_external_app a on a.id = c.app_id where a.app_code = 'oa_it'",
+            Long.class
+        );
+        assertThat(calls).isEqualTo(8L);
+        Integer audits = jdbc.queryForObject("select count(*) from ds_audit_outbox where action = 'OPEN_MDM_QUERY'", Integer.class);
+        assertThat(audits).isGreaterThanOrEqualTo(10);
+        String outbox = jdbc.queryForObject("select string_agg(payload::text, ' ') from ds_audit_outbox", String.class);
+        assertThat(outbox).doesNotContain(token).doesNotContain("张三");
+
+        // 6. Revocation takes effect immediately on this instance.
+        String appId = jdbc.queryForObject("select id::text from ds_external_app where app_code = 'oa_it'", String.class);
+        String tokenId = jdbc.queryForObject(
+            "select t.id::text from ds_app_token t join ds_external_app a on a.id = t.app_id where a.app_code = 'oa_it'",
+            String.class
+        );
+        mvc.perform(manage(post("/api/apps/" + appId + "/tokens/" + tokenId + "/revoke"))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.tokens[0].state").value("REVOKED"));
+        mvc.perform(open("/openapi/mdm/v1/users", token, "10.1.2.3")).andExpect(status().isUnauthorized());
+
+        // 7. A shrunken payload is refused and the old snapshot keeps serving.
+        when(adminClient.fetchUsers()).thenReturn(new MdmExportResponse<>("v1", "2026-11-16 11:00:00", 0, List.of()));
+        assertThat(sync.syncUsers()).isEqualTo(MdmSnapshotSyncService.Outcome.FAILED);
+        assertThat(jdbc.queryForObject("select count(*) from ds_mdm_user_snapshot", Integer.class)).isEqualTo(4);
+
+        // 8. Management list (single statement with aggregates) and stats.
+        mvc.perform(manage(get("/api/apps?keyword=it"))).andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2));
+        mvc
+            .perform(manage(get("/api/apps/" + appId + "/stats?days=7")))
+            .andExpect(jsonPath("$.data.items.length()").value(2))
+            .andExpect(jsonPath("$.data.items[0].apiCode").value("mdm.depts"))
+            .andExpect(jsonPath("$.data.items[0].calls").value(1))
+            .andExpect(jsonPath("$.data.items[1].apiCode").value("mdm.users"))
+            .andExpect(jsonPath("$.data.items[1].calls").value(7))
+            // 503 before the first sync, 400 bad status, 403 wrong IP
+            .andExpect(jsonPath("$.data.items[1].denied").value(3));
+        mvc.perform(get("/api/apps")).andExpect(status().isUnauthorized());
+    }
+
+    private String provisionApp(String code, List<String> grants, List<String> cidrs) throws Exception {
+        String created = mvc
+            .perform(
+                manage(post("/api/apps"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"appCode\":\"" + code + "\",\"appName\":\"" + code + " 系统\",\"ownerUnit\":\"信息中心\"}")
+            )
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        String id = mapper.readTree(created).at("/data/id").asText();
+        mvc.perform(manage(put("/api/apps/" + id + "/grants")).contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(java.util.Map.of("apiCodes", grants)))).andExpect(status().isOk());
+        mvc.perform(manage(put("/api/apps/" + id + "/ips")).contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(java.util.Map.of("cidrs", cidrs)))).andExpect(status().isOk());
+        String issued = mvc
+            .perform(manage(post("/api/apps/" + id + "/tokens")).contentType(MediaType.APPLICATION_JSON).content("{\"ttlDays\":30}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        String token = mapper.readTree(issued).at("/data/token").asText();
+        Integer plain = jdbc.queryForObject("select count(*) from ds_app_token where token_sha256 = ? or token_hint = ?", Integer.class, token, token);
+        assertThat(plain).isZero();
+        accessCache.invalidateAll();
+        return token;
+    }
+
+    private <T> MdmExportResponse<T> read(String file, Class<T> type) throws Exception {
+        return mapper.readValue(
+            Files.readAllBytes(FIXTURES.resolve(file)),
+            mapper.getTypeFactory().constructParametricType(MdmExportResponse.class, type)
+        );
+    }
+
+    private static MockHttpServletRequestBuilder open(String uri, String token, String ip) {
+        return get(uri).header("Authorization", "Bearer " + token).with(request -> {
+            request.setRemoteAddr(ip);
+            return request;
+        });
+    }
+
+    private static MockHttpServletRequestBuilder manage(MockHttpServletRequestBuilder builder) {
+        return builder.header("X-DTS-User", "opadmin").header("X-DTS-Roles", "ROLE_OP_ADMIN");
+    }
+
+    private static List<String> fieldNames(JsonNode node) {
+        List<String> names = new ArrayList<>();
+        Iterator<String> it = node.fieldNames();
+        it.forEachRemaining(names::add);
+        return names;
+    }
+}

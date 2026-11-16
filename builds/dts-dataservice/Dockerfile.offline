@@ -1,0 +1,20 @@
+# Offline runtime-only image for dts-dataservice
+# - No apt usage
+# - Expects a prebuilt JAR at build context path: builds/dts-dataservice/dts-dataservice.jar
+# - Base image pinned by version (choose digest pinning in your pipeline if needed)
+
+ARG RUNTIME_BASE_IMAGE=eclipse-temurin:21.0.9_10-jre-noble
+FROM ${RUNTIME_BASE_IMAGE}
+
+ENV TZ=Asia/Shanghai \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Shanghai"
+
+WORKDIR /app
+# Copy prebuilt jar from repository path: builds/dts-dataservice/dts-dataservice.jar
+COPY builds/dts-dataservice/dts-dataservice.jar /app/app.jar
+RUN chmod 0644 /app/app.jar
+
+EXPOSE 8084
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

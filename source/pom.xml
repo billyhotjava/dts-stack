@@ -22,5 +22,6 @@
         <module>dts-ingestion</module>
         <module>dts-admin</module>
         <module>dts-analytics</module>
+        <module>dts-dataservice</module>
     </modules>
 </project>

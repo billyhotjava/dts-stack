@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button, Card, Modal, Tag, Typography } from "antd";
+import { Button, Card, Modal, Tabs, Tag, Typography } from "antd";
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import {} from "@ant-design/icons";
 import { PageHeader } from "@/components/page-header";
 import { writeTextToClipboard } from "@/utils/clipboard";
 import { createToken, deleteToken, listMyTokens } from "@/api/platformApi";
+import { useUserRoles } from "@/store/userStore";
+import { ExternalAppsPanel } from "./external-apps/ExternalAppsPanel";
+import { hasOpAdminRole } from "./external-apps/labels";
 
 const { Text } = Typography;
 
@@ -26,6 +29,9 @@ const formatDate = (value?: string) => {
 };
 
 export default function Page() {
+	const roles = useUserRoles();
+	const isOpAdmin = useMemo(() => hasOpAdminRole(roles as unknown[]), [roles]);
+	const [activeTab, setActiveTab] = useState("mine");
 	const [tokens, setTokens] = useState<TokenInfo[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [tokenModal, setTokenModal] = useState<{ open: boolean; token?: string }>({ open: false });
@@ -125,14 +131,31 @@ export default function Page() {
 			<PageHeader
 				title="数据服务中心 / 共享交换"
 				actions={
-					<Button type="primary" onClick={handleCreate}>
-						生成令牌
-					</Button>
+					activeTab === "mine" ? (
+						<Button type="primary" onClick={handleCreate}>
+							生成令牌
+						</Button>
+					) : null
 				}
 			/>
-			<Card>
-				<CompactTable rowKey={(record) => record.id} columns={columns} dataSource={tokens} loading={loading} />
-			</Card>
+			<Tabs
+				activeKey={activeTab}
+				onChange={setActiveTab}
+				items={[
+					{
+						key: "mine",
+						label: "我的令牌",
+						children: (
+							<Card>
+								<CompactTable rowKey={(record) => record.id} columns={columns} dataSource={tokens} loading={loading} />
+							</Card>
+						),
+					},
+					...(isOpAdmin
+						? [{ key: "external-apps", label: "外部应用", children: <ExternalAppsPanel /> }]
+						: []),
+				]}
+			/>
 
 			<Modal
 				open={tokenModal.open}

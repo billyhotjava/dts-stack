@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!-- Sprint-110 F2/T01, F3/T01, F4/T01: dts_dataservice owns every table below (ADR-1/ADR-2). -->
+
+    <changeSet id="20261116-01-ds-snapshot-state" author="claude" dbms="postgresql">
+        <sql><![CDATA[
+            create table ds_snapshot_state (
+                dataset varchar(32) primary key,
+                as_of timestamptz,
+                last_success_at timestamptz,
+                last_attempt_at timestamptz,
+                last_error varchar(512),
+                row_count integer,
+                payload_sha256 char(64)
+            );
+        ]]></sql>
+        <rollback><sql>drop table ds_snapshot_state;</sql></rollback>
+    </changeSet>
+
+    <changeSet id="20261116-01-ds-mdm-snapshots" author="claude" dbms="postgresql">
+        <sql><![CDATA[
+            create table ds_mdm_dept_snapshot (
+                dept_code varchar(128) primary key,
+                diep_id varchar(128) not null default '',
+                type varchar(32) not null,
+                dept_name varchar(256) not null default '',
+                short_name varchar(256) not null default '',
+                parent_code varchar(128) not null default '',
+                status varchar(8) not null,
+                sort varchar(64) not null default '',
+                sort_num numeric,
+                org_code varchar(128) not null default '',
+                create_time varchar(19) not null default '',
+                change_time varchar(19) not null default ''
+            );
+            create index idx_ds_mdm_dept_org_code on ds_mdm_dept_snapshot (org_code);
+            create index idx_ds_mdm_dept_status on ds_mdm_dept_snapshot (status);
+
+            -- ADR-7: there is deliberately no identity-card column.
+            create table ds_mdm_user_snapshot (
+                user_code varchar(128) primary key,
+                diep_id varchar(128) not null default '',
+                user_name varchar(128) not null default '',
+                status integer not null,
+                sort varchar(64) not null default '',
+                sort_num numeric,
+                security_level varchar(8) not null,
+                org_code varchar(128) not null default '',
+                dept_code varchar(128) not null default '',
+                create_time varchar(19) not null default '',
+                update_time varchar(19) not null default '',
+                partner_codes varchar(2048) not null default ''
+            );
+            create index idx_ds_mdm_user_org_code on ds_mdm_user_snapshot (org_code);
+            create index idx_ds_mdm_user_status on ds_mdm_user_snapshot (status);
+        ]]></sql>
+        <rollback><sql>drop table ds_mdm_user_snapshot; drop table ds_mdm_dept_snapshot;</sql></rollback>
+    </changeSet>
+
+    <changeSet id="20261116-01-ds-external-app" author="claude" dbms="postgresql">
+        <sql><![CDATA[
+            create table ds_external_app (
+                id uuid primary key,
+                app_code varchar(64) not null,
+                app_name varchar(128) not null,
+                owner_unit varchar(128),
+                contact varchar(128),
+                status varchar(16) not null,
+                qps_limit integer,
+                remark varchar(512),
+                created_by varchar(128) not null,
+                created_at timestamptz not null,
+                updated_by varchar(128) not null,
+                updated_at timestamptz not null,
+                constraint uk_ds_external_app_code unique (app_code),
+                constraint ck_ds_external_app_status check (status in ('ACTIVE', 'DISABLED')),
+                constraint ck_ds_external_app_qps check (qps_limit is null or qps_limit > 0)
+            );
+
+            -- D6: only the SHA-256 digest and a 4-char hint are stored.
+            create table ds_app_token (
+                id uuid primary key,
+                app_id uuid not null references ds_external_app (id),
+                token_sha256 char(64) not null,
+                token_hint varchar(16) not null,
+                expires_at timestamptz not null,
+                revoked boolean not null default false,
+                revoked_at timestamptz,
+                revoked_by varchar(128),
+                created_by varchar(128) not null,
+                created_at timestamptz not null,
+                constraint uk_ds_app_token_sha unique (token_sha256)
+            );
+            create index idx_ds_app_token_app on ds_app_token (app_id);
+
+            create table ds_app_ip_allow (
+                id uuid primary key,
+                app_id uuid not null references ds_external_app (id),
+                cidr varchar(64) not null,
+                constraint uk_ds_app_ip_allow unique (app_id, cidr)
+            );
+
+            create table ds_app_api_grant (
+                app_id uuid not null references ds_external_app (id),
+                api_code varchar(64) not null,
+                constraint pk_ds_app_api_grant primary key (app_id, api_code)
+            );
+
+            create table ds_call_counter_daily (
+                app_id uuid not null references ds_external_app (id),
+                api_code varchar(64) not null,
+                day date not null,
+                calls bigint not null default 0,
+                denied bigint not null default 0,
+                constraint pk_ds_call_counter_daily primary key (app_id, api_code, day)
+            );
+            create index idx_ds_call_counter_day on ds_call_counter_daily (day);
+        ]]></sql>
+        <rollback><sql>
+            drop table ds_call_counter_daily; drop table ds_app_api_grant; drop table ds_app_ip_allow;
+            drop table ds_app_token; drop table ds_external_app;
+        </sql></rollback>
+    </changeSet>
+
+    <changeSet id="20261116-01-ds-audit-outbox" author="claude" dbms="postgresql">
+        <sql><![CDATA[
+            create table ds_audit_outbox (
+                id uuid primary key,
+                action varchar(64) not null,
+                stage varchar(16) not null,
+                payload jsonb not null,
+                created_at timestamptz not null,
+                attempts integer not null default 0,
+                next_attempt_at timestamptz not null,
+                sent_at timestamptz,
+                last_error varchar(128)
+            );
+            create index idx_ds_audit_outbox_due on ds_audit_outbox (next_attempt_at) where sent_at is null;
+            create index idx_ds_audit_outbox_sent on ds_audit_outbox (sent_at) where sent_at is not null;
+        ]]></sql>
+        <rollback><sql>drop table ds_audit_outbox;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

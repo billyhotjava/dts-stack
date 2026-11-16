@@ -371,6 +371,7 @@ dts:
           dts-platform: ${DTS_PLATFORM_TO_ADMIN_TOKEN:}
           dts-analytics: ${DTS_ANALYTICS_TO_ADMIN_TOKEN:}
           dts-ingestion: ${DTS_INGESTION_TO_ADMIN_TOKEN:}
+          dts-dataservice: ${DTS_DATASERVICE_TO_ADMIN_TOKEN:}
     infra:
       encryption-key: ${DTS_ADMIN_INFRA_ENCRYPTION_KEY:}
       key-version: ${DTS_ADMIN_INFRA_KEY_VERSION:v1}

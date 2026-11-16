@@ -1,7 +1,7 @@
 # F3：外部应用接入控制
 
 **优先级**：P0
-**状态**：READY（Q1、Q2、Q5 已确认；Q7 权限码在 T01 开工时确认）
+**状态**：READY（Q1、Q2、Q5、Q7 已确认）
 
 ## 目标
 
@@ -45,7 +45,7 @@ ds_call_counter_daily(app_id, api_code, day date, calls bigint, denied bigint, p
 
 认证：复用 DTS 统一登录（`dts-system`），经 Traefik `platform-forward-auth`，dataservice 读取 `X-DTS-User`、`X-DTS-Roles`、`X-DTS-Permissions`（ADR-10）。缺少 `X-DTS-User` 时返回 401。
 
-权限：当前权限矩阵只有 `read/write/export` 粒度（D4，已知缺口）。管理操作按"数据服务中心 write"控制（具体权限码见 Q7），文档中注明这一依赖。
+权限：当前权限矩阵只有 `read/write/export` 粒度（D4，已知缺口）。管理操作要求 `ROLE_OP_ADMIN`（Q7 已定，与平台服务间令牌管理一致），文档中注明这一依赖。
 
 ### 对外调用检查顺序（F3/T02）
 

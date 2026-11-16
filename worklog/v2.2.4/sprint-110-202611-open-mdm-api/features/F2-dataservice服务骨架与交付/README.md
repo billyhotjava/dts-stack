@@ -14,7 +14,7 @@
 | 工程 | `source/dts-dataservice`（Maven 模块，Spring Boot，Java 版本与其他服务一致） | 只依赖 `dts-common` 纯工具；不依赖 admin/platform 的任何模块 |
 | 数据库 | `dts_dataservice`，账号 `dts_dataservice` | 只授权本库；表由 Liquibase 管理 |
 | 健康检查 | `GET /management/health` | 只检查本库；快照为空**不影响**健康状态，单独报 `snapshot` 指标 |
-| 配置 | `DTS_DATASERVICE_DB_*`、`DTS_ADMIN_BASE_URL`（默认 `http://dts-admin:8081`）、`DTS_ADMIN_SERVICE_TOKEN`、`DTS_ADMIN_AUDIT_URL` | 令牌只来自环境变量或密钥文件，不写进镜像（D6） |
+| 配置 | `PG_DB/PG_USER/PG_PWD_DATASERVICE`、`DTS_ADMIN_BASE_URL`（默认 `http://dts-admin:8081`）、`DTS_DATASERVICE_TO_ADMIN_TOKEN`（审计也发往同一个 admin 地址） | 令牌只来自环境变量或密钥文件，不写进镜像（D6） |
 | Compose | 服务 `dts-dataservice` | `depends_on` 只有 `dts-pg`；`mem_limit` 768m；`restart: unless-stopped` |
 | Traefik | 对外：`Host(${HOST_API}) && PathPrefix(/openapi/mdm)`<br>管理：`Host(${HOST_PLATFORM_UI}) && PathPrefix(/dataservice/api)` | 对外路由**不挂** `platform-forward-auth`。管理路由按顺序挂两个中间件：先清除客户端自带的 `X-DTS-*` 请求头，再挂 `platform-forward-auth`（ADR-10） |
 
