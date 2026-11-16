@@ -1,0 +1,7 @@
+{
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java": "e565aafe3b2971096af01099d5872f7f2700a0fa51346a0c05ae1b29790b681f",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java": "a654030c38161a6a63d19700ce6b7a56a99cb6f112016e385a38c707489d5cd2",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java": "f0792e4563c6c5077e1d2ee04a2c7b49fc8902c64b8d7a51a158b734416e6a36",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java": "03a495fef2958b3b7daf892c93a67bd7aea3725615096ee03ce2d2aca2503601",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java": "2eeb1d576b3acd03559df3c1498420f93cd0d9205b8ae41068921db44b9f7f99"
+}

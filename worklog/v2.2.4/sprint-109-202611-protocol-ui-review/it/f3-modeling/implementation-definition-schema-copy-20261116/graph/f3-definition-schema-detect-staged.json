@@ -1,0 +1,480 @@
+{
+  "summary": {
+    "changed_count": 67,
+    "affected_count": 0,
+    "changed_files": 44,
+    "risk_level": "low"
+  },
+  "changed_symbols": [
+    {
+      "id": "Interface:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java:CatalogSourceReferenceReadPort",
+      "name": "CatalogSourceReferenceReadPort",
+      "type": "Interface",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java:DefinitionSchema.fields#0",
+      "name": "fields",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java:DefinitionSchema.schemaFingerprint#0",
+      "name": "schemaFingerprint",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java:DefinitionSchema.status#0",
+      "name": "status",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Record:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java:DefinitionSchema",
+      "name": "DefinitionSchema",
+      "type": "Record",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java:CatalogSourceReferenceReadPort.readDefinitionSchema#2",
+      "name": "readDefinitionSchema",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/CatalogSourceReferenceReadPort.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter",
+      "name": "JpaCatalogSourceReferenceReadAdapter",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.readFieldDetails#2",
+      "name": "readFieldDetails",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.readDefinitionSchema#2",
+      "name": "readDefinitionSchema",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.fieldDetails#1",
+      "name": "fieldDetails",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.fieldDetails#2",
+      "name": "fieldDetails",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.schemaFingerprint#1",
+      "name": "schemaFingerprint",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.schemaCanonical#2",
+      "name": "schemaCanonical",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService",
+      "name": "ModelFieldSourcePreviewService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java:ModelFieldSourcePreviewService.preview#2",
+      "name": "preview",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest",
+      "name": "ModelDefinitionSchemaPreviewTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.tableId",
+      "name": "tableId",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.tables",
+      "name": "tables",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.columns",
+      "name": "columns",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.datasets",
+      "name": "datasets",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.access",
+      "name": "access",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.physical",
+      "name": "physical",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.models",
+      "name": "models",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.actors",
+      "name": "actors",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.repository",
+      "name": "repository",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.dataset",
+      "name": "dataset",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.table",
+      "name": "table",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.column",
+      "name": "column",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.catalog",
+      "name": "catalog",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.service",
+      "name": "service",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.setup#0",
+      "name": "setup",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.request#1",
+      "name": "request",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.staleHarvestDoesNotPreventAuthorizedDefinitionCopy#0",
+      "name": "staleHarvestDoesNotPreventAuthorizedDefinitionCopy",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.failedApiLandingDoesNotPreventCopyingItsKnownSchema#0",
+      "name": "failedApiLandingDoesNotPreventCopyingItsKnownSchema",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.runtimeEvidenceChangesDoNotAlterTheDefinitionPreviewVersion#0",
+      "name": "runtimeEvidenceChangesDoNotAlterTheDefinitionPreviewVersion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.aFieldOrClassificationChangeStillRejectsTheOldPreview#0",
+      "name": "aFieldOrClassificationChangeStillRejectsTheOldPreview",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.deniedAssetReadDoesNotExposeColumnMetadata#0",
+      "name": "deniedAssetReadDoesNotExposeColumnMetadata",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.deniedDepartmentScopeDoesNotExposeColumnMetadata#0",
+      "name": "deniedDepartmentScopeDoesNotExposeColumnMetadata",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.metadataReadFailurePropagatesInsteadOfBecomingAnEmptySchema#0",
+      "name": "metadataReadFailurePropagatesInsteadOfBecomingAnEmptySchema",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.genuinelyMissingColumnMetadataIsExplicitlyUnavailable#0",
+      "name": "genuinelyMissingColumnMetadataIsExplicitlyUnavailable",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.unconfirmedClassificationIsNotReportedAsPublic#0",
+      "name": "unconfirmedClassificationIsNotReportedAsPublic",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.columnStatusAndTableIdentityChangesInvalidateTheOldPreview#0",
+      "name": "columnStatusAndTableIdentityChangesInvalidateTheOldPreview",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.originalExecutionSchemaFingerprintRemainsByteCompatible#0",
+      "name": "originalExecutionSchemaFingerprintRemainsByteCompatible",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java:ModelDefinitionSchemaPreviewTest.runtimeApiEvidenceKeepsItsOldFingerprintWithoutVersioningTheDefinitionCopy#0",
+      "name": "runtimeApiEvidenceKeepsItsOldFingerprintWithoutVersioningTheDefinitionCopy",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest",
+      "name": "ModelFieldSourcePreviewServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.unsavedModelCanPreviewAuthorizedViewWithoutWritingOrInventingOwner#0",
+      "name": "unsavedModelCanPreviewAuthorizedViewWithoutWritingOrInventingOwner",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.forbiddenSourceDoesNotExposeAnyFields#0",
+      "name": "forbiddenSourceDoesNotExposeAnyFields",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.rejectsChangedSchemaAndExpectedVersionBeforeApplying#0",
+      "name": "rejectsChangedSchemaAndExpectedVersionBeforeApplying",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.savedOwnerAndMetadataChangesInvalidateThePreview#0",
+      "name": "savedOwnerAndMetadataChangesInvalidateThePreview",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java:ModelFieldSourcePreviewServiceTest.rejectsOversizedAndMalformedPreviews#0",
+      "name": "rejectsOversizedAndMalformedPreviews",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L1:F3：数据建模完善与模块解耦",
+      "name": "F3：数据建模完善与模块解耦",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md:L133:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md:L1:目录结构复制与运行来源的边界（2026-11-16）",
+      "name": "目录结构复制与运行来源的边界（2026-11-16）",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md:L5:本片操作",
+      "name": "本片操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md:L15:旧读取与待实施边界",
+      "name": "旧读取与待实施边界",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md:L23:验证安排",
+      "name": "验证安排",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-source-metadata-contract-20261116.md:L1:2026-11-16：设计保存按来源元数据校验",
+      "name": "2026-11-16：设计保存按来源元数据校验",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-source-metadata-contract-20261116.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md:L1:验证、容量与交付约束",
+      "name": "验证、容量与交付约束",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md:L54:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md:L1:F3/S10/T01：验证状态契约版本并发与权限",
+      "name": "F3/S10/T01：验证状态契约版本并发与权限",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md:L53:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md:L1:F3/S2/T01：并行开展模型设计与ODS接入",
+      "name": "F3/S2/T01：并行开展模型设计与ODS接入",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md:L42:2026-11-16 来源元数据保存分支",
+      "name": "2026-11-16 来源元数据保存分支",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md:L1:F3/S2/T02：保存模型定义并执行离线校验",
+      "name": "F3/S2/T02：保存模型定义并执行离线校验",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md:L42:2026-11-16 来源元数据保存分支",
+      "name": "2026-11-16 来源元数据保存分支",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L5:F3产品测试与F1模型静态交互检查",
+      "name": "F3产品测试与F1模型静态交互检查",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    },
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md:L94:2026-11-16 历史恢复前台操作",
+      "name": "2026-11-16 历史恢复前台操作",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": []
+}

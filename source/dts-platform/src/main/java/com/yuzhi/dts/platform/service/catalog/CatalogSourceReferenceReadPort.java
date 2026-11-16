@@ -36,6 +36,16 @@ public interface CatalogSourceReferenceReadPort {
 
     record SourceFieldDetails(String name, String dataType, Boolean nullable, String comment, String securityLevel) {}
 
+    /** Authorized local field metadata for design; it does not establish data or execution availability. */
+    record DefinitionSchema(SourceStatus status, String schemaFingerprint, java.util.List<SourceFieldDetails> fields) {
+        public DefinitionSchema {
+            fields = java.util.List.copyOf(fields);
+        }
+    }
+
+    /** Copies known catalog structure without requiring harvest, landing or connection health. */
+    DefinitionSchema readDefinitionSchema(UUID tableId, String actorDepartmentId);
+
     default java.util.List<SourceFieldDetails> readFieldDetails(UUID tableId, String actorDepartmentId) {
         return readFields(tableId, null, null, null, actorDepartmentId).stream()
             .map(field -> new SourceFieldDetails(field.name(), field.dataType(), field.nullable(), null, null)).toList();

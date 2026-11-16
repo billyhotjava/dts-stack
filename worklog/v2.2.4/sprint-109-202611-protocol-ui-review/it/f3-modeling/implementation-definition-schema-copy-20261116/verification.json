@@ -1,0 +1,26 @@
+{
+  "sourceTests": "PASS",
+  "tests": 415,
+  "platformTests": 405,
+  "commonTests": 10,
+  "failed": 0,
+  "skipped": 0,
+  "realPostgresTests": 65,
+  "newTests": 12,
+  "uiChanged": false,
+  "authenticatedFullPage": "NOT_RUN",
+  "formalBuild": "NOT_RUN",
+  "deliveryPackage": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "businessAcceptance": "NOT_RUN",
+  "tasks": {
+    "DRAFT": 38,
+    "IN_PROGRESS": 19
+  },
+  "frontendContractTests": {
+    "suites": 2,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+  }
+}

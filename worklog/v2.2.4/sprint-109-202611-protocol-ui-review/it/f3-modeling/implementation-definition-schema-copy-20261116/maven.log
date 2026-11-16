@@ -1,0 +1,979 @@
+[INFO] Scanning for projects...
+[WARNING]
+[WARNING] Some problems were encountered while building the effective model for com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+[WARNING] 'build.plugins.plugin.(groupId:artifactId)' must be unique but found duplicate declaration of plugin org.apache.maven.plugins:maven-compiler-plugin @ line 525, column 21
+[WARNING]
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING]
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING]
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO]
+[INFO] DTS Common Audit                                                   [jar]
+[INFO] Dts Platform                                                       [jar]
+[INFO]
+[INFO] ------------------< com.yuzhi.dts.common:dts-common >-------------------
+[INFO] Building DTS Common Audit 2.2.3-SNAPSHOT                           [1/2]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ dts-common ---
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ dts-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ dts-common ---
+[INFO] skip non existing resourceDirectory /opt/prod/s10/v2.2.4/source/dts-common/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ dts-common ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ dts-common ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.yuzhi.dts.common.audit.AuditActionCatalogIntegrityTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.154 s -- in com.yuzhi.dts.common.audit.AuditActionCatalogIntegrityTest
+[INFO] Running com.yuzhi.dts.common.audit.AuditActionCatalogResourceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in com.yuzhi.dts.common.audit.AuditActionCatalogResourceTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] ----------------< com.yuzhi.dts.platform:dts-platform >-----------------
+[INFO] Building Dts Platform 2.2.3-SNAPSHOT                               [2/2]
+[INFO]   from /opt/prod/s10/v2.2.4/source/dts-platform/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] 2 problems were encountered while building the effective model for org.apache.yetus:audience-annotations:jar:0.5.0 during dependency collection step for project (use -X to see details)
+[INFO]
+[INFO] --- enforcer:3.5.0:enforce (enforce-versions) @ dts-platform ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] Rule 1: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO]
+[INFO] --- enforcer:3.5.0:enforce (enforce-dependencyConvergence) @ dts-platform ---
+[WARNING] Rule 0: org.apache.maven.enforcer.rules.dependency.DependencyConvergence failed with message:
+Failed while enforcing releasability.
+
+Dependency convergence error for org.apache.poi:poi-ooxml:jar:4.1.2 paths to dependency are:
++-com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+  +-com.alibaba:easyexcel:jar:3.3.2:compile
+    +-com.alibaba:easyexcel-core:jar:3.3.2:compile
+      +-org.apache.poi:poi-ooxml:jar:4.1.2:compile
+and
++-com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+  +-org.apache.poi:poi-ooxml:jar:5.3.0:compile
+
+[INFO]
+[INFO] --- properties:1.2.1:read-project-properties (default) @ dts-platform ---
+[INFO] Loading 30 properties from File: /opt/prod/s10/v2.2.4/source/dts-platform/sonar-project.properties
+[INFO]
+[INFO] --- jacoco:0.8.13:prepare-agent (pre-unit-tests) @ dts-platform ---
+[INFO] argLine set to -javaagent:/root/.m2/repository/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/opt/prod/s10/v2.2.4/source/dts-platform/target/jacoco.exec,excludes=net.sf.jsqlparser.parser.* -Djava.security.egd=file:/dev/./urandom -Xmx1G
+[INFO]
+[INFO] --- build-helper:3.6.0:add-source (attach-audit-common-sources) @ dts-platform ---
+[INFO] Source directory: /opt/prod/s10/v2.2.4/source/dts-platform/../dts-common/src/main/java/com/yuzhi/dts/common/audit added.
+[INFO]
+[INFO] --- spotless:2.44.4:apply (spotless) @ dts-platform ---
+[INFO] Spotless.Java is keeping 2631 files clean - 0 were changed to be clean, 2 were already clean, 2629 were skipped because caching determined they were already clean
+[INFO]
+[INFO] --- build-helper:3.6.0:add-resource (attach-audit-common-resources) @ dts-platform ---
+[INFO]
+[INFO] --- spring-boot:3.4.5:build-info (build-info) @ dts-platform ---
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ dts-platform ---
+[INFO] Copying 6 resources from src/main/resources to target/classes
+[INFO] Copying 324 resources from src/main/resources to target/classes
+[INFO] Copying 1 resource from ../dts-common/src/main/resources/config to target/classes/config
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ dts-platform ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 1698 source files with javac [debug parameters release 21] to target/classes
+[INFO] Hibernate compile-time tooling 6.6.13.Final
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/support/AdminGatewayTransport.java:[37,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/support/AdminGatewayTransport.java:[37,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java:[28,24] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java:[29,25] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/audit/AdminAuditGateway.java:[54,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/admin/gateway/audit/AdminAuditGateway.java:[54,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/openmetadata/OpenMetadataClient.java:[32,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/openmetadata/OpenMetadataClient.java:[32,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/HiveConnectionService.java:[393,31] <T>doAs(javax.security.auth.Subject,java.security.PrivilegedExceptionAction<T>) in javax.security.auth.Subject has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/AirflowClient.java:[37,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/AirflowClient.java:[37,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[70,13] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[77,40] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[78,44] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:[79,46] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/integration/ScreenSyncClient.java:[50,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/integration/ScreenSyncClient.java:[51,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/keycloak/KeycloakAuthService.java:[51,48] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/keycloak/KeycloakAuthService.java:[51,89] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionQuiescenceClient.java:[25,24] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionQuiescenceClient.java:[26,25] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/AnalyticsSemanticPublishClient.java:[36,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/serving/AnalyticsSemanticPublishClient.java:[37,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphInboundModelReader.java:[245,41] non-varargs call of varargs method with inexact argument type for last parameter;
+  cast to java.lang.Object for a varargs call
+  cast to java.lang.Object[] for a non-varargs call and to suppress this warning
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalLinkResource.java:[63,36] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalLinkResource.java:[63,77] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java: Some input files use or override a deprecated API.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecSnapshotCodec.java: Recompile with -Xlint:deprecation for details.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java: Some input files use unchecked or unsafe operations.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ dts-platform ---
+[INFO] Copying 39 resources from src/test/resources to target/test-classes
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ dts-platform ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 934 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] Hibernate compile-time tooling 6.6.13.Final
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/ModelGovernanceUserSessionVerifierTest.java:[51,56] non-varargs call of varargs method with inexact argument type for last parameter;
+  cast to java.lang.Object for a varargs call
+  cast to java.lang.Object[] for a non-varargs call and to suppress this warning
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationMigrationServiceIT.java:[52,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogClassificationVersionVisibilityPostgresIT.java:[54,48] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[85,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/catalog/CatalogLifecycleDestructionIT.java:[88,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[221,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[224,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[227,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[230,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[233,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[236,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[239,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[242,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[245,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/F4StrictAuditRollbackPostgresIT.java:[248,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[56,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[59,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[62,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceApplicationServiceIT.java:[65,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[61,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[64,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[67,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[WARNING] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java:[70,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelAssetRegistrationTaskRepositoryPostgresTest.java: Some input files use or override a deprecated API.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelAssetRegistrationTaskRepositoryPostgresTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/Sprint89WarehousePlanSourceConsistencyIT.java: Some input files additionally use or override a deprecated API that is marked for removal.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/config/SqlTestContainersSpringContextCustomizerFactory.java: Some input files use unchecked or unsafe operations.
+[INFO] /opt/prod/s10/v2.2.4/source/dts-platform/src/test/java/com/yuzhi/dts/platform/config/SqlTestContainersSpringContextCustomizerFactory.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ dts-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+SLF4J(W): Class path contains multiple SLF4J providers.
+SLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@6a175569]
+SLF4J(W): Found provider [org.slf4j.reload4j.Reload4jServiceProvider@11963225]
+SLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J(I): Actual provider is of type [ch.qos.logback.classic.spi.LogbackServiceProvider@6a175569]
+[INFO] Running com.yuzhi.dts.platform.repository.modeling.ModelRevisionHistoryPostgresIT
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.291 s -- in com.yuzhi.dts.platform.repository.modeling.ModelRevisionHistoryPostgresIT
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelClassificationPublishGateTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.653 s -- in com.yuzhi.dts.platform.service.modeling.ModelClassificationPublishGateTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionAuditCatalogTest
+2026-11-15T23:55:44.201Z  INFO  --- [           main] c.y.dts.common.audit.AuditActionCatalog  : Loaded 675 audit action definitions from class path resource [config/audit-action-catalog.json]
+2026-11-15T23:55:44.241Z  INFO  --- [           main] c.y.dts.common.audit.AuditActionCatalog  : Loaded 675 audit action definitions from class path resource [config/audit-action-catalog.json]
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.191 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionAuditCatalogTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionComparisonServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.792 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionComparisonServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionDiffTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionDiffTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsPostgresTest
+Running Changeset: config/liquibase/changelog/20260802_02_modeling_dbt_implementation_draft.xml::20260802-02-modeling-dbt-implementation-draft::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20260819_02_model_authoring_draft_expand.xml::20260819-02-model-authoring-draft-expand::xiezm
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261009_01_model_definition_inputs.xml::20261009-01-definition-inputs::dts
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20260802_02_modeling_dbt_implementation_draft.xml::20260802-02-modeling-dbt-implementation-draft::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20260819_02_model_authoring_draft_expand.xml::20260819-02-model-authoring-draft-expand::xiezm
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261009_01_model_definition_inputs.xml::20261009-01-definition-inputs::dts
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Rolling Back Changeset: config/liquibase/changelog/20261009_01_model_definition_inputs.xml::20261009-01-definition-inputs::dts
+ERROR: Exception Details
+ERROR: Exception Primary Class:  PSQLException
+ERROR: Exception Primary Reason:  ERROR: Export and explicitly remove definition drafts before reverting this migration
+  Where: PL/pgSQL function inline_code_block line 3 at RAISE
+ERROR: Exception Primary Source:  PostgreSQL 17.6 (Debian 17.6-2.pgdg13+1)
+Rolling Back Changeset: config/liquibase/changelog/20261009_01_model_definition_inputs.xml::20261009-01-definition-inputs::dts
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.028 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsPostgresTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionPublicationPostgresIT
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Rolling Back Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication_audit_catalog.xml::20261116-01-model-definition-publication-audit-catalog::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 3
+Rolling Back Changeset: config/liquibase/changelog/20261116_01_model_definition_publication_audit_catalog.xml::20261116-01-model-definition-publication-audit-catalog::codex
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication_audit_catalog.xml::20261116-01-model-definition-publication-audit-catalog::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 3
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Rolling Back Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+ERROR: Exception Details
+ERROR: Exception Primary Class:  PSQLException
+ERROR: Exception Primary Reason:  ERROR: Definition publication history exists; retain the additive schema when rolling application binaries back
+  Where: PL/pgSQL function inline_code_block line 3 at RAISE
+ERROR: Exception Primary Source:  PostgreSQL 17.6 (Debian 17.6-2.pgdg13+1)
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.626 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionPublicationPostgresIT
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionReferenceValidatorTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.374 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionReferenceValidatorTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestorePostgresIT
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Rolling Back Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Rolling Back Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+ERROR: Exception Details
+ERROR: Exception Primary Class:  PSQLException
+ERROR: Exception Primary Reason:  ERROR: Design restore history exists; retain the additive schema when rolling application binaries back
+  Where: PL/pgSQL function inline_code_block line 3 at RAISE
+ERROR: Exception Primary Source:  PostgreSQL 17.6 (Debian 17.6-2.pgdg13+1)
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_01_model_definition_publication.xml::20261116-01-model-definition-publication::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+Running Changeset: config/liquibase/changelog/20261116_02_model_definition_restore.xml::20261116-02-model-definition-restore::codex
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Liquibase: Update has been successful. Rows affected: 1
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.215 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestorePostgresIT
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionRulesTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.450 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionRulesTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionSchemaPreviewTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.058 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionSchemaPreviewTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelDefinitionUpstreamIndependenceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in com.yuzhi.dts.platform.service.modeling.ModelDefinitionUpstreamIndependenceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelFieldSourcePreviewServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.yuzhi.dts.platform.service.modeling.ModelFieldSourcePreviewServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.243 s -- in com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelLifecycleServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.319 s -- in com.yuzhi.dts.platform.service.modeling.ModelLifecycleServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelRevisionHistoryServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.164 s -- in com.yuzhi.dts.platform.service.modeling.ModelRevisionHistoryServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest
+[INFO] Tests run: 99, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.161 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecSnapshotCodecTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.099 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecSnapshotCodecTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecSourceCurrentIdentityTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.175 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecSourceCurrentIdentityTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecSourceValidationAdapterTest
+2026-11-15T23:56:00.244Z  WARN  --- [           main] d.p.s.m.ModelSpecSourceValidationAdapter : ModelSpec live source resolution failed for type CATALOG_TABLE (IllegalStateException)
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.175 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecSourceValidationAdapterTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecStageGateServiceTest
+[INFO] Tests run: 52, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.908 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecStageGateServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.imports.apply.ModelImportMaintenanceGuardTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.804 s -- in com.yuzhi.dts.platform.service.modeling.imports.apply.ModelImportMaintenanceGuardTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.warehouse.SourceReferenceResolverAdapterTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.376 s -- in com.yuzhi.dts.platform.service.modeling.warehouse.SourceReferenceResolverAdapterTest
+[INFO] Running com.yuzhi.dts.platform.web.rest.ModelDefinitionComparisonResourceTest
+2026-11-15T23:56:03.429Z  WARN  --- [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.bind.MissingServletRequestParameterException: Required request parameter 'fromRevision' for method parameter type int is not present]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.300 s -- in com.yuzhi.dts.platform.web.rest.ModelDefinitionComparisonResourceTest
+[INFO] Running com.yuzhi.dts.platform.web.rest.ModelDefinitionPublicationResourceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.331 s -- in com.yuzhi.dts.platform.web.rest.ModelDefinitionPublicationResourceTest
+[INFO] Running com.yuzhi.dts.platform.web.rest.ModelDefinitionRestoreResourceTest
+2026-11-15T23:56:04.234Z  WARN  --- [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter 'id': Failed to convert value of type 'java.lang.String' to required type 'java.util.UUID'; Invalid UUID string: not-a-uuid]
+2026-11-15T23:56:04.238Z  WARN  --- [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter 'sourceRevision': Failed to convert value of type 'java.lang.String' to required type 'int'; For input string: "not-an-integer"]
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.330 s -- in com.yuzhi.dts.platform.web.rest.ModelDefinitionRestoreResourceTest
+[INFO] Running com.yuzhi.dts.platform.web.rest.ModelDefinitionRulesResourceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.088 s -- in com.yuzhi.dts.platform.web.rest.ModelDefinitionRulesResourceTest
+[INFO] Running com.yuzhi.dts.platform.web.rest.ModelFieldSourcesResourceTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.208 s -- in com.yuzhi.dts.platform.web.rest.ModelFieldSourcesResourceTest
+[INFO] Running com.yuzhi.dts.platform.web.rest.ModelSpecOfflineFieldStructureTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.201 s -- in com.yuzhi.dts.platform.web.rest.ModelSpecOfflineFieldStructureTest
+[INFO] Running com.yuzhi.dts.platform.web.rest.ModelSpecResourceTest
+
+        ██╗ ██╗   ██╗ ████████╗ ███████╗   ██████╗ ████████╗ ████████╗ ███████╗
+        ██║ ██║   ██║ ╚══██╔══╝ ██╔═══██╗ ██╔════╝ ╚══██╔══╝ ██╔═════╝ ██╔═══██╗
+        ██║ ████████║    ██║    ███████╔╝ ╚█████╗     ██║    ██████╗   ███████╔╝
+  ██╗   ██║ ██╔═══██║    ██║    ██╔════╝   ╚═══██╗    ██║    ██╔═══╝   ██╔══██║
+  ╚██████╔╝ ██║   ██║ ████████╗ ██║       ██████╔╝    ██║    ████████╗ ██║  ╚██╗
+   ╚═════╝  ╚═╝   ╚═╝ ╚═══════╝ ╚═╝       ╚═════╝     ╚═╝    ╚═══════╝ ╚═╝   ╚═╝
+
+:: JHipster 🤓  :: Running Spring Boot 3.4.5 :: Startup profile(s) ${spring.profiles.active} ::
+:: https://www.jhipster.tech ::
+
+2026-11-15T23:56:06.748Z  INFO 191 --- [dtsPlatform] [           main] c.y.d.p.web.rest.ModelSpecResourceTest   : No active profile set, falling back to 1 default profile: "default"
+2026-11-15T23:56:09.918Z  INFO 191 --- [dtsPlatform] [           main] c.y.d.p.web.rest.ModelSpecResourceTest   : Started ModelSpecResourceTest in 4.237 seconds (process running for 32.508)
+2026-11-15T23:56:09.985Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=GET path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001/revisions/0 status=400 code=MODEL_SPEC_REVISION_REF_INVALID message=ModelSpec revision reference is invalid
+2026-11-15T23:56:10.089Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=DELETE path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001 status=428 code=MODEL_SPEC_IF_MATCH_REQUIRED message=A strong If-Match precondition is required
+2026-11-15T23:56:10.108Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=POST path=/api/modeling/model-specs status=422 code=MODEL_SPEC_REQUEST_INVALID message=ModelSpec request contains invalid fields
+2026-11-15T23:56:10.114Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=PUT path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001 status=428 code=MODEL_SPEC_IF_MATCH_REQUIRED message=A strong If-Match precondition is required
+2026-11-15T23:56:10.135Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=PUT path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001 status=409 code=MODEL_OFFLINE_FIELDS_MAINTAINED message=该模型由离线 dbt 工程维护，字段的增删与改名请在工程中修改后重新导入；字段的业务名称、说明与密级可在平台内修改。
+2026-11-15T23:56:10.144Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=PUT path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001/definition status=409 code=MODEL_OFFLINE_FIELDS_MAINTAINED message=该模型由离线 dbt 工程维护，字段的增删与改名请在工程中修改后重新导入；字段的业务名称、说明与密级可在平台内修改。
+2026-11-15T23:56:10.191Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=GET path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001/revisions/2 status=404 code=MODEL_SPEC_NOT_FOUND message=ModelSpec not found
+2026-11-15T23:56:10.195Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=GET path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001/revisions/3 status=404 code=MODEL_SPEC_NOT_FOUND message=ModelSpec not found
+2026-11-15T23:56:10.206Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=POST path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001/archive status=428 code=MODEL_SPEC_IF_MATCH_REQUIRED message=A strong If-Match precondition is required
+2026-11-15T23:56:10.240Z  WARN 191 --- [dtsPlatform] [           main] c.y.d.p.w.r.ModelingRejectionLogAdvice   : event=modeling_request_rejected method=PUT path=/api/modeling/model-specs/30000000-0000-0000-0000-000000000001 status=409 code=MODEL_SPEC_REVISION_CONFLICT message=ModelSpec was changed by another operation
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.432 s -- in com.yuzhi.dts.platform.web.rest.ModelSpecResourceTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 405, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jacoco:0.8.13:report (post-unit-test) @ dts-platform ---
+[INFO] Loading execution data file /opt/prod/s10/v2.2.4/source/dts-platform/target/jacoco.exec
+[INFO] Analyzed bundle 'Dts Platform' with 3607 classes
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for DTS Common Audit 2.2.3-SNAPSHOT:
+[INFO]
+[INFO] DTS Common Audit ................................... SUCCESS [  2.774 s]
+[INFO] Dts Platform ....................................... SUCCESS [01:30 min]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:34 min
+[INFO] Finished at: 2026-11-15T23:56:16Z
+[INFO] ------------------------------------------------------------------------

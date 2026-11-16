@@ -1,0 +1,364 @@
+{
+  "impacts": [
+    {
+      "target": "CatalogSourceReferenceReadPort",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 22,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "callers": [
+        {
+          "name": "JpaCatalogSourceReferenceReadAdapter",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java"
+        },
+        {
+          "name": "ModelClassificationPublishGate",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelClassificationPublishGate.java"
+        },
+        {
+          "name": "ModelFieldSourcePreviewService",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java"
+        },
+        {
+          "name": "ModelingSourceScopeGuard",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSourceScopeGuard.java"
+        },
+        {
+          "name": "ModelImportSourceCandidateService",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/sources/ModelImportSourceCandidateService.java"
+        },
+        {
+          "name": "SourceReferenceResolverAdapter",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/SourceReferenceResolverAdapter.java"
+        },
+        {
+          "name": "ModelClassificationPublishGate.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelClassificationPublishGate.java"
+        },
+        {
+          "name": "ModelFieldSourcePreviewService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java"
+        },
+        {
+          "name": "ModelSourceFieldsService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSourceFieldsService.java"
+        },
+        {
+          "name": "ModelingSourceScopeGuard.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSourceScopeGuard.java"
+        },
+        {
+          "name": "ModelImportSourceCandidateService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/sources/ModelImportSourceCandidateService.java"
+        },
+        {
+          "name": "SourceReferenceResolverAdapter.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/SourceReferenceResolverAdapter.java"
+        },
+        {
+          "name": "CatalogPhysicalIdentityRegressionIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/CatalogPhysicalIdentityRegressionIT.java"
+        },
+        {
+          "name": "ModelClassificationPublishGateTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelClassificationPublishGateTest.java"
+        },
+        {
+          "name": "ModelDefinitionInputsPostgresTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java"
+        },
+        {
+          "name": "ModelDefinitionUpstreamIndependenceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionUpstreamIndependenceTest.java"
+        },
+        {
+          "name": "ModelFieldSourcePreviewServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        },
+        {
+          "name": "ModelMaterializationRunArtifactServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRunArtifactServiceTest.java"
+        },
+        {
+          "name": "ModelSourceClassificationReadTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSourceClassificationReadTest.java"
+        },
+        {
+          "name": "ModelImportCatalogArraySqlDbTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelImportCatalogArraySqlDbTest.java"
+        },
+        {
+          "name": "ModelImportDownstreamAssetsTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelImportDownstreamAssetsTest.java"
+        },
+        {
+          "name": "ModelImportSourceCandidateServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/sources/ModelImportSourceCandidateServiceTest.java"
+        }
+      ]
+    },
+    {
+      "target": "JpaCatalogSourceReferenceReadAdapter",
+      "risk": "MEDIUM",
+      "flags": [],
+      "summary": {
+        "direct": 9,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "callers": [
+        {
+          "name": "ModelDefinitionSchemaPreviewTest",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java"
+        },
+        {
+          "name": "CatalogPhysicalIdentityRegressionIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/infra/CatalogPhysicalIdentityRegressionIT.java"
+        },
+        {
+          "name": "ModelClassificationPublishGateTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelClassificationPublishGateTest.java"
+        },
+        {
+          "name": "ModelDefinitionSchemaPreviewTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java"
+        },
+        {
+          "name": "ModelFieldSourcePreviewServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        },
+        {
+          "name": "ModelImportDownstreamAssetsTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelImportDownstreamAssetsTest.java"
+        },
+        {
+          "name": "SourceReferenceResolverAdapterTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/SourceReferenceResolverAdapterTest.java"
+        },
+        {
+          "name": "resolvesCatalogTableLocatorToParentDatasetClassificationSubject",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelClassificationPublishGateTest.java"
+        },
+        {
+          "name": "setUp",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/SourceReferenceResolverAdapterTest.java"
+        }
+      ]
+    },
+    {
+      "target": "ModelFieldSourcePreviewService",
+      "risk": "HIGH",
+      "flags": [],
+      "summary": {
+        "direct": 22,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "callers": [
+        {
+          "name": "ModelDefinitionSchemaPreviewTest",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionSchemaPreviewTest.java"
+        },
+        {
+          "name": "ModelFieldSourcePreviewServiceTest",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        },
+        {
+          "name": "ModelDefinitionInputsService",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsService.java"
+        },
+        {
+          "name": "ModelFieldSourceResource",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourceResource.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryService.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java"
+        },
+        {
+          "name": "ModelDefinitionInputsResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java"
+        },
+        {
+          "name": "ModelFieldSourceResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourceResource.java"
+        },
+        {
+          "name": "ModelInputInspectionResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java"
+        },
+        {
+          "name": "ModelingAccessResource.java",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java"
+        },
+        {
+          "name": "ModelIngestionTargetPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelIngestionTargetPostgresIT.java"
+        },
+        {
+          "name": "ModelProgressObservationRepositoryPostgresIT.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java"
+        },
+        {
+          "name": "ModelingIdentityFilterTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/modeling/ModelingIdentityFilterTest.java"
+        },
+        {
+          "name": "IndicatorCalculationServiceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorCalculationServiceTest.java"
+        },
+        {
+          "name": "IndicatorSourcePermissionTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance/IndicatorSourcePermissionTest.java"
+        },
+        {
+          "name": "OdsStructurePackageImportTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/converter/OdsStructurePackageImportTest.java"
+        },
+        {
+          "name": "ModelImportBatchDeliveryDbTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryDbTest.java"
+        },
+        {
+          "name": "ModelImportBatchReadActionsTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchReadActionsTest.java"
+        },
+        {
+          "name": "ModelCurrentProgressReadBoundaryTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelCurrentProgressReadBoundaryTest.java"
+        },
+        {
+          "name": "ModelFieldSourcesResourceTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourcesResourceTest.java"
+        },
+        {
+          "name": "ModelSpecOfflineFieldStructureTest.java",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecOfflineFieldStructureTest.java"
+        },
+        {
+          "name": "logicalFixture",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionInputsPostgresTest.java"
+        },
+        {
+          "name": "preview",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDefinitionUpstreamIndependenceTest.java"
+        }
+      ]
+    },
+    {
+      "target": "readDefinitionSchema",
+      "risk": "MEDIUM",
+      "flags": [],
+      "summary": {
+        "direct": 6,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "callers": [
+        {
+          "name": "preview",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewService.java"
+        },
+        {
+          "name": "forbiddenSourceDoesNotExposeAnyFields",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        },
+        {
+          "name": "rejectsChangedSchemaAndExpectedVersionBeforeApplying",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        },
+        {
+          "name": "rejectsOversizedAndMalformedPreviews",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        },
+        {
+          "name": "savedOwnerAndMetadataChangesInvalidateThePreview",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        },
+        {
+          "name": "unsavedModelCanPreviewAuthorizedViewWithoutWritingOrInventingOwner",
+          "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldSourcePreviewServiceTest.java"
+        }
+      ]
+    },
+    {
+      "target": "schemaFingerprint",
+      "risk": "LOW",
+      "flags": [],
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "callers": [
+        {
+          "name": "available",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java"
+        }
+      ]
+    },
+    {
+      "target": "schemaCanonical",
+      "risk": "MEDIUM",
+      "flags": [],
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "callers": [
+        {
+          "name": "readDefinitionSchema",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java"
+        },
+        {
+          "name": "schemaFingerprint",
+          "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java"
+        }
+      ]
+    }
+  ],
+  "changeAnalysis": {
+    "staged": {
+      "summary": {
+        "changed_count": 67,
+        "affected_count": 0,
+        "changed_files": 44,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processes": []
+    },
+    "all": {
+      "summary": {
+        "changed_count": 133,
+        "affected_count": 0,
+        "changed_files": 63,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processes": []
+    }
+  },
+  "globalProcessAnalysis": "UNRESOLVED",
+  "preeditRisks": {
+    "CatalogSourceReferenceReadPort": "HIGH",
+    "ModelFieldSourcePreviewService": "HIGH",
+    "schemaFingerprint": "HIGH",
+    "JpaCatalogSourceReferenceReadAdapter": "MEDIUM",
+    "ModelFieldSourcePreviewServiceTest": "HIGH"
+  },
+  "riskReview": "HIGH warnings retained and reported before edits. Add a dedicated metadata read used only by CATALOG_TABLE copy; preserve bound/runtime paths and extract byte-identical base serialization. Original regular/API fingerprint goldens, actual permission/department guard, metadata failures, classification and 65 PostgreSQL regressions included. Zero ranked affected flows is not proof of no callers.",
+  "globalLimits": [
+    "directory scan cap20000",
+    "Java sibling injection cap200",
+    "callable inference cap32",
+    "ranked process entry/branch/depth/trace budgets",
+    "cross-language property resolution incomplete"
+  ],
+  "unknownTargets": "New test classes absent before creation; confirmed text/files. ModelFieldSourcesResourceTest impact unresolved, literal class exists and its API cases executed in final suite. CatalogDefinitionSchemaTest was considered but not created.",
+  "sourceHashesUnchanged": true
+}

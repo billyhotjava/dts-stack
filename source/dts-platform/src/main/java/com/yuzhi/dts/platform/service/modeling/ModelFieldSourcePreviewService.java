@@ -65,12 +65,11 @@ public class ModelFieldSourcePreviewService {
         switch (request.kind()) {
             case "CATALOG_TABLE" -> {
                 if (request.tableId() == null) throw invalid();
-                var before = catalog.resolveTable(request.tableId(), actor.ownerDepartmentId());
-                if (before.status() != SourceStatus.AVAILABLE) throw unavailable();
-                details = catalog.readFieldDetails(request.tableId(), actor.ownerDepartmentId());
-                var after = catalog.resolveTable(request.tableId(), actor.ownerDepartmentId());
-                if (!before.equals(after)) throw changed();
-                version = before.schemaFingerprint();
+                var schema = catalog.readDefinitionSchema(request.tableId(), actor.ownerDepartmentId());
+                if (schema.status() != SourceStatus.AVAILABLE) throw unavailable();
+                details = schema.fields();
+                // The returned preview checksum includes this identity and the complete field metadata below.
+                version = "catalog-definition:" + request.tableId() + ":" + schema.schemaFingerprint();
                 reason = "目录表或视图可复制结构；建立对应关系请先在维护来源中登记";
             }
             case "PHYSICAL_ASSET" -> {

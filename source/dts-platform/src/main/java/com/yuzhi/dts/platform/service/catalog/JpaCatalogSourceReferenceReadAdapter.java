@@ -214,10 +214,31 @@ public class JpaCatalogSourceReferenceReadAdapter implements CatalogSourceRefere
         if (resolveTable(tableId, actorDepartmentId).status() != SourceStatus.AVAILABLE) return List.of();
         CatalogTableSchema table = tables.findById(tableId).orElse(null);
         if (table == null) return List.of();
+        return fieldDetails(table);
+    }
+
+    @Override
+    public DefinitionSchema readDefinitionSchema(UUID tableId, String actorDepartmentId) {
+        CatalogTableSchema table = tables.findById(tableId).orElse(null);
+        if (table == null) return new DefinitionSchema(SourceStatus.MISSING, null, List.of());
+        if (!canRead(table.getDataset(), actorDepartmentId)) {
+            return new DefinitionSchema(SourceStatus.FORBIDDEN, null, List.of());
+        }
+        List<CatalogColumnSchema> schema = columns.findByTable(table).stream()
+            .sorted(Comparator.comparing(CatalogColumnSchema::getName, String.CASE_INSENSITIVE_ORDER)).toList();
+        if (schema.isEmpty()) return new DefinitionSchema(SourceStatus.PROVIDER_ERROR, null, List.of());
+        return new DefinitionSchema(SourceStatus.AVAILABLE, sha256(schemaCanonical(table, schema).toString()), fieldDetails(table, schema));
+    }
+
+    private List<SourceFieldDetails> fieldDetails(CatalogTableSchema table) {
+        return fieldDetails(table, columns.findByTable(table));
+    }
+
+    private List<SourceFieldDetails> fieldDetails(CatalogTableSchema table, List<CatalogColumnSchema> schema) {
         String classification = table.getClassification();
         if (classification == null && table.getDataset() != null) classification = table.getDataset().getClassification();
         final String securityLevel = classification;
-        return columns.findByTable(table).stream().sorted(Comparator.comparing(CatalogColumnSchema::getName))
+        return schema.stream().sorted(Comparator.comparing(CatalogColumnSchema::getName))
             .map(column -> new SourceFieldDetails(column.getName(), column.getDataType(), column.getNullable(),
                 column.getComment(), securityLevel)).toList();
     }
@@ -234,6 +255,15 @@ public class JpaCatalogSourceReferenceReadAdapter implements CatalogSourceRefere
             .stream()
             .sorted(Comparator.comparing(CatalogColumnSchema::getName, String.CASE_INSENSITIVE_ORDER))
             .toList();
+        StringBuilder canonical = schemaCanonical(table, orderedColumns);
+        String apiEvidence = apiFingerprintEvidence(table);
+        if (apiEvidence != null) {
+            canonical.append('\u0000').append(apiEvidence);
+        }
+        return sha256(canonical.toString());
+    }
+
+    private StringBuilder schemaCanonical(CatalogTableSchema table, List<CatalogColumnSchema> orderedColumns) {
         if (orderedColumns.isEmpty()) {
             throw new IllegalStateException("Catalog schema has no columns");
         }
@@ -249,11 +279,7 @@ public class JpaCatalogSourceReferenceReadAdapter implements CatalogSourceRefere
                 .append('\u0000')
                 .append(safe(column.getStatus()));
         }
-        String apiEvidence = apiFingerprintEvidence(table);
-        if (apiEvidence != null) {
-            canonical.append('\u0000').append(apiEvidence);
-        }
-        return sha256(canonical.toString());
+        return canonical;
     }
 
     private String apiFingerprintEvidence(CatalogTableSchema table) {

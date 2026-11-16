@@ -54,3 +54,7 @@ F1仅补交互：真实迁移计划执行、实际湖仓扫描估算/分区裁�
 ## 2026-11-16 历史恢复前台操作
 
 新增恢复/来源面板并接入原版本记录，136项前端选择性回归通过；排版后29项相关回归通过，原5项跳过未计通过。TypeScript、6文件Biome及Chrome156/95在1366/390宽度真实组件/固定HTTP验证通过。[证据](../../../it/f3-modeling/implementation-definition-restore-ui-20261116/README.md)分别记录提交、刷新、未知核对和权限结果。完整登录页面、规模/实际消费者、正式包和部署/业务验收NOT_RUN，Task不关闭。
+
+## 2026-11-16 目录结构复制独立读取
+
+CATALOG_TABLE结构复制使用新增专用目录元数据读取，保留原权限、500字段、模型/预览版本检查和原执行来源读取。定义指纹排除运行证据，包含表/字段状态及富字段元数据；旧普通/API运行指纹黄金值保持。415项源码回归含65项真实PostgreSQL通过。[契约](definition-schema-copy-contract-20261116.md)与[证据](../../../it/f3-modeling/implementation-definition-schema-copy-20261116/README.md)列出物理映射元数据版本、actor草稿历史及正式交付的剩余范围。Task不关闭。

@@ -42,3 +42,7 @@
 ## 2026-11-16 来源元数据保存分支
 
 交互创建和定义保存使用已确认来源元数据、固定版本和范围授权，不查询实时数据可用性；错误token及权限/目录/元数据失败仍明确拒绝或传播。原编译、执行、普通更新和离线包导入的实时分支保留。[契约](../../assets/definition-source-metadata-contract-20261116.md)与[312项回归证据](../../../../it/f3-modeling/implementation-definition-source-metadata-20261116/README.md)只关闭本子范围验证，不关闭完整Task或正式交付。
+
+## 2026-11-16 目录结构复制独立读取
+
+原CATALOG_TABLE元数据复制可在采集STALE/API落地失败时继续，实际权限、字段/密级/状态/表名版本检查保留；原运行来源和普通/API黄金指纹不变。415项选择性回归含65项真实PostgreSQL通过，见[证据](../../../../it/f3-modeling/implementation-definition-schema-copy-20261116/README.md)。物理绑定映射的独立字段版本、完整Task与正式交付继续推进，状态保持IN_PROGRESS。

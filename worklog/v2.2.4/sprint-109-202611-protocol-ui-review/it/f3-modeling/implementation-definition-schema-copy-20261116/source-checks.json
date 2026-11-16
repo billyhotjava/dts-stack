@@ -1,0 +1,22 @@
+{
+  "sourceHashesUnchanged": true,
+  "brokenLinks": [],
+  "docsChecked": [
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-schema-copy-contract-20261116.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/definition-source-metadata-contract-20261116.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/assets/verification-and-delivery.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f3-modeling/README.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T01-并行开展模型设计与ODS接入.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S2-模型设计与分级校验/T02-保存模型定义并执行离线校验.md",
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S10-分层验证与联合验收/T01-验证状态契约版本并发与权限.md"
+  ],
+  "taskCount": 57,
+  "taskStates": {
+    "DRAFT": 38,
+    "IN_PROGRESS": 19
+  },
+  "noF1F2Edits": true,
+  "qaDatabase": "f3_wait_retirement",
+  "remainingTemporarySchemas": 0
+}

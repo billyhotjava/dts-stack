@@ -1,0 +1,129 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.schemaFingerprint#1",
+    "name": "schemaFingerprint",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 9,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 1,
+    "processes_affected": 0,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 4,
+    "3": 4
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Catalog",
+      "hits": 7,
+      "impact": "direct"
+    },
+    {
+      "name": "Warehouse",
+      "hits": 2,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.available#2",
+        "name": "available",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.resolveConnectionTable#4",
+        "name": "resolveConnectionTable",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.resolveConnectionTableForExecution#3",
+        "name": "resolveConnectionTableForExecution",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.resolveExecutionTable#1",
+        "name": "resolveExecutionTable",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.resolveVisibleTable#2",
+        "name": "resolveVisibleTable",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.readFields#5",
+        "name": "readFields",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.resolveTable#2",
+        "name": "resolveTable",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java:JpaCatalogSourceReferenceReadAdapter.resolveTableForExecution#1",
+        "name": "resolveTableForExecution",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/catalog/JpaCatalogSourceReferenceReadAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/SourceReferenceResolverAdapter.java:SourceReferenceResolverAdapter.resolveConnectionTable#3",
+        "name": "resolveConnectionTable",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/SourceReferenceResolverAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

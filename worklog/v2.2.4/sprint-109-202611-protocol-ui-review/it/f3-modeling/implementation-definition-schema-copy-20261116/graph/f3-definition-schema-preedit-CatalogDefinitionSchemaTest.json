@@ -1,0 +1,9 @@
+{
+  "error": "Target 'CatalogDefinitionSchemaTest' not found",
+  "target": {
+    "name": "CatalogDefinitionSchemaTest"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

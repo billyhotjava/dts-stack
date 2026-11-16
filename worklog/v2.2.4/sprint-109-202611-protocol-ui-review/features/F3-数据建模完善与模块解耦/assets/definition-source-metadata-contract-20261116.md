@@ -11,3 +11,7 @@ F3/S2/T01、T02的源码子范围，也是历史设计派生新草稿所需的�
 新增校验没有catch；仅共享原有无效定位处理，身份/元数据故障及来源范围拒绝保持真实异常。新分支不是对实时失败的catch后降级，而是设计保存明确选择的独立元数据规则。
 
 [实现、TDD和312项回归](../../../it/f3-modeling/implementation-definition-source-metadata-20261116/README.md)。正式构建/交付、部署、认证完整页面和业务验收未执行；历史恢复、所有存量入口迁移和完整S2验收继续实施。
+
+## 2026-11-16 目录结构复制独立读取
+
+CATALOG_TABLE结构复制使用新增专用目录元数据读取，保留原权限、500字段、模型/预览版本检查和原执行来源读取。定义指纹排除运行证据，包含表/字段状态及富字段元数据；旧普通/API运行指纹黄金值保持。415项源码回归含65项真实PostgreSQL通过。[契约](definition-schema-copy-contract-20261116.md)与[证据](../../../it/f3-modeling/implementation-definition-schema-copy-20261116/README.md)列出物理映射元数据版本、actor草稿历史及正式交付的剩余范围。Task不关闭。

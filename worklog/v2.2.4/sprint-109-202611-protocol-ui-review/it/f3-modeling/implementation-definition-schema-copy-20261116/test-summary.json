@@ -1,0 +1,270 @@
+{
+  "totals": {
+    "tests": 415,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "passed": 415,
+  "selectedSimpleNames": 32,
+  "reportSuites": 32,
+  "realPostgresTests": 65,
+  "suites": [
+    {
+      "suite": "com.yuzhi.dts.common.audit.AuditActionCatalogResourceTest",
+      "module": "dts-common",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.common.audit.AuditActionCatalogIntegrityTest",
+      "module": "dts-common",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelFieldSourcePreviewServiceTest",
+      "module": "dts-platform",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.web.rest.ModelSpecResourceTest",
+      "module": "dts-platform",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+      "module": "dts-platform",
+      "tests": 99,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionDiffTest",
+      "module": "dts-platform",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelSpecStageGateServiceTest",
+      "module": "dts-platform",
+      "tests": 52,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionRulesTest",
+      "module": "dts-platform",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionPublicationPostgresIT",
+      "module": "dts-platform",
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.web.rest.ModelFieldSourcesResourceTest",
+      "module": "dts-platform",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.web.rest.ModelDefinitionRestoreResourceTest",
+      "module": "dts-platform",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsPostgresTest",
+      "module": "dts-platform",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.imports.apply.ModelImportMaintenanceGuardTest",
+      "module": "dts-platform",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.web.rest.ModelSpecOfflineFieldStructureTest",
+      "module": "dts-platform",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.repository.modeling.ModelRevisionHistoryPostgresIT",
+      "module": "dts-platform",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionUpstreamIndependenceTest",
+      "module": "dts-platform",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionRestorePostgresIT",
+      "module": "dts-platform",
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.web.rest.ModelDefinitionPublicationResourceTest",
+      "module": "dts-platform",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelSpecSourceValidationAdapterTest",
+      "module": "dts-platform",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionReferenceValidatorTest",
+      "module": "dts-platform",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelSpecSourceCurrentIdentityTest",
+      "module": "dts-platform",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionComparisonServiceTest",
+      "module": "dts-platform",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelLifecycleServiceTest",
+      "module": "dts-platform",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.warehouse.SourceReferenceResolverAdapterTest",
+      "module": "dts-platform",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionSchemaPreviewTest",
+      "module": "dts-platform",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceServiceTest",
+      "module": "dts-platform",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelSpecSnapshotCodecTest",
+      "module": "dts-platform",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelRevisionHistoryServiceTest",
+      "module": "dts-platform",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.web.rest.ModelDefinitionRulesResourceTest",
+      "module": "dts-platform",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.web.rest.ModelDefinitionComparisonResourceTest",
+      "module": "dts-platform",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelClassificationPublishGateTest",
+      "module": "dts-platform",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.yuzhi.dts.platform.service.modeling.ModelDefinitionAuditCatalogTest",
+      "module": "dts-platform",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

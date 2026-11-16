@@ -25,9 +25,7 @@ class ModelFieldSourcePreviewServiceTest {
     }
     @Test void unsavedModelCanPreviewAuthorizedViewWithoutWritingOrInventingOwner() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "finance"));
-        var snapshot = SourceSnapshot.available(CatalogAssetType.DATASET, "dataset:one", "v_orders", "v1");
-        when(catalog.resolveTable(table, "finance")).thenReturn(snapshot);
-        when(catalog.readFieldDetails(table, "finance")).thenReturn(List.of(new SourceFieldDetails("order_id", "int8", false, "订单编号", "秘密")));
+        when(catalog.readDefinitionSchema(table, "finance")).thenReturn(new DefinitionSchema(SourceStatus.AVAILABLE, "schema-v1", List.of(new SourceFieldDetails("order_id", "int8", false, "订单编号", "秘密"))));
         var result = service.preview("tenant", request(null));
         assertThat(result.canAssociate()).isFalse();
         assertThat(result.fields().getFirst().modelType()).isEqualTo("BIGINT");
@@ -37,14 +35,13 @@ class ModelFieldSourcePreviewServiceTest {
     }
     @Test void forbiddenSourceDoesNotExposeAnyFields() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "finance"));
-        when(catalog.resolveTable(table, "finance")).thenReturn(SourceSnapshot.forbidden());
+        when(catalog.readDefinitionSchema(table, "finance")).thenReturn(new DefinitionSchema(SourceStatus.FORBIDDEN, null, List.of()));
         assertThatThrownBy(() -> service.preview("tenant", request(null))).isInstanceOf(ModelSpecException.class);
         verify(catalog, never()).readFieldDetails(any(), any());
     }
     @Test void rejectsChangedSchemaAndExpectedVersionBeforeApplying() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "finance"));
-        when(catalog.resolveTable(table, "finance")).thenReturn(SourceSnapshot.available(CatalogAssetType.DATASET,"dataset:one","orders","v2"));
-        when(catalog.readFieldDetails(table,"finance")).thenReturn(List.of(new SourceFieldDetails("id","integer",true,null,null)));
+        when(catalog.readDefinitionSchema(table, "finance")).thenReturn(new DefinitionSchema(SourceStatus.AVAILABLE, "schema-v1", List.of(new SourceFieldDetails("id","integer",true,null,null))));
         assertThatThrownBy(() -> service.preview("tenant", request("v1"))).isInstanceOf(ModelSpecException.class).hasMessageContaining("版本已变化");
     }
     @Test void requiresAuthenticatedActor() {
@@ -80,12 +77,10 @@ class ModelFieldSourcePreviewServiceTest {
     }
     @Test void savedOwnerAndMetadataChangesInvalidateThePreview() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice","finance"));
-        var snapshot=SourceSnapshot.available(CatalogAssetType.DATASET,"dataset:one","v_orders","v1");
-        when(catalog.resolveTable(table,"finance")).thenReturn(snapshot);
-        when(catalog.readFieldDetails(table,"finance")).thenReturn(List.of(new SourceFieldDetails("id","int8",false,"编号","SECRET")));
+        when(catalog.readDefinitionSchema(table, "finance")).thenReturn(new DefinitionSchema(SourceStatus.AVAILABLE, "schema-v1", List.of(new SourceFieldDetails("id","int8",false,"编号","SECRET"))));
         String version=service.preview("tenant",request(null)).version();
         assertThat(service.preview("tenant",request(version)).version()).isEqualTo(version);
-        when(catalog.readFieldDetails(table,"finance")).thenReturn(List.of(new SourceFieldDetails("id","int8",false,"编号","CONFIDENTIAL")));
+        when(catalog.readDefinitionSchema(table, "finance")).thenReturn(new DefinitionSchema(SourceStatus.AVAILABLE, "schema-v1", List.of(new SourceFieldDetails("id","int8",false,"编号","CONFIDENTIAL"))));
         assertThatThrownBy(() -> service.preview("tenant",request(version))).isInstanceOf(ModelSpecException.class);
         UUID ownerId=UUID.randomUUID();var owner=mock(ModelSpecContract.ModelSpecView.class);
         when(owner.revision()).thenReturn(2);when(owner.checksum()).thenReturn("new");when(models.get("tenant",ownerId)).thenReturn(owner);
@@ -94,8 +89,7 @@ class ModelFieldSourcePreviewServiceTest {
     }
     @Test void rejectsOversizedAndMalformedPreviews() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice","finance"));
-        when(catalog.resolveTable(table,"finance")).thenReturn(SourceSnapshot.available(CatalogAssetType.DATASET,"dataset:one","orders","v1"));
-        when(catalog.readFieldDetails(table,"finance")).thenReturn(java.util.stream.IntStream.range(0,501).mapToObj(i -> new SourceFieldDetails("f"+i,"int8",true,null,null)).toList());
+        when(catalog.readDefinitionSchema(table, "finance")).thenReturn(new DefinitionSchema(SourceStatus.AVAILABLE, "schema-v1", java.util.stream.IntStream.range(0,501).mapToObj(i -> new SourceFieldDetails("f"+i,"int8",true,null,null)).toList()));
         assertThatThrownBy(() -> service.preview("tenant",request(null))).isInstanceOf(ModelSpecException.class).hasMessageContaining("500");
         assertThatThrownBy(() -> service.preview("tenant",null)).isInstanceOf(ModelSpecException.class);
     }

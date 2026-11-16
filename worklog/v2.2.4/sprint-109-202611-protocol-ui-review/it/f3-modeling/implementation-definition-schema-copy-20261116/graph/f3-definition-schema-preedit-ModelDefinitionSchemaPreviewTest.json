@@ -1,0 +1,9 @@
+{
+  "error": "Target 'ModelDefinitionSchemaPreviewTest' not found",
+  "target": {
+    "name": "ModelDefinitionSchemaPreviewTest"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}
