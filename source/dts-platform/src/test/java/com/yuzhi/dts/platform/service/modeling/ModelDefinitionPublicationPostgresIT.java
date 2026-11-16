@@ -38,7 +38,7 @@ class ModelDefinitionPublicationPostgresIT {
     private static final String ACTOR = "definition-author";
     private final UUID id = UUID.randomUUID(), plan = UUID.randomUUID(), domain = UUID.randomUUID();
     private final ModelSpecApplicationService models = mock(ModelSpecApplicationService.class);
-    private final ModelSpecWriteAccessPort access = mock(ModelSpecWriteAccessPort.class);
+    private final ModelSpecPlanWriteAccessPort access = mock(ModelSpecPlanWriteAccessPort.class);
     private final ModelSpecDomainWriteAccessPort domains = mock(ModelSpecDomainWriteAccessPort.class);
     private final ModelSpecStageGateService rules = mock(ModelSpecStageGateService.class);
     private final ModelDefinitionReferenceValidator references = mock(ModelDefinitionReferenceValidator.class);

@@ -34,7 +34,7 @@ public class ModelDefinitionPublicationService {
     private final ModelDefinitionReferenceValidator references;
     private final AuditService audit;
 
-    public ModelDefinitionPublicationService(ModelSpecApplicationService models, ModelSpecWriteAccessPort access,
+    public ModelDefinitionPublicationService(ModelSpecApplicationService models, ModelSpecPlanWriteAccessPort access,
         ModelSpecDomainWriteAccessPort domains, ModelDefinitionPublicationRepository events,
         ModelSpecStageGateService rules, ModelDefinitionReferenceValidator references, AuditService audit) {
         this.models=models;this.access=access;this.domains=domains;this.events=events;
