@@ -1,0 +1,25 @@
+== images: dts-admin:1.0.0 sha256:885265bdb6404973b3249ad33ddf586a461463140dace3080ee1078e6c39b58e | dts-dataservice:1.0.0 sha256:edbdd871f08cee3d622b5c6c590fb1dbebd3aaa9d7cf25407a90afc3fbf669b6
+== rejected audits are no longer retried
+rejected rows:attempts before = 20:1230
+health auditBacklog= 0 auditRejected= 20
+PASS rejected rows not counted as backlog
+== resend after admin outage keeps the call time
+PASS enable test app (200)
+admin stopped at 2026-11-17 01:40:06
+PASS depts while admin down #1 (200)
+PASS depts while admin down #2 (200)
+PASS depts while admin down #3 (200)
+PASS admin healthy again at 01:41:13
+PASS outbox drained (0)
+outbox payload time | admin occurred_at | admin created_at:
+  2026-11-16T17:40:06.920786878Z | 2026-11-16T17:40:06.920787 | 01:41:34
+  2026-11-16T17:40:08.941023536Z | 2026-11-16T17:40:08.941024 | 01:41:09
+  2026-11-16T17:40:10.963976038Z | 2026-11-16T17:40:10.963976 | 01:41:09
+PASS admin occurred_at equals call time for 3/3 resent audits
+== leave test app disabled
+PASS disable test app (200)
+new rejected events from this run (probe actor), checked again later:
+DATASERVICE_APP_UPDATE|REJECTED|1|HTTP_422
+DATASERVICE_TOKEN_ISSUE|REJECTED|1|HTTP_422
+DATASERVICE_APP_DISABLE|REJECTED|1|HTTP_422
+== RESULT pass=9 fail=0
