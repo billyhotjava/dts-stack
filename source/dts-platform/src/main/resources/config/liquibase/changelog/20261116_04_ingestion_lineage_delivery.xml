@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="f2-ingestion-lineage-delivery-history-20261116" author="dts">
+        <createTable tableName="catalog_ingestion_lineage_delivery">
+            <column name="task_id" type="bigint"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_catalog_ingestion_lineage_delivery"/></column>
+            <column name="execution_sequence" type="bigint"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_catalog_ingestion_lineage_delivery"/></column>
+            <column name="attempt_created_at" type="timestamp with time zone"><constraints nullable="false"/></column>
+            <column name="execution_ref" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="batch_ref" type="varchar(128)"/>
+            <column name="catalog_tables" type="integer"><constraints nullable="false"/></column>
+            <column name="catalog_message" type="text"/>
+            <column name="catalog_accepted_at" type="timestamp with time zone"><constraints nullable="false"/></column>
+            <column name="native_response" type="jsonb"/>
+            <column name="native_accepted_at" type="timestamp with time zone"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="catalog_ingestion_lineage_delivery" baseColumnNames="task_id"
+            referencedTableName="catalog_ingestion_lineage_receipt" referencedColumnNames="task_id"
+            constraintName="fk_ingestion_lineage_delivery_task" onDelete="CASCADE"/>
+        <sql>INSERT INTO catalog_ingestion_lineage_delivery(task_id,execution_sequence,attempt_created_at,execution_ref,
+            batch_ref,catalog_tables,catalog_message,catalog_accepted_at)
+            SELECT task_id,execution_sequence,attempt_created_at,execution_ref,batch_ref,tables,message,accepted_at
+            FROM catalog_ingestion_lineage_receipt WHERE execution_sequence IS NOT NULL</sql>
+        <rollback><dropTable tableName="catalog_ingestion_lineage_delivery"/></rollback>
+    </changeSet>
+</databaseChangeLog>

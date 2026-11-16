@@ -495,7 +495,7 @@ public class PlatformInfraClient {
     }
 
     public boolean emitIngestionOpenLineageEvent(IngestionTask task, IngestionExecution execution) {
-        if (task == null || !hasSuccessfulLanding(execution)) {
+        if (task == null || task.getId() == null || !hasSuccessfulLanding(execution) || execution.getId() == null || execution.getEndTime() == null) {
             return false;
         }
         List<Map<String, Object>> inputs = openLineageDatasets(execution.getSourceTables(), execution.getRowsRead(), "rowsRead");
@@ -516,6 +516,11 @@ public class PlatformInfraClient {
         ingestionFacet.put("_producer", "dts-ingestion");
         ingestionFacet.put("taskId", task.getId() == null ? null : task.getId().toString());
         ingestionFacet.put("executionId", execution.getId() == null ? null : execution.getId().toString());
+        ingestionFacet.put("taskName", task.getName());
+        ingestionFacet.put("sourceType", task.getSourceType());
+        ingestionFacet.put("jobType", ApiConnectorTypes.isApiSourceType(task.getSourceType()) ? "API_TASK" : "ADDAX_TASK");
+        ingestionFacet.put("createdAt", execution.getCreatedAt().toString());
+        ingestionFacet.put("batchId", execution.getBatchId());
         ingestionFacet.put("rowsRead", execution.getRowsRead());
         ingestionFacet.put("rowsWritten", execution.getRowsWritten());
         payload.put("facets", Map.of("dtsIngestion", ingestionFacet));
@@ -524,19 +529,14 @@ public class PlatformInfraClient {
         headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
         headers.setContentType(MediaType.APPLICATION_JSON);
         applyServiceHeaders(headers);
-        try {
-            ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(payload, headers), Map.class);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                LOG.warn("Platform OpenLineage emit returned status={}", response.getStatusCode().value());
-                return false;
-            }
-            return true;
-        } catch (HttpStatusCodeException ex) {
-            LOG.warn("Platform OpenLineage emit failed status={} body={}", ex.getStatusCode().value(), ex.getResponseBodyAsString());
-        } catch (Exception ex) {
-            LOG.warn("Platform OpenLineage emit failed: {}", ex.getMessage());
+        ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(payload, headers), Map.class);
+        Map<?, ?> result = response.getBody();
+        if (!response.getStatusCode().is2xxSuccessful() || result == null
+            || !openLineageRunId(execution).equals(result.get("runId"))
+            || (!"SUPERSEDED".equals(result.get("deliveryStatus")) && !StringUtils.hasText(result.get("jobId") == null ? null : result.get("jobId").toString()))) {
+            throw new IllegalStateException("平台未确认原执行的运行血缘事件");
         }
-        return false;
+        return true;
     }
 
     private boolean hasSuccessfulLanding(IngestionExecution execution) {
@@ -642,27 +642,18 @@ public class PlatformInfraClient {
     }
 
     private Instant openLineageEventTime(IngestionExecution execution) {
-        if (execution.getEndTime() != null) {
-            return execution.getEndTime();
-        }
-        if (execution.getStartTime() != null) {
-            return execution.getStartTime();
-        }
-        return Instant.now();
+        return execution.getEndTime();
     }
 
     private String openLineageRunId(IngestionExecution execution) {
         if (StringUtils.hasText(execution.getExecutionId())) {
             return execution.getExecutionId();
         }
-        return execution.getId() == null ? UUID.randomUUID().toString() : execution.getId().toString();
+        return execution.getId().toString();
     }
 
     private String openLineageJobName(IngestionTask task) {
-        if (StringUtils.hasText(task.getName())) {
-            return task.getName();
-        }
-        return task.getId() == null ? "api-ingestion-task" : "task-" + task.getId();
+        return "ingestion-task-" + task.getId();
     }
 
     private String firstNonBlank(String first, String fallback) {

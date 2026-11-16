@@ -304,6 +304,12 @@ class PlatformInfraClientTest {
         server
             .expect(requestTo("http://platform.test/api/internal/lineage/openlineage"))
             .andExpect(method(POST))
+            .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers
+                .jsonPath("$.job.name").value("ingestion-task-10"))
+            .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers
+                .jsonPath("$.facets.dtsIngestion.taskName").value("orders-api"))
+            .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers
+                .jsonPath("$.facets.dtsIngestion.sourceType").value("httpreader"))
             .andExpect(content().string(allOf(
                 containsString("\"eventType\":\"COMPLETE\""),
                 containsString("\"namespace\":\"dts-ingestion\""),
@@ -313,11 +319,65 @@ class PlatformInfraClientTest {
                 containsString("\"inputs\""),
                 containsString("\"outputs\"")
             )))
-            .andRespond(withSuccess("{\"status\":200}", MediaType.APPLICATION_JSON));
+            .andRespond(withSuccess("{\"jobId\":\"native-job-10\",\"runId\":\"api-100\",\"deliveryStatus\":\"REGISTERED\"}", MediaType.APPLICATION_JSON));
 
         boolean emitted = client.emitIngestionOpenLineageEvent(apiTask(), apiExecution());
 
         assertThat(emitted).isTrue();
+        server.verify();
+    }
+
+    @Test
+    void nativeTransientHttpFailurePreservesItsTypeForBoundedDeliveryRetry() {
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        server.expect(requestTo("http://platform.test/api/internal/lineage/openlineage"))
+            .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
+                .withStatus(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.emitIngestionOpenLineageEvent(apiTask(), apiExecution()))
+            .isInstanceOf(org.springframework.web.client.HttpServerErrorException.class);
+        server.verify();
+    }
+
+    @Test
+    void successfulHttpStatusWithoutTheOriginalEventAckCannotBecomeDelivered() {
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        server.expect(requestTo("http://platform.test/api/internal/lineage/openlineage"))
+            .andRespond(withSuccess("{\"status\":200}", MediaType.APPLICATION_JSON));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.emitIngestionOpenLineageEvent(apiTask(), apiExecution()))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("未确认原执行");
+        server.verify();
+    }
+
+    @Test
+    void acceptedSupersededEventKeepsTheOriginalRunIdentity() {
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        server.expect(requestTo("http://platform.test/api/internal/lineage/openlineage"))
+            .andRespond(withSuccess("{\"runId\":\"api-100\",\"deliveryStatus\":\"SUPERSEDED\"}", MediaType.APPLICATION_JSON));
+        assertThat(client.emitIngestionOpenLineageEvent(apiTask(), apiExecution())).isTrue();
+        server.verify();
+    }
+
+    @Test
+    void missingOriginalCompletionTimeDoesNotInventANewEventTime() {
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        var execution = apiExecution();
+        execution.setEndTime(null);
+        assertThat(client.emitIngestionOpenLineageEvent(apiTask(), execution)).isFalse();
+        server.verify();
+    }
+
+    @Test
+    void anUnpersistedExecutionCannotInventANativeRunIdentity() {
+        var client = buildClient(props("env-runtime-secret"));
+        var server = bindServer(client);
+        var execution = apiExecution();
+        execution.setId(null);
+        execution.setExecutionId(null);
+        assertThat(client.emitIngestionOpenLineageEvent(apiTask(), execution)).isFalse();
         server.verify();
     }
 

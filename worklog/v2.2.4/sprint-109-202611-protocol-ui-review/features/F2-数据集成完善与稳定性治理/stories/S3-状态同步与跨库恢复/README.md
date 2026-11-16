@@ -48,3 +48,5 @@
 2026-11-16：T03移除数据库/API成功路径的直接质量请求和afterCommit网络回调；专用后台调度消费已提交PENDING，见[记录](../../assets/quality-dispatch-isolation-implementation-20261116.md)。血缘仍未完成。
 
 2026-11-16：T03目录接收端回执切片通过41组569项开发回归，见[记录](../../assets/lineage-receipt-implementation-20261116.md)；Task保持IN_PROGRESS。
+
+2026-11-16：T03运行血缘接收切片通过44组617项开发回归，精确服务授权、原执行回执及迟到/并发恢复见[记录](../../assets/native-lineage-implementation-20261116.md)；接入持久化队列和完整验收仍未完成，Task保持IN_PROGRESS。

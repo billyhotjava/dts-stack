@@ -155,7 +155,8 @@ class OpenLineageReceiverResourceTest {
             lineageRepository,
             lineageJobRepository,
             classificationService,
-            propagationJobService
+            propagationJobService,
+            org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.etl.IngestionLineageDeliveryService.class)
         );
     }
 

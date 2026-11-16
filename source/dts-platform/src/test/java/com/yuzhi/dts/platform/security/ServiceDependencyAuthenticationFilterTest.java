@@ -386,6 +386,37 @@ class ServiceDependencyAuthenticationFilterTest {
     }
 
     @Test
+    void ingestionCanAuthenticateOnlyTheExactOpenLineagePostRoute() throws Exception {
+        var filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+        var request = new MockHttpServletRequest("POST", "/api/internal/lineage/openlineage");
+        request.addHeader(SERVICE_HEADER, "dts-ingestion");
+        request.addHeader(TOKEN_HEADER, "ingestion-secret");
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        assertThat(authentication).isNotNull();
+        assertThat(authentication.getName()).isEqualTo("service:dts-ingestion");
+        assertThat(authentication.getAuthorities()).extracting("authority")
+            .containsExactly(AuthoritiesConstants.SERVICE_INTERNAL);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "GET,/api/internal/lineage/openlineage,dts-ingestion,ingestion-secret",
+        "DELETE,/api/internal/lineage/openlineage,dts-ingestion,ingestion-secret",
+        "POST,/api/internal/lineage/openlineage/extra,dts-ingestion,ingestion-secret",
+        "POST,/api/internal/lineage/openlineage,dts-analytics,analytics-secret"
+    })
+    void unrelatedOpenLineageServiceRequestsRemainUnauthenticated(String method, String path, String service, String token)
+        throws Exception {
+        var request = new MockHttpServletRequest(method, path);
+        request.addHeader(SERVICE_HEADER, service);
+        request.addHeader(TOKEN_HEADER, token);
+        new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService)
+            .doFilter(request, new MockHttpServletResponse(), chain);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
     void existingAuthentication_isPreserved() throws Exception {
         ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
         UsernamePasswordAuthenticationToken existing = new UsernamePasswordAuthenticationToken(

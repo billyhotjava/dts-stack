@@ -1,0 +1,1032 @@
+{
+  "date": "2026-11-16",
+  "scope": "F2/S3/T03 OpenLineage receiver and acknowledgement protocol",
+  "status": "DEVELOPER_VERIFIED",
+  "taskStatus": "IN_PROGRESS",
+  "environment": {
+    "host": "116.204.84.99",
+    "root": "/opt/prod/s10/v2.2.4",
+    "branch": "v2.2.4",
+    "java": 21,
+    "database": "isolated PostgreSQL QA schema",
+    "testOutput": ".gitnexus/f2-test-output/native-lineage-20261116",
+    "runtimeAppPatched": false
+  },
+  "sourceSha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService.java": "2f6ae3f4ca4ec98462d0818595514f549abc8fff6f5c1d4e745097a1480825e2",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java": "654904306d2c1887bb8733a14f81831b987d50397c34ffc200f8465acb7564b2",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/ServiceDependencyAuthenticationFilter.java": "a167d08e288a91ac2bc207a9d7af088ceacc2928ed981002aa3f728fb25c2d51",
+    "source/dts-platform/src/main/resources/config/liquibase/master.xml": "7ef28ff5956073d772987bd953f906891e7b6a46562d05c2c35ab59eac11daf7",
+    "source/dts-platform/src/main/resources/config/liquibase/changelog/20261116_04_ingestion_lineage_delivery.xml": "93538aa67c9b1beb2aa1534e76f606b24dd044e873e7d91494af0729db5fa88a",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/ServiceDependencyAuthenticationFilterTest.java": "ba50c9dd60bd7376624252bfdb53c07484ad40c89dc4cfc818e1d51358ae3f0f",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResourceTest.java": "f9dc53f3553c158ae1e87c4b08ee3b938377d748f6ec13a7115bc342d8ee863d",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageIngestionAuthorizationTest.java": "b699db480ec8845e52a2e63aa23deacfc44e0643fff20dea3fdd09d2f0443f68",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/IngestionLineageReceiptPostgresIT.java": "1da96c31a98aefb379234d0a262c5809980333d15e21354554ca14d16315ff29",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java": "1be927d9745a198427bfb75962059afb89d4fcc095f0c15f20333716036f7d5e",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "c51422d98b8f5c94825900bf854159335f4bd62bcbb2805e4d9eaba8718e132e",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClientTest.java": "b946c48350c7a9c644e38567624422703494128d9633ddf5ee397873d071f9c0"
+  },
+  "testResults": [
+    {
+      "module": "dts-platform",
+      "suiteCount": 9,
+      "tests": 81,
+      "suites": [
+        {
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionLineageReceiptPostgresIT"
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "CatalogLineageResourceIngestionExecutionTest"
+        },
+        {
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "CatalogLineageResourceFileExecutionTest"
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "CatalogLineageResourceImpactTest"
+        },
+        {
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "OdsTableMappingSyncServiceTest"
+        },
+        {
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionLineageWriterTest"
+        },
+        {
+          "tests": 28,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ServiceDependencyAuthenticationFilterTest"
+        },
+        {
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "OpenLineageReceiverResourceTest"
+        },
+        {
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "OpenLineageIngestionAuthorizationTest"
+        }
+      ]
+    },
+    {
+      "module": "dts-ingestion",
+      "suiteCount": 35,
+      "tests": 536,
+      "suites": [
+        {
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IncrementalSyncServiceTest"
+        },
+        {
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionTaskFullRefreshExecutionTest"
+        },
+        {
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "AirflowExecutionSyncServiceTest"
+        },
+        {
+          "tests": 57,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "AddaxJobServiceTest"
+        },
+        {
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionTaskExecutionFilterTest"
+        },
+        {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionTaskAdmissionTransactionTest"
+        },
+        {
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ApiHttpSourceConnectorTest"
+        },
+        {
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ApiSourceConfigNormalizerTest"
+        },
+        {
+          "tests": 40,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ApiHttpEngineTest"
+        },
+        {
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ApiIngestionExecutorTest"
+        },
+        {
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ApiRawLandingServiceTest"
+        },
+        {
+          "tests": 19,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "AtomicModelRefreshPostgresIT"
+        },
+        {
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ModelFileBatchPostgresIT"
+        },
+        {
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "OdsReadinessEvidencePostgresIT"
+        },
+        {
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IncrementalReadSnapshotPostgresIT"
+        },
+        {
+          "tests": 39,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "ExecutionPollingPostgresIT"
+        },
+        {
+          "tests": 30,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionPreparationPostgresIT"
+        },
+        {
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "AirflowPinnedTriggerTest"
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "AirflowAdapterTest"
+        },
+        {
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionExecutionCommandServiceTest"
+        },
+        {
+          "tests": 97,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionTaskServiceTest"
+        },
+        {
+          "tests": 35,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionTaskResourceTest"
+        },
+        {
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionRuntimeControlTest"
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionCancellationObserverTest"
+        },
+        {
+          "tests": 22,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "AirflowClientTest"
+        },
+        {
+          "tests": 17,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "AirflowDagServiceTest"
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionHistorySyncMigrationPostgresIT"
+        },
+        {
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionHistorySyncResourceTest"
+        },
+        {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "IngestionHistorySchedulingConfigurationTest"
+        },
+        {
+          "tests": 25,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "PostIngestionQualityWorkflowServiceTest"
+        },
+        {
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "PlatformInfraClientTest"
+        },
+        {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "PostIngestionQualityWorkflowRetrySchedulerTest"
+        },
+        {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "PostIngestionQualitySchedulingConfigurationTest"
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "PlatformInfraClientManagedFileTest"
+        },
+        {
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "name": "PlatformInfraClientModelTargetTest"
+        }
+      ]
+    }
+  ],
+  "totalTests": 617,
+  "coverage": [
+    {
+      "class": "com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService$Delivery",
+      "counters": [
+        {
+          "type": "LINE",
+          "missed": "0",
+          "covered": "1"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService$NativeDelivery",
+      "counters": [
+        {
+          "type": "LINE",
+          "missed": "0",
+          "covered": "1"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService$Receipt",
+      "counters": [
+        {
+          "type": "LINE",
+          "missed": "0",
+          "covered": "2"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService$1",
+      "counters": [
+        {
+          "type": "LINE",
+          "missed": "0",
+          "covered": "1"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService",
+      "counters": [
+        {
+          "type": "BRANCH",
+          "missed": "21",
+          "covered": "59"
+        },
+        {
+          "type": "LINE",
+          "missed": "9",
+          "covered": "111"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/security/ServiceDependencyAuthenticationFilter",
+      "counters": [
+        {
+          "type": "BRANCH",
+          "missed": "52",
+          "covered": "172"
+        },
+        {
+          "type": "LINE",
+          "missed": "17",
+          "covered": "177"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource$DatasetName",
+      "counters": [
+        {
+          "type": "LINE",
+          "missed": "0",
+          "covered": "1"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource",
+      "counters": [
+        {
+          "type": "BRANCH",
+          "missed": "64",
+          "covered": "94"
+        },
+        {
+          "type": "LINE",
+          "missed": "65",
+          "covered": "210"
+        }
+      ]
+    },
+    {
+      "class": "com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource$DatasetResolution",
+      "counters": [
+        {
+          "type": "LINE",
+          "missed": "0",
+          "covered": "1"
+        }
+      ]
+    }
+  ],
+  "preEditImpact": [
+    {
+      "evidence": "f2-native-lineage-error-boundary-impact.json",
+      "target": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.syncExecutionLineageQuietly#2",
+      "risk": "LOW",
+      "summary": {
+        "direct": 4,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-helper-impact.json",
+      "target": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java:OpenLineageReceiverResource.upsertJob#6",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-helper-impact.json",
+      "target": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java:PlatformInfraClient.openLineageEventTime#1",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java:OpenLineageReceiverResource",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/ServiceDependencyAuthenticationFilter.java:ServiceDependencyAuthenticationFilter",
+      "risk": "LOW",
+      "summary": {
+        "direct": 3,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService.java:IngestionLineageDeliveryService",
+      "risk": "LOW",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java:PlatformInfraClient.emitIngestionOpenLineageEvent#2",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java:PlatformInfraClient.openLineageJobName#1",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/security/ServiceDependencyAuthenticationFilterTest.java:ServiceDependencyAuthenticationFilterTest",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResourceTest.java:OpenLineageReceiverResourceTest",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/IngestionLineageReceiptPostgresIT.java:IngestionLineageReceiptPostgresIT",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-preedit-impact.json",
+      "target": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClientTest.java:PlatformInfraClientTest",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      }
+    },
+    {
+      "evidence": "f2-native-lineage-run-id-impact.json",
+      "target": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java:PlatformInfraClient.openLineageRunId#1",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      }
+    }
+  ],
+  "graphPrecommit": "graph-native-lineage-precommit-20261116.json",
+  "graphLimits": [
+    "UNKNOWN external HTTP callers corroborated by source and service/method permission tests",
+    "Global process/call extraction limits mean zero processes is not unaffected",
+    "FTS availability reported with final index; named graph and own Java hashes checked"
+  ],
+  "remaining": [
+    "durable producer intent and independent worker",
+    "manual recovery and frontend status",
+    "full real catalog writer and HTTP integration",
+    "legacy API inner mapping order under imported history"
+  ],
+  "stages": {
+    "sourceTests": "PASS",
+    "formalBuildPackage": "NOT_RUN",
+    "deployment": "NOT_RUN",
+    "realPageAcceptance": "NOT_RUN",
+    "siteBusinessAcceptance": "NOT_RUN"
+  },
+  "substitutions": [
+    "same-transaction SQL writer probes in PG receiver tests",
+    "MockRestServiceServer for outbound HTTP",
+    "original mapping and lineage algorithms separately unit tested"
+  ],
+  "graphIndex": {
+    "indexedAt": "2026-11-16T03:20:59.130Z",
+    "capabilities": {
+      "graph": {
+        "provider": "ladybugdb",
+        "status": "available"
+      },
+      "fts": {
+        "provider": "ladybugdb-fts",
+        "status": "unavailable",
+        "skipReason": "disabled-by-flag"
+      },
+      "vectorSearch": {
+        "provider": "ladybugdb-vector",
+        "status": "unavailable",
+        "exactScanLimit": 10000
+      }
+    },
+    "ownJavaSourceHashesMatched": 10,
+    "recovery": "Discarded inconsistent incremental index results; forced full rebuild with skip-fts; exact UID impacts restored",
+    "namedImpacts": [
+      {
+        "name": "IngestionLineageDeliveryService",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService.java:IngestionLineageDeliveryService",
+            "name": "IngestionLineageDeliveryService",
+            "type": "Class",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/IngestionLineageDeliveryService.java",
+            "bean": {
+              "framework": "spring",
+              "role": "service",
+              "annotation": "org.springframework.stereotype.Service"
+            }
+          },
+          "direction": "upstream",
+          "impactedCount": 4,
+          "risk": "LOW",
+          "riskSharedAxes": "LOW",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 4,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {
+            "1": 4
+          },
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogLineageResource.java:CatalogLineageResource.CatalogLineageResource#10",
+                "name": "CatalogLineageResource",
+                "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogLineageResource.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java:OpenLineageReceiverResource.OpenLineageReceiverResource#6",
+                "name": "OpenLineageReceiverResource",
+                "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogLineageResource.java",
+                "name": "CatalogLineageResource.java",
+                "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogLineageResource.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java",
+                "name": "OpenLineageReceiverResource.java",
+                "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "OpenLineageReceiverResource",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java:OpenLineageReceiverResource",
+            "name": "OpenLineageReceiverResource",
+            "type": "Class",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java",
+            "bean": {
+              "framework": "spring",
+              "role": "rest-controller",
+              "annotation": "org.springframework.web.bind.annotation.RestController"
+            },
+            "aop": {
+              "framework": "spring",
+              "proxied": "possible",
+              "behaviors": [
+                {
+                  "annotation": "org.springframework.transaction.annotation.Transactional",
+                  "behavior": "transactional",
+                  "declaredOn": "class",
+                  "activation": "unknown",
+                  "evidenceId": "CodeElement:spring-aop:Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java:OpenLineageReceiverResource:38:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+                }
+              ],
+              "advices": [],
+              "resolvedPointcuts": [],
+              "unresolvedPointcuts": []
+            }
+          },
+          "direction": "upstream",
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+          "epistemic": "exact",
+          "summary": {
+            "direct": 0,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {},
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {}
+        }
+      },
+      {
+        "name": "ServiceDependencyAuthenticationFilter",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/ServiceDependencyAuthenticationFilter.java:ServiceDependencyAuthenticationFilter",
+            "name": "ServiceDependencyAuthenticationFilter",
+            "type": "Class",
+            "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/ServiceDependencyAuthenticationFilter.java"
+          },
+          "direction": "upstream",
+          "impactedCount": 4,
+          "risk": "LOW",
+          "riskSharedAxes": "LOW",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 3,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {
+            "1": 3,
+            "2": 1
+          },
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/SecurityConfiguration.java",
+                "name": "SecurityConfiguration.java",
+                "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/SecurityConfiguration.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:worklog/v2.2.3/audit/2026-09-12-01-architecture-audit.md",
+                "name": "2026-09-12-01-architecture-audit.md",
+                "filePath": "worklog/v2.2.3/audit/2026-09-12-01-architecture-audit.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/SecurityConfiguration.java:SecurityConfiguration.serviceDependencyAuthenticationFilter#2",
+                "name": "serviceDependencyAuthenticationFilter",
+                "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/SecurityConfiguration.java",
+                "relationType": "CALLS",
+                "confidence": 0.85,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.3/audit/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.3/audit/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "IngestionAccessContractService",
+        "result": {
+          "target": {
+            "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractService.java:IngestionAccessContractService",
+            "name": "IngestionAccessContractService",
+            "type": "Class",
+            "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractService.java",
+            "bean": {
+              "framework": "spring",
+              "role": "service",
+              "annotation": "org.springframework.stereotype.Service"
+            },
+            "aop": {
+              "framework": "spring",
+              "proxied": "possible",
+              "behaviors": [
+                {
+                  "annotation": "org.springframework.transaction.annotation.Transactional",
+                  "behavior": "transactional",
+                  "declaredOn": "class",
+                  "activation": "unknown",
+                  "evidenceId": "CodeElement:spring-aop:Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractService.java:IngestionAccessContractService:45:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+                }
+              ],
+              "advices": [],
+              "resolvedPointcuts": [],
+              "unresolvedPointcuts": []
+            }
+          },
+          "direction": "upstream",
+          "impactedCount": 14,
+          "risk": "MEDIUM",
+          "riskSharedAxes": "MEDIUM",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "epistemic": "exact",
+          "summary": {
+            "direct": 10,
+            "processes_affected": 0,
+            "modules_affected": 1
+          },
+          "byDepthCounts": {
+            "1": 10,
+            "2": 2,
+            "3": 2
+          },
+          "affected_processes": [],
+          "affected_modules": [
+            {
+              "name": "Service",
+              "hits": 1,
+              "impact": "direct"
+            }
+          ],
+          "byDepth": {
+            "1": [
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java:IngestionExecutionCommandService.IngestionExecutionCommandService#7",
+                "name": "IngestionExecutionCommandService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskSecretMigrationService.java:IngestionTaskSecretMigrationService.IngestionTaskSecretMigrationService#8",
+                "name": "IngestionTaskSecretMigrationService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskSecretMigrationService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService.java:IngestionHistorySyncService.IngestionHistorySyncService#8",
+                "name": "IngestionHistorySyncService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "name": "AirflowExecutionSyncService.java",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService.java",
+                "name": "IngestionHistorySyncService.java",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskQueryService.java:IngestionTaskQueryService.setAccessContractService#1",
+                "name": "setAccessContractService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskQueryService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.setAccessContractService#1",
+                "name": "setAccessContractService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.setAccessContractService#1",
+                "name": "setAccessContractService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionPreCheckResource.java:IngestionPreCheckResource.setAccessContractService#1",
+                "name": "setAccessContractService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionPreCheckResource.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 1,
+                "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java:IngestionTaskResource.setAccessContractService#1",
+                "name": "setAccessContractService",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+                "relationType": "ACCESSES",
+                "confidence": 1,
+                "processes": []
+              }
+            ],
+            "2": [
+              {
+                "depth": 2,
+                "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionHistorySyncResource.java",
+                "name": "IngestionHistorySyncResource.java",
+                "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionHistorySyncResource.java",
+                "relationType": "IMPORTS",
+                "confidence": 1,
+                "processes": []
+              },
+              {
+                "depth": 2,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "name": "02-data-ingestion-stability-review-20261113.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ],
+            "3": [
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "name": "capability-and-design.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              },
+              {
+                "depth": 3,
+                "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "name": "README.md",
+                "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                "relationType": "IMPORTS",
+                "confidence": 0.8,
+                "processes": []
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

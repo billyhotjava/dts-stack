@@ -1862,18 +1862,18 @@ public class IngestionTaskService {
                     log.debug("API OpenLineage event skipped or not emitted for task {} execution {}", task.getId(), execution.getId());
                 }
             }
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn(
-                "Failed to sync ingestion execution lineage for task {} execution {}: {}",
+                "Failed to sync ingestion execution lineage for task {} execution {} errorType={}",
                 task.getId(),
                 execution.getId(),
-                ex.getMessage()
+                ex.getClass().getSimpleName()
             );
             auditService.auditAction(
                 "INGESTION_LINEAGE_SYNC",
                 AuditStage.FAIL,
                 task.getName(),
-                lineageFailureMeta(task, execution, ex.getMessage())
+                lineageFailureMeta(task, execution, ex.getClass().getSimpleName())
             );
         }
     }

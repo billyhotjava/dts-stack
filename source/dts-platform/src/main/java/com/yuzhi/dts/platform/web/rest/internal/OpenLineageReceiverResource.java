@@ -22,6 +22,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import com.yuzhi.dts.platform.service.etl.IngestionLineageDeliveryService;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,23 +47,26 @@ public class OpenLineageReceiverResource {
     private final CatalogLineageJobRepository lineageJobRepository;
     private final CatalogClassificationService classificationService;
     private final CatalogClassificationPropagationJobService propagationJobService;
+    private final IngestionLineageDeliveryService deliveryService;
 
     public OpenLineageReceiverResource(
         CatalogDatasetRepository datasetRepository,
         CatalogDatasetLineageRepository lineageRepository,
         CatalogLineageJobRepository lineageJobRepository,
         CatalogClassificationService classificationService,
-        CatalogClassificationPropagationJobService propagationJobService
+        CatalogClassificationPropagationJobService propagationJobService,
+        IngestionLineageDeliveryService deliveryService
     ) {
         this.datasetRepository = datasetRepository;
         this.lineageRepository = lineageRepository;
         this.lineageJobRepository = lineageJobRepository;
         this.classificationService = classificationService;
         this.propagationJobService = propagationJobService;
+        this.deliveryService = deliveryService;
     }
 
     @PostMapping("/openlineage")
-    @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
+    @PreAuthorize("(" + CATALOG_MAINTAINER_EXPRESSION + ") or (hasAuthority('" + AuthoritiesConstants.SERVICE_INTERNAL + "') and authentication.name == 'service:dts-ingestion')")
     public ResponseEntity<Map<String, Object>> receive(@RequestBody Map<String, Object> payload) {
         Map<String, Object> jobPayload = payloadMap(payload.get("job"));
         Map<String, Object> runPayload = payloadMap(payload.get("run"));
@@ -71,7 +76,20 @@ public class OpenLineageReceiverResource {
         String runId = firstNonBlank(stringValue(runPayload.get("runId")), stringValue(runPayload.get("run_id")), null);
         Instant observedAt = parseInstant(firstNonBlank(stringValue(payload.get("eventTime")), stringValue(payload.get("event_time")), null));
 
-        CatalogLineageJob job = upsertJob(namespace, jobName, runId, eventType, observedAt, payload);
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean ingestion = authentication != null && authentication.isAuthenticated()
+            && "service:dts-ingestion".equals(authentication.getName())
+            && authentication.getAuthorities().stream().anyMatch(it -> AuthoritiesConstants.SERVICE_INTERNAL.equals(it.getAuthority()));
+        boolean reserved = safeKey("dts-ingestion").equals(safeKey(namespace));
+        if (reserved != ingestion) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
+                "接入运行血缘仅允许接入服务在自己的命名空间提交");
+        }
+        var delivery = ingestion ? deliveryService.beginOpenLineage(payload) : null;
+        if (delivery != null && delivery.cachedResponse() != null) {
+            return ResponseEntity.ok(delivery.cachedResponse());
+        }
+        CatalogLineageJob job = upsertJob(namespace, jobName, runId, eventType, observedAt, payload, delivery);
         List<DatasetResolution> inputs = resolveDatasets(listOfMaps(payload.get("inputs")), "UPSTREAM", jobName, runId);
         List<DatasetResolution> outputs = resolveDatasets(listOfMaps(payload.get("outputs")), "DOWNSTREAM", jobName, runId);
 
@@ -99,7 +117,7 @@ public class OpenLineageReceiverResource {
                 lineage.setUpstreamAssetType("DATASET");
                 lineage.setDownstreamAssetType("DATASET");
                 lineage.setDirection("UPSTREAM_TO_DOWNSTREAM");
-                lineage.setProjectName(jobName);
+                lineage.setProjectName(job.getName());
                 lineage.setLineageJobId(job.getId());
                 lineage.setVerificationStatus(verificationStatus(eventType));
                 lineage.setLastExecutionId(runId);
@@ -154,18 +172,22 @@ public class OpenLineageReceiverResource {
         result.put("propagationEnqueued", propagationEnqueued);
         result.put("eventType", eventType);
         result.put("runId", runId);
+        if (delivery != null) {
+            result.put("deliveryStatus", "REGISTERED");
+            deliveryService.completeOpenLineage(delivery, result);
+        }
         return ResponseEntity.ok(result);
     }
 
-    private CatalogLineageJob upsertJob(String namespace, String jobName, String runId, String eventType, Instant observedAt, Map<String, Object> payload) {
+    private CatalogLineageJob upsertJob(String namespace, String jobName, String runId, String eventType, Instant observedAt, Map<String, Object> payload, IngestionLineageDeliveryService.NativeDelivery delivery) {
         String jobKey = "OPENLINEAGE:" + safeKey(namespace) + ":" + safeKey(jobName);
         CatalogLineageJob job = lineageJobRepository.findByJobKey(jobKey).orElseGet(CatalogLineageJob::new);
         job.setJobKey(jobKey);
-        job.setName(truncate(jobName, 256));
-        job.setJobType("AIRFLOW_DAG");
+        job.setName(truncate(delivery == null ? jobName : delivery.taskName(), 256));
+        job.setJobType(delivery == null ? "AIRFLOW_DAG" : delivery.jobType());
         job.setEngine("OPENLINEAGE");
         job.setRelationType(RELATION_AIRFLOW);
-        job.setProjectName(jobName);
+        job.setProjectName(job.getName());
         job.setExternalId(runId);
         job.setStatus(verificationStatus(eventType).toLowerCase(Locale.ROOT));
         job.setLastExecutionId(runId);

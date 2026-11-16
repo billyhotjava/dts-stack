@@ -128,7 +128,8 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                 || isPost(method, path, "/api/internal/rollback-invalidation/completions")
                 || isPost(method, path, "/api/governance/quality/pre-check")
                 || isPost(method, path, "/api/governance/quality/runs")
-                || isPost(method, path, "/api/catalog/lineage/ingestion-executions");
+                || isPost(method, path, "/api/catalog/lineage/ingestion-executions")
+                || isPost(method, path, "/api/internal/lineage/openlineage");
         }
         if ("dts-analytics".equals(service)) {
             return isGet(method, path, "/api/infra/data-sources")
