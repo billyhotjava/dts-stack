@@ -26,6 +26,12 @@ final class ManagedExcelRowPlan {
             throw new IllegalStateException("FILE_ROW_REFERENCE_COLUMNS_REQUIRED");
         }
         String rowColumn = "\"" + DtsOdsTechnicalColumns.ROW_NUMBER + "\"";
+        ((Map<String, Object>) readerParameters).put("sourceRowNumberKind", "WORKSHEET_ROW");
+        ((Map<String, Object>) readerParameters).put("sourceRowNumberContractVersion", 1);
+        ((Map<String, Object>) readerParameters).put("sourceLimits", Map.of(
+            "maxBytes", FileParsingLimits.EXCEL_BYTES,
+            "maxExpandedBytes", FileParsingLimits.MAX_EXPANDED_EXCEL_BYTES,
+            "maxZipEntries", FileParsingLimits.MAX_EXCEL_ZIP_ENTRIES));
         var result = new ArrayList<Object>(columns);
         if (columns.size() == sourceColumns.size() + 1 && rowColumn.equals(columns.getLast())) {
             ((Map<String, Object>) readerParameters).put("includeSourceRowNumber", true);

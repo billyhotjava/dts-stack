@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.service.etl.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -64,7 +65,7 @@ class ApiIngestionExecutorTest {
 
             assertThatThrownBy(() -> executor.execute(plan, task, execution(101L)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("正在执行");
+                .hasMessageContaining("仍有工作线程");
 
             release.countDown();
             assertThat(first.get(5, TimeUnit.SECONDS).rowsWritten()).isEqualTo(1L);
@@ -119,9 +120,9 @@ class ApiIngestionExecutorTest {
         assertThat(result.rowsWritten()).isZero();
         assertThat(result.metrics())
             .containsEntry("rowsRead", 2L)
-            .containsEntry("resources", 1)
+            .containsEntry("resources", 1L)
             .containsEntry("resourceCount", 1)
-            .containsEntry("pages", 1);
+            .containsEntry("pages", 1L);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> resourceStats = (List<Map<String, Object>>) result.metrics().get("resourceStats");
         assertThat(resourceStats).hasSize(1);
@@ -136,7 +137,7 @@ class ApiIngestionExecutorTest {
     void execute_shouldRunRawLandingAfterHttpFetchAndReportRowsWritten() throws Exception {
         startServer(exchange -> write(exchange, 200, "{\"data\":{\"items\":[{\"id\":1},{\"id\":2}]}}"));
         ApiRawLandingService rawLandingService = mock(ApiRawLandingService.class);
-        when(rawLandingService.land(any(), any(), any(), any()))
+        when(landingSession(rawLandingService).publish(any()))
             .thenReturn(new ApiRawLandingService.LandingResult(2L, List.of(), Map.of("orders.rowsWritten", 2L)));
         ApiIngestionExecutor executor = new ApiIngestionExecutor(engine(), rawLandingService);
 
@@ -145,29 +146,20 @@ class ApiIngestionExecutorTest {
         assertThat(result.rowsRead()).isEqualTo(2L);
         assertThat(result.rowsWritten()).isEqualTo(2L);
         assertThat(result.metrics()).containsEntry("rowsWritten", 2L).containsEntry("orders.rowsWritten", 2L);
-        verify(rawLandingService).land(any(), any(), any(), any());
+        verify(rawLandingService).openSession(any(), any(), any(), any(), anyMap());
     }
 
     @Test
     void execute_shouldMarkFailedResourceWhenRawLandingReportsPartialFailure() throws Exception {
         startServer(exchange -> write(exchange, 200, "{\"data\":{\"items\":[{\"id\":1}]}}"));
         ApiRawLandingService rawLandingService = mock(ApiRawLandingService.class);
-        when(rawLandingService.land(any(), any(), any(), any()))
-            .thenReturn(new ApiRawLandingService.LandingResult(0L, List.of("orders"), Map.of("orders.error", "ddl failed")));
+        var session = landingSession(rawLandingService);
         ApiIngestionExecutor executor = new ApiIngestionExecutor(engine(), rawLandingService);
 
-        ApiIngestionResult result = executor.execute(httpPlan(), task(10L), execution(100L));
-
-        assertThat(result.success()).isFalse();
-        assertThat(result.errorMessage()).contains("orders");
-        assertThat(result.metrics()).containsEntry("failedResources", List.of("orders"));
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> resourceStats = (List<Map<String, Object>>) result.metrics().get("resourceStats");
-        assertThat(resourceStats).hasSize(1);
-        assertThat(resourceStats.get(0))
-            .containsEntry("resourceId", "orders")
-            .containsEntry("status", "FAILED")
-            .containsEntry("rowsRead", 1L);
+        when(session.publish(any())).thenThrow(new IllegalStateException("API_RESOURCE_PUBLICATION_FAILED: orders"));
+        assertThatThrownBy(() -> executor.execute(httpPlan(), task(10L), execution(100L)))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("orders");
+        verify(session).close();
     }
 
     @Test
@@ -178,7 +170,7 @@ class ApiIngestionExecutorTest {
             write(exchange, 200, "{\"data\":{\"items\":[]}}");
         });
         ApiRawLandingService rawLandingService = mock(ApiRawLandingService.class);
-        when(rawLandingService.land(any(), any(), any(), any()))
+        when(landingSession(rawLandingService).publish(any()))
             .thenReturn(new ApiRawLandingService.LandingResult(0L, List.of(), Map.of()));
         ApiIngestionExecutor executor = new ApiIngestionExecutor(engine(), rawLandingService);
         IngestionExecution execution = execution(100L);
@@ -203,7 +195,7 @@ class ApiIngestionExecutorTest {
         });
         ApiRawLandingService rawLandingService = mock(ApiRawLandingService.class);
         when(rawLandingService.loadCheckpoints(any(), any())).thenReturn(Map.of("orders", "2026-01-05T00:00:00Z"));
-        when(rawLandingService.land(any(), any(), any(), any()))
+        when(landingSession(rawLandingService).publish(any()))
             .thenReturn(new ApiRawLandingService.LandingResult(0L, List.of(), Map.of()));
         ApiIngestionExecutor executor = new ApiIngestionExecutor(engine(), rawLandingService);
 
@@ -479,6 +471,12 @@ class ApiIngestionExecutorTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", handler);
         server.start();
+    }
+
+    private ApiRawLandingService.LandingSession landingSession(ApiRawLandingService landing) throws Exception {
+        var session = mock(ApiRawLandingService.LandingSession.class, org.mockito.Mockito.withSettings().mockMaker(org.mockito.MockMakers.INLINE));
+        when(landing.openSession(any(), any(), any(), any(), anyMap())).thenReturn(session);
+        return session;
     }
 
     private ApiHttpEngine engine() {

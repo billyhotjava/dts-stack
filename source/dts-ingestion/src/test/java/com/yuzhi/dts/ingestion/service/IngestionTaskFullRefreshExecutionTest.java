@@ -2,8 +2,12 @@ package com.yuzhi.dts.ingestion.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -156,6 +160,17 @@ class IngestionTaskFullRefreshExecutionTest {
             transactionManager,
             Runnable::run
         );
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "atomicModelRefresh",
+            mock(com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshService.class));
+        var admission = mock(IngestionResourceAdmission.class);
+        lenient().when(admission.submit(any(), any())).thenReturn(true);
+        lenient().when(admission.dispatch(any())).thenReturn(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "resourceAdmission", admission);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "runtimeArtifacts",
+            mock(com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "fileExecutionSources",
+            mock(com.yuzhi.dts.ingestion.service.etl.FileExecutionSourceService.class));
+
 
         // Initialize transaction synchronization for unit tests (execute() registers a post-commit hook)
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -177,7 +192,10 @@ class IngestionTaskFullRefreshExecutionTest {
                 return new AddaxJobService.AddaxJobResult(runtime.getName(), path, Map.of());
             });
 
-        org.mockito.Mockito.lenient().when(airflowAdapter.isEnabled()).thenReturn(false);
+        lenient().when(airflowDagService.managedDagsDirectory()).thenReturn(java.nio.file.Path.of("/task-dags"));
+        org.mockito.Mockito.lenient().when(airflowAdapter.isEnabled()).thenReturn(true);
+        org.mockito.Mockito.lenient().when(airflowAdapter.triggerIfRequested(any(), anyMap(), eq(true), anyString()))
+            .thenAnswer(inv -> Map.of("status", "triggered", "payload", Map.of("dag_run_id", inv.getArgument(3))));
         when(taskRepository.save(any(IngestionTask.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // Track saved executions so findById can return them in the async trigger phase
@@ -246,7 +264,7 @@ class IngestionTaskFullRefreshExecutionTest {
         task.setAddaxJobPath(null);
 
         when(taskRepository.findById(102L)).thenReturn(Optional.of(task));
-        when(fileUploadService.verifyManagedUpload("file-102", fileChecksum()))
+        when(fileUploadService.verifyManagedUpload(eq("file-102"), eq(fileChecksum()), any()))
             .thenReturn(new FileUploadService.ManagedUpload("file-102", "/tmp/file-102.csv", "/opt/addax/jobs/uploads/file-102.csv", fileChecksum()));
         when(addaxJobService.createJobFromTask(eq(task), eq(null), eq(null), any(Map.class), any(Map.class)))
             .thenReturn(new AddaxJobService.AddaxJobResult("job.json", "/tmp/file-job.json", Map.of()));
@@ -279,7 +297,7 @@ class IngestionTaskFullRefreshExecutionTest {
 
         when(taskRepository.findByIdForUpdate(106L)).thenReturn(Optional.of(task));
         when(taskRepository.findById(106L)).thenReturn(Optional.of(task));
-        when(fileUploadService.verifyManagedUpload("file-106", fileChecksum()))
+        when(fileUploadService.verifyManagedUpload(eq("file-106"), eq(fileChecksum()), any()))
             .thenReturn(new FileUploadService.ManagedUpload(
                 "file-106",
                 "/tmp/file-106.xlsx",
@@ -316,12 +334,14 @@ class IngestionTaskFullRefreshExecutionTest {
         task.setSourceConfig(sourceConfig);
 
         when(taskRepository.findById(104L)).thenReturn(Optional.of(task));
-        when(fileUploadService.verifyManagedUpload("file-104", fileChecksum()))
-            .thenReturn(new FileUploadService.ManagedUpload("file-104", file.toString(), "/opt/addax/jobs/uploads/file-104.xlsx", fileChecksum()));
-        when(fileUploadService.readPlainBytes(file)).thenReturn("x".getBytes(StandardCharsets.UTF_8));
+        when(fileUploadService.verifyManagedUpload(eq("file-104"), eq(fileChecksum()), any()))
+            .thenAnswer(call -> {
+                call.<java.util.function.Consumer<byte[]>>getArgument(2).accept("x".getBytes(StandardCharsets.UTF_8));
+                return new FileUploadService.ManagedUpload("file-104", file.toString(), "/opt/addax/jobs/uploads/file-104.xlsx", fileChecksum());
+            });
         org.mockito.Mockito.doThrow(new IllegalArgumentException("Excel 公式预检失败：A2 公式无法解析 -> 1/0"))
             .when(excelParseService)
-            .validateFormulaCells(any(byte[].class));
+            .validateForExecution(any(byte[].class), org.mockito.ArgumentMatchers.nullable(String.class));
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
 
         service.execute(104L);
@@ -350,12 +370,14 @@ class IngestionTaskFullRefreshExecutionTest {
         task.setSourceConfig(sourceConfig);
 
         when(taskRepository.findById(105L)).thenReturn(Optional.of(task));
-        when(fileUploadService.verifyManagedUpload("file-105", fileChecksum()))
-            .thenReturn(new FileUploadService.ManagedUpload("file-105", managedFile.toString(), "/opt/addax/jobs/uploads/file-105.xlsx", fileChecksum()));
-        when(fileUploadService.readPlainBytes(managedFile)).thenReturn("y".getBytes(StandardCharsets.UTF_8));
+        when(fileUploadService.verifyManagedUpload(eq("file-105"), eq(fileChecksum()), any()))
+            .thenAnswer(call -> {
+                call.<java.util.function.Consumer<byte[]>>getArgument(2).accept("y".getBytes(StandardCharsets.UTF_8));
+                return new FileUploadService.ManagedUpload("file-105", managedFile.toString(), "/opt/addax/jobs/uploads/file-105.xlsx", fileChecksum());
+            });
         org.mockito.Mockito.doThrow(new IllegalArgumentException("Excel 公式预检失败：A2 公式无法解析 -> not_existing_named_range"))
             .when(excelParseService)
-            .validateFormulaCells(any(byte[].class));
+            .validateForExecution(any(byte[].class), org.mockito.ArgumentMatchers.nullable(String.class));
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
 
         service.execute(105L);
@@ -363,7 +385,7 @@ class IngestionTaskFullRefreshExecutionTest {
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        verify(fileUploadService).readPlainBytes(managedFile);
+        verify(fileUploadService, org.mockito.Mockito.atLeastOnce()).verifyManagedUpload(eq("file-105"), eq(fileChecksum()), any());
         verify(fileUploadService, never()).readPlainBytes(clientFile);
         verify(addaxJobService, never()).createJobFromTask(any(), any(), any(), any(), any());
         verify(targetTableProvisioner, never()).ensureTargetTables(any(), any(), any());
@@ -442,7 +464,7 @@ class IngestionTaskFullRefreshExecutionTest {
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        verify(executionRepository, never()).saveAndFlush(any());
+        verify(executionRepository).saveAndFlush(org.mockito.ArgumentMatchers.argThat(run -> run.getPreparationClaimId() != null));
         verify(addaxJobService, never()).createJobFromTask(any(), any(), any(), any(), any());
         org.mockito.Mockito.verifyNoInteractions(targetTableProvisioner);
     }
@@ -535,7 +557,7 @@ class IngestionTaskFullRefreshExecutionTest {
         task.setSourceType(sourceType);
         task.setDestinationType("postgresqlwriter");
         task.setSyncMode(syncMode);
-        task.setAirflowEnabled(false);
+        task.setAirflowEnabled(true);
         task.setCreatedBy("tester");
         task.setLastModifiedBy("tester");
 

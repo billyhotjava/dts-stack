@@ -1045,7 +1045,7 @@ class IngestionTaskResourceTest {
 
     @Test
     void executeTaskAsync_returnsConflictWhenValidationFails() throws Exception {
-        when(ingestionTaskService.validateAsyncExecutionRequest(1L))
+        when(ingestionTaskService.execute(1L))
             .thenThrow(new IllegalStateException("任务仍在运行中，请稍后重试"));
 
         mockMvc.perform(post("/api/ingestion/tasks/1/execute/async"))
@@ -1068,7 +1068,6 @@ class IngestionTaskResourceTest {
         execution.setRevisionNumber(4);
         execution.setEffectiveConfigChecksum("checksum-r4");
         execution.setTargetDatasetId(UUID.fromString("00000000-0000-0000-0000-000000000013"));
-        when(ingestionTaskService.validateAsyncExecutionRequest(1L)).thenReturn(task);
         when(ingestionExecutionSubmissionService.submitCommand(1L, "browser-command-1"))
             .thenReturn(new com.yuzhi.dts.ingestion.service.IngestionExecutionSubmissionService.SubmissionResult(execution, false));
 
@@ -1104,7 +1103,7 @@ class IngestionTaskResourceTest {
     void retryExecutionAsync_returnsNotFoundWhenExecutionIsMissing() throws Exception {
         doThrow(new IllegalArgumentException("Execution not found: 9"))
             .when(ingestionTaskService)
-            .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
+            .retryExecution(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
             .andExpect(status().isNotFound())
@@ -1119,7 +1118,7 @@ class IngestionTaskResourceTest {
     void retryExecutionAsync_doesNotQueueDraftTask() throws Exception {
         doThrow(new IllegalStateException("Task is not in executable status: draft"))
             .when(ingestionTaskService)
-            .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
+            .retryExecution(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
             .andExpect(status().isConflict())
@@ -1134,7 +1133,7 @@ class IngestionTaskResourceTest {
     void retryExecutionAsync_doesNotQueueTaskWithInvalidSeal() throws Exception {
         doThrow(new IllegalStateException("CLASSIFICATION_SEAL_REQUIRED"))
             .when(ingestionTaskService)
-            .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
+            .retryExecution(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
             .andExpect(status().isConflict())
@@ -1149,7 +1148,7 @@ class IngestionTaskResourceTest {
     void retryExecutionAsync_doesNotQueueSuccessfulExecutionForFailedOnly() throws Exception {
         doThrow(new IllegalStateException("仅失败执行可使用 FAILED_ONLY 重试模式"))
             .when(ingestionTaskService)
-            .validateAsyncRetryRequest(1L, 9L, "FAILED_ONLY");
+            .retryExecution(1L, 9L, "FAILED_ONLY");
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))
             .andExpect(status().isConflict())
@@ -1171,8 +1170,7 @@ class IngestionTaskResourceTest {
         IngestionTaskDTO task = new IngestionTaskDTO();
         task.setId(1L);
         task.setName("demo-task");
-        when(ingestionTaskService.validateAsyncExecutionRequest(1L)).thenReturn(task);
-        when(ingestionTaskService.executeAsync(1L))
+        when(ingestionTaskService.execute(1L))
             .thenThrow(new TaskRejectedException("queue is full"));
 
         mockMvc.perform(post("/api/ingestion/tasks/1/execute/async"))
@@ -1184,7 +1182,7 @@ class IngestionTaskResourceTest {
 
     @Test
     void retryExecutionAsync_returnsServiceUnavailableWhenExecutorRejectsSubmission() throws Exception {
-        when(ingestionTaskService.retryExecutionAsync(1L, 9L, "FAILED_ONLY"))
+        when(ingestionTaskService.retryExecution(1L, 9L, "FAILED_ONLY"))
             .thenThrow(new TaskRejectedException("queue is full"));
 
         mockMvc.perform(post("/api/ingestion/tasks/1/executions/9/retry/async"))

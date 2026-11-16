@@ -615,6 +615,21 @@ public class IngestionServiceClient {
         return exchangeObject("/api/ingestion/file-scope-preview", HttpMethod.POST, request, null, restTemplate);
     }
 
+    public ApiResponse<Object> previewRuntimeArtifacts(long taskId, long executionId) {
+        return exchangeObject("/api/ingestion/tasks/" + taskId + "/executions/" + executionId + "/runtime-artifacts",
+            HttpMethod.GET, null, null, restTemplate);
+    }
+
+    public ApiResponse<Object> getExecutionFileSource(long taskId, long executionId) {
+        return exchangeObject("/api/ingestion/tasks/" + taskId + "/executions/" + executionId + "/file-source",
+            HttpMethod.GET, null, null, restTemplate);
+    }
+
+    public ApiResponse<Object> cleanupRuntimeArtifacts(long taskId, long executionId, Object request) {
+        return exchangeObject("/api/ingestion/tasks/" + taskId + "/executions/" + executionId + "/runtime-artifacts/cleanup",
+            HttpMethod.POST, request, null, longRestTemplate);
+    }
+
     public ApiResponse<Object> rollbackExecute(Object request) {
         return exchangeObject("/api/ingestion/rollback/execute", HttpMethod.POST, request, null, longRestTemplate);
     }

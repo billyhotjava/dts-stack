@@ -62,7 +62,7 @@ public class ExcelParseService {
      * as data (S10DC-167).
      */
     public ParseResult parse(java.io.InputStream inputStream, String sheetSelector) throws Exception {
-        try (Workbook workbook = WorkbookFactory.create(FileParsingLimits.bounded(inputStream, FileParsingLimits.EXCEL_BYTES, "Excel"))) {
+        try (var operation = FileParsingLimits.operation(); Workbook workbook = FileParsingLimits.workbook(inputStream)) {
             Sheet sheet = ExcelSheetSupport.resolveSheet(workbook, sheetSelector);
             FileParsingLimits.sheet(sheet);
             if (sheet == null) {
@@ -206,7 +206,7 @@ public class ExcelParseService {
             throw new IllegalArgumentException("Excel 文件为空");
         }
         FileParsingLimits.size(plain.length, "excel");
-        try (Workbook workbook = WorkbookFactory.create(new java.io.ByteArrayInputStream(plain))) {
+        try (var operation = FileParsingLimits.operation(); Workbook workbook = FileParsingLimits.workbook(plain)) {
             FormulaEvaluator evaluator = workbook.getCreationHelper().createFormulaEvaluator();
             for (Sheet sheet : resolveSheetsToValidate(workbook, sheetSelector)) {
                 if (sheet == null) {

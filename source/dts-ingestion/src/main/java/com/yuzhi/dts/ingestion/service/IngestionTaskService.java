@@ -103,8 +103,6 @@ public class IngestionTaskService {
     private static final ZoneId OBSERVABILITY_ZONE = ZoneId.of("Asia/Shanghai");
     private static final DateTimeFormatter OBSERVABILITY_DAY_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final ZoneId GOVERNANCE_DEFAULT_ZONE = ZoneId.of("Asia/Shanghai");
-    private static final Duration GOVERNANCE_QUEUE_MAX_WAIT = Duration.ofSeconds(30);
-    private static final Duration GOVERNANCE_QUEUE_POLL_INTERVAL = Duration.ofSeconds(2);
     private static final List<String> IN_PROGRESS_STATUSES = List.of("running", "preparing", "queued", "cancel_requested");
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -143,6 +141,17 @@ public class IngestionTaskService {
     private com.yuzhi.dts.ingestion.service.etl.ModelBindingRemovalPolicy modelBindingRemovalPolicy;
     private IngestionTaskSecretMigrationService secretMigrationService;
     private IngestionRequiresNewExecutor requiresNewExecutor;
+
+    @Autowired
+    private IngestionResourceAdmission resourceAdmission;
+    private long admissionAfterId;
+    private long admissionThroughId;
+
+    @Autowired
+    private com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService runtimeArtifacts;
+
+    @Autowired
+    private com.yuzhi.dts.ingestion.service.etl.FileExecutionSourceService fileExecutionSources;
     private RollbackRecoveryService rollbackRecoveryService;
     private JdbcMetadataService jdbcMetadataService;
     private com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard;
@@ -794,7 +803,22 @@ public class IngestionTaskService {
         String airflowDagId,
         String airflowRunId
     ) {
-        String mode = normalizeTriggerMode(triggerMode);
+        return executeRevisionSubmission(taskId, batchId, triggerMode, windowStart, windowEnd, column,
+            revisionId, configChecksum, airflowDagId, airflowRunId, true);
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public IngestionExecutionDTO submitScheduledExecution(Long taskId, String batchId, String triggerMode,
+        Instant windowStart, Instant windowEnd, String column, Long revisionId, String configChecksum,
+        String airflowDagId, String airflowRunId) {
+        return executeRevisionSubmission(taskId, batchId, triggerMode, windowStart, windowEnd, column,
+            revisionId, configChecksum, airflowDagId, airflowRunId, false);
+    }
+
+    private IngestionExecutionDTO executeRevisionSubmission(Long taskId, String batchId, String triggerMode,
+        Instant windowStart, Instant windowEnd, String column, Long revisionId, String configChecksum,
+        String airflowDagId, String airflowRunId, boolean apiOnly) {
+        String mode = StringUtils.hasText(triggerMode) ? normalizeTriggerMode(triggerMode) : "SCHEDULED";
         BackfillWindow backfillWindow = null;
         if ("BACKFILL_RANGE".equalsIgnoreCase(mode)
             || windowStart != null
@@ -820,7 +844,7 @@ public class IngestionTaskService {
                 if (existing.isPresent()) {
                     return toExactExistingExecution(existing.orElseThrow(), exactRevision);
                 }
-                return execute(taskId, resolvedMode, resolvedBackfillWindow, batchId, true, exactRevision);
+                return execute(taskId, resolvedMode, resolvedBackfillWindow, batchId, apiOnly, exactRevision);
             });
         } catch (DataIntegrityViolationException duplicate) {
             return inRequiresNewTransaction(() -> executionRepository
@@ -869,6 +893,7 @@ public class IngestionTaskService {
                 execution.setReplaceMode(resolveReplaceMode(runtimeTask, "SCHEDULED"));
                 IngestionExecutionLineageSnapshot.apply(execution, runtimeTask);
                 accessContractService.bindExactRevision(execution, canonicalTask, revisionId, configChecksum);
+                resourceAdmission.observe(execution, runtimeTask);
                 execution = executionRepository.saveAndFlush(execution);
 
                 canonicalTask.setLastExecutionStatus("running");
@@ -889,15 +914,21 @@ public class IngestionTaskService {
     }
 
     /** Scheduled model refreshes use a job generated from this execution's sealed revision. */
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public String scheduledModelRefreshJob(Long executionId) throws Exception {
-        IngestionExecution execution = executionRepository.findById(executionId)
-            .orElseThrow(() -> new IllegalStateException("Scheduled execution not found"));
-        IngestionTask task = accessContractService.materializeExecutionTask(execution.getTask(), execution.getTaskRevisionId());
+        TriggerPreparationWork work = txTemplate.execute(tx -> {
+            var execution = executionRepository.findByIdForUpdate(executionId)
+                .orElseThrow(() -> new IllegalStateException("Scheduled execution not found"));
+            var task = accessContractService.materializeExecutionTask(execution.getTask(), execution.getTaskRevisionId());
+            if (!"running".equalsIgnoreCase(execution.getStatus()))
+                throw new IllegalStateException("MODEL_REFRESH_EXECUTION_NOT_RUNNING");
+            resourceAdmission.requireScheduledSlot(execution, task);
+            return new TriggerPreparationWork(task, execution);
+        });
+        IngestionTask task = work.task();
+        IngestionExecution execution = work.execution();
         if (!com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task)
             || !"full_refresh".equalsIgnoreCase(task.getSyncMode())) return null;
-        if (!"running".equalsIgnoreCase(execution.getStatus()))
-            throw new IllegalStateException("MODEL_REFRESH_EXECUTION_NOT_RUNNING");
         var source = resolveSource(task, null);
         targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
         atomicModelRefresh.prepare(task, execution);
@@ -950,7 +981,8 @@ public class IngestionTaskService {
         if (apiOnly && !isApiSourceTask(task)) {
             throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
         }
-        GovernancePolicy policy = resolveGovernancePolicy(task);
+        if (!isApiSourceTask(task) && !isAirflowEnabled(task))
+            throw new IllegalStateException("INGESTION_EXECUTOR_REQUIRED：数据库和文件采集需要启用调度编排；仅手动执行时请选择手动触发策略");
         BackfillWindow resolvedBackfill = null;
         if (backfillWindow != null) {
             String resolvedColumn = incrementalSyncService.validateBackfillWindow(
@@ -960,15 +992,6 @@ public class IngestionTaskService {
                 backfillWindow.windowEnd()
             );
             resolvedBackfill = new BackfillWindow(resolvedColumn, backfillWindow.windowStart(), backfillWindow.windowEnd());
-        }
-
-        // Phase 1 (synchronous): validate, governance check, create execution record
-        String governanceBlockedReason = evaluateGovernanceBlock(task, policy, null);
-        if (StringUtils.hasText(governanceBlockedReason)) {
-            if (!"QUEUE".equalsIgnoreCase(policy.rejectPolicy())) {
-                throw new RuntimeException("Failed to execute task: " + governanceBlockedReason);
-            }
-            // Queue mode: governance wait happens in the async phase
         }
 
         IngestionExecution execution = new IngestionExecution();
@@ -989,13 +1012,15 @@ public class IngestionTaskService {
             execution.setBackfillWindowEnd(resolvedBackfill.windowEnd());
         }
         execution.setBatchId(resolveBatchId(taskId, requestedBatchId));
-        execution.setExecutionId(
-            exactRevision == null ? "preparing-" + UUID.randomUUID().toString().substring(0, 8) : exactRevision.airflowRunId()
-        );
+        // The Airflow parent is submission identity, not the writer runtime (and may have a 250-character run id).
+        execution.setExecutionId("preparing-" + UUID.randomUUID().toString().substring(0, 8));
         if (exactRevision != null) {
             execution.setAirflowDagId(exactRevision.airflowDagId());
+            execution.setSubmissionDagId(exactRevision.airflowDagId());
+            execution.setSubmissionRunId(exactRevision.airflowRunId());
         }
         IngestionExecutionLineageSnapshot.apply(execution, task);
+        execution.setFileSourceSnapshot(fileExecutionSources.freeze(task));
         if (accessContractService != null) {
             if (exactRevision == null) {
                 accessContractService.bindActiveRevision(execution, canonicalTask);
@@ -1011,6 +1036,8 @@ public class IngestionTaskService {
         execution = exactRevision == null && retryLineage == null
             ? executionRepository.save(execution)
             : executionRepository.saveAndFlush(execution);
+        boolean admitted = resourceAdmission.submit(execution, task);
+        if (admitted) resourceAdmission.dispatch(execution);
 
         canonicalTask.setLastExecutionStatus("preparing");
         taskRepository.save(canonicalTask);
@@ -1019,18 +1046,10 @@ public class IngestionTaskService {
         // Must run AFTER transaction commits so the execution record is visible to the new thread.
         final Long executionId = execution.getId();
         final Long finalTaskId = taskId;
-        final GovernancePolicy finalPolicy = policy;
-        final String finalGovernanceBlockedReason = governanceBlockedReason;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                CompletableFuture.runAsync(() -> {
-                    try {
-                        executeAirflowTriggerPhase(finalTaskId, executionId, finalPolicy, finalGovernanceBlockedReason);
-                    } catch (Exception ex) {
-                        log.error("Async trigger phase failed for task {} execution {}: {}", finalTaskId, executionId, ex.getMessage(), ex);
-                    }
-                }, ingestionTaskExecutor);
+                if (admitted) dispatchPreparation(finalTaskId, executionId);
             }
         });
 
@@ -1043,23 +1062,14 @@ public class IngestionTaskService {
      * a metadata transaction; TransactionTemplate persists the claim, launch identity
      * and final observation in separate transactions.
      */
-    private void executeAirflowTriggerPhase(
-        Long taskId,
-        Long executionId,
-        GovernancePolicy policy,
-        String governanceBlockedReason
-    ) {
-        Boolean cancelled = txTemplate.execute(status -> executionRepository.findById(executionId)
-            .map(IngestionExecution::getStatus)
-            .map(value -> statusEquals(value, "cancelled") || statusEquals(value, "cancel_requested"))
-            .orElse(true));
-        if (Boolean.TRUE.equals(cancelled)) {
-            log.info("Execution {} was cancelled before background claim", executionId);
-            return;
-        }
+    private void executeAirflowTriggerPhase(Long taskId, Long executionId) {
+        TriggerPreparationWork claimed = txTemplate.execute(tx -> claimTriggerPreparation(taskId, executionId, null));
+        if (claimed == null) return;
+        GovernancePolicy policy = resolveGovernancePolicy(claimed.task());
+        try {
         ApiExecutionWork apiWork = txTemplate.execute(status -> loadApiExecutionWork(taskId, executionId));
         if (apiWork != null) {
-            executeApiTriggerPhase(apiWork, policy, governanceBlockedReason);
+            executeApiTriggerPhase(apiWork);
             return;
         }
         JdbcIncrementalWork initial = txTemplate.execute(status -> loadJdbcIncrementalWork(taskId, executionId));
@@ -1086,7 +1096,62 @@ public class IngestionTaskService {
                 return;
             }
         }
-        doExecuteAirflowTriggerPhase(taskId, executionId, policy, governanceBlockedReason, prepared);
+        doExecuteAirflowTriggerPhase(taskId, executionId, policy, prepared,
+            prepared == null ? claimed : new TriggerPreparationWork(prepared.task(), prepared.execution()));
+        } finally {
+            completeCancelledPreparation(executionId, claimed.execution().getPreparationClaimId());
+        }
+    }
+
+    private void dispatchPreparation(Long taskId, Long executionId) {
+        try {
+            ingestionTaskExecutor.execute(() -> {
+                try {
+                    executeAirflowTriggerPhase(taskId, executionId);
+                } catch (RuntimeException failure) {
+                    txTemplate.executeWithoutResult(tx -> executionRepository.findByIdForUpdate(executionId).ifPresent(current -> {
+                        if (statusEquals(current.getStatus(), "preparing") && current.getRuntimeControlSnapshot() == null
+                            && current.getStartTime() == null)
+                            markExecutionFailed(current, current.getTask(), extractFailureMessage(failure));
+                    }));
+                    log.error("event=execution_preparation_failed task={} execution={}", taskId, executionId, failure);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException overloaded) {
+            inRequiresNewTransaction(() -> {
+                executionRepository.findByIdForUpdate(executionId).ifPresent(resourceAdmission::dispatchRejected);
+                return null;
+            });
+        }
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(scheduler = "ingestionAdmissionScheduler",
+        fixedDelayString = "${dts.ingestion.admission.dispatch-interval-ms:1000}")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void dispatchWaitingExecutions() {
+        if (admissionAfterId >= admissionThroughId) {
+            admissionAfterId = 0;
+            admissionThroughId = executionRepository.findMaxPreparingExecutionId();
+        }
+        var candidates = txTemplate.execute(tx -> executionRepository.findAwaitingAdmission(
+            Instant.now().minusSeconds(10).toString(), admissionAfterId, admissionThroughId, PageRequest.of(0, 50)).stream()
+            .map(IngestionExecution::getId).toList());
+        if (candidates.isEmpty()) { admissionAfterId = admissionThroughId; return; }
+        for (Long executionId : candidates) {
+            admissionAfterId = executionId;
+            try {
+                Long taskId = txTemplate.execute(tx -> {
+                    var current = executionRepository.findByIdForUpdate(executionId).orElse(null);
+                    if (current == null || !resourceAdmission.dispatch(current)) return null;
+                    return current.getTask().getId();
+                });
+                if (taskId != null) dispatchPreparation(taskId, executionId);
+            } catch (RuntimeException failure) {
+                // The failed reservation transaction has ended. Other queued executions still get a turn.
+                log.warn("event=ingestion_admission_dispatch_failed execution={} error_type={}",
+                    executionId, failure.getClass().getSimpleName());
+            }
+        }
     }
 
     private ApiExecutionWork loadApiExecutionWork(Long taskId, Long executionId) {
@@ -1101,32 +1166,13 @@ public class IngestionTaskService {
             : null;
     }
 
-    private void executeApiTriggerPhase(
-        ApiExecutionWork initialWork,
-        GovernancePolicy policy,
-        String governanceBlockedReason
-    ) {
+    private void executeApiTriggerPhase(ApiExecutionWork initialWork) {
         Long taskId = initialWork.task().getId();
         Long executionId = initialWork.execution().getId();
         IngestionTask runtimeTask = initialWork.task();
         boolean executionSucceeded = false;
         boolean targetCommitted = false;
         try {
-            if (StringUtils.hasText(governanceBlockedReason) && "QUEUE".equalsIgnoreCase(policy.rejectPolicy())) {
-                boolean ready = waitForGovernanceSlot(
-                    runtimeTask,
-                    policy,
-                    executionId,
-                    GOVERNANCE_QUEUE_MAX_WAIT,
-                    GOVERNANCE_QUEUE_POLL_INTERVAL
-                );
-                if (!ready) {
-                    throw new IllegalStateException(
-                        "触发治理队列等待超时(" + GOVERNANCE_QUEUE_MAX_WAIT.toSeconds() + "s)：" + governanceBlockedReason
-                    );
-                }
-            }
-
             ApiExecutionWork claimed = txTemplate.execute(status -> claimApiExecution(taskId, executionId));
             if (claimed == null) {
                 throw new IllegalStateException("API execution claim returned no result");
@@ -1196,6 +1242,7 @@ public class IngestionTaskService {
             .orElseThrow(() -> new IllegalStateException("API ingestion task not found: " + taskId));
         entityManager.refresh(canonicalTask, LockModeType.PESSIMISTIC_WRITE);
         requireActiveProductionTask(canonicalTask);
+        boolean latestAttempt = !executionRepository.existsLaterAttempt(taskId, executionId);
         if (!statusEquals(execution.getStatus(), "preparing")) {
             throw new IllegalStateException("API execution is not claimable: " + execution.getStatus());
         }
@@ -1205,13 +1252,15 @@ public class IngestionTaskService {
         }
         execution.setExecutionId("api-" + UUID.randomUUID().toString().substring(0, 8));
         execution.setRuntimeControlSnapshot(OBJECT_MAPPER.createObjectNode().put("apiCommitReceiptVersion", 1));
-        execution.setPreparationClaimId(UUID.randomUUID());
+        if (execution.getPreparationClaimId() == null) execution.setPreparationClaimId(UUID.randomUUID());
         execution.setStatus("running");
         execution.setStartTime(Instant.now());
         executionRepository.save(execution);
-        canonicalTask.setLastExecutedAt(execution.getStartTime());
-        canonicalTask.setLastExecutionStatus("running");
-        taskRepository.save(canonicalTask);
+        if (latestAttempt) {
+            canonicalTask.setLastExecutedAt(execution.getStartTime());
+            canonicalTask.setLastExecutionStatus("running");
+            taskRepository.save(canonicalTask);
+        }
         return new ApiExecutionWork(runtime, copyApiExecution(execution));
     }
 
@@ -1261,6 +1310,7 @@ public class IngestionTaskService {
         if (execution == null || !statusEquals(execution.getStatus(), "preparing") || execution.getPreparationClaimId() != null) {
             return null;
         }
+        if (execution.getAdmissionSnapshot() != null && !resourceAdmission.dispatch(execution)) return null;
         IngestionTask canonical = taskRepository.findById(taskId).orElseThrow(() -> new IllegalStateException("任务不存在"));
         requireActiveProductionTask(canonical);
         IngestionTask task = prepared != null ? prepared.task() : accessContractService == null
@@ -1275,32 +1325,21 @@ public class IngestionTaskService {
     private com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeControl runtimeControl;
 
     private void doExecuteAirflowTriggerPhase(
-        Long taskId, Long executionId, GovernancePolicy policy, String governanceBlockedReason, JdbcIncrementalWork prepared
+        Long taskId, Long executionId, GovernancePolicy policy, JdbcIncrementalWork prepared,
+        TriggerPreparationWork work
     ) {
-        TriggerPreparationWork work;
-        try {
-            work = txTemplate.execute(status -> claimTriggerPreparation(taskId, executionId, prepared));
-        } catch (RuntimeException failure) {
-            failTriggerPreparation(executionId, null, null, extractFailureMessage(failure));
-            return;
-        }
-        if (work == null) return;
         IngestionExecution execution = work.execution();
         IngestionTask task = work.task();
         UUID claimId = execution.getPreparationClaimId();
         boolean triggerAttempted = false;
         String runId = "ingestion_execution_" + executionId;
         try {
-            final boolean airflowEnabled;
             final Map<String, Object> conf;
             try {
                 requireActiveProductionTask(task);
+                if (!isAirflowEnabled(task))
+                    throw new IllegalStateException("INGESTION_EXECUTOR_REQUIRED：采集执行器未启用，本次作业未启动");
                 if (prepared == null) restrictFailedRetryScope(task, execution);
-                if (StringUtils.hasText(governanceBlockedReason) && "QUEUE".equalsIgnoreCase(policy.rejectPolicy())) {
-                    if (!waitForGovernanceSlot(task, policy, executionId, GOVERNANCE_QUEUE_MAX_WAIT, GOVERNANCE_QUEUE_POLL_INTERVAL)) {
-                        throw new IllegalStateException("触发治理队列等待超时(" + GOVERNANCE_QUEUE_MAX_WAIT.toSeconds() + "s)：" + governanceBlockedReason);
-                    }
-                }
                 if (!isTriggerPreparationActive(executionId, claimId)) return;
                 verifyManagedFileTask(task, true);
                 var source = prepared == null ? resolveSource(task, null) : prepared.source();
@@ -1329,54 +1368,53 @@ public class IngestionTaskService {
                 }
                 if (atomicModelRefresh.requiresCommitRecovery(task, execution)) atomicModelRefresh.prepare(task, execution);
                 addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath(), task);
+                captureExecutionArtifacts(execution, List.of(new com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.Artifact(
+                    "job", java.nio.file.Path.of(task.getAddaxJobPath()))));
                 if (!isTriggerPreparationActive(executionId, claimId)) return;
-                airflowEnabled = isAirflowEnabled(task);
-                if (airflowEnabled) task = prepareExecutionDag(task, execution);
-                conf = airflowEnabled ? buildAirflowExecutionConf(task, execution, policy) : Map.of();
-                if (airflowEnabled) {
-                    execution.setRuntimeControlSnapshot(airflowDagService.runtimeControlSnapshot(task, runId));
-                    if (execution.getRuntimeControlSnapshot() instanceof com.fasterxml.jackson.databind.node.ObjectNode snapshot)
-                        snapshot.put("requiresCommitRecovery", atomicModelRefresh.requiresCommitRecovery(task, execution));
-                    final IngestionTask intentTask = task;
-                    Boolean saved = txTemplate.execute(status -> saveTriggerIntent(intentTask, execution, runId));
-                    if (!Boolean.TRUE.equals(saved)) return;
-                    if (execution.getRuntimeControlSnapshot() != null) {
-                        runtimeControl.publish(execution.getRuntimeControlSnapshot());
-                        conf.put("dts_stop_protocol", 1);
-                    }
-                    if (!isTriggerPreparationActive(executionId, claimId)) return;
+                if (!isAirflowEnabled(task))
+                    throw new IllegalStateException("INGESTION_EXECUTOR_REQUIRED：采集执行器已停用，本次作业未提交执行");
+                task = prepareExecutionDag(task, execution);
+                conf = buildAirflowExecutionConf(task, execution, policy);
+                execution.setRuntimeControlSnapshot(airflowDagService.runtimeControlSnapshot(task, runId));
+                if (execution.getRuntimeControlSnapshot() instanceof com.fasterxml.jackson.databind.node.ObjectNode snapshot)
+                    snapshot.put("requiresCommitRecovery", atomicModelRefresh.requiresCommitRecovery(task, execution));
+                final IngestionTask intentTask = task;
+                Boolean saved = txTemplate.execute(status -> saveTriggerIntent(intentTask, execution, runId));
+                if (!Boolean.TRUE.equals(saved)) return;
+                if (execution.getRuntimeControlSnapshot() != null) {
+                    runtimeControl.publish(execution.getRuntimeControlSnapshot());
+                    conf.put("dts_stop_protocol", 1);
                 }
+                if (!isTriggerPreparationActive(executionId, claimId)) return;
             } catch (Exception failure) {
                 log.error("event=execution_preparation_failed execution={}", executionId, failure);
                 failTriggerPreparation(executionId, claimId, task, extractFailureMessage(failure));
                 return;
             }
             final IngestionTask launchTask = task;
-            if (airflowEnabled) {
-                triggerAttempted = true;
-                Map<String, Object> result;
-                try {
-                    result = airflowAdapter.triggerIfRequested(
-                        new AirflowAdapter.AirflowRequest(true, launchTask.getAirflowDagId(), null, null, null), conf, true, runId
-                    );
-                } catch (RuntimeException failure) {
-                    recordUnconfirmedTrigger(executionId, claimId, extractFailureMessage(failure));
-                    return;
-                }
-                String resultStatus = result == null ? null : toText(result.get("status"));
-                if (!"triggered".equalsIgnoreCase(resultStatus)) {
-                    if ("failed".equalsIgnoreCase(resultStatus)) {
-                        triggerAttempted = false; // A definite rejection confirms that this request launched no run.
-                        String detail = toText(result.get("message"));
-                        failTriggerPreparation(executionId, claimId, launchTask,
-                            "Airflow 触发失败" + (StringUtils.hasText(detail) ? "：" + detail : ""));
-                    } else {
-                        recordUnconfirmedTrigger(executionId, claimId, result == null ? null : toText(result.get("message")));
-                    }
-                    return;
-                }
+            triggerAttempted = true;
+            Map<String, Object> result;
+            try {
+                result = airflowAdapter.triggerIfRequested(
+                    new AirflowAdapter.AirflowRequest(true, launchTask.getAirflowDagId(), null, null, null), conf, true, runId
+                );
+            } catch (RuntimeException failure) {
+                recordUnconfirmedTrigger(executionId, claimId, extractFailureMessage(failure));
+                return;
             }
-            IngestionExecution started = txTemplate.execute(status -> saveTriggerRunning(launchTask, execution, airflowEnabled));
+            String resultStatus = result == null ? null : toText(result.get("status"));
+            if (!"triggered".equalsIgnoreCase(resultStatus)) {
+                if ("failed".equalsIgnoreCase(resultStatus)) {
+                    triggerAttempted = false; // A definite rejection confirms that this request launched no run.
+                    String detail = toText(result.get("message"));
+                    failTriggerPreparation(executionId, claimId, launchTask,
+                        "Airflow 触发失败" + (StringUtils.hasText(detail) ? "：" + detail : ""));
+                } else {
+                    recordUnconfirmedTrigger(executionId, claimId, result == null ? null : toText(result.get("message")));
+                }
+                return;
+            }
+            IngestionExecution started = txTemplate.execute(status -> saveTriggerRunning(execution));
             if (started == null) return;
             Map<String, Object> meta = new LinkedHashMap<>();
             meta.put("taskId", taskId);
@@ -1450,24 +1488,20 @@ public class IngestionTaskService {
         return true;
     }
 
-    private IngestionExecution saveTriggerRunning(IngestionTask task, IngestionExecution prepared, boolean airflowEnabled) {
+    private IngestionExecution saveTriggerRunning(IngestionExecution prepared) {
         IngestionExecution current = executionRepository.findByIdForUpdate(prepared.getId()).orElseThrow();
         if (!java.util.Objects.equals(current.getPreparationClaimId(), prepared.getPreparationClaimId())) return null;
-        if (!statusEquals(current.getStatus(), "preparing") && !(airflowEnabled && statusEquals(current.getStatus(), "cancel_requested"))) return null;
+        if (!statusEquals(current.getStatus(), "preparing") && !statusEquals(current.getStatus(), "cancel_requested")) return null;
+        boolean latestAttempt = !executionRepository.existsLaterAttempt(current.getTask().getId(), current.getId());
         if (!statusEquals(current.getStatus(), "cancel_requested")) current.setStatus("running");
         if (current.getStartTime() == null) current.setStartTime(Instant.now());
-        if (!airflowEnabled) {
-            current.setExecutionId("manual-" + UUID.randomUUID().toString().substring(0, 8));
-            current.setDroppedTables(prepared.getDroppedTables());
-            current.setSourceTables(prepared.getSourceTables());
-            current.setTargetTables(prepared.getTargetTables());
-            current.setTargetDatasetId(prepared.getTargetDatasetId());
-        }
         executionRepository.save(current);
         IngestionTask canonical = current.getTask();
-        canonical.setLastExecutedAt(current.getStartTime());
-        canonical.setLastExecutionStatus(current.getStatus());
-        taskRepository.save(canonical);
+        if (latestAttempt) {
+            canonical.setLastExecutedAt(current.getStartTime());
+            canonical.setLastExecutionStatus(current.getStatus());
+            taskRepository.save(canonical);
+        }
         return current;
     }
 
@@ -1497,12 +1531,17 @@ public class IngestionTaskService {
             IngestionExecution current = executionRepository.findByIdForUpdate(executionId).orElse(null);
             if (current == null || !statusEquals(current.getStatus(), "cancel_requested")
                 || !java.util.Objects.equals(claimId, current.getPreparationClaimId())) return;
+            // Exiting preparation is proof only before a launch identity/API worker has been published.
+            // Once published, the stop/target-commit observers own the terminal result.
+            if (current.getRuntimeControlSnapshot() != null || current.getStartTime() != null) return;
             current.setStatus("cancelled");
             current.setEndTime(Instant.now());
             current.setErrorMessage(null);
             executionRepository.save(current);
-            current.getTask().setLastExecutionStatus("cancelled");
-            taskRepository.save(current.getTask());
+            if (!executionRepository.existsLaterAttempt(current.getTask().getId(), current.getId())) {
+                current.getTask().setLastExecutionStatus("cancelled");
+                taskRepository.save(current.getTask());
+            }
         });
     }
 
@@ -1554,12 +1593,11 @@ public class IngestionTaskService {
         IngestionTask canonicalTask = execution != null && execution.getTask() != null
             ? execution.getTask()
             : task;
+        boolean latestAttempt = canonicalTask != null
+            && !executionRepository.existsLaterAttempt(canonicalTask.getId(), execution.getId());
         String failureCategory = ExecutionFailureClassifier.classify(failureMessage);
         String failureAdvice = ExecutionFailureClassifier.advice(failureCategory);
 
-        if (execution.getStartTime() == null) {
-            execution.setStartTime(execution.getCreatedAt() != null ? execution.getCreatedAt() : Instant.now());
-        }
         execution.setStatus("failed");
         execution.setEndTime(Instant.now());
         execution.setErrorMessage(failureMessage);
@@ -1572,11 +1610,15 @@ public class IngestionTaskService {
         executionRepository.save(execution);
 
         if (canonicalTask != null) {
-            canonicalTask.setLastExecutionStatus("failed");
-            taskRepository.save(canonicalTask);
+            if (latestAttempt) {
+                canonicalTask.setLastExecutionStatus("failed");
+                taskRepository.save(canonicalTask);
+            }
 
             Map<String, Object> meta = new LinkedHashMap<>();
             meta.put("taskId", canonicalTask.getId());
+            meta.put("executionId", execution.getId());
+            meta.put("batchId", execution.getBatchId());
             meta.put("failureCategory", failureCategory);
             meta.put("failureAdvice", failureAdvice);
             if (StringUtils.hasText(failureMessage)) meta.put("error", failureMessage);
@@ -1729,9 +1771,6 @@ public class IngestionTaskService {
         execution.setErrorMessage(failureMessage);
         execution.setFailureCategory(failureCategory);
         execution.setFailureAdvice(ExecutionFailureClassifier.advice(failureCategory));
-        if (execution.getStartTime() == null) {
-            execution.setStartTime(execution.getCreatedAt() == null ? Instant.now() : execution.getCreatedAt());
-        }
         if (runtimeTask != null) {
             IngestionExecutionLineageSnapshot.applyIfMissing(execution, runtimeTask);
         }
@@ -1826,7 +1865,13 @@ public class IngestionTaskService {
         copy.setId(source.getId());
         copy.setVersion(source.getVersion());
         copy.setExecutionId(source.getExecutionId());
+        copy.setSubmissionDagId(source.getSubmissionDagId());
+        copy.setSubmissionRunId(source.getSubmissionRunId());
         copy.setTaskRevisionId(source.getTaskRevisionId());
+        copy.setPreparationClaimId(source.getPreparationClaimId());
+        copy.setPreparationClaimRequired(source.getPreparationClaimRequired());
+        copy.setPreparationClaimedAt(source.getPreparationClaimedAt());
+        copy.setFileSourceSnapshot(copyJsonNode(source.getFileSourceSnapshot()));
         copy.setRuntimeControlSnapshot(source.getRuntimeControlSnapshot() == null ? null : source.getRuntimeControlSnapshot().deepCopy());
         copy.setRevisionNumber(source.getRevisionNumber());
         copy.setEffectiveConfigChecksum(source.getEffectiveConfigChecksum());
@@ -1845,6 +1890,7 @@ public class IngestionTaskService {
         copy.setEndTime(source.getEndTime());
         copy.setRowsRead(source.getRowsRead());
         copy.setRowsWritten(source.getRowsWritten());
+        copy.setRowsFailed(source.getRowsFailed());
         copy.setErrorMessage(source.getErrorMessage());
         copy.setFailureCategory(source.getFailureCategory());
         copy.setFailureAdvice(source.getFailureAdvice());
@@ -2031,6 +2077,7 @@ public class IngestionTaskService {
         ValidatedRetryRequest validated = validateRetryRequest(taskId, executionId, retryMode);
         Optional<IngestionExecution> existingRetry = executionRepository.findFirstByParentExecutionId(executionId);
         if (existingRetry.isPresent()) {
+            requireSameRetryMode(existingRetry.orElseThrow(), validated.mode());
             return executionMapper.toDto(existingRetry.orElseThrow());
         }
         validateRetryEligibility(validated);
@@ -2039,6 +2086,7 @@ public class IngestionTaskService {
         // concurrent browser commands cannot both create a child execution.
         existingRetry = executionRepository.findFirstByParentExecutionId(executionId);
         if (existingRetry.isPresent()) {
+            requireSameRetryMode(existingRetry.orElseThrow(), validated.mode());
             return executionMapper.toDto(existingRetry.orElseThrow());
         }
         IngestionExecution execution = validated.execution();
@@ -2079,6 +2127,11 @@ public class IngestionTaskService {
     }
 
     private record RetryLineage(Long parentExecutionId, int retryCount, int maxRetries) {}
+
+    private void requireSameRetryMode(IngestionExecution existing, String mode) {
+        if (!mode.equals(existing.getTriggerMode()))
+            throw new IllegalStateException("RETRY_MODE_CONFLICT：原执行已按另一种方式重试，请在该次重试记录上继续操作");
+    }
 
     private IngestionTask loadExecutableTask(Long taskId) {
         IngestionTask task = taskRepository.findByIdForUpdate(taskId)
@@ -2232,7 +2285,8 @@ public class IngestionTaskService {
             return "MANUAL";
         }
         String upper = mode.toUpperCase(java.util.Locale.ROOT);
-        if ("FAILED_ONLY".equals(upper) || "FULL_RERUN".equals(upper) || "MANUAL".equals(upper) || "BACKFILL_RANGE".equals(upper)) {
+        if ("FAILED_ONLY".equals(upper) || "FULL_RERUN".equals(upper) || "MANUAL".equals(upper)
+            || "SCHEDULED".equals(upper) || "BACKFILL_RANGE".equals(upper)) {
             return upper;
         }
         return "MANUAL";
@@ -2268,6 +2322,9 @@ public class IngestionTaskService {
             || !StringUtils.hasText(context.airflowRunId())) {
             throw new IllegalArgumentException("revisionId, configChecksum, airflowDagId and airflowRunId are required together");
         }
+        if (context.revisionId() <= 0 || context.configChecksum().length() > 64
+            || context.airflowDagId().length() > 250 || context.airflowRunId().length() > 250)
+            throw new IllegalArgumentException("SUBMISSION_IDENTITY_INVALID：接入版本或调度运行标识超出允许范围");
     }
 
     private IngestionTask materializeExactRevisionTask(IngestionTask canonicalTask, ExactRevisionContext context) {
@@ -2341,6 +2398,18 @@ public class IngestionTaskService {
                 task.setSourceType(resolvedSource.readerType());
             }
             task.setAddaxJobPath(jobResult.jobPath());
+            JsonNode fileSource = fileExecutionSources.capture(task, jobResult.jobConfig());
+            if (fileSource != null) {
+                execution.setFileSourceSnapshot(fileSource);
+                txTemplate.executeWithoutResult(tx -> {
+                    var current = executionRepository.findByIdForUpdate(execution.getId()).orElseThrow();
+                    if (!java.util.Objects.equals(current.getPreparationClaimId(), execution.getPreparationClaimId()))
+                        throw new IllegalStateException("FILE_SOURCE_OWNER_CHANGED");
+                    current.setFileSourceSnapshot(fileSource.deepCopy());
+                });
+            }
+            captureExecutionArtifacts(execution, List.of(new com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.Artifact(
+                "job", java.nio.file.Path.of(jobResult.jobPath()))));
             return task;
         } finally {
             task.setName(originalName);
@@ -2349,6 +2418,9 @@ public class IngestionTaskService {
 
     private IngestionTask prepareExecutionDag(IngestionTask task, IngestionExecution execution) {
         List<AddaxJobService.PerTableJob> perTableJobs = addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath());
+        captureExecutionArtifacts(execution, perTableJobs.stream()
+            .map(job -> new com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.Artifact(
+                "job", java.nio.file.Path.of(job.hostJobPath()))).toList());
         String revisionPart = execution.getRevisionNumber() == null ? "unsealed" : execution.getRevisionNumber().toString();
         task.setAirflowDagId(
             "ingestion_revision_" + revisionPart + "_execution_" + execution.getId()
@@ -2361,9 +2433,20 @@ public class IngestionTaskService {
                 throw new IllegalStateException("Execution DAG generation failed");
             }
             task.setAirflowDagId(dagId);
+            captureExecutionArtifacts(execution, List.of(new com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.Artifact(
+                "dag", airflowDagService.managedDagsDirectory().resolve(dagId + ".py"))));
             return task;
         } finally {
             task.setSyncSchedule(originalSchedule);
+        }
+    }
+
+    private void captureExecutionArtifacts(IngestionExecution execution,
+        List<com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.Artifact> files) {
+        try {
+            runtimeArtifacts.capture(execution.getId(), execution.getPreparationClaimId(), files);
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("RUNTIME_ARTIFACT_CAPTURE_FAILED", failure);
         }
     }
 
@@ -3117,83 +3200,6 @@ public class IngestionTaskService {
         return "default";
     }
 
-    private String evaluateGovernanceBlock(IngestionTask task, GovernancePolicy policy, Long excludeExecutionId) {
-        // Use database count queries for atomic concurrency checks to prevent race conditions.
-        // The excludeExecutionId offset accounts for the current execution's own "preparing" record.
-        long excludeOffset = excludeExecutionId != null ? 1 : 0;
-        if (policy.maxConcurrentRuns() > 0) {
-            long taskInProgress = executionRepository.countByTaskIdAndStatusesIgnoreCase(task.getId(), IN_PROGRESS_STATUSES) - excludeOffset;
-            if (taskInProgress >= policy.maxConcurrentRuns()) {
-                return "任务并发已达上限(" + policy.maxConcurrentRuns() + ")，当前运行中/排队中执行: " + taskInProgress;
-            }
-        }
-        if (task.getSourceDataSourceId() != null && policy.sourceConcurrencyLimit() > 0) {
-            long sourceInProgress = executionRepository.countBySourceDataSourceIdAndStatusesIgnoreCase(
-                task.getSourceDataSourceId(), IN_PROGRESS_STATUSES) - excludeOffset;
-            if (sourceInProgress >= policy.sourceConcurrencyLimit()) {
-                return "来源并发已达上限(" + policy.sourceConcurrencyLimit() + ")，source="
-                    + task.getSourceDataSourceId()
-                    + " 当前运行中/排队中执行: "
-                    + sourceInProgress;
-            }
-        }
-        if (StringUtils.hasText(policy.projectKey()) && policy.projectConcurrencyLimit() > 0) {
-            long projectInProgress = countInProgressByProject(policy.projectKey(), excludeExecutionId, null);
-            if (projectInProgress >= policy.projectConcurrencyLimit()) {
-                return "项目并发已达上限(" + policy.projectConcurrencyLimit() + ")，project="
-                    + policy.projectKey()
-                    + " 当前运行中/排队中执行: "
-                    + projectInProgress;
-            }
-        }
-        return null;
-    }
-
-    private boolean waitForGovernanceSlot(
-        IngestionTask task,
-        GovernancePolicy policy,
-        Long currentExecutionId,
-        Duration maxWait,
-        Duration pollInterval
-    ) {
-        if (maxWait == null || maxWait.isNegative() || maxWait.isZero()) {
-            return !StringUtils.hasText(evaluateGovernanceBlock(task, policy, currentExecutionId))
-                && isQueueTurn(task, policy, currentExecutionId);
-        }
-        Duration interval = (pollInterval == null || pollInterval.isNegative() || pollInterval.isZero())
-            ? Duration.ofSeconds(1)
-            : pollInterval;
-        Instant deadline = Instant.now().plus(maxWait);
-        String lastReason = evaluateGovernanceBlock(task, policy, currentExecutionId);
-        boolean queueTurn = isQueueTurn(task, policy, currentExecutionId);
-        while ((StringUtils.hasText(lastReason) || !queueTurn) && Instant.now().isBefore(deadline)) {
-            try {
-                Thread.sleep(interval.toMillis());
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
-            lastReason = evaluateGovernanceBlock(task, policy, currentExecutionId);
-            queueTurn = isQueueTurn(task, policy, currentExecutionId);
-        }
-        if (StringUtils.hasText(lastReason)) {
-            log.warn("Governance queue wait timeout for task {}: {}", task.getId(), lastReason);
-            return false;
-        }
-        if (!queueTurn) {
-            log.warn("Governance queue wait timeout for task {}: waiting for higher-priority queue turn", task.getId());
-            return false;
-        }
-        // Final atomic check: re-verify concurrency limits using database count
-        // to prevent race conditions where multiple threads pass the polling loop simultaneously.
-        String finalCheck = evaluateGovernanceBlock(task, policy, currentExecutionId);
-        if (StringUtils.hasText(finalCheck)) {
-            log.warn("Governance final check failed for task {} after queue wait: {}", task.getId(), finalCheck);
-            return false;
-        }
-        return true;
-    }
-
     private boolean isWithinExecutionWindow(GovernancePolicy policy) {
         if (policy == null || policy.windowStart() == null || policy.windowEnd() == null) {
             return true;
@@ -3268,94 +3274,6 @@ public class IngestionTaskService {
 
     private List<IngestionExecution> listInProgressExecutions() {
         return executionRepository.findByStatusesIgnoreCase(IN_PROGRESS_STATUSES);
-    }
-
-    private boolean isQueueTurn(IngestionTask task, GovernancePolicy policy, Long currentExecutionId) {
-        if (task == null || currentExecutionId == null) {
-            return true;
-        }
-        List<IngestionExecution> inProgressExecutions = listInProgressExecutions();
-        IngestionExecution current = inProgressExecutions.stream()
-            .filter(execution -> execution != null && currentExecutionId.equals(execution.getId()))
-            .findFirst()
-            .orElse(null);
-        if (current == null) {
-            return true;
-        }
-        int selfPriority = priorityWeight(policy == null ? null : policy.priority());
-        Instant selfCreatedAt = current.getCreatedAt();
-        Long selfId = current.getId();
-        for (IngestionExecution candidate : inProgressExecutions) {
-            if (candidate == null || candidate.getTask() == null || candidate.getId() == null) {
-                continue;
-            }
-            if (candidate.getId().equals(currentExecutionId)) {
-                continue;
-            }
-            if (!"preparing".equalsIgnoreCase(toText(candidate.getStatus()))) {
-                continue;
-            }
-            GovernancePolicy candidatePolicy = resolveGovernancePolicy(candidate.getTask());
-            if (!isGovernanceConflict(task, policy, candidate.getTask(), candidatePolicy)) {
-                continue;
-            }
-            int candidatePriority = priorityWeight(candidatePolicy.priority());
-            if (candidatePriority > selfPriority) {
-                return false;
-            }
-            if (candidatePriority == selfPriority) {
-                Instant candidateCreatedAt = candidate.getCreatedAt();
-                if (candidateCreatedAt != null && selfCreatedAt != null && candidateCreatedAt.isBefore(selfCreatedAt)) {
-                    return false;
-                }
-                if (candidateCreatedAt != null
-                    && selfCreatedAt != null
-                    && candidateCreatedAt.equals(selfCreatedAt)
-                    && candidate.getId() < selfId) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private boolean isGovernanceConflict(
-        IngestionTask currentTask,
-        GovernancePolicy currentPolicy,
-        IngestionTask queuedTask,
-        GovernancePolicy queuedPolicy
-    ) {
-        if (currentTask == null || queuedTask == null || currentPolicy == null || queuedPolicy == null) {
-            return false;
-        }
-        if (currentPolicy.maxConcurrentRuns() > 0
-            && currentTask.getId() != null
-            && currentTask.getId().equals(queuedTask.getId())) {
-            return true;
-        }
-        if (currentPolicy.sourceConcurrencyLimit() > 0
-            && currentTask.getSourceDataSourceId() != null
-            && currentTask.getSourceDataSourceId().equals(queuedTask.getSourceDataSourceId())) {
-            return true;
-        }
-        if (currentPolicy.projectConcurrencyLimit() > 0
-            && StringUtils.hasText(currentPolicy.projectKey())
-            && currentPolicy.projectKey().equalsIgnoreCase(queuedPolicy.projectKey())) {
-            return true;
-        }
-        return false;
-    }
-
-    private int priorityWeight(String priority) {
-        String normalized = toText(priority);
-        if (!StringUtils.hasText(normalized)) {
-            return 2;
-        }
-        return switch (normalized.toUpperCase(java.util.Locale.ROOT)) {
-            case "P0", "HIGH", "CRITICAL", "URGENT" -> 3;
-            case "P2", "LOW" -> 1;
-            default -> 2;
-        };
     }
 
     private int positiveOrDefault(JsonNode node, int defaultValue) {

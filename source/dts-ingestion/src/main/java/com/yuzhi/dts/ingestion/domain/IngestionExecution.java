@@ -42,6 +42,26 @@ public class IngestionExecution {
     @Column(name = "preparation_claim_required")
     private Boolean preparationClaimRequired;
 
+    @Type(JsonType.class)
+    @Column(name = "admission_snapshot", columnDefinition = "jsonb")
+    private JsonNode admissionSnapshot;
+
+    @Type(JsonType.class)
+    @Column(name = "runtime_artifacts", columnDefinition = "jsonb")
+    private JsonNode runtimeArtifacts;
+
+    @Column(name = "artifacts_cleaned_at")
+    private Instant artifactsCleanedAt;
+
+    @Type(JsonType.class)
+    @Column(name = "file_source_snapshot", columnDefinition = "jsonb")
+    private JsonNode fileSourceSnapshot;
+
+    @Column(name = "submission_dag_id", length = 250)
+    private String submissionDagId;
+    @Column(name = "submission_run_id", length = 250)
+    private String submissionRunId;
+
     @Column(name = "task_revision_id")
     private Long taskRevisionId;
 
@@ -195,6 +215,21 @@ public class IngestionExecution {
     public Boolean getPreparationClaimRequired() { return preparationClaimRequired; }
 
     public void setPreparationClaimRequired(Boolean value) { this.preparationClaimRequired = value; }
+
+    public JsonNode getAdmissionSnapshot() { return admissionSnapshot; }
+
+    public void setAdmissionSnapshot(JsonNode value) { this.admissionSnapshot = value; }
+
+    public JsonNode getRuntimeArtifacts() { return runtimeArtifacts; }
+    public void setRuntimeArtifacts(JsonNode value) { this.runtimeArtifacts = value; }
+    public Instant getArtifactsCleanedAt() { return artifactsCleanedAt; }
+    public void setArtifactsCleanedAt(Instant value) { this.artifactsCleanedAt = value; }
+    public JsonNode getFileSourceSnapshot() { return fileSourceSnapshot; }
+    public void setFileSourceSnapshot(JsonNode value) { this.fileSourceSnapshot = value; }
+    public String getSubmissionDagId() { return submissionDagId; }
+    public void setSubmissionDagId(String value) { this.submissionDagId = value; }
+    public String getSubmissionRunId() { return submissionRunId; }
+    public void setSubmissionRunId(String value) { this.submissionRunId = value; }
 
     public JsonNode getRuntimeControlSnapshot() { return runtimeControlSnapshot; }
 

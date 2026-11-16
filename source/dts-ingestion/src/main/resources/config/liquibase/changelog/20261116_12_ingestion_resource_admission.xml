@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="f2-resource-admission-snapshot-20261116" author="dts">
+        <addColumn tableName="ingestion_execution">
+            <column name="admission_snapshot" type="jsonb"/>
+            <column name="runtime_artifacts" type="jsonb"/>
+            <column name="artifacts_cleaned_at" type="timestamp with time zone"/>
+            <column name="file_source_snapshot" type="jsonb"/>
+            <column name="submission_dag_id" type="varchar(250)"/>
+            <column name="submission_run_id" type="varchar(250)"/>
+        </addColumn>
+        <addColumn tableName="ingestion_task_revision"><column name="runtime_dispatch_version" type="integer"/></addColumn>
+        <rollback>
+            <dropColumn tableName="ingestion_task_revision" columnName="runtime_dispatch_version"/>
+            <dropColumn tableName="ingestion_execution" columnName="submission_run_id"/>
+            <dropColumn tableName="ingestion_execution" columnName="submission_dag_id"/>
+            <dropColumn tableName="ingestion_execution" columnName="file_source_snapshot"/>
+            <dropColumn tableName="ingestion_execution" columnName="artifacts_cleaned_at"/>
+            <dropColumn tableName="ingestion_execution" columnName="runtime_artifacts"/>
+            <dropColumn tableName="ingestion_execution" columnName="admission_snapshot"/>
+        </rollback>
+    </changeSet>
+    <changeSet id="f2-resource-admission-index-20261116" author="dts" runInTransaction="false">
+        <sql splitStatements="false"><![CDATA[
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_index state
+                    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+                    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+                    WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_ingestion_resource_admission'
+                      AND state.indrelid=to_regclass('ingestion_execution') AND NOT state.indisvalid
+                ) THEN
+                    PERFORM set_config('lock_timeout', '2s', true);
+                    EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_ingestion_resource_admission');
+                END IF;
+            END
+            $$
+        ]]></sql>
+        <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ingestion_resource_admission ON ingestion_execution(created_at,id)
+            WHERE lower(status) IN ('preparing','pending','queued','running','cancel_requested')</sql>
+        <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_ingestion_resource_admission</sql></rollback>
+    </changeSet>
+    <changeSet id="f2-submission-origin-index-20261117" author="dts" runInTransaction="false">
+        <sql splitStatements="false"><![CDATA[
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_index state
+                    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+                    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+                    WHERE namespace.nspname=current_schema() AND index_relation.relname='ux_ingestion_submission_origin'
+                      AND state.indrelid=to_regclass('ingestion_execution') AND NOT state.indisvalid
+                ) THEN
+                    PERFORM set_config('lock_timeout', '2s', true);
+                    EXECUTE format('DROP INDEX %I.%I', current_schema(), 'ux_ingestion_submission_origin');
+                END IF;
+            END
+            $$
+        ]]></sql>
+        <sql>CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS ux_ingestion_submission_origin
+            ON ingestion_execution(task_id,submission_dag_id,submission_run_id)
+            WHERE submission_dag_id IS NOT NULL AND submission_run_id IS NOT NULL</sql>
+        <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS ux_ingestion_submission_origin</sql></rollback>
+    </changeSet>
+    <changeSet id="f2-artifact-retention-index-20261117" author="dts" runInTransaction="false">
+        <sql splitStatements="false"><![CDATA[
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_index state
+                    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+                    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+                    WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_ingestion_artifact_retention'
+                      AND state.indrelid=to_regclass('ingestion_execution') AND NOT state.indisvalid
+                ) THEN
+                    PERFORM set_config('lock_timeout', '2s', true);
+                    EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_ingestion_artifact_retention');
+                END IF;
+            END
+            $$
+        ]]></sql>
+        <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ingestion_artifact_retention ON ingestion_execution(id)
+            WHERE runtime_artifacts IS NOT NULL AND artifacts_cleaned_at IS NULL
+            AND lower(status) IN ('success','failed','cancelled')</sql>
+        <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_ingestion_artifact_retention</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

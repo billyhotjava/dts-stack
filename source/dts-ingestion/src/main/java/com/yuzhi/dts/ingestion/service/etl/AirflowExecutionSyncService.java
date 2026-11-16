@@ -61,6 +61,9 @@ public class AirflowExecutionSyncService {
     @Autowired
     private AtomicModelRefreshService atomicRefresh;
 
+    @Autowired
+    private IngestionRuntimeControl runtimeControl;
+
     public AirflowExecutionSyncService(
         IngestionExecutionRepository executionRepository,
         IngestionTaskRepository taskRepository,
@@ -150,6 +153,9 @@ public class AirflowExecutionSyncService {
             // Advance only over visited records. New arrivals wait for the next bounded sweep.
             pollAfterId = candidate.getId();
             try {
+                if (candidate.getRuntimeControlSnapshot() != null
+                    && candidate.getRuntimeControlSnapshot().path("apiCommitReceiptVersion").asInt() == 1)
+                    continue; // Native API worker/session receipts own this execution, not the Airflow parent.
                 IngestionTask task = materializeExecutionTask(candidate, candidate.getTask());
                 if (task == null || !Boolean.TRUE.equals(task.getAirflowEnabled())) {
                     continue;
@@ -169,6 +175,22 @@ public class AirflowExecutionSyncService {
                 TerminalObservation observation = observeTerminalState(candidate, dagId, runId, lookup);
                 if (observation == null) {
                     continue;
+                }
+                if ("failed".equals(observation.status()) && candidate.getRuntimeControlSnapshot() != null
+                    && candidate.getRuntimeControlSnapshot().has("directory")) {
+                    var control = candidate.getRuntimeControlSnapshot();
+                    if (!Objects.equals(dagId, control.path("dagId").asText())
+                        || !Objects.equals(runId, control.path("runId").asText()))
+                        throw new IllegalStateException("RUNTIME_CONTROL_IDENTITY");
+                    executionTransactions.executeWithoutResult(tx -> {
+                        var current = executionRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+                        if (current != null && "running".equalsIgnoreCase(current.getStatus())
+                            && Objects.equals(current.getRuntimeControlSnapshot(), control))
+                            current.setErrorMessage("RUNTIME_WRITER_STOP_PENDING：调度报告运行失败，正在确认写入停止；确认前继续保留运行资源和暂存数据");
+                    });
+                    // A failed DagRun may still have live Docker writers. Seal future attempts and retain quota until proof.
+                    runtimeControl.requestCancellation(control);
+                    if (!runtimeControl.stopped(control)) continue;
                 }
                 executionTransactions.executeWithoutResult(transaction -> {
                     IngestionExecution current = executionRepository.findByIdForUpdate(candidate.getId()).orElse(null);

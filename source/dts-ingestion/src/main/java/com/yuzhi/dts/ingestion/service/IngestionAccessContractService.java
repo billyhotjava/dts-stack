@@ -227,6 +227,7 @@ public class IngestionAccessContractService {
         }
         revision.setStagedDagPath(stagedDagPath);
         revision.setPublishedDagPath(publishedDagPath);
+        revision.setRuntimeDispatchVersion(1);
         revision.setPreviousAirflowDagId(previousAirflowDagId);
         revision.setDagDeploymentStatus(DAG_DEPLOYMENT_STAGED);
         revision.setDagDeploymentError(null);
@@ -868,9 +869,6 @@ public class IngestionAccessContractService {
         dto.setPreCheckStatus(text(snapshot, "preCheckStatus", dto.getPreCheckStatus()));
         dto.setClassificationSeal(copy(revision.getClassificationSeal()));
         dto.setFieldClassifications(copy(revision.getFieldClassifications()));
-        if (REVISION_DRAFT.equals(revision.getState()) && !"active".equalsIgnoreCase(dto.getStatus())) {
-            dto.setStatus("draft");
-        }
     }
 
     private void put(ObjectNode target, String key, String value) {

@@ -36,7 +36,7 @@ class AtomicModelRefreshPostgresIT {
   jdbc.execute("create table "+stage+"(like "+target+" including defaults including constraints)");
   jdbc.execute("insert into "+stage+" values(2,'new')");
   jdbc.execute("create table ingestion_task_revision(id bigint,task_id bigint,task_snapshot jsonb)");
-  jdbc.execute("create table ingestion_execution(id bigint,task_id bigint,task_revision_id bigint,status text default 'running')");
+  jdbc.execute("create table ingestion_execution(id bigint,task_id bigint,task_revision_id bigint,status text default 'running',created_at timestamptz not null default now())");
   binding=json.createObjectNode().put("modelSpecId",UUID.randomUUID().toString()).put("physicalVersion",UUID.randomUUID().toString())
     .put("dataSourceId",UUID.randomUUID().toString()).put("databaseName",jdbc.queryForObject("select current_database()",String.class)).put("schemaName",schema).put("tableName","ods_demo")
     .put("objectId",jdbc.queryForObject("select ?::regclass::oid::bigint",Long.class,target));

@@ -1,0 +1,22 @@
+{
+  "files": 13,
+  "emittedJavaScriptBeforeAfterIdentical": true,
+  "compiler": "esbuild from pinned Vite dependency",
+  "target": "es2020",
+  "sha256": {
+    "source/dts-platform-webapp/src/api/ingestion.ts": "1d7acc3b592470406b35dee3a3aed619fa46d7dcb35a620c1838dc07a1873823",
+    "source/dts-platform-webapp/src/api/ingestionFileSource.ts": "17592bb367bf7421aa4a2bd8b3093b8cce99ee6cd83ef70f7c25d7a2ef33c16e",
+    "source/dts-platform-webapp/src/api/ingestionRuntimeArtifacts.ts": "14f62d7f7680b62529526ab8dae3f5b493483f816740a2e790df0e8f2146c8d1",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx": "b6513cd58d98935e6ab202c9569a5d2aaa42a1351d9438b1868ff908f2c45b76",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileSourceRowLookup.tsx": "5aaa3b38b53a93beed7b7c60d294cda0fba127544fe003264ba85f9ffdfec29a",
+    "source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx": "34a1d83179a7a82176793b91be3b8aff1386e2dd87deb236b722efef36bf1a06",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionFileSourceButton.tsx": "6f20a7fa1a800db2bf0814dd7c662c6dde13ad0d9c5a50a6a3c87c27008dc706",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx": "593d4110a58941a2a935c6d4a3672922f23f1956fb1fe085237d6717e250c40a",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/RuntimeArtifactButton.tsx": "7a18e91f92ebe3a6421c64776b32c9e364413890a7791865bca03e5c2ca31635",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/executionState.ts": "b14af7282fd0398e04fc97b8a6a45b6f11977c2cdd85b3cbad54ec4bd76b7dfc",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/transformCreateAsyncRun.helpers.ts": "cb65b10cbee4d42a6a2cba54354782081bf7b05bb1645d2beb4fa79bd7bb1bf3",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx": "301e96d89091c47fb0491312fdb60b201ebf1dcb84a84fcca93816ab11601bc5",
+    "source/dts-platform-webapp/e2e/data-integration-mainline.spec.ts": "3f24f098633297f8c9859ec997461363e45b48f63d7635010520392a84752650"
+  },
+  "graphImpact": "UNKNOWN for file/component targets; text callers verified; formatting only and compiled outputs identical"
+}

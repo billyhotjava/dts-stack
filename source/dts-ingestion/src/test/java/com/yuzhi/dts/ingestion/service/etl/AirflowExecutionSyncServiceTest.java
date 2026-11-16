@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.lenient;
 
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.ingestion.config.AirflowProperties;
@@ -65,6 +67,9 @@ class AirflowExecutionSyncServiceTest {
 
     @BeforeEach
     void setUp() {
+        var transactionManager = mock(org.springframework.transaction.PlatformTransactionManager.class);
+        lenient().when(transactionManager.getTransaction(any()))
+            .thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
         AirflowProperties airflowProperties = new AirflowProperties();
         syncService = new AirflowExecutionSyncService(
             executionRepository,
@@ -75,15 +80,20 @@ class AirflowExecutionSyncServiceTest {
             lineageDeliveryStore,
             incrementalSyncService,
             auditService,
-            org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class)
+            transactionManager
         );
         org.springframework.test.util.ReflectionTestUtils.setField(syncService, "atomicRefresh", atomicRefresh);
+        org.springframework.test.util.ReflectionTestUtils.setField(syncService, "controlScheduler",
+            mock(org.springframework.scheduling.TaskScheduler.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(syncService, "runtimeScheduler",
+            mock(org.springframework.scheduling.TaskScheduler.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(syncService, "runtimeControl", mock(IngestionRuntimeControl.class));
         org.mockito.Mockito
             .lenient()
             .when(settingsService.getSettings(IngestionSettingsService.SERVICE_AIRFLOW))
             .thenReturn(new IngestionSettingsService.SettingsSnapshot(Map.of("executionPollEnabled", true, "executionPollBatchSize", 20)));
-        when(executionRepository.save(any(IngestionExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(taskRepository.save(any(IngestionTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(executionRepository.save(any(IngestionExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(taskRepository.save(any(IngestionTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -237,18 +247,12 @@ class AirflowExecutionSyncServiceTest {
         task.setAirflowEnabled(false);
         IngestionExecution execution = runningExecution(404L, "api-batch-1", task);
         execution.setStartTime(Instant.now().minusSeconds(2 * 60 * 60));
-        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing"))).thenReturn(List.of(execution));
 
         syncService.recoverStaleExecutions();
 
-        ArgumentCaptor<IngestionExecution> executionCaptor = ArgumentCaptor.forClass(IngestionExecution.class);
-        verify(executionRepository).save(executionCaptor.capture());
-        IngestionExecution savedExecution = executionCaptor.getValue();
-        assertThat(savedExecution.getStatus()).isEqualTo("failed");
-        assertThat(savedExecution.getErrorMessage()).contains("服务重启后无法恢复");
-        assertThat(savedExecution.getFailureCategory()).isEqualTo("RUNTIME");
-        assertThat(savedExecution.isRetryExhausted()).isFalse();
-        assertThat(task.getLastExecutionStatus()).isEqualTo("failed");
+        // Restart schedules the owner reconciliation; it cannot infer API failure from missing Airflow.
+        assertThat(execution.getStatus()).isEqualTo("running");
+        verify(executionRepository, never()).save(any());
         verify(airflowClient, never()).getDagRunLookup(any(), any());
     }
 
@@ -342,21 +346,24 @@ class AirflowExecutionSyncServiceTest {
         IngestionExecution fresh = runningExecution(302L, "preparing-fresh001", task);
         fresh.setStatus("preparing");
         fresh.setCreatedAt(Instant.now().minus(java.time.Duration.ofMinutes(2)));
-        when(executionRepository.findByStatusWithTask("preparing")).thenReturn(List.of(orphan, fresh));
+        orphan.setPreparationClaimRequired(true);
+        orphan.setStartTime(null);
+        when(executionRepository.findMaxPreparingExecutionId()).thenReturn(302L);
+        when(executionRepository.findStalePreparing(any(), eq(0L), eq(302L), any())).thenReturn(List.of(orphan));
+        when(executionRepository.findByIdForUpdate(301L)).thenReturn(Optional.of(orphan));
 
         int expired = syncService.expireStalePreparingExecutions();
 
         assertThat(expired).isEqualTo(1);
         assertThat(orphan.getStatus()).isEqualTo("failed");
         assertThat(orphan.getEndTime()).isNotNull();
-        assertThat(orphan.getStartTime()).isEqualTo(orphan.getCreatedAt());
-        assertThat(orphan.getErrorMessage()).contains("准备阶段");
+        assertThat(orphan.getStartTime()).isNull();
+        assertThat(orphan.getErrorMessage()).contains("执行准备等待");
         assertThat(orphan.getFailureCategory()).isEqualTo(ExecutionFailureClassifier.CATEGORY_RUNTIME);
         assertThat(task.getLastExecutionStatus()).isEqualTo("failed");
         assertThat(fresh.getStatus()).isEqualTo("preparing");
         verify(executionRepository).save(orphan);
         verify(executionRepository, never()).save(fresh);
-        verify(auditService).auditAction(eq("INGESTION_TASK_EXECUTE"), eq(AuditStage.FAIL), eq("task-orphan"), any());
         verify(airflowClient, never()).getDagRunLookup(any(), any());
     }
 

@@ -118,11 +118,12 @@ public class ExcelReader
         private String sheetName;
         private Integer sheetIndex;
         private boolean includeSourceRowNumber;
+        private Configuration readerSliceConfig;
 
         @Override
         public void init()
         {
-            Configuration readerSliceConfig = this.getPluginJobConf();
+            readerSliceConfig = this.getPluginJobConf();
             this.sourceFiles = readerSliceConfig.getList(Key.SOURCE_FILES, String.class);
             this.header = readerSliceConfig.getBool("header", false);
             if (this.header) {
@@ -151,6 +152,7 @@ public class ExcelReader
         {
             for (String file : sourceFiles) {
                 LOG.info("begin read file {}", file);
+                if (includeSourceRowNumber) validateManagedFile(file);
                 try (ExcelHelper excelHelper = new ExcelHelper(header, skipRows, sheetName, sheetIndex, includeSourceRowNumber)) {
                     excelHelper.open(file);
                     Record record = excelHelper.readLine(recordSender.createRecord());
@@ -159,6 +161,39 @@ public class ExcelReader
                         record = excelHelper.readLine(recordSender.createRecord());
                     }
                 }
+            }
+        }
+
+        private void validateManagedFile(String file) {
+            long maxBytes = readerSliceConfig.getLong("sourceLimits.maxBytes", 20L * 1024 * 1024);
+            long maxExpanded = readerSliceConfig.getLong("sourceLimits.maxExpandedBytes", 128L * 1024 * 1024);
+            int maxEntries = readerSliceConfig.getInt("sourceLimits.maxZipEntries", 4096);
+            if (maxBytes <= 0 || maxExpanded <= 0 || maxEntries <= 0)
+                throw AddaxException.asAddaxException(CONFIG_ERROR, "Managed Excel source limits must be positive");
+            try {
+                java.nio.file.Path path = java.nio.file.Path.of(file);
+                long bytes = java.nio.file.Files.size(path);
+                if (bytes <= 0 || bytes > maxBytes)
+                    throw AddaxException.asAddaxException(com.wgzhao.addax.core.spi.ErrorCode.ILLEGAL_VALUE,
+                        "Managed Excel input exceeds the configured file budget");
+                long expanded = 0;
+                int entries = 0;
+                try (var zip = new java.util.zip.ZipInputStream(java.nio.file.Files.newInputStream(path))) {
+                    byte[] buffer = new byte[8192];
+                    while (zip.getNextEntry() != null) {
+                        if (++entries > maxEntries) throw AddaxException.asAddaxException(CONFIG_ERROR,
+                            "Managed Excel archive exceeds the entry budget");
+                        int read;
+                        while ((read = zip.read(buffer)) != -1) {
+                            if ((expanded += read) > maxExpanded) throw AddaxException.asAddaxException(
+                                com.wgzhao.addax.core.spi.ErrorCode.ILLEGAL_VALUE,
+                                "Managed Excel archive exceeds the expanded input budget");
+                        }
+                    }
+                }
+            } catch (java.io.IOException failure) {
+                throw AddaxException.asAddaxException(com.wgzhao.addax.core.spi.ErrorCode.IO_ERROR,
+                    "Managed Excel input could not be checked", failure);
             }
         }
     }

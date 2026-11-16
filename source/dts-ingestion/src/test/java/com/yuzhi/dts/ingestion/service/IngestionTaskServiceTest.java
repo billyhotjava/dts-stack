@@ -197,6 +197,21 @@ class IngestionTaskServiceTest {
             transactionManager,
             Runnable::run
         );
+        lenient().when(airflowDagService.managedDagsDirectory()).thenReturn(java.nio.file.Path.of("/task-dags"));
+        lenient().when(airflowAdapter.isEnabled()).thenReturn(true);
+        lenient().when(airflowAdapter.triggerIfRequested(any(), anyMap(), eq(true), anyString()))
+            .thenAnswer(inv -> Map.of("status", "triggered", "payload", Map.of("dag_run_id", inv.getArgument(3))));
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "atomicModelRefresh",
+            mock(com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshService.class));
+        var admission = mock(IngestionResourceAdmission.class);
+        lenient().when(admission.submit(any(), any())).thenReturn(true);
+        lenient().when(admission.dispatch(any())).thenReturn(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "resourceAdmission", admission);
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "runtimeArtifacts",
+            mock(com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "fileExecutionSources",
+            mock(com.yuzhi.dts.ingestion.service.etl.FileExecutionSourceService.class));
+
         ingestionTaskService.setLineageDeliveryStore(lineageDeliveryStore);
         ingestionTaskService.setSecretMigrationService(secretMigrationService);
         ingestionTaskService.setRequiresNewExecutor(requiresNewExecutor);
@@ -833,6 +848,7 @@ class IngestionTaskServiceTest {
         ObjectNode fields = objectMapper.createObjectNode().put("customer_id", "INTERNAL");
         IngestionTask task = createTestTaskEntity();
         task.setId(taskId);
+        task.setAirflowEnabled(false);
         task.setStatus("active");
         task.setSourceDataSourceId(TEST_SOURCE_ID);
         task.setClassificationSeal(seal);
@@ -1537,7 +1553,7 @@ class IngestionTaskServiceTest {
         admitted.setStatus("active");
 
         when(taskRepository.findByIdForUpdate(taskId)).thenReturn(Optional.of(task));
-        when(fileUploadService.verifyManagedUpload("file-001", fileHash)).thenReturn(
+        when(fileUploadService.verifyManagedUpload(eq("file-001"), eq(fileHash), any())).thenReturn(
             new FileUploadService.ManagedUpload(
                 "file-001",
                 "/srv/addax/uploads/file-001.csv.enc",
@@ -1562,7 +1578,7 @@ class IngestionTaskServiceTest {
         assertThat(task.getSourceConfig().has("filePath")).isFalse();
         assertThat(task.getSourceConfig().has("path")).isFalse();
         assertThat(task.getSourceConfig().has("containerPath")).isFalse();
-        verify(fileUploadService).verifyManagedUpload("file-001", fileHash);
+        verify(fileUploadService).verifyManagedUpload(eq("file-001"), eq(fileHash), any());
         verifyNoInteractions(addaxJobService, airflowDagService, dagPreheatService);
     }
 
@@ -1920,7 +1936,8 @@ class IngestionTaskServiceTest {
                 && execution.getErrorMessage().contains("executable status")
         );
         verify(classificationSealGuard).requireProductionSeal(activeTask);
-        verifyNoInteractions(addaxJobService, airflowAdapter, airflowDagService, targetTableProvisioner);
+        verifyNoInteractions(addaxJobService, airflowDagService, targetTableProvisioner);
+        verify(airflowAdapter, never()).triggerIfRequested(any(), anyMap(), anyBoolean(), anyString());
     }
 
     @Test
@@ -1940,17 +1957,10 @@ class IngestionTaskServiceTest {
         when(taskRepository.save(task)).thenReturn(task);
         when(executionRepository.countByTaskIdAndStatusesIgnoreCase(taskId, List.of("running", "preparing", "queued", "cancel_requested")))
             .thenReturn(1L);
-        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued", "cancel_requested")))
-            .thenReturn(List.of());
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
-        var preparing = new java.util.concurrent.atomic.AtomicBoolean(false);
-        when(executionRepository.findByStatusesIgnoreCase(List.of("running", "preparing", "queued", "cancel_requested"))).thenAnswer(invocation -> {
-            if (preparing.get()) task.setStatus("draft");
-            return List.of();
-        });
 
         ingestionTaskService.execute(taskId);
-        preparing.set(true);
+        task.setStatus("draft");
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
@@ -1958,7 +1968,8 @@ class IngestionTaskServiceTest {
         ArgumentCaptor<IngestionExecution> executions = ArgumentCaptor.forClass(IngestionExecution.class);
         verify(executionRepository, atLeast(2)).save(executions.capture());
         assertThat(executions.getAllValues()).anyMatch(execution -> "failed".equals(execution.getStatus()));
-        verifyNoInteractions(addaxJobService, airflowAdapter, airflowDagService, targetTableProvisioner);
+        verifyNoInteractions(addaxJobService, airflowDagService, targetTableProvisioner);
+        verify(airflowAdapter, never()).triggerIfRequested(any(), anyMap(), anyBoolean(), anyString());
     }
 
     @Test
@@ -1983,7 +1994,7 @@ class IngestionTaskServiceTest {
 
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
-        when(fileUploadService.verifyManagedUpload("file-001", fileHash)).thenReturn(
+        when(fileUploadService.verifyManagedUpload(eq("file-001"), eq(fileHash), any())).thenReturn(
             new FileUploadService.ManagedUpload(
                 "file-001",
                 "/srv/addax/uploads/file-001.csv.enc",
@@ -2002,7 +2013,7 @@ class IngestionTaskServiceTest {
 
         assertThat(task.getSourceConfig().path("_filePath").asText()).isEqualTo("/tmp/client-controlled.csv.enc");
         InOrder order = inOrder(fileUploadService, addaxJobService);
-        order.verify(fileUploadService).verifyManagedUpload("file-001", fileHash);
+        order.verify(fileUploadService).verifyManagedUpload(eq("file-001"), eq(fileHash), any());
         order.verify(addaxJobService).createJobFromTask(argThat(runtime ->
             "/srv/addax/uploads/file-001.csv.enc".equals(runtime.getSourceConfig().path("_filePath").asText())),
             isNull(), isNull(), anyMap(), anyMap());
@@ -2745,7 +2756,7 @@ class IngestionTaskServiceTest {
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
-        when(fileUploadService.verifyManagedUpload("file-legacy", fileHash)).thenReturn(
+        when(fileUploadService.verifyManagedUpload(eq("file-legacy"), eq(fileHash), any())).thenReturn(
             new FileUploadService.ManagedUpload(
                 "file-legacy",
                 "/srv/addax/uploads/file-legacy.xlsx.enc",
@@ -2760,7 +2771,7 @@ class IngestionTaskServiceTest {
         when(addaxJobService.splitJobIntoPerTableFiles(anyString())).thenReturn(List.of());
         when(addaxJobService.toContainerJobPath(anyString())).thenReturn("/opt/addax/job.json");
         when(airflowDagService.rebuildDagForTask(any(IngestionTask.class), anyList())).thenReturn("legacy-txt-dag");
-        when(airflowAdapter.triggerIfRequested(any(), anyMap(), eq(true))).thenReturn(
+        when(airflowAdapter.triggerIfRequested(any(), anyMap(), eq(true), anyString())).thenReturn(
             Map.of("status", "triggered", "dagRunId", "run-001")
         );
 
@@ -2770,7 +2781,7 @@ class IngestionTaskServiceTest {
         org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
-        verify(fileUploadService).verifyManagedUpload("file-legacy", fileHash);
+        verify(fileUploadService).verifyManagedUpload(eq("file-legacy"), eq(fileHash), any());
         verify(addaxJobService).createJobFromTask(any(IngestionTask.class), any(), any(), any(), any());
         verify(targetTableProvisioner, never()).ensureTargetTables(any(), any(), any());
     }
@@ -3099,49 +3110,6 @@ class IngestionTaskServiceTest {
         verify(dagPreheatService).preheatDag("thin-api-dag");
     }
 
-    @Test
-    void validateExcelFormulaOrFail_shouldUseSourceSheetSelector() throws Exception {
-        IngestionTask task = createTestTaskEntity();
-        task.setId(1L);
-        task.setSourceType("excelreader");
-        ObjectNode sourceConfig = objectMapper.createObjectNode();
-        sourceConfig.put("_filePath", "/tmp/test.xlsx");
-        sourceConfig.put("_sourceSheet", "Sheet1");
-        task.setSourceConfig(sourceConfig);
-
-        byte[] plain = new byte[] { 1, 2, 3 };
-        when(fileUploadService.readPlainBytes(any(java.nio.file.Path.class))).thenReturn(plain);
-
-        Method method = IngestionTaskService.class.getDeclaredMethod("validateExcelFormulaOrFail", IngestionTask.class);
-        method.setAccessible(true);
-        method.invoke(ingestionTaskService, task);
-
-        verify(fileUploadService).readPlainBytes(any(java.nio.file.Path.class));
-        verify(excelParseService).validateFormulaCells(eq(plain), eq("Sheet1"));
-        verify(excelParseService, never()).validateFormulaCells(eq(plain));
-    }
-
-    @Test
-    void validateExcelFormulaOrFail_shouldValidateAllSheetsWhenSelectorMissing() throws Exception {
-        IngestionTask task = createTestTaskEntity();
-        task.setId(2L);
-        task.setSourceType("excelreader");
-        ObjectNode sourceConfig = objectMapper.createObjectNode();
-        sourceConfig.put("_filePath", "/tmp/test.xlsx");
-        task.setSourceConfig(sourceConfig);
-
-        byte[] plain = new byte[] { 4, 5, 6 };
-        when(fileUploadService.readPlainBytes(any(java.nio.file.Path.class))).thenReturn(plain);
-
-        Method method = IngestionTaskService.class.getDeclaredMethod("validateExcelFormulaOrFail", IngestionTask.class);
-        method.setAccessible(true);
-        method.invoke(ingestionTaskService, task);
-
-        verify(fileUploadService).readPlainBytes(any(java.nio.file.Path.class));
-        verify(excelParseService).validateFormulaCells(eq(plain));
-        verify(excelParseService, never()).validateFormulaCells(eq(plain), anyString());
-    }
-
     // Helper methods
     private IngestionTaskDTO createTestTaskDTO() {
         IngestionTaskDTO dto = new IngestionTaskDTO();
@@ -3200,6 +3168,7 @@ class IngestionTaskServiceTest {
         task.setDestinationType("postgresqlwriter");
         task.setSyncMode("full_refresh");
         task.setStatus("draft");
+        task.setAirflowEnabled(true);
 
         ObjectNode sourceConfig = objectMapper.createObjectNode();
         sourceConfig.put("host", "localhost");

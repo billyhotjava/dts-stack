@@ -127,9 +127,12 @@ public class IngestionHistorySyncService {
         if (!page.runs().isEmpty()) existingRuns.addAll(executions.findHistoryRunIds(taskId,dagId,
             page.runs().stream().map(run -> (String)run.get("dag_run_id")).toList()));
         boolean requiresRuntimeBinding=false;
+        boolean submissionOnly = (revision != null && Integer.valueOf(1).equals(revision.getRuntimeDispatchVersion()))
+            || com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes.isApiSourceType(runtime.getSourceType());
         for (Map<String,Object> run : page.runs()) {
             String runId=(String)run.get("dag_run_id");
             if (existingRuns.contains(runId)) continue;
+            if (submissionOnly) continue; // Orchestration completion is not an independent data execution/commit.
             if (atomic.requiresCommitRecovery(runtime)) {
                 // A newly invented execution id cannot prove a historical model commit marker.
                 requiresRuntimeBinding=true;

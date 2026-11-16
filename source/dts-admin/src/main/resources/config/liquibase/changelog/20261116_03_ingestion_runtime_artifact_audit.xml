@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261116-03-ingestion-runtime-artifact-audit" author="dts" dbms="postgresql">
+        <sql><![CDATA[
+            insert into audit_module_catalog(source_system,module_key,module_name,owner,enabled,order_value,version,updated_at)
+            values ('ingestion','foundation.integration','数据接入与开发','ingestion',true,100,'f2-runtime-artifacts-20261116',current_timestamp)
+            on conflict(source_system,module_key) do nothing;
+
+            insert into audit_resource_dictionary(resource_key,display_name,category,enabled,order_value,updated_at)
+            values ('integration_task','数据接入与开发','平台业务',true,500,current_timestamp)
+            on conflict(resource_key) do nothing;
+
+            insert into audit_action_catalog(source_system,action_code,module_key,module_name,operation_code,operation_name,
+                operation_kind,resource_type,allow_empty_targets,enabled,version,updated_at) values
+            ('ingestion','INGESTION_RUNTIME_ARTIFACT_CLEANUP','foundation.integration','数据接入与开发',
+                'INGESTION_RUNTIME_ARTIFACT_CLEANUP','回收接入运行文件','DELETE','integration_task',true,true,'f2-runtime-artifacts-20261116',current_timestamp),
+            ('platform','PLATFORM_INGESTION_RUNTIME_ARTIFACT_PREVIEW','foundation.integration','数据接入与开发',
+                'PLATFORM_INGESTION_RUNTIME_ARTIFACT_PREVIEW','预览接入运行文件','QUERY','integration_task',true,true,'f2-runtime-artifacts-20261116',current_timestamp),
+            ('platform','PLATFORM_INGESTION_RUNTIME_ARTIFACT_CLEANUP','foundation.integration','数据接入与开发',
+                'PLATFORM_INGESTION_RUNTIME_ARTIFACT_CLEANUP','回收接入运行文件','DELETE','integration_task',true,true,'f2-runtime-artifacts-20261116',current_timestamp),
+            ('platform','PLATFORM_INGESTION_FILE_SOURCE_READ','foundation.integration','数据接入与开发',
+                'PLATFORM_INGESTION_FILE_SOURCE_READ','查看运行文件来源','QUERY','integration_task',true,true,'f2-runtime-artifacts-20261116',current_timestamp)
+            on conflict(source_system,action_code) do nothing;
+        ]]></sql>
+        <rollback><sql><![CDATA[
+            delete from audit_action_catalog where version='f2-runtime-artifacts-20261116';
+            delete from audit_module_catalog where source_system='ingestion' and module_key='foundation.integration'
+                and version='f2-runtime-artifacts-20261116'
+                and not exists(select 1 from audit_action_catalog where source_system='ingestion' and module_key='foundation.integration');
+        ]]></sql></rollback>
+    </changeSet>
+</databaseChangeLog>

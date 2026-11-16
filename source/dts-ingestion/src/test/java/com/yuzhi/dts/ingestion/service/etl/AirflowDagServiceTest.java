@@ -60,7 +60,7 @@ class AirflowDagServiceTest {
 
         String dagSource = readDag("task_manual_demo");
         assertThat(dagSource).contains("schedule=None");
-        assertThat(dagSource).doesNotContain("timedelta(");
+        assertThat(dagSource).contains("execution_timeout").contains("\"retries\": 0");
     }
 
     @Test
@@ -214,8 +214,8 @@ class AirflowDagServiceTest {
         assertThat(dag).contains("os.getenv(\"DTS_AIRFLOW_TO_INGESTION_TOKEN\", \"\")");
         assertThat(dag).contains("SERVICE_NAME = \"dts-airflow\"");
         assertThat(dag).doesNotContain("os.getenv(\"DTS_SERVICE_TOKEN\"");
-        assertThat(dag).contains("DTS_API_INGESTION_POLL_TIMEOUT_SECONDS\", \"1800\"");
-        assertThat(dag).contains("\"execution_timeout\": timedelta(seconds=1800)");
+        assertThat(dag).contains("DTS_API_INGESTION_POLL_TIMEOUT_SECONDS\", str(EXECUTION_TIMEOUT_SECONDS)");
+        assertThat(dag).contains("\"execution_timeout\": timedelta(seconds=1860)");
         assertThat(dag).contains("urllib.request.ProxyHandler({})");
         assertThat(dag).contains("_DTS_INTERNAL_HTTP_OPENER.open(request, timeout=30)");
         assertThat(dag).contains("\"taskId\": INGESTION_TASK_ID");
@@ -248,13 +248,12 @@ class AirflowDagServiceTest {
 
         assertThat(staged.dagId()).isEqualTo("ods_orders_task_99_revision_13");
         assertThat(source).contains("is_paused_upon_creation=True");
-        assertThat(source).contains("DTS_REVISION_ID = 13");
-        assertThat(source).contains("DTS_CONFIG_CHECKSUM = \"checksum-r13\"");
-        assertThat(source).contains("DTS_DAG_ID = \"ods_orders_task_99_revision_13\"");
-        assertThat(source).contains("/internal/api-ingestion/scheduled-executions");
-        assertThat(source).contains("registered = json.load(response)", "runtime_job = registered.get(\"addaxJobPath\")", "operator.command = [*operator.command[:-1], runtime_job]");
-        assertThat(source.indexOf("on_execute_callback=_register_dts_execution"))
-            .isLessThan(source.indexOf("tty=False"));
+        assertThat(source).contains("INGESTION_REVISION_ID = 13");
+        assertThat(source).contains("INGESTION_CONFIG_CHECKSUM = \"checksum-r13\"");
+        assertThat(source).contains("INGESTION_DAG_ID = \"ods_orders_task_99_revision_13\"");
+        assertThat(source).contains("/internal/api-ingestion/submissions", "PythonOperator", "last_status");
+        assertThat(source).doesNotContain("on_execute_callback", "DockerOperator", "/scheduled-executions");
+        assertThat(source).contains("/internal/api-ingestion/executions/{execution_id}");
 
         dagService.retireDagStrict("ods_orders_task_99_revision_12", task);
         verify(airflowClient).setDagPausedStrict("ods_orders_task_99_revision_12", true);
@@ -421,7 +420,7 @@ class AirflowDagServiceTest {
         assertThat(dagService.runtimeControlSnapshot(task, "old-run")).isNull();
         task.setSourceType("txtfilereader");
         dagService.rebuildDagForTask(task);
-        assertThat(dagService.runtimeControlSnapshot(task, "new-file-run")).isNull();
+        assertThat(dagService.runtimeControlSnapshot(task, "new-file-run")).isNotNull();
     }
 
     @Test

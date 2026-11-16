@@ -205,7 +205,16 @@ export function LandingScheduleStep({
 				</Form.Item>
 			) : null}
 			<div>
-				<Form.Item name="airflowEnabled" label="启用调度编排" valuePropName="checked">
+				<Form.Item
+					name="airflowEnabled"
+					label="启用调度编排"
+					valuePropName="checked"
+					extra={
+						kind === "api"
+							? "关闭后仍可手动执行 API 采集，定时任务不生效。"
+							: "数据库和文件采集需要开启调度编排；仅手动执行时，将调度策略设为手动触发即可。"
+					}
+				>
 					<Switch />
 				</Form.Item>
 			</div>

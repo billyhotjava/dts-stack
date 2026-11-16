@@ -1,5 +1,6 @@
 import type { IngestionExecutionDTO } from "@/api/ingestion";
 import { normalizeText } from "@/utils/textUtils";
+import { executionExplanation } from "./executionState";
 
 export type AsyncRunProgressStatus = "active" | "success" | "exception";
 
@@ -49,7 +50,7 @@ export const resolveAsyncRunSubmitFeedback = (
 			message: blockedMessage,
 		};
 	}
-	const fallback = extractAsyncRunSubmitErrorMessage(error) || "未知错误";
+	const fallback = executionExplanation(extractAsyncRunSubmitErrorMessage(error)) || "未知错误";
 	const actionLabel = action === "retry" ? "重试" : action === "backfill" ? "回填" : "执行";
 	return {
 		level: "error",

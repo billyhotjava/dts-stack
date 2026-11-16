@@ -285,6 +285,7 @@ public class FileUploadService {
     /** Reads the verified bytes in memory without a second decrypt or a plaintext temporary file. */
     <T> T inspectManagedUpload(String fileId, String expectedPlainSha256,
                               java.util.function.BiFunction<ManagedUpload, byte[], T> inspectPlain) {
+        try (var operation = FileParsingLimits.operation()) {
         String normalizedFileId = StringUtils.hasText(fileId) ? fileId.trim() : null;
         if (
             !StringUtils.hasText(normalizedFileId)
@@ -334,6 +335,7 @@ public class FileUploadService {
         } catch (java.io.IOException ex) {
             throw new IllegalStateException("MANAGED_FILE_VERIFICATION_FAILED: " + ex.getMessage(), ex);
         }
+        }
     }
 
     public String resolveJobDir() {
@@ -353,6 +355,7 @@ public class FileUploadService {
         boolean includeParsed,
         String uploadTraceId
     ) {
+        try (var operation = FileParsingLimits.operation()) {
         String traceId = normalizeTraceId(uploadTraceId);
         String requestName = file == null ? null : file.getOriginalFilename();
         Long declaredSize = file == null ? null : file.getSize();
@@ -610,6 +613,7 @@ public class FileUploadService {
             deleteUploadQuietly(hostPath, "upload post-processing failed");
             throw ex;
         }
+        }
     }
 
     private ParsedUploadPayload parseExistingUpload(
@@ -618,6 +622,7 @@ public class FileUploadService {
         Integer requestedSheetIndex,
         String requestedSheetName
     ) {
+        try (var operation = FileParsingLimits.operation()) {
         if (!StringUtils.hasText(fileId)) {
             throw new IllegalArgumentException("fileId 不能为空");
         }
@@ -652,6 +657,7 @@ public class FileUploadService {
             keyVersion,
             ADDAX_CONTAINER_DIR + "/" + UPLOADS_SUBDIR + "/" + hostPath.getFileName()
         );
+        }
     }
 
     private ParsedUploadPayload parseUploadedPayload(
@@ -664,7 +670,7 @@ public class FileUploadService {
     ) {
         FileParsingLimits.size(plain.length, fileType);
         if ("excel".equals(fileType)) {
-            try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
+            try (var operation = FileParsingLimits.operation(); Workbook workbook = FileParsingLimits.workbook(plain)) {
                 List<SheetMetadata> sheets = listExcelSheets(workbook);
                 int sheetIndex = resolveRequestedExcelSheetIndex(sheets, requestedSheetIndex, requestedSheetName);
                 String sheetName = resolveRequestedSheetNameFromMetadata(sheets, sheetIndex);
@@ -1136,7 +1142,7 @@ public class FileUploadService {
     public List<FileColumn> parseExcelHeaders(byte[] plain, String sheetSelector) throws java.io.IOException {
         FileParsingLimits.size(plain.length, "excel");
         List<FileColumn> columns = new ArrayList<>();
-        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
+        try (var operation = FileParsingLimits.operation(); Workbook workbook = FileParsingLimits.workbook(plain)) {
             Sheet sheet = ExcelSheetSupport.resolveSheet(workbook, sheetSelector);
             FileParsingLimits.sheet(sheet);
             if (sheet == null) {

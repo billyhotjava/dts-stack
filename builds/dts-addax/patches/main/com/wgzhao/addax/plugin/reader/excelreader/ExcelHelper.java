@@ -245,6 +245,10 @@ public class ExcelHelper implements AutoCloseable
 
     private void appendCell(Record record, Cell cell)
     {
+        if (includeSourceRowNumber) {
+            appendManagedCell(record, cell);
+            return;
+        }
         // Check the cell type after evaluating formulae.
         CellType cellType = evaluator.evaluateInCell(cell).getCellType();
         if (cellType == CellType.NUMERIC) {
@@ -274,6 +278,35 @@ public class ExcelHelper implements AutoCloseable
         else {
             // BLANK (style-only) cells and any unknown cell type carry no value.
             record.addColumn(new StringColumn());
+        }
+    }
+
+    private void appendManagedCell(Record record, Cell cell) {
+        if (cell.getCellType() == CellType.FORMULA && cell instanceof org.apache.poi.xssf.usermodel.XSSFCell xssf
+            && xssf.getRawValue() == null) throw AddaxException.asAddaxException(ILLEGAL_VALUE,
+                "Excel formula has no saved result at row " + (cell.getRowIndex() + 1));
+        CellType type = cell.getCellType() == CellType.FORMULA ? cell.getCachedFormulaResultType() : cell.getCellType();
+        switch (type) {
+            case STRING -> {
+                String value = cell.getStringCellValue();
+                record.addColumn(new StringColumn(value));
+            }
+            case NUMERIC -> {
+                if (DateUtil.isCellDateFormatted(cell)) {
+                    // Excel local calendar values carry no timezone. Do not round-trip through java.util.Date.
+                    record.addColumn(new StringColumn(cell.getLocalDateTimeCellValue().toString()));
+                } else if (cell instanceof org.apache.poi.xssf.usermodel.XSSFCell xssf && xssf.getRawValue() != null) {
+                    record.addColumn(new DoubleColumn(xssf.getRawValue()));
+                } else {
+                    record.addColumn(new DoubleColumn(Double.toString(cell.getNumericCellValue())));
+                }
+            }
+            case BOOLEAN -> record.addColumn(new BoolColumn(cell.getBooleanCellValue()));
+            case BLANK -> record.addColumn(new StringColumn());
+            case ERROR -> throw AddaxException.asAddaxException(ILLEGAL_VALUE,
+                "Excel cached error at row " + (cell.getRowIndex() + 1) + ", column " + (cell.getColumnIndex() + 1));
+            default -> throw AddaxException.asAddaxException(ILLEGAL_VALUE,
+                "Excel value has no supported saved result at row " + (cell.getRowIndex() + 1));
         }
     }
 }

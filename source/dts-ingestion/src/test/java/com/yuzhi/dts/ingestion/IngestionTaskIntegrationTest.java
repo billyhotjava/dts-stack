@@ -17,7 +17,11 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 import java.util.Map;
@@ -37,8 +41,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Transactional
+@org.springframework.test.annotation.DirtiesContext
+@Testcontainers
 class IngestionTaskIntegrationTest {
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
+        .withDatabaseName("f2_task_http_test").withUsername("f2_test").withPassword("f2_test");
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        properties.add("spring.datasource.username", POSTGRES::getUsername);
+        properties.add("spring.datasource.password", POSTGRES::getPassword);
+        properties.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        properties.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
+        properties.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        properties.add("spring.liquibase.enabled", () -> "true");
+        properties.add("dts.platform.infra.encryption-key", () -> java.util.Base64.getEncoder().encodeToString(new byte[32]));
+    }
+
 
     @Autowired
     private MockMvc mockMvc;
@@ -48,6 +69,9 @@ class IngestionTaskIntegrationTest {
 
     @MockBean
     private IngestionSourceResolver sourceResolver;
+
+    @MockBean
+    private JdbcMetadataService externalMetadata;
 
     @MockBean
     private InfraServiceSettingsRepository infraServiceSettingsRepository;
@@ -85,13 +109,11 @@ class IngestionTaskIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.description").value("Updated description"));
 
-        // Step 5: Admit the draft with immutable classification evidence
-        admitTask(taskId);
-
-        // Step 6: Execute task (may fail if Airflow not available, that's ok for test)
+        // A saved draft is not an admitted executable access contract.
+        // Execution and publication are tested separately against sealed revisions.
+        // Step 5: Reject execution without creating a fake running attempt.
         mockMvc.perform(post("/api/ingestion/tasks/{id}/execute", taskId))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("running"));
+            .andExpect(status().isConflict());
 
         // Step 7: Get execution history
         mockMvc.perform(get("/api/ingestion/tasks/{id}/executions", taskId)
@@ -102,12 +124,12 @@ class IngestionTaskIntegrationTest {
 
         // Step 8: Get latest execution
         mockMvc.perform(get("/api/ingestion/tasks/{id}/executions/latest", taskId))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.taskId").value(taskId));
+            .andExpect(status().isNotFound());
 
         // Step 9: Delete task (soft delete)
         mockMvc.perform(delete("/api/ingestion/tasks/{id}", taskId))
-            .andExpect(status().isNoContent());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("deleted"));
 
         // Step 10: Verify task is soft-deleted
         mockMvc.perform(get("/api/ingestion/tasks/{id}", taskId))
@@ -120,8 +142,11 @@ class IngestionTaskIntegrationTest {
     void shouldFilterTasksByStatus() throws Exception {
         mockSourceResolver();
         // Create tasks with different statuses
-        createTaskWithStatus("task-draft", "draft");
-        createTaskWithStatus("task-active", "active");
+        createTask("task-draft");
+        var retired = createTask("task-retired");
+        mockMvc.perform(delete("/api/ingestion/tasks/{id}", retired.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("deleted"));
 
         // Filter by status
         mockMvc.perform(get("/api/ingestion/tasks/list")
@@ -189,33 +214,6 @@ class IngestionTaskIntegrationTest {
         return objectMapper.treeToValue(taskNode, IngestionTaskDTO.class);
     }
 
-    private void createTaskWithStatus(String name, String status) throws Exception {
-        IngestionTaskDTO createdTask = createTask(name);
-        if ("active".equalsIgnoreCase(status)) {
-            admitTask(createdTask.getId());
-            return;
-        }
-        createdTask.setStatus(status);
-        String updateJson = objectMapper.writeValueAsString(createdTask);
-
-        mockMvc.perform(put("/api/ingestion/tasks/{id}", createdTask.getId())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(updateJson))
-            .andExpect(status().isOk());
-    }
-
-    private void admitTask(Long taskId) throws Exception {
-        ObjectNode payload = objectMapper.createObjectNode();
-        payload.set("classificationSeal", buildClassificationSeal());
-        payload.set("fieldClassifications", objectMapper.createObjectNode());
-
-        mockMvc.perform(post("/api/ingestion/tasks/{id}/admit", taskId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(payload)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("active"));
-    }
-
     private ObjectNode buildTaskRequest(String name) {
         ObjectNode payload = objectMapper.createObjectNode();
         payload.put("name", name);
@@ -226,6 +224,7 @@ class IngestionTaskIntegrationTest {
 
         ObjectNode source = payload.putObject("source");
         source.put("dataSourceId", UUID.randomUUID().toString());
+        source.putObject("config").putArray("table").add("source_table");
 
         ObjectNode destination = payload.putObject("destination");
         destination.put("usePlatformDefault", false);
@@ -238,6 +237,9 @@ class IngestionTaskIntegrationTest {
         ObjectNode airflow = payload.putObject("airflow");
         airflow.put("enabled", false);
 
+        var streams = payload.putObject("streams");
+        streams.put("selection", "selected");
+        streams.putArray("include").add("source_table");
         payload.put("runNow", false);
         return payload;
     }
@@ -256,8 +258,7 @@ class IngestionTaskIntegrationTest {
 
     private ObjectNode buildJdbcConfig(String jdbcUrl, String table) {
         ObjectNode config = objectMapper.createObjectNode();
-        config.put("username", "test");
-        config.put("password", "test");
+        config.put("targetDataSourceId", "00000000-0000-0000-0000-000000000123");
         ArrayNode columns = objectMapper.createArrayNode();
         columns.add("*");
         config.set("column", columns);
@@ -275,6 +276,9 @@ class IngestionTaskIntegrationTest {
     }
 
     private void mockSourceResolver() {
+        when(externalMetadata.getTableColumns(any(), org.mockito.ArgumentMatchers.anyString())).thenReturn(new java.util.ArrayList<>(List.of(
+            new JdbcMetadataService.ColumnMeta("id", java.sql.Types.INTEGER, "int4", 10, 0),
+            new JdbcMetadataService.ColumnMeta("name", java.sql.Types.VARCHAR, "varchar", 100, 0))));
         Map<String, Object> readerConfig = Map.of(
             "username", "test",
             "password", "test",
@@ -282,7 +286,8 @@ class IngestionTaskIntegrationTest {
             "connection", List.of(Map.of("jdbcUrl", List.of("jdbc:postgresql://localhost:5432/testdb"), "table", List.of("source_table")))
         );
         when(sourceResolver.resolve(any(UUID.class), anyList()))
-            .thenReturn(new IngestionSourceResolver.ResolvedSource("postgresqlreader", readerConfig, null));
+            .thenAnswer(call -> new IngestionSourceResolver.ResolvedSource("postgresqlreader",
+                objectMapper.convertValue(readerConfig, new com.fasterxml.jackson.core.type.TypeReference<java.util.LinkedHashMap<String, Object>>() {}), null));
         when(sourceResolver.resolveJdbcInfo(any(UUID.class)))
             .thenReturn(new JdbcMetadataService.JdbcConnectionInfo(
                 "jdbc:postgresql://localhost:5432/testdb", "test", "test", "org.postgresql.Driver", null, Map.of()

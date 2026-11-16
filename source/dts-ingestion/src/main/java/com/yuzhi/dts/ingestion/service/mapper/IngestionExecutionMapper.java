@@ -37,6 +37,8 @@ public class IngestionExecutionMapper {
         dto.setAirflowDagId(entity.getAirflowDagId());
         dto.setBatchId(entity.getBatchId());
         dto.setStatus(entity.getStatus());
+        dto.setResourceReserved(entity.getAdmissionSnapshot() == null ? null : entity.getAdmissionSnapshot().path("reserved").asBoolean());
+        dto.setPreparationStartedAt(entity.getPreparationClaimedAt());
         dto.setStartTime(entity.getStartTime());
         dto.setEndTime(entity.getEndTime());
         dto.setRowsRead(entity.getRowsRead());
@@ -64,6 +66,7 @@ public class IngestionExecutionMapper {
         dto.setDroppedTables(entity.getDroppedTables());
         dto.setSourceTables(entity.getSourceTables());
         dto.setTargetTables(entity.getTargetTables());
+        dto.setFileSource(entity.getFileSourceSnapshot() != null || hasFileSource(entity.getSourceTables()));
         dto.setQueueWaitSeconds(resolveQueueWaitSeconds(entity));
         dto.setParentExecutionId(entity.getParentExecutionId());
         dto.setRetryCount(entity.getRetryCount());
@@ -119,11 +122,21 @@ public class IngestionExecutionMapper {
         return entity;
     }
 
+    private boolean hasFileSource(com.fasterxml.jackson.databind.JsonNode sources) {
+        if (sources == null || !sources.isArray()) return false;
+        for (var source : sources) {
+            String type = source.path("sourceType").asText("").toLowerCase(java.util.Locale.ROOT);
+            if (java.util.Set.of("excel", "csv", "excelreader", "dtscsvreader", "txtfilereader").contains(type)) return true;
+        }
+        return false;
+    }
+
     private Long resolveQueueWaitSeconds(IngestionExecution entity) {
         if (entity == null || entity.getCreatedAt() == null) {
             return null;
         }
-        Instant start = entity.getStartTime();
+        Instant start = entity.getPreparationClaimedAt() != null ? entity.getPreparationClaimedAt() : entity.getStartTime();
+        if (start == null) start = entity.getEndTime(); // A never-started cancellation/expiry still has a measured wait.
         if (start != null) {
             long seconds = Duration.between(entity.getCreatedAt(), start).getSeconds();
             return Math.max(0L, seconds);

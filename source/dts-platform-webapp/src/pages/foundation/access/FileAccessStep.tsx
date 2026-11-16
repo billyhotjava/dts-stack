@@ -256,6 +256,27 @@ export function FileAccessStep({
 					定义文件落地资源
 				</Typography.Title>
 				<Alert
+					type="info"
+					showIcon
+					message="接入保留文件原值"
+					description={
+						<>
+							金额换算、码值转换、异常行处理和去重在模型工作台统一配置。
+							<Typography.Link
+								href={
+									modelTarget?.modelSpecId
+										? `/data-modeling/dimensions/workbench?modelSpecId=${encodeURIComponent(modelTarget.modelSpecId)}`
+										: "/data-modeling/dimensions/workbench"
+								}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								打开模型工作台
+							</Typography.Link>
+						</>
+					}
+				/>
+				<Alert
 					showIcon
 					type={destinationAvailable ? "success" : "warning"}
 					message={destinationAvailable ? "平台目标数据湖可用" : "平台目标数据湖不可用"}

@@ -76,6 +76,12 @@ public class IngestionExecutionDTO {
 
     private JsonNode targetTables;
 
+    private boolean fileSource;
+
+    private Boolean resourceReserved;
+
+    private Instant preparationStartedAt;
+
     private Long queueWaitSeconds;
 
     private Long parentExecutionId;
@@ -89,6 +95,18 @@ public class IngestionExecutionDTO {
     public Long getId() {
         return id;
     }
+
+    public boolean isFileSource() { return fileSource; }
+
+    public void setFileSource(boolean fileSource) { this.fileSource = fileSource; }
+
+    public Boolean getResourceReserved() { return resourceReserved; }
+
+    public void setResourceReserved(Boolean resourceReserved) { this.resourceReserved = resourceReserved; }
+
+    public Instant getPreparationStartedAt() { return preparationStartedAt; }
+
+    public void setPreparationStartedAt(Instant preparationStartedAt) { this.preparationStartedAt = preparationStartedAt; }
 
     public void setId(Long id) {
         this.id = id;

@@ -20,6 +20,61 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface IngestionExecutionRepository extends JpaRepository<IngestionExecution, Long> {
 
+    interface ResourceOccupant {
+        Long getId();
+        Long getTaskId();
+        Instant getCreatedAt();
+        String getStatus();
+        String getSnapshot();
+        String getTaskSnapshot();
+    }
+
+    @Query(value = """
+        select e.id as id, e.task_id as taskId, e.created_at as createdAt, e.status as status,
+               cast(e.admission_snapshot as text) as snapshot,
+               case when e.admission_snapshot is null then cast(r.task_snapshot as text) else null end as taskSnapshot
+        from ingestion_execution e
+        left join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+        where lower(e.status) in ('preparing','pending','queued','running','cancel_requested')
+        order by e.created_at,e.id
+        """, nativeQuery = true)
+    List<ResourceOccupant> findResourceOccupants(Pageable pageable);
+
+    @Query(value = """
+        select e.* from ingestion_execution e
+        where lower(e.status)='preparing' and e.preparation_claim_id is null
+          and e.id>:afterId and e.id<=:throughId
+          and e.admission_snapshot is not null
+          and (e.admission_snapshot->>'dispatchedAt' is null
+               or cast(e.admission_snapshot->>'dispatchedAt' as timestamptz) < cast(:before as timestamptz))
+        order by e.id
+        """, nativeQuery = true)
+    List<IngestionExecution> findAwaitingAdmission(@Param("before") String before,
+        @Param("afterId") long afterId, @Param("throughId") long throughId, Pageable pageable);
+
+    @Query(value = """
+        select p.path from (select unnest(cast(:paths as text[])) as path) p
+        where exists(select 1 from ingestion_task t where t.addax_job_path=p.path)
+           or exists(select 1 from ingestion_task_revision r where r.task_snapshot->>'addaxJobPath'=p.path
+                      or r.published_dag_path=p.path or r.staged_dag_path=p.path)
+           or exists(select 1 from ingestion_execution e,
+                     lateral jsonb_array_elements(e.runtime_artifacts->'files') f
+                     where e.id<>:owner and f->>'path'=p.path)
+        """, nativeQuery = true)
+    List<String> findSharedRuntimeArtifactPaths(@Param("paths") String[] paths, @Param("owner") long owner);
+
+    interface ArtifactCandidate { Long getId(); Long getTaskId(); }
+
+    @Query(value = """
+        select id,task_id as taskId from ingestion_execution
+        where id>:afterId and runtime_artifacts is not null and artifacts_cleaned_at is null
+          and lower(status) in ('success','failed','cancelled') and end_time<:before
+          and (failure_category is null or failure_category<>'COMMIT_UNCONFIRMED')
+        order by id
+        """, nativeQuery = true)
+    List<ArtifactCandidate> findArtifactCandidates(@Param("afterId") long afterId,
+        @Param("before") Instant before, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from IngestionExecution e join fetch e.task where e.id = :executionId")
     Optional<IngestionExecution> findByIdForUpdate(@Param("executionId") Long executionId);
@@ -108,7 +163,10 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
      */
     Optional<IngestionExecution> findFirstByTaskIdAndExecutionId(Long taskId, String executionId);
 
-    Optional<IngestionExecution> findFirstByTaskIdAndAirflowDagIdAndExecutionId(Long taskId, String airflowDagId, String executionId);
+    @Query("select e from IngestionExecution e join fetch e.task where e.task.id=:taskId and "
+        + "((e.airflowDagId=:dagId and e.executionId=:runId) or (e.submissionDagId=:dagId and e.submissionRunId=:runId))")
+    Optional<IngestionExecution> findFirstByTaskIdAndAirflowDagIdAndExecutionId(
+        @Param("taskId") Long taskId, @Param("dagId") String airflowDagId, @Param("runId") String executionId);
 
     /**
      * 根据状态查询执行历史
@@ -203,7 +261,9 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
         order by e.qualityWorkflowNextRetryAt asc
         """)
     List<IngestionExecution> findDueQualityWorkflowRetries(@Param("now") Instant now, Pageable pageable);
-    @Query("select e.executionId from IngestionExecution e where e.task.id=:taskId and e.airflowDagId=:dagId and e.executionId in :runIds")
+    @Query("select case when e.submissionDagId=:dagId then e.submissionRunId else e.executionId end from IngestionExecution e "
+        + "where e.task.id=:taskId and ((e.airflowDagId=:dagId and e.executionId in :runIds) "
+        + "or (e.submissionDagId=:dagId and e.submissionRunId in :runIds))")
     List<String> findHistoryRunIds(@Param("taskId") Long taskId, @Param("dagId") String dagId,
         @Param("runIds") java.util.Collection<String> runIds);
 

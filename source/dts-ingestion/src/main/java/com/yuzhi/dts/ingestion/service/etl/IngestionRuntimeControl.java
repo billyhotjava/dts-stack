@@ -70,11 +70,20 @@ public class IngestionRuntimeControl {
     }
 
     public boolean stopped(JsonNode snapshot) {
+        return stopped(snapshot, true);
+    }
+
+    /** Read-only observation for retention preview; cleanup still seals the run before deletion. */
+    public boolean attemptsStopped(JsonNode snapshot) {
+        return stopped(snapshot, false);
+    }
+
+    private boolean stopped(JsonNode snapshot, boolean requireCancelMarker) {
         Path directory = directory(snapshot);
         JsonNode manifest = manifest(snapshot);
         try {
             requireEqual(read(directory.resolve("manifest.json")), manifest);
-            requireEqual(read(directory.resolve("cancel.json")), manifest);
+            if (requireCancelMarker) requireEqual(read(directory.resolve("cancel.json")), manifest);
             List<Path> entries;
             try (var paths = Files.list(checked(directory))) {
                 entries = paths.limit(MAX_DIRECTORY_ENTRIES + 1L).toList();

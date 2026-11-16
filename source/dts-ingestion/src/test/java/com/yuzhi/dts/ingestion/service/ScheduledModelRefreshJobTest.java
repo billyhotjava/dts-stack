@@ -23,11 +23,17 @@ class ScheduledModelRefreshJobTest {
   runtime=new IngestionTask();runtime.setId(8L);runtime.setName("sealed-runtime");runtime.setSourceType("csv");runtime.setSyncMode("full_refresh");
   var destination=new ObjectMapper().createObjectNode();destination.putObject("modelTarget").put("schemaVersion",1);runtime.setDestinationConfig(destination);
   execution=new IngestionExecution();execution.setId(42L);execution.setTask(canonical);execution.setTaskRevisionId(7L);execution.setStatus("running");
-  when(executions.findById(42L)).thenReturn(Optional.of(execution));
+  when(executions.findByIdForUpdate(42L)).thenReturn(Optional.of(execution));
   when(contracts.materializeExecutionTask(canonical,7L)).thenReturn(runtime);
+  var manager=mock(org.springframework.transaction.PlatformTransactionManager.class);
+  when(manager.getTransaction(any())).thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
+  ReflectionTestUtils.setField(service,"txTemplate",new org.springframework.transaction.support.TransactionTemplate(manager));
+  ReflectionTestUtils.setField(service,"resourceAdmission",mock(IngestionResourceAdmission.class));
+  ReflectionTestUtils.setField(service,"fileExecutionSources",mock(FileExecutionSourceService.class));
   ReflectionTestUtils.setField(service,"executionRepository",executions);
   ReflectionTestUtils.setField(service,"accessContractService",contracts);
   ReflectionTestUtils.setField(service,"targetTableProvisioner",targets);
+  ReflectionTestUtils.setField(service,"runtimeArtifacts",mock(IngestionRuntimeArtifactService.class));
   ReflectionTestUtils.setField(service,"atomicModelRefresh",atomic);
   ReflectionTestUtils.setField(service,"addaxJobService",jobs);
  }

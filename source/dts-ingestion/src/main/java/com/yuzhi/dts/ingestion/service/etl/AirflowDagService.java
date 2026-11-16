@@ -211,83 +211,34 @@ public class AirflowDagService {
         Long revisionId,
         String effectiveConfigChecksum
     ) {
-        String source = buildDagSource(dagId, task, perTableJobs);
+        boolean exactRevision = revisionId != null && StringUtils.hasText(effectiveConfigChecksum);
+        // A real operator submits through the same bounded preparation path as a manual run.
+        // Airflow on_execute_callback errors do not stop the underlying writer.
+        String source = exactRevision ? buildApiDagSource(dagId, task) : buildDagSource(dagId, task, perTableJobs);
         source = source.replace("is_paused_upon_creation=False", "is_paused_upon_creation=True");
         if (!source.contains("is_paused_upon_creation=")) {
             source = source.replace("    catchup=False,", "    catchup=False,\n    is_paused_upon_creation=True,");
         }
-        if (revisionId == null || !StringUtils.hasText(effectiveConfigChecksum)) {
-            return source;
-        }
-        if (com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes.isApiSourceType(task.getSourceType())) {
-            source = source.replace(
-                "INGESTION_BASE_URL =",
-                "INGESTION_REVISION_ID = " + revisionId + "\n" +
-                "INGESTION_CONFIG_CHECKSUM = \"" + escapePythonString(effectiveConfigChecksum) + "\"\n" +
-                "INGESTION_DAG_ID = \"" + escapePythonString(dagId) + "\"\n" +
-                "INGESTION_BASE_URL ="
-            );
-            return source.replace(
-                "\"taskId\": INGESTION_TASK_ID,",
-                "\"taskId\": INGESTION_TASK_ID,\n" +
-                "                    \"revisionId\": INGESTION_REVISION_ID,\n" +
-                "                    \"configChecksum\": INGESTION_CONFIG_CHECKSUM,\n" +
-                "                    \"airflowDagId\": INGESTION_DAG_ID,"
-            );
-        }
-
-        String registration = """
-
-            DTS_INGESTION_BASE_URL = os.getenv("DTS_INGESTION_INTERNAL_BASE_URL", "http://dts-ingestion:8083").rstrip("/")
-            DTS_SERVICE_NAME = "dts-airflow"
-            DTS_SERVICE_TOKEN = os.getenv("DTS_AIRFLOW_TO_INGESTION_TOKEN", "")
-            DTS_REVISION_ID = %d
-            DTS_CONFIG_CHECKSUM = "%s"
-            DTS_DAG_ID = "%s"
-            DTS_TASK_ID = %d
-
-
-            def _register_dts_execution(context):
-                payload = json.dumps({
-                    "taskId": DTS_TASK_ID,
-                    "revisionId": DTS_REVISION_ID,
-                    "configChecksum": DTS_CONFIG_CHECKSUM,
-                    "airflowDagId": DTS_DAG_ID,
-                    "airflowRunId": context.get("run_id"),
-                }).encode("utf-8")
-                headers = {"Content-Type": "application/json", "X-DTS-Service": DTS_SERVICE_NAME}
-                if DTS_SERVICE_TOKEN:
-                    headers["X-DTS-Service-Token"] = DTS_SERVICE_TOKEN
-                request = urllib.request.Request(
-                    DTS_INGESTION_BASE_URL + "/internal/api-ingestion/scheduled-executions",
-                    data=payload,
-                    method="POST",
-                    headers=headers,
-                )
-                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=30) as response:
-                    if response.status < 200 or response.status >= 300:
-                        raise RuntimeError(f"DTS_SCHEDULED_EXECUTION_REGISTER_FAILED: HTTP {response.status}")
-                    registered = json.load(response)
-                    runtime_job = registered.get("addaxJobPath")
-                    if runtime_job:
-                        operator = context["task"]
-                        operator.command = [*operator.command[:-1], runtime_job]
-
-            """.formatted(
-                revisionId,
-                escapePythonString(effectiveConfigChecksum),
-                escapePythonString(dagId),
-                task.getId() == null ? 0L : task.getId()
-            );
-        int dagBlock = source.indexOf("\nwith DAG(");
-        if (dagBlock < 0) {
-            throw new IllegalStateException("Generated DAG source has no DAG declaration");
-        }
-        source = source.substring(0, dagBlock) + registration + source.substring(dagBlock);
-        return source.replace(
-            "        tty=False,",
-            "        on_execute_callback=_register_dts_execution,\n        tty=False,"
+        if (!exactRevision) return source;
+        source = source.replace(
+            "INGESTION_BASE_URL =",
+            "INGESTION_REVISION_ID = " + revisionId + "\n" +
+            "INGESTION_CONFIG_CHECKSUM = \"" + escapePythonString(effectiveConfigChecksum) + "\"\n" +
+            "INGESTION_DAG_ID = \"" + escapePythonString(dagId) + "\"\n" +
+            "INGESTION_BASE_URL ="
         );
+        source = source.replace(
+            "\"taskId\": INGESTION_TASK_ID,",
+            "\"taskId\": INGESTION_TASK_ID,\n" +
+            "                    \"revisionId\": INGESTION_REVISION_ID,\n" +
+            "                    \"configChecksum\": INGESTION_CONFIG_CHECKSUM,\n" +
+            "                    \"airflowDagId\": INGESTION_DAG_ID,"
+        );
+        if (!com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes.isApiSourceType(task.getSourceType())) {
+            source = source.replace("\"POST\", \"/internal/api-ingestion/executions\"",
+                "\"POST\", \"/internal/api-ingestion/submissions\"");
+        }
+        return source;
     }
 
     public boolean deleteDagForTask(IngestionTask task) {
@@ -425,6 +376,12 @@ public class AirflowDagService {
     private Path resolveDagsBasePath() {
         String dagsDir = resolveDagsBaseDir();
         return StringUtils.hasText(dagsDir) ? Path.of(dagsDir) : null;
+    }
+
+    public Path managedDagsDirectory() {
+        Path configured = resolveDagsBasePath();
+        if (configured == null) throw new IllegalStateException("AIRFLOW_DAGS_DIRECTORY_REQUIRED");
+        return configured.toAbsolutePath().normalize();
     }
 
     private String resolveDagsBaseDir() {
@@ -673,7 +630,11 @@ public class AirflowDagService {
         String initTableBlock = "";
         String dependencyBlock = "";
         String extraImports = "";
-        if (fileSource) {
+        JsonNode fileConfig = task == null ? null : task.getSourceConfig();
+        boolean managedFile = fileConfig != null && fileConfig.hasNonNull("_fileId")
+            && fileConfig.path("_fileLanding").isObject();
+        // Managed targets and stages were already provisioned by the backend under their physical binding.
+        if (fileSource && !managedFile) {
             String createTableDdl = buildCreateTableDdl(task);
             if (StringUtils.hasText(createTableDdl)) {
                 FileSourceDbInfo dbInfo = extractFileSourceDbInfo(task);
@@ -773,6 +734,7 @@ public class AirflowDagService {
                 start_date=datetime(2024, 1, 1),
                 catchup=False,
                 is_paused_upon_creation=False,
+                default_args={"retries": 0, "execution_timeout": timedelta(seconds=%d)},
                 tags=["addax", "etl", "ods", "%s", "%s"],
             ) as dag:
                 run_cmd = "{{ dag_run.conf.get('job_path', '%s') }}"
@@ -804,8 +766,9 @@ public class AirflowDagService {
                 )
             %s
             """.formatted(extraImports, addaxImage, addaxJobDir, defaultJobPath, buildAddaxCredentialSupportBlock(), lineageSupport,
-                dagId, scheduleLiteral, sourceTag, nameTag,
-                defaultJobPath, initTableBlock, taskId, lineageCallbacks, dependencyBlock) + (fileSource ? "" : runtimeControlMarker(List.of(taskId)));
+                dagId, scheduleLiteral, nativeExecutionTimeoutSeconds(task), sourceTag, nameTag,
+                defaultJobPath, initTableBlock, taskId, lineageCallbacks, dependencyBlock)
+            + (StringUtils.hasText(initTableBlock) ? "" : runtimeControlMarker(List.of(taskId)));
     }
 
     /**
@@ -898,6 +861,8 @@ public class AirflowDagService {
         sb.append("    start_date=datetime(2024, 1, 1),\n");
         sb.append("    catchup=False,\n");
         sb.append("    is_paused_upon_creation=False,\n");
+        sb.append("    default_args={\"retries\": 0, \"execution_timeout\": timedelta(seconds=")
+            .append(nativeExecutionTimeoutSeconds(task)).append(")},\n");
         sb.append(String.format("    tags=[\"addax\", \"etl\", \"ods\", \"%s\", \"%s\"],\n", sourceTag, nameTag));
         sb.append(") as dag:\n");
 
@@ -938,7 +903,7 @@ public class AirflowDagService {
             sb.append("    )\n\n");
         }
 
-        return sb.toString() + (isFileSourceType(task) ? "" : runtimeControlMarker(taskIds));
+        return sb.toString() + runtimeControlMarker(taskIds);
     }
 
     /** Shared by DAG generation and failed-table retry selection. */
@@ -1521,17 +1486,30 @@ public class AirflowDagService {
      * Build a thin Airflow DAG for API ingestion.
      * Business runtime stays in dts-ingestion; Airflow only triggers and polls it.
      */
+    private long nativeExecutionTimeoutSeconds(IngestionTask task) {
+        JsonNode sync = task == null ? null : task.getSyncConfig();
+        long seconds = sync == null ? 3600 : sync.path("executionTimeoutSeconds").asLong(3600);
+        if (seconds < 1 || seconds > 86400)
+            throw new IllegalArgumentException("EXECUTION_TIMEOUT_INVALID: executionTimeoutSeconds must be between 1 and 86400");
+        return seconds;
+    }
+
     private String buildApiDagSource(String dagId, IngestionTask task) {
         String taskName = task.getName() == null ? "" : task.getName();
         String scheduleLiteral = buildScheduleExpression(task.getSyncSchedule());
         String taskIdLiteral = resolveTaskId(task);
         long ingestionTaskId = task.getId() == null ? 0L : task.getId();
-        long executionTimeoutSeconds = Math.max(1L, apiProperties.getExecutionTimeout().toSeconds());
-        String lineageSupport = buildOpenLineageSupportBlock(task, null);
-        String lineageCallbacks = StringUtils.hasText(lineageSupport)
-            ? "                    on_success_callback=make_openlineage_callback(\"COMPLETE\", LINEAGE_DATASETS),\n" +
-            "                    on_failure_callback=make_openlineage_callback(\"FAIL\", LINEAGE_DATASETS),\n"
-            : "";
+        boolean apiSource = com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes.isApiSourceType(task.getSourceType());
+        JsonNode sync = task.getSyncConfig();
+        long executionTimeoutSeconds = apiSource ? Math.max(1L, apiProperties.getExecutionTimeout().toSeconds())
+            : nativeExecutionTimeoutSeconds(task);
+        if (executionTimeoutSeconds < 1 || executionTimeoutSeconds > 86400)
+            throw new IllegalArgumentException("EXECUTION_TIMEOUT_INVALID: executionTimeoutSeconds must be between 1 and 86400");
+        JsonNode governance = sync == null ? null : sync.path("governance");
+        int maxActiveRuns = governance == null ? 1 : governance.path("maxConcurrentRuns").asInt(1);
+        if (maxActiveRuns < 1 || maxActiveRuns > 64)
+            throw new IllegalArgumentException("EXECUTION_CONCURRENCY_INVALID: maxConcurrentRuns must be between 1 and 64");
+        // This DAG orchestrates a submission. The actual writer/committed API execution owns data lineage.
 
         return """
             from __future__ import annotations
@@ -1552,10 +1530,11 @@ public class AirflowDagService {
             INGESTION_BASE_URL = os.getenv("DTS_INGESTION_INTERNAL_BASE_URL", "http://dts-ingestion:8083").rstrip("/")
             SERVICE_NAME = "dts-airflow"
             SERVICE_TOKEN = os.getenv("DTS_AIRFLOW_TO_INGESTION_TOKEN", "")
-            POLL_INTERVAL_SECONDS = int(os.getenv("DTS_API_INGESTION_POLL_INTERVAL_SECONDS", "5"))
-            POLL_TIMEOUT_SECONDS = int(os.getenv("DTS_API_INGESTION_POLL_TIMEOUT_SECONDS", "%d"))
+            POLL_INTERVAL_SECONDS = max(1, min(60, int(os.getenv("DTS_API_INGESTION_POLL_INTERVAL_SECONDS", "5"))))
+            EXECUTION_TIMEOUT_SECONDS = %d
+            POLL_TIMEOUT_SECONDS = max(1, min(EXECUTION_TIMEOUT_SECONDS,
+                int(os.getenv("DTS_API_INGESTION_POLL_TIMEOUT_SECONDS", str(EXECUTION_TIMEOUT_SECONDS)))))
             _DTS_INTERNAL_HTTP_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            %s
 
 
             def _dag_conf(context, key):
@@ -1595,6 +1574,14 @@ public class AirflowDagService {
                         return
 
 
+            def _cancel_submitted_execution(execution_id, payload):
+                fields = ("taskId", "revisionId", "configChecksum", "airflowDagId", "airflowRunId")
+                if not all(payload.get(field) is not None for field in fields):
+                    return  # Legacy API workers enforce their own execution deadline.
+                _call_ingestion_api("POST", f"/internal/api-ingestion/submissions/{execution_id}/cancel",
+                    {field: payload[field] for field in fields})
+
+
             def _trigger_api_ingestion(**context):
                 batch_id = _dag_conf(context, "batchId") or _dag_conf(context, "batch_id") or str(uuid.uuid4())
                 payload = {
@@ -1613,49 +1600,60 @@ public class AirflowDagService {
                 if not execution_id:
                     raise RuntimeError("DTS_API_INGESTION_EXECUTION_ID_MISSING")
 
-                deadline = time.time() + POLL_TIMEOUT_SECONDS
+                deadline = time.monotonic() + POLL_TIMEOUT_SECONDS
                 last_status = "UNKNOWN"
-                while time.time() < deadline:
-                    state = _call_ingestion_api("GET", f"/internal/api-ingestion/executions/{execution_id}")
-                    last_status = str(state.get("status") or "").upper()
-                    if last_status in ("SUCCEEDED", "SUCCESS", "COMPLETED", "DONE"):
-                        return state
-                    if last_status in ("FAILED", "ERROR", "CANCELED", "CANCELLED"):
-                        message = state.get("errorMessage") or state.get("message") or last_status
-                        raise RuntimeError(f"DTS_API_INGESTION_FAILED: {message}")
-                    time.sleep(POLL_INTERVAL_SECONDS)
-                raise TimeoutError(f"DTS_API_INGESTION_TIMEOUT: execution={execution_id} status={last_status}")
+                terminal = False
+                try:
+                    while time.monotonic() < deadline:
+                        state = _call_ingestion_api("GET", f"/internal/api-ingestion/executions/{execution_id}")
+                        last_status = str(state.get("status") or "").upper()
+                        if last_status in ("SUCCEEDED", "SUCCESS", "COMPLETED", "DONE"):
+                            terminal = True
+                            return state
+                        if last_status in ("FAILED", "ERROR", "CANCELED", "CANCELLED"):
+                            terminal = True
+                            message = state.get("errorMessage") or state.get("message") or last_status
+                            raise RuntimeError(f"DTS_API_INGESTION_FAILED: {message}")
+                        time.sleep(POLL_INTERVAL_SECONDS)
+                    raise TimeoutError(f"DTS_API_INGESTION_TIMEOUT: execution={execution_id} status={last_status}")
+                finally:
+                    if not terminal:
+                        try:
+                            _cancel_submitted_execution(execution_id, payload)
+                        except Exception as failure:
+                            # Keep the original wait failure; cancellation intent or stop proof may still be pending.
+                            context["ti"].log.warning("INGESTION_CANCEL_UNCONFIRMED execution=%%s error_type=%%s",
+                                execution_id, type(failure).__name__)
 
 
             with DAG(
                 dag_id="%s",
-                description="API ingestion runtime: " + INGESTION_TASK_NAME,
+                description="Ingestion submission: " + INGESTION_TASK_NAME,
                 start_date=datetime(2024, 1, 1),
                 schedule=%s,
                 catchup=False,
-                max_active_runs=1,
+                max_active_runs=%d,
                 default_args={
                     "owner": "dts-ingestion",
                     "retries": 0,
                     "execution_timeout": timedelta(seconds=%d),
                 },
-                tags=["dts", "ingestion", "api"],
+                tags=["dts", "ingestion", "%s"],
             ) as dag:
                 api_run = PythonOperator(
                     task_id="%s",
                     python_callable=_trigger_api_ingestion,
-            %s
                 )
             """.formatted(
                 ingestionTaskId,
                 escapePythonString(taskName),
                 executionTimeoutSeconds,
-                lineageSupport,
                 escapePythonString(dagId),
                 scheduleLiteral,
-                executionTimeoutSeconds,
-                escapePythonString(taskIdLiteral),
-                lineageCallbacks
+                maxActiveRuns,
+                executionTimeoutSeconds + 60,
+                apiSource ? "api" : "submission",
+                escapePythonString(taskIdLiteral)
             );
     }
 

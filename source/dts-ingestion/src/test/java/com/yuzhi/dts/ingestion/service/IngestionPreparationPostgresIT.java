@@ -106,6 +106,7 @@ class IngestionPreparationPostgresIT {
         target = mock(TargetTableProvisioner.class);
         addax = mock(AddaxJobService.class);
         when(adapter.isEnabled()).thenReturn(true);
+        when(dags.managedDagsDirectory()).thenReturn(java.nio.file.Path.of("/task-owned/dags"));
         when(addax.createJobFromTask(any(), any(), any(), any(), any())).thenReturn(
             new AddaxJobService.AddaxJobResult("prepared", "/task-owned/job.json", Map.of()));
         when(addax.toContainerJobPath(any())).thenReturn("/opt/addax/job.json");
@@ -125,6 +126,11 @@ class IngestionPreparationPostgresIT {
             mock(CsvParseService.class), mock(IngestionRetryService.class), mock(DagPreheatService.class),
             mock(PlatformInfraClient.class), mock(SourceConnectorRegistry.class), mock(ApiIngestionExecutor.class),
             mock(IngestionClassificationSealGuard.class), entityManager, transactionManager, workers::add);
+        org.springframework.test.util.ReflectionTestUtils.setField(raw, "resourceAdmission",
+            new IngestionResourceAdmission(entityManager, executions, json, new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), 8, 200, 30));
+        org.springframework.test.util.ReflectionTestUtils.setField(raw, "runtimeArtifacts", mock(IngestionRuntimeArtifactService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(raw, "fileExecutionSources", mock(FileExecutionSourceService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(raw, "atomicModelRefresh", commandAtomic);
         rawService = raw;
         var proxy = new ProxyFactory(raw);
         proxy.setProxyTargetClass(true);
@@ -232,9 +238,8 @@ class IngestionPreparationPostgresIT {
         var first = executor.submit(this::drain);
         try {
             assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
-            Object policy = org.springframework.test.util.ReflectionTestUtils.invokeMethod(rawService, "resolveGovernancePolicy", task);
             var duplicate = executor.submit(() -> org.springframework.test.util.ReflectionTestUtils.invokeMethod(
-                rawService, "executeAirflowTriggerPhase", task.getId(), id, policy, null));
+                rawService, "executeAirflowTriggerPhase", task.getId(), id));
             duplicate.get(5, TimeUnit.SECONDS);
             release.countDown();
             first.get(10, TimeUnit.SECONDS);
@@ -390,9 +395,10 @@ class IngestionPreparationPostgresIT {
             return Map.of("status", "failed", "message", "permission denied");
         });
         drain();
-        assertThat(status(id)).isEqualTo("cancelled");
+        // The published runtime identity requires the stop observer even if triggering was rejected.
+        assertThat(status(id)).isEqualTo("cancel_requested");
         assertThat(triggerCount).isZero();
-        assertThat(jdbc.queryForObject("select end_time from ingestion_execution where id=?", java.sql.Timestamp.class, id)).isNotNull();
+        assertThat(jdbc.queryForObject("select end_time from ingestion_execution where id=?", java.sql.Timestamp.class, id)).isNull();
     }
 
     void configureConcurrency(int limit, String rejectPolicy) {
@@ -447,6 +453,10 @@ class IngestionPreparationPostgresIT {
         existingAttempt("running", java.time.Instant.now());
         var result = service.execute(task.getId());
         assertThat(result.getStatus()).isEqualTo("preparing");
+        assertThat(workers).isEmpty();
+        assertThat(result.getResourceReserved()).isFalse();
+        jdbc.update("update ingestion_execution set status='success' where execution_id like 'existing-%'");
+        service.dispatchWaitingExecutions();
         assertThat(workers).hasSize(1);
     }
 
@@ -459,6 +469,8 @@ class IngestionPreparationPostgresIT {
 
     @Test
     void concurrentSubmissionsRespectTwoSlotsWithoutASingleExecutionGlobalLock() throws Exception {
+        task.setSyncMode("append");
+        task = transactions.execute(status -> tasks.saveAndFlush(task));
         configureConcurrency(2, "REJECT");
         var start = new CyclicBarrier(3);
         var pool = Executors.newFixedThreadPool(3);
@@ -579,7 +591,7 @@ class IngestionPreparationPostgresIT {
         long id = submit();
         drain();
         enroll(id, true);
-        when(commandAtomic.requiresCommitRecovery(any())).thenReturn(true);
+        when(commandAtomic.requiresCommitRecovery(any(), any())).thenReturn(true);
         when(commandContracts.materializeExecutionTask(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(commandAtomic.observeCommit(any(), any())).thenReturn(new AtomicModelRefreshService.CommitObservation(
             AtomicModelRefreshService.CommitState.UNKNOWN, null));

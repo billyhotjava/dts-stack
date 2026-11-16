@@ -100,6 +100,9 @@ public class IngestionTaskRevision {
     @Column(name = "published_dag_path", length = 1000)
     private String publishedDagPath;
 
+    @Column(name = "runtime_dispatch_version")
+    private Integer runtimeDispatchVersion;
+
     @Column(name = "previous_airflow_dag_id", length = 200)
     private String previousAirflowDagId;
 
@@ -301,6 +304,9 @@ public class IngestionTaskRevision {
     public String getPublishedDagPath() {
         return publishedDagPath;
     }
+
+    public Integer getRuntimeDispatchVersion() { return runtimeDispatchVersion; }
+    public void setRuntimeDispatchVersion(Integer value) { this.runtimeDispatchVersion = value; }
 
     public void setPublishedDagPath(String publishedDagPath) {
         this.publishedDagPath = publishedDagPath;

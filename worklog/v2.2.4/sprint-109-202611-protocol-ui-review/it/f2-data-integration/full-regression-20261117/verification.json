@@ -1,0 +1,245 @@
+{
+  "sourceBase": "d1e7261074132881565bde772903af21184bd906",
+  "phase": "LOCAL_DEVELOPMENT_VERIFIED",
+  "fullRepositoryGate": "FAIL_BASELINE_CONFIRMED",
+  "scope": [
+    "database",
+    "api",
+    "excel",
+    "csv",
+    "shared-execution-recovery"
+  ],
+  "deferredByUser": [
+    "mq",
+    "json",
+    "logs"
+  ],
+  "java": "21.0.10",
+  "maven": "3.9.13",
+  "node": "24.14.0",
+  "hostArchitecture": "x86_64",
+  "databaseFixture": "PostgreSQL 17.6",
+  "fixtureOverrides": {
+    "dockerApi": "1.44",
+    "oldPostgres174": "initial run only; upstream 8d77bc29c uses postgres:17.6 directly; final rerun requires no substitution",
+    "f6.postgres.image": "postgres:17.6",
+    "ryuk": "0.14.0"
+  },
+  "finalMavenVerify": {
+    "status": "PASS",
+    "command": "mvn -q -f source/pom.xml -pl dts-ingestion -am verify",
+    "exitCode": 0,
+    "failureIgnoring": false,
+    "logFile": "/tmp/f2-post-origin-ingestion-verify-20261117.log",
+    "sourceBase": "d1e7261074132881565bde772903af21184bd906"
+  },
+  "ingestionUnit": {
+    "suites": 114,
+    "tests": 888,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ingestionPostgresIntegration": {
+    "suites": 13,
+    "tests": 156,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "common": {
+    "suites": 9,
+    "tests": 45,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "admin": {
+    "suites": 92,
+    "tests": 437,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "platform": {
+    "suites": 823,
+    "tests": 5188,
+    "failures": 43,
+    "errors": 98,
+    "skipped": 80
+  },
+  "platformNewFailedCasesAgainstBase": 0,
+  "platformIngestionInterfaces": {
+    "taskProxy": 44,
+    "sourceRowProxy": 10,
+    "historicalFileSourceProxy": 6,
+    "failures": 0,
+    "errors": 0
+  },
+  "frontend": {
+    "typecheck": "PASS",
+    "legacyBuild": "PASS",
+    "buildHeapMiB": 5120,
+    "fullVitest": {
+      "tests": 2655,
+      "passed": 2629,
+      "failed": 21,
+      "skipped": 5,
+      "baselineMatched": true
+    },
+    "fullNode": {
+      "tests": 827,
+      "passed": 790,
+      "failed": 37,
+      "baselineMatched": true
+    },
+    "executionHistoryFocused": {
+      "tests": 17,
+      "passed": 17
+    },
+    "cssInspection": "legacy-css.json",
+    "formatting": {
+      "status": "PASS",
+      "proof": "format-equivalence.json",
+      "compiledJavaScriptBeforeAfterIdentical": true
+    }
+  },
+  "browser": {
+    "apiMode": "SYNTHETIC_FIXTURE",
+    "versions": [
+      "Google Chrome 156.0.8078.79",
+      "Chromium 95.0.4638.0"
+    ],
+    "viewports": [
+      [
+        1366,
+        768
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "newF2Scenario": "PASS_BOTH_BROWSERS",
+    "existingLegacyRedirect": "FAIL_BASELINE_CONFIRMED"
+  },
+  "nativeAddax": {
+    "version": "6.0.8",
+    "jdbcVersion": "42.3.9",
+    "csvReader": "PASS",
+    "excelSparseAndCachedValues": "PASS",
+    "packagedPostgresqlWriterTemporalAndStrictTypes": "PASS"
+  },
+  "repositoryContractChecks": {
+    "tests": 31,
+    "status": "PASS"
+  },
+  "businessAcceptance": "NOT_RUN",
+  "productionScaleProfile": "NOT_RUN",
+  "realtimeCDCProtocol": "NOT_RUN",
+  "officialArm64Build": "NOT_RUN",
+  "deliveryPackage": "NOT_RUN",
+  "containerDeployment": "NOT_RUN",
+  "deployedFunctionalAcceptance": "NOT_RUN",
+  "ownedCodeSha256": {
+    "builds/dts-addax/patches/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelHelper.java": "96ee34d9c5c0e746d3268926ee5ce7bc472af8eccd0a66a7edd84e8eb413c413",
+    "builds/dts-addax/patches/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelReader.java": "64b7a5119c7a8f5f0a40cdc08e729bfe2f9a1ae6089baa1258ce3233a28238b2",
+    "builds/dts-addax/patches/main/com/wgzhao/addax/plugin/writer/postgresqlwriter/PostgresqlWriter.java": "20783f7c172924a9b304e773af2b8228616a556aba71a5adfa0cd2997e46c15a",
+    "source/dts-admin/src/main/resources/config/liquibase/changelog/20261116_03_ingestion_runtime_artifact_audit.xml": "6c85338357e92eaf23e0a7aafff32e5cac20aea764ebc0bf907c794a91701c90",
+    "source/dts-admin/src/main/resources/config/liquibase/master.xml": "f97f219df879d631bd9e5eed90e89c0884a19d7d2716ef167790f5b5dbb3c0a3",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/config/AsyncExecutionConfig.java": "5485ef64a0c51f61ed65a8f4b2d3bbcaf78c1918212cd5a517b6075245c21b7a",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/config/IngestionRuntimeSchedulingConfiguration.java": "5d5e862bff3950f161d9ab93a63d28b9e8bdf71f493827713c6ae9cbaa55c5e1",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionExecution.java": "273903963e7e20576bac16e91f107821f20ef0e961c598e92105ae95050ccbbc",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/domain/IngestionTaskRevision.java": "3fb7e794928485df4df251cc5dbe34944775725f0e5eb4c9cbdfb369407ab39b",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/repository/IngestionExecutionRepository.java": "89a3cfffe2c19278ac3638f1397f46e4bcf1c0d0ee24643dd5654920518f0e9f",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java": "f69c961550b3861b56456b3af371611793c90a8e83cccca67fc2d36e2143e722",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractService.java": "cc11e2d1bdf340ac4eb6fffa92e9cefc4e66b02063d6ba231cf83756caff615f",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionExecutionCommandService.java": "2c70d7aadc0e5baf936925cdfb364e3d3a74932bfa925ff7e93aa02e7e525d2c",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionResourceAdmission.java": "7b9f60e620dd102ce41b47f6f0130e9eb128ecb1bfe0a8ca8cdc00522d246f9d",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "d2b7e1d7fe40871d680756626926474c933d2e437310497f744e024e0e32ccb5",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/dto/IngestionExecutionDTO.java": "e8ebba6b984b9c2a05b061047430f52b82895ae239115722e4e071fb9ea30a76",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "8e6c91e22bf5f46e0040df0b6e2cd16656a5aa65c55ab124a5c098f46b9a27e3",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java": "794b82a7ca19d0e688620869f352a1d8cbb65aed3b09dbec4d611c2c52d5bd94",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java": "399d4f1e45e1865dbc033eae3a6bd2e25fe8c0555cb376f5ab77da91aa2cf160",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ExcelParseService.java": "dd1946c789d11381b20b0b6468e31713e910ae9f5ecdefc391e904fd4bad8a57",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ExecutionFailureClassifier.java": "6545fd93bb841a617c82b3d96a481fec8ecebdc9c2d3a245ad29b64ad734d5b0",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileExecutionSourceService.java": "cc08caf5289422cd10ccd5ebe2f0ae341f709324fa4b64d4a185238b6c821a46",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileParsingLimits.java": "1de32cb2f3d8fb74f4935bedaebd3651d4ddf8c0b3182abe8577013753f21ab6",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileSourceRowService.java": "c1d44ab0e3fb80c4d7969948d7b3b55c5e7b2b621bb9c9f77a1b4bfee2c96388",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileUploadService.java": "1047b120bd61b8f697e5b1186f26550c77c74678d86e13555d8cb93958c7e4da",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionHistorySyncService.java": "356d18ca42101aecf99c9f31a22d1e0feabbc5b3125a9a745e206cbb1fba040c",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeArtifactService.java": "3d54a8dddc5d9dffa0cf093b1fc25b0954ac79732b756512df51fe19efec4053",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeControl.java": "c0d6d946224fa4d4001dbda1c02c942cddda9cacf74975fe57c7f8133844b498",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/JdbcErrorPrivacy.java": "5c486a84a5e636cdf010e0b2c377bb8786bd483b1564c48af778b0f4132a5e4f",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/JdbcMetadataService.java": "02e20353da19d1d3602a495f2931a631b8037ff62c4ca014c7d1560d3ed8eecf",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedExcelRowPlan.java": "508523ce782d39717416dc98fba9419dcfe63b43ccb7bf8c0a5329f8d4f34cb2",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileIntegrityPlan.java": "3bfef5ae222721a53ccb255d0fbb548403d52a8fdc8783d04b7f7351b9b75857",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelFileBatch.java": "53d8892de207916c960a1b4a40a4afde0e0ba987008dca8291dbf467d72506ca",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/mapper/IngestionExecutionMapper.java": "2d8dfd27b57899bd5d5a69855b638c6065340ab0deaf7f04bc1034b33f9bf0d2",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/FileExecutionSourceResource.java": "8029ae5a6ea43b968cc4a2c398f469c3a55a6df7b022620a9b98b3911c21a6b6",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionRuntimeArtifactResource.java": "50b48e68ef74c8bdf2ca1301c2423caa773770a4afe2a4c58333707690b5e45d",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionSubmissionControlResource.java": "7c79e4a685b1caef679490ff91ad302c50161a88e5a68075c03c2f10eadd0acd",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java": "5a7e8c9ed49384e35dae496a29809d67fdc976eb3d0ec98027ec5e67fbbc85cc",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java": "06c5cb5e740ca66bc460630a0bf1bbb2c8094866c3a40d5f591665aeb161d9d9",
+    "source/dts-ingestion/src/main/resources/config/liquibase/changelog/20261116_12_ingestion_resource_admission.xml": "093927061b0f9529741f098b71ed07b45186861aed9305a36306e507321f1b75",
+    "source/dts-ingestion/src/main/resources/config/liquibase/master.xml": "34ffcd6e707140c1712b5b8bcae16fe44138ad593cbed692e7f4fa8613afd434",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionResourceAdmissionTest.java": "19dafe2fc99ee24a68261d1aa6db8e88a76f38bbfd52202a9190f57289c14bef",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java": "8ca059880d28871f60a3925a6b9a1127ff0b42c73950bbb27c26589424249429",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java": "6e71efa55208368b13d7e990ff4037fb56572c5551e8e1c5cf16160b6e4cc2d1",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagServiceTest.java": "8a53d6cc0d13d83308d318f6adbfa8abd976b69d42a1fcb7be2e6bb44b1fc92e",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/FileExecutionSourceServiceTest.java": "f5e3b240d2e58c082478c65394569487cd720191c1efafaa2f49dc8dcc635ca2",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/FileParsingLimitsTest.java": "9ae815b52fc88eb185925e4cae918924f66e45bfd1b006c9d7d67cbecfafb9eb",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeArtifactServiceTest.java": "f2700039ea24d3f4e1aea696bcd087b472085a3fad350290f9b9ecf020b42f4d",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResourceTest.java": "69688d0e7f1404648fb9823dc0c9870dcb6bb3b628bb6247354fae60635f9487",
+    "source/dts-platform-webapp/src/api/ingestion.ts": "7e089f2b885cd2f4a4563e93b56ca1b5971e7fbf3a0bdfcf72ffe93591271099",
+    "source/dts-platform-webapp/src/api/ingestionFileSource.ts": "5f27aecd1cbb88b34508b597d013ad7b465a9db6aa645ab573d212cd1abfd8db",
+    "source/dts-platform-webapp/src/api/ingestionRuntimeArtifacts.ts": "13feaea685144a08f2fbefe5d7934e7b0ef1327553adfbb941d93f556b81ba08",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx": "a9fd1d731ae87b5cc92357641835e782b712f30d1d58d4a743a559680733b924",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileSourceRowLookup.tsx": "77ae5d96f5a9eedeea144915e524ad518bd097c7a9dc29f1cc2abe2ba7cfe1d3",
+    "source/dts-platform-webapp/src/pages/foundation/access/LandingScheduleStep.tsx": "9c1829e5e7d0c0762072c2bc4eadb36fdb5a14cabcb714bf53ac2a0b6e0a6aeb",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionFileSourceButton.tsx": "658381bffd9a92f4bfe7e5086e43c526d51a6bda04192752eced06e5534bca51",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx": "49022af461a3f0f854956367aac2291134de71a0a29db538ad2df20710ff76b9",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/RuntimeArtifactButton.tsx": "071a9192aa17bdaaee8d4c5aae571e96469365d7cc6ed6266902286488aab653",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/executionState.ts": "fc484dbf2944e18a7c0ee77c8686fcc6aa851fcff8690b7a3cda2abe48ea74e5",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/transformCreateAsyncRun.helpers.ts": "385ae58788714ba56bec809087e30325586f120ffb155e8ba4b0bf3cf7227098",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java": "a843ae5a0dae6136e69c692796a3ffb2f4b40701a1d79a0d191ceb89a459f4d5",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java": "86d94c65ab1d4bde38f716b39f64fd2dc2e8290895f18bbdacadf9265f1c5bb7",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/FileExecutionSourceProxyResource.java": "a4c495656a84fd715d87bdd6a110e3ecf9faeb030a511e5cf57d8ea2941b3b06",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionRuntimeArtifactProxyResource.java": "1bd2c260229a3eb54bce8741956f103255bb6108766c77ae4fbc2f5b2c9a5533",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResourceTest.java": "d7dd3f0ab92f51c00ac6ef7eeb3ded8c3e1a3dc0d437e56ee2a330f112399860",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/ApiConnectorContractResourceTest.java": "b2c6fc6a15604fe7631e32b7d22b15bf62eca6c13c879f708f21ecbc9a45fbcc",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java": "8db52f7740d86ec932bea824c2b9260e494b294b1410c3a3d9d7a41f494b5381",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/ScheduledModelRefreshJobTest.java": "f165eb535ba107cb07551a211bfa427954fb53e340f2dea3859413417c887e43",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IncrementalSyncServiceTest.java": "18b9f4e9bdae452406b5dac57ca12e0f86cf5519df3813482612ec6aaf2253ca",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiIngestionExecutorTest.java": "d7df34b4a0955050e8ec2aaf48a61cb86d2202e2ac40ec4b8b4ed668bec770dc",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncServiceTest.java": "58f7cd3a9bbe392afcdd9a0d09630c160db4dd1c872acd61153f253d7fe5293c",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingServiceTest.java": "0c70e094d7f291b8bc82a4d26daacb09655b6cd121be5a9ffcf3ae81ef012bf9",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/InfraSettingsResourceTest.java": "c627a3e5c3fb5e0d365df0a05d5ccf9cca6793dcd8e90bba4d6898982bd5468c",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/FileUploadResourceTest.java": "68597823baac4056da84ae72c171f00d1a8bb4fcd3e9e94d4c34671a53bd9e37",
+    "builds/dts-addax/patches/test/PostgresqlWriterTemporalLiteralTest.java": "40d0327d90e956ae870f021defbc017732b117079e26b49fe25b499c8a3d84af",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/IngestionTaskIntegrationTest.java": "528c49fd82b757e9217b1991107196c4682ff1f947155bf857fa7786edd42d2f",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisionerColumnResolutionTest.java": "28e626e9d86b8ef81a94bfe78fb2119721f7a67cd623e244511d4b722379b22c",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ModelFileBatchPostgresIT.java": "f1dc72218fe816d48531dcab7b795449c35dcf544406e5b8f0d9d32ce3f18d07",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/FileExecutionSourceProxyResourceTest.java": "69544d9b6bc79fbd26697687e55b9a1602b914848404cbc67ea46b417a65be1e",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx": "3f445ebc86ca28183aded9a7b127db7ce1347cf476f7270fb2982f78371f1922",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/repository/IngestionResourceAdmissionMigrationPostgresIT.java": "93cc9bee8191600a420c9b8d36125babd2510af0c4f43c4870613903a5dbb3ee",
+    "source/dts-platform-webapp/e2e/data-integration-mainline.spec.ts": "1428fc84278b2576d4d1892a860fd49ca0e832dbf9f6ebe42f855e09dd4f4d8a",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractServiceTest.java": "39d8979685cc3b86abec83cfae923bfa9cb9490d81ed0f5e920ec198ccade332",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AtomicModelRefreshPostgresIT.java": "c55c5e65e9656a736a26c77c913529218a8bfd2af0cc0e1915fd66d8c43ec3aa"
+  },
+  "graphEvidence": "graph-change-analysis.json",
+  "initialSourceBase": "cc7a6ea6785a8915d9d4177def52a8aa0b6328cd",
+  "upstreamIntegration": "upstream-integration.json",
+  "adminPostgresIntegration": {
+    "suites": 9,
+    "tests": 47,
+    "passed": 30,
+    "failures": 0,
+    "errors": 17,
+    "skipped": 0,
+    "baselineFailedCases": 17,
+    "newFailedCasesAgainstBase": 0,
+    "status": "FAIL_BASELINE_CONFIRMED",
+    "base": "d1e7261074132881565bde772903af21184bd906"
+  }
+}

@@ -9,6 +9,10 @@ const fixture = vi.hoisted(() => ({
 	list: vi.fn(),
 	confirm: undefined as any,
 	cancel: vi.fn(),
+	execute: vi.fn(),
+	retry: vi.fn(),
+	execution: vi.fn(),
+	latest: vi.fn(),
 	success: vi.fn(),
 	info: vi.fn(),
 	error: vi.fn(),
@@ -19,6 +23,10 @@ vi.mock("@/api/ingestion", () => ({
 		getExecutions: fixture.list,
 		getHistorySync: fixture.history,
 		cancelExecution: fixture.cancel,
+		executeTaskAsync: fixture.execute,
+		retryExecutionAsync: fixture.retry,
+		getExecution: fixture.execution,
+		getLatestExecution: fixture.latest,
 	},
 }));
 vi.mock("@/components/table", () => ({
@@ -57,18 +65,33 @@ vi.mock("antd", () => {
 				{children}
 			</button>
 		),
-		Card: Box,
+		Card: ({ title, extra, children }: any) => (
+			<div>
+				{title}
+				{extra}
+				{children}
+			</div>
+		),
 		DatePicker: { RangePicker: Box },
 		Drawer: ({ open, children }: any) => (open ? <div>{children}</div> : null),
 		Form,
 		Input,
-		Modal: Object.assign(({ open, children }: any) => (open ? <div>{children}</div> : null), {
-			confirm: (options: any) => {
-				fixture.confirm = options;
+		Modal: Object.assign(
+			({ open, children, footer }: any) =>
+				open ? (
+					<div>
+						{children}
+						{footer}
+					</div>
+				) : null,
+			{
+				confirm: (options: any) => {
+					fixture.confirm = options;
+				},
 			},
-		}),
+		),
 		message: { success: fixture.success, info: fixture.info, error: fixture.error, warning: vi.fn() },
-		Progress: Box,
+		Progress: ({ percent }: any) => <div role="progressbar">{percent}%</div>,
 		Segmented: Box,
 		Select: Box,
 		Space: Box,
@@ -102,6 +125,9 @@ describe("execution cancellation", () => {
 		vi.clearAllMocks();
 		fixture.confirm = undefined;
 		fixture.cancel.mockReset();
+		fixture.execute.mockReset().mockResolvedValue({ executionId: 91, pollIntervalMs: 1000 });
+		fixture.retry.mockReset().mockResolvedValue({ retryExecutionId: 92, pollIntervalMs: 1000 });
+		fixture.execution.mockReset();
 		fixture.history.mockReset().mockResolvedValue({
 			status: "PENDING",
 			checkedAt: null,
@@ -118,6 +144,51 @@ describe("execution cancellation", () => {
 	afterEach(async () => {
 		await act(async () => root.unmount());
 		host.remove();
+		vi.useRealTimers();
+	});
+	it("polls the submitted execution identity and shows resource waiting without invented progress", async () => {
+		fixture.execution.mockResolvedValue({ ...row("preparing"), id: 91, resourceReserved: false });
+		await render("success");
+		await act(async () => buttons("执行任务")[0].click());
+		expect(fixture.execution).toHaveBeenCalledWith(13, 91);
+		expect(fixture.latest).not.toHaveBeenCalled();
+		expect(host.querySelector('[role="progressbar"]')).toBeNull();
+		expect(host.textContent).toContain("资源");
+	});
+	it("polls the retry child instead of the failed parent", async () => {
+		fixture.execution.mockResolvedValue({ ...row("running"), id: 92 });
+		await render("failed");
+		await act(async () => buttons("失败重试")[0].click());
+		expect(fixture.retry).toHaveBeenCalledWith(13, 90, { mode: "FAILED_ONLY" });
+		expect(fixture.execution).toHaveBeenCalledWith(13, 92);
+		expect(fixture.latest).not.toHaveBeenCalled();
+	});
+	it("ignores an in-flight status response after the progress dialog closes", async () => {
+		vi.useFakeTimers();
+		let resolve!: (value: any) => void;
+		fixture.execution.mockImplementation(
+			() =>
+				new Promise((done) => {
+					resolve = done;
+				}),
+		);
+		await render("success");
+		await act(async () => buttons("执行任务")[0].click());
+		await act(async () => buttons("最小化")[0].click());
+		await act(async () => {
+			resolve({ ...row("success"), id: 91 });
+			await vi.advanceTimersByTimeAsync(6000);
+		});
+		expect(fixture.execution).toHaveBeenCalledTimes(1);
+		expect(host.querySelector('[role="progressbar"]')).toBeNull();
+		expect(host.textContent).not.toContain("执行成功");
+	});
+	it("does not accept a success response belonging to another execution", async () => {
+		fixture.execution.mockResolvedValue({ ...row("success"), id: 999 });
+		await render("success");
+		await act(async () => buttons("执行任务")[0].click());
+		expect(host.textContent).toContain("暂时无法读取本次执行状态");
+		expect(host.querySelector('[role="progressbar"]')).toBeNull();
 	});
 	it("submits an owned execution only after confirmation and keeps pending distinct from stopped", async () => {
 		await render();

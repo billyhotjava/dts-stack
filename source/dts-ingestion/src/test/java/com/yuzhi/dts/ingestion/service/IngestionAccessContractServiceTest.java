@@ -270,6 +270,35 @@ class IngestionAccessContractServiceTest {
         assertThat(dto.getRevisionNumber()).isEqualTo(13);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = { "active", "draft", "paused", "deleted", "failed" })
+    void draftProjectionPreservesTheCanonicalLifecycleInEveryReadView(String lifecycle) {
+        var task = task(49L, "mysqlreader");
+        task.setStatus(lifecycle);
+        var draft = revision(task, 602L, 14, "DRAFT");
+        draft.setTaskSnapshot(objectMapper.createObjectNode().put("name", "edited-draft"));
+        draft.setEffectiveConfig(objectMapper.createObjectNode());
+        when(revisionRepository.findFirstByTaskIdAndStateOrderByRevisionNumberDesc(49L, "DRAFT"))
+            .thenReturn(Optional.of(draft));
+        when(revisionRepository.findAllByTaskIdInOrderByTaskIdAscRevisionNumberDesc(List.of(49L)))
+            .thenReturn(List.of(draft));
+        var detail = new com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO();
+        detail.setId(49L); detail.setStatus(lifecycle);
+        var listItem = new com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO();
+        listItem.setId(49L); listItem.setStatus(lifecycle);
+        var explicitDraft = new com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO();
+        explicitDraft.setId(49L); explicitDraft.setStatus(lifecycle);
+
+        service.enrichTaskDto(detail);
+        service.enrichTaskDtos(List.of(listItem));
+        service.enrichTaskDtoForRevisionState(explicitDraft, "DRAFT");
+
+        assertThat(List.of(detail, listItem, explicitDraft)).allSatisfy(dto -> {
+            assertThat(dto.getStatus()).isEqualTo(lifecycle);
+            assertThat(dto.getRevisionState()).isEqualTo("DRAFT");
+        });
+    }
+
     @Test
     void activateDraftRevisionShouldSupersedePreviousActiveAtomically() {
         IngestionTask task = task(42L, "httpreader");

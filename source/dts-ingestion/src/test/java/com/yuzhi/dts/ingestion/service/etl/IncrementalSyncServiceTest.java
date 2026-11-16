@@ -33,12 +33,15 @@ class IncrementalSyncServiceTest {
         state.setId(1L); state.setTaskId(7L); state.setSourceTable("orders"); state.setLastSuccessWatermark("10");
         when(states.findByTaskIdAndSourceTableIgnoreCase(7L, "orders")).thenReturn(Optional.of(state));
         when(states.findForCheckpointUpdate(7L, "orders")).thenReturn(Optional.of(state));
+        when(sources.resolveJdbcInfo(any())).thenReturn(new JdbcMetadataService.JdbcConnectionInfo(
+            "jdbc:postgresql://test/source", "test", "test", "org.postgresql.Driver", "42.3.9", Map.of()));
         var connection = mock(Connection.class); var query = mock(Statement.class); var result = mock(ResultSet.class);
         when(metadata.openConnection(any())).thenReturn(connection);
         when(connection.createStatement()).thenReturn(query);
         when(query.executeQuery(anyString())).thenReturn(result);
         when(result.next()).thenReturn(true);
         when(result.getString(1)).thenReturn("20");
+        when(result.getBigDecimal(1)).thenAnswer(inv -> result.getString(1) == null ? null : new java.math.BigDecimal(result.getString(1)));
     }
 
     @Test

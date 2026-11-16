@@ -45,6 +45,7 @@ public final class PostgresqlWriterTemporalLiteralTest {
                             + "\"dateFormat\":\"yyyy-MM-dd\",\"extraFormats\":[\"yyyyMMdd\"],\"timeZone\":\"PRC\","
                             + "\"encoding\":\"utf-8\"}}}"));
             stockBindingShiftsTextDatesOnUtcContainers();
+            strictFileTypesPreserveValuesAndRejectLoss();
             for (String zone : ZONES) {
                 TimeZone.setDefault(TimeZone.getTimeZone(zone));
                 bindsTextDateAsLiteral(zone);
@@ -57,6 +58,53 @@ public final class PostgresqlWriterTemporalLiteralTest {
             TimeZone.setDefault(original);
         }
         System.out.println("PostgresqlWriterTemporalLiteralTest: all tests passed");
+    }
+
+    private static void strictFileTypesPreserveValuesAndRejectLoss() throws Exception {
+        Recorder text = new Recorder();
+        PostgresqlWriter.bindStrictFileLiteral(text.statement(), 1, Types.VARCHAR, "varchar", 20, 0, new StringColumn("  原值\t"));
+        assertEquals(List.of("setString", 1, "  原值\t"), text.single(), "text whitespace remains original");
+        Recorder number = new Recorder();
+        PostgresqlWriter.bindStrictFileLiteral(number.statement(), 1, Types.NUMERIC, "numeric", 6, 2, new StringColumn("1234.50"));
+        assertEquals(List.of("setBigDecimal", 1, new java.math.BigDecimal("1234.50")), number.single(), "exact decimal");
+        Recorder integer = new Recorder();
+        PostgresqlWriter.bindStrictFileLiteral(integer.statement(), 1, Types.BIGINT, "int8", 19, 0, new StringColumn("9223372036854775807"));
+        assertEquals(List.of("setLong", 1, Long.MAX_VALUE), integer.single(), "bigint boundary");
+        Recorder clock = new Recorder();
+        PostgresqlWriter.bindStrictFileLiteral(clock.statement(), 1, Types.TIME, "time", 0, 6, new StringColumn("12:30:45.123456"));
+        assertEquals(List.of("setObject", 1, java.time.LocalTime.parse("12:30:45.123456")), clock.single(), "microsecond time");
+        Recorder empty = new Recorder();
+        PostgresqlWriter.bindStrictFileLiteral(empty.statement(), 1, Types.VARCHAR, "text", 0, 0, new StringColumn(""));
+        assertEquals(List.of("setString", 1, ""), empty.single(), "empty text remains empty");
+        rejectsStrictValue(Types.VARCHAR, "varchar", 2, 0, "three");
+        rejectsStrictValue(Types.INTEGER, "int4", 10, 0, "2147483648");
+        rejectsStrictValue(Types.BIGINT, "int8", 19, 0, "9223372036854775808");
+        rejectsStrictValue(Types.INTEGER, "int4", 10, 0, "1.5");
+        rejectsStrictValue(Types.NUMERIC, "numeric", 6, 2, "12345.67");
+        rejectsStrictValue(Types.NUMERIC, "numeric", 6, 2, "1.234");
+        rejectsStrictValue(Types.DOUBLE, "float8", 0, 0, "9007199254740993");
+        rejectsStrictValue(Types.BOOLEAN, "bool", 0, 0, "1");
+        rejectsStrictValue(Types.DATE, "date", 0, 0, "2026-02-29");
+        rejectsStrictValue(Types.DATE, "date", 0, 0, "2026-01-01 01:00:00");
+        rejectsStrictValue(Types.TIMESTAMP, "timestamp", 0, 6, "2026-01-01 12:30:45.1234567");
+        rejectsStrictValue(Types.TIMESTAMP, "timestamp", 0, 6, "2026-01-01T12:30:45Z");
+        rejectsStrictValue(Types.TIMESTAMP_WITH_TIMEZONE, "timestamptz", 0, 6, "2026-01-01 12:30:45");
+        rejectsStrictValue(Types.TIME, "time", 0, 6, "24:00:00");
+        rejectsStrictValue(Types.TIME, "time", 0, 6, "12:30:45.1234567");
+        rejectsStrictValue(Types.BIT, "bit", 3, 0, "10");
+        rejectsStrictValue(Types.NUMERIC, "numeric", 6, 2, "   ");
+    }
+
+    private static void rejectsStrictValue(int type, String name, int precision, int scale, String value) throws Exception {
+        Recorder recorder = new Recorder();
+        try {
+            PostgresqlWriter.bindStrictFileLiteral(recorder.statement(), 1, type, name, precision, scale, new StringColumn(value));
+            throw new AssertionError("expected lossless file type rejection for " + name);
+        } catch (com.wgzhao.addax.core.exception.AddaxException rejected) {
+            if (!rejected.getMessage().contains("FILE_VALUE_TYPE_MISMATCH")
+                || value.length() > 4 && rejected.getMessage().contains(value))
+                throw new AssertionError("rejection must use a stable code without the raw value", rejected);
+        }
     }
 
     /** Evidence of the root cause: parse in core.json PRC, render in the JVM default zone. */

@@ -59,6 +59,24 @@ public class IngestionExecutionCommandService {
         return executionMapper.toDto(requireOwnedExecution(taskId, executionId, false));
     }
 
+    /** A parent may cancel only its own immutable submission, including after the child run ID changes. */
+    public IngestionExecutionDTO cancelSubmission(Long taskId, Long executionId, Long revisionId,
+        String checksum, String dagId, String runId) {
+        IngestionExecutionDTO current = transactions.execute(tx -> {
+            IngestionExecution execution = requireOwnedExecution(taskId, executionId, false);
+            if (!Objects.equals(revisionId, execution.getTaskRevisionId())
+                || !Objects.equals(checksum, execution.getEffectiveConfigChecksum())
+                || !Objects.equals(dagId, execution.getSubmissionDagId())
+                || !Objects.equals(runId, execution.getSubmissionRunId()))
+                throw new IllegalArgumentException("SUBMISSION_IDENTITY_MISMATCH");
+            return executionMapper.toDto(execution);
+        });
+        if (java.util.Set.of("success", "failed", "cancelled").contains(normalize(current.getStatus()))) return current;
+        LOG.info("event=ingestion_submission_cancel_requested task={} execution={} revision={} submission_dag={} submission_run={}",
+            taskId, executionId, revisionId, dagId, runId);
+        return cancel(taskId, executionId);
+    }
+
     public IngestionExecutionDTO cancel(Long taskId, Long executionId) {
         CancellationWork work = transactions.execute(tx -> requestCancellation(taskId, executionId));
         if (!"cancel_requested".equals(normalize(work.response().getStatus()))) return work.response();
@@ -120,6 +138,10 @@ public class IngestionExecutionCommandService {
             execution.setStatus("cancelled");
             execution.setEndTime(Instant.now());
             execution.setErrorMessage(null);
+            execution.setFailureCategory(null);
+            execution.setFailureAdvice(null);
+            if (!executionRepository.existsLaterAttempt(taskId, executionId))
+                execution.getTask().setLastExecutionStatus("cancelled");
             executionRepository.save(execution);
             return work(execution);
         }
@@ -157,6 +179,8 @@ public class IngestionExecutionCommandService {
                     current.setErrorMessage(null);
                     current.setFailureCategory(null);
                     current.setFailureAdvice(null);
+                    if (!executionRepository.existsLaterAttempt(work.taskId(), current.getId()))
+                        current.getTask().setLastExecutionStatus("cancelled");
                 } else {
                     current.setErrorMessage(pendingStopReason);
                 }

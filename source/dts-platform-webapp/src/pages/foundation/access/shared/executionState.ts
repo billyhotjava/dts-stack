@@ -25,4 +25,7 @@ export const isExecutionInProgress = (status?: string) =>
 	["pending", "preparing", "queued", "running", "cancel_requested"].includes(normalize(status));
 
 export const executionExplanation = (message?: string | null) =>
-	String(message || "").replace(/^(?:CANCEL_[A-Z_]+|MODEL_REFRESH_[A-Z_]+)[:：]\s*/, "");
+	String(message || "").replace(
+		/^(?:(?:CANCEL|MODEL_REFRESH|RESOURCE|INGESTION_EXECUTOR|RUNTIME_WRITER|SHARED_TARGET|EXECUTION_WINDOW|RETRY_MODE|TASK_CONCURRENCY|SOURCE_CONCURRENCY|PROJECT_CONCURRENCY|PREPARATION|FILE_SOURCE|GOVERNANCE_QUEUE)_[A-Z_]+)[:：]\s*/,
+		"",
+	);

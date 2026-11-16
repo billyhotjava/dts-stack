@@ -99,6 +99,42 @@ class ModelFileBatchPostgresIT {
         return new ModelFileBatch("42", "10", "batch-10", hash, "measure.xlsx", "Sheet1", 1, mode);
     }
 
+    @Test
+    void verifiedWorksheetRowsKeepTheirOriginalGaps() throws Exception {
+        jdbc.update("update " + stage + " set _dts_row_number=case id when 100 then 2 else 9 end");
+        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            batch(FileLoadMode.REPLACE, "hash-a").write(connection, target, stage, columns(), false, null, verifiedExecution());
+        }
+        assertThat(jdbc.queryForList("select _dts_row_number from " + target + " where _dts_execution_id='10' order by _dts_row_number",
+            Integer.class)).containsExactly(2, 9);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = { "duplicate", "missing", "outside" })
+    void invalidVerifiedSourceRowsCannotDeleteTheEffectiveBatch(String invalid) throws Exception {
+        jdbc.update("update " + stage + " set _dts_row_number=case id when 100 then 2 else 9 end");
+        String replacement = switch (invalid) {
+            case "duplicate" -> "2";
+            case "missing" -> "null";
+            default -> "100002";
+        };
+        jdbc.execute("update " + stage + " set _dts_row_number=" + replacement + " where id=101");
+        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+            assertThatThrownBy(() -> batch(FileLoadMode.REPLACE, "hash-a")
+                .write(connection, target, stage, columns(), false, null, verifiedExecution()))
+                .hasMessageContaining("FILE_SOURCE_ROW_REFERENCE_INVALID");
+        }
+        assertThat(contents()).containsExactlyInAnyOrder("a-old-1", "a-old-2", "c-old", "other-task", "legacy");
+    }
+
+    private com.yuzhi.dts.ingestion.domain.IngestionExecution verifiedExecution() {
+        var execution = new com.yuzhi.dts.ingestion.domain.IngestionExecution();
+        execution.setId(10L);
+        execution.setFileSourceSnapshot(new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode()
+            .put("version", 1).put("positionVerified", true));
+        return execution;
+    }
+
     private int write(ModelFileBatch batch, Map<String, String> columns) throws Exception {
         try (Connection connection = DriverManager.getConnection(url, user, password)) {
             return batch.write(connection, target, stage, columns);

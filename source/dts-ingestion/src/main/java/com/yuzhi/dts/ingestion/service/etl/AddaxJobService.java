@@ -173,6 +173,7 @@ public class AddaxJobService {
         }
         ManagedExcelRowPlan.configure(resolvedJob, readerConfig);
         ManagedCsvRowPlan.configure(resolvedJob, readerConfig);
+        ManagedFileIntegrityPlan.configure(resolvedJob, readerConfig);
         String jobDir = resolveJobDir();
         String jobName = buildJobName(taskName);
         Path dir = Paths.get(jobDir);
@@ -760,6 +761,8 @@ public class AddaxJobService {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         return base + "-" + suffix + ".json";
     }
+
+    public Path managedJobDirectory() { return Paths.get(resolveJobDir()).toAbsolutePath().normalize(); }
 
     public String toContainerJobPath(String jobPath) {
         if (!StringUtils.hasText(jobPath)) {

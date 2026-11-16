@@ -2943,8 +2943,7 @@ public class IngestionTaskResource {
     ) {
         String operator = SecurityUtils.getCurrentUserLogin().orElse("system");
         try {
-            com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO task = ingestionTaskService.validateAsyncExecutionRequest(id);
-            com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO execution = null;
+            com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO execution;
             boolean replayed = false;
             if (StringUtils.hasText(idempotencyKey)) {
                 com.yuzhi.dts.ingestion.service.IngestionExecutionSubmissionService.SubmissionResult submission =
@@ -2952,23 +2951,22 @@ public class IngestionTaskResource {
                 execution = submission.execution();
                 replayed = submission.replayed();
             } else {
-                ingestionTaskService.executeAsync(id);
+                // Only preparation is asynchronous. Commit the execution identity before accepting the request.
+                execution = ingestionTaskService.execute(id);
             }
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("taskId", id);
-            payload.put("taskName", task.getName());
+            payload.put("taskName", execution.getTaskName());
             payload.put("status", "submitted");
             payload.put("async", true);
             payload.put("pollIntervalMs", resolveExecutionPollIntervalMs());
             payload.put("message", "任务已提交，正在后台触发执行");
-            if (execution != null) {
-                payload.put("executionId", execution.getId());
-                payload.put("executionRunId", execution.getExecutionId());
-                payload.put("revisionNumber", execution.getRevisionNumber());
-                payload.put("planChecksum", execution.getEffectiveConfigChecksum());
-                payload.put("idempotencyProtected", true);
-                payload.put("idempotent", replayed);
-            }
+            payload.put("executionId", execution.getId());
+            payload.put("executionRunId", execution.getExecutionId());
+            payload.put("revisionNumber", execution.getRevisionNumber());
+            payload.put("planChecksum", execution.getEffectiveConfigChecksum());
+            payload.put("idempotencyProtected", StringUtils.hasText(idempotencyKey));
+            payload.put("idempotent", replayed);
             auditRunAction(
                 "INGESTION_TASK_EXECUTE",
                 AuditStage.SUCCESS,
@@ -3090,13 +3088,8 @@ public class IngestionTaskResource {
     ) {
         String operator = SecurityUtils.getCurrentUserLogin().orElse("system");
         try {
-            com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO retry = null;
-            if (StringUtils.hasText(idempotencyKey)) {
-                retry = ingestionTaskService.retryExecution(id, executionId, mode);
-            } else {
-                ingestionTaskService.validateAsyncRetryRequest(id, executionId, mode);
-                ingestionTaskService.retryExecutionAsync(id, executionId, mode);
-            }
+            com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO retry =
+                ingestionTaskService.retryExecution(id, executionId, mode);
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("taskId", id);
             payload.put("executionId", executionId);
@@ -3104,13 +3097,11 @@ public class IngestionTaskResource {
             payload.put("async", true);
             payload.put("pollIntervalMs", resolveExecutionPollIntervalMs());
             payload.put("message", "重试已提交，正在后台执行");
-            if (retry != null) {
-                payload.put("retryExecutionId", retry.getId());
-                payload.put("executionRunId", retry.getExecutionId());
-                payload.put("revisionNumber", retry.getRevisionNumber());
-                payload.put("planChecksum", retry.getEffectiveConfigChecksum());
-                payload.put("idempotencyProtected", true);
-            }
+            payload.put("retryExecutionId", retry.getId());
+            payload.put("executionRunId", retry.getExecutionId());
+            payload.put("revisionNumber", retry.getRevisionNumber());
+            payload.put("planChecksum", retry.getEffectiveConfigChecksum());
+            payload.put("idempotencyProtected", true); // One retry child per parent, independent of browser retries.
             auditRunAction(
                 "INGESTION_EXECUTION_RETRY",
                 AuditStage.SUCCESS,

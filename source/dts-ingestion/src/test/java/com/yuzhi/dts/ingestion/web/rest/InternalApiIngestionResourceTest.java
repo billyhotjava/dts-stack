@@ -37,6 +37,17 @@ class InternalApiIngestionResourceTest {
     }
 
     @Test
+    void scheduledSubmissionUsesTheGenericExecutionPipelineWithAnExactRevision() {
+        var submitted = new IngestionExecutionDTO(); submitted.setId(45L); submitted.setStatus("preparing");
+        when(taskService.submitScheduledExecution(99L, "batch", null, null, null, null,
+            12L, "checksum", "orders_revision_12", "scheduled__r12")).thenReturn(submitted);
+        var response = resource.submitScheduledExecution(Map.of("taskId",99L,"batchId","batch","revisionId",12L,
+            "configChecksum","checksum","airflowDagId","orders_revision_12","airflowRunId","scheduled__r12"));
+        assertThat(response.getStatusCode().value()).isEqualTo(202);
+        assertThat(response.getBody()).containsEntry("id",45L).containsEntry("status","preparing");
+    }
+
+    @Test
     void startExecution_shouldSubmitInternalApiExecutionWithBatchAndBackfill() {
         Instant windowStart = Instant.parse("2026-06-01T00:00:00Z");
         Instant windowEnd = Instant.parse("2026-06-02T00:00:00Z");

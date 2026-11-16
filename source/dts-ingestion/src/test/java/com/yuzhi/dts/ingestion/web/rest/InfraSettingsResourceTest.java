@@ -57,11 +57,13 @@ class InfraSettingsResourceTest {
             .andExpect(jsonPath("$.status").value(200))
             .andExpect(jsonPath("$.data.service").value("airflow"))
             .andExpect(jsonPath("$.data.settings.baseUrl").value("http://localhost:8080"))
-            .andExpect(jsonPath("$.data.settings.password").value("******"));
+            .andExpect(jsonPath("$.data.settings.password").doesNotExist());
     }
 
     @Test
     void upsertSettingsStoresPayloadAndMasksSecrets() throws Exception {
+        when(settingsService.getSettings("addax"))
+            .thenReturn(new IngestionSettingsService.SettingsSnapshot(Map.of()));
         when(settingsService.getSettings("airflow"))
             .thenReturn(new IngestionSettingsService.SettingsSnapshot(Map.of("baseUrl", "http://old")));
 
@@ -71,7 +73,7 @@ class InfraSettingsResourceTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value(200))
             .andExpect(jsonPath("$.data.settings.baseUrl").value("http://new"))
-            .andExpect(jsonPath("$.data.settings.password").value("******"));
+            .andExpect(jsonPath("$.data.settings.password").doesNotExist());
 
         verify(settingsService).upsertSettings(eq("airflow"), anyMap(), anyString());
     }

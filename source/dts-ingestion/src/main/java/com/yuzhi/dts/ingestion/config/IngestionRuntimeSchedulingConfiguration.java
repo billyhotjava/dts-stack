@@ -22,6 +22,12 @@ public class IngestionRuntimeSchedulingConfiguration {
     @Bean(name = "ingestionApiRecoveryScheduler", defaultCandidate = false)
     public ThreadPoolTaskScheduler apiRecoveryScheduler() { return scheduler("ingestion-api-recovery-"); }
 
+    @Bean(name = "ingestionAdmissionScheduler", defaultCandidate = false)
+    public ThreadPoolTaskScheduler admissionScheduler() { return scheduler("ingestion-admission-"); }
+
+    @Bean(name = "ingestionArtifactScheduler", defaultCandidate = false)
+    public ThreadPoolTaskScheduler artifactScheduler() { return scheduler("ingestion-artifact-"); }
+
     private ThreadPoolTaskScheduler scheduler(String prefix) {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);

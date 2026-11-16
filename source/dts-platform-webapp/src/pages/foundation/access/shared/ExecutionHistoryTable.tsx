@@ -31,12 +31,13 @@ import { CompactTable } from "@/components/table";
 import { formatTimestamp } from "@/utils/format";
 import { normalizeText } from "@/utils/textUtils";
 import ExecutionNotificationCell from "./ExecutionNotificationCell";
+import ExecutionFileSourceButton from "./ExecutionFileSourceButton";
+import RuntimeArtifactButton from "./RuntimeArtifactButton";
 import { formatExecutorCount, rejectedRowsNotice } from "./executionRowStats";
 import { executionExplanation, executionStatusPresentation, isExecutionInProgress } from "./executionState";
 import { resolveAsyncRunSubmitFeedback } from "./transformCreateAsyncRun.helpers";
 
 type ExecutionProgressView = {
-	percent: number;
 	status: "active" | "normal" | "success" | "exception";
 	stage: string;
 	detail: string;
@@ -70,7 +71,6 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	const [cancellingExecutionId, setCancellingExecutionId] = useState<number | null>(null);
 	const [executeProgressOpen, setExecuteProgressOpen] = useState(false);
 	const [executeProgress, setExecuteProgress] = useState<ExecutionProgressView>({
-		percent: 0,
 		status: "active",
 		stage: "等待提交",
 		detail: "",
@@ -91,7 +91,10 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	const [backfillSubmitting, setBackfillSubmitting] = useState(false);
 	const [backfillForm] = Form.useForm();
 	const executePollTimerRef = useRef<number | null>(null);
-	const executeStartedAtRef = useRef<number>(0);
+	const executePollGenerationRef = useRef(0);
+	const executionsRequestRef = useRef(0);
+	const currentTaskIdRef = useRef(taskId);
+	currentTaskIdRef.current = taskId;
 
 	useEffect(() => {
 		if (taskId) {
@@ -117,37 +120,43 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	}, [task?.id, task?.syncMode, executions, auditFrom, auditTo]);
 
 	useEffect(() => {
+		setExecuteProgressOpen(false);
+		setLatestExecution(null);
 		return () => {
+			executePollGenerationRef.current++;
+			executionsRequestRef.current++;
 			if (executePollTimerRef.current !== null) {
 				window.clearTimeout(executePollTimerRef.current);
 				executePollTimerRef.current = null;
 			}
 		};
-	}, []);
+	}, [taskId]);
 
 	const loadHistorySync = async () => {
 		try {
 			const fact = await ingestionTaskAPI.getHistorySync(taskId);
+			if (currentTaskIdRef.current !== taskId) return;
 			if (!fact || typeof fact.status !== "string" || typeof fact.message !== "string")
 				throw new Error("HISTORY_SYNC_RESPONSE_INVALID");
 			setHistorySync(fact);
 			setHistorySyncUnavailable(false);
 		} catch {
 			// A status-read failure must remain visible while the saved execution page stays usable.
-			setHistorySyncUnavailable(true);
+			if (currentTaskIdRef.current === taskId) setHistorySyncUnavailable(true);
 		}
 	};
 
 	const loadTask = async () => {
 		try {
 			const result = await ingestionTaskAPI.getTask(taskId);
-			setTask(result);
+			if (currentTaskIdRef.current === taskId) setTask(result);
 		} catch (error: any) {
 			message.error("加载任务信息失败: " + (error.message || "未知错误"));
 		}
 	};
 
 	const loadExecutions = async () => {
+		const request = ++executionsRequestRef.current;
 		setLoading(true);
 		void loadHistorySync();
 		try {
@@ -158,6 +167,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 				status: statusFilter,
 				failureCategory: failureCategoryFilter,
 			});
+			if (request !== executionsRequestRef.current || currentTaskIdRef.current !== taskId) return;
 			if (
 				!result ||
 				!Array.isArray(result.content) ||
@@ -168,19 +178,38 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			setExecutions(result.content);
 			setPagination((prev) => ({ ...prev, total: result.totalElements }));
 		} catch (error: any) {
-			message.error("加载执行历史失败: " + (error.message || "未知错误"));
+			if (request === executionsRequestRef.current) message.error("加载执行历史失败: " + (error.message || "未知错误"));
 		} finally {
-			setLoading(false);
+			if (request === executionsRequestRef.current) setLoading(false);
 		}
 	};
 
+	const hasActiveExecutions = executions.some((execution) => isExecutionInProgress(execution.status));
+	const hasCancellingExecutions = executions.some(
+		(execution) => normalizeText(execution.status).toLowerCase() === "cancel_requested",
+	);
 	useEffect(() => {
-		if (!executions.some((execution) => normalizeText(execution.status).toLowerCase() === "cancel_requested")) return;
-		const timer = window.setTimeout(() => {
-			void loadExecutions();
-		}, 5000);
-		return () => window.clearTimeout(timer);
-	}, [executions]);
+		if (!hasActiveExecutions) return;
+		let active = true;
+		let timer: number;
+		const refresh = async () => {
+			await loadExecutions();
+			if (active) timer = window.setTimeout(refresh, hasCancellingExecutions ? 5000 : 15000);
+		};
+		timer = window.setTimeout(refresh, hasCancellingExecutions ? 5000 : 15000);
+		return () => {
+			active = false;
+			window.clearTimeout(timer);
+		};
+	}, [
+		taskId,
+		hasActiveExecutions,
+		hasCancellingExecutions,
+		pagination.current,
+		pagination.pageSize,
+		statusFilter,
+		failureCategoryFilter,
+	]);
 
 	const handleCancelExecution = (record: IngestionExecutionDTO) => {
 		const pending = normalizeText(record.status).toLowerCase() === "cancel_requested";
@@ -272,54 +301,60 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	};
 
 	const stopExecutePolling = () => {
+		executePollGenerationRef.current++;
 		if (executePollTimerRef.current !== null) {
 			window.clearTimeout(executePollTimerRef.current);
 			executePollTimerRef.current = null;
 		}
 	};
 
-	const mapExecutionProgress = (execution: IngestionExecutionDTO | null, elapsedMs: number): ExecutionProgressView => {
+	const mapExecutionProgress = (execution: IngestionExecutionDTO | null): ExecutionProgressView => {
 		if (!execution) {
-			const percent = Math.min(45, 15 + Math.floor(elapsedMs / 5000) * 5);
 			return {
-				percent,
 				status: "active",
 				stage: "等待执行记录",
-				detail: "任务已提交，系统正在准备 DAG 和作业参数。",
+				detail: "任务已提交，正在读取本次执行状态。",
 				terminal: false,
 			};
 		}
 		const normalized = normalizeText(execution.status).toLowerCase();
 		if (normalized === "success") {
 			return {
-				percent: 100,
 				status: "success",
 				stage: "执行成功",
 				detail: "任务已执行完成。",
 				terminal: true,
 			};
 		}
-		if (normalized === "failed" || normalized === "error") {
+		if (normalized === "failed" || normalized === "error" || normalized === "timeout") {
 			return {
-				percent: 100,
 				status: "exception",
 				stage: "执行失败",
-				detail: normalizeText(execution.errorMessage) || "执行失败，请查看日志。",
+				detail: executionExplanation(execution.errorMessage) || "执行失败，请查看日志。",
 				terminal: true,
 			};
 		}
-		if (normalized === "running" && execution.failureCategory === "COMMIT_UNCONFIRMED") {
+		if (
+			normalized === "running" &&
+			["COMMIT_UNCONFIRMED", "API_COMMIT_PENDING"].includes(execution.failureCategory || "")
+		) {
 			return {
-				percent: 85,
 				status: "active",
 				stage: "批次待核查",
 				detail: executionExplanation(execution.errorMessage) || "正在核对本批次是否已生效，请勿重复运行。",
 				terminal: false,
 			};
 		}
+		if (normalized === "running" && execution.errorMessage?.startsWith("RUNTIME_WRITER_STOP_PENDING")) {
+			return {
+				status: "active",
+				stage: "正在确认写入停止",
+				detail: executionExplanation(execution.errorMessage),
+				terminal: false,
+			};
+		}
 		if (normalized === "cancel_requested") {
 			return {
-				percent: 85,
 				status: "active",
 				stage: "取消中",
 				detail: executionExplanation(execution.errorMessage) || "取消请求已提交，等待写入停止确认。",
@@ -328,7 +363,6 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		}
 		if (normalized === "cancelled" || normalized === "canceled") {
 			return {
-				percent: 100,
 				status: "normal",
 				stage: "已取消",
 				detail: "本次运行已取消，写入已停止。",
@@ -336,31 +370,56 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			};
 		}
 		if (normalized === "preparing") {
+			if (execution.resourceReserved === false)
+				return {
+					status: "active",
+					stage: "等待可用资源",
+					detail: executionExplanation(execution.errorMessage) || "本次运行正在等待资源，尚未开始准备作业。",
+					terminal: false,
+				};
+			if (execution.resourceReserved === true && !execution.preparationStartedAt)
+				return {
+					status: "active",
+					stage: "等待准备作业",
+					detail: "已取得运行资源，正在等待准备线程。",
+					terminal: false,
+				};
 			return {
-				percent: 60,
 				status: "active",
 				stage: "准备执行",
-				detail: "正在生成/校验 Addax 作业并等待 DAG 就绪。",
+				detail: executionExplanation(execution.errorMessage) || "正在校验来源与目标并准备采集作业。",
 				terminal: false,
 			};
 		}
+		if (normalized === "pending" || normalized === "queued")
+			return {
+				status: "active",
+				stage: "等待执行",
+				detail: executionExplanation(execution.errorMessage) || "本次运行尚未开始。",
+				terminal: false,
+			};
 		return {
-			percent: 85,
 			status: "active",
-			stage: "执行中",
-			detail: "已触发执行，正在同步运行状态。",
+			stage: normalized === "running" ? "执行中" : "等待状态确认",
+			detail:
+				normalized === "running" ? "已提交执行，正在同步本次运行状态。" : "当前状态尚未识别，请查看本次执行记录。",
 			terminal: false,
 		};
 	};
 
-	const startExecuteProgressPolling = (tid: number, _pollIntervalMs?: number) => {
+	const startExecuteProgressPolling = (tid: number, executionId: number | undefined, pollIntervalMs?: number) => {
 		stopExecutePolling();
+		if (!Number.isSafeInteger(executionId) || Number(executionId) <= 0) {
+			message.warning("本次提交未返回执行编号，请刷新执行列表核查，避免重复提交。");
+			void loadExecutions();
+			return;
+		}
+		const submittedExecutionId = Number(executionId);
+		const generation = executePollGenerationRef.current;
 		const startTime = Date.now();
-		executeStartedAtRef.current = startTime;
 		setExecuteProgressOpen(true);
 		setLatestExecution(null);
 		setExecuteProgress({
-			percent: 10,
 			status: "active",
 			stage: "任务已提交",
 			detail: "正在后台触发执行。",
@@ -369,15 +428,19 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		let slowNotified = false;
 
 		const pollOnce = async () => {
+			if (generation !== executePollGenerationRef.current) return;
 			const elapsed = Date.now() - startTime;
 			if (elapsed > 5 * 60 * 1000 && !slowNotified) {
 				slowNotified = true;
 				message.info("执行时间较长，已切换为低频刷新");
 			}
 			try {
-				const execution = await ingestionTaskAPI.getLatestExecution(tid);
+				const execution = await ingestionTaskAPI.getExecution(tid, submittedExecutionId);
+				if (generation !== executePollGenerationRef.current) return;
+				if (execution.id !== submittedExecutionId || execution.taskId !== tid)
+					throw new Error("执行记录与本次提交不一致");
 				setLatestExecution(execution);
-				const next = mapExecutionProgress(execution, elapsed);
+				const next = mapExecutionProgress(execution);
 				setExecuteProgress(next);
 				if (next.terminal) {
 					stopExecutePolling();
@@ -391,10 +454,13 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 					return;
 				}
 			} catch {
-				setExecuteProgress((prev) => ({ ...prev, detail: "状态同步中，稍后自动重试。" }));
+				if (generation !== executePollGenerationRef.current) return;
+				setExecuteProgress((prev) => ({ ...prev, detail: "暂时无法读取本次执行状态，稍后继续同步；请勿重复提交。" }));
 			}
+			if (generation !== executePollGenerationRef.current) return;
 			const elapsed2 = Date.now() - startTime;
-			executePollTimerRef.current = window.setTimeout(pollOnce, adaptivePollDelay(elapsed2));
+			const hint = Number.isFinite(pollIntervalMs) ? Math.max(1000, Math.min(30000, Number(pollIntervalMs))) : 0;
+			executePollTimerRef.current = window.setTimeout(pollOnce, Math.max(hint, adaptivePollDelay(elapsed2)));
 		};
 
 		void pollOnce();
@@ -406,7 +472,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		try {
 			const submit = await ingestionTaskAPI.executeTaskAsync(Number(task.id));
 			message.success("任务已提交，后台正在触发执行");
-			startExecuteProgressPolling(Number(task.id), submit?.pollIntervalMs);
+			startExecuteProgressPolling(Number(task.id), submit.executionId, submit.pollIntervalMs);
 		} catch (error: any) {
 			const feedback = resolveAsyncRunSubmitFeedback(error, "execute");
 			if (feedback.level === "warning") {
@@ -423,7 +489,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		try {
 			const submit = await ingestionTaskAPI.retryExecutionAsync(taskId, record.id, { mode });
 			message.success(mode === "FULL_RERUN" ? "已提交整批重跑任务" : "已提交失败重试任务");
-			startExecuteProgressPolling(taskId, submit?.pollIntervalMs);
+			startExecuteProgressPolling(taskId, submit.retryExecutionId, submit.pollIntervalMs);
 		} catch (error: any) {
 			const feedback = resolveAsyncRunSubmitFeedback(error, "retry");
 			if (feedback.level === "warning") {
@@ -437,7 +503,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 	const handleFullRerun = (record: IngestionExecutionDTO) => {
 		Modal.confirm({
 			title: "确认整批重跑",
-			content: "将按当前任务配置重新执行整批作业（FULL_RERUN），确认继续？",
+			content: "将按当前生效的接入配置重新执行全部数据，确认继续？",
 			okText: "确认重跑",
 			onOk: () => submitRetry(record, "FULL_RERUN"),
 		});
@@ -501,7 +567,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			});
 			message.success("窗口回填已提交");
 			setBackfillOpen(false);
-			startExecuteProgressPolling(Number(task.id), submit?.pollIntervalMs);
+			startExecuteProgressPolling(Number(task.id), submit.executionId, submit.pollIntervalMs);
 			void loadExecutions();
 		} catch (error: any) {
 			if (error?.errorFields) return;
@@ -551,6 +617,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 
 	const renderTriggerMode = (mode?: string) => {
 		const normalized = normalizeText(mode).toUpperCase();
+		if (normalized === "SCHEDULED") return <Tag color="blue">定时执行</Tag>;
 		if (normalized === "FAILED_ONLY") {
 			return <Tag color="gold">失败重试</Tag>;
 		}
@@ -757,7 +824,12 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			dataIndex: "status",
 			key: "status",
 			width: 100,
-			render: renderStatus,
+			render: (status: string, record: IngestionExecutionDTO) =>
+				normalizeText(status).toLowerCase() === "preparing" && record.resourceReserved === false ? (
+					<Tag color="processing">资源等待</Tag>
+				) : (
+					renderStatus(status)
+				),
 		},
 		{
 			title: "质量流程",
@@ -902,7 +974,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		{
 			title: "操作",
 			key: "log",
-			width: 360,
+			width: 460,
 			render: (_: any, record: IngestionExecutionDTO) => (
 				<Space size={4}>
 					<Button
@@ -912,6 +984,8 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 					>
 						查看日志
 					</Button>
+					<RuntimeArtifactButton taskId={taskId} executionId={record.id} />
+					{record.fileSource ? <ExecutionFileSourceButton taskId={taskId} executionId={record.id} /> : null}
 					{isExecutionInProgress(record.status) ? (
 						<Button
 							size="small"
@@ -945,10 +1019,10 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 		{ label: "治理拒绝", value: "GOVERNANCE_LIMIT" },
 		{ label: "治理队列超时", value: "GOVERNANCE_QUEUE_TIMEOUT" },
 		{ label: "运行时错误", value: "RUNTIME_ERROR" },
-		{ label: "批次待核查", value: "COMMIT_UNCONFIRMED" },
+		{ label: "批次待核查", value: "COMMIT_UNCONFIRMED,API_COMMIT_PENDING" },
 	];
 
-	if (!task) {
+	if (!task || task.id !== taskId) {
 		return (
 			<div className="flex justify-center items-center h-96">
 				<Spin size="large" />
@@ -1221,7 +1295,13 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			>
 				<Space direction="vertical" size="middle" className="w-full">
 					<Typography.Text>任务：{task?.name || "-"}</Typography.Text>
-					<Progress percent={executeProgress.percent} status={executeProgress.status} />
+					{executeProgress.terminal ? (
+						<Progress percent={100} status={executeProgress.status} />
+					) : (
+						<Spin tip="正在同步本次运行状态">
+							<div style={{ minHeight: 40 }} />
+						</Spin>
+					)}
 					<Alert
 						showIcon
 						type={

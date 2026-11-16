@@ -288,11 +288,9 @@ class TargetTableProvisionerColumnResolutionTest {
 
         provisioner.ensureTargetTables(task);
 
-        org.mockito.InOrder ddlOrder = org.mockito.Mockito.inOrder(statement);
-        ddlOrder.verify(statement).execute("DROP TABLE \"public\".\"ods_orders\"");
-        ddlOrder.verify(statement).execute(
-            org.mockito.ArgumentMatchers.startsWith("create table \"public\".\"ods_orders\"")
-        );
+        // Task replacement preserves the physical table; publication replaces only this task's batch.
+        verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("DROP TABLE"));
+        verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("create table"));
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(statement, atLeastOnce()).execute(sql.capture());
         assertThat(sql.getAllValues()).noneMatch(value -> value.toUpperCase(Locale.ROOT).contains("CASCADE"));
@@ -348,7 +346,7 @@ class TargetTableProvisionerColumnResolutionTest {
             snapshotsOwning(7L, "public", "ods_orders"),
             mock(IngestionSourceResolver.class)
         );
-        Connection targetConnection = targetConnection(metadataService, true);
+        Connection targetConnection = targetConnection(metadataService, false);
         Statement statement = targetConnection.createStatement();
         doThrow(new java.sql.SQLException("replacement create failed"))
             .when(statement)
@@ -360,7 +358,7 @@ class TargetTableProvisionerColumnResolutionTest {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("replacement create failed");
 
-        verify(statement).execute("DROP TABLE \"public\".\"ods_orders\"");
+        verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("DROP TABLE"));
         verify(targetConnection).rollback();
         verify(targetConnection, never()).commit();
     }

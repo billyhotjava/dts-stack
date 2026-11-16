@@ -42,15 +42,18 @@ public final class ExecutionFailureClassifier {
         }
 
         // Executor rejected rows as dirty data (S10DC-168): the source data must be fixed.
-        if (containsAny(text, "脏数据")) {
+        if (containsAny(text, "脏数据", "file_value_type_mismatch", "file_target_write_rejected")) {
             return CATEGORY_DATA_QUALITY;
         }
 
         // Governance rules (highest priority — user-actionable)
-        if (containsAny(text, "治理队列等待超时", "governance queue wait timeout")) {
+        if (containsAny(text, "治理队列等待超时", "governance queue wait timeout", "governance_queue_timeout")) {
             return CATEGORY_GOVERNANCE_QUEUE_TIMEOUT;
         }
         if (containsAny(text, "并发已达上限", "不在允许执行窗口内", "任务仍在运行中",
+            "resource_admission_busy", "resource_active_limit", "resource_queue_capacity", "shared_target_conflict", "execution_window_closed",
+            "ingestion_executor_required",
+            "resource_legacy_run_unresolved", "task_concurrency_limit", "source_concurrency_limit", "project_concurrency_limit",
             "governance rejected", "concurrency limit reached", "execution window")) {
             return CATEGORY_GOVERNANCE_LIMIT;
         }

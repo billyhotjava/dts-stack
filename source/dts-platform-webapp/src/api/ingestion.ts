@@ -93,6 +93,11 @@ export interface IngestionExecutionDTO {
 	droppedTables?: string;
 	sourceTables?: Record<string, any>[];
 	targetTables?: Record<string, any>[];
+	/** Frozen file identity or file lineage is present on this execution. */
+	fileSource?: boolean;
+	/** Nullable for historical executions without a resource reservation snapshot. */
+	resourceReserved?: boolean | null;
+	preparationStartedAt?: string | null;
 	queueWaitSeconds?: number;
 	parentExecutionId?: number;
 	retryCount?: number;

@@ -23,7 +23,12 @@ function OriginalValue({ value }: { value: string | null }) {
 	);
 }
 
-export function FileSourceRowLookup({ file, disabled = false }: { file: ManagedFileUploadResult; disabled?: boolean }) {
+export type SourceFileReference = Pick<
+	ManagedFileUploadResult,
+	"fileId" | "fileHash" | "fileType" | "originalName" | "sheetName" | "sheetIndex"
+>;
+
+export function FileSourceRowLookup({ file, disabled = false }: { file: SourceFileReference; disabled?: boolean }) {
 	const [rowNumber, setRowNumber] = useState<number | null>(2);
 	const [result, setResult] = useState<FileSourceRow | null>(null);
 	const [error, setError] = useState<string | null>(null);

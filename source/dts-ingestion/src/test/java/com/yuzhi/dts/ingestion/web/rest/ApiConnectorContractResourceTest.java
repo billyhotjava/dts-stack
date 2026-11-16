@@ -311,8 +311,8 @@ class ApiConnectorContractResourceTest {
         Map<String, Object> requestPolicy = (Map<String, Object>) sourceConfig.get("requestPolicy");
         assertThat(requestPolicy)
             .containsEntry("allowHttp", true)
-            .containsEntry("connectTimeoutMillis", 5000)
-            .containsEntry("readTimeoutMillis", 5000)
+            .containsEntry("connectTimeoutMillis", 5000L)
+            .containsEntry("readTimeoutMillis", 5000L)
             .containsEntry("maxResponseBytes", 1024 * 1024);
         assertThat(sourceConfig).containsEntry("retryPolicy", Map.of("maxRetries", 0));
         @SuppressWarnings("unchecked")
@@ -516,7 +516,9 @@ class ApiConnectorContractResourceTest {
         ApiProperties properties = new ApiProperties();
         properties.setAllowHttp(true);
         properties.setAllowedHosts(List.of("127.0.0.1"));
-        return new ApiHttpEngine(properties);
+        var engine = new ApiHttpEngine(properties);
+        org.springframework.test.util.ReflectionTestUtils.setField(engine, "allowNonGlobalTargetsForTests", true);
+        return engine;
     }
 
     private String mockApiBaseUrl() {

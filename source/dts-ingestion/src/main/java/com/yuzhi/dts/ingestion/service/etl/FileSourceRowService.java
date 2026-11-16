@@ -62,7 +62,7 @@ public class FileSourceRowService {
     }
 
     private SourceRow readExcel(FileUploadService.ManagedUpload upload, byte[] plain, Request request) {
-        try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
+        try (var operation = FileParsingLimits.operation(); Workbook workbook = FileParsingLimits.workbook(plain)) {
             Sheet sheet = selectSheet(workbook, request);
             FileParsingLimits.sheet(sheet);
             Row row = sheet.getRow(request.rowNumber() - 1);

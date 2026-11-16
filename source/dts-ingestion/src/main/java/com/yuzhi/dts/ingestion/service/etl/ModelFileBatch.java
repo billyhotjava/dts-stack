@@ -80,6 +80,23 @@ record ModelFileBatch(
         if (!columns.containsKey(DtsOdsTechnicalColumns.TASK_ID) || !columns.containsKey(DtsOdsTechnicalColumns.EXECUTION_ID)) {
             throw new IllegalStateException(MISSING_COLUMNS);
         }
+        boolean verifiedRows = execution != null && execution.getFileSourceSnapshot() != null
+            && execution.getFileSourceSnapshot().path("version").asInt() == 1
+            && execution.getFileSourceSnapshot().path("positionVerified").asBoolean();
+        if (verifiedRows) {
+            if (!columns.containsKey(DtsOdsTechnicalColumns.ROW_NUMBER)) throw new IllegalStateException(MISSING_COLUMNS);
+            String row = quote(DtsOdsTechnicalColumns.ROW_NUMBER);
+            try (var statement = connection.createStatement()) {
+                statement.setQueryTimeout(10);
+                try (var counts = statement.executeQuery("SELECT count(*),count(" + row + "),count(DISTINCT " + row
+                    + "),coalesce(min(" + row + "),1),coalesce(max(" + row + "),1) FROM " + stage)) {
+                    counts.next();
+                    if (counts.getLong(1) != counts.getLong(2) || counts.getLong(1) != counts.getLong(3)
+                        || counts.getLong(4) < 1 || counts.getLong(5) > FileParsingLimits.MAX_ROWS + 1)
+                        throw new IllegalStateException("FILE_SOURCE_ROW_REFERENCE_INVALID：本次来源行号不完整或重复，原有效批次已保留");
+                }
+            }
+        }
         boolean sameFileOnly = mode == FileLoadMode.APPEND;
         if (sameFileOnly && !columns.containsKey(DtsOdsTechnicalColumns.FILE_HASH)) {
             throw new IllegalStateException(MISSING_COLUMNS);
@@ -116,7 +133,8 @@ record ModelFileBatch(
             } else if (DtsOdsTechnicalColumns.IMPORT_TIME.equals(name)) {
                 values.add("COALESCE(s." + quoted + ", CAST(CURRENT_TIMESTAMP AS " + type + "))");
             } else if (DtsOdsTechnicalColumns.ROW_NUMBER.equals(name)) {
-                values.add("COALESCE(s." + quoted + ", CAST(row_number() OVER (ORDER BY s.ctid) + " + rowOffset + " AS " + type + "))");
+                values.add(verifiedRows ? "s." + quoted :
+                    "COALESCE(s." + quoted + ", CAST(row_number() OVER (ORDER BY s.ctid) + " + rowOffset + " AS " + type + "))");
             } else {
                 values.add("s." + quoted);
             }

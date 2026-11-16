@@ -18,6 +18,9 @@ final class InternalServiceRequestPolicy {
     private static final Pattern AIRFLOW_EXECUTION_READ = Pattern.compile(
         "^/internal/api-ingestion/executions/[A-Za-z0-9._:-]{1,128}$"
     );
+    private static final Pattern AIRFLOW_SUBMISSION_CANCEL = Pattern.compile(
+        "^/internal/api-ingestion/submissions/[1-9][0-9]{0,18}/cancel$"
+    );
 
     private InternalServiceRequestPolicy() {}
 
@@ -39,6 +42,8 @@ final class InternalServiceRequestPolicy {
             boolean allowed =
                 ("POST".equals(verb) && "/internal/api-ingestion/executions".equals(path)) ||
                 ("POST".equals(verb) && "/internal/api-ingestion/scheduled-executions".equals(path)) ||
+                ("POST".equals(verb) && "/internal/api-ingestion/submissions".equals(path)) ||
+                ("POST".equals(verb) && AIRFLOW_SUBMISSION_CANCEL.matcher(path).matches()) ||
                 ("GET".equals(verb) && AIRFLOW_EXECUTION_READ.matcher(path).matches());
             return allowed ? new Grant(true, service, false) : Grant.denied();
         }

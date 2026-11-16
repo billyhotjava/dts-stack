@@ -17,7 +17,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 
 class FileUploadResourceTest {
@@ -80,7 +79,7 @@ class FileUploadResourceTest {
             .isInstanceOf(IllegalStateException.class);
 
         String logs = formattedLogs();
-        assertThat(logs).contains("errorCode=FILE_UPLOAD_FAILED");
+        assertThat(logs).contains("operation=upload");
         assertThat(logs).doesNotContain(
             "secret-file.xlsx",
             "super-secret",
@@ -96,9 +95,8 @@ class FileUploadResourceTest {
         when(fileUploadService.handleUploadAndParse(eq(file), eq(10), eq(2), eq("Executive Secrets"), eq("trace-2")))
             .thenThrow(new IllegalArgumentException("token=sheet-secret at /container/private/upload.enc"));
 
-        var response = resource.uploadAndParse(file, 10, 2, "Executive Secrets", "trace-2");
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThatThrownBy(() -> resource.uploadAndParse(file, 10, 2, "Executive Secrets", "trace-2"))
+            .isInstanceOf(IllegalArgumentException.class);
         when(fileUploadService.parseById(eq("file-123"), eq(20), eq(3), eq("Board"), eq("payroll.xlsx")))
             .thenReturn(result());
         resource.parseUploadedFile(
@@ -116,8 +114,8 @@ class FileUploadResourceTest {
 
         String logs = formattedLogs();
         assertThat(logs).contains(
-            "errorCode=FILE_UPLOAD_AND_PARSE_FAILED",
-            "errorCode=FILE_PARSE_BY_ID_FAILED",
+            "operation=upload-and-parse",
+            "traceId=trace-4",
             "fileId=file-123"
         );
         assertThat(logs).doesNotContain(
