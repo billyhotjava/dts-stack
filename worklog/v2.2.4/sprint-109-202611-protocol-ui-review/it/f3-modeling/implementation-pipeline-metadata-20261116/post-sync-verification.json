@@ -1,0 +1,35 @@
+{
+  "testedCodeCommit": "7191e5b730b6763083641a47efb6219942a3f117",
+  "syncedBaseCommit": "dac8e78ec4d6220bf7e0ce70fc5311eb2a4978de",
+  "reason": "Remote MDM and frontend commits advanced the branch; the unpushed F3 commit was rebased without overlapping file changes.",
+  "scope": "dts-platform and dts-common main/test compilation plus the same 23 related code-test classes",
+  "totals": {
+    "tests": 271,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ownedSourceChecksumsUnchanged": true,
+  "sourceFiles": [
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldPhysicalTypeContract.java",
+      "sha256": "ccd133932cdc6e4456d836a607ab7a3d37389a07bc4044511eccfbb9eadbe120"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPipelineSourcePolicy.java",
+      "sha256": "f9603758d25b86ae8d6ee735ba23002df8d1eb53c357e3c079732950e333c011"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldPhysicalTypeContractNativePostgresTest.java",
+      "sha256": "487e5bb4dc0cd7e4d72149ae1cd4a9305eb02c6a1f49c15885e3206f8423d63a"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelPipelineSourcePolicyTest.java",
+      "sha256": "89ff6c8acc44de139233525bfc8cafde48d1ff6e72cfd1a323100ad97b6ec184"
+    }
+  ],
+  "functionalDatabaseEngineTests": "NOT_RUN",
+  "formalBuild": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "graph": "Symbol index refreshed after sync; FTS disabled and process inference remains UNRESOLVED."
+}

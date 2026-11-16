@@ -10,6 +10,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ModelFieldPhysicalTypeContractNativePostgresTest {
 
     @ParameterizedTest
+    @CsvSource({"int8,bigint,integer", "INT8,BIGINT,integer", "int4,integer,bigint", "' int4 ',int,bigint"})
+    void catalogIntegerAliasesMatchOnlyTheSamePhysicalWidth(String catalogType, String declaredType, String otherWidth) {
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(declaredType, catalogType)).isTrue();
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(catalogType, declaredType)).isTrue();
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(otherWidth, catalogType)).isFalse();
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(declaredType, catalogType + "[]")).isFalse();
+    }
+
+    @ParameterizedTest
     @CsvSource({
         "character varying,varchar",
         "character varying(500),varchar(500)",

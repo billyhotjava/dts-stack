@@ -1,0 +1,107 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.InputMode;
+import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.PhysicalAssetInput;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FieldRole;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelField;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+class ModelPipelineSourcePolicyTest {
+    private final ModelFieldSourcePreviewService previews = mock(ModelFieldSourcePreviewService.class);
+    private final ModelPipelineSourcePolicy policy = new ModelPipelineSourcePolicy(previews);
+    private final UUID binding = UUID.randomUUID();
+    private final PhysicalAssetInput input = new PhysicalAssetInput(binding, "v1");
+
+    @Test
+    void repeatedSourceAliasesReadTheSamePinnedMetadataOnce() {
+        when(previews.preview(anyString(), any())).thenReturn(preview(true, "SECRET"));
+        policy.validate("tenant", owner("SECRET"), List.of(input, input), pipeline());
+        verify(previews).preview(anyString(), any());
+    }
+
+    @Test
+    void anotherSourceVersionMustBeCheckedIndependently() {
+        var changed = new PhysicalAssetInput(binding, "v2");
+        when(previews.preview(anyString(), any())).thenReturn(preview(true, "SECRET"), preview(false, "SECRET"));
+        assertThatThrownBy(() -> policy.validate("tenant", owner("SECRET"), List.of(input, changed), pipeline()))
+            .isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_SOURCE_UNAVAILABLE");
+        var requests = ArgumentCaptor.forClass(ModelFieldSourcePreviewService.Request.class);
+        verify(previews, times(2)).preview(anyString(), requests.capture());
+        assertThat(requests.getAllValues()).extracting(ModelFieldSourcePreviewService.Request::resolvedVersion)
+            .containsExactly("v1", "v2");
+    }
+
+    @Test
+    void aNewOperationDoesNotReuseAnEarlierPermissionDecision() {
+        when(previews.preview(anyString(), any())).thenReturn(preview(true, "SECRET"));
+        policy.validate("tenant", owner("SECRET"), List.of(input, input), pipeline());
+        var denied = new ModelSpecException("MODEL_FIELD_SOURCE_FORBIDDEN", "来源权限已撤回", ModelSpecException.Kind.FORBIDDEN);
+        when(previews.preview(anyString(), any())).thenThrow(denied);
+        assertThatThrownBy(() -> policy.validate("tenant", owner("SECRET"), List.of(input, input), pipeline())).isSameAs(denied);
+        verify(previews, times(2)).preview(anyString(), any());
+    }
+
+    @Test
+    void sourceClassificationStillAppliesToEveryAliasAndTheOutput() {
+        when(previews.preview(anyString(), any())).thenReturn(preview(true, "SECRET"));
+        assertThatThrownBy(() -> policy.validate("tenant", owner("PUBLIC"), List.of(input, input), pipeline()))
+            .isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_OUTPUT_CLASSIFICATION_CONFLICT");
+        verify(previews).preview(anyString(), any());
+    }
+
+    @Test
+    void unknownSourceClassificationDoesNotBecomeAPublicDefault() {
+        when(previews.preview(anyString(), any())).thenReturn(preview(true, null));
+        assertThatThrownBy(() -> policy.validate("tenant", owner("SECRET"), List.of(input, input), pipeline()))
+            .isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_SOURCE_CLASSIFICATION_REQUIRED");
+    }
+
+    private ModelFieldSourcePreviewService.Preview preview(boolean available, String securityLevel) {
+        return new ModelFieldSourcePreviewService.Preview("v1", InputMode.PHYSICAL_ASSET,
+            new ModelFieldSourcePreviewService.PhysicalReference(binding, "v1"), available,
+            available ? null : "来源版本不可用", List.of(new ModelFieldSourcePreviewService.Field(
+                "id", "int8", "BIGINT", false, "编号", securityLevel, List.of())));
+    }
+
+    private ModelSpecView owner(String securityLevel) {
+        var owner = mock(ModelSpecView.class);
+        when(owner.id()).thenReturn(UUID.randomUUID());
+        when(owner.planId()).thenReturn(UUID.randomUUID());
+        when(owner.revision()).thenReturn(2);
+        when(owner.checksum()).thenReturn("a".repeat(64));
+        when(owner.modelType()).thenReturn(ModelType.FACT);
+        when(owner.fields()).thenReturn(List.of(new ModelField("id", "编号", "BIGINT", false,
+            null, FieldRole.KEY, securityLevel, null, false, null)));
+        return owner;
+    }
+
+    private static Object pipeline() {
+        return Map.of("version", 1, "output", "target", "nodes", List.of(source("left", 0), source("right", 1),
+            Map.of("id", "combined", "kind", "UNION", "inputs", List.of("left", "right"),
+                "config", Map.of("all", true, "missingFields", "REJECT")),
+            Map.of("id", "target", "kind", "TARGET", "inputs", List.of("combined"), "config", Map.of("fields", List.of("id")))));
+    }
+
+    private static Object source(String id, int index) {
+        return Map.of("id", id, "kind", "SOURCE", "inputs", List.of(), "config", Map.of("inputIndex", index,
+            "fields", List.of(Map.of("name", "id", "sourceField", "id", "dataType", "bigint"))));
+    }
+}

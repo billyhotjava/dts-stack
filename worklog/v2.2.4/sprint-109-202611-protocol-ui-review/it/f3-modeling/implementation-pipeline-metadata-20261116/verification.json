@@ -1,0 +1,197 @@
+{
+  "baseCommit": "38f31da693bcad42f7659416287f32ff22df1c35",
+  "environment": "local /opt/prod/s10/s10-stack; Java 21; Maven 3.9.13; amd64",
+  "tests": [
+    {
+      "class": "OperationalModelDependenciesTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationSourceAvailabilityGuardTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanOperationalRunServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanExecutionDeploymentServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanExecutionHealthServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "CandidatePublicationCommitServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "CandidateRollbackCommitServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "DbtScopedProjectServiceTest",
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "DbtScopedProjectDeclarationConflictTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationSourceSnapshotRepositoryTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanOperationalRuntimeSpecServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "PlanOperationalRunArtifactServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationRunArtifactServiceTest",
+      "tests": 53,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelMaterializationPlanServiceTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelPipelineSourcePolicyTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelFieldSourcePreviewServiceTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelFieldPhysicalTypeContractNativePostgresTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelDecimalTextParserTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelTimestampTextParserTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelTransformPipelineTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelDeduplicationCompilationTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelImplementationExecutionPlannerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "class": "ModelingDbtCompilerTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "tests": 271,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "sources": [
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelFieldPhysicalTypeContract.java",
+      "sha256": "ccd133932cdc6e4456d836a607ab7a3d37389a07bc4044511eccfbb9eadbe120"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPipelineSourcePolicy.java",
+      "sha256": "f9603758d25b86ae8d6ee735ba23002df8d1eb53c357e3c079732950e333c011"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelFieldPhysicalTypeContractNativePostgresTest.java",
+      "sha256": "487e5bb4dc0cd7e4d72149ae1cd4a9305eb02c6a1f49c15885e3206f8423d63a"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelPipelineSourcePolicyTest.java",
+      "sha256": "89ff6c8acc44de139233525bfc8cafde48d1ff6e72cfd1a323100ad97b6ec184"
+    }
+  ],
+  "sourceCompilation": "PASS: main and test sources",
+  "realDatabaseDbtAirflow": "NOT_RUN",
+  "formalBuild": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "realPageAcceptance": "NOT_RUN",
+  "graph": "Symbol graph rebuilt; FTS disabled; process inference remains UNRESOLVED. See graph-results.json."
+}

@@ -21,16 +21,17 @@ public final class ModelPipelineSourcePolicy {
         var plan = ModelTransformPipeline.read(raw);
         ModelTransformPipeline.validateSourceCoverage(plan, inputs.size());
         Map<String, ModelFieldSourcePreviewService.Field> fields = new LinkedHashMap<>();
+        Map<ImplementationInput, ModelFieldSourcePreviewService.Preview> sourceMetadata = new HashMap<>();
         for (int index = 0; index < inputs.size(); index++) {
             var input = inputs.get(index);
             var physical = input instanceof PhysicalAssetInput pin ? pin : null;
             var upstream = input instanceof UpstreamModelInput pin ? pin : null;
             if (physical == null && upstream == null) throw invalid("SOURCE_KIND", "多步骤加工需要固定的实际来源");
-            var preview = previews.preview(tenant, new ModelFieldSourcePreviewService.Request(
+            var preview = sourceMetadata.computeIfAbsent(input, ignored -> previews.preview(tenant, new ModelFieldSourcePreviewService.Request(
                 physical == null ? "UPSTREAM_MODEL" : "PHYSICAL_ASSET", null, owner.planId(),
                 physical == null ? null : physical.sourceBindingId(), physical == null ? null : physical.resolvedVersion(),
                 upstream == null ? null : upstream.modelSpecId(), upstream == null ? null : upstream.revision(), upstream == null ? null : upstream.checksum(),
-                owner.id(), owner.revision(), owner.checksum(), null, owner.modelType()));
+                owner.id(), owner.revision(), owner.checksum(), null, owner.modelType())));
             if (!preview.canAssociate()) throw invalid("SOURCE_UNAVAILABLE", "来源字段不可用或当前模型不允许使用此来源");
             for (var field : preview.fields()) fields.put("src_" + index + "." + field.name(), field);
         }

@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "scope": "all",
+      "summary": {
+        "changed_count": 22,
+        "affected_count": 0,
+        "changed_files": 7,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processCoverage": "UNRESOLVED"
+    },
+    {
+      "scope": "staged",
+      "summary": {
+        "changed_count": 22,
+        "affected_count": 0,
+        "changed_files": 7,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processCoverage": "UNRESOLVED"
+    },
+    {
+      "scope": "staged",
+      "summary": {
+        "changed_count": 22,
+        "affected_count": 0,
+        "changed_files": 7,
+        "risk_level": "low"
+      },
+      "flags": [],
+      "processCoverage": "UNRESOLVED"
+    }
+  ],
+  "fullTextSearch": "DISABLED_AFTER_PRIOR_INVALID_UTF8_FAILURE",
+  "processInference": "UNRESOLVED: whole-repository process ranking, branch/depth and cross-language budgets remain; zero is not an all-clear"
+}

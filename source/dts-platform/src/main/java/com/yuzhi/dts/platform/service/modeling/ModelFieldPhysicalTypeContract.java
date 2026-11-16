@@ -96,6 +96,11 @@ final class ModelFieldPhysicalTypeContract {
     static String canonicalPostgresType(String value) {
         String normalized = normalize(value)
             .replaceAll("\\s+", " ");
+        normalized = switch (normalized) {
+            case "int8" -> "bigint";
+            case "int4" -> "integer";
+            default -> normalized;
+        };
         if (
             normalized.equals("timestamp") ||
             normalized.equals("timestamp without time zone")
