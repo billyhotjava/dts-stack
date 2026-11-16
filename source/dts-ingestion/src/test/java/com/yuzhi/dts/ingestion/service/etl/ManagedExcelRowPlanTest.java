@@ -72,12 +72,35 @@ class ManagedExcelRowPlanTest {
 
     @Test
     void leavesCsvRecordsOnTheirExistingContract() {
-        var result = service.createJob("csv-rows", "txtfilereader", source("csv", true), "postgresqlwriter", writer(), null);
+        var result = service.createJob("csv-rows", "txtfilereader", source("csv", false), "postgresqlwriter", writer(), null);
         var content = content(result.jobConfig());
         var reader = (Map<?, ?>) ((Map<?, ?>) content.get("reader")).get("parameter");
         var writer = (Map<?, ?>) ((Map<?, ?>) content.get("writer")).get("parameter");
         assertThat(reader.containsKey("includeSourceRowNumber")).isFalse();
         assertThat((List<?>) writer.get("column")).hasSize(2);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void managedCsvUsesOriginalRecordPositionsAndServerOwnedLimits() {
+        var source = source("csv", true);
+        source.put("sourceLimits", Map.of("maxCells", Long.MAX_VALUE));
+        var result = service.createJob("source-csv", "txtfilereader", source, "postgresqlwriter", writer(),
+            null, "full_refresh", null, Map.of("executionId", 42L, "taskId", 7L, "batchId", "batch-42",
+                "fileWriteBinding", Map.of("schemaName", "public", "tableName", "ods_rows",
+                    "bindingId", "1839b026-9b70-4b47-b56c-835bd2bef201")));
+        var content = content(result.jobConfig());
+        var reader = (Map<String, Object>) content.get("reader");
+        var parameters = (Map<String, Object>) reader.get("parameter");
+        var writer = (Map<String, Object>) ((Map<?, ?>) content.get("writer")).get("parameter");
+        assertThat(reader.get("name")).isEqualTo("dtscsvreader");
+        assertThat(parameters.get("sourceRowNumberKind")).isEqualTo("CSV_RECORD");
+        assertThat(parameters.get("sourceRowNumberContractVersion")).isEqualTo(1);
+        assertThat(parameters.get("sourceColumnCount")).isEqualTo(2);
+        assertThat(((Map<?, ?>) parameters.get("sourceLimits")).get("maxCells")).isEqualTo(FileParsingLimits.MAX_CELLS);
+        assertThat((List<String>) writer.get("column")).containsExactly("\"name\"", "\"amount\"", "\"_dts_row_number\"");
+        assertThat(writer).doesNotContainKey("postSql");
+        assertThat(writer.toString()).contains("_dts_model_refresh_42");
     }
 
     private Map<String, Object> source(String format, boolean managed) {

@@ -172,6 +172,7 @@ public class AddaxJobService {
             AtomicModelRefreshPlan.configureFile(resolvedJob, binding, runtimeContext);
         }
         ManagedExcelRowPlan.configure(resolvedJob, readerConfig);
+        ManagedCsvRowPlan.configure(resolvedJob, readerConfig);
         String jobDir = resolveJobDir();
         String jobName = buildJobName(taskName);
         Path dir = Paths.get(jobDir);

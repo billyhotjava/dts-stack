@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-16",
+  "feature": "F2",
+  "task": "F2/S6/T02",
+  "status": "IN_PROGRESS",
+  "branch": "v2.2.4",
+  "sourceBase": "e73beaeae8ec8fa48ef6263294b5f54b46892bfc",
+  "sourceSha256": {
+    "builds/dts-addax/Dockerfile": "576550bb67e10e26005011b8d08634594ee4aae60a50078ae90ef16b6ce2267e",
+    "builds/dts-addax/patches/main/com/yuzhi/dts/addax/reader/csv/DtsCsvReader.java": "26352a0019e53ead0465f3670339a77f43ebffc4b94dac478847430541e8f2b8",
+    "builds/dts-addax/patches/resources/dtscsvreader/plugin.json": "d1f5ddd6f75a6d72d6f2e7a8e906a2709bf12af7eea82452e553253a8e49fbf4",
+    "builds/dts-addax/patches/test/DtsCsvReaderTest.java": "8c56441c24666e83093ebe8bffbf580367233d7b805fdeb9380ba2f2a28e98a5",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "944809be1e1d2847e3fc7bfa8e8e3ccc6c20d6885450772e04159781716a08ec",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/CsvParseService.java": "b01efd8ae570be7f45d0511e7dd86f5a83b0b0d22bb73dc1fdd16ccf74ca6971",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedCsvRowPlan.java": "6408bd7fff9e4440d80f9701d6efd378a13883a315b1a7a5643f792539351265",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/CsvParseServiceTest.java": "bd7620ecfdcb6782db77d4ddf4b13f4b532d1794a07281fb7303c2deeb812210",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ManagedExcelRowPlanTest.java": "1ea9310eda77b4d8139e178b264aa89128d381ee529681b45a327077a9e58cd4"
+  },
+  "java": {
+    "runtime": "Java 21",
+    "result": "PASS",
+    "tests": 79,
+    "suites": [
+      {
+        "name": "com.yuzhi.dts.ingestion.service.etl.CsvParseServiceTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.ingestion.service.etl.ManagedExcelRowPlanTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.ingestion.service.etl.AddaxJobServiceTest",
+        "tests": 57,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.ingestion.service.etl.FileSourceRowServiceTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "cwd": "/opt/prod/s10/s10-stack/source",
+    "command": "MAVEN_OPTS=-Xmx2g ./mvnw -q -pl dts-ingestion -am -Dtest=CsvParseServiceTest,ManagedExcelRowPlanTest,AddaxJobServiceTest,FileSourceRowServiceTest -Dsurefire.failIfNoSpecifiedTests=false test"
+  },
+  "native": {
+    "release": 17,
+    "engine": "Addax 6.0.8",
+    "dependencyArchiveSha256": "52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd54775",
+    "result": "PASS",
+    "groups": 8,
+    "heap": "256m",
+    "scope": "Local pinned JAR compilation and unit tests; no Docker image build or remote integration",
+    "commands": [
+      "javac -proc:none --release 17 -encoding UTF-8 -cp '/tmp/f2-addax-6.0.8/*' -d /tmp/f2-csv-native/classes builds/dts-addax/patches/main/com/yuzhi/dts/addax/reader/csv/DtsCsvReader.java",
+      "javac -proc:none --release 17 -encoding UTF-8 -cp '/tmp/f2-csv-native/classes:/tmp/f2-addax-6.0.8/*' -d /tmp/f2-csv-native/tests builds/dts-addax/patches/test/DtsCsvReaderTest.java",
+      "jar --create --file /tmp/f2-csv-native/dtscsvreader.jar -C /tmp/f2-csv-native/classes com/yuzhi/dts/addax/reader/csv",
+      "java -Xmx256m -cp '/tmp/f2-csv-native/tests:/tmp/f2-csv-native/dtscsvreader.jar:/tmp/f2-addax-6.0.8/*' com.yuzhi.dts.addax.patch.DtsCsvReaderTest"
+    ]
+  },
+  "graphAnalysis": {
+    "result": "CHECKED",
+    "repo": "f2-csv-verify",
+    "worktree": "/tmp/f2-csv-verify",
+    "scope": "all",
+    "preEdit": {
+      "AddaxJobService": {
+        "risk": "MEDIUM",
+        "direct": 8
+      },
+      "CsvParseService": {
+        "risk": "MEDIUM",
+        "direct": 6
+      },
+      "featureReadme": {
+        "risk": "CRITICAL",
+        "direct": 75,
+        "warningReported": true
+      },
+      "taskDocument": {
+        "risk": "MEDIUM",
+        "direct": 2
+      },
+      "DockerfileAndJUnit": {
+        "risk": "UNKNOWN",
+        "corroboration": "Official builds/dts-build.sh references dts-addax Dockerfile; COPY/compiler/Java entry points and executed tests reviewed. Unknown is not treated as unused."
+      }
+    },
+    "summary": {
+      "changed_count": 69,
+      "affected_count": 0,
+      "changed_files": 13,
+      "risk_level": "low"
+    },
+    "validatedNoPartialOrTruncatedTrue": true,
+    "toolFlags": {},
+    "runtimeFileCoverage": [
+      "builds/dts-addax/patches/main/com/yuzhi/dts/addax/reader/csv/DtsCsvReader.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/CsvParseService.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedCsvRowPlan.java"
+    ],
+    "indexNodes": 203074,
+    "indexEdges": 518922,
+    "indexedFlows": 1055,
+    "newClassLookup": "ManagedCsvRowPlan and DtsCsvReader both found in the frozen snapshot",
+    "newClassImpact": {
+      "risk": "UNKNOWN",
+      "corroboration": "ManagedCsvRowPlan.configure is invoked by AddaxJobService.createJob at line 175 and exercised by ManagedExcelRowPlanTest. DtsCsvReader is loaded by plugin descriptor / Addax SPI and exercised from its actual built JAR, including inherited Job.prepare/split. Unknown is not treated as unused."
+    },
+    "limits": "Global process extraction is budget-capped (21489 entry candidates omitted, 6869 callees skipped); scope-resolution and wildcard-sibling inference also have known limits. affected_count=0 is not absence of callers or complete execution-flow coverage.",
+    "configureMethod": {
+      "risk": "LOW",
+      "direct": 1,
+      "caller": "AddaxJobService.createJob"
+    }
+  },
+  "frontend": "UNCHANGED_NOT_RERUN",
+  "remoteFunctional": "NOT_RUN",
+  "chrome95": "NOT_RUN",
+  "arm64FormalBuild": "NOT_RUN",
+  "deliveryPackage": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "businessAcceptance": "NOT_RUN",
+  "remaining": [
+    "historical CSV source position provenance",
+    "full target type compatibility",
+    "F3 consumption and integration",
+    "remaining F2 code and QA"
+  ]
+}

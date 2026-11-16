@@ -36,6 +36,9 @@ public class CsvParseService {
         }
 
         int colCount = headers.size();
+        if ((long) (records.size() - 1) * colCount > FileParsingLimits.MAX_CELLS) {
+            throw new IllegalArgumentException("CSV 补齐缺失字段后的数据单元格超过接入上限");
+        }
         List<List<String>> rows = new ArrayList<>();
         List<Integer> emptyRows = new ArrayList<>();
         for (int i = 1; i < records.size(); i++) {
@@ -181,25 +184,44 @@ public class CsvParseService {
             List<String> record = new ArrayList<>();
             StringBuilder field = new StringBuilder();
             boolean inQuotes = false;
+            boolean afterQuote = false;
+            boolean fieldStarted = false;
+            boolean firstCharacter = true;
             long cells = 0;
             long textChars = 0;
             int ch;
             while ((ch = reader.read()) != -1) {
+                if (firstCharacter) {
+                    firstCharacter = false;
+                    if (ch == '\uFEFF') continue;
+                }
                 if (field.length() > FileParsingLimits.MAX_CELL_CHARS) {
                     throw new IllegalArgumentException("CSV 单元格内容过长，最大支持 " + FileParsingLimits.MAX_CELL_CHARS + " 字符");
                 }
                 if (ch == '"') {
-                    reader.mark(1);
-                    int next = reader.read();
-                    if (inQuotes && next == '"') field.append('"');
-                    else {
-                        inQuotes = !inQuotes;
-                        if (next != -1) reader.reset();
+                    if (!inQuotes) {
+                        if (fieldStarted) throw new IllegalArgumentException("CSV 引号只能出现在字段开头，第 " + (records.size() + 1) + " 条记录");
+                        inQuotes = true;
+                        fieldStarted = true;
+                    } else {
+                        reader.mark(1);
+                        int next = reader.read();
+                        if (next == '"') field.append('"');
+                        else {
+                            inQuotes = false;
+                            afterQuote = true;
+                            if (next != -1) reader.reset();
+                        }
                     }
                     continue;
                 }
+                if (afterQuote && ch != ',' && ch != '\n' && ch != '\r') {
+                    throw new IllegalArgumentException("CSV 结束引号后存在非分隔字符，第 " + (records.size() + 1) + " 条记录");
+                }
                 if (ch == ',' && !inQuotes) {
                     addField(record, field);
+                    fieldStarted = false;
+                    afterQuote = false;
                     continue;
                 }
                 if ((ch == '\n' || ch == '\r') && !inQuotes) {
@@ -219,12 +241,15 @@ public class CsvParseService {
                     }
                     if (records.size() >= recordLimit) return records;
                     record = new ArrayList<>();
+                    fieldStarted = false;
+                    afterQuote = false;
                     continue;
                 }
                 field.append((char) ch);
+                fieldStarted = true;
             }
             if (inQuotes) throw new IllegalArgumentException("CSV 引号未闭合，位置在第 " + (records.size() + 1) + " 条记录");
-            if (!record.isEmpty() || field.length() > 0) {
+            if (!record.isEmpty() || fieldStarted) {
                 addField(record, field);
                 for (String value : record) textChars += value.length();
                 if (textChars > FileParsingLimits.MAX_TEXT_CHARS) throw new IllegalArgumentException("CSV 文本内容超过接入上限");

@@ -1,0 +1,6 @@
+{
+  "name": "dtscsvreader",
+  "class": "com.yuzhi.dts.addax.reader.csv.DtsCsvReader",
+  "description": "Managed UTF-8 CSV records with original source positions",
+  "developer": "DTS"
+}
