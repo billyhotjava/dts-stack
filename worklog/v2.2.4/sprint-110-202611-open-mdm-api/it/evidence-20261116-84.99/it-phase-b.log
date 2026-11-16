@@ -1,0 +1,42 @@
+== baseline: pending=0 landed=53
+== IT-06 stop dts-admin + dts-platform
+PASS admin and platform stopped at 2026-11-16 20:34:31
+PASS depts while admin/platform down #1 (200)
+PASS users while admin/platform down #1 (200)
+PASS depts while admin/platform down #2 (200)
+PASS users while admin/platform down #2 (200)
+PASS depts while admin/platform down #3 (200)
+PASS users while admin/platform down #3 (200)
+PASS depts while admin/platform down #4 (200)
+PASS users while admin/platform down #4 (200)
+PASS depts while admin/platform down #5 (200)
+PASS users while admin/platform down #5 (200)
+PASS management list while admin down (200)
+pending audit while admin down = 10 (calls made: 10)
+PASS audit kept in outbox while admin down
+2026-11-16T20:34:38.877+08:00  WARN 1 --- [taservice-job-2] c.y.d.dataservice.audit.AuditForwarder   : event=audit_forward_retry id=302814e3-ec7f-4ac9-a93f-862a9891ef4f attempts=1 reason=TRANSPORT_ResourceAccessException 
+PASS depts still served after 30s outage (200)
+== restart dts-admin + dts-platform
+PASS admin healthy again
+PASS platform healthy again
+== IT-07 backlog resend (backoff may delay up to a few minutes)
+PASS outbox drained (0)
+landed before=53 after=64 calls during outage=11
+PASS outage-period audits delivered to admin
+20:35:39|SUCCESS|192.168.16.1|外部应用|外部应用调用
+20:35:39|SUCCESS|192.168.16.1|外部应用|外部应用调用
+20:35:39|SUCCESS|192.168.16.1|外部应用|外部应用调用
+20:35:39|SUCCESS|192.168.16.1|外部应用|外部应用调用
+10
+== IT-03 revoke token
+PASS revoke (200)
+PASS revoked token refused (after 0s) (401)
+== IT-03 disable / enable app
+PASS second token works (200)
+PASS disable app (200)
+PASS disabled app refused (after 0s) (401)
+PASS enable app (200)
+PASS re-enabled app works (after 0s) (200)
+PASS leave test app disabled (200)
+app status: DISABLED tokens: [('7eYg', None), ('fads', None)]
+== RESULT pass=26 fail=0
