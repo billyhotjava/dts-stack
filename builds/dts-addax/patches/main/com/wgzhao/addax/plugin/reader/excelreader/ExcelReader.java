@@ -117,6 +117,7 @@ public class ExcelReader
         private int skipRows = 0;
         private String sheetName;
         private Integer sheetIndex;
+        private boolean includeSourceRowNumber;
 
         @Override
         public void init()
@@ -133,6 +134,7 @@ public class ExcelReader
             }
             this.sheetName = readerSliceConfig.getString("sheetName", null);
             this.sheetIndex = readerSliceConfig.getInt("sheetIndex");
+            this.includeSourceRowNumber = readerSliceConfig.getBool("includeSourceRowNumber", false);
             if (this.sheetName != null || this.sheetIndex != null) {
                 LOG.info("Reading worksheet name=[{}] index=[{}]", this.sheetName, this.sheetIndex);
             }
@@ -149,7 +151,7 @@ public class ExcelReader
         {
             for (String file : sourceFiles) {
                 LOG.info("begin read file {}", file);
-                ExcelHelper excelHelper = new ExcelHelper(header, skipRows, sheetName, sheetIndex);
+                ExcelHelper excelHelper = new ExcelHelper(header, skipRows, sheetName, sheetIndex, includeSourceRowNumber);
                 excelHelper.open(file);
                 Record record = excelHelper.readLine(recordSender.createRecord());
                 while (record != null) {

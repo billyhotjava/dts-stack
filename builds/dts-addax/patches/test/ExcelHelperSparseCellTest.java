@@ -34,6 +34,8 @@ public final class ExcelHelperSparseCellTest {
         rejectsMissingWorksheetInsteadOfReadingAnother();
         readerTaskPassesWorksheetSelectionToHelper();
         emitsNullForBlankDateAndNumberCells();
+        preservesOriginalRowPositionsAfterGapsAndSkipping();
+        readerTaskPassesSourceRowNumberOption();
         System.out.println("ExcelHelperSparseCellTest: all tests passed");
     }
 
@@ -315,6 +317,61 @@ public final class ExcelHelperSparseCellTest {
         } finally {
             Files.deleteIfExists(workbookPath);
         }
+    }
+
+    private static void preservesOriginalRowPositionsAfterGapsAndSkipping() throws Exception {
+        Path workbookPath = Files.createTempFile("addax-excelreader-source-rows-", ".xlsx");
+        try {
+            try (Workbook workbook = new XSSFWorkbook()) {
+                Sheet sheet = workbook.createSheet("data");
+                sheet.createRow(0).createCell(0).setCellValue("name");
+                sheet.createRow(2).createCell(0).setCellValue("same value");
+                sheet.createRow(4).createCell(0).setCellValue("  ");
+                sheet.createRow(7).createCell(0).setCellValue("same value");
+                try (var output = Files.newOutputStream(workbookPath)) { workbook.write(output); }
+            }
+            ExcelHelper helper = new ExcelHelper(true, 0, "data", null, true);
+            helper.open(workbookPath.toString());
+            try {
+                Record first = requireRecord(helper);
+                Record second = requireRecord(helper);
+                assertEquals(2, first.getColumnNumber(), "business column and source position");
+                assertEquals("same value", first.getColumn(0).asString(), "first duplicate value");
+                assertEquals("same value", second.getColumn(0).asString(), "second duplicate value");
+                assertEquals(3L, first.getColumn(1).asLong(), "first original row");
+                assertEquals(8L, second.getColumn(1).asLong(), "row after missing and whitespace-only rows");
+                assertEquals(null, helper.readLine(new DefaultRecord()), "end of source");
+            } finally { helper.close(); }
+
+            ExcelHelper skipped = new ExcelHelper(true, 1, "data", null, true);
+            skipped.open(workbookPath.toString());
+            try {
+                assertEquals(8L, requireRecord(skipped).getColumn(1).asLong(), "skipped rows do not renumber the source");
+            } finally { skipped.close(); }
+        } finally { Files.deleteIfExists(workbookPath); }
+    }
+
+    private static void readerTaskPassesSourceRowNumberOption() throws Exception {
+        Path workbookPath = multiSheetWorkbook();
+        try {
+            ExcelReader.Task task = new ExcelReader.Task();
+            task.setPluginJobConf(Configuration.from(Map.of(
+                    "sourceFiles", List.of(workbookPath.toString()), "header", true,
+                    "sheetName", "项目节点计划-导入", "includeSourceRowNumber", true)));
+            task.init();
+            List<Record> sent = new ArrayList<>();
+            task.startRead(new RecordSender() {
+                @Override public Record createRecord() { return new DefaultRecord(); }
+                @Override public void sendToWriter(Record record) { sent.add(record); }
+                @Override public void flush() {}
+                @Override public void terminate() {}
+                @Override public void shutdown() {}
+            });
+            assertEquals(2, sent.size(), "selected sheet row count");
+            assertEquals(3, sent.get(0).getColumnNumber(), "original fields plus position");
+            assertEquals(2L, sent.get(0).getColumn(2).asLong(), "first sheet row");
+            assertEquals(4L, sent.get(1).getColumn(2).asLong(), "second sheet row after gap");
+        } finally { Files.deleteIfExists(workbookPath); }
     }
 
     private static Record readFirstDataRecord(Path workbookPath) {

@@ -171,6 +171,7 @@ public class AddaxJobService {
             Map<String,Object> binding = (Map<String,Object>) fileBinding;
             AtomicModelRefreshPlan.configureFile(resolvedJob, binding, runtimeContext);
         }
+        ManagedExcelRowPlan.configure(resolvedJob, readerConfig);
         String jobDir = resolveJobDir();
         String jobName = buildJobName(taskName);
         Path dir = Paths.get(jobDir);

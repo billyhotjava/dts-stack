@@ -75,6 +75,7 @@ public class ExcelHelper
     private int expectedColumnCount;
     private final String sheetName;
     private final Integer sheetIndex;
+    private final boolean includeSourceRowNumber;
 
     public ExcelHelper(boolean header, int skipRows)
     {
@@ -83,10 +84,16 @@ public class ExcelHelper
 
     public ExcelHelper(boolean header, int skipRows, String sheetName, Integer sheetIndex)
     {
+        this(header, skipRows, sheetName, sheetIndex, false);
+    }
+
+    public ExcelHelper(boolean header, int skipRows, String sheetName, Integer sheetIndex, boolean includeSourceRowNumber)
+    {
         this.header = header;
         this.skipRows = skipRows;
         this.sheetName = sheetName == null || sheetName.trim().isEmpty() ? null : sheetName.trim();
         this.sheetIndex = sheetIndex;
+        this.includeSourceRowNumber = includeSourceRowNumber;
     }
 
     public void open(String filePath)
@@ -222,6 +229,9 @@ public class ExcelHelper
             else {
                 appendCell(record, cell);
             }
+        }
+        if (includeSourceRowNumber) {
+            record.addColumn(new LongColumn(row.getRowNum() + 1L));
         }
         return record;
     }
