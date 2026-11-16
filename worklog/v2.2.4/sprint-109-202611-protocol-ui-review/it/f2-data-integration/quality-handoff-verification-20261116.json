@@ -1,0 +1,899 @@
+{
+  "scope": "F2/S3/T03 quality trigger handoff developer slice; lineage still open",
+  "status": "PASS_DEVELOPER_SLICE_TASK_IN_PROGRESS",
+  "date": "2026-11-16",
+  "environment": {
+    "host": "116.204.84.99",
+    "directory": "/opt/prod/s10/v2.2.4",
+    "branch": "v2.2.4",
+    "architecture": "linux/arm64",
+    "baseHead": "1de0fef449615a5fdaaa2c70e029f1a183ff938f",
+    "sourceHashCapture": "after validation; source unchanged between test run and capture; rechecked before commit",
+    "candidateWasUncommitted": true,
+    "database": "f2_b1_20261115 with unique QA schemas and owned fresh peer databases",
+    "credentialsRecorded": false
+  },
+  "sourceHashes": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java": "c4aeccc511d9794dbf61e29019649d2bd390afc6b258ebc9cff5f0206924bde9",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowAttemptStore.java": "b5d18d8b00cec2c93926a35705af82163c07d054f5e0007866ec1b5110f411e7",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java": "1a98cc5adeecd9ccc65967e501b2c16f8f1efa3cfda017cc43a254598feaaccd",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowServiceTest.java": "89801263059beca9c1acf5087e53a2a733ff308c134d32a673cd15956660f729",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClientTest.java": "376e6bec213eee675cd509bc5d3049ebb3d51f8168dcdf296cee694e8a1db766",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ExecutionPollingPostgresIT.java": "fd41b6a94ed2623175188cbc7de963d66287f49698f5ae54ae94d7e9815b4b6e",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx": "70bb21cd0a415477cdd2115935b5547da3869c0dff6d0c57dd2280deb9218f93",
+    "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx": "5c4947ca0b2f046ae4a465b46c80b4d40c6379a15ddd2b2a317dbdfbda1198dd"
+  },
+  "java": {
+    "suites": [
+      {
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IncrementalSyncServiceTest"
+      },
+      {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskFullRefreshExecutionTest"
+      },
+      {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowExecutionSyncServiceTest"
+      },
+      {
+        "tests": 57,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AddaxJobServiceTest"
+      },
+      {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskExecutionFilterTest"
+      },
+      {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskAdmissionTransactionTest"
+      },
+      {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiHttpSourceConnectorTest"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiSourceConfigNormalizerTest"
+      },
+      {
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiHttpEngineTest"
+      },
+      {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiIngestionExecutorTest"
+      },
+      {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ApiRawLandingServiceTest"
+      },
+      {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AtomicModelRefreshPostgresIT"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ModelFileBatchPostgresIT"
+      },
+      {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "OdsReadinessEvidencePostgresIT"
+      },
+      {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IncrementalReadSnapshotPostgresIT"
+      },
+      {
+        "tests": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "ExecutionPollingPostgresIT"
+      },
+      {
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionPreparationPostgresIT"
+      },
+      {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowPinnedTriggerTest"
+      },
+      {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowAdapterTest"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionExecutionCommandServiceTest"
+      },
+      {
+        "tests": 97,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskServiceTest"
+      },
+      {
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionTaskResourceTest"
+      },
+      {
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionRuntimeControlTest"
+      },
+      {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionCancellationObserverTest"
+      },
+      {
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowClientTest"
+      },
+      {
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "AirflowDagServiceTest"
+      },
+      {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionHistorySyncMigrationPostgresIT"
+      },
+      {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionHistorySyncResourceTest"
+      },
+      {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "IngestionHistorySchedulingConfigurationTest"
+      },
+      {
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "PostIngestionQualityWorkflowServiceTest"
+      },
+      {
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "name": "PlatformInfraClientTest"
+      }
+    ],
+    "totalSuites": 31,
+    "tests": 521,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "scope": "changed executable lines in three instrumented production classes; frontend and SQL verified separately",
+    "files": [
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java",
+        "changedExecutableLines": 3,
+        "changedCoveredLines": 3,
+        "missedChangedLines": [],
+        "classSourceLines": {
+          "type": "LINE",
+          "missed": "1",
+          "covered": "17"
+        },
+        "classSourceBranches": {
+          "type": "BRANCH",
+          "missed": "0",
+          "covered": "4"
+        }
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowAttemptStore.java",
+        "changedExecutableLines": 17,
+        "changedCoveredLines": 17,
+        "missedChangedLines": [],
+        "classSourceLines": {
+          "type": "LINE",
+          "missed": "12",
+          "covered": "91"
+        },
+        "classSourceBranches": {
+          "type": "BRANCH",
+          "missed": "10",
+          "covered": "44"
+        }
+      },
+      {
+        "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java",
+        "changedExecutableLines": 9,
+        "changedCoveredLines": 8,
+        "missedChangedLines": [
+          313
+        ],
+        "classSourceLines": {
+          "type": "LINE",
+          "missed": "204",
+          "covered": "218"
+        },
+        "classSourceBranches": {
+          "type": "BRANCH",
+          "missed": "165",
+          "covered": "111"
+        }
+      }
+    ],
+    "changedExecutableLines": 29,
+    "changedCoveredLines": 28
+  },
+  "frontend": {
+    "node": "20.20.2",
+    "reactTests": 13,
+    "rowStatisticsTests": 3,
+    "legacyCssTests": 4,
+    "total": 20,
+    "typescriptNoEmit": "PASS",
+    "scopedBiomeFormat": "PASS",
+    "realPageChrome95": "NOT_RUN",
+    "newBrowserApisOrCss": "none"
+  },
+  "tdd": {
+    "backend": "4 concrete new assertions failed before production edits; remaining parameterized/lease cases added afterward",
+    "frontend": "4 new quality workflow presentation cases failed before UI edits"
+  },
+  "methods": {
+    "postgresql": "real deferred commit rejection after remote receipt; original durable TRIGGERING lease survives and replays the original execution identity",
+    "platformWorkflow": "deterministic mock; no real cross-service ledger acceptance claimed",
+    "http": "MockRestServiceServer verifies original HTTP type and stable idempotency headers",
+    "ui": "React jsdom component tests; no complete product page acceptance"
+  },
+  "commands": {
+    "java": "flock -w 30 /tmp/dts-v224-maven-test.lock docker run --rm --network container:dts-model-fixes-test-20261113 --memory 2g --security-opt seccomp=unconfined --ulimit core=0 -e MAVEN_OPTS=-Xmx768m --env-file /tmp/f2-b1-pg.env -v /opt/prod/s10/v2.2.4:/workspace -v /root/.m2:/root/.m2 -w /workspace/source maven:3.9.9-eclipse-temurin-21 ./mvnw -o -q -pl dts-ingestion -am -Dsurefire.failIfNoSpecifiedTests=false -Dtest=IncrementalSyncServiceTest,IngestionTaskFullRefreshExecutionTest,AirflowExecutionSyncServiceTest,AddaxJobServiceTest,IngestionTaskExecutionFilterTest,IngestionTaskAdmissionTransactionTest,ApiHttpSourceConnectorTest,ApiSourceConfigNormalizerTest,ApiHttpEngineTest,ApiIngestionExecutorTest,ApiRawLandingServiceTest,AtomicModelRefreshPostgresIT,ModelFileBatchPostgresIT,OdsReadinessEvidencePostgresIT,IncrementalReadSnapshotPostgresIT,ExecutionPollingPostgresIT,IngestionPreparationPostgresIT,AirflowPinnedTriggerTest,AirflowAdapterTest,IngestionExecutionCommandServiceTest,IngestionTaskServiceTest,IngestionTaskResourceTest,IngestionRuntimeControlTest,IngestionCancellationObserverTest,AirflowClientTest,AirflowDagServiceTest,IngestionHistorySyncMigrationPostgresIT,IngestionHistorySyncResourceTest,IngestionHistorySchedulingConfigurationTest,PostIngestionQualityWorkflowServiceTest,PlatformInfraClientTest '-DargLine=-javaagent:/root/.m2/repository/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/workspace/source/dts-ingestion/target/f2-quality-jacoco.exec,append=false,includes=com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowService*:com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowAttemptStore*:com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient*' test",
+    "jacoco": "./mvnw -o -q -pl dts-ingestion -am -Djacoco.dataFile=/workspace/source/dts-ingestion/target/f2-quality-jacoco.exec org.jacoco:jacoco-maven-plugin:0.8.13:report",
+    "ui": "/opt/agent-tools/node20/bin/node node_modules/vitest/vitest.mjs run src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx src/pages/foundation/access/shared/executionRowStats.test.ts tools/postcss/legacy-css-fallbacks.test.ts --maxWorkers=1",
+    "types": "/opt/agent-tools/node20/bin/node node_modules/typescript/bin/tsc --noEmit",
+    "format": "isolated upstream tool container; Node20 and existing @biomejs/biome format --write --no-errors-on-unmatched on two owned TSX paths",
+    "graph": "official LocalBackend impact/context; full analyze --index-only --force with FTS bigram; detect_changes(scope=all) before commit"
+  },
+  "graph": {
+    "operationStatus": "PASS",
+    "evidence": "graph-quality-handoff-precommit-20261116.json",
+    "limitations": "global graph process/call caps do not imply unrecorded callers are unaffected; UNKNOWN tests/UI confirmed by source imports and actual execution; includes foreign session work but commits only owned manifest",
+    "indexedAt": "2026-11-16T00:15:07.136Z",
+    "indexedCommit": "1de0fef449615a5fdaaa2c70e029f1a183ff938f",
+    "sourceHashesMatched": 8,
+    "summary": {
+      "changed_count": 109,
+      "affected_count": 1,
+      "changed_files": 32,
+      "risk_level": "medium"
+    },
+    "partial": false,
+    "truncated": false,
+    "fts": "enabled; bigram; keyword query succeeded",
+    "preEditImpact": {
+      "productionAndTests": [
+        {
+          "target": "PostIngestionQualityWorkflowService",
+          "result": {
+            "target": {
+              "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java:PostIngestionQualityWorkflowService",
+              "name": "PostIngestionQualityWorkflowService",
+              "type": "Class",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java",
+              "bean": {
+                "framework": "spring",
+                "role": "service",
+                "annotation": "org.springframework.stereotype.Service"
+              }
+            },
+            "direction": "upstream",
+            "impactedCount": 7,
+            "risk": "LOW",
+            "riskSharedAxes": "LOW",
+            "riskScale": {
+              "comparableAcrossKinds": true,
+              "unusedAxes": []
+            },
+            "epistemic": "exact",
+            "summary": {
+              "direct": 4,
+              "processes_affected": 0,
+              "modules_affected": 0
+            },
+            "byDepthCounts": {
+              "1": 4,
+              "2": 1,
+              "3": 2
+            },
+            "affected_processes": [],
+            "affected_modules": [],
+            "byDepth": {
+              "1": [
+                {
+                  "depth": 1,
+                  "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java:PostIngestionQualityWorkflowRetryScheduler.PostIngestionQualityWorkflowRetryScheduler#2",
+                  "name": "PostIngestionQualityWorkflowRetryScheduler",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java",
+                  "relationType": "ACCESSES",
+                  "confidence": 1,
+                  "processes": []
+                },
+                {
+                  "depth": 1,
+                  "id": "File:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                  "name": "AirflowExecutionSyncService.java",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                  "relationType": "IMPORTS",
+                  "confidence": 1,
+                  "processes": []
+                },
+                {
+                  "depth": 1,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.setPostIngestionQualityWorkflowService#1",
+                  "name": "setPostIngestionQualityWorkflowService",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                  "relationType": "ACCESSES",
+                  "confidence": 1,
+                  "processes": []
+                },
+                {
+                  "depth": 1,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.setPostIngestionQualityWorkflowService#1",
+                  "name": "setPostIngestionQualityWorkflowService",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                  "relationType": "ACCESSES",
+                  "confidence": 1,
+                  "processes": []
+                }
+              ],
+              "2": [
+                {
+                  "depth": 2,
+                  "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                  "name": "02-data-ingestion-stability-review-20261113.md",
+                  "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/02-data-ingestion-stability-review-20261113.md",
+                  "relationType": "IMPORTS",
+                  "confidence": 0.8,
+                  "processes": []
+                }
+              ],
+              "3": [
+                {
+                  "depth": 3,
+                  "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                  "name": "capability-and-design.md",
+                  "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/assets/capability-and-design.md",
+                  "relationType": "IMPORTS",
+                  "confidence": 0.8,
+                  "processes": []
+                },
+                {
+                  "depth": 3,
+                  "id": "File:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                  "name": "README.md",
+                  "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/review/README.md",
+                  "relationType": "IMPORTS",
+                  "confidence": 0.8,
+                  "processes": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "target": "PostIngestionQualityWorkflowAttemptStore",
+          "result": {
+            "target": {
+              "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowAttemptStore.java:PostIngestionQualityWorkflowAttemptStore",
+              "name": "PostIngestionQualityWorkflowAttemptStore",
+              "type": "Class",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowAttemptStore.java",
+              "bean": {
+                "framework": "spring",
+                "role": "service",
+                "annotation": "org.springframework.stereotype.Service"
+              }
+            },
+            "direction": "upstream",
+            "impactedCount": 1,
+            "risk": "LOW",
+            "riskSharedAxes": "LOW",
+            "riskScale": {
+              "comparableAcrossKinds": true,
+              "unusedAxes": []
+            },
+            "epistemic": "exact",
+            "summary": {
+              "direct": 1,
+              "processes_affected": 0,
+              "modules_affected": 0
+            },
+            "byDepthCounts": {
+              "1": 1
+            },
+            "affected_processes": [],
+            "affected_modules": [],
+            "byDepth": {
+              "1": [
+                {
+                  "depth": 1,
+                  "id": "Constructor:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java:PostIngestionQualityWorkflowService.PostIngestionQualityWorkflowService#2",
+                  "name": "PostIngestionQualityWorkflowService",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java",
+                  "relationType": "ACCESSES",
+                  "confidence": 1,
+                  "processes": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "target": "triggerQualityWorkflowByPolicyRef",
+          "result": {
+            "target": {
+              "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java:PlatformInfraClient.triggerQualityWorkflowByPolicyRef#3",
+              "name": "triggerQualityWorkflowByPolicyRef",
+              "type": "Method",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java"
+            },
+            "direction": "upstream",
+            "impactedCount": 8,
+            "risk": "LOW",
+            "riskSharedAxes": "LOW",
+            "riskScale": {
+              "comparableAcrossKinds": true,
+              "unusedAxes": []
+            },
+            "epistemic": "exact",
+            "summary": {
+              "direct": 2,
+              "processes_affected": 0,
+              "modules_affected": 1
+            },
+            "byDepthCounts": {
+              "1": 2,
+              "2": 4,
+              "3": 2
+            },
+            "affected_processes": [],
+            "affected_modules": [
+              {
+                "name": "Service",
+                "hits": 7,
+                "impact": "direct"
+              }
+            ],
+            "byDepth": {
+              "1": [
+                {
+                  "depth": 1,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java:PostIngestionQualityWorkflowService.trigger#1",
+                  "name": "trigger",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowService.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                },
+                {
+                  "depth": 1,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java:PlatformInfraClient.triggerQualityRunByPolicyRef#3",
+                  "name": "triggerQualityRunByPolicyRef",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                }
+              ],
+              "2": [
+                {
+                  "depth": 2,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.triggerPostIngestionQualityCheck#2",
+                  "name": "triggerPostIngestionQualityCheck",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                },
+                {
+                  "depth": 2,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java:PostIngestionQualityWorkflowRetryScheduler.retryDueWorkflows#0",
+                  "name": "retryDueWorkflows",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowRetryScheduler.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                },
+                {
+                  "depth": 2,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.triggerPostIngestionQualityCheckNow#2",
+                  "name": "triggerPostIngestionQualityCheckNow",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                },
+                {
+                  "depth": 2,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java:PlatformInfraClient.triggerQualityRunByPolicyRef#2",
+                  "name": "triggerQualityRunByPolicyRef",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClient.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                }
+              ],
+              "3": [
+                {
+                  "depth": 3,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java:IngestionTaskService.executeApiTriggerPhase#3",
+                  "name": "executeApiTriggerPhase",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                },
+                {
+                  "depth": 3,
+                  "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java:AirflowExecutionSyncService.triggerPostIngestionQualityCheck#2",
+                  "name": "triggerPostIngestionQualityCheck",
+                  "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java",
+                  "relationType": "CALLS",
+                  "confidence": 0.85,
+                  "processes": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "target": "PostIngestionQualityWorkflowServiceTest",
+          "result": {
+            "target": {
+              "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowServiceTest.java:PostIngestionQualityWorkflowServiceTest",
+              "name": "PostIngestionQualityWorkflowServiceTest",
+              "type": "Class",
+              "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/PostIngestionQualityWorkflowServiceTest.java"
+            },
+            "direction": "upstream",
+            "impactedCount": 0,
+            "risk": "UNKNOWN",
+            "riskSharedAxes": "UNKNOWN",
+            "riskScale": {
+              "comparableAcrossKinds": true,
+              "unusedAxes": []
+            },
+            "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+            "epistemic": "exact",
+            "summary": {
+              "direct": 0,
+              "processes_affected": 0,
+              "modules_affected": 0
+            },
+            "byDepthCounts": {},
+            "affected_processes": [],
+            "affected_modules": [],
+            "byDepth": {}
+          }
+        },
+        {
+          "target": "PlatformInfraClientTest",
+          "result": {
+            "status": "ambiguous",
+            "message": "Found 2 symbols matching 'PlatformInfraClientTest'. Blast radius differs per candidate (max 0 impacted at risk UNKNOWN). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.",
+            "target": {
+              "name": "PlatformInfraClientTest"
+            },
+            "direction": "upstream",
+            "totalCandidates": 2,
+            "impactedCount": null,
+            "risk": "UNKNOWN",
+            "maxImpactedCount": 0,
+            "maxRisk": "UNKNOWN",
+            "candidates": [
+              {
+                "uid": "Class:source/dts-analytics/src/test/java/com/yuzhi/dts/analytics/service/PlatformInfraClientTest.java:PlatformInfraClientTest",
+                "name": "PlatformInfraClientTest",
+                "kind": "Class",
+                "filePath": "source/dts-analytics/src/test/java/com/yuzhi/dts/analytics/service/PlatformInfraClientTest.java",
+                "line": 23,
+                "score": 0.6,
+                "impactedCount": 0,
+                "risk": "UNKNOWN",
+                "riskSharedAxes": "UNKNOWN",
+                "riskScale": {
+                  "comparableAcrossKinds": false,
+                  "unusedAxes": [
+                    {
+                      "axis": "processes",
+                      "reason": "enrichment-skipped"
+                    },
+                    {
+                      "axis": "modules",
+                      "reason": "enrichment-skipped"
+                    }
+                  ]
+                },
+                "direct": 0,
+                "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+              },
+              {
+                "uid": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClientTest.java:PlatformInfraClientTest",
+                "name": "PlatformInfraClientTest",
+                "kind": "Class",
+                "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/infra/PlatformInfraClientTest.java",
+                "line": 36,
+                "score": 0.6,
+                "impactedCount": 0,
+                "risk": "UNKNOWN",
+                "riskSharedAxes": "UNKNOWN",
+                "riskScale": {
+                  "comparableAcrossKinds": false,
+                  "unusedAxes": [
+                    {
+                      "axis": "processes",
+                      "reason": "enrichment-skipped"
+                    },
+                    {
+                      "axis": "modules",
+                      "reason": "enrichment-skipped"
+                    }
+                  ]
+                },
+                "direct": 0,
+                "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+              }
+            ]
+          }
+        }
+      ],
+      "ui": [
+        {
+          "target": {
+            "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx:ExecutionHistoryTable",
+            "name": "ExecutionHistoryTable",
+            "type": "Function",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx"
+          },
+          "direction": "upstream",
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": true,
+            "unusedAxes": []
+          },
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+          "epistemic": "exact",
+          "summary": {
+            "direct": 0,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {},
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {},
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        },
+        {
+          "status": "ambiguous",
+          "message": "Found 2 symbols matching 'IngestionExecutionDTO'. Blast radius differs per candidate (max 66 impacted at risk CRITICAL). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.",
+          "target": {
+            "name": "IngestionExecutionDTO"
+          },
+          "direction": "upstream",
+          "totalCandidates": 2,
+          "impactedCount": null,
+          "risk": "UNKNOWN",
+          "maxImpactedCount": 66,
+          "maxRisk": "CRITICAL",
+          "candidates": [
+            {
+              "uid": "Interface:source/dts-platform-webapp/src/api/ingestion.ts:IngestionExecutionDTO",
+              "name": "IngestionExecutionDTO",
+              "kind": "Interface",
+              "filePath": "source/dts-platform-webapp/src/api/ingestion.ts",
+              "line": 72,
+              "score": 0.58,
+              "impactedCount": 66,
+              "risk": "CRITICAL",
+              "riskSharedAxes": "CRITICAL",
+              "riskScale": {
+                "comparableAcrossKinds": false,
+                "unusedAxes": [
+                  {
+                    "axis": "processes",
+                    "reason": "enrichment-skipped"
+                  },
+                  {
+                    "axis": "modules",
+                    "reason": "enrichment-skipped"
+                  }
+                ]
+              },
+              "direct": 42
+            },
+            {
+              "uid": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/dto/IngestionExecutionDTO.java:IngestionExecutionDTO",
+              "name": "IngestionExecutionDTO",
+              "kind": "Class",
+              "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/dto/IngestionExecutionDTO.java",
+              "line": 9,
+              "score": 0.6,
+              "impactedCount": 39,
+              "risk": "MEDIUM",
+              "riskSharedAxes": "MEDIUM",
+              "riskScale": {
+                "comparableAcrossKinds": false,
+                "unusedAxes": [
+                  {
+                    "axis": "processes",
+                    "reason": "enrichment-skipped"
+                  },
+                  {
+                    "axis": "modules",
+                    "reason": "enrichment-skipped"
+                  }
+                ]
+              },
+              "direct": 6
+            }
+          ],
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        },
+        {
+          "target": {
+            "id": "File:source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx",
+            "name": "ExecutionHistoryTable.cancellation.test.tsx",
+            "type": "File",
+            "filePath": "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.cancellation.test.tsx"
+          },
+          "direction": "upstream",
+          "impactedCount": 0,
+          "risk": "UNKNOWN",
+          "riskSharedAxes": "UNKNOWN",
+          "riskScale": {
+            "comparableAcrossKinds": false,
+            "unusedAxes": [
+              {
+                "axis": "processes",
+                "reason": "file-nodes-have-no-process-or-community-membership"
+              },
+              {
+                "axis": "modules",
+                "reason": "file-nodes-have-no-process-or-community-membership"
+              }
+            ]
+          },
+          "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.",
+          "epistemic": "exact",
+          "summary": {
+            "direct": 0,
+            "processes_affected": 0,
+            "modules_affected": 0
+          },
+          "byDepthCounts": {},
+          "affected_processes": [],
+          "affected_modules": [],
+          "byDepth": {},
+          "staleness": {
+            "status": "behind",
+            "commitsBehind": 1,
+            "hint": "⚠️ Index is 1 commit behind HEAD. Run analyze tool to update."
+          }
+        }
+      ],
+      "additionalObservedBeforeEdit": {
+        "ExecutionPollingPostgresIT": "UNKNOWN; zero graph callers. Confirmed JUnit test class and executed actual suite.",
+        "PlatformInfraClientTest": "Disambiguated ingestion test class by target_uid; UNKNOWN zero callers; confirmed source and actual suite."
+      }
+    }
+  },
+  "remaining": [
+    "lineage durable handoff and crash recovery",
+    "production success afterCommit dispatch network waiting and shared scheduler isolation",
+    "real platform quality/lineage/assets integration",
+    "permanent-error manual retry entry",
+    "formal build/package",
+    "deployment",
+    "real full page and customer acceptance"
+  ],
+  "stages": {
+    "sourceAndDeveloperTests": "PASS",
+    "formalBuildDelivery": "NOT_RUN",
+    "containerDeployment": "NOT_RUN",
+    "realPageAcceptance": "NOT_RUN",
+    "customerAcceptance": "NOT_RUN"
+  },
+  "commitIdentity": "The Git commit containing the source hashes and this evidence; no circular self SHA"
+}

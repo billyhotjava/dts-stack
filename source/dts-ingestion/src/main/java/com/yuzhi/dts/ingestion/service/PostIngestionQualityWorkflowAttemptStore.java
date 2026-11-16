@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.ResourceAccessException;
 
 /** Commits trigger intent and outcome independently from the external platform call. */
 @Service
@@ -36,6 +38,10 @@ public class PostIngestionQualityWorkflowAttemptStore {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public AttemptDecision prepare(Long executionId) {
         IngestionExecution execution = load(executionId);
+        if (!"success".equalsIgnoreCase(execution.getStatus())) {
+            return AttemptDecision.finished(new PostIngestionQualityWorkflowService.AttemptResult(
+                executionId, null, null, "DATA_NOT_COMMITTED", 0, null, null));
+        }
         if (!StringUtils.hasText(execution.getQualityPolicyRef())) {
             return AttemptDecision.finished(PostIngestionQualityWorkflowService.AttemptResult.notConfigured(executionId));
         }
@@ -45,6 +51,9 @@ public class PostIngestionQualityWorkflowAttemptStore {
 
         Instant now = Instant.now();
         String status = execution.getQualityWorkflowStatus();
+        if ("FAILED".equals(status) || "EXHAUSTED".equals(status)) {
+            return AttemptDecision.finished(result(execution));
+        }
         if (
             ("TRIGGERING".equals(status) || "RETRY_WAIT".equals(status)) &&
             execution.getQualityWorkflowNextRetryAt() != null &&
@@ -88,16 +97,20 @@ public class PostIngestionQualityWorkflowAttemptStore {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public PostIngestionQualityWorkflowService.AttemptResult fail(Long executionId, RuntimeException failure) {
+    public PostIngestionQualityWorkflowService.AttemptResult fail(Long executionId, int expectedAttempt, RuntimeException failure) {
         IngestionExecution execution = load(executionId);
         if (StringUtils.hasText(execution.getQualityWorkflowId())) {
             return result(execution);
         }
-        int attempts = Math.max(1, execution.getQualityWorkflowAttemptCount());
+        int attempts = execution.getQualityWorkflowAttemptCount();
+        if (attempts != expectedAttempt || !"TRIGGERING".equals(execution.getQualityWorkflowStatus())) {
+            return result(execution);
+        }
+        boolean retryable = isTemporaryFailure(failure);
         boolean exhausted = attempts >= PostIngestionQualityWorkflowService.MAX_ATTEMPTS;
-        execution.setQualityWorkflowStatus(exhausted ? "EXHAUSTED" : "RETRY_WAIT");
+        execution.setQualityWorkflowStatus(!retryable ? "FAILED" : exhausted ? "EXHAUSTED" : "RETRY_WAIT");
         execution.setQualityWorkflowNextRetryAt(
-            exhausted ? null : Instant.now().plusSeconds(30L * (1L << (attempts - 1)))
+            !retryable || exhausted ? null : Instant.now().plusSeconds(30L * (1L << (attempts - 1)))
         );
         execution.setQualityWorkflowError("平台质量验证启动失败（" + failure.getClass().getSimpleName() + "）");
         executionRepository.save(execution);
@@ -110,6 +123,19 @@ public class PostIngestionQualityWorkflowAttemptStore {
             failure.getClass().getSimpleName()
         );
         return result(execution);
+    }
+
+    private boolean isTemporaryFailure(RuntimeException failure) {
+        if (failure instanceof ResourceAccessException) {
+            return true;
+        }
+        if (failure instanceof HttpStatusCodeException httpFailure) {
+            return switch (httpFailure.getStatusCode().value()) {
+                case 408, 429, 500, 502, 503, 504 -> true;
+                default -> false;
+            };
+        }
+        return false;
     }
 
     private IngestionExecution load(Long executionId) {

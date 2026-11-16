@@ -760,6 +760,39 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			render: renderStatus,
 		},
 		{
+			title: "质量流程",
+			key: "qualityWorkflow",
+			width: 180,
+			render: (_: unknown, record: IngestionExecutionDTO) => {
+				const statuses: Record<string, { label: string; color?: string }> = {
+					PENDING: { label: "质量待启动" },
+					TRIGGERING: { label: "质量启动中", color: "processing" },
+					RETRY_WAIT: { label: "质量待重试", color: "warning" },
+					FAILED: { label: "质量启动失败", color: "error" },
+					EXHAUSTED: { label: "质量重试已用尽", color: "error" },
+					TRIGGERED: { label: "质量已发起", color: "blue" },
+				};
+				const status = record.qualityWorkflowStatus;
+				const display = status
+					? statuses[status] || { label: "质量状态待核查" }
+					: { label: record.qualityPolicyRef ? "质量未发起" : "未配置" };
+				return (
+					<Tooltip
+						title={
+							status === "TRIGGERED"
+								? "质量流程已发起，检测结论请查看质量工作流。"
+								: record.qualityWorkflowError ||
+									(record.qualityWorkflowNextRetryAt
+										? `下次尝试：${formatTimestamp(record.qualityWorkflowNextRetryAt)}`
+										: undefined)
+						}
+					>
+						<Tag color={display.color}>{display.label}</Tag>
+					</Tooltip>
+				);
+			},
+		},
+		{
 			title: "开始时间",
 			dataIndex: "startTime",
 			sorter: (a: IngestionExecutionDTO, b: IngestionExecutionDTO) => {
@@ -1083,7 +1116,7 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 					dataSource={executions}
 					rowKey="id"
 					loading={loading}
-					scroll={{ x: 2160 }}
+					scroll={{ x: 2340 }}
 					pagination={{
 						current: pagination.current,
 						pageSize: pagination.pageSize,

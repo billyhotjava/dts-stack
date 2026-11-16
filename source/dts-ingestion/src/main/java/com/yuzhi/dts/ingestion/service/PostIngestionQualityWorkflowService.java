@@ -26,8 +26,9 @@ public class PostIngestionQualityWorkflowService {
         if (!decision.dispatch()) {
             return decision.result();
         }
+        PlatformInfraClient.QualityWorkflowReceipt receipt;
         try {
-            PlatformInfraClient.QualityWorkflowReceipt receipt = platformInfraClient.triggerQualityWorkflowByPolicyRef(
+            receipt = platformInfraClient.triggerQualityWorkflowByPolicyRef(
                 decision.qualityPolicyRef(),
                 "INGESTION",
                 executionId.toString()
@@ -35,10 +36,11 @@ public class PostIngestionQualityWorkflowService {
             if (!StringUtils.hasText(receipt.workflowId())) {
                 throw new IllegalStateException("平台未返回质量工作流编号");
             }
-            return attemptStore.complete(executionId, receipt);
         } catch (RuntimeException ex) {
-            return attemptStore.fail(executionId, ex);
+            return attemptStore.fail(executionId, decision.result().attemptCount(), ex);
         }
+        // A local receipt commit failure leaves the durable lease for idempotent recovery.
+        return attemptStore.complete(executionId, receipt);
     }
 
     public record AttemptResult(

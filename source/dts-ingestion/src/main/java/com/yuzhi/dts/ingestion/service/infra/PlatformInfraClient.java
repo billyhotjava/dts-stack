@@ -308,31 +308,22 @@ public class PlatformInfraClient {
             headers.set("X-Quality-Trigger-Ref", "ingestion:" + normalizedRef);
         }
         applyServiceHeaders(headers);
-        try {
-            ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(payload, headers), Map.class);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                throw new IllegalStateException("平台质量检测触发返回异常状态: " + response.getStatusCode().value());
-            }
-            String qualityRunId = firstQualityRunId(response.getBody());
-            String workflowId = StringUtils.hasText(response.getHeaders().getFirst("X-Quality-Workflow-Id"))
-                ? response.getHeaders().getFirst("X-Quality-Workflow-Id").trim()
-                : firstQualityWorkflowId(response.getBody());
-            LOG.info(
-                "Quality workflow triggered for qualityPolicyRef={} triggerType={} workflowId={} qualityRunId={}",
-                qualityPolicyRef,
-                triggerType,
-                workflowId,
-                qualityRunId
-            );
-            return new QualityWorkflowReceipt(workflowId, qualityRunId);
-        } catch (HttpStatusCodeException ex) {
-            LOG.warn("Platform quality run trigger failed status={} body={}", ex.getStatusCode().value(), ex.getResponseBodyAsString());
-            throw new IllegalStateException("质量检测触发失败: " + ex.getStatusCode().value());
-        } catch (RuntimeException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new IllegalStateException("质量检测触发失败: " + ex.getMessage(), ex);
+        ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(payload, headers), Map.class);
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw new IllegalStateException("平台质量检测触发返回异常状态: " + response.getStatusCode().value());
         }
+        String qualityRunId = firstQualityRunId(response.getBody());
+        String workflowId = StringUtils.hasText(response.getHeaders().getFirst("X-Quality-Workflow-Id"))
+            ? response.getHeaders().getFirst("X-Quality-Workflow-Id").trim()
+            : firstQualityWorkflowId(response.getBody());
+        LOG.info(
+            "Quality workflow triggered for qualityPolicyRef={} triggerType={} workflowId={} qualityRunId={}",
+            qualityPolicyRef,
+            triggerType,
+            workflowId,
+            qualityRunId
+        );
+        return new QualityWorkflowReceipt(workflowId, qualityRunId);
     }
 
     private String firstQualityRunId(Map<?, ?> responseBody) {

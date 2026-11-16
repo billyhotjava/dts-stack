@@ -104,6 +104,54 @@ class ExecutionPollingPostgresIT {
         service = (AirflowExecutionSyncService) proxy.getProxy();
     }
 
+    @Test
+    void lostLocalQualityReceiptCommitReplaysTheOriginalWorkflowWithoutChangingDataSuccess() {
+        long id = running();
+        jdbc.update("update ingestion_execution set status='success', quality_policy_ref=?, "
+            + "quality_workflow_status='PENDING', quality_workflow_next_retry_at=now() where id=?",
+            "dataset:00000000-0000-0000-0000-000000000021", id);
+        var storeTarget = new com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowAttemptStore(
+            executions, mock(AuditService.class));
+        var proxy = new ProxyFactory(storeTarget);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
+        var workflow = new com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowService(
+            (com.yuzhi.dts.ingestion.service.PostIngestionQualityWorkflowAttemptStore) proxy.getProxy(), platform);
+        when(platform.triggerQualityWorkflowByPolicyRef(anyString(), eq("INGESTION"), eq(Long.toString(id))))
+            .thenAnswer(call -> {
+                assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+                assertThat(status(id)).isEqualTo("success");
+                assertThat(jdbc.queryForObject("select quality_workflow_status from ingestion_execution where id=?",
+                    String.class, id)).isEqualTo("TRIGGERING");
+                return new PlatformInfraClient.QualityWorkflowReceipt("original-workflow", "original-run");
+            });
+        jdbc.execute("create or replace function reject_poll_commit() returns trigger language plpgsql as $$ begin "
+            + "if new.quality_workflow_status='TRIGGERED' then raise exception 'quality receipt commit failed'; "
+            + "end if; return new; end $$");
+        jdbc.execute("create constraint trigger reject_poll_commit after update on ingestion_execution "
+            + "deferrable initially deferred for each row execute function reject_poll_commit()");
+
+        assertThatThrownBy(() -> workflow.trigger(id)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(status(id)).isEqualTo("success");
+        assertThat(jdbc.queryForObject("select quality_workflow_status from ingestion_execution where id=?",
+            String.class, id)).isEqualTo("TRIGGERING");
+        assertThat(jdbc.queryForObject("select quality_workflow_error from ingestion_execution where id=?",
+            String.class, id)).isNull();
+        assertThat(jdbc.queryForObject("select quality_workflow_attempt_count from ingestion_execution where id=?",
+            Integer.class, id)).isEqualTo(1);
+
+        jdbc.execute("drop trigger reject_poll_commit on ingestion_execution");
+        jdbc.update("update ingestion_execution set quality_workflow_next_retry_at=now()-interval '1 second' where id=?", id);
+        var recovered = workflow.trigger(id);
+        assertThat(recovered.status()).isEqualTo("TRIGGERED");
+        assertThat(recovered.workflowId()).isEqualTo("original-workflow");
+        assertThat(recovered.attemptCount()).isEqualTo(2);
+        assertThat(status(id)).isEqualTo("success");
+        verify(platform, times(2)).triggerQualityWorkflowByPolicyRef(anyString(), eq("INGESTION"), eq(Long.toString(id)));
+        workflow.trigger(id);
+        verify(platform, times(2)).triggerQualityWorkflowByPolicyRef(anyString(), eq("INGESTION"), eq(Long.toString(id)));
+    }
+
     void setBatchSize(int size) {
         when(settings.getSettings(IngestionSettingsService.SERVICE_AIRFLOW)).thenReturn(
             new IngestionSettingsService.SettingsSnapshot(Map.of("executionPollEnabled", true, "executionPollBatchSize", size)));

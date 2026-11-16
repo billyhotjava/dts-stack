@@ -158,6 +158,19 @@ class PlatformInfraClientTest {
     }
 
     @Test
+    void qualityTriggerPreservesHttpFailureForRetryClassification() {
+        PlatformInfraClient client = buildClient(props("env-runtime-secret"));
+        MockRestServiceServer server = bindServer(client);
+        server.expect(requestTo("http://platform.test/api/governance/quality/runs"))
+            .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
+                .withStatus(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            client.triggerQualityWorkflowByPolicyRef("dataset:" + DATA_SOURCE_ID, "INGESTION", "203"))
+            .isInstanceOf(org.springframework.web.client.HttpServerErrorException.class);
+        server.verify();
+    }
+
+    @Test
     void triggerQualityWorkflowReturnsAggregateAndRuleRunIdentities() {
         PlatformInfraClient client = buildClient(props("env-runtime-secret"));
         MockRestServiceServer server = bindServer(client);

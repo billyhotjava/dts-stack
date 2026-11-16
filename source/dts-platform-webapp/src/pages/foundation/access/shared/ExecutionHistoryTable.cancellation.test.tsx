@@ -200,6 +200,27 @@ describe("execution cancellation", () => {
 		expect(host.textContent).not.toContain("COMMIT_UNCONFIRMED");
 		expect(buttons("整批重跑")).toHaveLength(0);
 	});
+	it.each([
+		["RETRY_WAIT", "质量待重试"],
+		["FAILED", "质量启动失败"],
+		["EXHAUSTED", "质量重试已用尽"],
+		["TRIGGERED", "质量已发起"],
+	])("keeps data success separate from quality workflow %s", async (status, label) => {
+		fixture.rows = [
+			{
+				...row("success"),
+				qualityPolicyRef: "dataset:00000000-0000-0000-0000-000000000021",
+				qualityWorkflowStatus: status,
+				qualityWorkflowAttemptCount: 1,
+				qualityWorkflowError: status === "FAILED" ? "平台质量验证启动失败（Forbidden）" : undefined,
+			},
+		];
+		await act(async () => root.render(<ExecutionHistoryTable taskId={13} />));
+		expect(host.textContent).toContain("成功");
+		expect(host.textContent).toContain(label);
+		expect(host.textContent).not.toContain("质量通过");
+	});
+
 	it("shows a persisted history synchronization failure while retaining the owned execution", async () => {
 		fixture.history.mockResolvedValue({
 			status: "FAILED",
