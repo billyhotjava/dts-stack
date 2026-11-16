@@ -26,7 +26,11 @@
   - Shared Java code that is intentionally stable across services.
   - Avoid placing service-specific domain workflows here.
 - `source/dts-ingestion`
-  - Ingestion-related Java service code.
+  - Ingestion-related Java service code (file/DB/API staging, Addax/Airflow coordination).
+- `source/dts-dataservice`
+  - Standalone external open-API gateway (`/openapi/mdm/**`, own DB `dts_dataservice`).
+  - Master-data snapshots synced from `dts-admin`, external app registry, tokens, IP allowlists, API grants, optional per-app QPS limit, and audit outbox.
+  - Typical validation: `mvn -f source/pom.xml -pl dts-dataservice test`.
 - `source/dts-analytics`
   - Analytics backend service.
 
@@ -57,5 +61,6 @@
 - `docs/implementation/governance/dg.md`
 - `docs/implementation/governance/metrics.md`
 - `docs/intergration/etl/external-llm-cli-import-spec.md`
+- `docs/intergration/mdm/DTS主数据接口接入指南.md`
 - `docs/intergration/pki/pki-crypto-modes.md`
-- `docs/release/v2.2.2/offline-upgrade-guide-kylin-kunpeng.md`
+- `docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md`

@@ -13,9 +13,9 @@
 - `services/dts-keycloak/realm-dts.json`
 - `services/certs`
 - `bin/dts-upgrade-lite`
-- `docs/release/v2.2.3/upgrade-lite-operations-kylin-kunpeng.md`
-- `docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md`
-- `docs/release/v2.2.3/offline-upgrade-checklist-kylin-kunpeng.md`
+- `docs/release/v{x.y.z}/upgrade-lite-operations-kylin-kunpeng.md` (currently `docs/release/v2.2.3/` until `v2.2.4` release docs are cut)
+- `docs/release/v{x.y.z}/offline-upgrade-guide-kylin-kunpeng.md`
+- `docs/release/v{x.y.z}/offline-upgrade-checklist-kylin-kunpeng.md`
 
 ## Build Notes
 

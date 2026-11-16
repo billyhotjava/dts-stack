@@ -17,9 +17,14 @@
 - Primary: `npm run backend:unit:test`
 - Broaden to dependent services if shared APIs change.
 
+`source/dts-dataservice`
+
+- Primary: `mvn -f source/pom.xml -pl dts-dataservice test`
+- Integration (requires PostgreSQL): `mvn -f source/pom.xml -pl dts-dataservice verify`
+
 `source/dts-analytics`, `source/dts-ingestion`
 
-- Use module Maven tests or compile based on local `pom.xml` and existing scripts.
+- Primary: `mvn -f source/pom.xml -pl dts-ingestion test` / `mvn -f source/pom.xml -pl dts-analytics test`
 
 ## Webapps
 

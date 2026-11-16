@@ -1,6 +1,6 @@
 ---
 name: dts-architecture-navigator
-description: Use when working on DTS repository architecture, module ownership, feature placement, cross-module impact, or deciding where code belongs across dts-admin, dts-platform, dts-common, dts-analytics, dbt, webapps, compose, builds, and services.
+description: Use when working on DTS repository architecture, module ownership, feature placement, cross-module impact, or deciding where code belongs across dts-admin, dts-platform, dts-ingestion, dts-dataservice, dts-common, dts-analytics, dbt, webapps, compose, builds, and services.
 ---
 
 # DTS Architecture Navigator
@@ -12,8 +12,10 @@ Use this skill before making changes that may cross module boundaries or when th
 1. Read `AGENTS.md` at the repository root and this skill.
 2. Load `references/module-map.md` when you need module ownership or directory responsibilities.
 3. Identify the primary ownership boundary before editing:
-   - Identity, PKI, Keycloak, users, departments, audit administration, MDM sync: `source/dts-admin`.
-   - Data sources, SQL modeling, dbt orchestration, data service APIs, API publishing, platform workbench: `source/dts-platform`.
+   - Identity, PKI, Keycloak, users, departments, audit administration, MDM sync, internal master-data export: `source/dts-admin`.
+   - Data sources, SQL modeling, dbt orchestration, platform workbench, legacy `/openapi/{code}`: `source/dts-platform`.
+   - Data ingestion tasks, file/API/DB staging, Addax/Airflow coordination: `source/dts-ingestion`.
+   - External open data service (`/openapi/mdm/**`), master-data local snapshots, external apps, tokens, IP allowlists, API grants, rate limits, audit outbox: `source/dts-dataservice`.
    - Shared Java libraries used by multiple services: `source/dts-common`.
    - Analytics service and dashboard runtime: `source/dts-analytics` and `source/dts-analytics-webapp/modern`.
    - dbt project, models, macros, profiles, generated manifest: `services/dts-dbt`.

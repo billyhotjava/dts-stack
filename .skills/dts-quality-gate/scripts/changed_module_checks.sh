@@ -53,6 +53,9 @@ for file in "${files[@]}"; do
     source/dts-admin/*) add_cmd "cd source/dts-admin && npm run backend:unit:test" ;;
     source/dts-platform/*) add_cmd "cd source/dts-platform && npm run backend:unit:test" ;;
     source/dts-common/*) add_cmd "cd source/dts-common && npm run backend:unit:test" ;;
+    source/dts-ingestion/*) add_cmd "mvn -f source/pom.xml -pl dts-ingestion test" ;;
+    source/dts-dataservice/*) add_cmd "mvn -f source/pom.xml -pl dts-dataservice test" ;;
+    source/dts-analytics/*) add_cmd "mvn -f source/pom.xml -pl dts-analytics test" ;;
     source/dts-admin-webapp/*) add_cmd "cd source/dts-admin-webapp && pnpm build" ;;
     source/dts-platform-webapp/*) add_cmd "cd source/dts-platform-webapp && pnpm build" ;;
     source/dts-analytics-webapp/modern/*)

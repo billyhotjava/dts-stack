@@ -34,9 +34,14 @@ check_file docker-compose.legacy.yml
 check_file imgversion.conf
 check_file builds/dts-build.sh
 check_file bin/dts-upgrade-lite
-check_file docs/release/v2.2.3/upgrade-lite-operations-kylin-kunpeng.md
-check_file docs/release/v2.2.3/offline-upgrade-checklist-kylin-kunpeng.md
-check_file docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md
+ACTIVE_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")"
+RELEASE_DOCS_DIR="docs/release/v2.2.3"
+if [[ "$ACTIVE_BRANCH" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ -d "docs/release/${ACTIVE_BRANCH}" ]; then
+  RELEASE_DOCS_DIR="docs/release/${ACTIVE_BRANCH}"
+fi
+check_file "${RELEASE_DOCS_DIR}/upgrade-lite-operations-kylin-kunpeng.md"
+check_file "${RELEASE_DOCS_DIR}/offline-upgrade-checklist-kylin-kunpeng.md"
+check_file "${RELEASE_DOCS_DIR}/offline-upgrade-guide-kylin-kunpeng.md"
 check_dir builds
 check_dir services
 check_dir services/dts-dbt
