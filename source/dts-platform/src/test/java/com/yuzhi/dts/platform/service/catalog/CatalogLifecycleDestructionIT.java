@@ -61,7 +61,7 @@ class CatalogLifecycleDestructionIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("catalogLifecycleDestructionIT")
             .withUsername("catalog_lifecycle_test")
             .withPassword("catalog_lifecycle_test");

@@ -64,7 +64,7 @@ class DataIntegrationAccessMenuLiquibaseIT {
     private static final long PARTIAL_TREE_ROOT_ID = 90L;
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("dataIntegrationAccessIT")
         .withUsername("data_integration_access_test")
         .withPassword("data_integration_access_test");

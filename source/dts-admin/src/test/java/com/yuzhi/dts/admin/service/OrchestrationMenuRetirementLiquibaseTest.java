@@ -29,7 +29,7 @@ class OrchestrationMenuRetirementLiquibaseTest {
     private static final String ACTOR = "20260829-retire-task-orchestration-menu";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("orchestrationMenuRetirementTest")
         .withUsername("orchestration_menu_test")
         .withPassword("orchestration_menu_test");

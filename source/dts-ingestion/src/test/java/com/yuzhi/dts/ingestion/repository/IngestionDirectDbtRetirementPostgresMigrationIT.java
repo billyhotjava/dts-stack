@@ -29,7 +29,7 @@ class IngestionDirectDbtRetirementPostgresMigrationIT {
     private static final String BLOCKED = "INGESTION_DIRECT_DBT_RETIREMENT_BLOCKED";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("ingestion_direct_dbt_retirement_it")
         .withUsername("ingestion_direct_dbt_retirement_test")
         .withPassword("ingestion_direct_dbt_retirement_test");

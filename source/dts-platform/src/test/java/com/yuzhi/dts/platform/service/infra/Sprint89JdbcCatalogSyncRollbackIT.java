@@ -31,7 +31,7 @@ class Sprint89JdbcCatalogSyncRollbackIT {
 
     @Container
     private static final PostgreSQLContainer<?> SOURCE_DATABASE =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("sprint89_sync")
             .withUsername("sprint89")
             .withPassword("sprint89");

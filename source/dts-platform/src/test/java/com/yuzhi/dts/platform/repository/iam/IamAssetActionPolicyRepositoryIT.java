@@ -28,7 +28,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class IamAssetActionPolicyRepositoryIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("iamAssetActionPolicyIT")
         .withUsername("iam_action_policy_test")
         .withPassword("iam_action_policy_test");

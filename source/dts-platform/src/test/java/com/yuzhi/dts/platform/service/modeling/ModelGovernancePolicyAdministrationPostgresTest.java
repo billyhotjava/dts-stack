@@ -35,7 +35,7 @@ class ModelGovernancePolicyAdministrationPostgresTest {
         "config/liquibase/changelog/20260924_01_platform_model_governance_policy_advisory_default.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_governance_policy_admin_test")
         .withUsername("model_governance_admin")
         .withPassword("model_governance_admin");

@@ -47,7 +47,7 @@ class CatalogAssetNormalizationMigrationServiceIT {
     private static final Pattern OWNED_SCHEMA = Pattern.compile("^s87_asset_normalization_[0-9a-f]{32}$");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("assetNormalizationMigrationIT")
         .withUsername("asset_normalization_test")
         .withPassword("asset_normalization_test");

@@ -43,7 +43,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class OrganizationRepositoryAncestorChainIT {
 
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4").withReuse(true);
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6").withReuse(true);
 
     @DynamicPropertySource
     static void datasourceProps(DynamicPropertyRegistry registry) {

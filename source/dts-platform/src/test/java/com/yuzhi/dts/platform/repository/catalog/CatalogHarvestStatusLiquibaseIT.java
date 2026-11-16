@@ -28,7 +28,7 @@ class CatalogHarvestStatusLiquibaseIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("catalog_harvest_status_it")
             .withUsername("catalog_harvest_status_test")
             .withPassword("catalog_harvest_status_test");

@@ -21,7 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class ModelSpecUnboundDraftPostgresTest {
     private static final String CHANGELOG = "config/liquibase/changelog/20261016_01_model_spec_unbound_draft.xml";
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
     private JdbcTemplate jdbc;
     private DriverManagerDataSource dataSource;
 

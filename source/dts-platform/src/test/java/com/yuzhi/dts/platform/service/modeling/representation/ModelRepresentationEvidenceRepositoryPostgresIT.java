@@ -33,7 +33,7 @@ class ModelRepresentationEvidenceRepositoryPostgresIT {
     private static final String IMPLEMENTATION_CHECKSUM_2 = "4".repeat(64);
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_representation_it")
         .withUsername("model_representation_test")
         .withPassword("model_representation_test");

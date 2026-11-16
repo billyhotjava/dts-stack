@@ -35,7 +35,7 @@ class PortalPrimaryMenuOrderLiquibaseTest {
     private static final String ORDER_SEED_HASH = "5724f69e330b5d6d66f5885eb4efcda0b7e98d17f40aa98d249d865f9aef8e58";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("portalPrimaryMenuOrderTest")
         .withUsername("portal_menu_order_test")
         .withPassword("portal_menu_order_test");

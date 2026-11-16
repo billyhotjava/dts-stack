@@ -38,7 +38,7 @@ class PortalMenuImplementationOrderLiquibaseTest {
     private static final String SNAPSHOT_KEY = "portal.menu.order.snapshot.20260916-03";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("portalMenuImplementationOrderTest")
         .withUsername("portal_menu_impl_order_test")
         .withPassword("portal_menu_impl_order_test");

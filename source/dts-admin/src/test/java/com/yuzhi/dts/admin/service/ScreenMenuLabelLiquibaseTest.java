@@ -32,7 +32,7 @@ class ScreenMenuLabelLiquibaseTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("screenMenuLabelTest").withUsername("menu_test").withPassword("menu_test");
 
     private String schema;

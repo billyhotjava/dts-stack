@@ -44,7 +44,7 @@ class CatalogAssetSemanticStoreIT {
     private static final UUID RESOURCE_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("catalogAssetSemanticStoreIT")
         .withUsername("asset_semantics_test")
         .withPassword("asset_semantics_test");

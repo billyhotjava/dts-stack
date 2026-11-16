@@ -27,7 +27,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 class PortalSessionConcurrencyTest {
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     @Test
     void concurrentFirstLoginAndTakeoverPreserveSingleActiveSession() throws Exception {

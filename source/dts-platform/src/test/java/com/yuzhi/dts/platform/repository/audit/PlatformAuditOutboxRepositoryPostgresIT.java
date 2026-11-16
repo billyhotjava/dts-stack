@@ -65,7 +65,7 @@ class PlatformAuditOutboxRepositoryPostgresIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("platform_audit_outbox_it")
             .withUsername("platform_audit_outbox_test")
             .withPassword("platform_audit_outbox_test");

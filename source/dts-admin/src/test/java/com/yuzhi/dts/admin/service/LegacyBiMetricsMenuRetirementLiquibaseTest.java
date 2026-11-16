@@ -31,7 +31,7 @@ class LegacyBiMetricsMenuRetirementLiquibaseTest {
     private static final String ACTOR = "20261024-retire-legacy-bi-metrics-menu";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("legacyBiMetricsMenuTest")
         .withUsername("menu_test")
         .withPassword("menu_test");

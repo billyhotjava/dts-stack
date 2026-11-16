@@ -151,7 +151,7 @@ class F4StrictAuditRollbackPostgresIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
-        "postgres:17.4"
+        "postgres:17.6"
     )
         .withDatabaseName("f4_strict_audit_rollback_it")
         .withUsername("f4_strict_audit")

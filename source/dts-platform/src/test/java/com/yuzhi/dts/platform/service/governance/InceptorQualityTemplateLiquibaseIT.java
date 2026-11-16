@@ -42,7 +42,7 @@ class InceptorQualityTemplateLiquibaseIT {
     );
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("inceptor_quality_template_it")
         .withUsername("quality_template_test")
         .withPassword("quality_template_test");

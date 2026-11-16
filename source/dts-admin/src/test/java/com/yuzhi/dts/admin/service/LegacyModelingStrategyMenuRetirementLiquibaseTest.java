@@ -28,7 +28,7 @@ class LegacyModelingStrategyMenuRetirementLiquibaseTest {
         "config/liquibase/changelog/20260811-01_retire_legacy_modeling_strategy_menu.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("legacyModelingStrategyMenuRetirementTest")
         .withUsername("modeling_strategy_menu_test")
         .withPassword("modeling_strategy_menu_test");

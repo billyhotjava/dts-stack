@@ -28,7 +28,7 @@ class IngestionRuntimeResiliencePostgresMigrationIT {
         "config/liquibase/changelog/20260801_05_ingestion_runtime_resilience.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("ingestion_runtime_resilience_it")
         .withUsername("ingestion_runtime_resilience_test")
         .withPassword("ingestion_runtime_resilience_test");

@@ -32,7 +32,7 @@ class PlatformModelGovernancePolicyPostgresTest {
         "config/liquibase/changelog/20260811_02_seed_platform_model_governance_policy.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("platform_model_governance_policy_test")
         .withUsername("model_governance_test")
         .withPassword("model_governance_test");

@@ -24,7 +24,7 @@ class ModelPublicationQualityEvidenceRepositoryPostgresTest {
     private static final UUID PUBLISHED = UUID.fromString("33000000-0000-0000-0000-000000000004");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_publication_quality_evidence_test")
         .withUsername("quality_evidence")
         .withPassword("quality_evidence");

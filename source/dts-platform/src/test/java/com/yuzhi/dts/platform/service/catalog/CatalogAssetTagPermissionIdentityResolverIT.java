@@ -33,7 +33,7 @@ class CatalogAssetTagPermissionIdentityResolverIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("catalogAssetTagPermissionIdentityResolverIT")
             .withUsername("catalog_asset_identity_test")
             .withPassword("catalog_asset_identity_test");

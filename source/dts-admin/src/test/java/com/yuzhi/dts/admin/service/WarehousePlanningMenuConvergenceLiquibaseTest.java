@@ -28,7 +28,7 @@ class WarehousePlanningMenuConvergenceLiquibaseTest {
         "config/liquibase/changelog/20260810-03_converge_warehouse_planning_menu.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("warehousePlanningMenuConvergenceTest")
         .withUsername("warehouse_planning_menu_test")
         .withPassword("warehouse_planning_menu_test");

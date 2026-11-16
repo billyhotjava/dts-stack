@@ -31,7 +31,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 class ModelLifecycleConcurrentCompilePostgresTest {
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     @ParameterizedTest
     @ValueSource(ints = {5, 10})

@@ -66,7 +66,7 @@ class ModelSpecImportApplyRepositoryIT {
     private static final Instant NOW = Instant.parse("2026-07-25T00:00:00Z");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("modelSpecApplyIT")
         .withUsername("model_apply_test")
         .withPassword("model_apply_test");

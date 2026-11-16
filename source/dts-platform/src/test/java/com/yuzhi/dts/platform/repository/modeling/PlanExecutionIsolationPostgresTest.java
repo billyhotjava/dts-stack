@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 /** Real SQL regression: editing or withdrawing publication must not rewrite the deployed model snapshot. */
 @Testcontainers
 class PlanExecutionIsolationPostgresTest {
-    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     @Test void explicitDeploymentLocksPublishedRevisionAndActivationBeforeRunningAnOlderRevision() throws Exception {
         var jdbc = new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));

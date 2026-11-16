@@ -58,7 +58,7 @@ class IngestionAccessContractPostgresMigrationIT {
     private static final int PRE_SCHEDULED_INDEX_CHANGESET_COUNT = 6;
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("ingestion_access_contract_it")
         .withUsername("ingestion_access_contract_test")
         .withPassword("ingestion_access_contract_test");

@@ -47,7 +47,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class CatalogAssetTagHydrationIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("catalogAssetTagHydrationIT")
         .withUsername("catalog_asset_tag_hydration_test")
         .withPassword("catalog_asset_tag_hydration_test");

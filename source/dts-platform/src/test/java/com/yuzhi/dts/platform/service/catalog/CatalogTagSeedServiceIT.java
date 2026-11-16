@@ -57,7 +57,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class CatalogTagSeedServiceIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("catalogTagSeedServiceIT")
         .withUsername("catalog_tag_seed_test")
         .withPassword("catalog_tag_seed_test");

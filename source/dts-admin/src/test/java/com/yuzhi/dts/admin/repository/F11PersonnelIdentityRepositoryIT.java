@@ -29,7 +29,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class F11PersonnelIdentityRepositoryIT {
 
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {

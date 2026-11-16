@@ -83,7 +83,7 @@ class Sprint83G3DatabaseRehearsalPostgresIT {
     private static final String R2_IMPLEMENTATION_CHECKSUM = "e".repeat(64);
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("sprint83_g3_database_rehearsal_it")
         .withUsername("sprint83_g3_test")
         .withPassword("sprint83_g3_test");

@@ -34,7 +34,7 @@ class ScreenDataPortalMenuSeparationLiquibaseTest {
     private static final String EXPECTED_SEED_HASH = "586df4b4dc526042dcfc4e2e9ba49511e75a92753b5934768f08b9f9bd548f2f";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("screenDataPortalSeparationTest")
         .withUsername("screen_portal_test")
         .withPassword("screen_portal_test");

@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class ModelWorkbenchCatalogRepositoryPostgresIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_workbench_catalog_it")
         .withUsername("model_workbench_catalog_test")
         .withPassword("model_workbench_catalog_test");

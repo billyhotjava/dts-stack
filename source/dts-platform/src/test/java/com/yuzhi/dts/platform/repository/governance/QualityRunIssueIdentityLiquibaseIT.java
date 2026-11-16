@@ -25,7 +25,7 @@ class QualityRunIssueIdentityLiquibaseIT {
         "config/liquibase/changelog/20260801_12_quality_run_issue_identity.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("quality_run_issue_identity_it")
         .withUsername("quality_issue_test")
         .withPassword("quality_issue_test");

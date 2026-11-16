@@ -82,7 +82,7 @@ class CatalogTagMigrationServiceIT {
     private static final UUID SOURCE_ID = UUID.fromString("40000000-0000-0000-0000-000000000001");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("catalogTagMigrationServiceIT")
         .withUsername("catalog_tag_migration_test")
         .withPassword("catalog_tag_migration_test");

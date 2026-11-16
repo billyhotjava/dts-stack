@@ -27,7 +27,7 @@ import org.testcontainers.junit.jupiter.*;
 
 @Testcontainers
 class ModelPublicationHandoffPostgresTest {
-    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
     private static final Instant NOW = Instant.parse("2026-11-16T06:00:00Z");
     private final UUID candidateId = UUID.randomUUID(), modelId = UUID.randomUUID(), releaseId = UUID.randomUUID(),
         planId = UUID.randomUUID();

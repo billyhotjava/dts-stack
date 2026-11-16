@@ -37,7 +37,7 @@ class CatalogExternalAssetIdentityLiquibaseIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("catalogExternalIdentityIT")
             .withUsername("catalog_external_identity_test")
             .withPassword("catalog_external_identity_test");

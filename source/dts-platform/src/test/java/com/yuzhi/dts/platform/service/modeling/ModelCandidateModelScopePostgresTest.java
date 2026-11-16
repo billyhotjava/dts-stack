@@ -22,7 +22,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class ModelCandidateModelScopePostgresTest {
     private static final String CHANGELOG = "config/liquibase/changelog/20260908_02_model_candidate_model_scope.xml";
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     @Test
     void scopesReadsBeforeLimitingAndSerializesConcurrentAdmissionsByModel() throws Exception {

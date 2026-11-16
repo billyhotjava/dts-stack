@@ -72,7 +72,7 @@ class PortalMenuFreshInstallSeedIT {
 
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
-        DockerImageName.parse(System.getProperty("dts.test.postgres-image", "postgres:17.4")).asCompatibleSubstituteFor("postgres")
+        DockerImageName.parse(System.getProperty("dts.test.postgres-image", "postgres:17.6")).asCompatibleSubstituteFor("postgres")
     );
 
     @DynamicPropertySource

@@ -21,7 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
 class CatalogModelServingPublicationPostgresTest {
-    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
     private final UUID model = UUID.randomUUID(), candidate = UUID.randomUUID(), group = UUID.randomUUID(),
         pipeline = UUID.randomUUID(), evidence = UUID.randomUUID(), source = UUID.randomUUID(), asset = UUID.randomUUID();
     private static final Instant NOW = Instant.parse("2026-11-16T06:00:00Z");

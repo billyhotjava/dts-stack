@@ -24,7 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class JdbcCanonicalModelIdentityReadAdapterPostgresIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("canonicalModelIdentityReadAdapterIT")
         .withUsername("canonical_model_identity_test")
         .withPassword("canonical_model_identity_test");

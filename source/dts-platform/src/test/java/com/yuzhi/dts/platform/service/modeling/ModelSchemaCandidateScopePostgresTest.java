@@ -22,7 +22,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class ModelSchemaCandidateScopePostgresTest {
     private static final String CHANGELOG = "config/liquibase/changelog/20260908_01_model_schema_candidate_scope.xml";
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     @Test
     void upgradesWithoutChangingHistoryPreservesOrdinaryUniquenessAndGuardsRollback() throws Exception {

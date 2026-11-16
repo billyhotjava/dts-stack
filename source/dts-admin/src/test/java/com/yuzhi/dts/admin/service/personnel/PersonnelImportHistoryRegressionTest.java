@@ -49,7 +49,7 @@ class PersonnelImportHistoryRegressionTest {
     private static final String LEGACY = "config/liquibase/changelog/20260623-01_person_import_record_keycloak_id_non_unique.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4");
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;

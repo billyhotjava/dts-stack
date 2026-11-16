@@ -33,7 +33,7 @@ class ModelContextMigrationServiceIT {
     private static final Pattern OWNED_SCHEMA = Pattern.compile("^s87_model_context_[0-9a-f]{32}$");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("modelContextMigrationIT")
         .withUsername("model_context_test")
         .withPassword("model_context_test");

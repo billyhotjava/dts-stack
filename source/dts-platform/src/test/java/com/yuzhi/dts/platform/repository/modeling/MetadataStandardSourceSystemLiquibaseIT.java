@@ -26,7 +26,7 @@ class MetadataStandardSourceSystemLiquibaseIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("metadata_standard_source_it")
             .withUsername("metadata_standard_source_test")
             .withPassword("metadata_standard_source_test");

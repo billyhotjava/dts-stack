@@ -54,7 +54,7 @@ class JdbcClassificationLifecycleIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("jdbc_classification_it")
             .withUsername("jdbc_classification_test")
             .withPassword("jdbc_classification_test");

@@ -38,7 +38,7 @@ class AuditIngestIdempotencyLiquibaseIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("audit_ingest_idempotency_it")
             .withUsername("audit_ingest_test")
             .withPassword("audit_ingest_test");

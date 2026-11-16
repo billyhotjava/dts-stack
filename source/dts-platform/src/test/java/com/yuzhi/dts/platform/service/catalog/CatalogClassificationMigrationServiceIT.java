@@ -30,7 +30,7 @@ class CatalogClassificationMigrationServiceIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("classification_migration_it")
             .withUsername("classification_migration_test")
             .withPassword("classification_migration_test");

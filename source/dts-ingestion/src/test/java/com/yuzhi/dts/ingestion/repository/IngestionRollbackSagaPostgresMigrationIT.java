@@ -28,7 +28,7 @@ class IngestionRollbackSagaPostgresMigrationIT {
     private static final String CHANGELOG = "config/liquibase/ingestion-rollback-saga-postgres-it.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("ingestion_rollback_saga_it")
         .withUsername("ingestion_rollback_saga_test")
         .withPassword("ingestion_rollback_saga_test");

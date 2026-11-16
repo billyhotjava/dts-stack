@@ -41,7 +41,7 @@ class PlanExecutionBindingRepositoryPostgresIT {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17.4")
+        new PostgreSQLContainer<>("postgres:17.6")
             .withDatabaseName("plan_execution_binding_repair_it")
             .withUsername("plan_execution_binding_test")
             .withPassword("plan_execution_binding_test");

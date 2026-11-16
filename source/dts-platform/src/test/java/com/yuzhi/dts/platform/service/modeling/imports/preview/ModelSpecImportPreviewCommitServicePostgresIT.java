@@ -40,7 +40,7 @@ class ModelSpecImportPreviewCommitServicePostgresIT {
     private static final Pattern OWNED_SCHEMA = Pattern.compile("^s83_preview_atomic_[0-9a-f]{32}$");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_preview_atomic_it")
         .withUsername("model_preview_atomic_test")
         .withPassword("model_preview_atomic_test");

@@ -33,7 +33,7 @@ class IndicatorContextMigrationServiceIT {
     private static final Pattern OWNED_SCHEMA = Pattern.compile("^s87_indicator_context_[0-9a-f]{32}$");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("indicatorContextMigrationIT")
         .withUsername("indicator_context_test")
         .withPassword("indicator_context_test");

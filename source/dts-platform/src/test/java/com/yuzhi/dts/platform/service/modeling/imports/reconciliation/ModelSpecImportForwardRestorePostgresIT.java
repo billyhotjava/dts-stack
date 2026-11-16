@@ -79,7 +79,7 @@ class ModelSpecImportForwardRestorePostgresIT {
     private static final Pattern OWNED_SCHEMA = Pattern.compile("^s83_forward_undo_[0-9a-f]{32}$");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("modelForwardUndoIT")
         .withUsername("model_undo_test")
         .withPassword("model_undo_test");

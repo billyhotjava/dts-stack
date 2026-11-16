@@ -34,7 +34,7 @@ class CatalogModelSemanticSyncRequeuePostgresTest {
     private static final String TENANT = "tenant-a";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("semantic_sync_requeue_test")
         .withUsername("semantic_sync")
         .withPassword("semantic_sync");

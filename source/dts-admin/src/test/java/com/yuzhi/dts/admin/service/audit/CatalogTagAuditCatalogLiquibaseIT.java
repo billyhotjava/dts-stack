@@ -74,7 +74,7 @@ class CatalogTagAuditCatalogLiquibaseIT {
     );
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("catalogTagAuditIT")
         .withUsername("catalog_tag_audit_test")
         .withPassword("catalog_tag_audit_test");

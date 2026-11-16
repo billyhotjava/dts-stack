@@ -60,7 +60,7 @@ class InfraJdbcDriverServicePostgresIT {
     private static final String DRIVER_CLASS = "org.apache.hive.jdbc.HiveDriver";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("jdbc_driver_registration_it");
 
     private static DriverManagerDataSource dataSource;

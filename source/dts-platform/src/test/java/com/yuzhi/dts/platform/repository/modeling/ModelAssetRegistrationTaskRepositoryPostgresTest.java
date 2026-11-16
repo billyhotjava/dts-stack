@@ -32,7 +32,7 @@ class ModelAssetRegistrationTaskRepositoryPostgresTest {
     private static final Instant NOW = Instant.parse("2026-09-25T02:00:00Z");
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_asset_registration_task_test")
         .withUsername("registration_task")
         .withPassword("registration_task");

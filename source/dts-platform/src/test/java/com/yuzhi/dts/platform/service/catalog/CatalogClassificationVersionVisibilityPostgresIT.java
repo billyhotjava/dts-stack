@@ -29,7 +29,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class CatalogClassificationVersionVisibilityPostgresIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("classification_version_visibility_it")
         .withUsername("classification_version_test")
         .withPassword("classification_version_test");

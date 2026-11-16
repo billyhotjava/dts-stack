@@ -28,7 +28,7 @@ class PlanningLayerGroupRetirementLiquibaseTest {
         "config/liquibase/changelog/20260810-02_retire_legacy_modeling_layer_groups.xml";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("planningLayerGroupRetirementTest")
         .withUsername("planning_layer_group_test")
         .withPassword("planning_layer_group_test");

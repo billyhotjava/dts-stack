@@ -27,7 +27,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class QueryDatasetVersionJsonbPostgresIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("query_dataset_version_jsonb_it")
         .withUsername("query_dataset_version_test")
         .withPassword("query_dataset_version_test");

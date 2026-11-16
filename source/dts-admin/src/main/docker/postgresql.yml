@@ -2,7 +2,7 @@
 name: dtsadmin
 services:
   postgresql:
-    image: postgres:17.4
+    image: postgres:17.6
     # volumes:
     #   - ~/volumes/jhipster/dtsAdmin/postgresql/:/var/lib/postgresql/data/
     environment:

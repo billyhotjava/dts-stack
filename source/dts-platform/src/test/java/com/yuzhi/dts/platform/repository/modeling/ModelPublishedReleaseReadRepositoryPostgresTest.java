@@ -22,7 +22,7 @@ class ModelPublishedReleaseReadRepositoryPostgresTest {
     private static final String TENANT = "tenant-a";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_published_release_test")
         .withUsername("published_release")
         .withPassword("published_release");

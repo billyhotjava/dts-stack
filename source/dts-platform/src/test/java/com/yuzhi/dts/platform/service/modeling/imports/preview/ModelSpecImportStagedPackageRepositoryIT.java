@@ -34,7 +34,7 @@ class ModelSpecImportStagedPackageRepositoryIT {
     private static final String CHECKSUM = "a".repeat(64);
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.4")
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
         .withDatabaseName("model_import_staging_it")
         .withUsername("model_import_staging_test")
         .withPassword("model_import_staging_test");
