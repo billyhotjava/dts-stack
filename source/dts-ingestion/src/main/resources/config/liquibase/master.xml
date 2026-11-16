@@ -51,4 +51,5 @@
     <include file="config/liquibase/changelog/20261116_07_ingestion_lineage_delivery.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_08_ingestion_quality_retry_budget.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_09_ingestion_recovery_poll_indexes.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261116_10_ingestion_committed_fact_index.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

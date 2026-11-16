@@ -28,6 +28,7 @@ import {
 	resetOwnedSingleFlight,
 } from "./accessSingleFlight";
 import { accessTargetMappings, isModelBoundAccess } from "./accessTargetSummary";
+import AccessDataFactsPanel from "./shared/AccessDataFactsPanel";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
 import { executionStatusPresentation } from "./shared/executionState";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
@@ -56,8 +57,6 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 	failed: "异常",
 };
 
-
-
 const statusTag = (status?: string) => {
 	const normalized = String(status || "")
 		.trim()
@@ -70,8 +69,8 @@ const statusTag = (status?: string) => {
 };
 
 const executionStatusTag = (status?: string) => {
-    const presentation = executionStatusPresentation(status);
-    return <Tag color={presentation.color}>{presentation.text}</Tag>;
+	const presentation = executionStatusPresentation(status);
+	return <Tag color={presentation.color}>{presentation.text}</Tag>;
 };
 
 const changeStatusTag = (status?: string) => {
@@ -486,7 +485,13 @@ export default function AccessPlanDetailPage() {
 
 	const overview = (
 		<div className={styles.tabStack}>
-			{latestError ? <Alert type="error" showIcon message="最新运行状态加载失败" description="请稍后刷新重试。" /> : null}
+			<AccessDataFactsPanel
+				taskId={taskId}
+				key={`${taskId}:${latestExecution?.id || ""}:${latestExecution?.status || ""}:${task.lastModifiedDate || ""}`}
+			/>
+			{latestError ? (
+				<Alert type="error" showIcon message="最新运行状态加载失败" description="请稍后刷新重试。" />
+			) : null}
 			{revisionsError ? (
 				<Alert
 					type="error"

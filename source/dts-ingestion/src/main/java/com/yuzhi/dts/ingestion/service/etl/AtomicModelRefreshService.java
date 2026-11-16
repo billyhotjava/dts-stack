@@ -216,15 +216,16 @@ public class AtomicModelRefreshService {
                         throw new IllegalStateException("MODEL_REFRESH_TARGET_CHANGED");
                 }
             }
-            Long newer=ledger.queryForObject("""
-                select max(e.id) from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+            var latest=ledger.queryForList("""
+                select e.id from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
                  where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=?
                    and r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}'=?
                    and r.task_snapshot#>>'{destinationConfig,modelTarget,objectId}'=?
                    and (cast(? as bigint) is null or e.task_id=cast(? as bigint))
+                 order by e.created_at desc,e.id desc limit 1
                 """,Long.class,binding.path("modelSpecId").asText(),binding.path("physicalVersion").asText(),binding.path("objectId").asText(),
                 fileBatch==null?null:task.getId(),fileBatch==null?null:task.getId());
-            if(newer==null || newer>execution.getId()) throw new IllegalStateException("MODEL_REFRESH_SUPERSEDED：已有更新接入批次，本批次未替换原数据");
+            if(latest.isEmpty() || !latest.getFirst().equals(execution.getId())) throw new IllegalStateException("MODEL_REFRESH_SUPERSEDED：已有更新接入批次，本批次未替换原数据");
             try(var rows=sql.executeQuery("select count(*) from "+stage)) {
                 rows.next();
                 if(rows.getLong(1)!=execution.getRowsWritten()) throw new IllegalStateException("MODEL_REFRESH_ROW_COUNT_MISMATCH：暂存行数不一致，原数据已保留");

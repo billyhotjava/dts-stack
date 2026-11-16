@@ -215,4 +215,25 @@ public interface IngestionExecutionRepository extends JpaRepository<IngestionExe
     List<IngestionExecution> findStalePreparing(@Param("cutoff") Instant cutoff, @Param("afterId") long afterId,
                                               @Param("throughId") long throughId, Pageable pageable);
 
+    @Query(value = """
+        select e.* from ingestion_execution e
+        left join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+        where e.task_id=:taskId and (cast(:environment as text) is null
+            or r.task_snapshot#>>'{destinationConfig,modelTarget,environment}'=:environment)
+        order by e.created_at desc,e.id desc
+        """, nativeQuery = true)
+    List<IngestionExecution> findLatestFactAttempt(@Param("taskId") long taskId,
+        @Param("environment") String environment, Pageable pageable);
+
+    @Query(value = """
+        select e.* from ingestion_execution e
+        left join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+        where e.task_id=:taskId and lower(e.status)='success'
+          and (cast(:environment as text) is null
+            or r.task_snapshot#>>'{destinationConfig,modelTarget,environment}'=:environment)
+        order by e.created_at desc,e.id desc
+        """, nativeQuery = true)
+    List<IngestionExecution> findLatestCommittedFact(@Param("taskId") long taskId,
+        @Param("environment") String environment, Pageable pageable);
+
 }
