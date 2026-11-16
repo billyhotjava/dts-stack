@@ -132,6 +132,20 @@ public class CsvParseService {
         return columns;
     }
 
+    public record SourceRecord(List<String> headers, List<String> values) {}
+
+    /** One-based CSV record position, including the header; quoted newlines stay inside a record. */
+    public SourceRecord readSourceRecord(InputStream inputStream, int recordNumber) throws IOException {
+        if (recordNumber < 1 || recordNumber > MAX_ROWS + 1) {
+            throw new IllegalArgumentException("CSV 记录序号超出接入范围");
+        }
+        List<List<String>> records = readRecords(inputStream, recordNumber);
+        if (records.size() < recordNumber) {
+            throw new java.util.NoSuchElementException("FILE_SOURCE_ROW_NOT_FOUND");
+        }
+        return new SourceRecord(List.copyOf(records.getFirst()), List.copyOf(records.get(recordNumber - 1)));
+    }
+
     private String inferType(String value) {
         if (value == null || value.isBlank()) {
             return "STRING";

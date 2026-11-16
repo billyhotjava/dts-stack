@@ -163,3 +163,5 @@ S3/T04进入IN_PROGRESS：历史GET只读，后台按来源与页补齐，原运
 2026-11-16：Excel原始行号生产与作业映射、本机61项JUnit及10组读取器验证见[记录](assets/original-excel-row-code-20261116.md)。S6/T02进入IN_PROGRESS；CSV行来源、原值查询与F3联调未完成，远程功能测试及正式交付尚未执行。
 
 2026-11-16：已修复Addax Excel失败路径资源释放，13组本机读取器检查通过，见[记录](assets/excel-reader-cleanup-code-20261116.md)。前一批`909d9a660e6928bd31985f25df57fb736700a9d4`已推送，84.99已fetch并快进到相同SHA、工作区干净；该同步结果不代表功能测试或ARM64构建通过。
+
+2026-11-16：原行查询前后台、文件密级与摘要检查、范围预览平台转发见[实施记录](assets/file-source-row-implementation-20261116.md)。本机104项JUnit、25项前端和3项原页面检查通过；S6/T02、T05仍IN_PROGRESS，CSV运行精确位置、F3消费和完整验收未完成。

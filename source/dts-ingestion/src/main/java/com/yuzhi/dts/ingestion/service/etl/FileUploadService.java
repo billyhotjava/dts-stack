@@ -276,6 +276,15 @@ public class FileUploadService {
 
     public ManagedUpload verifyManagedUpload(String fileId, String expectedPlainSha256,
                                              java.util.function.Consumer<byte[]> inspectPlain) {
+        return inspectManagedUpload(fileId, expectedPlainSha256, (upload, plain) -> {
+            inspectPlain.accept(plain);
+            return upload;
+        });
+    }
+
+    /** Reads the verified bytes in memory without a second decrypt or a plaintext temporary file. */
+    <T> T inspectManagedUpload(String fileId, String expectedPlainSha256,
+                              java.util.function.BiFunction<ManagedUpload, byte[], T> inspectPlain) {
         String normalizedFileId = StringUtils.hasText(fileId) ? fileId.trim() : null;
         if (
             !StringUtils.hasText(normalizedFileId)
@@ -315,13 +324,13 @@ public class FileUploadService {
             if (!expectedPlainSha256.trim().equalsIgnoreCase(actualPlainSha256)) {
                 throw new IllegalStateException("FILE_CHECKSUM_MISMATCH: 文件明文摘要与密级封存不一致");
             }
-            inspectPlain.accept(plain);
-            return new ManagedUpload(
+            ManagedUpload upload = new ManagedUpload(
                 normalizedFileId,
                 canonicalHostPath.toString(),
                 ADDAX_CONTAINER_DIR + "/" + UPLOADS_SUBDIR + "/" + canonicalHostPath.getFileName(),
                 actualPlainSha256
             );
+            return inspectPlain.apply(upload, plain);
         } catch (java.io.IOException ex) {
             throw new IllegalStateException("MANAGED_FILE_VERIFICATION_FAILED: " + ex.getMessage(), ex);
         }
@@ -1027,8 +1036,10 @@ public class FileUploadService {
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("未找到上传文件，fileId=" + fileId));
             }
-        } catch (Exception ex) {
+        } catch (java.nio.file.NoSuchFileException ex) {
             throw new IllegalArgumentException("未找到上传文件，fileId=" + fileId, ex);
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException("读取上传文件目录失败", ex);
         }
     }
 

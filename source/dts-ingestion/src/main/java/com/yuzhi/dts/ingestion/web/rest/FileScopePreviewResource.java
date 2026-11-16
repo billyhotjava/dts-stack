@@ -10,7 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/ingestion/file-scope-preview")
-@PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).INFRA_MAINTAINERS)")
+@PreAuthorize(
+    "hasAnyAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).INFRA_MAINTAINERS)" +
+    " && hasAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).SERVICE_DTS_PLATFORM)" +
+    " && !authentication.name.startsWith('service:')"
+)
 public class FileScopePreviewResource {
     private final FileScopePreviewService service;
     public FileScopePreviewResource(FileScopePreviewService service) { this.service = service; }

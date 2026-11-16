@@ -1,0 +1,207 @@
+{
+  "feature": "F2",
+  "tasks": [
+    "F2/S6/T01",
+    "F2/S6/T02",
+    "F2/S6/T05"
+  ],
+  "status": "IN_PROGRESS",
+  "codingDirectory": "/opt/prod/s10/s10-stack",
+  "branch": "v2.2.4",
+  "localUnitTree": "/tmp/f2-source-trace-verify",
+  "localUnitBaseSha": "ea3aafe0030fcd553475ef3846ff15d96195204a",
+  "ownedSourceSha256": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileUploadService.java": "19e30c10b989995e7e2c8ddd10807440eb31addbb6080954038e238e01eb6d1c",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/CsvParseService.java": "d5715fb641c1cbfc5a00cb752bd7660b798d06ce216f2729607d358d67ce248e",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileSourceRowService.java": "2707801e098e7d01428369064f4c30e2ba132da43cdbb951eafc7b0dc206c8f9",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/FileSourceRowResource.java": "ae940720641ff5da0cd9078cc90b1c92217277671b0e901736782dc696fe143c",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionJsonResponseSanitizerAdvice.java": "9e122ebfa9cc025dbd2ac1aa0cef9b7622e16af02863bfaf7cec9c977afad2fc",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/FileSourceRowServiceTest.java": "2701a875f012cb237608260beaa830595ba89909ac44d27d399a56254b8511a2",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/FileSourceRowResourceTest.java": "82e6369ce00513c2e5066f74dd62901b95531e30cbc533b2f1b6d1d33a996ad0",
+    "source/dts-platform-webapp/src/api/fileSourceRows.ts": "76dc7fe554bed5e15763c865aa4368de805eef60f63fbf55e6023f7a63523324",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileSourceRowLookup.tsx": "f67fac7eb2c590a01cc675d5f277879d2ca14fa12648ecc5235bb59abaa245a5",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileSourceRowLookup.test.tsx": "8bd1d2d9dfa07136e20cb2ff9dd1bd67e24fd20c05b82fc2f47757dbf9789acc",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx": "daef018c05fa2c3097d7ae3d7d3806dfba44c5bd051b15cd5648753f6436c40e",
+    "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanSteps.test.tsx": "a942cc45df479211c847508349a3427652968f3c742ae8d36b77adc6c41602f5",
+    "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.source-contract.test.ts": "501530b67efa703a27a35c73bd8b7abe33702a86a1a535e8791af8df59a51abc",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java": "3766e864e85c52c3120cd80a7618fa0e9144dc21e1a2c78e99ebbbcb84f0119c",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/FileSourceRowProxyResource.java": "261861d633f5b79b1b048b5cb3bb18f6eb6396896dae54fb0acc7129f62108cd",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/FileScopePreviewProxyResource.java": "ab1b5407e729755a2b8e00efd6d274206a1d9d54e55a6df518793c4807672452",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/ingestion/FileSourceRowClientTest.java": "4b9c9875dd41423cfbebafcd09066dd7400bbb36afc58a4aebb4da7b8dfaa1d4",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/FileSourceRowProxyResourceTest.java": "5dab18040c8b879c102443290e0d45a9a837bb8226ac226b742f7d3962cd2b13",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/FileScopePreviewProxyResourceTest.java": "a70234b306314cb1c4b3e66a805f45fed8263a64309cf39ce8c66dc1f2f91251",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/FileScopePreviewResource.java": "564992df3b30213bf5b8f6222db0f2379f9928a218a40604f324faea13241c58",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/FileScopePreviewResourceSecurityTest.java": "384b8b1dace007586dc7d3670a28668b6d200c3d95961cc54d75879fc7c699af"
+  },
+  "java": {
+    "runtime": "Java 21",
+    "result": "PASS",
+    "suites": [
+      {
+        "module": "dts-platform",
+        "name": "com.yuzhi.dts.platform.web.rest.FileScopePreviewProxyResourceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-platform",
+        "name": "com.yuzhi.dts.platform.service.ingestion.FileSourceRowClientTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-platform",
+        "name": "com.yuzhi.dts.platform.web.rest.FileSourceRowProxyResourceTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-platform",
+        "name": "com.yuzhi.dts.platform.service.ingestion.IngestionServiceClientTest",
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "name": "com.yuzhi.dts.ingestion.web.rest.IngestionJsonResponseSanitizerAdviceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "name": "com.yuzhi.dts.ingestion.web.rest.FileSourceRowResourceTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "name": "com.yuzhi.dts.ingestion.service.etl.FileUploadServiceEncryptionTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "name": "com.yuzhi.dts.ingestion.service.etl.ExcelSheetSelectionTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "name": "com.yuzhi.dts.ingestion.web.rest.FileScopePreviewResourceSecurityTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "name": "com.yuzhi.dts.ingestion.service.etl.FileSourceRowServiceTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "name": "com.yuzhi.dts.ingestion.service.etl.CsvParseServiceTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "command": "MAVEN_OPTS=-Xmx2g ./mvnw -q -pl dts-platform,dts-ingestion -am -Dtest=FileSourceRowServiceTest,FileSourceRowResourceTest,FileScopePreviewResourceSecurityTest,FileUploadServiceEncryptionTest,CsvParseServiceTest,ExcelSheetSelectionTest,IngestionJsonResponseSanitizerAdviceTest,FileSourceRowProxyResourceTest,FileScopePreviewProxyResourceTest,FileSourceRowClientTest,IngestionServiceClientTest -Dsurefire.failIfNoSpecifiedTests=false test"
+  },
+  "frontend": {
+    "runtime": "Node 24",
+    "vitest": {
+      "tests": 25,
+      "result": "PASS",
+      "command": "node node_modules/vitest/vitest.mjs run src/pages/foundation/access/FileSourceRowLookup.test.tsx src/pages/foundation/access/FileAccessStep.sheet.test.tsx src/pages/foundation/access/AccessPlanSteps.test.tsx"
+    },
+    "existingPageChecks": {
+      "tests": 3,
+      "result": "PASS",
+      "command": "node --test src/pages/foundation/access/FileAccessStep.source-contract.test.ts"
+    },
+    "typecheck": "PASS",
+    "newFileBiomeCheck": "PASS"
+  },
+  "graphAnalysis": {
+    "result": "CHECKED",
+    "repo": "f2-source-trace-verify",
+    "scope": "all",
+    "summary": {
+      "changed_count": 258,
+      "affected_count": 0,
+      "changed_files": 28,
+      "risk_level": "low"
+    },
+    "validatedNoPartialOrTruncatedTrue": true,
+    "toolFlags": {},
+    "runtimeFileCoverage": [
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileUploadService.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/CsvParseService.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileSourceRowService.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/FileSourceRowResource.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionJsonResponseSanitizerAdvice.java",
+      "source/dts-platform-webapp/src/api/fileSourceRows.ts",
+      "source/dts-platform-webapp/src/pages/foundation/access/FileSourceRowLookup.tsx",
+      "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx",
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java",
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/FileSourceRowProxyResource.java",
+      "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/FileScopePreviewProxyResource.java",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/FileScopePreviewResource.java"
+    ],
+    "testSourceAnchor": {
+      "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/FileSourceRowProxyResourceTest.java",
+      "startLine": 52,
+      "endLine": 71
+    },
+    "risks": {
+      "IngestionServiceClient": {
+        "risk": "HIGH",
+        "direct": 19,
+        "preEditDirect": 15,
+        "warningReported": true
+      },
+      "FileAccessStep": {
+        "risk": "LOW",
+        "direct": 1
+      },
+      "FileScopePreviewResource": {
+        "risk": "UNKNOWN",
+        "justification": "Spring REST/SpEL entry point; exact route, platform client and three real method-security HTTP tests verified; not treated as unused"
+      }
+    },
+    "limits": "Process extraction is globally budget-capped; affected_count=0 does not prove absence of callers."
+  },
+  "remoteFunctional": "NOT_RUN",
+  "chrome95": "NOT_RUN",
+  "arm64FormalBuild": "NOT_RUN",
+  "deliveryPackage": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "businessAcceptance": "NOT_RUN",
+  "remaining": [
+    "CSV runtime position producer",
+    "historical position provenance",
+    "F3 consumption and full type compatibility",
+    "remaining F2 task code and QA"
+  ]
+}

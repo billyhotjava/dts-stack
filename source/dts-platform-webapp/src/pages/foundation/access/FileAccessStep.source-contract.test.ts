@@ -6,6 +6,8 @@ const STEP_SOURCE = readFileSync(new URL("./FileAccessStep.tsx", import.meta.url
 const GRID_SOURCE = readFileSync(new URL("./FileFieldMappingEditor.tsx", import.meta.url), "utf8");
 const HELPER_SOURCE = readFileSync(new URL("./shared/filePreview.ts", import.meta.url), "utf8");
 
+// Original row retrieval, failures and stale file/sheet responses are exercised in FileSourceRowLookup.test.tsx.
+// The parsed sample preview below remains inside the existing field grid.
 test("offline file preview stays inside the existing horizontal field grid", () => {
 	assert.match(STEP_SOURCE, /<FileFieldMappingEditor/);
 	assert.match(STEP_SOURCE, /key=\{fileUploadResult\.fileId\}/);

@@ -23,6 +23,7 @@ import { CLASSIFICATION_LABELS_ZH, type ClassificationLevel, classificationRank 
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { FileFieldMappingEditor } from "./FileFieldMappingEditor";
 import { FileScopeFields } from "./FileScopeFields";
+import { FileSourceRowLookup } from "./FileSourceRowLookup";
 import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
 import { applyTargetSchemaTemplate, type TargetSchemaColumn } from "./shared/fileTargetSchemaMapping";
 import {
@@ -432,6 +433,7 @@ export function FileAccessStep({
 							preview={fileUploadResult.preview}
 							onChange={updateFileColumns}
 						/>
+						<FileSourceRowLookup file={fileUploadResult} disabled={uploading} />
 					</>
 				) : null}
 			</div>
@@ -537,6 +539,7 @@ export function FileAccessStep({
 					/>
 				</Form.Item>
 			) : null}
+			{fileUploadResult ? <FileSourceRowLookup file={fileUploadResult} disabled={uploading} /> : null}
 		</div>
 	);
 }

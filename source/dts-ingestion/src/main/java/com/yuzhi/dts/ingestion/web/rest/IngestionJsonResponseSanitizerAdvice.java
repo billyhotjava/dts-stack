@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.web.rest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.ingestion.service.etl.FileUploadService;
+import com.yuzhi.dts.ingestion.service.etl.FileSourceRowService;
 import com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
@@ -42,6 +43,11 @@ public class IngestionJsonResponseSanitizerAdvice implements ResponseBodyAdvice<
     ) {
         if (body == null) {
             return null;
+        }
+        if (body instanceof FileSourceRowService.SourceRow) {
+            // A fixed DTO built only from a verified encrypted upload, never connection configuration.
+            // Business cell text (including credential-like column names) must retain its original value.
+            return body;
         }
         try {
             JsonNode tree = body instanceof JsonNode jsonNode ? jsonNode : objectMapper.valueToTree(body);

@@ -103,7 +103,7 @@ describe("access plan steps", () => {
 
 		expect(html.indexOf("数据密级")).toBeLessThan(html.indexOf("选择并上传文件"));
 		expect(html).not.toContain("文件密级");
-		expect(html).toContain("支持 CSV/XLSX，最大 50MB");
+		expect(html).toContain("支持 CSV（最大 50MB）、XLS/XLSX（最大 20MB）");
 		expect(html).not.toContain("当前用户密级未下发");
 	});
 

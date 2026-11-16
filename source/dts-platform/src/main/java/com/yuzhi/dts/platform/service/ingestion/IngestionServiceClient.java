@@ -607,6 +607,14 @@ public class IngestionServiceClient {
         return exchangeObject("/api/ingestion/rollback/analyze", HttpMethod.POST, request, null, longRestTemplate);
     }
 
+    public ApiResponse<Object> lookupFileSourceRow(Object request) {
+        return exchangeObject("/api/ingestion/files/source-rows/lookup", HttpMethod.POST, request, null, restTemplate);
+    }
+
+    public ApiResponse<Object> previewFileScope(Object request) {
+        return exchangeObject("/api/ingestion/file-scope-preview", HttpMethod.POST, request, null, restTemplate);
+    }
+
     public ApiResponse<Object> rollbackExecute(Object request) {
         return exchangeObject("/api/ingestion/rollback/execute", HttpMethod.POST, request, null, longRestTemplate);
     }
