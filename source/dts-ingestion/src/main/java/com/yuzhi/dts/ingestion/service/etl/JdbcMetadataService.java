@@ -308,7 +308,8 @@ public class JdbcMetadataService {
                     }
                 });
             }
-            return props.isEmpty() ? DriverManager.getConnection(info.jdbcUrl()) : DriverManager.getConnection(info.jdbcUrl(), props);
+            JdbcConnectionTimeouts.applyDefaults(info.jdbcUrl(), props);
+            return DriverManager.getConnection(info.jdbcUrl(), props);
         } finally {
             Thread.currentThread().setContextClassLoader(previous);
         }

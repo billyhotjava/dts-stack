@@ -112,9 +112,16 @@ public class ApiIngestionExecutor {
     }
 
     private ApiIngestionResult runWithTimeout(ExecutionPlan plan, ExecutionContext context) throws Exception {
-        return workers.execute(context.taskId(), apiProperties.getExecutionTimeout(),
+        return workers.execute(context.taskId(), context.executionId(), apiProperties.getExecutionTimeout(),
             control -> planRunner.run(plan, context, control));
     }
+
+    /** Absence on this process is UNKNOWN, never proof another worker has stopped. */
+    public WorkerFact workerFact(long taskId, Long executionId) {
+        return workers.observe(taskId, executionId);
+    }
+
+    public record WorkerFact(String scope, Long executionId, String phase, java.time.Instant observedAt) {}
 
     @jakarta.annotation.PreDestroy
     void shutdownWorkers() {

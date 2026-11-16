@@ -471,13 +471,14 @@ public class IncrementalSyncService {
             throw new IllegalStateException("增量表名或列名包含非法字符");
         }
         try (Connection connection = jdbcMetadataService.openConnection(jdbcInfo);
-             Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT MAX(" + column + ") FROM " + sourceTable + (StringUtils.hasText(where) ? " WHERE " + where : ""))) {
-            if (!rs.next()) {
-                return null;
+             Statement stmt = connection.createStatement()) {
+            stmt.setQueryTimeout(JdbcConnectionTimeouts.queryTimeoutSeconds(jdbcInfo));
+            try (ResultSet rs = stmt.executeQuery("SELECT MAX(" + column + ") FROM " + sourceTable
+                + (StringUtils.hasText(where) ? " WHERE " + where : ""))) {
+                if (!rs.next()) return null;
+                String value = rs.getString(1);
+                return StringUtils.hasText(value) ? value.trim() : null;
             }
-            String value = rs.getString(1);
-            return StringUtils.hasText(value) ? value.trim() : null;
         }
     }
 

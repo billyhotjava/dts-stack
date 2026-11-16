@@ -20,10 +20,22 @@ final class ApiExecutionWorkers implements AutoCloseable {
     }
 
     static final class Control {
+        private final Long executionId;
         private Thread worker;
         private ApiHttpException stop;
         private boolean committing;
         private boolean finished;
+
+        Control() { this(null); }
+
+        Control(Long executionId) { this.executionId = executionId; }
+
+        synchronized String phase() {
+            if (finished) return "FINISHING";
+            if (committing) return "COMMITTING";
+            if (stop != null) return "STOP_REQUESTED";
+            return worker == null ? "STARTING" : "RUNNING";
+        }
 
         synchronized void attach() {
             worker = Thread.currentThread();
@@ -69,10 +81,17 @@ final class ApiExecutionWorkers implements AutoCloseable {
             }, new ThreadPoolExecutor.AbortPolicy());
     }
 
-    ApiIngestionResult execute(Long taskId, Duration timeout, Work work) throws Exception {
+    ApiIngestionExecutor.WorkerFact observe(Long taskId, Long executionId) {
+        Control control = active.get(taskId);
+        String phase = control != null && java.util.Objects.equals(control.executionId, executionId)
+            ? control.phase() : "UNKNOWN";
+        return new ApiIngestionExecutor.WorkerFact("LOCAL_PROCESS", executionId, phase, java.time.Instant.now());
+    }
+
+    ApiIngestionResult execute(Long taskId, Long executionId, Duration timeout, Work work) throws Exception {
         long timeoutMillis = timeout.toMillis();
         if (timeoutMillis <= 0L) throw new IllegalArgumentException("API 执行超时至少为1毫秒");
-        Control control = new Control();
+        Control control = new Control(executionId);
         if (active.putIfAbsent(taskId, control) != null)
             throw new IllegalStateException("API 入湖任务仍有工作线程执行或收尾，请稍后重试");
         CompletableFuture<ApiIngestionResult> completed = new CompletableFuture<>();

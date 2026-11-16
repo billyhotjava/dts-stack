@@ -34,6 +34,8 @@ export default function AccessDataFactsPanel({ taskId }: { taskId: number }) {
 	}, [load]);
 	const attempt = facts?.latestAttempt;
 	const committed = facts?.lastCommittedBatch;
+	const worker = facts?.apiWorker;
+	const workerPhase = worker?.executionId === attempt?.id ? worker?.phase : undefined;
 	const display = executionStatusPresentation(attempt?.status);
 	const targetChanged =
 		facts?.configuredTarget.ownership === "MODEL_DEPLOYED" &&
@@ -89,6 +91,12 @@ export default function AccessDataFactsPanel({ taskId }: { taskId: number }) {
 									.join("、") || "未记录"}
 							</Descriptions.Item>
 						</Descriptions>
+						{workerPhase === "STOP_REQUESTED" && (
+							<Alert type="warning" showIcon message="本次运行正在等待底层操作停止，结束后才能再次执行。" />
+						)}
+						{workerPhase === "COMMITTING" && (
+							<Alert type="info" showIcon message="本次运行正在确认数据提交结果，请等待完成。" />
+						)}
 						{committed && committed.referenceStatus !== "KNOWN" && (
 							<Alert type="warning" showIcon message="历史批次的原接入配置或批次身份不完整，使用前需要核查。" />
 						)}

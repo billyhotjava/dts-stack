@@ -31,6 +31,12 @@ export type IngestionFacts = {
 	observedAt: string;
 	configuredTarget: IngestionTargetFact;
 	latestAttempt: IngestionAttemptFact | null;
+	apiWorker?: {
+		scope: "LOCAL_PROCESS";
+		executionId: number | null;
+		phase: "UNKNOWN" | "STARTING" | "RUNNING" | "STOP_REQUESTED" | "COMMITTING" | "FINISHING";
+		observedAt: string;
+	};
 	lastCommittedBatch: {
 		execution: IngestionAttemptFact;
 		referenceStatus: "KNOWN" | "INCOMPLETE" | "UNAVAILABLE";

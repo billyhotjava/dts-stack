@@ -22,12 +22,15 @@ public class IngestionFactsService {
     private final IngestionTaskRepository tasks;
     private final IngestionExecutionRepository executions;
     private final IngestionTaskRevisionRepository revisions;
+    private final com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor apiExecutions;
 
     public IngestionFactsService(IngestionTaskRepository tasks, IngestionExecutionRepository executions,
-                                 IngestionTaskRevisionRepository revisions) {
+                                 IngestionTaskRevisionRepository revisions,
+                                 com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor apiExecutions) {
         this.tasks = tasks;
         this.executions = executions;
         this.revisions = revisions;
+        this.apiExecutions = apiExecutions;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -44,7 +47,8 @@ public class IngestionFactsService {
         var latest = executions.findLatestFactAttempt(taskId, environment, PageRequest.of(0, 1)).stream().findFirst().orElse(null);
         var committed = executions.findLatestCommittedFact(taskId, environment, PageRequest.of(0, 1)).stream().findFirst().orElse(null);
         return new Facts(1, taskId, task.getStatus(), Instant.now(), configured,
-            latest == null ? null : attempt(latest), committed == null ? null : committed(committed));
+            latest == null ? null : attempt(latest), committed == null ? null : committed(committed),
+            apiExecutions.workerFact(taskId, latest == null ? null : latest.getId()));
     }
 
     private Attempt attempt(IngestionExecution execution) {
@@ -102,7 +106,8 @@ public class IngestionFactsService {
     }
 
     public record Facts(int schemaVersion, long taskId, String taskStatus, Instant observedAt, Target configuredTarget,
-                        Attempt latestAttempt, CommittedBatch lastCommittedBatch) {}
+                        Attempt latestAttempt, CommittedBatch lastCommittedBatch,
+                        com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor.WorkerFact apiWorker) {}
     public record Attempt(long id, String executionId, String batchId, String status, Instant createdAt,
                           Instant startTime, Instant endTime, Long rowsRead, Long rowsWritten,
                           Long taskRevisionId, String failureCategory) {}
