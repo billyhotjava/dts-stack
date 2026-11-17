@@ -53,15 +53,59 @@ class ModelWorkbenchCatalogQueryServiceTest {
 
         CatalogPage result = service.query(
             "default",
-            new CatalogQuery(1, 10, "  Date  ", planId, domainId, "dimension", Layer.DWD, "draft")
+            new CatalogQuery(1, 10, "  Date  ", planId, domainId, "dimension", Layer.DWD, null)
         );
 
         assertThat(result).isSameAs(expected);
         ArgumentCaptor<CatalogQuery> query = ArgumentCaptor.forClass(CatalogQuery.class);
         verify(repository).page(eq("default"), eq(Set.of(domainId)), query.capture());
         assertThat(query.getValue()).isEqualTo(
-            new CatalogQuery(1, 10, "Date", planId, domainId, "DIMENSION", Layer.DWD, "DRAFT")
+            new CatalogQuery(1, 10, "Date", planId, domainId, "DIMENSION", Layer.DWD, null)
         );
+    }
+
+    @Test
+    void filtersComputedProgressBeforeCountingAndPagingAcrossCatalogWindows() {
+        UUID domain=UUID.randomUUID();
+        when(domainReadAccess.visibleDomainIds()).thenReturn(Set.of(domain));
+        var delivery=org.mockito.Mockito.mock(ModelDeliveryStatusQueryService.class);
+        var progress=org.mockito.Mockito.mock(ModelCurrentProgressQueryService.class);
+        var actors=org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.class);
+        ReflectionTestUtils.setField(service,"delivery",delivery);
+        ReflectionTestUtils.setField(service,"progress",progress);
+        ReflectionTestUtils.setField(service,"actors",actors);
+        var entries=new java.util.ArrayList<ModelWorkbenchCatalogContract.CatalogEntry>();
+        for(int i=0;i<101;i++) entries.add(new ModelWorkbenchCatalogContract.CatalogEntry(
+            ModelWorkbenchCatalogContract.EntryKind.MODEL_SPEC,UUID.randomUUID(),"model"+i,"code",null,domain,"SOURCE","ODS","PUBLISHED",1));
+        when(repository.page(eq("default"),eq(Set.of(domain)),org.mockito.ArgumentMatchers.any())).thenAnswer(call->{
+            CatalogQuery query=call.getArgument(2);
+            assertThat(query.status()).isNull();
+            return new CatalogPage(query.page()==0?entries.subList(0,100):entries.subList(100,101),101,query.page(),100,2);
+        });
+        when(delivery.workbenchSummaries(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList(),org.mockito.ArgumentMatchers.isNull())).thenAnswer(call->{
+            List<UUID> ids=call.getArgument(2);
+            return ids.stream().map(id->new ModelDeliveryStatusQueryService.WorkbenchSummaryView(id,1,"hash","OK",null,null,"OK",null,List.of())).toList();
+        });
+        when(progress.current(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList())).thenAnswer(call->{
+            List<ModelCurrentProgressQueryService.Request> requests=call.getArgument(2);
+            var states=new java.util.HashMap<UUID,ModelCurrentProgress>();
+            for(var request:requests) states.put(request.modelSpecId(),new ModelCurrentProgress(
+                entries.getFirst().id().equals(request.modelSpecId())||entries.getLast().id().equals(request.modelSpecId())
+                    ? ModelCurrentProgress.State.READY : ModelCurrentProgress.State.NOT_READY,"CODE","message",null,null,List.of(),null));
+            return states;
+        });
+        var result=service.query("default",new CatalogQuery(1,1,null,null,null,null,null,"ready"));
+        assertThat(result.totalElements()).isEqualTo(2);
+        assertThat(result.totalPages()).isEqualTo(2);
+        assertThat(result.content()).containsExactly(entries.getLast());
+        org.mockito.Mockito.verify(progress,org.mockito.Mockito.times(2)).current(eq("default"),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.anyList());
+    }
+
+    @Test
+    void rejectsDefinitionStatusAsAUserFacingProgressFilter() {
+        assertThatThrownBy(()->service.query("default",new CatalogQuery(0,10,null,null,null,null,null,"DRAFT")))
+            .isInstanceOf(ModelSpecException.class);
+        org.mockito.Mockito.verifyNoInteractions(repository);
     }
 
     @Test

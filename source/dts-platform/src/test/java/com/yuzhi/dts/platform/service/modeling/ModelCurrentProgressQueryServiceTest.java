@@ -57,6 +57,13 @@ class ModelCurrentProgressQueryServiceTest {
   assertThat(result.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
   assertThat(result.reasonCode()).isEqualTo("MODEL_PROGRESS_READ_FAILED");
  }
+ @Test void ingestionHttpFailureIsExplicitRatherThanReusingAnOldSuccess() {
+  when(facts.roots(eq(TENANT),anyList())).thenReturn(Map.of(ods,root(ods,true)));
+  when(facts.observations(eq(TENANT),eq("dev"),anyList())).thenThrow(new org.springframework.web.client.ResourceAccessException("offline"));
+  var result=service.current(TENANT,"dev",List.of(request(ods))).get(ods);
+  assertThat(result.state()).isEqualTo(ModelCurrentProgress.State.NEEDS_ATTENTION);
+  assertThat(result.reasonCode()).isEqualTo("MODEL_PROGRESS_READ_FAILED");
+ }
  @Test void unexpectedFailurePropagatesRatherThanBecomingEmpty() {
   when(facts.roots(eq(TENANT),anyList())).thenThrow(new IllegalStateException("contract"));
   assertThatThrownBy(()->service.current(TENANT,"dev",List.of(request(ods)))).hasMessage("contract");

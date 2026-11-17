@@ -18,35 +18,45 @@ import java.util.UUID;
 public class OdsIngestionEvidenceRepository {
     private final JdbcTemplate jdbc;
 
-    public OdsIngestionEvidenceRepository(JdbcTemplate jdbc) {
+    private final com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient ingestion;
+
+    public OdsIngestionEvidenceRepository(JdbcTemplate jdbc, com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient ingestion) {
         this.jdbc = jdbc;
+        this.ingestion = ingestion;
     }
 
     public record Pending(
             UUID id, String tenant, UUID model, UUID version, Long oid, String fingerprint) {}
 
-    public List<Pending> next(UUID after) {
-        return jdbc.query(
-                """
-select t.* from modeling_ods_target t where t.object_id is not null and (t.data_state in ('WAITING_INGESTION','EXISTING_UNVERIFIED')
- or (t.data_state in ('READY_INGESTED','READY_EMPTY','READY_CONFIRMED')
-  and exists(select 1 from (%s) batch where lower(batch.status)='success'
-    and not exists(select 1 from modeling_ods_ingestion_evidence proof where proof.target_id=t.id
-      and proof.physical_version=t.physical_version and proof.execution_id=batch.id))))
- and (?::uuid is null or t.id>?::uuid)
- and not exists(select 1 from modeling_ods_generation_fence f where f.tenant_id=t.tenant_id and f.model_spec_id=t.model_spec_id and f.suspended)
- order by t.id limit 1
-""".formatted(OdsCurrentBatchSql.LATEST),
-                (r, n) ->
-                        new Pending(
-                                r.getObject("id", UUID.class),
-                                r.getString("tenant_id"),
-                                r.getObject("model_spec_id", UUID.class),
-                                r.getObject("physical_version", UUID.class),
-                                r.getObject("object_id", Long.class),
-                                r.getString("schema_fingerprint")),
-                after,
-                after);
+    public record Window(UUID cursor, List<Pending> pending) {}
+
+    /** One service batch per tick; skip already receipted targets without a per-target HTTP call. */
+    public Window next(UUID after) {
+        var scopes = jdbc.query("""
+            select t.* from modeling_ods_target t where t.object_id is not null
+             and t.data_state in ('WAITING_INGESTION','EXISTING_UNVERIFIED','READY_INGESTED','READY_EMPTY','READY_CONFIRMED')
+             and (?::uuid is null or t.id>?::uuid)
+             and not exists(select 1 from modeling_ods_generation_fence f
+                 where f.tenant_id=t.tenant_id and f.model_spec_id=t.model_spec_id and f.suspended)
+             order by t.id limit 100
+            """, (row,index) -> OdsCurrentBatchSql.scope(row),after,after);
+        if (scopes.isEmpty()) return new Window(null,List.of());
+        String observations = ingestion.observations(scopes);
+        var pending = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
+            select t.* from modeling_ods_target t where t.id in (:ids)
+             and (t.data_state in ('WAITING_INGESTION','EXISTING_UNVERIFIED')
+              or (t.data_state in ('READY_INGESTED','READY_EMPTY','READY_CONFIRMED')
+               and exists(select 1 from (%s) batch where lower(batch.status)='success'
+                 and not exists(select 1 from modeling_ods_ingestion_evidence proof where proof.target_id=t.id
+                   and proof.physical_version=t.physical_version and proof.execution_id=batch.id))))
+             order by t.id limit 1
+            """.formatted(OdsCurrentBatchSql.LATEST),
+            java.util.Map.of("ids",scopes.stream().map(com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient.ObservationScope::scopeId).toList(),
+                "observations",observations),
+            (row,index) -> new Pending(row.getObject("id",UUID.class),row.getString("tenant_id"),
+                row.getObject("model_spec_id",UUID.class),row.getObject("physical_version",UUID.class),
+                row.getObject("object_id",Long.class),row.getString("schema_fingerprint")));
+        return new Window(pending.isEmpty() ? scopes.getLast().scopeId() : pending.getFirst().id(),pending);
     }
 
     @Transactional

@@ -42,7 +42,7 @@ import {
 	loadAccessPlanBootstrap,
 	loadAccessPlanEdit,
 	loadAccessPlanInitialization,
-	MODEL_TARGET_ARCHIVED_MESSAGE,
+	MODEL_TARGET_UNAVAILABLE_MESSAGE,
 	resolveUserClassificationRank,
 	safeAccessPlanErrorMessage,
 	saveAccessPlan,
@@ -102,8 +102,8 @@ describe("safeAccessPlanErrorMessage", () => {
 		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
 			"该任务关联的模型仍在使用，不能改为新建目标表；模型归档后才可以解除关联，或改选其他模型表",
 		);
-		expect(safeAccessPlanErrorMessage(new Error(MODEL_TARGET_ARCHIVED_MESSAGE), "保存失败")).toBe(
-			MODEL_TARGET_ARCHIVED_MESSAGE,
+		expect(safeAccessPlanErrorMessage(new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE), "保存失败")).toBe(
+			MODEL_TARGET_UNAVAILABLE_MESSAGE,
 		);
 	});
 

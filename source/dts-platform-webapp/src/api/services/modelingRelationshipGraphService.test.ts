@@ -8,6 +8,7 @@ import {
 const apiMocks = vi.hoisted(() => ({
 	getGraph: vi.fn(),
 	listPlans: vi.fn(),
+    summaries: vi.fn(),
 }));
 
 vi.mock("../warehousePlanApi", () => ({
@@ -15,9 +16,12 @@ vi.mock("../warehousePlanApi", () => ({
 	listWarehousePlans: apiMocks.listPlans,
 }));
 
+vi.mock("../modelDeliveryStatusApi", () => ({getModelWorkbenchSummaries:apiMocks.summaries}));
+
 beforeEach(() => {
 	apiMocks.getGraph.mockReset();
 	apiMocks.listPlans.mockReset();
+    apiMocks.summaries.mockReset().mockResolvedValue([]);
 });
 
 describe("modelingRelationshipGraphService", () => {
@@ -26,8 +30,17 @@ describe("modelingRelationshipGraphService", () => {
 
 		await loadModelingRelationshipGraph("plan-1", { view: "standards", query: "  客户  ", cursor: "cursor-1" });
 
-		expect(apiMocks.getGraph).toHaveBeenCalledWith("plan-1", { limit: 500 });
+		expect(apiMocks.getGraph).toHaveBeenCalledWith("plan-1", { limit: 500, cursor: "cursor-1" });
 	});
+
+    it("hydrates model readiness in bounded batches instead of displaying definition status", async () => {
+        apiMocks.getGraph.mockResolvedValue({planId:"plan-1",nodes:[{id:"model:1",kind:"MODEL",label:"模型",status:"PUBLISHED",route:"/modeling/workbench?assetId=model-1&revision=1"}],edges:[],truncated:false});
+        const progress={state:"NOT_READY",message:"请配置接入任务",upstreams:[]};
+        apiMocks.summaries.mockResolvedValue([{modelSpecId:"model-1",progress}]);
+        const graph=await loadModelingRelationshipGraph("plan-1",{view:"models"});
+        expect(apiMocks.summaries).toHaveBeenCalledWith(["model-1"]);
+        expect(graph.nodes[0].progress).toEqual(progress);
+    });
 
 	it("translates the canonical backend legacy detail route into the new modeling workspace", () => {
 		expect(

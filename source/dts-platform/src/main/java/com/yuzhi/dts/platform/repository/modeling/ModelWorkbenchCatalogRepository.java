@@ -126,10 +126,6 @@ public class ModelWorkbenchCatalogRepository {
             where.append(" and layer = ?");
             arguments.add(query.layer().name());
         }
-        if (query.status() != null) {
-            where.append(" and status = ?");
-            arguments.add(query.status());
-        }
         return new SqlQuery(sql, where.toString(), List.copyOf(arguments));
     }
 

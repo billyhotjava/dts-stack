@@ -1,0 +1,159 @@
+{
+  "repository": "/opt/prod/s10/s10-stack",
+  "worktree": "/tmp/s109-f2-f3-review-fix",
+  "indexSha": "73365c42e0f08226e7491a072347662d53625ba8",
+  "results": [
+    {
+      "target": "ModelProgressObservationRepository",
+      "risk": "LOW",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": null
+    },
+    {
+      "target": "OdsCurrentBatchSql",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+    },
+    {
+      "target": "OdsPreparationRepository",
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 6,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": null
+    },
+    {
+      "target": "OdsIngestionEvidenceRepository",
+      "risk": "LOW",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": null
+    },
+    {
+      "target": "OdsIngestionEvidenceClient",
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 6,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": null
+    },
+    {
+      "target": "ModelWorkbenchCatalogQueryService",
+      "risk": "MEDIUM",
+      "summary": {
+        "direct": 6,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": null
+    },
+    {
+      "target": "ModelWorkbenchCatalogRepository",
+      "risk": "LOW",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": null
+    },
+    {
+      "target": "claimRecoverableManual",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 1
+      },
+      "riskNote": null
+    },
+    {
+      "target": "loadModelingOverviewProjection",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "riskNote": null
+    },
+    {
+      "target": "projectModelingRelationshipGraph",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": null
+    },
+    {
+      "target": "loadModelingRelationshipGraph",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 0,
+        "modules_affected": 2
+      },
+      "riskNote": null
+    },
+    {
+      "target": "useAccessPlanWizard",
+      "risk": "LOW",
+      "summary": {
+        "direct": 1,
+        "processes_affected": 1,
+        "modules_affected": 1
+      },
+      "riskNote": null
+    },
+    {
+      "target": "ModelTargetBindingPicker",
+      "risk": "LOW",
+      "summary": {
+        "direct": 2,
+        "processes_affected": 1,
+        "modules_affected": 2
+      },
+      "riskNote": null
+    },
+    {
+      "target": "ModelStatus",
+      "risk": "UNKNOWN",
+      "summary": {
+        "direct": 0,
+        "processes_affected": 0,
+        "modules_affected": 0
+      },
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+    }
+  ],
+  "additionalWarnings": [
+    {
+      "target": "PlanOperationalRunRepository",
+      "risk": "HIGH",
+      "direct": 17
+    },
+    {
+      "target": "ModelSpecContract",
+      "risk": "CRITICAL",
+      "direct": 118
+    }
+  ]
+}

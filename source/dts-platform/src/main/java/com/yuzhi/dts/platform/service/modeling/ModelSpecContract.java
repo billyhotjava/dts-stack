@@ -371,11 +371,9 @@ public final class ModelSpecContract {
         TENANT,
     }
 
+    /** Definition publication only; user-facing readiness is ModelCurrentProgress.State. */
     public enum ModelStatus {
         DRAFT,
-        DESIGNING,
-        VALIDATING,
-        READY_TO_PUBLISH,
         PUBLISHED,
     }
 

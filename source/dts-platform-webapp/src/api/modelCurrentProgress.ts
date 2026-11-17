@@ -18,3 +18,11 @@ export type ModelCurrentProgress = {
 	}>;
 	observedAt: string | null;
 };
+
+export const MODEL_CURRENT_PROGRESS_LABELS: Record<ModelCurrentProgressState, string> = {
+    NOT_READY: "未就绪", PROCESSING: "处理中", READY: "已就绪", NEEDS_ATTENTION: "需处理",
+};
+
+export function modelCurrentProgressLabel(state: ModelCurrentProgressState | null | undefined): string {
+    return state ? MODEL_CURRENT_PROGRESS_LABELS[state] || "需处理" : "需处理";
+}

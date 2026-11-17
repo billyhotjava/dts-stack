@@ -39,14 +39,11 @@ public class OdsIngestionReadinessReconciler {
             fixedDelayString = "${dts.modeling.ods-readiness-delay-ms:10000}",
             initialDelayString = "${dts.modeling.ods-readiness-initial-delay-ms:30000}")
     public synchronized void reconcile() {
-        var next = receipts.next(cursor);
-        if (next.isEmpty()) {
-            cursor = null;
-            return;
-        }
-        var pending = next.getFirst();
-        cursor = pending.id();
         try {
+            var next = receipts.next(cursor);
+            cursor = next.cursor();
+            if (next.pending().isEmpty()) return;
+            var pending = next.pending().getFirst();
             var proof = ingestion.latest(pending.model(), pending.version(), pending.oid());
             if (proof == null
                     || !proof.found()
@@ -79,9 +76,8 @@ public class OdsIngestionReadinessReconciler {
                         checksum);
         } catch (Exception failure) {
             LOG.warn(
-                    "event=ods_readiness_deferred model={} physicalVersion={} reason={}",
-                    pending.model(),
-                    pending.version(),
+                    "event=ods_readiness_deferred cursor={} reason={}",
+                    cursor,
                     failure instanceof ModelReleaseCandidateException typed
                             ? typed.code()
                             : "ODS_READINESS_PROOF_UNAVAILABLE");

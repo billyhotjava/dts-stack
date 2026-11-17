@@ -1,3 +1,4 @@
+import { modelCurrentProgressLabel } from "@/api/modelCurrentProgress";
 import {filterRelationshipGraph,type RelationshipFilters} from "./relationshipGraphFilters";
 import type {
 	ModelingRelationshipGraph,
@@ -57,7 +58,7 @@ const normalizedText = (value: unknown) =>
 		.toLocaleLowerCase();
 
 const matches = (node: ModelingRelationshipGraph["nodes"][number], query: string) =>
-	normalizedText(`${node.label} ${node.status || ""} ${kindLabel[node.kind]}`).includes(query);
+	normalizedText(`${node.label} ${node.kind === "MODEL" ? modelCurrentProgressLabel(node.progress?.state) : node.status || ""} ${kindLabel[node.kind]}`).includes(query);
 
 const stableEdgeKey = (edge: ModelingRelationshipGraphEdge) => `${edge.kind}:${edge.source}:${edge.target}`;
 
@@ -102,8 +103,8 @@ export function projectModelingRelationshipGraph(
 				id: node.id,
 				name: node.label,
 				kind: kindLabel[node.kind],
-				type: node.status ? statusLabel(node.status) : "状态未提供",
-				status: node.status || undefined,
+				type: node.kind === "MODEL" ? modelCurrentProgressLabel(node.progress?.state) : node.status ? statusLabel(node.status) : "状态未提供",
+				status: node.kind === "MODEL" ? node.progress?.state || "NEEDS_ATTENTION" : node.status || undefined,
 			};
 		})
 		.filter((node): node is ProjectedRelationshipNode => node !== null);

@@ -8,7 +8,6 @@ import {
 	type ModelIngestionTarget,
 } from "@/api/modelIngestionTargetApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
-import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatDateTime } from "@/utils/format";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { type ModelFieldLabels, modelFieldLabels } from "./shared/modelTargetFileColumns";
@@ -113,14 +112,14 @@ export function ModelTargetBindingPicker({
 	// The existing wizard validation flag also prevents saving a binding whose model has been deleted.
 	useEffect(() => {
 		if (listState !== "ready") return;
-		if (Boolean(form.getFieldValue("modelTargetArchived")) !== missingBinding)
-			form.setFieldsValue({ modelTargetArchived: missingBinding });
+		if (Boolean(form.getFieldValue("modelTargetUnavailable")) !== missingBinding)
+			form.setFieldsValue({ modelTargetUnavailable: missingBinding });
 	}, [form, listState, missingBinding]);
 	const clearBinding = () => {
 		request.current++;
 		setBusy(false);
 		setFailure("");
-		form.setFieldsValue({ modelTarget: undefined, modelTargetArchived: false });
+		form.setFieldsValue({ modelTarget: undefined, modelTargetUnavailable: false });
 		onLabelsChange?.({});
 	};
 	const available = models;
@@ -128,7 +127,7 @@ export function ModelTargetBindingPicker({
 	for (const model of available) names.set(model.name, (names.get(model.name) || 0) + 1);
 	const baseOptions = available.map((model) => ({
 		value: model.id,
-		label: `${model.name} · ${model.id === boundModelId && newerDefinition ? `写入 r${binding?.modelRevision} · 当前定义 r${model.revision}` : `r${model.revision}`} · ${statusLabel(model.status)}${(names.get(model.name) || 0) > 1 ? ` · 更新于 ${formatDateTime(model.updatedAt)}` : ""}`,
+		label: `${model.name} · ${model.id === boundModelId && newerDefinition ? `写入 r${binding?.modelRevision} · 当前定义 r${model.revision}` : `r${model.revision}`}${(names.get(model.name) || 0) > 1 ? ` · 更新于 ${formatDateTime(model.updatedAt)}` : ""}`,
 		disabled: false,
 	}));
 	const labels = new Map<string, number>();

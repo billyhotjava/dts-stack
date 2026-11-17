@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
 import com.yuzhi.dts.platform.service.modeling.ModelOdsIngestionObservation;
+import com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
@@ -11,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Bounded read projection over canonical ledgers; never copies or changes ingestion history. */
+/** Bounded read projection over model ledgers and read-only ingestion service observations. */
 @Repository
 public class ModelProgressObservationRepository {
     public static final int MAX_MODELS = 500;
@@ -22,8 +23,11 @@ public class ModelProgressObservationRepository {
 
     private final NamedParameterJdbcTemplate jdbc;
 
-    public ModelProgressObservationRepository(JdbcTemplate jdbc) {
+    private final OdsIngestionEvidenceClient ingestion;
+
+    public ModelProgressObservationRepository(JdbcTemplate jdbc, OdsIngestionEvidenceClient ingestion) {
         this.jdbc = new NamedParameterJdbcTemplate(jdbc);
+        this.ingestion = ingestion;
     }
 
     public Map<UUID, Root> roots(String tenantId, List<UUID> ids) {
@@ -47,13 +51,17 @@ public class ModelProgressObservationRepository {
     public Map<UUID, ModelOdsIngestionObservation> observations(String tenantId, String environment, List<UUID> ids) {
         requireWindow(ids);
         if (ids.isEmpty()) return Map.of();
+        var scopes = roots(tenantId, ids).values().stream().filter(Root::ods)
+            .map(root -> new OdsIngestionEvidenceClient.ObservationScope(root.id(),root.id(),environment,null)).toList();
+        if (scopes.isEmpty()) return Map.of();
+        String observations = ingestion.observations(scopes);
         String taskPin = pin("task.binding");
         String executionPin = pin("run.binding");
         String sql = """
             select s.id,coalesce(t.identifier,s.name) as table_name,
                    case when run.id is not null and not exists(select 1 from modeling_ods_ingestion_evidence proof
                        where proof.target_id=t.id and proof.physical_version=t.physical_version and proof.object_id=t.object_id
-                         and proof.execution_id=run.id and proof.effective_checksum=run.execution_checksum)
+                         and proof.execution_id=run.id and proof.effective_checksum=run.effective_config_checksum)
                      then 'WAITING_INGESTION' else t.data_state end as data_state,
                    coalesce(i.model_revision=s.revision and i.model_checksum=s.current_checksum
                        and t.object_id is not null and %1$s,false) as current_structure,
@@ -62,9 +70,9 @@ public class ModelProgressObservationRepository {
                    case when %3$s then run.task_id else task.id end as task_id,
                    coalesce((%2$s) or (%3$s),false) as current_binding,
                    run.id as execution_id,coalesce(%3$s,false) as current_execution,
-                   coalesce(run.sealed and run.execution_checksum=run.revision_checksum,false) as sealed,
+                   coalesce(run.sealed and run.effective_config_checksum=run.revision_checksum,false) as sealed,
                    run.sync_mode,run.status,run.rows_read,run.rows_written,run.rows_failed,
-                   coalesce(run.error_message like '%%value too long%%',false) as overflow,run.end_time
+                   coalesce(run.overflow,false) as overflow,run.end_time
               from modeling_model_spec s
               left join modeling_model_implementation i
                 on i.tenant_id=s.tenant_id and i.model_spec_id=s.id and i.status='ACTIVE'
@@ -77,32 +85,17 @@ public class ModelProgressObservationRepository {
                        ot.updated_at desc,ot.id
                    limit 1
               ) t on true
-              left join lateral (
-                  select it.id,it.destination_config->'modelTarget' as binding
-                    from ingestion_task it
-                   where lower(it.status)<>'deleted'
-                     and it.destination_config#>>'{modelTarget,modelSpecId}'=s.id::text
-                     and it.destination_config#>>'{modelTarget,environment}'=:environment
-                   order by it.last_modified_date desc,it.id desc limit 1
-              ) task on true
-              left join lateral (
-                  select e.id,e.task_id,e.status,e.rows_read,e.rows_written,e.rows_failed,e.error_message,e.end_time,
-                         e.effective_config_checksum as execution_checksum,
-                         r.effective_config_checksum as revision_checksum,
-                         r.runtime_snapshot is not null and r.runtime_snapshot_iv is not null as sealed,
-                         r.task_snapshot->>'syncMode' as sync_mode,
-                         r.task_snapshot#>'{destinationConfig,modelTarget}' as binding
-                    from ingestion_execution e
-                    join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
-                   where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=s.id::text
-                     and r.task_snapshot#>>'{destinationConfig,modelTarget,environment}'=:environment
-                   order by e.id desc limit 1
-              ) run on true
+              left join jsonb_to_recordset(cast(:observations as jsonb)) fact("scopeId" uuid,task jsonb,latest jsonb)
+                on fact."scopeId"=s.id
+              left join lateral jsonb_to_record(fact.task) task(id bigint,binding jsonb) on true
+              left join lateral jsonb_to_record(fact.latest) run(id bigint,task_id bigint,status text,rows_read bigint,
+                rows_written bigint,rows_failed bigint,end_time timestamptz,effective_config_checksum text,
+                revision_checksum text,sealed boolean,sync_mode text,binding jsonb,overflow boolean) on true
              where s.tenant_id=:tenant and s.id in (:ids) and s.contract_version=2
                and s.model_type='SOURCE' and s.layer='ODS' and s.import_reset_id is null
             """.formatted(candidate(null), taskPin, executionPin);
         Map<UUID, ModelOdsIngestionObservation> result = new LinkedHashMap<>();
-        jdbc.query(sql, Map.of("tenant", tenantId, "environment", environment, "ids", ids), r -> {
+        jdbc.query(sql, Map.of("tenant", tenantId, "environment", environment, "ids", ids, "observations", observations), r -> {
             UUID id = r.getObject("id", UUID.class);
             result.put(id, new ModelOdsIngestionObservation(id, r.getString("table_name"), r.getString("data_state"),
                 r.getBoolean("current_structure"), r.getBoolean("suspended"),

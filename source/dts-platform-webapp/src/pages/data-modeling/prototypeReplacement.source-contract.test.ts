@@ -250,7 +250,8 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(catalogList).toContain("全部状态");
 		expect(catalogList).toContain("全部数据域");
 		expect(catalogList).not.toContain("planId.slice(0, 8)");
-		expect(catalogList).toContain("statusLabel(status)");
+		expect(catalogList).toContain("MODEL_CURRENT_PROGRESS_LABELS[status]");
+        expect(catalogList).not.toContain("statusLabel(row.status)");
 		expect(modeling).not.toMatch(/ModelWorkbenchCatalogPanel|WorkbenchCatalogTree|buildWorkbenchCatalogGroups/);
 		expect(catalogList).toMatch(/ModelWorkbenchCreateMenu|新建模型/);
 		expect(catalogList).not.toContain("进入目录编辑器");

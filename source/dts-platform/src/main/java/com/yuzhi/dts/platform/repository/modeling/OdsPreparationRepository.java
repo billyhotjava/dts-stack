@@ -15,8 +15,11 @@ import java.util.UUID;
 public class OdsPreparationRepository {
     private final JdbcTemplate jdbc;
 
-    public OdsPreparationRepository(JdbcTemplate jdbc) {
+    private final com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient ingestion;
+
+    public OdsPreparationRepository(JdbcTemplate jdbc, com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient ingestion) {
         this.jdbc = jdbc;
+        this.ingestion = ingestion;
     }
 
     public record Target(
@@ -128,7 +131,16 @@ select t.*, %s as owner_archived
     public java.util.Set<UUID> unconfirmedIngestion(String tenant, String executionKey, List<UUID> modelIds) {
         if(modelIds.isEmpty()) return java.util.Set.of();
         if(modelIds.size()>500) throw new IllegalArgumentException("ODS target window exceeds 500");
-        return java.util.Set.copyOf(new NamedParameterJdbcTemplate(jdbc).query(
+        var parameters = new java.util.HashMap<String,Object>(Map.of("tenant",tenant,"executionKey",executionKey,"models",modelIds));
+        var named = new NamedParameterJdbcTemplate(jdbc);
+        var scopes = named.query("""
+            select t.* from modeling_ods_target t
+              join modeling_model_spec s on s.id=t.model_spec_id and s.tenant_id=t.tenant_id
+             where t.tenant_id=:tenant and t.execution_target_key=:executionKey and t.model_spec_id in (:models)
+               and t.object_id is not null
+            """, parameters, (row,index) -> OdsCurrentBatchSql.scope(row));
+        parameters.put("observations",ingestion.observations(scopes));
+        return java.util.Set.copyOf(named.query(
             """
             select t.model_spec_id from modeling_ods_target t
               join modeling_model_spec s on s.id=t.model_spec_id and s.tenant_id=t.tenant_id
@@ -143,7 +155,7 @@ select t.*, %s as owner_archived
                  and batch.binding->>'implementationRevision'=i.implementation_revision::text
                  and batch.binding->>'implementationChecksum'=i.current_implementation_checksum,false)))
             """.formatted(OdsCurrentBatchSql.LATEST,OdsCurrentBatchSql.RECEIPTED),
-            Map.of("tenant",tenant,"executionKey",executionKey,"models",modelIds),
+            parameters,
             (row,index)->row.getObject(1,UUID.class)));
     }
 

@@ -277,6 +277,7 @@ export type WarehousePlanRelationshipGraphNode = {
 	label: string;
 	status?: string | null;
 	route?: string | null;
+	progress?: import("./modelCurrentProgress").ModelCurrentProgress | null;
 };
 
 export type WarehousePlanRelationshipGraphEdge = {

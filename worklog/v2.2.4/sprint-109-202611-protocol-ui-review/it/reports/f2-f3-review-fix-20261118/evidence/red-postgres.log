@@ -1,0 +1,514 @@
+Note: Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+Note: Hibernate compile-time tooling 6.6.13.Final
+[INFO] Scanning for projects...
+[WARNING]
+[WARNING] Some problems were encountered while building the effective model for com.yuzhi.dts.platform:dts-platform:jar:2.2.3-SNAPSHOT
+[WARNING] 'build.plugins.plugin.(groupId:artifactId)' must be unique but found duplicate declaration of plugin org.apache.maven.plugins:maven-compiler-plugin @ line 552, column 21
+[WARNING]
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING]
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING]
+Downloading from central: https://repo.maven.apache.org/maven2/com/google/cloud/tools/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/springframework/boot/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/gaul/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/com/diffplug/spotless/maven-metadata.xml
+Progress (1): 249 B
+Progress (2): 249 B | 708 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/springframework/boot/maven-metadata.xml (249 B at 595 B/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/com/google/cloud/tools/maven-metadata.xml (708 B at 1.7 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/sonarsource/scanner/maven/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/jacoco/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/cyclonedx/maven-metadata.xml
+Progress (1): 237 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/jacoco/maven-metadata.xml (237 B at 3.6 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/flywaydb/maven-metadata.xml
+Progress (1): 243 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/cyclonedx/maven-metadata.xml (243 B at 4.3 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/maven-metadata.xml
+Progress (1): 246 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/gaul/maven-metadata.xml (246 B at 474 B/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/jooq/maven-metadata.xml
+Progress (1): 234 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/flywaydb/maven-metadata.xml (234 B at 3.5 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/maven-metadata.xml
+Progress (1): 240 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/sonarsource/scanner/maven/maven-metadata.xml (240 B at 1.8 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/liquibase/maven-metadata.xml
+Progress (1): 255 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/maven-metadata.xml (255 B at 4.6 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/graalvm/buildtools/maven-metadata.xml
+Progress (1): 398 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/jooq/maven-metadata.xml (398 B at 6.9 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-metadata.xml
+Progress (1): 375 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/maven-metadata.xml (375 B at 6.6 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/mojo/maven-metadata.xml
+Progress (1): 394 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/liquibase/maven-metadata.xml (394 B at 6.6 kB/s)
+Progress (1): 242 B
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/graalvm/buildtools/maven-metadata.xml (242 B at 4.2 kB/s)
+Progress (1): 3.3 kB
+Progress (1): 9.3 kB
+Progress (1): 10 kB
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-metadata.xml (10 kB at 174 kB/s)
+Progress (1): 3.6 kB
+Progress (1): 9.3 kB
+Progress (1): 15 kB
+Progress (1): 19 kB
+Progress (1): 20 kB
+
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/mojo/maven-metadata.xml (20 kB at 253 kB/s)
+[INFO]
+[INFO] ----------------< com.yuzhi.dts.platform:dts-platform >-----------------
+[INFO] Building Dts Platform 2.2.3-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] 2 problems were encountered while building the effective model for org.apache.yetus:audience-annotations:jar:0.5.0 during dependency collection step for project (use -X to see details)
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-cli) @ dts-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+SLF4J(W): Class path contains multiple SLF4J providers.
+SLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@59309333]
+SLF4J(W): Found provider [org.slf4j.reload4j.Reload4jServiceProvider@5876a9af]
+SLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J(I): Actual provider is of type [ch.qos.logback.classic.spi.LogbackServiceProvider@59309333]
+[INFO] Running com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepositoryPostgresIT
+[ERROR] Tests run: 11, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 5.091 s <<< FAILURE! -- in com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepositoryPostgresIT
+[ERROR] com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepositoryPostgresIT.platformProgressDoesNotRequireIngestionPrivateTables -- Time elapsed: 0.639 s <<< ERROR!
+org.springframework.jdbc.BadSqlGrammarException:
+PreparedStatementCallback; bad SQL grammar [select s.id,coalesce(t.identifier,s.name) as table_name,
+       case when run.id is not null and not exists(select 1 from modeling_ods_ingestion_evidence proof
+           where proof.target_id=t.id and proof.physical_version=t.physical_version and proof.object_id=t.object_id
+             and proof.execution_id=run.id and proof.effective_checksum=run.execution_checksum)
+         then 'WAITING_INGESTION' else t.data_state end as data_state,
+       coalesce(i.model_revision=s.revision and i.model_checksum=s.current_checksum
+           and t.object_id is not null and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+),false) as current_structure,
+       exists(select 1 from modeling_ods_generation_fence f
+           where f.tenant_id=s.tenant_id and f.model_spec_id=s.id and f.suspended) as suspended,
+       case when (run.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=run.binding->>'candidateId')) then run.task_id else task.id end as task_id,
+       coalesce(((task.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=task.binding->>'candidateId'))) or ((run.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=run.binding->>'candidateId'))),false) as current_binding,
+       run.id as execution_id,coalesce((run.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=run.binding->>'candidateId')),false) as current_execution,
+       coalesce(run.sealed and run.execution_checksum=run.revision_checksum,false) as sealed,
+       run.sync_mode,run.status,run.rows_read,run.rows_written,run.rows_failed,
+       coalesce(run.error_message like '%value too long%',false) as overflow,run.end_time
+  from modeling_model_spec s
+  left join modeling_model_implementation i
+    on i.tenant_id=s.tenant_id and i.model_spec_id=s.id and i.status='ACTIVE'
+  left join lateral (
+      select ot.* from modeling_ods_target ot
+       where ot.tenant_id=s.tenant_id and ot.model_spec_id=s.id
+       order by exists(select 1 from modeling_model_release_candidate ec
+           where ec.tenant_id=s.tenant_id and ec.plan_id=s.plan_id
+             and ec.environment=? and ec.execution_target_key=ot.execution_target_key) desc,
+           ot.updated_at desc,ot.id
+       limit 1
+  ) t on true
+  left join lateral (
+      select it.id,it.destination_config->'modelTarget' as binding
+        from ingestion_task it
+       where lower(it.status)<>'deleted'
+         and it.destination_config#>>'{modelTarget,modelSpecId}'=s.id::text
+         and it.destination_config#>>'{modelTarget,environment}'=?
+       order by it.last_modified_date desc,it.id desc limit 1
+  ) task on true
+  left join lateral (
+      select e.id,e.task_id,e.status,e.rows_read,e.rows_written,e.rows_failed,e.error_message,e.end_time,
+             e.effective_config_checksum as execution_checksum,
+             r.effective_config_checksum as revision_checksum,
+             r.runtime_snapshot is not null and r.runtime_snapshot_iv is not null as sealed,
+             r.task_snapshot->>'syncMode' as sync_mode,
+             r.task_snapshot#>'{destinationConfig,modelTarget}' as binding
+        from ingestion_execution e
+        join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+       where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=s.id::text
+         and r.task_snapshot#>>'{destinationConfig,modelTarget,environment}'=?
+       order by e.id desc limit 1
+  ) run on true
+ where s.tenant_id=? and s.id in (?) and s.contract_version=2
+   and s.model_type='SOURCE' and s.layer='ODS' and s.import_reset_id is null
+]
+	at org.springframework.jdbc.support.SQLStateSQLExceptionTranslator.doTranslate(SQLStateSQLExceptionTranslator.java:112)
+	at org.springframework.jdbc.support.AbstractFallbackSQLExceptionTranslator.translate(AbstractFallbackSQLExceptionTranslator.java:107)
+	at org.springframework.jdbc.support.AbstractFallbackSQLExceptionTranslator.translate(AbstractFallbackSQLExceptionTranslator.java:116)
+	at org.springframework.jdbc.core.JdbcTemplate.translateException(JdbcTemplate.java:1556)
+	at org.springframework.jdbc.core.JdbcTemplate.execute(JdbcTemplate.java:677)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:723)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:748)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:778)
+	at org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate.query(NamedParameterJdbcTemplate.java:199)
+	at org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate.query(NamedParameterJdbcTemplate.java:206)
+	at com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository.observations(ModelProgressObservationRepository.java:105)
+	at com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepositoryPostgresIT.platformProgressDoesNotRequireIngestionPrivateTables(ModelProgressObservationRepositoryPostgresIT.java:134)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.postgresql.util.PSQLException: ERROR: relation "ingestion_task" does not exist
+  Position: 7570
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeQuery(PgPreparedStatement.java:137)
+	at org.springframework.jdbc.core.JdbcTemplate$1.doInPreparedStatement(JdbcTemplate.java:732)
+	at org.springframework.jdbc.core.JdbcTemplate.execute(JdbcTemplate.java:658)
+	... 10 more
+
+[INFO] Running com.yuzhi.dts.platform.repository.modeling.PlanManualRecoveryPostgresIT
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.082 s <<< FAILURE! -- in com.yuzhi.dts.platform.repository.modeling.PlanManualRecoveryPostgresIT
+[ERROR] com.yuzhi.dts.platform.repository.modeling.PlanManualRecoveryPostgresIT.unconsumedManualDispatchIsNotClaimedAndTheQueryUsesTheActualGroupKey -- Time elapsed: 0.081 s <<< ERROR!
+org.springframework.jdbc.BadSqlGrammarException:
+PreparedStatementCallback; bad SQL grammar [with candidate as (
+    select d.id
+      from modeling_operational_run_dispatch d
+     where d.trigger_type = 'MANUAL'
+       and exists (select 1 from modeling_run_plan rp where rp.consumed_run_group_id = d.pipeline_run_group_id)
+       and d.cancel_requested_at is null
+       and d.recovery_request_id is null
+       and coalesce(d.last_error_code,'') not in ('DBT_MANAGED_STOP_UNCONFIRMED','MODEL_RUN_COMMIT_STATE_UNKNOWN')
+       and d.status in (
+           'PENDING', 'CLAIMED', 'SUBMITTED', 'UNKNOWN'
+       )
+       and (
+           d.status <> 'SUBMITTED'
+           or d.last_modified_at <= ?
+       )
+       and (
+           d.next_attempt_at is null
+           or d.next_attempt_at <= ?
+       )
+       and (
+           d.claimed_at is null
+           or d.claimed_at <= ?
+       )
+     order by d.next_attempt_at nulls first,
+              d.created_at, d.id
+     for update skip locked
+     limit 1
+)
+update modeling_operational_run_dispatch d
+   set claimed_at = ?, next_attempt_at = ?,
+       dispatch_attempts = dispatch_attempts + 1,
+       last_modified_at = ?
+  from candidate
+ where d.id = candidate.id
+returning d.id
+]
+	at org.springframework.jdbc.support.SQLStateSQLExceptionTranslator.doTranslate(SQLStateSQLExceptionTranslator.java:112)
+	at org.springframework.jdbc.support.AbstractFallbackSQLExceptionTranslator.translate(AbstractFallbackSQLExceptionTranslator.java:107)
+	at org.springframework.jdbc.support.AbstractFallbackSQLExceptionTranslator.translate(AbstractFallbackSQLExceptionTranslator.java:116)
+	at org.springframework.jdbc.core.JdbcTemplate.translateException(JdbcTemplate.java:1556)
+	at org.springframework.jdbc.core.JdbcTemplate.execute(JdbcTemplate.java:677)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:723)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:754)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:767)
+	at org.springframework.jdbc.core.JdbcTemplate.query(JdbcTemplate.java:825)
+	at com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepository.claimRecoverableManual(PlanOperationalRunRepository.java:510)
+	at com.yuzhi.dts.platform.repository.modeling.PlanManualRecoveryPostgresIT.unconsumedManualDispatchIsNotClaimedAndTheQueryUsesTheActualGroupKey(PlanManualRecoveryPostgresIT.java:33)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.postgresql.util.PSQLException: ERROR: column d.pipeline_run_group_id does not exist
+  Position: 208
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2733)
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2420)
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:372)
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:517)
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:434)
+	at org.postgresql.jdbc.PgPreparedStatement.executeWithFlags(PgPreparedStatement.java:194)
+	at org.postgresql.jdbc.PgPreparedStatement.executeQuery(PgPreparedStatement.java:137)
+	at org.springframework.jdbc.core.JdbcTemplate$1.doInPreparedStatement(JdbcTemplate.java:732)
+	at org.springframework.jdbc.core.JdbcTemplate.execute(JdbcTemplate.java:658)
+	... 9 more
+
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Errors:
+[ERROR]   ModelProgressObservationRepositoryPostgresIT.platformProgressDoesNotRequireIngestionPrivateTables:134 » BadSqlGrammar PreparedStatementCallback; bad SQL grammar [select s.id,coalesce(t.identifier,s.name) as table_name,
+       case when run.id is not null and not exists(select 1 from modeling_ods_ingestion_evidence proof
+           where proof.target_id=t.id and proof.physical_version=t.physical_version and proof.object_id=t.object_id
+             and proof.execution_id=run.id and proof.effective_checksum=run.execution_checksum)
+         then 'WAITING_INGESTION' else t.data_state end as data_state,
+       coalesce(i.model_revision=s.revision and i.model_checksum=s.current_checksum
+           and t.object_id is not null and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+),false) as current_structure,
+       exists(select 1 from modeling_ods_generation_fence f
+           where f.tenant_id=s.tenant_id and f.model_spec_id=s.id and f.suspended) as suspended,
+       case when (run.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=run.binding->>'candidateId')) then run.task_id else task.id end as task_id,
+       coalesce(((task.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=task.binding->>'candidateId'))) or ((run.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=run.binding->>'candidateId'))),false) as current_binding,
+       run.id as execution_id,coalesce((run.binding @> jsonb_build_object(
+     'schemaVersion',1,'modelSpecId',s.id::text,'modelRevision',s.revision,
+     'modelChecksum',s.current_checksum,'implementationRevision',i.implementation_revision,
+     'implementationChecksum',i.current_implementation_checksum,
+     'environment',cast(? as text),'dataSourceId',t.data_source_id::text,
+     'databaseName',t.database_name,'schemaName',t.schema_name,'tableName',t.identifier,
+     'objectId',t.object_id,'physicalVersion',t.physical_version::text)
+ and exists(select 1 from modeling_model_release_candidate c
+    join modeling_model_release_candidate_entry ce
+      on ce.candidate_id=c.id and ce.tenant_id=c.tenant_id and ce.plan_id=c.plan_id
+    where c.tenant_id=s.tenant_id and c.plan_id=s.plan_id and c.environment=?
+      and c.execution_target_key=t.execution_target_key
+      and ce.model_spec_id=s.id and ce.revision=s.revision and ce.checksum=s.current_checksum
+      and ce.implementation_revision=i.implementation_revision
+      and ce.implementation_checksum=i.current_implementation_checksum
+      and c.status not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED',
+          'REJECTED','ROLLED_BACK','STRUCTURE_FAILED')
+ and c.id::text=run.binding->>'candidateId')),false) as current_execution,
+       coalesce(run.sealed and run.execution_checksum=run.revision_checksum,false) as sealed,
+       run.sync_mode,run.status,run.rows_read,run.rows_written,run.rows_failed,
+       coalesce(run.error_message like '%value too long%',false) as overflow,run.end_time
+  from modeling_model_spec s
+  left join modeling_model_implementation i
+    on i.tenant_id=s.tenant_id and i.model_spec_id=s.id and i.status='ACTIVE'
+  left join lateral (
+      select ot.* from modeling_ods_target ot
+       where ot.tenant_id=s.tenant_id and ot.model_spec_id=s.id
+       order by exists(select 1 from modeling_model_release_candidate ec
+           where ec.tenant_id=s.tenant_id and ec.plan_id=s.plan_id
+             and ec.environment=? and ec.execution_target_key=ot.execution_target_key) desc,
+           ot.updated_at desc,ot.id
+       limit 1
+  ) t on true
+  left join lateral (
+      select it.id,it.destination_config->'modelTarget' as binding
+        from ingestion_task it
+       where lower(it.status)<>'deleted'
+         and it.destination_config#>>'{modelTarget,modelSpecId}'=s.id::text
+         and it.destination_config#>>'{modelTarget,environment}'=?
+       order by it.last_modified_date desc,it.id desc limit 1
+  ) task on true
+  left join lateral (
+      select e.id,e.task_id,e.status,e.rows_read,e.rows_written,e.rows_failed,e.error_message,e.end_time,
+             e.effective_config_checksum as execution_checksum,
+             r.effective_config_checksum as revision_checksum,
+             r.runtime_snapshot is not null and r.runtime_snapshot_iv is not null as sealed,
+             r.task_snapshot->>'syncMode' as sync_mode,
+             r.task_snapshot#>'{destinationConfig,modelTarget}' as binding
+        from ingestion_execution e
+        join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
+       where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=s.id::text
+         and r.task_snapshot#>>'{destinationConfig,modelTarget,environment}'=?
+       order by e.id desc limit 1
+  ) run on true
+ where s.tenant_id=? and s.id in (?) and s.contract_version=2
+   and s.model_type='SOURCE' and s.layer='ODS' and s.import_reset_id is null
+]
+[ERROR]   PlanManualRecoveryPostgresIT.unconsumedManualDispatchIsNotClaimedAndTheQueryUsesTheActualGroupKey:33 » BadSqlGrammar PreparedStatementCallback; bad SQL grammar [with candidate as (
+    select d.id
+      from modeling_operational_run_dispatch d
+     where d.trigger_type = 'MANUAL'
+       and exists (select 1 from modeling_run_plan rp where rp.consumed_run_group_id = d.pipeline_run_group_id)
+       and d.cancel_requested_at is null
+       and d.recovery_request_id is null
+       and coalesce(d.last_error_code,'') not in ('DBT_MANAGED_STOP_UNCONFIRMED','MODEL_RUN_COMMIT_STATE_UNKNOWN')
+       and d.status in (
+           'PENDING', 'CLAIMED', 'SUBMITTED', 'UNKNOWN'
+       )
+       and (
+           d.status <> 'SUBMITTED'
+           or d.last_modified_at <= ?
+       )
+       and (
+           d.next_attempt_at is null
+           or d.next_attempt_at <= ?
+       )
+       and (
+           d.claimed_at is null
+           or d.claimed_at <= ?
+       )
+     order by d.next_attempt_at nulls first,
+              d.created_at, d.id
+     for update skip locked
+     limit 1
+)
+update modeling_operational_run_dispatch d
+   set claimed_at = ?, next_attempt_at = ?,
+       dispatch_attempts = dispatch_attempts + 1,
+       last_modified_at = ?
+  from candidate
+ where d.id = candidate.id
+returning d.id
+]
+[INFO]
+[ERROR] Tests run: 12, Failures: 0, Errors: 2, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  8.740 s
+[INFO] Finished at: 2026-11-18T02:30:08+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.3:test (default-cli) on project dts-platform:
+[ERROR]
+[ERROR] See /tmp/s109-f2-f3-review-fix/source/dts-platform/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

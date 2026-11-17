@@ -1,4 +1,6 @@
 import { listDataMarts } from "@/api/dataMartApi";
+import type { ModelCurrentProgress } from "@/api/modelCurrentProgress";
+import { getModelWorkbenchSummaries } from "@/api/modelDeliveryStatusApi";
 import { listModelSpecs } from "@/api/modelSpecApi";
 import {
 	listIndicatorsForModelingOverview,
@@ -27,7 +29,7 @@ export type ModelingOverviewProjection = {
 		type: string;
 		domain: string;
 		version: string;
-		status: string;
+		progress: ModelCurrentProgress | null;
 		updatedAt: string;
 	}>;
 	delivery: Array<{ label: string; count: number; total: number; percent: number }>;
@@ -193,17 +195,19 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
     };
     const standardsCount=reportedCount(standardsRaw,standards),indicatorsCount=reportedCount(indicatorsRaw,indicators);
 
-	const recentModels = [...models]
+	const recentSpecs = [...models]
 		.filter((model) => Boolean(model.updatedAt))
 		.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-		.slice(0, 8)
-		.map((model) => ({
+		.slice(0, 8);
+    const summaries = await getModelWorkbenchSummaries(recentSpecs.map(model => model.id));
+    const progressById = new Map(summaries.map(row => [row.modelSpecId, row.progress]));
+    const recentModels = recentSpecs.map((model) => ({
 			id: model.id,
 			name: model.name,
 			type: modelTypeLabel(model),
 			domain: model.domainId ? domainLabels.get(model.domainId)||"数据域未在当前目录中" : "未归属",
 			version: `r${model.revision}`,
-			status: model.status,
+			progress: progressById.get(model.id) || null,
 			updatedAt: model.updatedAt,
 		}));
 	const tasks = models

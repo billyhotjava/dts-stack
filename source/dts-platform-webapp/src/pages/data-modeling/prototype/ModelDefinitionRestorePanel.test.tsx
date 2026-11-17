@@ -117,8 +117,8 @@ it("blocks a write while there are unsaved local changes", async () => {
 	expect(host.textContent).toContain("请先保存或放弃");
 	expect(api.restore).not.toHaveBeenCalled();
 });
-it("does not offer legacy intermediate states as restoreable current heads", async () => {
-	api.current.mockResolvedValue(current(3, "VALIDATING"));
+it("does not offer unsupported definition states as restoreable current heads", async () => {
+	api.current.mockResolvedValue(current(3, "UNSUPPORTED"));
 	await render();
 	expect(button("确认创建新草稿").disabled).toBe(true);
 	expect(host.textContent).toContain("当前设计状态暂不支持");

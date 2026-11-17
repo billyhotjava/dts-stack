@@ -10,6 +10,9 @@ import org.springframework.web.client.RestTemplate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.List;
+import com.fasterxml.jackson.databind.JsonNode;
+
 import java.util.UUID;
 
 /**
@@ -38,6 +41,33 @@ public class OdsIngestionEvidenceClient {
             Instant completedAt,
             Long rowsWritten,
             ModelIngestionTargetService.Target target) {}
+
+    public record ObservationScope(UUID scopeId, UUID modelSpecId, String environment, JsonNode physicalTarget) {}
+
+    /** Returns one explicit observation per scope, including scopes with no task or execution. */
+    public String observations(List<ObservationScope> scopes) {
+        if (scopes.isEmpty()) return "[]";
+        if (scopes.size() > 500) throw new IllegalArgumentException("ODS observation window exceeds 500");
+        if (!properties.isEnabled() || properties.getBaseUrl() == null || properties.getServiceToken() == null)
+            throw new org.springframework.web.client.RestClientException("ODS observations are not configured");
+        var headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-DTS-Service", properties.getServiceName());
+        headers.set("X-DTS-Service-Token", properties.getServiceToken());
+        JsonNode response = http.exchange(properties.getBaseUrl().replaceAll("/+$", "")
+            + "/api/ingestion/internal/ods-maintenance/observations", HttpMethod.POST,
+            new HttpEntity<>(Map.of("scopes",scopes),headers), JsonNode.class).getBody();
+        if (response == null || !response.isArray() || response.size() != scopes.size())
+            throw new org.springframework.web.client.RestClientException("Incomplete ODS observations");
+        var expected = scopes.stream().map(scope -> scope.scopeId().toString()).collect(java.util.stream.Collectors.toSet());
+        var seen = new java.util.HashSet<String>();
+        for (JsonNode row : response) {
+            String id = row.path("scopeId").asText();
+            if (!expected.contains(id) || !seen.add(id) || !row.has("task") || !row.has("latest") || !row.has("physical"))
+                throw new org.springframework.web.client.RestClientException("Invalid ODS observations");
+        }
+        return response.toString();
+    }
 
     public Evidence latest(UUID model, UUID version, Long oid) {
         if (!properties.isEnabled()

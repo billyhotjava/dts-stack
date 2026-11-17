@@ -123,7 +123,7 @@ it("omits non-source models while labeling the status of available models", asyn
 	]);
 	await renderPicker();
 	const options = await openOptions();
-	expect(options.map((item) => item.textContent)).toEqual(["当前草稿 · r1 · 草稿", "当前发布 · r1 · 已发布"]);
+	expect(options.map((item) => item.textContent)).toEqual(["当前草稿 · r1", "当前发布 · r1"]);
 	expect(api.list).toHaveBeenCalledOnce();
 	expect(api.target).not.toHaveBeenCalled();
 });
@@ -148,7 +148,7 @@ it("retains a disabled missing model option and the saved physical binding pins"
 	api.list.mockResolvedValue([model("new")]);
 	await renderPicker(oldTarget, { onLabelsChange });
 	expect(container.textContent).toContain("当前绑定的模型已删除或不在可见范围内");
-	expect(form.getFieldValue("modelTargetArchived")).toBe(true);
+	expect(form.getFieldValue("modelTargetUnavailable")).toBe(true);
 	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
 	const missing = (await openOptions()).find((item) => item.textContent?.includes("当前绑定"));
 	expect(missing?.classList.contains("ant-select-item-option-disabled")).toBe(true);
@@ -242,7 +242,7 @@ it("updates the form and bound callback only after resolving the newly selected 
 it("shows the current model revision without silently changing a saved older target revision", async () => {
 	api.list.mockResolvedValue([model(oldTarget.modelSpecId, { name: "现有专利模型", revision: 5 })]);
 	await renderPicker(oldTarget);
-	expect(container.textContent).toContain("现有专利模型 · 写入 r2 · 当前定义 r5 · 草稿");
+	expect(container.textContent).toContain("现有专利模型 · 写入 r2 · 当前定义 r5");
 	expect(container.textContent).toContain("写入 biadmin.ods.patent_register（r2）");
 	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
 	expect(api.target).not.toHaveBeenCalled();
@@ -252,10 +252,10 @@ it("lifts the save block once an missing binding is rebound to an available mode
 	api.list.mockResolvedValue([model("new", { name: "新专利模型" })]);
 	api.target.mockResolvedValue({ ...oldTarget, modelSpecId: "new", tableName: "patent_current" });
 	await renderPicker(oldTarget);
-	expect(form.getFieldValue("modelTargetArchived")).toBe(true);
+	expect(form.getFieldValue("modelTargetUnavailable")).toBe(true);
 	await chooseModel("新专利模型");
 	expect(form.getFieldValue("modelTarget")?.modelSpecId).toBe("new");
-	expect(form.getFieldValue("modelTargetArchived")).toBe(false);
+	expect(form.getFieldValue("modelTargetUnavailable")).toBe(false);
 	expect(container.textContent).not.toContain("已归档（当前绑定）");
 });
 
@@ -267,7 +267,7 @@ it("lets a database or API task clear its binding, which also lifts the missing-
 	await act(async () => clear?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
 	await act(async () => clear?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 	expect(form.getFieldValue("modelTarget")).toBeUndefined();
-	expect(form.getFieldValue("modelTargetArchived")).toBe(false);
+	expect(form.getFieldValue("modelTargetUnavailable")).toBe(false);
 	expect(onLabelsChange).toHaveBeenLastCalledWith({});
 	expect(api.target).not.toHaveBeenCalled();
 });
@@ -275,10 +275,10 @@ it("lets a database or API task clear its binding, which also lifts the missing-
 it("shows the deployed write version separately from a newer model draft and preserves the saved pins", async () => {
 	api.list.mockResolvedValue([model(oldTarget.modelSpecId, { name: "专利登记", revision: 5 })]);
 	await renderPicker(oldTarget);
-	expect(container.textContent).toContain("专利登记 · 写入 r2 · 当前定义 r5 · 草稿");
+	expect(container.textContent).toContain("专利登记 · 写入 r2 · 当前定义 r5");
 	expect(container.textContent).toContain("当前模型定义为 r5，本任务继续写入已部署的 r2");
 	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
-	expect(form.getFieldValue("modelTargetArchived")).toBeFalsy();
+	expect(form.getFieldValue("modelTargetUnavailable")).toBeFalsy();
 	expect(api.target).not.toHaveBeenCalled();
 });
 

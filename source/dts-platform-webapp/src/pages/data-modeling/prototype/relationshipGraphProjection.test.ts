@@ -1,6 +1,9 @@
+import type { ModelCurrentProgress, ModelCurrentProgressState } from "@/api/modelCurrentProgress";
 import { describe, expect, it } from "vitest";
 import type { ModelingRelationshipGraph } from "@/api/services/modelingRelationshipGraphService";
 import { projectModelingRelationshipGraph } from "./relationshipGraphProjection";
+
+const progress = (state: ModelCurrentProgressState): ModelCurrentProgress => ({state,reasonCode:"CODE",message:"状态",taskId:null,executionId:null,upstreams:[],observedAt:null});
 
 const graph = (
 	nodes: ModelingRelationshipGraph["nodes"],
@@ -17,10 +20,10 @@ describe("projectModelingRelationshipGraph", () => {
 		const result = projectModelingRelationshipGraph(
 			graph(
 				[
-					{ id: "model:order", kind: "MODEL", label: "订单明细", status: "CURRENT" },
-					{ id: "model:summary", kind: "MODEL", label: "订单汇总", status: "CURRENT" },
+					{ id: "model:order", kind: "MODEL", label: "订单明细", progress: progress("READY") },
+					{ id: "model:summary", kind: "MODEL", label: "订单汇总", progress: progress("READY") },
 					{ id: "dimension:customer", kind: "DIMENSION", label: "客户维度", status: "CURRENT" },
-					{ id: "model:isolated", kind: "MODEL", label: "无关系模型", status: "ARCHIVED" },
+					{ id: "model:isolated", kind: "MODEL", label: "无关系模型", progress: progress("NOT_READY") },
 					{ id: "standard:amount", kind: "STANDARD", label: "金额标准", status: "CURRENT" },
 				],
 				[
@@ -38,7 +41,7 @@ describe("projectModelingRelationshipGraph", () => {
 	});
 
 	it("does not render unrelated models when a standard or indicator relationship is absent", () => {
-		const source = graph([{ id: "model:isolated", kind: "MODEL", label: "无关系模型", status: "ARCHIVED" }], []);
+		const source = graph([{ id: "model:isolated", kind: "MODEL", label: "无关系模型", progress: progress("NOT_READY") }], []);
 
 		expect(projectModelingRelationshipGraph(source, "standards", "").nodes).toEqual([]);
 		expect(projectModelingRelationshipGraph(source, "metrics", "").nodes).toEqual([]);
@@ -47,7 +50,7 @@ describe("projectModelingRelationshipGraph", () => {
 	it("keeps both endpoints for standard bindings and metric lineage", () => {
 		const source = graph(
 			[
-				{ id: "model:order", kind: "MODEL", label: "订单明细", status: "CURRENT" },
+				{ id: "model:order", kind: "MODEL", label: "订单明细", progress: progress("READY") },
 				{ id: "standard:amount", kind: "STANDARD", label: "金额标准", status: "CURRENT" },
 				{ id: "indicator:amount", kind: "INDICATOR", label: "订单金额", status: "PUBLISHED" },
 			],
@@ -71,9 +74,9 @@ describe("projectModelingRelationshipGraph", () => {
 		const result = projectModelingRelationshipGraph(
 			graph(
 				[
-					{ id: "model:order", kind: "MODEL", label: "订单明细", status: "CURRENT" },
-					{ id: "model:summary", kind: "MODEL", label: "订单汇总", status: "CURRENT" },
-					{ id: "model:other", kind: "MODEL", label: "库存汇总", status: "CURRENT" },
+					{ id: "model:order", kind: "MODEL", label: "订单明细", progress: progress("READY") },
+					{ id: "model:summary", kind: "MODEL", label: "订单汇总", progress: progress("READY") },
+					{ id: "model:other", kind: "MODEL", label: "库存汇总", progress: progress("READY") },
 				],
 				[
 					{ source: "model:summary", target: "model:order", kind: "DEPENDS_ON" },
@@ -88,12 +91,22 @@ describe("projectModelingRelationshipGraph", () => {
 		expect(result.edges).toHaveLength(1);
 	});
 
+    it("displays and searches backend readiness while keeping other objects' lifecycle labels", () => {
+        const source=graph([
+            {id:"m1",kind:"MODEL",label:"模型一",status:"PUBLISHED",progress:progress("NEEDS_ATTENTION")},
+            {id:"m2",kind:"MODEL",label:"模型二",status:"DRAFT",progress:progress("READY")},
+        ],[{source:"m1",target:"m2",kind:"DEPENDS_ON"}]);
+        const result=projectModelingRelationshipGraph(source,"models","需处理");
+        expect(result.nodes.map(node=>node.type)).toEqual(["需处理","已就绪"]);
+        expect(result.nodes.map(node=>node.status)).toEqual(["NEEDS_ATTENTION","READY"]);
+    });
+
 	it("caps large projections and reports that the local view is limited", () => {
 		const nodes = Array.from({ length: 100 }, (_, index) => ({
 			id: `model:${index}`,
 			kind: "MODEL" as const,
 			label: `模型${index}`,
-			status: "CURRENT",
+			progress: progress("READY"),
 		}));
 		const edges = Array.from({ length: 99 }, (_, index) => ({
 			source: `model:${index}`,
