@@ -1,0 +1,18 @@
+{
+  "time": "2026-11-17T09:51:41.916Z",
+  "browser": "156.0.8078.79",
+  "url": "https://bi.test.yuzhicloud.com/#/foundation/data-sources/access/61",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "assets": [
+    "https://bi.test.yuzhicloud.com/assets/polyfills-BbA3SMJP.js",
+    "https://bi.test.yuzhicloud.com/assets/index-D5KUvcCI.js",
+    "https://bi.test.yuzhicloud.com/assets/index-CeorcmLp.css",
+    "https://bi.test.yuzhicloud.com/assets/AccessWorkspacePage-ChZSPOfE.css",
+    "https://bi.test.yuzhicloud.com/assets/AccessPlanWizardPage-Yb2xa9BY.css",
+    "https://bi.test.yuzhicloud.com/assets/AccessPlanDetailPage-D3zGBpBk.css",
+    "https://bi.test.yuzhicloud.com/runtime-config.js"
+  ]
+}

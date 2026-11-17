@@ -1,0 +1,184 @@
+{
+  "environment": "116.204.84.99",
+  "deployment": "/data/dts-stack",
+  "readOnly": true,
+  "checkout": {
+    "sha": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+    "branch": "v2.2.4",
+    "dirty": false
+  },
+  "containers": [
+    {
+      "name": "dts-stack_dts-platform-webapp_1",
+      "imageId": "sha256:fc5f81f86918f29c3daa7e357780f431f08632ca7a7508bd3d3cfc4151bbf9ce",
+      "tag": "dts-platform-webapp:1.0.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:44:33.019443264Z",
+      "health": null,
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-platform_1",
+      "imageId": "sha256:2a9e524caa922dd260bee2dea307a81f7bd8f5a31da53dfa90d82e3096bc335d",
+      "tag": "dts-platform:1.0.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:43:41.419332507Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-openmetadata",
+      "imageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "tag": "openmetadata/server:1.11.5",
+      "sourceCommit": null,
+      "startedAt": "2026-11-17T07:43:40.757877651Z",
+      "health": null,
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-admin_1",
+      "imageId": "sha256:26d0b5c31384aef9ed0f9ec65ad3ac684a0c97065541eeaeffca97b625692d9b",
+      "tag": "dts-admin:1.0.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:43:09.128673302Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-airflow-webserver",
+      "imageId": "sha256:cc893fd406cffb07d5f6675225a0d5b35311a5d6b81842469ec4ee930d119ac6",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:43:08.964006487Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-airflow-scheduler",
+      "imageId": "sha256:cc893fd406cffb07d5f6675225a0d5b35311a5d6b81842469ec4ee930d119ac6",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:43:07.000499586Z",
+      "health": null,
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-airflow-triggerer",
+      "imageId": "sha256:cc893fd406cffb07d5f6675225a0d5b35311a5d6b81842469ec4ee930d119ac6",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:43:06.028134742Z",
+      "health": null,
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-kafka-ui",
+      "imageId": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+      "tag": "provectuslabs/kafka-ui:v0.7.2",
+      "sourceCommit": null,
+      "startedAt": "2026-11-17T07:42:46.917390826Z",
+      "health": null,
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-keycloak",
+      "imageId": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+      "tag": "quay.io/keycloak/keycloak:26.3.4",
+      "sourceCommit": "a382a071fcf6b0cbcef898b29fe6296bec4643f0",
+      "startedAt": "2026-11-17T07:42:36.585961408Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-analytics_1",
+      "imageId": "sha256:a16586bd4f2bd974292c2e6e27685cb35e8dc79fc37523fc0b2a7a96ad108e61",
+      "tag": "dts-analytics:1.0.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:42:36.373670431Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-dataservice_1",
+      "imageId": "sha256:ae5fe823c448650865966411b3b83e05b43e1c42ca9023de9147232a23a62a33",
+      "tag": "dts-dataservice:1.0.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:42:36.143047842Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-ingestion_1",
+      "imageId": "sha256:18461b6a8c4bcfc14d32944c9004d8d3499d997a1b7614d101004b2ba1086b37",
+      "tag": "dts-ingestion:1.0.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:42:35.746682225Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-dbt",
+      "imageId": "sha256:fc1b075185cbf900c47e758bf0002022b05c5fac16c3fe8e4282b514a2aff835",
+      "tag": "dts-dbt:1.10.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:42:31.051088515Z",
+      "health": null,
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-proxy",
+      "imageId": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+      "tag": "traefik:v3.5.2",
+      "sourceCommit": null,
+      "startedAt": "2026-11-17T07:42:27.490940151Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-elasticsearch",
+      "imageId": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+      "tag": "docker.elastic.co/elasticsearch/elasticsearch:8.11.4",
+      "sourceCommit": "da06c53fd49b7e676ccf8a32d6655c5155c16d81",
+      "startedAt": "2026-11-17T07:42:23.50894529Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-kafka",
+      "imageId": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+      "tag": "apache/kafka:4.1.2",
+      "sourceCommit": null,
+      "startedAt": "2026-11-17T07:42:22.605305427Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-admin-webapp_1",
+      "imageId": "sha256:eef77d760732c48e0fab67f225b884415e1121cc2cd0365618244076d32b39f6",
+      "tag": "dts-admin-webapp:1.0.0",
+      "sourceCommit": "bd0ade128e6bd0d1d0b4c4ed007e4a08dcf89af4",
+      "startedAt": "2026-11-17T07:42:22.927985711Z",
+      "health": null,
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-pg_1",
+      "imageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "tag": "postgres:17.6",
+      "sourceCommit": null,
+      "startedAt": "2026-11-17T07:42:22.748694622Z",
+      "health": "healthy",
+      "project": "dts-stack"
+    },
+    {
+      "name": "dts-model-fixes-test-20261113",
+      "imageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "tag": "postgres:17.6",
+      "sourceCommit": null,
+      "startedAt": "2026-11-13T04:31:19.849949146Z",
+      "health": null,
+      "project": null
+    }
+  ],
+  "publicEntryHints": {}
+}

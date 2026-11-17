@@ -1,0 +1,15 @@
+[
+  {
+    "id": 222,
+    "status": "success",
+    "executionId": "ingestion_execution_222",
+    "revisionNumber": 2,
+    "airflowDagId": "ingestion_revision_2_execution_222_task_61",
+    "batchId": "batch-task-61-57a84c90194c494cb5c3efa16ce01762",
+    "startTime": "2026-11-17T09:48:13.747413Z",
+    "endTime": "2026-11-17T09:48:32.617942Z",
+    "rowsRead": 3,
+    "rowsWritten": 3,
+    "errorMessage": null
+  }
+]

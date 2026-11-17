@@ -1,0 +1,7236 @@
+[
+  {
+    "at": "2026-11-17T08:43:38.445Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:43:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:43:53.489Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:44:08.533Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:44:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:44:23.577Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:44:38.622Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:44:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:44:53.666Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:02.398Z",
+    "method": "POST",
+    "path": "/api/ingestion/tasks",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:02.543Z",
+    "method": "POST",
+    "path": "/api/ingestion/tasks/60/admit",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:02.865Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:02.878Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/revisions",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:02.897Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/executions/latest",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:03.011Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/facts",
+    "status": 404
+  },
+  {
+    "at": "2026-11-17T08:45:08.710Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:23.105Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:23.754Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:38.800Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:45:53.843Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:08.888Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:23.932Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:24.880Z",
+    "method": "POST",
+    "path": "/api/ingestion/tasks/60/execute/async",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:24.949Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:24.955Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/revisions",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:24.956Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/executions/latest",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:25.073Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/history-sync",
+    "status": 404
+  },
+  {
+    "at": "2026-11-17T08:46:25.079Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:25.132Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/executions",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:38.977Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:40.218Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/history-sync",
+    "status": 404
+  },
+  {
+    "at": "2026-11-17T08:46:40.240Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/executions",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:46:54.022Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:47:09.067Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:47:14.980Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/executions",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:47:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:47:24.111Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:47:39.156Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:47:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:47:54.199Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:48:09.244Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:48:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:48:24.288Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:48:39.333Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:48:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:48:54.378Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:09.422Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:20.483Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/executions",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:20.638Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/history-sync",
+    "status": 404
+  },
+  {
+    "at": "2026-11-17T08:49:20.643Z",
+    "method": "GET",
+    "path": "/api/ingestion/tasks/60/executions",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:24.467Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:39.513Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:49:54.556Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:50:09.601Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:50:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:50:24.648Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:50:39.692Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:50:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:50:54.737Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:51:09.782Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:51:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:51:24.825Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:51:39.870Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:51:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:51:54.914Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:52:09.959Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:52:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:52:25.003Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:52:40.047Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:52:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:52:55.091Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:53:10.137Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:53:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:53:25.182Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:53:40.226Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:53:53.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:53:55.271Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:54:10.317Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:54:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:54:25.361Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:54:40.405Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:54:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:54:55.451Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:55:10.495Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:55:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:55:25.538Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:55:40.582Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:55:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:55:55.627Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:03.400Z",
+    "method": "GET",
+    "path": "/api/menu/tree",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:05.387Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:10.672Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:25.718Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:35.460Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:40.762Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:56:55.806Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:05.530Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:10.850Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.644Z",
+    "method": "GET",
+    "path": "/api/catalog/domains/tree",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.663Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.665Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-layers",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.683Z",
+    "method": "GET",
+    "path": "/api/modeling/subject-domains",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.683Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/implementation/capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.686Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/creation-context",
+    "departmentCode": "1204",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.687Z",
+    "method": "GET",
+    "path": "/api/modeling/dimension-definitions",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.690Z",
+    "method": "GET",
+    "path": "/api/modeling/metadata-standards",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.690Z",
+    "method": "GET",
+    "path": "/api/modeling/data-marts",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.760Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans/c3c8b70a-0950-4edb-accf-2caedaf69501/baseline/sources",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.848Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:23.861Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:24.128Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:24.128Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:24.130Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:24.132Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:24.203Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:24.338Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:25.895Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:34.507Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:40.939Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:44.708Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:54.200Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:54.201Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:54.876Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:57:55.983Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:05.038Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:11.027Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:15.200Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:20.233Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/creation-context",
+    "departmentCode": "1204",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:24.275Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:24.276Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:25.364Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:26.071Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:35.534Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:41.115Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:45.678Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:46.193Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs",
+    "departmentCode": null,
+    "status": 201
+  },
+  {
+    "at": "2026-11-17T08:58:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:54.351Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:54.353Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:55.835Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:58:56.163Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:06.011Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:11.208Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:16.167Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:24.422Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:24.425Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:26.252Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:26.343Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:36.506Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:41.296Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:43.111Z",
+    "method": "PUT",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:46.683Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:54.496Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:54.499Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:56.340Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T08:59:56.839Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:07.023Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:11.384Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.953Z",
+    "method": "GET",
+    "path": "/api/catalog/domains/tree",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.967Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/creation-context",
+    "departmentCode": "1204",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.969Z",
+    "method": "GET",
+    "path": "/api/modeling/data-marts",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.983Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-layers",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.984Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/implementation/capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.984Z",
+    "method": "GET",
+    "path": "/api/modeling/metadata-standards",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.986Z",
+    "method": "GET",
+    "path": "/api/modeling/dimension-definitions",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:15.989Z",
+    "method": "GET",
+    "path": "/api/modeling/subject-domains",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.006Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.038Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans/c3c8b70a-0950-4edb-accf-2caedaf69501/baseline/sources",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.202Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.373Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.377Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.377Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.395Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:16.400Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:24.570Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:26.428Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:26.491Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.018Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.027Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.032Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/lifecycle",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.099Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-inputs",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.233Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/authoring-context",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.234Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/build-status",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.259Z",
+    "method": "POST",
+    "path": "/api/modeling/plans/c3c8b70a-0950-4edb-accf-2caedaf69501/release-candidates/progress",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:35.270Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:36.581Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:41.473Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:46.474Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:46.673Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:56.516Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:00:56.758Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:05.088Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:05.095Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:06.841Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:11.560Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:16.541Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:16.924Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:26.604Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:27.011Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:35.159Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:35.163Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:37.109Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:41.649Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:46.610Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:47.197Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:51.665Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:51.665Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publication",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:56.693Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:01:57.286Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:05.231Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:05.231Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:07.373Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:11.740Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:16.681Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:17.458Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:26.788Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:27.555Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:35.304Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:35.305Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:37.649Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:41.834Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:46.755Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:47.734Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:56.880Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:02:57.822Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:05.377Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:05.379Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:07.918Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:11.927Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:16.830Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:18.008Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:23.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:25.797Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:25.872Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publication",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:25.874Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:26.973Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:28.097Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:35.458Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:35.458Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:38.184Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:40.411Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publication",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:42.021Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:46.903Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:48.272Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:53.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:57.070Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:03:58.362Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:05.524Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:05.525Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:08.444Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:12.118Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:16.977Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:18.534Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:23.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:27.165Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:28.623Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:35.595Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:35.599Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:38.704Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:42.211Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:47.049Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:48.795Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:53.099Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:57.258Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:04:58.895Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:05.662Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:05.670Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:08.990Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:12.306Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:17.124Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:19.079Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:27.352Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:29.169Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:35.729Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:35.740Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:39.256Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:42.401Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:47.195Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:49.346Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:53.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:57.446Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:05:59.435Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:05.802Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:05.811Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:09.521Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:12.493Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:17.272Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:19.607Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:27.544Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:29.692Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:35.874Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:35.882Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:39.781Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:42.591Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:47.344Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:49.868Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:57.639Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:06:59.956Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.291Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications/d664434f-0283-412c-a906-984d96c111bb/withdraw",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.366Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publication",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.377Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.387Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.466Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.540Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publications",
+    "departmentCode": null,
+    "status": 409
+  },
+  {
+    "at": "2026-11-17T09:07:05.619Z",
+    "method": "PUT",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.693Z",
+    "method": "PUT",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition",
+    "departmentCode": null,
+    "status": 409
+  },
+  {
+    "at": "2026-11-17T09:07:05.772Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-publication",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.941Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:05.951Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:10.047Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:12.686Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:17.415Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:20.138Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:23.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:27.732Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:30.232Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:36.017Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:36.031Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:40.322Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:42.778Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:47.489Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:50.414Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:07:57.826Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:00.499Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:06.085Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:06.098Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:10.581Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:12.874Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:17.560Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:20.671Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:27.921Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:30.758Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:36.155Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:36.165Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:40.846Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:42.969Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:45.521Z",
+    "method": "POST",
+    "path": "/api/keycloak/auth/refresh",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:47.633Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:50.939Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:08:58.016Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:01.083Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:06.223Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:06.240Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:11.168Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:13.073Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:17.710Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:21.258Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:28.299Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:31.342Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:36.295Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:36.313Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:41.617Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:43.343Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:47.786Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:51.713Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:53.093Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:09:58.580Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:01.814Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:06.370Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:06.384Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:11.909Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:13.629Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:17.863Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:26.532Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:26.576Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:28.698Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:38.278Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:38.282Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:38.282Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:44.697Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:49.655Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:49.658Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:53.091Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:59.746Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:10:59.758Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:08.354Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:08.358Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:09.850Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:14.795Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:19.734Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:19.955Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:23.092Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:30.025Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:30.055Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:38.434Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:38.435Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:40.154Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:45.074Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:49.806Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:50.243Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:11:53.103Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:00.123Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:00.341Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:08.513Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:08.515Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:10.436Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:15.171Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:19.884Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:20.529Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:23.093Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:30.219Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:30.625Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:38.590Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:38.592Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:40.724Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:45.267Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:49.965Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:50.814Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:12:53.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:00.317Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:00.905Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:08.662Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:08.663Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:11.003Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:15.366Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:20.044Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:21.112Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:23.095Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:30.418Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:31.213Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:38.736Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:38.740Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:41.349Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:45.468Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:50.122Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:51.444Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:13:53.093Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:00.518Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:01.544Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:08.824Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:08.826Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:11.652Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:15.566Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:20.213Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:21.755Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:23.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:30.616Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:31.871Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:38.895Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:38.897Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:41.975Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:45.664Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:50.288Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:52.071Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:14:53.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:00.712Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:02.173Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:08.965Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:08.974Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:12.260Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:15.760Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:20.365Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:22.351Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:23.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:30.808Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:32.441Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:39.038Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:39.046Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:42.539Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:45.857Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:50.444Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:52.637Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:15:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:00.906Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:02.730Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:09.112Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:09.117Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:12.816Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:15.964Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:20.517Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:22.904Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:23.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:31.006Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:32.999Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:39.185Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:39.191Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:43.084Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:46.052Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:50.592Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:53.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:16:53.176Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:01.099Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:03.263Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:09.257Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:09.266Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:13.354Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:16.149Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:20.662Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:23.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:23.447Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:31.195Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:33.537Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:39.329Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:39.337Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:43.624Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:46.243Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:50.736Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:53.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:17:53.706Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:01.293Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:03.795Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:09.403Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:09.407Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:13.877Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:16.340Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:20.809Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:23.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:23.965Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:31.388Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:34.052Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:39.476Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:39.481Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:44.142Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:46.439Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:50.887Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:53.095Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:18:54.235Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:01.501Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:04.319Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:09.552Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:09.554Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:14.416Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:16.545Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:20.956Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:23.091Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:24.508Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:31.592Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:34.597Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:39.631Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:39.633Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:44.700Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:46.639Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:51.033Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:53.091Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:19:54.800Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:01.687Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:04.904Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:09.702Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:09.708Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:14.992Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:16.735Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:21.105Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:23.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:25.092Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:31.783Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:35.189Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:39.775Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:39.779Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:45.278Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:46.831Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:51.179Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:20:55.365Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:01.880Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:05.451Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:09.850Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:09.854Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:15.538Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:16.928Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:21.254Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:23.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:25.630Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:31.977Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:35.724Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:39.924Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:39.928Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:45.813Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:47.027Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:51.327Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:53.090Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:21:55.900Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:02.077Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:05.986Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:09.992Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:09.995Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:16.066Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:17.120Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:21.398Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:23.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:26.150Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:32.162Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:36.233Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:40.056Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:40.063Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:46.492Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:47.356Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:51.645Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:22:56.576Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:02.417Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:06.669Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:10.124Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:10.130Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:16.761Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:17.456Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:21.711Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:26.849Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:32.500Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:36.934Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:40.203Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:40.203Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:47.020Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:47.544Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:51.781Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:23:57.103Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:02.588Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:07.188Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:10.431Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:10.432Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:17.275Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:17.631Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:21.853Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:27.361Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:32.675Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:37.445Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:40.503Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:40.508Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:47.542Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:47.718Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:51.918Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:53.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:24:57.632Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:02.760Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:07.721Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:10.573Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:10.575Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:17.804Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:17.805Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:21.989Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:27.888Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:32.846Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:37.969Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:40.641Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:40.649Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:47.891Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:48.052Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:52.056Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:25:58.134Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:02.935Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:08.215Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:10.709Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:10.713Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:17.977Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:18.297Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:22.124Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:28.380Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:33.020Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:38.463Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:40.775Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:40.782Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:48.065Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:48.549Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:52.188Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:26:58.633Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:03.108Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:08.714Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:10.842Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:10.849Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:18.151Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:18.797Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:22.257Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:23.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:28.879Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:33.194Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:38.960Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:40.906Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:27:40.916Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:08.901Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:08.942Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:09.025Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:24.070Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:30.988Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.118Z",
+    "method": "GET",
+    "path": "/api/catalog/domains/tree",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.128Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.180Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/creation-context",
+    "departmentCode": "1204",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.181Z",
+    "method": "GET",
+    "path": "/api/modeling/subject-domains",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.183Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-layers",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.183Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/implementation/capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.185Z",
+    "method": "GET",
+    "path": "/api/modeling/data-marts",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.187Z",
+    "method": "GET",
+    "path": "/api/modeling/metadata-standards",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.187Z",
+    "method": "GET",
+    "path": "/api/modeling/dimension-definitions",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.251Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans/c3c8b70a-0950-4edb-accf-2caedaf69501/baseline/sources",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.307Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.344Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.472Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/lifecycle",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.497Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.499Z",
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.503Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.510Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.511Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.576Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/definition-inputs",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.577Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.716Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/authoring-context",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.748Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/5f0c3f53-b5d4-4045-8a12-b564178aa1da/build-status",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.749Z",
+    "method": "POST",
+    "path": "/api/modeling/plans/c3c8b70a-0950-4edb-accf-2caedaf69501/release-candidates/progress",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:31.794Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:39.115Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:41.994Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:52.162Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:29:54.158Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:01.565Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:01.570Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:01.573Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:02.442Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:09.203Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:12.617Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:22.948Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:24.248Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:31.636Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:31.641Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:31.643Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:33.179Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:39.294Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:43.340Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:53.511Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:30:54.340Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:01.711Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:01.711Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:01.712Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:03.685Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:09.385Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:13.841Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:23.995Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:24.429Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:31.781Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:31.781Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:31.782Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:34.179Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:39.477Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:44.339Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:54.493Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:31:54.521Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:01.853Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:01.853Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:01.854Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:04.653Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:09.566Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:14.831Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:24.611Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:24.995Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:31.924Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:31.927Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:31.927Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:35.183Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:39.658Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:45.357Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:54.705Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:32:55.514Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:01.991Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:01.991Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:01.992Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:05.663Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:09.751Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:15.822Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:24.798Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:25.991Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:32.065Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:32.067Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:32.069Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:36.141Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:39.846Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:46.288Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:54.892Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:33:56.445Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:02.137Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:02.141Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:02.143Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:06.608Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:09.937Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:16.759Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:24.984Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:26.909Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:32.206Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:32.210Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:32.210Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:37.061Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:40.029Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:47.204Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:53.092Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:55.074Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:34:57.354Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:02.274Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:02.279Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:02.280Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:07.535Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:10.116Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:17.698Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:23.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:25.161Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:27.898Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:32.345Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:32.351Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:32.352Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:38.047Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:40.220Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:48.213Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:55.258Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:35:58.387Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:02.412Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:02.423Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:02.424Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:08.553Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:10.303Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:18.750Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:25.348Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:28.914Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:32.482Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:32.493Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:32.494Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:39.057Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:40.392Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:49.212Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:55.438Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:36:59.371Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:02.551Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:02.559Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:02.561Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:09.530Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:10.484Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:19.712Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:25.530Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:29.879Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:32.629Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:32.629Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:32.635Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:40.038Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:40.575Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:45.548Z",
+    "method": "POST",
+    "path": "/api/keycloak/auth/refresh",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:50.217Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:37:55.619Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:00.379Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:02.697Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:02.698Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:02.702Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:10.533Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:10.664Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:20.701Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:25.711Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:30.889Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:32.763Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:32.768Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:32.769Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:40.759Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:41.053Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:51.232Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:53.091Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:38:55.806Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:01.397Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:02.829Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:02.835Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:02.839Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:10.851Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:11.555Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:21.707Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:25.896Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:31.883Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:32.897Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:32.904Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:32.915Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:40.945Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:42.041Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:52.188Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:53.094Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:39:55.991Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:02.346Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:02.961Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:02.972Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:02.980Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:11.035Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:12.501Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:22.653Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:26.079Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:32.804Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:33.028Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:33.042Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:33.049Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:41.125Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:42.951Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:53.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:53.099Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:40:56.171Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:03.100Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:03.109Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:03.115Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:03.254Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:11.216Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:13.421Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:23.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:23.572Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:26.261Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:33.169Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:33.174Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:33.186Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:33.733Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:41.307Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:43.877Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:53.086Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:54.018Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:41:56.352Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:03.249Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:03.255Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:03.262Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:04.168Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:11.398Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:14.339Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:24.514Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:26.445Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:33.320Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:33.324Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:33.350Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:34.675Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:41.490Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:44.844Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:55.011Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:42:56.537Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:03.388Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:03.390Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:03.422Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:05.239Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:11.582Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:15.411Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:23.089Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:25.589Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:26.626Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:33.456Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:33.460Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:33.490Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:35.815Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:41.671Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:45.993Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:53.095Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:56.203Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:43:56.731Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:03.523Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:03.533Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:03.559Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:06.501Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:11.775Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:16.689Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:23.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:26.819Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:26.857Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:33.593Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:33.598Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:33.629Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:37.025Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:42.035Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:47.382Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:53.087Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:57.080Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:44:57.545Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:03.665Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:03.669Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:03.696Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:07.689Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:12.128Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:17.924Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:23.091Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:27.173Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:28.110Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:33.732Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:33.737Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:33.764Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:38.350Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:42.221Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:48.573Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:53.088Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:57.266Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:45:58.742Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:03.800Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:03.803Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:03.830Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:08.898Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:12.308Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:19.051Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:27.352Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:29.204Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:33.868Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:33.869Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:33.895Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:39.368Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:42.398Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:49.530Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:53.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:57.441Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:46:59.690Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:03.940Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:03.941Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:03.962Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:09.901Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:12.484Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:20.061Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:23.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:27.531Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:30.229Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:34.006Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:34.007Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:34.026Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:40.473Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:42.577Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:50.638Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:53.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:47:57.620Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:00.804Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:04.072Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:04.073Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:04.091Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:10.972Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:12.665Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:21.145Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:23.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:27.707Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:31.303Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:34.139Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:34.141Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:34.154Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:41.461Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:42.749Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:51.621Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:53.085Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:48:57.792Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:01.772Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:04.203Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:04.210Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:04.220Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:11.934Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:12.836Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:22.085Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:23.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:27.880Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:32.253Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:34.267Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:34.273Z",
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:34.280Z",
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:42.418Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:42.923Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:52.560Z",
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "departmentCode": null,
+    "status": 200
+  },
+  {
+    "at": "2026-11-17T09:49:53.084Z",
+    "method": "GET",
+    "path": "/api/session/status",
+    "status": 200
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "taskId": 61,
+  "revision": 2,
+  "syncMode": "incremental",
+  "syncConfig": {
+    "incrementalType": "timestamptz",
+    "initialWatermark": "2026-09-30T23:59:59Z",
+    "incrementalColumn": "updated_at"
+  },
+  "destinationWriteMode": "insert",
+  "tableMapping": [
+    {
+      "source": "s109_case.source_orders",
+      "target": "s109_case_db_mwkhsjhn_source_orders"
+    }
+  ]
+}

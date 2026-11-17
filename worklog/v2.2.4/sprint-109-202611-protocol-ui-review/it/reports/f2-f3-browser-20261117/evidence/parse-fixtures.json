@@ -1,0 +1,1023 @@
+[
+  {
+    "fixture": "multi-sheet.xlsx",
+    "httpStatus": 200,
+    "code": null,
+    "message": "ok",
+    "dataKeys": [
+      "fileType",
+      "columns",
+      "originalName",
+      "fileId",
+      "batchCode",
+      "sheetName",
+      "sheetIndex",
+      "sheets",
+      "keyVersion",
+      "encrypted",
+      "fileHash",
+      "fileSize",
+      "rowCount",
+      "errorCount",
+      "preview",
+      "delimiter",
+      "suggestedTableName",
+      "classification",
+      "classificationSeal",
+      "fieldClassifications"
+    ],
+    "rowCount": 2,
+    "sheetName": "2026-10",
+    "columns": [
+      {
+        "name": "item_code",
+        "type": "string",
+        "label": "item_code",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "org_code",
+        "type": "string",
+        "label": "org_code",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "label": "period",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "amount",
+        "type": "double",
+        "label": "amount",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "source_row_id",
+        "type": "string",
+        "label": "source_row_id",
+        "classification": "INTERNAL"
+      }
+    ],
+    "sheets": [
+      {
+        "index": 0,
+        "name": "2026-10",
+        "rowCount": 2
+      },
+      {
+        "index": 1,
+        "name": "2026-11",
+        "rowCount": 2
+      }
+    ],
+    "ui": "文件已加密上传并完成解析\nBI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据集成\n接入概览\n详情\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n新建 离线文件接入计划\n返 回\n离线文件接入\n来源连接\n2资源定义\n3落地策略\n定义文件落地资源\n接入保留文件原值\n金额换算、码值转换、异常行处理和去重在模型工作台统一配置。打开模型工作台\n平台目标数据湖可用\n数仓 (biadmin) · postgresqlwriter\n写入目标\n新建目标表\n写入已有模型表\n写入方式\n替换本任务数据（默认）\n按业务范围和期次替换\n追加新增文件\n每次执行后，本任务以前导入的数据由这次文件的数据替换；其他任务写入同一张表的数据不受影响。\n目标数据源\n数仓 (biadmin) · 推荐 · POSTGRESQL\n字段结构定义\n自行编辑\n引用已有表结构\n落地方式\n新建目标表\n全量重建原表\n完整目标表名\n可使用 table 或 schema.table；新建模式下不能与已有目标表重名。\n自动增加主键\nmulti-sheet.xlsx · 工作表 2026-10 · 2 行 · 5 列\n字段映射与数据预览\n按顺序填充未匹配字段\n显示行数\n\t第 1 列\t第 2 列\t第 3 列\t第 4 列\t第 5 列\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\n文件字段\titem_code\torg_code\tperiod\tamount\tsource_row_id\n字段名称\t\t\t\t\t\n字段类型\t\t\t\t\t\n字段描述\t\t\t\t\t\n映射状态\t待确认\t待确认\t待确认\t待确认\t待确认\n1\tA\tORG_A\t2026-10\t10\tOCT-A\n2\tB\tORG_A\t2026-10\t20\tOCT-B\n查看原文件数据\n按原文件中的行号查询，包含表头；空白行不会重新编号。\n查看原始值\n步骤 2 / 3\n上一步\n下一步",
+    "visibleControls": [
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "false"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "true"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace_scope"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "append"
+      },
+      {
+        "type": "search",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": ""
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "manual"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "reference_existing"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "create_new"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "recreate_existing"
+      },
+      {
+        "type": "text",
+        "ariaLabel": null,
+        "placeholder": "例如：public.ods_customer",
+        "value": "multi_sheet"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "预览显示行数",
+        "placeholder": "",
+        "value": "10"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段名称",
+        "placeholder": "",
+        "value": "item_code"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段名称",
+        "placeholder": "",
+        "value": "org_code"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段名称",
+        "placeholder": "",
+        "value": "period"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段名称",
+        "placeholder": "",
+        "value": "amount"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段名称",
+        "placeholder": "",
+        "value": "source_row_id"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段类型",
+        "placeholder": "",
+        "value": "double"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "原文件行号",
+        "placeholder": "",
+        "value": "2"
+      }
+    ]
+  },
+  {
+    "fixture": "formula-input.xlsx",
+    "httpStatus": 200,
+    "code": null,
+    "message": "ok",
+    "dataKeys": [
+      "fileType",
+      "columns",
+      "originalName",
+      "fileId",
+      "batchCode",
+      "sheetName",
+      "sheetIndex",
+      "sheets",
+      "keyVersion",
+      "encrypted",
+      "fileHash",
+      "fileSize",
+      "rowCount",
+      "errorCount",
+      "preview",
+      "delimiter",
+      "suggestedTableName",
+      "classification",
+      "classificationSeal",
+      "fieldClassifications"
+    ],
+    "rowCount": 1,
+    "sheetName": "Data",
+    "columns": [
+      {
+        "name": "item_code",
+        "type": "string",
+        "label": "item_code",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "org_code",
+        "type": "string",
+        "label": "org_code",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "label": "period",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "amount",
+        "type": "string",
+        "label": "amount",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "part_a",
+        "type": "double",
+        "label": "part_a",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "part_b",
+        "type": "double",
+        "label": "part_b",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "source_row_id",
+        "type": "string",
+        "label": "source_row_id",
+        "classification": "INTERNAL"
+      }
+    ],
+    "sheets": [
+      {
+        "index": 0,
+        "name": "Data",
+        "rowCount": 1
+      }
+    ],
+    "ui": "文件已加密上传并完成解析\nBI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据集成\n接入概览\n详情\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n新建 离线文件接入计划\n返 回\n离线文件接入\n来源连接\n2资源定义\n3落地策略\n定义文件落地资源\n接入保留文件原值\n金额换算、码值转换、异常行处理和去重在模型工作台统一配置。打开模型工作台\n平台目标数据湖可用\n数仓 (biadmin) · postgresqlwriter\n写入目标\n新建目标表\n写入已有模型表\n写入方式\n替换本任务数据（默认）\n按业务范围和期次替换\n追加新增文件\n每次执行后，本任务以前导入的数据由这次文件的数据替换；其他任务写入同一张表的数据不受影响。\n目标数据源\n数仓 (biadmin) · 推荐 · POSTGRESQL\n字段结构定义\n自行编辑\n引用已有表结构\n落地方式\n新建目标表\n全量重建原表\n完整目标表名\n可使用 table 或 schema.table；新建模式下不能与已有目标表重名。\n自动增加主键\nformula-input.xlsx · 工作表 Data · 1 行 · 7 列\n字段映射与数据预览\n按顺序填充未匹配字段\n显示行数\n\t第 1 列\t第 2 列\t第 3 列\t第 4 列\t第 5 列\t第 6 列\t第 7 列\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\n文件字段\titem_code\torg_code\tperiod\tamount\tpart_a\tpart_b\tsource_row_id\n字段名称\t\t\t\t\t\t\t\n字段类型\t\t\t\t\t\t\t\n字段描述\t\t\t\t\t\t\t\n映射状态\t待确认\t待确认\t待确认\t待确认\t待确认\t待确认\t待确认\n1\tFORMULA\tORG_A\t2026-10\tSUM(E2:F2)\t10\t20\tFORMULA-1\n查看原文件数据\n按原文件中的行号查询，包含表头；空白行不会重新编号。\n查看原始值\n步骤 2 / 3\n上一步\n下一步",
+    "visibleControls": [
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "false"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "true"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace_scope"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "append"
+      },
+      {
+        "type": "search",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": ""
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "manual"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "reference_existing"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "create_new"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "recreate_existing"
+      },
+      {
+        "type": "text",
+        "ariaLabel": null,
+        "placeholder": "例如：public.ods_customer",
+        "value": "formula_input"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "预览显示行数",
+        "placeholder": "",
+        "value": "10"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段名称",
+        "placeholder": "",
+        "value": "item_code"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段名称",
+        "placeholder": "",
+        "value": "org_code"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段名称",
+        "placeholder": "",
+        "value": "period"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段名称",
+        "placeholder": "",
+        "value": "amount"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段名称",
+        "placeholder": "",
+        "value": "part_a"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 6 列字段名称",
+        "placeholder": "",
+        "value": "part_b"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 7 列字段名称",
+        "placeholder": "",
+        "value": "source_row_id"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段类型",
+        "placeholder": "",
+        "value": "double"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 6 列字段类型",
+        "placeholder": "",
+        "value": "double"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 7 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 6 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 7 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "原文件行号",
+        "placeholder": "",
+        "value": "2"
+      }
+    ]
+  },
+  {
+    "fixture": "cleaning-good.xlsx",
+    "httpStatus": 200,
+    "code": null,
+    "message": "ok",
+    "dataKeys": [
+      "fileType",
+      "columns",
+      "originalName",
+      "fileId",
+      "batchCode",
+      "sheetName",
+      "sheetIndex",
+      "sheets",
+      "keyVersion",
+      "encrypted",
+      "fileHash",
+      "fileSize",
+      "rowCount",
+      "errorCount",
+      "preview",
+      "delimiter",
+      "suggestedTableName",
+      "classification",
+      "classificationSeal",
+      "fieldClassifications"
+    ],
+    "rowCount": 5,
+    "sheetName": "Raw",
+    "columns": [
+      {
+        "name": "item_code",
+        "type": "string",
+        "label": "item_code",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "amount_text",
+        "type": "string",
+        "label": "amount_text",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "date_text",
+        "type": "string",
+        "label": "date_text",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "category_text",
+        "type": "string",
+        "label": "category_text",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "source_row_id",
+        "type": "string",
+        "label": "source_row_id",
+        "classification": "INTERNAL"
+      }
+    ],
+    "sheets": [
+      {
+        "index": 0,
+        "name": "Raw",
+        "rowCount": 5
+      }
+    ],
+    "ui": "文件已加密上传并完成解析\nBI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据集成\n接入概览\n详情\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n新建 离线文件接入计划\n返 回\n离线文件接入\n来源连接\n2资源定义\n3落地策略\n定义文件落地资源\n接入保留文件原值\n金额换算、码值转换、异常行处理和去重在模型工作台统一配置。打开模型工作台\n平台目标数据湖可用\n数仓 (biadmin) · postgresqlwriter\n写入目标\n新建目标表\n写入已有模型表\n写入方式\n替换本任务数据（默认）\n按业务范围和期次替换\n追加新增文件\n每次执行后，本任务以前导入的数据由这次文件的数据替换；其他任务写入同一张表的数据不受影响。\n目标数据源\n数仓 (biadmin) · 推荐 · POSTGRESQL\n字段结构定义\n自行编辑\n引用已有表结构\n落地方式\n新建目标表\n全量重建原表\n完整目标表名\n可使用 table 或 schema.table；新建模式下不能与已有目标表重名。\n自动增加主键\ncleaning-good.xlsx · 工作表 Raw · 5 行 · 5 列\n字段映射与数据预览\n按顺序填充未匹配字段\n显示行数\n\t第 1 列\t第 2 列\t第 3 列\t第 4 列\t第 5 列\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\n文件字段\titem_code\tamount_text\tdate_text\tcategory_text\tsource_row_id\n字段名称\t\t\t\t\t\n字段类型\t\t\t\t\t\n字段描述\t\t\t\t\t\n映射状态\t待确认\t待确认\t待确认\t待确认\t待确认\n1\t000123\t1,200.50\t2026/10/01\tA\tC01\n2\t000124\t1.2万元\t2026-10-02\tB\tC02\n3\t000125\t\t2026-10-03\tA\tC03\n4\t000126\t0\t2026-10-04\tA\tC04\n5\t000127\t-5.50\t2026-10-05\tB\tC05\n查看原文件数据\n按原文件中的行号查询，包含表头；空白行不会重新编号。\n查看原始值\n步骤 2 / 3\n上一步\n下一步",
+    "visibleControls": [
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "false"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "true"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace_scope"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "append"
+      },
+      {
+        "type": "search",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": ""
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "manual"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "reference_existing"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "create_new"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "recreate_existing"
+      },
+      {
+        "type": "text",
+        "ariaLabel": null,
+        "placeholder": "例如：public.ods_customer",
+        "value": "cleaning_good"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "预览显示行数",
+        "placeholder": "",
+        "value": "10"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段名称",
+        "placeholder": "",
+        "value": "item_code"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段名称",
+        "placeholder": "",
+        "value": "amount_text"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段名称",
+        "placeholder": "",
+        "value": "date_text"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段名称",
+        "placeholder": "",
+        "value": "category_text"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段名称",
+        "placeholder": "",
+        "value": "source_row_id"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "原文件行号",
+        "placeholder": "",
+        "value": "2"
+      }
+    ]
+  },
+  {
+    "fixture": "empty.xlsx",
+    "httpStatus": 200,
+    "code": null,
+    "message": "ok",
+    "dataKeys": [
+      "fileType",
+      "columns",
+      "originalName",
+      "fileId",
+      "batchCode",
+      "sheetName",
+      "sheetIndex",
+      "sheets",
+      "keyVersion",
+      "encrypted",
+      "fileHash",
+      "fileSize",
+      "rowCount",
+      "errorCount",
+      "preview",
+      "delimiter",
+      "suggestedTableName",
+      "classification",
+      "classificationSeal",
+      "fieldClassifications"
+    ],
+    "rowCount": 0,
+    "sheetName": "Data",
+    "columns": [
+      {
+        "name": "item_code",
+        "type": "string",
+        "label": "item_code",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "org_code",
+        "type": "string",
+        "label": "org_code",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "label": "period",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "amount",
+        "type": "string",
+        "label": "amount",
+        "classification": "INTERNAL"
+      },
+      {
+        "name": "source_row_id",
+        "type": "string",
+        "label": "source_row_id",
+        "classification": "INTERNAL"
+      }
+    ],
+    "sheets": [
+      {
+        "index": 0,
+        "name": "Data",
+        "rowCount": 0
+      }
+    ],
+    "ui": "文件已加密上传并完成解析\nBI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据集成\n接入概览\n详情\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n新建 离线文件接入计划\n返 回\n离线文件接入\n来源连接\n2资源定义\n3落地策略\n定义文件落地资源\n接入保留文件原值\n金额换算、码值转换、异常行处理和去重在模型工作台统一配置。打开模型工作台\n平台目标数据湖可用\n数仓 (biadmin) · postgresqlwriter\n写入目标\n新建目标表\n写入已有模型表\n写入方式\n替换本任务数据（默认）\n按业务范围和期次替换\n追加新增文件\n每次执行后，本任务以前导入的数据由这次文件的数据替换；其他任务写入同一张表的数据不受影响。\n目标数据源\n数仓 (biadmin) · 推荐 · POSTGRESQL\n字段结构定义\n自行编辑\n引用已有表结构\n落地方式\n新建目标表\n全量重建原表\n完整目标表名\n可使用 table 或 schema.table；新建模式下不能与已有目标表重名。\n自动增加主键\nempty.xlsx · 工作表 Data · 0 行 · 5 列\n字段映射与数据预览\n按顺序填充未匹配字段\n显示行数\n\t第 1 列\t第 2 列\t第 3 列\t第 4 列\t第 5 列\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\n文件字段\titem_code\torg_code\tperiod\tamount\tsource_row_id\n字段名称\t\t\t\t\t\n字段类型\t\t\t\t\t\n字段描述\t\t\t\t\t\n映射状态\t待确认\t待确认\t待确认\t待确认\t待确认\n查看原文件数据\n按原文件中的行号查询，包含表头；空白行不会重新编号。\n查看原始值\n步骤 2 / 3\n上一步\n下一步",
+    "visibleControls": [
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "false"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "true"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "replace_scope"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "append"
+      },
+      {
+        "type": "search",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": ""
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "manual"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "reference_existing"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "create_new"
+      },
+      {
+        "type": "radio",
+        "ariaLabel": null,
+        "placeholder": "",
+        "value": "recreate_existing"
+      },
+      {
+        "type": "text",
+        "ariaLabel": null,
+        "placeholder": "例如：public.ods_customer",
+        "value": "empty"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "预览显示行数",
+        "placeholder": "",
+        "value": "10"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段名称",
+        "placeholder": "",
+        "value": "item_code"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段名称",
+        "placeholder": "",
+        "value": "org_code"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段名称",
+        "placeholder": "",
+        "value": "period"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段名称",
+        "placeholder": "",
+        "value": "amount"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段名称",
+        "placeholder": "",
+        "value": "source_row_id"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段类型",
+        "placeholder": "",
+        "value": "string"
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 1 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 2 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 3 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 4 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "第 5 列字段描述",
+        "placeholder": "可选",
+        "value": ""
+      },
+      {
+        "type": "text",
+        "ariaLabel": "原文件行号",
+        "placeholder": "",
+        "value": "2"
+      }
+    ]
+  },
+  {
+    "fixture": "truncated-input.xlsx",
+    "httpStatus": 200,
+    "code": null,
+    "message": "文件上传失败",
+    "automationError": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText(/已解析 \\d+ 个字段/) to be visible\u001b[22m\n",
+    "ui": "BI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据集成\n接入概览\n详情\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n新建 离线文件接入计划\n返 回\n离线文件接入\n1来源连接\n2资源定义\n3落地策略\n上传离线文件\n任务名称\n数据密级\n内部 · INTERNAL\n用途说明\n选择并上传文件\n支持 CSV（最大 50MB）、XLS/XLSX（最大 20MB）\n步骤 1 / 3\n上一步\n下一步"
+  }
+]

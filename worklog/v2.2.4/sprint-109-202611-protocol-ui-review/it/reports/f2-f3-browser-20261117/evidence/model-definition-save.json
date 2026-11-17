@@ -1,0 +1,110 @@
+{
+  "request": {
+    "planId": "c3c8b70a-0950-4edb-accf-2caedaf69501",
+    "domainId": "c03e2079-9d6a-4261-b60b-ab247eb21529",
+    "modelType": "SOURCE",
+    "layer": "ODS",
+    "name": "S109_CASE_20261117_DEF",
+    "description": null,
+    "implementationMode": "DESIGNER_GENERATED",
+    "materialization": null,
+    "businessActivityRef": null,
+    "consumptionScenario": null,
+    "grain": null,
+    "factShape": null,
+    "timeSemantics": null,
+    "fields": [
+      {
+        "name": "item_code",
+        "displayName": "测试编码",
+        "dataType": "STRING",
+        "nullable": true,
+        "role": "ATTRIBUTE",
+        "securityLevel": "INTERNAL"
+      },
+      {
+        "name": "amount",
+        "displayName": "测试金额",
+        "dataType": "DECIMAL",
+        "nullable": true,
+        "role": "MEASURE",
+        "securityLevel": "INTERNAL"
+      }
+    ],
+    "sourceRefs": [],
+    "dependsOn": [],
+    "dimensionRefs": [],
+    "metricRefs": [],
+    "standardBindings": [],
+    "generationStrategy": null,
+    "variantCode": null,
+    "warehouseLayerCode": "ODS_RAW"
+  },
+  "result": {
+    "status": 200,
+    "etag": "\"model-spec:5f0c3f53-b5d4-4045-8a12-b564178aa1da:2:54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4\"",
+    "body": {
+      "status": 200,
+      "message": "OK",
+      "code": null,
+      "data": {
+        "contractVersion": 2,
+        "id": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+        "planId": "c3c8b70a-0950-4edb-accf-2caedaf69501",
+        "domainId": "c03e2079-9d6a-4261-b60b-ab247eb21529",
+        "modelType": "SOURCE",
+        "layer": "ODS",
+        "name": "S109_CASE_20261117_DEF",
+        "description": null,
+        "implementationMode": "DESIGNER_GENERATED",
+        "materialization": null,
+        "businessActivityRef": null,
+        "consumptionScenario": null,
+        "grain": null,
+        "factShape": null,
+        "timeSemantics": null,
+        "fields": [
+          {
+            "name": "item_code",
+            "displayName": "测试编码",
+            "dataType": "STRING",
+            "nullable": true,
+            "sourceFieldRef": null,
+            "role": "ATTRIBUTE",
+            "securityLevel": "INTERNAL",
+            "dimensionAttributeCode": null,
+            "redundant": false,
+            "redundancySourceRef": null
+          },
+          {
+            "name": "amount",
+            "displayName": "测试金额",
+            "dataType": "DECIMAL",
+            "nullable": true,
+            "sourceFieldRef": null,
+            "role": "MEASURE",
+            "securityLevel": "INTERNAL",
+            "dimensionAttributeCode": null,
+            "redundant": false,
+            "redundancySourceRef": null
+          }
+        ],
+        "sourceRefs": [],
+        "dependsOn": [],
+        "dimensionRefs": [],
+        "metricRefs": [],
+        "standardBindings": [],
+        "generationStrategy": null,
+        "status": "DRAFT",
+        "revision": 2,
+        "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4",
+        "createdAt": "2026-11-17T08:58:46.157085033Z",
+        "updatedAt": "2026-11-17T08:59:43.080677420Z",
+        "compatibilityMode": "CANONICAL",
+        "legacyRefs": null,
+        "variantCode": null,
+        "warehouseLayerCode": "ODS_RAW"
+      }
+    }
+  }
+}

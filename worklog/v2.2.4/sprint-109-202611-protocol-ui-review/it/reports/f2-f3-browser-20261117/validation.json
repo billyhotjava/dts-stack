@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "checks": {
+    "mergeRecords": 219,
+    "identicalCanonicalFiles": 217,
+    "legacySnapshots": 2,
+    "activeReportLinks": 47,
+    "uniqueCases": 52,
+    "evidenceReferencesExist": true,
+    "jsonValid": true,
+    "credentialFieldScan": "PASS"
+  },
+  "productAcceptance": "FAIL; see README.md",
+  "notes": "Document and evidence validation only; not application tests."
+}

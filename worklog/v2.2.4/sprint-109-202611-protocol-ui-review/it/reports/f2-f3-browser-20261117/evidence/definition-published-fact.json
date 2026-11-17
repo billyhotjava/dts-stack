@@ -1,0 +1,34 @@
+{
+  "status": 200,
+  "body": {
+    "status": 200,
+    "message": "OK",
+    "code": null,
+    "data": {
+      "schemaVersion": 1,
+      "owner": "MODELING_DEFINITION",
+      "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+      "state": "PUBLISHED",
+      "savedDefinition": {
+        "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+        "revision": 2,
+        "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+      },
+      "lastEventId": "d664434f-0283-412c-a906-984d96c111bb",
+      "currentPublication": {
+        "id": "d664434f-0283-412c-a906-984d96c111bb",
+        "model": {
+          "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+          "revision": 2,
+          "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+        },
+        "actorId": "66133446-5443-4a86-848c-3864c690e73c",
+        "comment": "",
+        "publishedAt": "2026-11-17T09:03:25.764416Z"
+      },
+      "canPublish": false,
+      "canWithdraw": true,
+      "observedAt": "2026-11-17T09:03:40.382577882Z"
+    }
+  }
+}

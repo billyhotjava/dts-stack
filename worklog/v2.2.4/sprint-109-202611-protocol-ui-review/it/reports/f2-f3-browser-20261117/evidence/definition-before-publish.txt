@@ -1,0 +1,192 @@
+BI数智平台
+机密 (CONFIDENTIAL)
+收起
+工作台
+数仓规划
+数据集成
+数据建模
+数据开发与运维
+数据治理
+数据分析与服务
+数据大屏
+数据建模
+维度建模
+模型工作台
+搜索页面与帮助
+Ctrl / ⌘ K
+全局搜索
+
+搜索有权限访问的页面和 DTS 帮助主题
+
+部门公共层：
+规划部
+申请跨部门引用
+模型列表
+新建贴源表
+×
+S109_CASE_20261117_DEF
+×
+收起目录
+对象目录
+全部对象
+维度
+贴源表
+维度表
+明细表
+汇总表
+应用表
+biz_ads_composite_derived_v2
+ADS · r3 · 已归属
+biz_ads_patent_board
+ADS · r1 · 已归属
+biz_ads_progress_derived_v2
+ADS · r4 · 已归属
+biz_ads_progress_kpi_v2
+ADS · r3 · 已归属
+biz_ads_project_follow_up_kpi_v2
+ADS · r3 · 已归属
+biz_ads_quality_derived_v2
+ADS · r3 · 已归属
+biz_ads_quality_kpi_v2
+ADS · r3 · 已归属
+biz_ads_quality_measure_kpi_v2
+ADS · r3 · 已归属
+biz_ads_risk_kpi_v2
+ADS · r3 · 已归属
+biz_ads_risk_measure_kpi_v2
+ADS · r3 · 已归属
+biz_ads_tech_state_derived_v2
+ADS · r3 · 已归属
+biz_ads_tech_state_kpi_v2
+ADS · r3 · 已归属
+biz_ads_tech_state_measure_kpi_v2
+ADS · r3 · 已归属
+biz_dwd_aux_balance_personal
+DWD · r1 · 已归属
+biz_dwd_budget
+DWD · r1 · 已归属
+biz_dwd_budget_v2
+DWD · r2 · 已归属
+biz_dwd_contract_balance
+DWD · r1 · 已归属
+biz_dwd_material_delivery_v2
+DWD · r2 · 已归属
+biz_dwd_patent_register
+DWD · r1 · 已归属
+biz_dwd_project_follow_up_v2
+DWD · r2 · 已归属
+biz_dwd_project_node_v2
+DWD · r3 · 已归属
+biz_dwd_quality_issue_v2
+DWD · r2 · 已归属
+biz_dwd_quality_measure_v2
+DWD · r2 · 已归属
+biz_dwd_research_contract
+DWD · r1 · 已归属
+biz_dwd_research_fund
+DWD · r1 · 已归属
+biz_dwd_risk_info_v2
+DWD · r2 · 已归属
+biz_dwd_risk_measure_v2
+DWD · r2 · 已归属
+biz_dwd_tech_state_measure_v2
+DWD · r2 · 已归属
+biz_dwd_tech_state_v2
+DWD · r2 · 已归属
+biz_dws_aux_balance_personal_by_dept
+DWS · r1 · 已归属
+上一页
+1 / 4
+下一页
+▤
+S109_CASE_20261117_DEF
+草稿 · r2
+返回
+r2 · 有修改未保存
+保存草稿
+检 查
+构 建
+更多操作
+字段
+2
+业务定义
+加工配置
+构建与检查
+加工配置尚未生成，可继续编辑业务定义或进入代码视图。
+插入字段
+移除空白字段
+从表/视图导入
+字段关联
+字段显示设置
+序号	字段名称	数据类型	字段显示名	字段作用	允许为空	操作
+
+ 
+	
+ 
+	
+ 
+	
+ 
+	
+ 
+	
+ 
+	
+ 
+
+1		
+STRING
+BOOLEAN
+INT
+BIGINT
+DECIMAL
+DATE
+TIMESTAMP
+TIMESTAMPTZ
+JSONB
+		
+键（KEY）
+属性
+时间
+度量
+		
+删 除
+
+2		
+STRING
+BOOLEAN
+INT
+BIGINT
+DECIMAL
+DATE
+TIMESTAMP
+TIMESTAMPTZ
+JSONB
+		
+键（KEY）
+属性
+时间
+度量
+		
+删 除
+定义发布
+定义发布
+
+已发布定义可供结构部署和加工任务选择，数据运行结果单独记录。
+
+重新读取状态
+
+已保存设计：r2　当前选中定义：尚无独立定义发布记录
+
+读取时间：2026/11/17 17:01:51
+
+操作说明
+发布已保存设计 r2
+检查定义规则
+定义发布记录
+
+撤回控制后续版本选择，已有任务保留原引用。
+
+本批暂无可查看的定义发布记录
+返回最新发布记录
+关 闭

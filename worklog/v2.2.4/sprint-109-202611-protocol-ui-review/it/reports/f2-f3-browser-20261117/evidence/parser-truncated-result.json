@@ -1,0 +1,8 @@
+{
+  "httpStatus": 200,
+  "businessStatus": 400,
+  "code": null,
+  "message": "文件上传失败",
+  "dataIsNull": true,
+  "ui": "文件上传失败\nBI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据集成\n接入概览\n详情\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n新建 离线文件接入计划\n返 回\n离线文件接入\n1来源连接\n2资源定义\n3落地策略\n上传离线文件\n任务名称\n数据密级\n内部 · INTERNAL\n用途说明\n选择并上传文件\n支持 CSV（最大 50MB）、XLS/XLSX（最大 20MB）\n步骤 1 / 3\n上一步\n下一步"
+}

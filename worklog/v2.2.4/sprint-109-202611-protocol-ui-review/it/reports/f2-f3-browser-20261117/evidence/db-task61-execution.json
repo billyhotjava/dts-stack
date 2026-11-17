@@ -1,0 +1,23 @@
+[
+  {
+    "id": 221,
+    "taskId": 61,
+    "executionId": "ingestion_execution_221",
+    "status": "success",
+    "rowsRead": 2,
+    "rowsWritten": 2,
+    "errorMessage": null,
+    "airflowDagId": "ingestion_revision_1_execution_221_task_61",
+    "batchId": "batch-task-61-49f455dc82c3411397ec7ecd93ba84db",
+    "targetTables": [
+      {
+        "name": "s109_case_db_mwkhsjhn_source_orders",
+        "role": "target",
+        "qualifiedName": "s109_case_db_mwkhsjhn_source_orders",
+        "destinationType": "postgresqlwriter"
+      }
+    ],
+    "parentExecutionId": null,
+    "triggerMode": "MANUAL"
+  }
+]

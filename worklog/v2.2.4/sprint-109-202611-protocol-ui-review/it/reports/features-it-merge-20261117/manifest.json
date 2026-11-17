@@ -1,0 +1,1770 @@
+{
+  "recordedAt": "2026-11-17T08:20:23.556447+00:00",
+  "baseCommit": "e1ce50aad2a826bf96d1a4feef72686dc5a6572a",
+  "source": "features/it",
+  "destination": "it",
+  "sourceFiles": 219,
+  "identicalDeduplicated": 217,
+  "currentDocumentsKept": 2,
+  "originalDocumentsArchivedByteForByte": 2,
+  "newUniqueFiles": 0,
+  "inboundMarkdownLinksToOldDirectory": 0,
+  "productionFilesChanged": false,
+  "validation": "PASS",
+  "records": [
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/README.md",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/README.md",
+      "action": "keep_current_archive_previous",
+      "sourceSha256": "7825f455e517a14bb8033bfeaf9d3e11309b859c84aac3049d8623d75ff52cc4",
+      "beforeTargetSha256": "6e28bd37d19475d41f44d2fb5f85e94710f010e77f5f917fc1fa1955bcdb28d4",
+      "archivedSource": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/reports/features-it-merge-20261117/legacy/README.md.txt",
+      "afterTargetSha256": "6e28bd37d19475d41f44d2fb5f85e94710f010e77f5f917fc1fa1955bcdb28d4"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/bi-core-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-core-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/bi-core-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-core-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/bi-core-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-core-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/bi-core-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/bi-core-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/browser/standards-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/browser/standards-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "8c90e8821e4cb6b7f4c66a37818f1be3f41a36418ec253277deca60701ff6982",
+      "beforeTargetSha256": "8c90e8821e4cb6b7f4c66a37818f1be3f41a36418ec253277deca60701ff6982",
+      "afterTargetSha256": "8c90e8821e4cb6b7f4c66a37818f1be3f41a36418ec253277deca60701ff6982"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/browser/standards-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/browser/standards-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "4e677137aa276dcfa91d7d981cda317047ea7fb5242281a490738fb762973cf4",
+      "beforeTargetSha256": "4e677137aa276dcfa91d7d981cda317047ea7fb5242281a490738fb762973cf4",
+      "afterTargetSha256": "4e677137aa276dcfa91d7d981cda317047ea7fb5242281a490738fb762973cf4"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/browser-smoke.mjs",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/browser-smoke.mjs",
+      "action": "deduplicate",
+      "sourceSha256": "fb0ba7b3ff187e5768b096b1da7013b5ac65136596601130dcff25f6fdd836a9",
+      "beforeTargetSha256": "fb0ba7b3ff187e5768b096b1da7013b5ac65136596601130dcff25f6fdd836a9",
+      "afterTargetSha256": "fb0ba7b3ff187e5768b096b1da7013b5ac65136596601130dcff25f6fdd836a9"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/dashboard-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/dashboard-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/dashboard-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/dashboard-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/dashboard-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/dashboard-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/dashboard-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/dashboard-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/development-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/development-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/development-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/development-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/development-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/development-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/development-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/development-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/f2-data-integration/README.md",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/README.md",
+      "action": "keep_current_archive_previous",
+      "sourceSha256": "3732ff60913ff8d13e396b461aa8f0c7fb45710ff7ac02247109e26f82986be1",
+      "beforeTargetSha256": "90f09e9b26eabbf57fed5daf4198430e125a87183a755a7ce1bf338253a03ce9",
+      "archivedSource": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/reports/features-it-merge-20261117/legacy/f2-data-integration-README.md.txt",
+      "afterTargetSha256": "90f09e9b26eabbf57fed5daf4198430e125a87183a755a7ce1bf338253a03ce9"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/f2-data-integration/documentation-etl-elt-review-20261114.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/documentation-etl-elt-review-20261114.json",
+      "action": "deduplicate",
+      "sourceSha256": "16340af563608a12a7ac3e0a6c523a7b023589a7d6adc7102ae294ab642254c1",
+      "beforeTargetSha256": "16340af563608a12a7ac3e0a6c523a7b023589a7d6adc7102ae294ab642254c1",
+      "afterTargetSha256": "16340af563608a12a7ac3e0a6c523a7b023589a7d6adc7102ae294ab642254c1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/f2-data-integration/documentation-review-20261114.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/f2-data-integration/documentation-review-20261114.json",
+      "action": "deduplicate",
+      "sourceSha256": "9a15a4295045fb1935390b434d5c42ab8025f29d6b8fec80e4034f3d560c1129",
+      "beforeTargetSha256": "9a15a4295045fb1935390b434d5c42ab8025f29d6b8fec80e4034f3d560c1129",
+      "afterTargetSha256": "9a15a4295045fb1935390b434d5c42ab8025f29d6b8fec80e4034f3d560c1129"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/browser-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/browser-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "1aa6464158a1048ad4f377bd54fdbfda7fe58856058b54183f5285d8f2665edf",
+      "beforeTargetSha256": "1aa6464158a1048ad4f377bd54fdbfda7fe58856058b54183f5285d8f2665edf",
+      "afterTargetSha256": "1aa6464158a1048ad4f377bd54fdbfda7fe58856058b54183f5285d8f2665edf"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/browser.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/browser.log",
+      "action": "deduplicate",
+      "sourceSha256": "02ef32d923a1c1c9c4e3e7e204481f52bd766d738008e4e2ecfbac9545602e23",
+      "beforeTargetSha256": "02ef32d923a1c1c9c4e3e7e204481f52bd766d738008e4e2ecfbac9545602e23",
+      "afterTargetSha256": "02ef32d923a1c1c9c4e3e7e204481f52bd766d738008e4e2ecfbac9545602e23"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/csv-downloads.zip",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/csv-downloads.zip",
+      "action": "deduplicate",
+      "sourceSha256": "12980b567180e730dc0af6061f30a5628a62e70970edfed921c8d23e3b8edee0",
+      "beforeTargetSha256": "12980b567180e730dc0af6061f30a5628a62e70970edfed921c8d23e3b8edee0",
+      "afterTargetSha256": "12980b567180e730dc0af6061f30a5628a62e70970edfed921c8d23e3b8edee0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/dashboard-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/dashboard-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "7799137b4fb7b8c29eabf24d32086ab75ca48249f2d215f6e023791ffb1dead2",
+      "beforeTargetSha256": "7799137b4fb7b8c29eabf24d32086ab75ca48249f2d215f6e023791ffb1dead2",
+      "afterTargetSha256": "7799137b4fb7b8c29eabf24d32086ab75ca48249f2d215f6e023791ffb1dead2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/dashboard.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/dashboard.log",
+      "action": "deduplicate",
+      "sourceSha256": "f65168c0ba699a775e7dec231624659b3ba60501a57d7e65244ead468645d13d",
+      "beforeTargetSha256": "f65168c0ba699a775e7dec231624659b3ba60501a57d7e65244ead468645d13d",
+      "afterTargetSha256": "f65168c0ba699a775e7dec231624659b3ba60501a57d7e65244ead468645d13d"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/fill-entry-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/fill-entry-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "cab8bbbff525245926d83fa0b600f5a3b06e7b61a49fae469e9671e7f0b8759c",
+      "beforeTargetSha256": "cab8bbbff525245926d83fa0b600f5a3b06e7b61a49fae469e9671e7f0b8759c",
+      "afterTargetSha256": "cab8bbbff525245926d83fa0b600f5a3b06e7b61a49fae469e9671e7f0b8759c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/fill-forms-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/fill-forms-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "6ef2a864a7e555fd497b3bf7eb0b71a0a7a70170671b7130b03e5b365278fb52",
+      "beforeTargetSha256": "6ef2a864a7e555fd497b3bf7eb0b71a0a7a70170671b7130b03e5b365278fb52",
+      "afterTargetSha256": "6ef2a864a7e555fd497b3bf7eb0b71a0a7a70170671b7130b03e5b365278fb52"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/fill-summary-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/fill-summary-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "eb176ef9ab21b9f6f298d13839c05a109fb77ebfef0fb20de7d642f1dd083935",
+      "beforeTargetSha256": "eb176ef9ab21b9f6f298d13839c05a109fb77ebfef0fb20de7d642f1dd083935",
+      "afterTargetSha256": "eb176ef9ab21b9f6f298d13839c05a109fb77ebfef0fb20de7d642f1dd083935"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/fill-tasks-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/fill-tasks-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "d7fb2fa9b82ecd5ff73685d0ce4c96903fa3bd845c52a5d967c57a72834dc8ee",
+      "beforeTargetSha256": "d7fb2fa9b82ecd5ff73685d0ce4c96903fa3bd845c52a5d967c57a72834dc8ee",
+      "afterTargetSha256": "d7fb2fa9b82ecd5ff73685d0ce4c96903fa3bd845c52a5d967c57a72834dc8ee"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/financial-bi-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/financial-bi-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "08ac85d9230f40681e16ca4537e33d5282f26e330487047a9758645e71dd39a0",
+      "beforeTargetSha256": "08ac85d9230f40681e16ca4537e33d5282f26e330487047a9758645e71dd39a0",
+      "afterTargetSha256": "08ac85d9230f40681e16ca4537e33d5282f26e330487047a9758645e71dd39a0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/financial-bi.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/financial-bi.log",
+      "action": "deduplicate",
+      "sourceSha256": "49b6aad6e2fb027e0f5ed720881766af707ba579e64b52699d73fae50750d292",
+      "beforeTargetSha256": "49b6aad6e2fb027e0f5ed720881766af707ba579e64b52699d73fae50750d292",
+      "afterTargetSha256": "49b6aad6e2fb027e0f5ed720881766af707ba579e64b52699d73fae50750d292"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/funding-analysis-current.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/funding-analysis-current.png",
+      "action": "deduplicate",
+      "sourceSha256": "bade2bc1dc88393bdad193612bbc96c26a755b3b738a8be8af2bb1bbf4939060",
+      "beforeTargetSha256": "bade2bc1dc88393bdad193612bbc96c26a755b3b738a8be8af2bb1bbf4939060",
+      "afterTargetSha256": "bade2bc1dc88393bdad193612bbc96c26a755b3b738a8be8af2bb1bbf4939060"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/funding-analysis-original.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/funding-analysis-original.png",
+      "action": "deduplicate",
+      "sourceSha256": "75a722cecb719ce3af7d0871eef76c79af0396868fddb0572abb4a0758f44e85",
+      "beforeTargetSha256": "75a722cecb719ce3af7d0871eef76c79af0396868fddb0572abb4a0758f44e85",
+      "afterTargetSha256": "75a722cecb719ce3af7d0871eef76c79af0396868fddb0572abb4a0758f44e85"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/funding-analysis.xlsx",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/funding-analysis.xlsx",
+      "action": "deduplicate",
+      "sourceSha256": "f689a6f1370cb00dba1fba3165974c28ed92d52a8b692b3a844376e643c79e21",
+      "beforeTargetSha256": "f689a6f1370cb00dba1fba3165974c28ed92d52a8b692b3a844376e643c79e21",
+      "afterTargetSha256": "f689a6f1370cb00dba1fba3165974c28ed92d52a8b692b3a844376e643c79e21"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "beforeTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "afterTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/funding-plan.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/funding-plan.log",
+      "action": "deduplicate",
+      "sourceSha256": "d43832b09a6f96ba1ceb2ce3a299b39c95abeaff05aa5eafb7d26a673ed136e0",
+      "beforeTargetSha256": "d43832b09a6f96ba1ceb2ce3a299b39c95abeaff05aa5eafb7d26a673ed136e0",
+      "afterTargetSha256": "d43832b09a6f96ba1ceb2ce3a299b39c95abeaff05aa5eafb7d26a673ed136e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/governance-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/governance-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "bf4edf16c0abaa5d17a64fdfec6aa2cfd32656878226f8b7087d8b4c7a683867",
+      "beforeTargetSha256": "bf4edf16c0abaa5d17a64fdfec6aa2cfd32656878226f8b7087d8b4c7a683867",
+      "afterTargetSha256": "bf4edf16c0abaa5d17a64fdfec6aa2cfd32656878226f8b7087d8b4c7a683867"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/governance.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/governance.log",
+      "action": "deduplicate",
+      "sourceSha256": "6b005b5f6f87cb7157a4501efe25049179f570dc0983123c33105cd0840b5e00",
+      "beforeTargetSha256": "6b005b5f6f87cb7157a4501efe25049179f570dc0983123c33105cd0840b5e00",
+      "afterTargetSha256": "6b005b5f6f87cb7157a4501efe25049179f570dc0983123c33105cd0840b5e00"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/integration.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/integration.log",
+      "action": "deduplicate",
+      "sourceSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "beforeTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "afterTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/model-delivery-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/model-delivery-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6f6d413ef13a95913f3baa5f441e998ba2793cc29d7504714778dcca7f035fbe",
+      "beforeTargetSha256": "6f6d413ef13a95913f3baa5f441e998ba2793cc29d7504714778dcca7f035fbe",
+      "afterTargetSha256": "6f6d413ef13a95913f3baa5f441e998ba2793cc29d7504714778dcca7f035fbe"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/model-delivery.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/model-delivery.log",
+      "action": "deduplicate",
+      "sourceSha256": "c4f1dc8d23130525412fd61031b9e815497e2e82a78bd382dd217f8847af528e",
+      "beforeTargetSha256": "c4f1dc8d23130525412fd61031b9e815497e2e82a78bd382dd217f8847af528e",
+      "afterTargetSha256": "c4f1dc8d23130525412fd61031b9e815497e2e82a78bd382dd217f8847af528e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/modeling-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/modeling-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "46ae40123ceef8c17e901b3c9fed2490b94895483a486cfa555566d9a47d1a8d",
+      "beforeTargetSha256": "46ae40123ceef8c17e901b3c9fed2490b94895483a486cfa555566d9a47d1a8d",
+      "afterTargetSha256": "46ae40123ceef8c17e901b3c9fed2490b94895483a486cfa555566d9a47d1a8d"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/modeling.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/modeling.log",
+      "action": "deduplicate",
+      "sourceSha256": "b191c8aedc689930ef94b72d78e8dcd79cbf718e85e500b9c5ef7b5102d679db",
+      "beforeTargetSha256": "b191c8aedc689930ef94b72d78e8dcd79cbf718e85e500b9c5ef7b5102d679db",
+      "afterTargetSha256": "b191c8aedc689930ef94b72d78e8dcd79cbf718e85e500b9c5ef7b5102d679db"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/project-budget-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/project-budget-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "b8fb86f732fbdf1851b26d238dd676532372e206e8bdd34e56cf57a6545436a7",
+      "beforeTargetSha256": "b8fb86f732fbdf1851b26d238dd676532372e206e8bdd34e56cf57a6545436a7",
+      "afterTargetSha256": "b8fb86f732fbdf1851b26d238dd676532372e206e8bdd34e56cf57a6545436a7"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/156/project-budget.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/156/project-budget.log",
+      "action": "deduplicate",
+      "sourceSha256": "5a09f4aa9de5c2b8280a325e0078a33fdd8086c0d6ddbeb9808eaff2d8ea0ac6",
+      "beforeTargetSha256": "5a09f4aa9de5c2b8280a325e0078a33fdd8086c0d6ddbeb9808eaff2d8ea0ac6",
+      "afterTargetSha256": "5a09f4aa9de5c2b8280a325e0078a33fdd8086c0d6ddbeb9808eaff2d8ea0ac6"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/browser-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/browser-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "f52999778260da981b4d72ccb8d14ab78cbed0f0d61c7621bf1d915c517412af",
+      "beforeTargetSha256": "f52999778260da981b4d72ccb8d14ab78cbed0f0d61c7621bf1d915c517412af",
+      "afterTargetSha256": "f52999778260da981b4d72ccb8d14ab78cbed0f0d61c7621bf1d915c517412af"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/browser.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/browser.log",
+      "action": "deduplicate",
+      "sourceSha256": "e8df7ec02885ee563f5a0df54d5f0e7231ce10b9ec14d6decad10df697f2d9fa",
+      "beforeTargetSha256": "e8df7ec02885ee563f5a0df54d5f0e7231ce10b9ec14d6decad10df697f2d9fa",
+      "afterTargetSha256": "e8df7ec02885ee563f5a0df54d5f0e7231ce10b9ec14d6decad10df697f2d9fa"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/csv-downloads.zip",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/csv-downloads.zip",
+      "action": "deduplicate",
+      "sourceSha256": "a20fa1fe6f1640d22cd6f431426a552843dc1d633b2d79e03d5cbc07dc527aa8",
+      "beforeTargetSha256": "a20fa1fe6f1640d22cd6f431426a552843dc1d633b2d79e03d5cbc07dc527aa8",
+      "afterTargetSha256": "a20fa1fe6f1640d22cd6f431426a552843dc1d633b2d79e03d5cbc07dc527aa8"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/dashboard-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/dashboard-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "4c3f75eb8df67f55cb3cd3d70e6c6aabb115d265717b81cc939d924e0c28f99e",
+      "beforeTargetSha256": "4c3f75eb8df67f55cb3cd3d70e6c6aabb115d265717b81cc939d924e0c28f99e",
+      "afterTargetSha256": "4c3f75eb8df67f55cb3cd3d70e6c6aabb115d265717b81cc939d924e0c28f99e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/dashboard.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/dashboard.log",
+      "action": "deduplicate",
+      "sourceSha256": "d1f7c91bf946d678cd58e60ed49badffeabdbbe3b2bd95e9009b20c2a39ecdf7",
+      "beforeTargetSha256": "d1f7c91bf946d678cd58e60ed49badffeabdbbe3b2bd95e9009b20c2a39ecdf7",
+      "afterTargetSha256": "d1f7c91bf946d678cd58e60ed49badffeabdbbe3b2bd95e9009b20c2a39ecdf7"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/fill-entry-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/fill-entry-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "7a944ce705b6385afa00d6c7fc2f97abe232cba03a75497cf587264554ec6922",
+      "beforeTargetSha256": "7a944ce705b6385afa00d6c7fc2f97abe232cba03a75497cf587264554ec6922",
+      "afterTargetSha256": "7a944ce705b6385afa00d6c7fc2f97abe232cba03a75497cf587264554ec6922"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/fill-forms-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/fill-forms-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "19ba7e051ce5019c366e27c2971d95515886b69bb205b608556d00931fc73154",
+      "beforeTargetSha256": "19ba7e051ce5019c366e27c2971d95515886b69bb205b608556d00931fc73154",
+      "afterTargetSha256": "19ba7e051ce5019c366e27c2971d95515886b69bb205b608556d00931fc73154"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/fill-summary-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/fill-summary-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "a164edba97e9760b4fc065387f748d20d68ffabea8b7b086988d75a4d1cbb6b9",
+      "beforeTargetSha256": "a164edba97e9760b4fc065387f748d20d68ffabea8b7b086988d75a4d1cbb6b9",
+      "afterTargetSha256": "a164edba97e9760b4fc065387f748d20d68ffabea8b7b086988d75a4d1cbb6b9"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/fill-tasks-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/fill-tasks-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "735dcf693bb9492f1df8e4dd5cdfe70b9ca810ff95b13d634cf483c1c04ad0c0",
+      "beforeTargetSha256": "735dcf693bb9492f1df8e4dd5cdfe70b9ca810ff95b13d634cf483c1c04ad0c0",
+      "afterTargetSha256": "735dcf693bb9492f1df8e4dd5cdfe70b9ca810ff95b13d634cf483c1c04ad0c0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/financial-bi-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/financial-bi-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "877b9e688a6d3369904545c3a734e9ce35f83451de6165e8cd5f700a8e581fd2",
+      "beforeTargetSha256": "877b9e688a6d3369904545c3a734e9ce35f83451de6165e8cd5f700a8e581fd2",
+      "afterTargetSha256": "877b9e688a6d3369904545c3a734e9ce35f83451de6165e8cd5f700a8e581fd2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/financial-bi.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/financial-bi.log",
+      "action": "deduplicate",
+      "sourceSha256": "8c9536d5527d07a7c97e2639497a1f2fbb0bab6be37db78d6d90a77ccf9bd433",
+      "beforeTargetSha256": "8c9536d5527d07a7c97e2639497a1f2fbb0bab6be37db78d6d90a77ccf9bd433",
+      "afterTargetSha256": "8c9536d5527d07a7c97e2639497a1f2fbb0bab6be37db78d6d90a77ccf9bd433"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/funding-analysis-current.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/funding-analysis-current.png",
+      "action": "deduplicate",
+      "sourceSha256": "6aa5608c8f57e1f5472d60720b6eebd85fd83bfc80b5430d0cc9543edb23e1d7",
+      "beforeTargetSha256": "6aa5608c8f57e1f5472d60720b6eebd85fd83bfc80b5430d0cc9543edb23e1d7",
+      "afterTargetSha256": "6aa5608c8f57e1f5472d60720b6eebd85fd83bfc80b5430d0cc9543edb23e1d7"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/funding-analysis-original.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/funding-analysis-original.png",
+      "action": "deduplicate",
+      "sourceSha256": "6b9038d6079f7db113760332a16abab6e09631315683c559c51e7fbf85729ffa",
+      "beforeTargetSha256": "6b9038d6079f7db113760332a16abab6e09631315683c559c51e7fbf85729ffa",
+      "afterTargetSha256": "6b9038d6079f7db113760332a16abab6e09631315683c559c51e7fbf85729ffa"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/funding-analysis.xlsx",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/funding-analysis.xlsx",
+      "action": "deduplicate",
+      "sourceSha256": "f689a6f1370cb00dba1fba3165974c28ed92d52a8b692b3a844376e643c79e21",
+      "beforeTargetSha256": "f689a6f1370cb00dba1fba3165974c28ed92d52a8b692b3a844376e643c79e21",
+      "afterTargetSha256": "f689a6f1370cb00dba1fba3165974c28ed92d52a8b692b3a844376e643c79e21"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "beforeTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "afterTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/funding-plan.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/funding-plan.log",
+      "action": "deduplicate",
+      "sourceSha256": "a8d1b39fe41f4674e6da69c55273067c9f1c2055cb91571b216a6a5476901c67",
+      "beforeTargetSha256": "a8d1b39fe41f4674e6da69c55273067c9f1c2055cb91571b216a6a5476901c67",
+      "afterTargetSha256": "a8d1b39fe41f4674e6da69c55273067c9f1c2055cb91571b216a6a5476901c67"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/governance-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/governance-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "bfd24348f72c8b719aa5a58b459744c49bda8c2509f6e865cdfaef6a887a69b3",
+      "beforeTargetSha256": "bfd24348f72c8b719aa5a58b459744c49bda8c2509f6e865cdfaef6a887a69b3",
+      "afterTargetSha256": "bfd24348f72c8b719aa5a58b459744c49bda8c2509f6e865cdfaef6a887a69b3"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/governance.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/governance.log",
+      "action": "deduplicate",
+      "sourceSha256": "074b004eeede885bb6c918e6a719ee49001dfacd26ed1f91496dbc6fa931d6dd",
+      "beforeTargetSha256": "074b004eeede885bb6c918e6a719ee49001dfacd26ed1f91496dbc6fa931d6dd",
+      "afterTargetSha256": "074b004eeede885bb6c918e6a719ee49001dfacd26ed1f91496dbc6fa931d6dd"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/integration.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/integration.log",
+      "action": "deduplicate",
+      "sourceSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "beforeTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "afterTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/model-delivery-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/model-delivery-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "2190c918997f6297ff8387c39c8d8b48be20b577b26bba7e7b7555e89006d129",
+      "beforeTargetSha256": "2190c918997f6297ff8387c39c8d8b48be20b577b26bba7e7b7555e89006d129",
+      "afterTargetSha256": "2190c918997f6297ff8387c39c8d8b48be20b577b26bba7e7b7555e89006d129"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/model-delivery.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/model-delivery.log",
+      "action": "deduplicate",
+      "sourceSha256": "c9009949e87ff37da35b88c0f57e9c1d17c0869e4e4d5a47bb3cd3e0dd8a4d62",
+      "beforeTargetSha256": "c9009949e87ff37da35b88c0f57e9c1d17c0869e4e4d5a47bb3cd3e0dd8a4d62",
+      "afterTargetSha256": "c9009949e87ff37da35b88c0f57e9c1d17c0869e4e4d5a47bb3cd3e0dd8a4d62"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/modeling-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/modeling-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "b3964b5f9e0d2aadc0e90ea74a70c830c422fb09c2fbf896b9644fbd3f7c34a5",
+      "beforeTargetSha256": "b3964b5f9e0d2aadc0e90ea74a70c830c422fb09c2fbf896b9644fbd3f7c34a5",
+      "afterTargetSha256": "b3964b5f9e0d2aadc0e90ea74a70c830c422fb09c2fbf896b9644fbd3f7c34a5"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/modeling.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/modeling.log",
+      "action": "deduplicate",
+      "sourceSha256": "263d0fa1bd3f78d583e2209c533dfb8705c160314d049bb695051d88a569628b",
+      "beforeTargetSha256": "263d0fa1bd3f78d583e2209c533dfb8705c160314d049bb695051d88a569628b",
+      "afterTargetSha256": "263d0fa1bd3f78d583e2209c533dfb8705c160314d049bb695051d88a569628b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/project-budget-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/project-budget-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6d1ceb547ebca0755d4657a635a6f14181a9cc6aebc3f774a1edcf28bd947767",
+      "beforeTargetSha256": "6d1ceb547ebca0755d4657a635a6f14181a9cc6aebc3f774a1edcf28bd947767",
+      "afterTargetSha256": "6d1ceb547ebca0755d4657a635a6f14181a9cc6aebc3f774a1edcf28bd947767"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/95/project-budget.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/95/project-budget.log",
+      "action": "deduplicate",
+      "sourceSha256": "baa40eca2b8652dd631f9f975b319d0bc6f67318f7b180029efb9dafd07f7566",
+      "beforeTargetSha256": "baa40eca2b8652dd631f9f975b319d0bc6f67318f7b180029efb9dafd07f7566",
+      "afterTargetSha256": "baa40eca2b8652dd631f9f975b319d0bc6f67318f7b180029efb9dafd07f7566"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/funding-analysis-libreoffice-roundtrip.xlsx",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/funding-analysis-libreoffice-roundtrip.xlsx",
+      "action": "deduplicate",
+      "sourceSha256": "8a0c7e2278ccfb656e01fd3b09e8e0e4b24ba36b91de7f2f3049a2bd1069d277",
+      "beforeTargetSha256": "8a0c7e2278ccfb656e01fd3b09e8e0e4b24ba36b91de7f2f3049a2bd1069d277",
+      "afterTargetSha256": "8a0c7e2278ccfb656e01fd3b09e8e0e4b24ba36b91de7f2f3049a2bd1069d277"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/negative-after-fix.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/negative-after-fix.log",
+      "action": "deduplicate",
+      "sourceSha256": "adf5508659de5decc891c2f71dd89e06b3bf3b8f96722ebacee515131d50bbb1",
+      "beforeTargetSha256": "adf5508659de5decc891c2f71dd89e06b3bf3b8f96722ebacee515131d50bbb1",
+      "afterTargetSha256": "adf5508659de5decc891c2f71dd89e06b3bf3b8f96722ebacee515131d50bbb1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/negative-before-fix.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/negative-before-fix.log",
+      "action": "deduplicate",
+      "sourceSha256": "d66ff1ec60279c59215707021bb94f8716b2fabe7517a912e8a7fef90fca7f78",
+      "beforeTargetSha256": "d66ff1ec60279c59215707021bb94f8716b2fabe7517a912e8a7fef90fca7f78",
+      "afterTargetSha256": "d66ff1ec60279c59215707021bb94f8716b2fabe7517a912e8a7fef90fca7f78"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-evidence/xlsx-roundtrip.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-evidence/xlsx-roundtrip.log",
+      "action": "deduplicate",
+      "sourceSha256": "2216bc70783272f5967eb2004d2159fc6a0066f2a820b9a134df08303b0492c1",
+      "beforeTargetSha256": "2216bc70783272f5967eb2004d2159fc6a0066f2a820b9a134df08303b0492c1",
+      "afterTargetSha256": "2216bc70783272f5967eb2004d2159fc6a0066f2a820b9a134df08303b0492c1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-smoke.mjs",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-smoke.mjs",
+      "action": "deduplicate",
+      "sourceSha256": "06ac4e362fb93ca7db76a1398275a48700901f361c3ea0af3eea064dd54d3e9c",
+      "beforeTargetSha256": "06ac4e362fb93ca7db76a1398275a48700901f361c3ea0af3eea064dd54d3e9c",
+      "afterTargetSha256": "06ac4e362fb93ca7db76a1398275a48700901f361c3ea0af3eea064dd54d3e9c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "39b75c4f58eb90e704f43f55fe046928adeb94fe21d8e455c0f7bca1e2b04fa8",
+      "beforeTargetSha256": "39b75c4f58eb90e704f43f55fe046928adeb94fe21d8e455c0f7bca1e2b04fa8",
+      "afterTargetSha256": "39b75c4f58eb90e704f43f55fe046928adeb94fe21d8e455c0f7bca1e2b04fa8"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-references-evidence/156/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-references-evidence/156/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "beforeTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "afterTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-references-evidence/156/funding-references-run.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-references-evidence/156/funding-references-run.log",
+      "action": "deduplicate",
+      "sourceSha256": "ccdb63789e0c2b33871e4d470c158a40bc421301df322c51075fc46fffe463d9",
+      "beforeTargetSha256": "ccdb63789e0c2b33871e4d470c158a40bc421301df322c51075fc46fffe463d9",
+      "afterTargetSha256": "ccdb63789e0c2b33871e4d470c158a40bc421301df322c51075fc46fffe463d9"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-references-evidence/156/funding-references-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-references-evidence/156/funding-references-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6fe1f42e4dbf549f8f36053d14e24a1d07865438026f01712055280af2a77d9d",
+      "beforeTargetSha256": "6fe1f42e4dbf549f8f36053d14e24a1d07865438026f01712055280af2a77d9d",
+      "afterTargetSha256": "6fe1f42e4dbf549f8f36053d14e24a1d07865438026f01712055280af2a77d9d"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-references-evidence/95/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-references-evidence/95/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "beforeTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "afterTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-references-evidence/95/funding-references-run.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-references-evidence/95/funding-references-run.log",
+      "action": "deduplicate",
+      "sourceSha256": "98349d22f0fef5fca0aeb2117ef842cbbc25e717774ab1b6ae85c2d922885bab",
+      "beforeTargetSha256": "98349d22f0fef5fca0aeb2117ef842cbbc25e717774ab1b6ae85c2d922885bab",
+      "afterTargetSha256": "98349d22f0fef5fca0aeb2117ef842cbbc25e717774ab1b6ae85c2d922885bab"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-references-evidence/95/funding-references-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-references-evidence/95/funding-references-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "402c1e27c5ef99161a73c787bb70b097273a6f393906d303ad24c4ae028ef51c",
+      "beforeTargetSha256": "402c1e27c5ef99161a73c787bb70b097273a6f393906d303ad24c4ae028ef51c",
+      "afterTargetSha256": "402c1e27c5ef99161a73c787bb70b097273a6f393906d303ad24c4ae028ef51c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/funding-references-smoke.mjs",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/funding-references-smoke.mjs",
+      "action": "deduplicate",
+      "sourceSha256": "7697579ad095e03f0608117646b84dab7c9c8d1e682bc50125f0a97a1eb7c9ae",
+      "beforeTargetSha256": "7697579ad095e03f0608117646b84dab7c9c8d1e682bc50125f0a97a1eb7c9ae",
+      "afterTargetSha256": "7697579ad095e03f0608117646b84dab7c9c8d1e682bc50125f0a97a1eb7c9ae"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/governance-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/governance-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/governance-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/governance-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/governance-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/governance-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/governance-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/governance-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/156/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/156/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "beforeTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "afterTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/156/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/156/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/156/payment-standardization-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/156/payment-standardization-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44",
+      "beforeTargetSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44",
+      "afterTargetSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/156/standard-chain-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/156/standard-chain-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1",
+      "beforeTargetSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1",
+      "afterTargetSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/95/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/95/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "beforeTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "afterTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/95/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/95/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/95/payment-standardization-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/95/payment-standardization-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890",
+      "beforeTargetSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890",
+      "afterTargetSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/implementation-evidence/95/standard-chain-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/implementation-evidence/95/standard-chain-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2",
+      "beforeTargetSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2",
+      "afterTargetSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-api-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-api-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "c26fb63de01223f4ea89e5a5020d7cc9a59d5af2d9e2a19e7af5e4bd70500d79",
+      "beforeTargetSha256": "c26fb63de01223f4ea89e5a5020d7cc9a59d5af2d9e2a19e7af5e4bd70500d79",
+      "afterTargetSha256": "c26fb63de01223f4ea89e5a5020d7cc9a59d5af2d9e2a19e7af5e4bd70500d79"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-api-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-api-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "1ebdc7e3348336b5a8321806181f5043a94bcbd58ae53f88c9bbd9d2afccb93c",
+      "beforeTargetSha256": "1ebdc7e3348336b5a8321806181f5043a94bcbd58ae53f88c9bbd9d2afccb93c",
+      "afterTargetSha256": "1ebdc7e3348336b5a8321806181f5043a94bcbd58ae53f88c9bbd9d2afccb93c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-api-connection-drawer-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-api-connection-drawer-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "0279e26a3691e7c0d5dd7a9ebef237b1834d0c42952773fab56ff09dcfa040f7",
+      "beforeTargetSha256": "0279e26a3691e7c0d5dd7a9ebef237b1834d0c42952773fab56ff09dcfa040f7",
+      "afterTargetSha256": "0279e26a3691e7c0d5dd7a9ebef237b1834d0c42952773fab56ff09dcfa040f7"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-connections-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-connections-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "0da6903a951494df3b55b333614a6296728453b8280b4a55892a33da398b734e",
+      "beforeTargetSha256": "0da6903a951494df3b55b333614a6296728453b8280b4a55892a33da398b734e",
+      "afterTargetSha256": "0da6903a951494df3b55b333614a6296728453b8280b4a55892a33da398b734e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-connections-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-connections-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "73454c3758dc9af9b835101f6856a5a6c5d942342c3f2012d5e96c62d28ed68b",
+      "beforeTargetSha256": "73454c3758dc9af9b835101f6856a5a6c5d942342c3f2012d5e96c62d28ed68b",
+      "afterTargetSha256": "73454c3758dc9af9b835101f6856a5a6c5d942342c3f2012d5e96c62d28ed68b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-connectors-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-connectors-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "8694d6679820c3fcc416c37cdf92e16a03b9ff61c3b1a2e5392bee6bdae94278",
+      "beforeTargetSha256": "8694d6679820c3fcc416c37cdf92e16a03b9ff61c3b1a2e5392bee6bdae94278",
+      "afterTargetSha256": "8694d6679820c3fcc416c37cdf92e16a03b9ff61c3b1a2e5392bee6bdae94278"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-connectors-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-connectors-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "1753780b5c7f516b44804c6bd2cbf29788785941dd361b695801d83da2ebd27e",
+      "beforeTargetSha256": "1753780b5c7f516b44804c6bd2cbf29788785941dd361b695801d83da2ebd27e",
+      "afterTargetSha256": "1753780b5c7f516b44804c6bd2cbf29788785941dd361b695801d83da2ebd27e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-database-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-database-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "b508f938ce8250e6951ea1e9080905dc1788a1946c37e52a4a7799cbec6b32b1",
+      "beforeTargetSha256": "b508f938ce8250e6951ea1e9080905dc1788a1946c37e52a4a7799cbec6b32b1",
+      "afterTargetSha256": "b508f938ce8250e6951ea1e9080905dc1788a1946c37e52a4a7799cbec6b32b1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-database-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-database-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "16a278b464adfd41eafc0988a753deb8295b7d01c8dd8f3368aaeff8831cd818",
+      "beforeTargetSha256": "16a278b464adfd41eafc0988a753deb8295b7d01c8dd8f3368aaeff8831cd818",
+      "afterTargetSha256": "16a278b464adfd41eafc0988a753deb8295b7d01c8dd8f3368aaeff8831cd818"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-defaults-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-defaults-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "a6cbe4ac818e9054c4f7e74b3856d3d10a6ea25a97c58d013e084908f9b8e1ad",
+      "beforeTargetSha256": "a6cbe4ac818e9054c4f7e74b3856d3d10a6ea25a97c58d013e084908f9b8e1ad",
+      "afterTargetSha256": "a6cbe4ac818e9054c4f7e74b3856d3d10a6ea25a97c58d013e084908f9b8e1ad"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-defaults-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-defaults-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "49f83eeb7cdd6eda9f8ce2de35d79e9917fd36680be67a9ed5cda1392dda6d0e",
+      "beforeTargetSha256": "49f83eeb7cdd6eda9f8ce2de35d79e9917fd36680be67a9ed5cda1392dda6d0e",
+      "afterTargetSha256": "49f83eeb7cdd6eda9f8ce2de35d79e9917fd36680be67a9ed5cda1392dda6d0e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-drivers-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-drivers-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "97e0e5c61cff884f33fe5e8ff22715cd94c71b69e4611fa845a5cf0190e0bd82",
+      "beforeTargetSha256": "97e0e5c61cff884f33fe5e8ff22715cd94c71b69e4611fa845a5cf0190e0bd82",
+      "afterTargetSha256": "97e0e5c61cff884f33fe5e8ff22715cd94c71b69e4611fa845a5cf0190e0bd82"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-drivers-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-drivers-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "617521c5d2c76d4648648c22185a433dfa84f43be5976a1e371e660d95f673ca",
+      "beforeTargetSha256": "617521c5d2c76d4648648c22185a433dfa84f43be5976a1e371e660d95f673ca",
+      "afterTargetSha256": "617521c5d2c76d4648648c22185a433dfa84f43be5976a1e371e660d95f673ca"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-file-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-file-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "80c42a73eaf7c3eaff4bdd74103027384fb775da8ef514692caa8fbb80d42c34",
+      "beforeTargetSha256": "80c42a73eaf7c3eaff4bdd74103027384fb775da8ef514692caa8fbb80d42c34",
+      "afterTargetSha256": "80c42a73eaf7c3eaff4bdd74103027384fb775da8ef514692caa8fbb80d42c34"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-file-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-file-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "f5c199cfa04977130e80f98b7e4362cf3d524d14d83fdfc78ed52a00759a92fa",
+      "beforeTargetSha256": "f5c199cfa04977130e80f98b7e4362cf3d524d14d83fdfc78ed52a00759a92fa",
+      "afterTargetSha256": "f5c199cfa04977130e80f98b7e4362cf3d524d14d83fdfc78ed52a00759a92fa"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-file-mapping-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-file-mapping-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "b6d66c239df095b4c0815c35468aeb8bf12271c5b6ae3c1d8c600b47f77ad5e8",
+      "beforeTargetSha256": "b6d66c239df095b4c0815c35468aeb8bf12271c5b6ae3c1d8c600b47f77ad5e8",
+      "afterTargetSha256": "b6d66c239df095b4c0815c35468aeb8bf12271c5b6ae3c1d8c600b47f77ad5e8"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-overview-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-overview-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "668aff99a36a1c899d06cc201b425beb1945241178d3ccc7c55ff57a6e8a7838",
+      "beforeTargetSha256": "668aff99a36a1c899d06cc201b425beb1945241178d3ccc7c55ff57a6e8a7838",
+      "afterTargetSha256": "668aff99a36a1c899d06cc201b425beb1945241178d3ccc7c55ff57a6e8a7838"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-overview-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-overview-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "e4150ebb695abe601c64af9f202997333d10bcf28dbeaf3df135dcb9ae358bc3",
+      "beforeTargetSha256": "e4150ebb695abe601c64af9f202997333d10bcf28dbeaf3df135dcb9ae358bc3",
+      "afterTargetSha256": "e4150ebb695abe601c64af9f202997333d10bcf28dbeaf3df135dcb9ae358bc3"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/planning-regression.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/planning-regression.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-browser/regression-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-browser/regression-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "811acf767d96ac495e7b42663db8e42376ff3da367c726d3ba3016fc4f8052fd",
+      "beforeTargetSha256": "811acf767d96ac495e7b42663db8e42376ff3da367c726d3ba3016fc4f8052fd",
+      "afterTargetSha256": "811acf767d96ac495e7b42663db8e42376ff3da367c726d3ba3016fc4f8052fd"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-smoke.mjs",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-smoke.mjs",
+      "action": "deduplicate",
+      "sourceSha256": "e3bae5ae79fcd96f9a9505519039115a1b2bc2d60cfb45083e65778776117345",
+      "beforeTargetSha256": "e3bae5ae79fcd96f9a9505519039115a1b2bc2d60cfb45083e65778776117345",
+      "afterTargetSha256": "e3bae5ae79fcd96f9a9505519039115a1b2bc2d60cfb45083e65778776117345"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "64dcc4aec918cf56ea1eaf38c47fc1cabfcb0fd5eb7e650a07b7966d6b302da4",
+      "beforeTargetSha256": "64dcc4aec918cf56ea1eaf38c47fc1cabfcb0fd5eb7e650a07b7966d6b302da4",
+      "afterTargetSha256": "64dcc4aec918cf56ea1eaf38c47fc1cabfcb0fd5eb7e650a07b7966d6b302da4"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/156/payment-standardization-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/156/payment-standardization-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44",
+      "beforeTargetSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44",
+      "afterTargetSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/156/payment-standardization.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/156/payment-standardization.log",
+      "action": "deduplicate",
+      "sourceSha256": "28181843323c7065d9909f04c5b68e7935bc9430cfbe9de714f29d1def2c58b3",
+      "beforeTargetSha256": "28181843323c7065d9909f04c5b68e7935bc9430cfbe9de714f29d1def2c58b3",
+      "afterTargetSha256": "28181843323c7065d9909f04c5b68e7935bc9430cfbe9de714f29d1def2c58b3"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/156/standard-chain-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/156/standard-chain-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1",
+      "beforeTargetSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1",
+      "afterTargetSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/156/standard-chain.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/156/standard-chain.log",
+      "action": "deduplicate",
+      "sourceSha256": "71e6fc0f4818398cc788252ba022f3911c6358864555813eea1a18be1a3c9371",
+      "beforeTargetSha256": "71e6fc0f4818398cc788252ba022f3911c6358864555813eea1a18be1a3c9371",
+      "afterTargetSha256": "71e6fc0f4818398cc788252ba022f3911c6358864555813eea1a18be1a3c9371"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/95/payment-standardization-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/95/payment-standardization-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890",
+      "beforeTargetSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890",
+      "afterTargetSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/95/payment-standardization.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/95/payment-standardization.log",
+      "action": "deduplicate",
+      "sourceSha256": "3a9fef9782d8fee0e677b6707cb2f70cddd359d90430533bc7980243bdfbf4bf",
+      "beforeTargetSha256": "3a9fef9782d8fee0e677b6707cb2f70cddd359d90430533bc7980243bdfbf4bf",
+      "afterTargetSha256": "3a9fef9782d8fee0e677b6707cb2f70cddd359d90430533bc7980243bdfbf4bf"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/95/standard-chain-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/95/standard-chain-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2",
+      "beforeTargetSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2",
+      "afterTargetSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-delivery-evidence/95/standard-chain.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-delivery-evidence/95/standard-chain.log",
+      "action": "deduplicate",
+      "sourceSha256": "87351169e18aa37f87d64780a89da4acdbbcf6f258f72a384779486bd787c8a2",
+      "beforeTargetSha256": "87351169e18aa37f87d64780a89da4acdbbcf6f258f72a384779486bd787c8a2",
+      "afterTargetSha256": "87351169e18aa37f87d64780a89da4acdbbcf6f258f72a384779486bd787c8a2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-input-evidence/156/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-input-evidence/156/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "beforeTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "afterTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-input-evidence/156/funding-references-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-input-evidence/156/funding-references-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6fe1f42e4dbf549f8f36053d14e24a1d07865438026f01712055280af2a77d9d",
+      "beforeTargetSha256": "6fe1f42e4dbf549f8f36053d14e24a1d07865438026f01712055280af2a77d9d",
+      "afterTargetSha256": "6fe1f42e4dbf549f8f36053d14e24a1d07865438026f01712055280af2a77d9d"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-input-evidence/156/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-input-evidence/156/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-input-evidence/95/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-input-evidence/95/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "beforeTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "afterTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/model-input-evidence/95/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/model-input-evidence/95/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/modeling-browser/chromium95/standard-graph.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/modeling-browser/chromium95/standard-graph.png",
+      "action": "deduplicate",
+      "sourceSha256": "51ed52915452ade54bccc1fc16e95d987614e77ebc5756f94e03bdcabe475e2b",
+      "beforeTargetSha256": "51ed52915452ade54bccc1fc16e95d987614e77ebc5756f94e03bdcabe475e2b",
+      "afterTargetSha256": "51ed52915452ade54bccc1fc16e95d987614e77ebc5756f94e03bdcabe475e2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/modeling-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/modeling-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/modeling-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/modeling-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/modeling-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/modeling-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/modeling-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/modeling-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/modeling-browser/standard-graph.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/modeling-browser/standard-graph.png",
+      "action": "deduplicate",
+      "sourceSha256": "1ed55585deed94a5b0e250cdd0d4854bf67789ae9312f2fd4a3f165d7ea8fa94",
+      "beforeTargetSha256": "1ed55585deed94a5b0e250cdd0d4854bf67789ae9312f2fd4a3f165d7ea8fa94",
+      "afterTargetSha256": "1ed55585deed94a5b0e250cdd0d4854bf67789ae9312f2fd4a3f165d7ea8fa94"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/navigation-verify.py",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/navigation-verify.py",
+      "action": "deduplicate",
+      "sourceSha256": "d7e9e155493ce70b6c98c3fe9b04a4ee60287b0063aa7e7becbdd4351c461f09",
+      "beforeTargetSha256": "d7e9e155493ce70b6c98c3fe9b04a4ee60287b0063aa7e7becbdd4351c461f09",
+      "afterTargetSha256": "d7e9e155493ce70b6c98c3fe9b04a4ee60287b0063aa7e7becbdd4351c461f09"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-file-evidence/156/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-file-evidence/156/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "beforeTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "afterTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-file-evidence/156/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-file-evidence/156/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-file-evidence/95/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-file-evidence/95/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "beforeTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "afterTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-file-evidence/95/funding-references-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-file-evidence/95/funding-references-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "402c1e27c5ef99161a73c787bb70b097273a6f393906d303ad24c4ae028ef51c",
+      "beforeTargetSha256": "402c1e27c5ef99161a73c787bb70b097273a6f393906d303ad24c4ae028ef51c",
+      "afterTargetSha256": "402c1e27c5ef99161a73c787bb70b097273a6f393906d303ad24c4ae028ef51c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-file-evidence/95/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-file-evidence/95/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-runtime-evidence/156/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-runtime-evidence/156/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "beforeTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "afterTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-runtime-evidence/156/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-runtime-evidence/156/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-runtime-evidence/95/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-runtime-evidence/95/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "beforeTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "afterTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-runtime-evidence/95/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-runtime-evidence/95/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/integration.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/integration.log",
+      "action": "deduplicate",
+      "sourceSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "beforeTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "afterTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/modeling-continuity-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/modeling-continuity-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "51b15d33e7a0f1cf476258b494e49c2589bb53580ff975958fb252162aa55637",
+      "beforeTargetSha256": "51b15d33e7a0f1cf476258b494e49c2589bb53580ff975958fb252162aa55637",
+      "afterTargetSha256": "51b15d33e7a0f1cf476258b494e49c2589bb53580ff975958fb252162aa55637"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/modeling-continuity.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/modeling-continuity.log",
+      "action": "deduplicate",
+      "sourceSha256": "cdba90aa4edfb3d342779892f69dc856fc67327cf1f9d9684608d0be809836f9",
+      "beforeTargetSha256": "cdba90aa4edfb3d342779892f69dc856fc67327cf1f9d9684608d0be809836f9",
+      "afterTargetSha256": "cdba90aa4edfb3d342779892f69dc856fc67327cf1f9d9684608d0be809836f9"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/modeling-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/modeling-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "46ae40123ceef8c17e901b3c9fed2490b94895483a486cfa555566d9a47d1a8d",
+      "beforeTargetSha256": "46ae40123ceef8c17e901b3c9fed2490b94895483a486cfa555566d9a47d1a8d",
+      "afterTargetSha256": "46ae40123ceef8c17e901b3c9fed2490b94895483a486cfa555566d9a47d1a8d"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/modeling.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/modeling.log",
+      "action": "deduplicate",
+      "sourceSha256": "b191c8aedc689930ef94b72d78e8dcd79cbf718e85e500b9c5ef7b5102d679db",
+      "beforeTargetSha256": "b191c8aedc689930ef94b72d78e8dcd79cbf718e85e500b9c5ef7b5102d679db",
+      "afterTargetSha256": "b191c8aedc689930ef94b72d78e8dcd79cbf718e85e500b9c5ef7b5102d679db"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/payment-standardization-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/payment-standardization-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44",
+      "beforeTargetSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44",
+      "afterTargetSha256": "38ea819ec97c9b74e9a9fe69d918035ca8f81f971bc3bcecd13991913dcaea44"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/payment-standardization.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/payment-standardization.log",
+      "action": "deduplicate",
+      "sourceSha256": "28181843323c7065d9909f04c5b68e7935bc9430cfbe9de714f29d1def2c58b3",
+      "beforeTargetSha256": "28181843323c7065d9909f04c5b68e7935bc9430cfbe9de714f29d1def2c58b3",
+      "afterTargetSha256": "28181843323c7065d9909f04c5b68e7935bc9430cfbe9de714f29d1def2c58b3"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/project-budget-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/project-budget-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "b8fb86f732fbdf1851b26d238dd676532372e206e8bdd34e56cf57a6545436a7",
+      "beforeTargetSha256": "b8fb86f732fbdf1851b26d238dd676532372e206e8bdd34e56cf57a6545436a7",
+      "afterTargetSha256": "b8fb86f732fbdf1851b26d238dd676532372e206e8bdd34e56cf57a6545436a7"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/project-budget.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/project-budget.log",
+      "action": "deduplicate",
+      "sourceSha256": "5a09f4aa9de5c2b8280a325e0078a33fdd8086c0d6ddbeb9808eaff2d8ea0ac6",
+      "beforeTargetSha256": "5a09f4aa9de5c2b8280a325e0078a33fdd8086c0d6ddbeb9808eaff2d8ea0ac6",
+      "afterTargetSha256": "5a09f4aa9de5c2b8280a325e0078a33fdd8086c0d6ddbeb9808eaff2d8ea0ac6"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/standard-chain-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/standard-chain-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1",
+      "beforeTargetSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1",
+      "afterTargetSha256": "7054c6fff539483f4e5e7cb38fd2b1faf33a095fa82fecb25ac46583610ee7c1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/standard-chain.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/standard-chain.log",
+      "action": "deduplicate",
+      "sourceSha256": "71e6fc0f4818398cc788252ba022f3911c6358864555813eea1a18be1a3c9371",
+      "beforeTargetSha256": "71e6fc0f4818398cc788252ba022f3911c6358864555813eea1a18be1a3c9371",
+      "afterTargetSha256": "71e6fc0f4818398cc788252ba022f3911c6358864555813eea1a18be1a3c9371"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/standardization-1600.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/standardization-1600.png",
+      "action": "deduplicate",
+      "sourceSha256": "c5bb936bf4bdbe429be9bf6855f1ba106b8ede95814d604f7cc7393df0f1290e",
+      "beforeTargetSha256": "c5bb936bf4bdbe429be9bf6855f1ba106b8ede95814d604f7cc7393df0f1290e",
+      "afterTargetSha256": "c5bb936bf4bdbe429be9bf6855f1ba106b8ede95814d604f7cc7393df0f1290e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/standardization-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/standardization-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "8b86a4dc05d972d5642b159379b02e4b42462179dece1c5d59b22878867f8eb2",
+      "beforeTargetSha256": "8b86a4dc05d972d5642b159379b02e4b42462179dece1c5d59b22878867f8eb2",
+      "afterTargetSha256": "8b86a4dc05d972d5642b159379b02e4b42462179dece1c5d59b22878867f8eb2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/156/standardization-768.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/156/standardization-768.png",
+      "action": "deduplicate",
+      "sourceSha256": "d02d56bea5523e5f26d915fc5647eed629b7fcdcbc6950221575905efbfbf1bb",
+      "beforeTargetSha256": "d02d56bea5523e5f26d915fc5647eed629b7fcdcbc6950221575905efbfbf1bb",
+      "afterTargetSha256": "d02d56bea5523e5f26d915fc5647eed629b7fcdcbc6950221575905efbfbf1bb"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/integration-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/integration-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/integration.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/integration.log",
+      "action": "deduplicate",
+      "sourceSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "beforeTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335",
+      "afterTargetSha256": "3acace349436ddbcebacf2d202adb05f9a81c0dbdfe66a76d8c16fb61b079335"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/modeling-continuity-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/modeling-continuity-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "ddc226f17fc85b46f950408b8e62cc2573ac9537af1c82194482b0db0019df1b",
+      "beforeTargetSha256": "ddc226f17fc85b46f950408b8e62cc2573ac9537af1c82194482b0db0019df1b",
+      "afterTargetSha256": "ddc226f17fc85b46f950408b8e62cc2573ac9537af1c82194482b0db0019df1b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/modeling-continuity.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/modeling-continuity.log",
+      "action": "deduplicate",
+      "sourceSha256": "cc9a1f371c81b03fca516a68a88101fc21b6850fe56b569381c0d2999c72a204",
+      "beforeTargetSha256": "cc9a1f371c81b03fca516a68a88101fc21b6850fe56b569381c0d2999c72a204",
+      "afterTargetSha256": "cc9a1f371c81b03fca516a68a88101fc21b6850fe56b569381c0d2999c72a204"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/modeling-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/modeling-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "b3964b5f9e0d2aadc0e90ea74a70c830c422fb09c2fbf896b9644fbd3f7c34a5",
+      "beforeTargetSha256": "b3964b5f9e0d2aadc0e90ea74a70c830c422fb09c2fbf896b9644fbd3f7c34a5",
+      "afterTargetSha256": "b3964b5f9e0d2aadc0e90ea74a70c830c422fb09c2fbf896b9644fbd3f7c34a5"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/modeling.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/modeling.log",
+      "action": "deduplicate",
+      "sourceSha256": "263d0fa1bd3f78d583e2209c533dfb8705c160314d049bb695051d88a569628b",
+      "beforeTargetSha256": "263d0fa1bd3f78d583e2209c533dfb8705c160314d049bb695051d88a569628b",
+      "afterTargetSha256": "263d0fa1bd3f78d583e2209c533dfb8705c160314d049bb695051d88a569628b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/payment-standardization-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/payment-standardization-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890",
+      "beforeTargetSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890",
+      "afterTargetSha256": "4aecba9d7dc0271992dca0dba294b40ed19b885a83e59834ff359c4360106890"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/payment-standardization.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/payment-standardization.log",
+      "action": "deduplicate",
+      "sourceSha256": "3a9fef9782d8fee0e677b6707cb2f70cddd359d90430533bc7980243bdfbf4bf",
+      "beforeTargetSha256": "3a9fef9782d8fee0e677b6707cb2f70cddd359d90430533bc7980243bdfbf4bf",
+      "afterTargetSha256": "3a9fef9782d8fee0e677b6707cb2f70cddd359d90430533bc7980243bdfbf4bf"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/project-budget-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/project-budget-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "6d1ceb547ebca0755d4657a635a6f14181a9cc6aebc3f774a1edcf28bd947767",
+      "beforeTargetSha256": "6d1ceb547ebca0755d4657a635a6f14181a9cc6aebc3f774a1edcf28bd947767",
+      "afterTargetSha256": "6d1ceb547ebca0755d4657a635a6f14181a9cc6aebc3f774a1edcf28bd947767"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/project-budget.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/project-budget.log",
+      "action": "deduplicate",
+      "sourceSha256": "baa40eca2b8652dd631f9f975b319d0bc6f67318f7b180029efb9dafd07f7566",
+      "beforeTargetSha256": "baa40eca2b8652dd631f9f975b319d0bc6f67318f7b180029efb9dafd07f7566",
+      "afterTargetSha256": "baa40eca2b8652dd631f9f975b319d0bc6f67318f7b180029efb9dafd07f7566"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/standard-chain-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/standard-chain-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2",
+      "beforeTargetSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2",
+      "afterTargetSha256": "d436b4e05a1648a83bf87ac3fd99c17ae77ad3580db84639af4026e94e47e7c2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/standard-chain.log",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/standard-chain.log",
+      "action": "deduplicate",
+      "sourceSha256": "87351169e18aa37f87d64780a89da4acdbbcf6f258f72a384779486bd787c8a2",
+      "beforeTargetSha256": "87351169e18aa37f87d64780a89da4acdbbcf6f258f72a384779486bd787c8a2",
+      "afterTargetSha256": "87351169e18aa37f87d64780a89da4acdbbcf6f258f72a384779486bd787c8a2"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/standardization-1600.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/standardization-1600.png",
+      "action": "deduplicate",
+      "sourceSha256": "3ffbef56324b10873867151b9f2fd2226dfdbb1d5faf3dfcb225e46d535403ad",
+      "beforeTargetSha256": "3ffbef56324b10873867151b9f2fd2226dfdbb1d5faf3dfcb225e46d535403ad",
+      "afterTargetSha256": "3ffbef56324b10873867151b9f2fd2226dfdbb1d5faf3dfcb225e46d535403ad"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/standardization-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/standardization-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "c9614a17dde8b70886f13820b2f9d9304cd675710e297603c5249a97d0b15160",
+      "beforeTargetSha256": "c9614a17dde8b70886f13820b2f9d9304cd675710e297603c5249a97d0b15160",
+      "afterTargetSha256": "c9614a17dde8b70886f13820b2f9d9304cd675710e297603c5249a97d0b15160"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-evidence/95/standardization-768.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-evidence/95/standardization-768.png",
+      "action": "deduplicate",
+      "sourceSha256": "bd92c4917d6e5b6f22efd90be9417f6dbc96ee452281d77ba16d2ab83e3e4319",
+      "beforeTargetSha256": "bd92c4917d6e5b6f22efd90be9417f6dbc96ee452281d77ba16d2ab83e3e4319",
+      "afterTargetSha256": "bd92c4917d6e5b6f22efd90be9417f6dbc96ee452281d77ba16d2ab83e3e4319"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-smoke.mjs",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-smoke.mjs",
+      "action": "deduplicate",
+      "sourceSha256": "0adb55f372e3a15b8370ba3112fb5d5b8e5a249632150467792aff3199335ff6",
+      "beforeTargetSha256": "0adb55f372e3a15b8370ba3112fb5d5b8e5a249632150467792aff3199335ff6",
+      "afterTargetSha256": "0adb55f372e3a15b8370ba3112fb5d5b8e5a249632150467792aff3199335ff6"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/payment-standardization-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/payment-standardization-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "f1764d6d7eab3f2bb2fc6490eef22cd75e59439ae0cd36a236241496b16cbeef",
+      "beforeTargetSha256": "f1764d6d7eab3f2bb2fc6490eef22cd75e59439ae0cd36a236241496b16cbeef",
+      "afterTargetSha256": "f1764d6d7eab3f2bb2fc6490eef22cd75e59439ae0cd36a236241496b16cbeef"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-business-domains-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-business-domains-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "285ca57de10754bdd18196d1e44988e6230e2b276ccde5c1a4a5eefbbbaf6717",
+      "beforeTargetSha256": "285ca57de10754bdd18196d1e44988e6230e2b276ccde5c1a4a5eefbbbaf6717",
+      "afterTargetSha256": "285ca57de10754bdd18196d1e44988e6230e2b276ccde5c1a4a5eefbbbaf6717"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-business-domains-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-business-domains-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "b275535550648eb4a9ce7881821c206484a01ba216196a20fd4f8403e314e7f9",
+      "beforeTargetSha256": "b275535550648eb4a9ce7881821c206484a01ba216196a20fd4f8403e314e7f9",
+      "afterTargetSha256": "b275535550648eb4a9ce7881821c206484a01ba216196a20fd4f8403e314e7f9"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-layers-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-layers-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "fdb201882efbd2af60003a63c500f4133f26d351fb6347c0845171a496f15072",
+      "beforeTargetSha256": "fdb201882efbd2af60003a63c500f4133f26d351fb6347c0845171a496f15072",
+      "afterTargetSha256": "fdb201882efbd2af60003a63c500f4133f26d351fb6347c0845171a496f15072"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-layers-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-layers-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "bb3c64367335a9c14aa0a3fe219c8cdca12029490480c4e8e023c2bb989a1a59",
+      "beforeTargetSha256": "bb3c64367335a9c14aa0a3fe219c8cdca12029490480c4e8e023c2bb989a1a59",
+      "afterTargetSha256": "bb3c64367335a9c14aa0a3fe219c8cdca12029490480c4e8e023c2bb989a1a59"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-marts-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-marts-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "34a0d80a8ed7d812aa7f1ea009ad5d67c225042dc35745993afaf436ec09f067",
+      "beforeTargetSha256": "34a0d80a8ed7d812aa7f1ea009ad5d67c225042dc35745993afaf436ec09f067",
+      "afterTargetSha256": "34a0d80a8ed7d812aa7f1ea009ad5d67c225042dc35745993afaf436ec09f067"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-marts-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-marts-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "ccaf82ad4d531bbb675295de5e80d88aa9db31114b59ff34a79a4b9d3d8cdcc0",
+      "beforeTargetSha256": "ccaf82ad4d531bbb675295de5e80d88aa9db31114b59ff34a79a4b9d3d8cdcc0",
+      "afterTargetSha256": "ccaf82ad4d531bbb675295de5e80d88aa9db31114b59ff34a79a4b9d3d8cdcc0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-processes-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-processes-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "318d7f30998114b16e08b1ad21b28ff5b4a0451d97f62698ac71a0a89d6ec0ba",
+      "beforeTargetSha256": "318d7f30998114b16e08b1ad21b28ff5b4a0451d97f62698ac71a0a89d6ec0ba",
+      "afterTargetSha256": "318d7f30998114b16e08b1ad21b28ff5b4a0451d97f62698ac71a0a89d6ec0ba"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-processes-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-processes-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "6e5e59e50cc0ad1cc8d4ca44720b2f6538a39f9a590a5cbda1a43f12d41c1f17",
+      "beforeTargetSha256": "6e5e59e50cc0ad1cc8d4ca44720b2f6538a39f9a590a5cbda1a43f12d41c1f17",
+      "afterTargetSha256": "6e5e59e50cc0ad1cc8d4ca44720b2f6538a39f9a590a5cbda1a43f12d41c1f17"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-subjects-1366.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-subjects-1366.png",
+      "action": "deduplicate",
+      "sourceSha256": "77bb715d5c0e0e1813dee21bbd687fe8e7083cc2eef05cd6da9786a15d7d44a0",
+      "beforeTargetSha256": "77bb715d5c0e0e1813dee21bbd687fe8e7083cc2eef05cd6da9786a15d7d44a0",
+      "afterTargetSha256": "77bb715d5c0e0e1813dee21bbd687fe8e7083cc2eef05cd6da9786a15d7d44a0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-subjects-390.png",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-subjects-390.png",
+      "action": "deduplicate",
+      "sourceSha256": "8f1ecbca41699f0630180d76c67cf1dfba06feb707711ba8264b5ed87e688fa1",
+      "beforeTargetSha256": "8f1ecbca41699f0630180d76c67cf1dfba06feb707711ba8264b5ed87e688fa1",
+      "afterTargetSha256": "8f1ecbca41699f0630180d76c67cf1dfba06feb707711ba8264b5ed87e688fa1"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/planning-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/planning-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-browser/regression-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-browser/regression-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "c8aa81981408c63416dceff5171724fa51b2dac43a96449cd0c2ecb67bf6c163",
+      "beforeTargetSha256": "c8aa81981408c63416dceff5171724fa51b2dac43a96449cd0c2ecb67bf6c163",
+      "afterTargetSha256": "c8aa81981408c63416dceff5171724fa51b2dac43a96449cd0c2ecb67bf6c163"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-smoke.mjs",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-smoke.mjs",
+      "action": "deduplicate",
+      "sourceSha256": "f6899208b8122e0ed859a9c4cac3396be207df488407e7b778a6bd7613aa750f",
+      "beforeTargetSha256": "f6899208b8122e0ed859a9c4cac3396be207df488407e7b778a6bd7613aa750f",
+      "afterTargetSha256": "f6899208b8122e0ed859a9c4cac3396be207df488407e7b778a6bd7613aa750f"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/planning-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/planning-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "f2f4155d3863b96e7008abc827e8ca9b68d8ce5c9fd4f9d13d6d61e9fb0a0f7e",
+      "beforeTargetSha256": "f2f4155d3863b96e7008abc827e8ca9b68d8ce5c9fd4f9d13d6d61e9fb0a0f7e",
+      "afterTargetSha256": "f2f4155d3863b96e7008abc827e8ca9b68d8ce5c9fd4f9d13d6d61e9fb0a0f7e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/quality-binding-evidence/156/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-binding-evidence/156/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "beforeTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0",
+      "afterTargetSha256": "e87eaa18928aa832bdf00d1aef34fea000ef5239134520dd81c768e22b6c13e0"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/quality-binding-evidence/95/funding-plan-verification.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-binding-evidence/95/funding-plan-verification.json",
+      "action": "deduplicate",
+      "sourceSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "beforeTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c",
+      "afterTargetSha256": "dcd957b0eb2e55d68cc1229f0d57beacf441815e137983ee0293eaa68b3db43c"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/quality-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/quality-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/quality-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/quality-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/quality-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/screen-source-fixtures/README.md",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/screen-source-fixtures/README.md",
+      "action": "deduplicate",
+      "sourceSha256": "44ce1bea995b1661237743d329950b4e6c21902ddccf90a171fe235bab9b78e7",
+      "beforeTargetSha256": "44ce1bea995b1661237743d329950b4e6c21902ddccf90a171fe235bab9b78e7",
+      "afterTargetSha256": "44ce1bea995b1661237743d329950b4e6c21902ddccf90a171fe235bab9b78e7"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/screens-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/screens-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/screens-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/screens-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/screens-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/screens-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/screens-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/screens-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/security-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/security-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/security-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/security-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/security-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/security-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/security-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/security-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/services-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/services-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/services-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/services-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/services-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/services-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/services-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/services-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/standard-chain-evidence/impact-analysis.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/standard-chain-evidence/impact-analysis.json",
+      "action": "deduplicate",
+      "sourceSha256": "d3d70f7ef16f328e5a73c1f2a08577b2afb152a7bd100833990420940d050f9b",
+      "beforeTargetSha256": "d3d70f7ef16f328e5a73c1f2a08577b2afb152a7bd100833990420940d050f9b",
+      "afterTargetSha256": "d3d70f7ef16f328e5a73c1f2a08577b2afb152a7bd100833990420940d050f9b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/standard-chain-smoke.mjs",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/standard-chain-smoke.mjs",
+      "action": "deduplicate",
+      "sourceSha256": "745dd3046f7b6d1d1ab6db707c69c8a4c05dc020b7edf1142f63cf09ddee515a",
+      "beforeTargetSha256": "745dd3046f7b6d1d1ab6db707c69c8a4c05dc020b7edf1142f63cf09ddee515a",
+      "afterTargetSha256": "745dd3046f7b6d1d1ab6db707c69c8a4c05dc020b7edf1142f63cf09ddee515a"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/workbench-browser/integration-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/workbench-browser/integration-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "beforeTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b",
+      "afterTargetSha256": "0298722a45d8a8054e46c0f2c8d40596a05bc1bcabe03c69f328d6ee47ca3d2b"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/workbench-browser/integration-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/workbench-browser/integration-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "beforeTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564",
+      "afterTargetSha256": "6725e173890f88a09a164c267e95abb2af9b6c1688386e6d17df1def3f47c564"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/workbench-browser/planning-chromium95.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/workbench-browser/planning-chromium95.json",
+      "action": "deduplicate",
+      "sourceSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "beforeTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e",
+      "afterTargetSha256": "a14e578d20feaa19f73a6014f791cb5c19b8608bb2fd0b2af40327552d26340e"
+    },
+    {
+      "source": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/features/it/workbench-browser/planning-current.json",
+      "target": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/workbench-browser/planning-current.json",
+      "action": "deduplicate",
+      "sourceSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "beforeTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b",
+      "afterTargetSha256": "5464e2be698f4be129a9371366e4ddc091adf494cfc4952108fb73a7f3d0362b"
+    }
+  ]
+}

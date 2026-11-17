@@ -1,0 +1,12 @@
+{
+  "status": 404,
+  "body": {
+    "type": "https://www.jhipster.tech/problem/problem-with-message",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "No static resource api/ingestion/tasks/60/facts.",
+    "instance": "/api/ingestion/tasks/60/facts",
+    "message": "error.http.404",
+    "path": "/api/ingestion/tasks/60/facts"
+  }
+}

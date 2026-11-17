@@ -1,0 +1,103 @@
+[
+  {
+    "taskId": 60,
+    "executions": [
+      {
+        "id": 220,
+        "status": "failed",
+        "executionId": "preparing-a74bbd54",
+        "revisionNumber": 2,
+        "airflowDagId": null,
+        "batchId": "batch-task-60-e0933d0147dc490b9926da64951ea11d",
+        "startTime": null,
+        "endTime": "2026-11-17T08:53:31.135824Z",
+        "rowsRead": null,
+        "rowsWritten": null,
+        "errorMessage": "缺少原执行的表级结果，无法确定失败范围，请选择整批重跑"
+      },
+      {
+        "id": 219,
+        "status": "failed",
+        "executionId": "preparing-9a07d2f6",
+        "revisionNumber": 2,
+        "airflowDagId": null,
+        "batchId": "batch-task-60-fec41d988d1940e8b945a6ed89db661d",
+        "startTime": null,
+        "endTime": "2026-11-17T08:49:31.085988Z",
+        "rowsRead": null,
+        "rowsWritten": null,
+        "errorMessage": "缺少原执行的表级结果，无法确定失败范围，请选择整批重跑"
+      },
+      {
+        "id": 218,
+        "status": "failed",
+        "executionId": "preparing-a3658255",
+        "revisionNumber": 2,
+        "airflowDagId": null,
+        "batchId": "batch-task-60-1f082f5ff5254257b88add61f7be4861",
+        "startTime": null,
+        "endTime": "2026-11-17T08:47:31.023895Z",
+        "rowsRead": null,
+        "rowsWritten": null,
+        "errorMessage": "缺少原执行的表级结果，无法确定失败范围，请选择整批重跑"
+      },
+      {
+        "id": 217,
+        "status": "failed",
+        "executionId": "preparing-632efb05",
+        "revisionNumber": 2,
+        "airflowDagId": null,
+        "batchId": "batch-task-60-c6e932d5c1c64026a6a598180cf2d1b9",
+        "startTime": null,
+        "endTime": "2026-11-17T08:46:25.058997Z",
+        "rowsRead": null,
+        "rowsWritten": null,
+        "errorMessage": "自动建表失败: ERROR: operator is not unique: text || \"char\" | ERROR: operator is not unique: text || \"char\""
+      }
+    ]
+  },
+  {
+    "taskId": 61,
+    "executions": [
+      {
+        "id": 223,
+        "status": "success",
+        "executionId": "ingestion_execution_223",
+        "revisionNumber": 2,
+        "airflowDagId": "ingestion_revision_2_execution_223_task_61",
+        "batchId": "batch-task-61-cc2b27a8fd204bfc9bfc9755a071bdc6",
+        "startTime": "2026-11-17T09:49:00.345025Z",
+        "endTime": "2026-11-17T09:49:18.122436Z",
+        "rowsRead": 0,
+        "rowsWritten": 0,
+        "errorMessage": null
+      },
+      {
+        "id": 222,
+        "status": "success",
+        "executionId": "ingestion_execution_222",
+        "revisionNumber": 2,
+        "airflowDagId": "ingestion_revision_2_execution_222_task_61",
+        "batchId": "batch-task-61-57a84c90194c494cb5c3efa16ce01762",
+        "startTime": "2026-11-17T09:48:13.747413Z",
+        "endTime": "2026-11-17T09:48:32.617942Z",
+        "rowsRead": 3,
+        "rowsWritten": 3,
+        "errorMessage": null
+      },
+      {
+        "id": 221,
+        "status": "success",
+        "executionId": "ingestion_execution_221",
+        "revisionNumber": 1,
+        "airflowDagId": "ingestion_revision_1_execution_221_task_61",
+        "batchId": "batch-task-61-49f455dc82c3411397ec7ecd93ba84db",
+        "startTime": "2026-11-17T09:33:17.905341Z",
+        "endTime": "2026-11-17T09:33:31.938860Z",
+        "rowsRead": 2,
+        "rowsWritten": 2,
+        "errorMessage": null
+      }
+    ]
+  }
+]

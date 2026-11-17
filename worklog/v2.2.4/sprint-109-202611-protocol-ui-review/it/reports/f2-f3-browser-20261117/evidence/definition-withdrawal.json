@@ -1,0 +1,41 @@
+{
+  "status": 200,
+  "body": {
+    "status": 200,
+    "message": "OK",
+    "code": null,
+    "data": {
+      "command": {
+        "id": "1cb6d9bb-8136-4bb0-85d9-89f1450aa461",
+        "action": "WITHDRAW",
+        "publicationId": "d664434f-0283-412c-a906-984d96c111bb",
+        "definition": {
+          "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+          "revision": 2,
+          "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+        },
+        "headAfterId": null,
+        "actorId": "66133446-5443-4a86-848c-3864c690e73c",
+        "comment": "",
+        "createdAt": "2026-11-17T09:07:05.256057Z"
+      },
+      "currentFact": {
+        "schemaVersion": 1,
+        "owner": "MODELING_DEFINITION",
+        "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+        "state": "WITHDRAWN",
+        "savedDefinition": {
+          "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+          "revision": 2,
+          "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+        },
+        "lastEventId": "1cb6d9bb-8136-4bb0-85d9-89f1450aa461",
+        "currentPublication": null,
+        "canPublish": true,
+        "canWithdraw": false,
+        "observedAt": "2026-11-17T09:07:05.260949642Z"
+      },
+      "replayed": false
+    }
+  }
+}

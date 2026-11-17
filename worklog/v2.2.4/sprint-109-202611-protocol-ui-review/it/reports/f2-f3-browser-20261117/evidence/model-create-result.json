@@ -1,0 +1,42 @@
+{
+  "status": 201,
+  "etag": "\"model-spec:5f0c3f53-b5d4-4045-8a12-b564178aa1da:1:c0336da5ad2fbc2d5cd1ff920c03799b9f152061d0bff5ab5311772e758651f2\"",
+  "body": {
+    "status": 200,
+    "message": "OK",
+    "code": null,
+    "data": {
+      "contractVersion": 2,
+      "id": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+      "planId": "c3c8b70a-0950-4edb-accf-2caedaf69501",
+      "domainId": "c03e2079-9d6a-4261-b60b-ab247eb21529",
+      "modelType": "SOURCE",
+      "layer": "ODS",
+      "name": "S109_CASE_20261117_DEF",
+      "description": null,
+      "implementationMode": "DESIGNER_GENERATED",
+      "materialization": null,
+      "businessActivityRef": null,
+      "consumptionScenario": null,
+      "grain": null,
+      "factShape": null,
+      "timeSemantics": null,
+      "fields": [],
+      "sourceRefs": [],
+      "dependsOn": [],
+      "dimensionRefs": [],
+      "metricRefs": [],
+      "standardBindings": [],
+      "generationStrategy": null,
+      "status": "DRAFT",
+      "revision": 1,
+      "checksum": "c0336da5ad2fbc2d5cd1ff920c03799b9f152061d0bff5ab5311772e758651f2",
+      "createdAt": "2026-11-17T08:58:46.157085033Z",
+      "updatedAt": "2026-11-17T08:58:46.157085033Z",
+      "compatibilityMode": "CANONICAL",
+      "legacyRefs": null,
+      "variantCode": null,
+      "warehouseLayerCode": "ODS_RAW"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "scope": "all",
+  "summary": {
+    "changed_count": 80,
+    "affected_count": 173,
+    "changed_files": 268,
+    "risk_level": "critical"
+  },
+  "partial": false,
+  "truncated": false,
+  "symbolOwnership": {
+    "other_session_code": 80
+  },
+  "review": "CRITICAL is preserved as the full-worktree result. This session changes reports and removes byte-identical/archived duplicate IT files only. Other session application changes must be independently reviewed and are excluded from this commit.",
+  "stagedScopeSummary": {
+    "changed_count": 0,
+    "affected_count": 0,
+    "changed_files": 318,
+    "risk_level": "low"
+  },
+  "stagedScopeCaveat": "Zero indexed symbols is not an unused-file proof. Duplicate deletion is justified independently by 219 canonical/archive SHA256 comparisons and Markdown link validation."
+}

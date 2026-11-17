@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "body": {
+    "status": 200,
+    "message": "API host 解析到非公网单播地址",
+    "code": null,
+    "data": {
+      "elapsedMs": 10,
+      "connected": false,
+      "authOk": true,
+      "sampleCount": 0,
+      "recordPathResolved": false,
+      "errorCode": "API_RUNTIME_BLOCKED_URL",
+      "message": "API host 解析到非公网单播地址",
+      "failureCategory": "GOVERNANCE_LIMIT",
+      "advice": "触发治理策略限制，请调整并发上限、执行窗口或降低调度频率。"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "command": {
+    "revision": 2,
+    "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4",
+    "expectedEventId": "1cb6d9bb-8136-4bb0-85d9-89f1450aa461",
+    "idempotencyKey": "s109-publish-idempotence-20261117",
+    "comment": "Synthetic definition-only QA"
+  },
+  "first": {
+    "status": 200,
+    "etag": null,
+    "body": {
+      "status": 200,
+      "message": "OK",
+      "code": null,
+      "data": {
+        "command": {
+          "id": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "action": "PUBLISH",
+          "publicationId": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "definition": {
+            "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+            "revision": 2,
+            "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+          },
+          "headAfterId": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "actorId": "66133446-5443-4a86-848c-3864c690e73c",
+          "comment": "Synthetic definition-only QA",
+          "createdAt": "2026-11-17T09:07:05.346006Z"
+        },
+        "currentFact": {
+          "schemaVersion": 1,
+          "owner": "MODELING_DEFINITION",
+          "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+          "state": "PUBLISHED",
+          "savedDefinition": {
+            "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+            "revision": 2,
+            "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+          },
+          "lastEventId": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "currentPublication": {
+            "id": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+            "model": {
+              "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+              "revision": 2,
+              "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+            },
+            "actorId": "66133446-5443-4a86-848c-3864c690e73c",
+            "comment": "Synthetic definition-only QA",
+            "publishedAt": "2026-11-17T09:07:05.346006Z"
+          },
+          "canPublish": false,
+          "canWithdraw": true,
+          "observedAt": "2026-11-17T09:07:05.350862986Z"
+        },
+        "replayed": false
+      }
+    }
+  },
+  "repeat": {
+    "status": 200,
+    "etag": null,
+    "body": {
+      "status": 200,
+      "message": "OK",
+      "code": null,
+      "data": {
+        "command": {
+          "id": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "action": "PUBLISH",
+          "publicationId": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "definition": {
+            "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+            "revision": 2,
+            "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+          },
+          "headAfterId": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "actorId": "66133446-5443-4a86-848c-3864c690e73c",
+          "comment": "Synthetic definition-only QA",
+          "createdAt": "2026-11-17T09:07:05.346006Z"
+        },
+        "currentFact": {
+          "schemaVersion": 1,
+          "owner": "MODELING_DEFINITION",
+          "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+          "state": "PUBLISHED",
+          "savedDefinition": {
+            "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+            "revision": 2,
+            "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+          },
+          "lastEventId": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+          "currentPublication": {
+            "id": "15a6bfe7-0c40-4ecb-b32b-dc6c00f3e75e",
+            "model": {
+              "modelSpecId": "5f0c3f53-b5d4-4045-8a12-b564178aa1da",
+              "revision": 2,
+              "checksum": "54b68dc6f7d6bad6ee8f215e86b8a24545aa900b824c9920c562a3ddf94ac7c4"
+            },
+            "actorId": "66133446-5443-4a86-848c-3864c690e73c",
+            "comment": "Synthetic definition-only QA",
+            "publishedAt": "2026-11-17T09:07:05.346006Z"
+          },
+          "canPublish": false,
+          "canWithdraw": true,
+          "observedAt": "2026-11-17T09:07:05.437919663Z"
+        },
+        "replayed": true
+      }
+    }
+  },
+  "invalid": {
+    "status": 409,
+    "etag": null,
+    "body": {
+      "status": -1,
+      "message": "已保存的设计已变化，请刷新后核对指定修订",
+      "code": "MODEL_DEFINITION_REVISION_CONFLICT",
+      "data": null
+    }
+  }
+}

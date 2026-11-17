@@ -1,0 +1,26 @@
+[
+  {
+    "id": 218,
+    "taskId": 60,
+    "executionId": "preparing-a3658255",
+    "status": "failed",
+    "rowsRead": null,
+    "rowsWritten": null,
+    "errorMessage": "缺少原执行的表级结果，无法确定失败范围，请选择整批重跑",
+    "airflowDagId": null,
+    "batchId": "batch-task-60-1f082f5ff5254257b88add61f7be4861",
+    "targetTables": null
+  },
+  {
+    "id": 217,
+    "taskId": 60,
+    "executionId": "preparing-632efb05",
+    "status": "failed",
+    "rowsRead": null,
+    "rowsWritten": null,
+    "errorMessage": "自动建表失败: ERROR: operator is not unique: text || \"char\" | ERROR: operator is not unique: text || \"char\"",
+    "airflowDagId": null,
+    "batchId": "batch-task-60-c6e932d5c1c64026a6a598180cf2d1b9",
+    "targetTables": null
+  }
+]
