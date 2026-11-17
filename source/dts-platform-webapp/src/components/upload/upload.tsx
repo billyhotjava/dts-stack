@@ -55,24 +55,14 @@ export function Upload({
 
 	if (!dragger) {
 		return (
-			<div className="space-y-2">
-				<div className="flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-medium text-red-700">
-					<span className="text-red-500">★</span>
-					<span className="text-center">非密模块禁止处理涉密数据</span>
-				</div>
-				<AntdUpload {...other} beforeUpload={classificationBeforeUpload}>
-					{children}
-				</AntdUpload>
-			</div>
+			<AntdUpload {...other} beforeUpload={classificationBeforeUpload}>
+				{children}
+			</AntdUpload>
 		);
 	}
 
 	return (
 		<StyledUpload $thumbnail={thumbnail}>
-			<div className="mb-2 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2.5 text-center text-sm font-medium text-red-700">
-				<span className="text-red-500">★</span>
-				<span className="text-center">非密模块禁止处理涉密数据</span>
-			</div>
 			<Dragger {...other} beforeUpload={classificationBeforeUpload} itemRender={itemRender(thumbnail)}>
 				{children ?? (
 					<div className="opacity-100 hover:opacity-80">

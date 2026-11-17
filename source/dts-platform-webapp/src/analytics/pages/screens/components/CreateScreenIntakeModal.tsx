@@ -168,10 +168,6 @@ export function CreateScreenIntakeModal({
 				</div>
 				{mode === "import" && (
 					<div>
-						<div className="mb-2 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-medium text-red-700">
-							<span className="text-red-500">★</span>
-							<span className="text-center">非密模块禁止处理涉密数据</span>
-						</div>
 						<div style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}>
 							导入文件 <span style={{ color: "#ff4d4f" }}>*</span>
 						</div>
