@@ -1,7 +1,9 @@
 # F3：数据建模完善与模块解耦
 
 稳定标识：`DTS-MODELING-LIFECYCLE-DECOUPLING`；Sprint：109；版本：v2.2.4；制定日期：2026-11-14。  
-状态：**IN_PROGRESS（当前加工子范围实现与验证，完整Feature未交付）**；负责人/估算/容量/时间盒：待确认。
+状态：**IN_PROGRESS（当前加工子范围实现与验证，完整Feature未交付）**；负责人：当前 session 统一维护 F2/F3；估算/容量/时间盒：待确认。
+
+当前代码、迁移、ARM64 产物与待确认的测试栈升级统一见 [F2/F3 交付记录](../../it/f2-f3-unified-20261117/README.md)。
 
 ## 目标与本轮交付
 

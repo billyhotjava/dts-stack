@@ -1,0 +1,86 @@
+[
+  {
+    "module": "dts-dataservice",
+    "runningSourceCommit": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+    "newSourceCommit": "43224a1e60072f8bec86b86a631c2a91e45100af",
+    "paths": [
+      {
+        "path": "source/dts-dataservice",
+        "runningSourceGitObject": "9629ebb8d77dbd1ad8fe6524516092c124ce9cdb",
+        "newSourceGitObject": "9629ebb8d77dbd1ad8fe6524516092c124ce9cdb",
+        "identical": true
+      },
+      {
+        "path": "builds/dts-dataservice",
+        "runningSourceGitObject": "39b800da6defd9fae0828c4224908ba80424c42e",
+        "newSourceGitObject": "39b800da6defd9fae0828c4224908ba80424c42e",
+        "identical": true
+      },
+      {
+        "path": "source/dts-common",
+        "runningSourceGitObject": "876f09465ae9d1b4e64e6923bdb38568fc5dc364",
+        "newSourceGitObject": "876f09465ae9d1b4e64e6923bdb38568fc5dc364",
+        "identical": true
+      },
+      {
+        "path": "source/pom.xml",
+        "runningSourceGitObject": "0ed27b6a4d8257377536b0b5d7c991b9dd2fe5ae",
+        "newSourceGitObject": "0ed27b6a4d8257377536b0b5d7c991b9dd2fe5ae",
+        "identical": true
+      }
+    ],
+    "note": "Product module and Dockerfile tree unchanged; shared backend dependencies follow the current repository and may differ."
+  },
+  {
+    "module": "dts-analytics",
+    "runningSourceCommit": "96361d08dcf203883ae74ff91ca5463c7d65bd35",
+    "newSourceCommit": "43224a1e60072f8bec86b86a631c2a91e45100af",
+    "paths": [
+      {
+        "path": "source/dts-analytics",
+        "runningSourceGitObject": "aab7caabe47c8faf5b8a7f21c9ab18fa0aae30a2",
+        "newSourceGitObject": "aab7caabe47c8faf5b8a7f21c9ab18fa0aae30a2",
+        "identical": true
+      },
+      {
+        "path": "builds/dts-analytics",
+        "runningSourceGitObject": "b3081353c4c1119cf443354770f2cf03d21d2514",
+        "newSourceGitObject": "b3081353c4c1119cf443354770f2cf03d21d2514",
+        "identical": true
+      },
+      {
+        "path": "source/dts-common",
+        "runningSourceGitObject": "aed107d3e2e3cecb771807c4e4c19ed58e6bb223",
+        "newSourceGitObject": "876f09465ae9d1b4e64e6923bdb38568fc5dc364",
+        "identical": false
+      },
+      {
+        "path": "source/pom.xml",
+        "runningSourceGitObject": "037faeb1cfae8f8e39a6e3d083b696b356dadcaa",
+        "newSourceGitObject": "0ed27b6a4d8257377536b0b5d7c991b9dd2fe5ae",
+        "identical": false
+      }
+    ],
+    "note": "Product module and Dockerfile tree unchanged; shared backend dependencies follow the current repository and may differ."
+  },
+  {
+    "module": "dts-admin-webapp",
+    "runningSourceCommit": "96361d08dcf203883ae74ff91ca5463c7d65bd35",
+    "newSourceCommit": "43224a1e60072f8bec86b86a631c2a91e45100af",
+    "paths": [
+      {
+        "path": "source/dts-admin-webapp",
+        "runningSourceGitObject": "55cad89854bd5c32497ae2c31e18a0d5ec2276bc",
+        "newSourceGitObject": "55cad89854bd5c32497ae2c31e18a0d5ec2276bc",
+        "identical": true
+      },
+      {
+        "path": "builds/dts-admin-webapp",
+        "runningSourceGitObject": "22f09778f8460a7d94f6465d037924c4d2061e42",
+        "newSourceGitObject": "22f09778f8460a7d94f6465d037924c4d2061e42",
+        "identical": true
+      }
+    ],
+    "note": "Product module and Dockerfile tree unchanged; shared backend dependencies follow the current repository and may differ."
+  }
+]

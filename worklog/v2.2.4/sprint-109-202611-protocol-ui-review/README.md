@@ -29,6 +29,7 @@
 - [原始协议对账](../req/protocol-gap-review-20261110.md)
 - [静态原型检查记录](it/README.md)
 - [专项Review报告与接入稳定性扫描](review/README.md)
+- [F2/F3 统一交付、迁移与待验收状态](it/f2-f3-unified-20261117/README.md)
 - [F2 全部Story与详细Task](features/F2-数据集成完善与稳定性治理/README.md)
 - [F2 Review/需求到Task映射](features/F2-数据集成完善与稳定性治理/assets/review-task-matrix.csv)
 - [F2 测试与验收计划](it/f2-data-integration/README.md)

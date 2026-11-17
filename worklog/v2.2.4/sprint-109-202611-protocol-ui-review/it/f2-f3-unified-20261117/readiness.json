@@ -1,0 +1,322 @@
+{
+  "beforeBuild": {
+    "observedAt": "2026-11-17T06:22:50.227310+00:00",
+    "containers": [
+      {
+        "name": "/dts-stack_dts-admin_1",
+        "containerId": "2902a96a83caf4d729849aaae30b61f02db2d2ee27b70a789b5907eb2eb0f708",
+        "imageId": "sha256:e9c61833d67cd5252e94b59710bb2e4a02c436efd59e1cb0080aa5f618793e16",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:12:50.85070928Z"
+      },
+      {
+        "name": "/dts-stack_dts-platform_1",
+        "containerId": "75b23c18b1fee0c2db3286d488c5c6a3c4c689579072c7c61221b667fddb3f76",
+        "imageId": "sha256:58488fbcbb9866695992cb852223fbeafb644f5db0b3bcf56d43cacad03a1728",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:30:39.01889449Z"
+      },
+      {
+        "name": "/dts-stack_dts-ingestion_1",
+        "containerId": "f7a0cf6b9cc957b356ca0809731cf4c34ee465b391c677c3f5ae9a148be210a8",
+        "imageId": "sha256:2f93b02594b9c7ff15cf21afa23a2fb79f7d5d22999b45fc8b5a86cd3eb0ef9f",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:12:20.341027398Z"
+      },
+      {
+        "name": "/dts-stack_dts-platform-webapp_1",
+        "containerId": "4a0d6cdba85a44771311139c272d83b5918435294e91fe9f8ffee67f0fd19f0a",
+        "imageId": "sha256:8d9db789f070945d74c1515d7befe140895c34c1c7e681caaed35785138d1f0c",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:31:42.09695591Z"
+      },
+      {
+        "name": "/dts-airflow-scheduler",
+        "containerId": "58b9336e1345900e4c13a8e1de03799f87be9e41f6815a15fb270ed6e6e87c28",
+        "imageId": "sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:12:48.621718941Z"
+      },
+      {
+        "name": "/dts-airflow-webserver",
+        "containerId": "7b0bcb1aef3357801f7545558453eb7d14798f4b37aecdff5aca80e91299e5ba",
+        "imageId": "sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:12:48.619067456Z"
+      },
+      {
+        "name": "/dts-airflow-triggerer",
+        "containerId": "79d6a5dd3b7a36681fee24b8c24d8910ec237cb09aaf4858ec90f78b571d64df",
+        "imageId": "sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:12:48.397115846Z"
+      },
+      {
+        "name": "/dts-dbt",
+        "containerId": "923c312a845b0993330d83e304df24cce54ac58b8e873bf02d1f3a2a793c9ae2",
+        "imageId": "sha256:714325b433ac5e5c4a0f36f63892d90e299bee0e3fb962e9169a0b067be5520c",
+        "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+        "startedAt": "2026-11-17T02:12:07.574141063Z"
+      }
+    ],
+    "activeOperationalClaims": 0,
+    "runtimeWrites": false
+  },
+  "airflow": {
+    "dagCount": 70,
+    "observedAt": "2026-11-17T06:28:19.600413+00:00",
+    "runningOrQueued": [],
+    "runtimeWrites": false,
+    "scheduled": []
+  },
+  "ingestionDrain": {
+    "observedAt": "2026-11-17T06:33:39.876460+00:00",
+    "database": "dts_platform",
+    "schema": "public",
+    "nonterminalCounts": [],
+    "runtimeWrites": false
+  },
+  "preBuildTagDriftInOtherDtsServices": [
+    {
+      "container": "/dts-stack_dts-dataservice_1",
+      "tag": "dts-dataservice:1.0.0",
+      "runningImageId": "sha256:65d31a43b581507f44d86dafbba58e2ebd173ad7b8663145801450d8e07849c8",
+      "currentTagImageId": "sha256:d4a76635201ac23e8985ef3bc1be047688ecc24f27e3363d51507ad5e5ef1c18",
+      "unchangedOnRecreate": false
+    },
+    {
+      "container": "/dts-stack_dts-analytics_1",
+      "tag": "dts-analytics:1.0.0",
+      "runningImageId": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+      "currentTagImageId": "sha256:281827df554cf659cc6651538bfb87c8314e65ebb5e9f9d620118a75031fbd53",
+      "unchangedOnRecreate": false
+    },
+    {
+      "container": "/dts-stack_dts-admin-webapp_1",
+      "tag": "dts-admin-webapp:1.0.0",
+      "runningImageId": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+      "currentTagImageId": "sha256:e4bbf6e4ec98e538a3ee1345daf14eaccfedacd337b96d2e667994cef1b36a2f",
+      "unchangedOnRecreate": false
+    }
+  ],
+  "stackDependencyContainers": [
+    {
+      "name": "/dts-stack_dts-dataservice_1",
+      "containerId": "0053a51c9426b58b5a46383ca35fb5981c5bf54a1bb679c2810ac74b026c6681",
+      "imageId": "sha256:65d31a43b581507f44d86dafbba58e2ebd173ad7b8663145801450d8e07849c8",
+      "sourceRevision": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+      "startedAt": "2026-11-17T02:12:20.081282608Z"
+    },
+    {
+      "name": "/dts-stack_dts-analytics_1",
+      "containerId": "f8569e5cd657db1f3d81edec943c0c0a872dddd23303c39c129ff3ceed279e0f",
+      "imageId": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+      "sourceRevision": "96361d08dcf203883ae74ff91ca5463c7d65bd35",
+      "startedAt": "2026-11-17T02:12:20.421231097Z"
+    },
+    {
+      "name": "/dts-stack_dts-admin-webapp_1",
+      "containerId": "18db90f8398f7203934e30522b03437cd850d64ddc1fa8e2b6039aa9daf54d30",
+      "imageId": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+      "sourceRevision": "96361d08dcf203883ae74ff91ca5463c7d65bd35",
+      "startedAt": "2026-11-17T02:12:08.910612482Z"
+    }
+  ],
+  "thirdPartyImageTagsUnchanged": true,
+  "composeImageAuditBeforeSupplementalBuild": {
+    "observedAt": "2026-11-17T06:43:50.736567+00:00",
+    "containers": [
+      {
+        "name": "/dts-stack_dts-platform-webapp_1",
+        "service": "dts-platform-webapp",
+        "tag": "dts-platform-webapp:1.0.0",
+        "runningImageId": "sha256:8d9db789f070945d74c1515d7befe140895c34c1c7e681caaed35785138d1f0c",
+        "currentTagImageId": "sha256:4e5e0675eefaa50e81ffafc4ef725d55aa443f71af10ad22426e8470804e50ff",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-stack_dts-platform_1",
+        "service": "dts-platform",
+        "tag": "dts-platform:1.0.0",
+        "runningImageId": "sha256:58488fbcbb9866695992cb852223fbeafb644f5db0b3bcf56d43cacad03a1728",
+        "currentTagImageId": "sha256:0a63f1d864476d9a4a8f66d0525d036e3a416978aca9bccaedec5d956fabc93c",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-openmetadata-ingestion",
+        "service": "dts-openmetadata-ingestion",
+        "tag": "openmetadata/ingestion:1.11.5",
+        "runningImageId": "sha256:b2b04c93f914d98aa6cf6921178c52648abc0772fa07efec8d28a0ed1c75c4de",
+        "currentTagImageId": "sha256:b2b04c93f914d98aa6cf6921178c52648abc0772fa07efec8d28a0ed1c75c4de",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-openmetadata",
+        "service": "dts-openmetadata",
+        "tag": "openmetadata/server:1.11.5",
+        "runningImageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+        "currentTagImageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-stack_dts-admin_1",
+        "service": "dts-admin",
+        "tag": "dts-admin:1.0.0",
+        "runningImageId": "sha256:e9c61833d67cd5252e94b59710bb2e4a02c436efd59e1cb0080aa5f618793e16",
+        "currentTagImageId": "sha256:f3631f3a3c17ba3132320db36871c1a9f36af47ac55ba5fb7c55243dbc04731d",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-airflow-scheduler",
+        "service": "dts-airflow-scheduler",
+        "tag": "dts-airflow-om:2.9.3-om",
+        "runningImageId": "sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff",
+        "currentTagImageId": "sha256:82192269033e082b654c934922c3e61bb40b992fb2e7f73662f961bca8329e06",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-airflow-triggerer",
+        "service": "dts-airflow-triggerer",
+        "tag": "dts-airflow-om:2.9.3-om",
+        "runningImageId": "sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff",
+        "currentTagImageId": "sha256:82192269033e082b654c934922c3e61bb40b992fb2e7f73662f961bca8329e06",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-airflow-webserver",
+        "service": "dts-airflow-webserver",
+        "tag": "dts-airflow-om:2.9.3-om",
+        "runningImageId": "sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff",
+        "currentTagImageId": "sha256:82192269033e082b654c934922c3e61bb40b992fb2e7f73662f961bca8329e06",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-openmetadata-init",
+        "service": "dts-openmetadata-init",
+        "tag": "openmetadata/server:1.11.5",
+        "runningImageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+        "currentTagImageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-kafka-ui",
+        "service": "dts-kafka-ui",
+        "tag": "provectuslabs/kafka-ui:v0.7.2",
+        "runningImageId": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+        "currentTagImageId": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-stack_dts-analytics_1",
+        "service": "dts-analytics",
+        "tag": "dts-analytics:1.0.0",
+        "runningImageId": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+        "currentTagImageId": "sha256:281827df554cf659cc6651538bfb87c8314e65ebb5e9f9d620118a75031fbd53",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-stack_dts-dataservice_1",
+        "service": "dts-dataservice",
+        "tag": "dts-dataservice:1.0.0",
+        "runningImageId": "sha256:65d31a43b581507f44d86dafbba58e2ebd173ad7b8663145801450d8e07849c8",
+        "currentTagImageId": "sha256:d4a76635201ac23e8985ef3bc1be047688ecc24f27e3363d51507ad5e5ef1c18",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-stack_dts-ingestion_1",
+        "service": "dts-ingestion",
+        "tag": "dts-ingestion:1.0.0",
+        "runningImageId": "sha256:2f93b02594b9c7ff15cf21afa23a2fb79f7d5d22999b45fc8b5a86cd3eb0ef9f",
+        "currentTagImageId": "sha256:aa7c1feaa29358d3a4bc29c75761b39ac1d9ac8820a926f821494db63b9cf8fb",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-keycloak",
+        "service": "dts-keycloak",
+        "tag": "quay.io/keycloak/keycloak:26.3.4",
+        "runningImageId": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+        "currentTagImageId": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-airflow-init",
+        "service": "dts-airflow-init",
+        "tag": "dts-airflow-om:2.9.3-om",
+        "runningImageId": "sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff",
+        "currentTagImageId": "sha256:82192269033e082b654c934922c3e61bb40b992fb2e7f73662f961bca8329e06",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-stack_dts-admin-webapp_1",
+        "service": "dts-admin-webapp",
+        "tag": "dts-admin-webapp:1.0.0",
+        "runningImageId": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+        "currentTagImageId": "sha256:e4bbf6e4ec98e538a3ee1345daf14eaccfedacd337b96d2e667994cef1b36a2f",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      },
+      {
+        "name": "/dts-elasticsearch",
+        "service": "dts-elasticsearch",
+        "tag": "docker.elastic.co/elasticsearch/elasticsearch:8.11.4",
+        "runningImageId": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+        "currentTagImageId": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-proxy",
+        "service": "dts-proxy",
+        "tag": "traefik:v3.5.2",
+        "runningImageId": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+        "currentTagImageId": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-stack_dts-pg_1",
+        "service": "dts-pg",
+        "tag": "postgres:17.6",
+        "runningImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+        "currentTagImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-kafka",
+        "service": "dts-kafka",
+        "tag": "apache/kafka:4.1.2",
+        "runningImageId": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+        "currentTagImageId": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+        "tagWouldChangeContainer": false,
+        "dtsOwned": false
+      },
+      {
+        "name": "/dts-dbt",
+        "service": "dts-dbt",
+        "tag": "dts-dbt:1.10.0",
+        "runningImageId": "sha256:714325b433ac5e5c4a0f36f63892d90e299bee0e3fb962e9169a0b067be5520c",
+        "currentTagImageId": "sha256:068294585da73286cc3295386ae3d720718a13ac3d5f84dbc4d7e050fbf773dc",
+        "tagWouldChangeContainer": true,
+        "dtsOwned": true
+      }
+    ],
+    "runtimeWrites": false
+  },
+  "caveat": "Read-only observations; recheck before an approved upgrade. No migration, deployment, stop or init executed."
+}
