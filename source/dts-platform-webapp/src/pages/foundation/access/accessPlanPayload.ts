@@ -454,7 +454,14 @@ export const buildAccessPlanUpdateDTO = (
 		destinationConfig: request.destination.config,
 		syncMode: String(request.sync.mode || "full_refresh"),
 		syncSchedule: buildSyncScheduleText(context.values) || "manual",
-		syncConfig,
+		syncConfig:
+			context.kind === "database" && request.sync.mode === "incremental"
+				? {
+						...syncConfig,
+						incrementalPolicy: request.sync.incrementalPolicy,
+						...(request.sync.sourceTimeZone ? { sourceTimeZone: request.sync.sourceTimeZone } : {}),
+					}
+				: syncConfig,
 		syncPrefix: normalizeText(context.values.syncPrefix) || undefined,
 		tableMapping: sourceTables.map((source, index) => ({ source, target: targetTables[index] || source })),
 		// A seal is bound to its source identity.  Omitting the old evidence on a

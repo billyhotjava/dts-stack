@@ -1,0 +1,24 @@
+{
+  "scope": "all",
+  "summary": {
+    "changed_count": 215,
+    "affected_count": 123,
+    "changed_files": 65,
+    "risk_level": "critical"
+  },
+  "partial": false,
+  "truncated": false,
+  "includesOtherSessionChanges": true,
+  "review": "HIGH/CRITICAL warning reported; only ingestion, access payload/UI, ingestion proxy/client, focused tests and this report are in this change.",
+  "staged": {
+    "changed_count": 49,
+    "affected_count": 0,
+    "changed_files": 30,
+    "risk_level": "low"
+  },
+  "stagedFlags": {
+    "partial": false,
+    "truncated": false
+  },
+  "note": "No affected indexed process is not proof of no runtime effects. HTTP routes, JSON options and JPQL are additionally covered by executable tests."
+}

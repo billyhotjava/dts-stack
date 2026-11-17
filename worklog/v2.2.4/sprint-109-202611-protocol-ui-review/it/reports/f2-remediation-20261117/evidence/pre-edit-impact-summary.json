@@ -1,0 +1,84 @@
+{
+  "indexedCommit": "32da5d5d580bcc9b9a2a02abeb16a8289e13c82f",
+  "repository": "/opt/prod/s10/s10-stack",
+  "results": [
+    {
+      "symbol": "buildAccessPlanUpdateDTO",
+      "uid": "Function:source/dts-platform-webapp/src/pages/foundation/access/accessPlanPayload.ts:buildAccessPlanUpdateDTO",
+      "risk": "HIGH",
+      "impactedCount": 6,
+      "riskNote": null
+    },
+    {
+      "symbol": "FileAccessStep",
+      "uid": "Function:source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx:FileAccessStep",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "riskNote": null
+    },
+    {
+      "symbol": "fingerprint",
+      "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedFileTargetBinding.java:ManagedFileTargetBinding.fingerprint#2",
+      "risk": "LOW",
+      "impactedCount": 7,
+      "riskNote": null
+    },
+    {
+      "symbol": "scheduleRetryIfEligible",
+      "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java:IngestionRetryService.scheduleRetryIfEligible#1",
+      "risk": "LOW",
+      "impactedCount": 11,
+      "riskNote": null
+    },
+    {
+      "symbol": "claimRetry",
+      "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java:IngestionRetryService.claimRetry#2",
+      "risk": "LOW",
+      "impactedCount": 2,
+      "riskNote": null
+    },
+    {
+      "symbol": "reconcileUnscheduledFailures",
+      "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRetryService.java:IngestionRetryService.reconcileUnscheduledFailures#0",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "riskNote": null
+    },
+    {
+      "symbol": "cellToString",
+      "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileUploadService.java:FileUploadService.cellToString#1",
+      "risk": "LOW",
+      "impactedCount": 10,
+      "riskNote": null
+    },
+    {
+      "symbol": "inferTypeFromCell",
+      "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/FileUploadService.java:FileUploadService.inferTypeFromCell#1",
+      "risk": "LOW",
+      "impactedCount": 9,
+      "riskNote": null
+    },
+    {
+      "symbol": "classify",
+      "uid": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ExecutionFailureClassifier.java:ExecutionFailureClassifier.classify#1",
+      "risk": "HIGH",
+      "impactedCount": 54,
+      "riskNote": null
+    },
+    {
+      "symbol": "IngestionTaskProxyResource",
+      "uid": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java:IngestionTaskProxyResource",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "riskNote": "No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe."
+    },
+    {
+      "symbol": "IngestionServiceClient",
+      "uid": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java:IngestionServiceClient",
+      "risk": "HIGH",
+      "impactedCount": 24,
+      "riskNote": null
+    }
+  ],
+  "UNKNOWNResolution": "Controller routes are invoked by Spring HTTP mappings, confirmed by annotations, frontend URLs, and MockMvc permission/error tests. Test files are invoked by Maven/Vitest. No unknown symbol is treated as unused."
+}

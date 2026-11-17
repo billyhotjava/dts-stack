@@ -1,0 +1,42 @@
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:74: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:77: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:80: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:83: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:86: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:89: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:92: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:95: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:98: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:101: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:104: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:107: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java:110: warning: [removal] MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+    @MockBean
+     ^
+Note: src/test/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResourceTest.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+13 warnings

@@ -59,6 +59,59 @@ describe("normalizeAccessKind", () => {
 });
 
 describe("buildAccessPlanCreateRequest", () => {
+	it.each([
+		{ incrementalType: "timestamptz", replayLookbackSeconds: 7200 },
+		{ incrementalType: "number", replayNumericLookback: "100" },
+	] as const)("preserves the $incrementalType replay policy when editing a database plan", (range) => {
+		const ctx = context(
+			"database",
+			baseValues({
+				syncMode: "incremental",
+				incrementalColumn: "updated_at",
+				sourceTimeZone: "UTC",
+				incrementalStrategy: "bounded_replay",
+				incrementalKeyColumns: "id, tenant_id",
+				incrementalSourceContractConfirmed: true,
+				initialWatermark: "2026-09-30T23:59:59Z",
+				...range,
+			}),
+		);
+		const created = buildAccessPlanCreateRequest(ctx);
+		const edited = buildAccessPlanUpdateDTO({ id: 61 } as IngestionTaskDTO, ctx);
+
+		expect(edited.syncConfig).toMatchObject({
+			incrementalColumn: created.sync.incrementalColumn,
+			incrementalType: created.sync.incrementalType,
+			initialWatermark: created.sync.initialWatermark,
+			sourceTimeZone: "UTC",
+			incrementalPolicy: created.sync.incrementalPolicy,
+		});
+		expect(toAccessPlanFormValues(edited)).toMatchObject({
+			sourceTimeZone: "UTC",
+			incrementalStrategy: "bounded_replay",
+			incrementalKeyColumns: "id,tenant_id",
+			incrementalSourceContractConfirmed: false,
+			...range,
+		});
+	});
+
+	it("preserves the confirmed append-only contract and clears it when returning to full collection", () => {
+		const values = baseValues({
+			syncMode: "incremental",
+			incrementalColumn: "id",
+			incrementalType: "number",
+			incrementalStrategy: "append_only",
+			incrementalSourceContractConfirmed: true,
+		});
+		const incremental = buildAccessPlanUpdateDTO({ id: 61 } as IngestionTaskDTO, context("database", values));
+		expect(incremental.syncConfig?.incrementalPolicy).toEqual({
+			strategy: "append_only",
+			sourceContractConfirmed: true,
+		});
+		const full = buildAccessPlanUpdateDTO(incremental, context("database", { ...values, syncMode: "full_refresh" }));
+		expect(full.syncConfig).toBeUndefined();
+	});
+
 	it("always saves a database request as a non-running draft", () => {
 		const request = buildAccessPlanCreateRequest(context("database", baseValues({ runNow: true })));
 

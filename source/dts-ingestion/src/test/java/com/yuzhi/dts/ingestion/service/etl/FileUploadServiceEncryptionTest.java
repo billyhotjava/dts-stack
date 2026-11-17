@@ -76,6 +76,43 @@ class FileUploadServiceEncryptionTest {
         }
     }
 
+    @Test
+    void formulaPreviewReadsSavedResultWithoutRecalculatingIt() throws Exception {
+        byte[] bytes;
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            var sheet = workbook.createSheet("数据");
+            sheet.createRow(0).createCell(0).setCellValue("金额");
+            var formula = sheet.createRow(1).createCell(0);
+            formula.setCellFormula("10+20");
+            formula.setCellValue(35); // Saved cache deliberately differs from recomputation.
+            workbook.write(output);
+            bytes = output.toByteArray();
+        }
+
+        var result = newService(crypto).handleUploadAndParse(
+            new MockMultipartFile("file", "formula.xlsx", null, bytes), 20, null, null);
+
+        assertThat(result.preview()).containsExactly(List.of("35"));
+        assertThat(result.columns().getFirst().type()).isEqualTo("double");
+    }
+
+    @Test
+    void formulaWithoutSavedResultFailsBeforeReturningAParsedPreview() throws Exception {
+        byte[] bytes;
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            var sheet = workbook.createSheet("数据");
+            sheet.createRow(0).createCell(0).setCellValue("金额");
+            sheet.createRow(1).createCell(0).setCellFormula("10+20");
+            workbook.write(output);
+            bytes = output.toByteArray();
+        }
+        var service = newService(crypto);
+        var file = new MockMultipartFile("file", "formula-no-cache.xlsx", null, bytes);
+
+        assertThatThrownBy(() -> service.handleUploadAndParse(file, 20, null, null))
+            .hasMessageContaining("已保存");
+    }
+
     private static String sha256Hex(byte[] data) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
     }

@@ -1,0 +1,190 @@
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build what is described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/home/devops/.m2/repository/net/bytebuddy/byte-buddy-agent/1.15.11/byte-buddy-agent-1.15.11.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+18:43:10.755 [main] INFO com.yuzhi.dts.ingestion.service.etl.IngestionRetryService -- [auto-retry] retrying task id=18 execution id=4142 (attempt 1/3)
+18:43:10.771 [main] INFO com.yuzhi.dts.ingestion.service.etl.IngestionRetryService -- [auto-retry] scheduled retry for execution id=4142 taskId=18 attempt=1/3 at 2026-11-17T10:43:20.771046718Z
+18:43:10.789 [main] INFO com.yuzhi.dts.ingestion.service.etl.IngestionRetryService -- [auto-retry] retrying task id=18 execution id=4142 (attempt 1/3)
+18:43:11.613 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=people.xlsx, declaredSize=3356, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.613 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=007ef6ac-4cb1-4427-9a31-9e9b86add699, originalName=people.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:11.614 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=007ef6ac-4cb1-4427-9a31-9e9b86add699, declaredSize=3356, actualSize=3356, contentType=null
+18:43:11.614 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=007ef6ac-4cb1-4427-9a31-9e9b86add699, jobDir=/tmp/junit-1373663676332237856, uploadsDir=/tmp/junit-1373663676332237856/uploads, tmpDir=/tmp
+18:43:11.660 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=007ef6ac-4cb1-4427-9a31-9e9b86add699, hostPath=/tmp/junit-1373663676332237856/uploads/007ef6ac-4cb1-4427-9a31-9e9b86add699_people.xlsx.enc, containerPath=/opt/addax/jobs/uploads/007ef6ac-4cb1-4427-9a31-9e9b86add699_people.xlsx.enc, plainSize=3356, storedSize=3387, keyVersion=v1
+18:43:11.660 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=007ef6ac-4cb1-4427-9a31-9e9b86add699, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.788 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=007ef6ac-4cb1-4427-9a31-9e9b86add699, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:11.789 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: people.xlsx -> /tmp/junit-1373663676332237856/uploads/007ef6ac-4cb1-4427-9a31-9e9b86add699_people.xlsx.enc (2 columns detected)
+18:43:11.851 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=formula-no-cache.xlsx, declaredSize=3322, contentType=null, includeParsed=true, previewLimit=20, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.852 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=24bccf25-8540-476c-bcb9-8f50c3e622a7, originalName=formula-no-cache.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:11.852 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=24bccf25-8540-476c-bcb9-8f50c3e622a7, declaredSize=3322, actualSize=3322, contentType=null
+18:43:11.852 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=24bccf25-8540-476c-bcb9-8f50c3e622a7, jobDir=/tmp/junit-14822423506900946100, uploadsDir=/tmp/junit-14822423506900946100/uploads, tmpDir=/tmp
+18:43:11.854 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=24bccf25-8540-476c-bcb9-8f50c3e622a7, hostPath=/tmp/junit-14822423506900946100/uploads/24bccf25-8540-476c-bcb9-8f50c3e622a7_formula-no-cache.xlsx.enc, containerPath=/opt/addax/jobs/uploads/24bccf25-8540-476c-bcb9-8f50c3e622a7_formula-no-cache.xlsx.enc, plainSize=3322, storedSize=3353, keyVersion=v1
+18:43:11.854 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload parse start: traceId=-, fileId=24bccf25-8540-476c-bcb9-8f50c3e622a7, fileType=excel, previewLimit=20, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.882 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload post-processing failed: traceId=-, fileId=24bccf25-8540-476c-bcb9-8f50c3e622a7, fileType=excel, hostPath=/tmp/junit-14822423506900946100/uploads/24bccf25-8540-476c-bcb9-8f50c3e622a7_formula-no-cache.xlsx.enc, includeParsed=true, error=公式单元格缺少已保存的计算结果（行 2，列 1），请在 Excel 中重新计算并保存后上传
+java.lang.IllegalArgumentException: 公式单元格缺少已保存的计算结果（行 2，列 1），请在 Excel 中重新计算并保存后上传
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadService.cellToString(FileUploadService.java:1091)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadService.normalizeExcelRow(FileUploadService.java:1077)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadService.parseExcelPreview(FileUploadService.java:796)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadService.parseUploadedPayload(FileUploadService.java:677)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadService.handleUploadInternal(FileUploadService.java:516)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadService.handleUploadAndParse(FileUploadService.java:182)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadService.handleUploadAndParse(FileUploadService.java:172)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadServiceEncryptionTest.lambda$formulaWithoutSavedResultFailsBeforeReturningAParsedPreview$0(FileUploadServiceEncryptionTest.java:112)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:63)
+	at org.assertj.core.api.AssertionsForClassTypes.catchThrowable(AssertionsForClassTypes.java:904)
+	at org.assertj.core.api.Assertions.catchThrowable(Assertions.java:1470)
+	at org.assertj.core.api.Assertions.assertThatThrownBy(Assertions.java:1313)
+	at com.yuzhi.dts.ingestion.service.etl.FileUploadServiceEncryptionTest.formulaWithoutSavedResultFailsBeforeReturningAParsedPreview(FileUploadServiceEncryptionTest.java:112)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:767)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$8(TestMethodTestDescriptor.java:217)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:213)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:138)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:68)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:194)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+18:43:11.917 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=people.xlsx, declaredSize=3356, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.917 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=27181920-e15a-4fbe-aa50-0f1775b6b340, originalName=people.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:11.917 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=27181920-e15a-4fbe-aa50-0f1775b6b340, declaredSize=3356, actualSize=3356, contentType=null
+18:43:11.918 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=27181920-e15a-4fbe-aa50-0f1775b6b340, jobDir=/tmp/junit-1373096641443622903, uploadsDir=/tmp/junit-1373096641443622903/uploads, tmpDir=/tmp
+18:43:11.918 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=27181920-e15a-4fbe-aa50-0f1775b6b340, hostPath=/tmp/junit-1373096641443622903/uploads/27181920-e15a-4fbe-aa50-0f1775b6b340_people.xlsx.enc, containerPath=/opt/addax/jobs/uploads/27181920-e15a-4fbe-aa50-0f1775b6b340_people.xlsx.enc, plainSize=3356, storedSize=3387, keyVersion=v1
+18:43:11.919 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=27181920-e15a-4fbe-aa50-0f1775b6b340, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.942 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=27181920-e15a-4fbe-aa50-0f1775b6b340, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:11.942 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: people.xlsx -> /tmp/junit-1373096641443622903/uploads/27181920-e15a-4fbe-aa50-0f1775b6b340_people.xlsx.enc (2 columns detected)
+18:43:11.969 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=people.xlsx, declaredSize=3356, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.969 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=90b3741a-033b-411b-a44b-c8c0138238f5, originalName=people.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:11.969 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=90b3741a-033b-411b-a44b-c8c0138238f5, declaredSize=3356, actualSize=3356, contentType=null
+18:43:11.970 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=90b3741a-033b-411b-a44b-c8c0138238f5, jobDir=/tmp/junit-979108020414864532, uploadsDir=/tmp/junit-979108020414864532/uploads, tmpDir=/tmp
+18:43:11.971 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=90b3741a-033b-411b-a44b-c8c0138238f5, hostPath=/tmp/junit-979108020414864532/uploads/90b3741a-033b-411b-a44b-c8c0138238f5_people.xlsx.enc, containerPath=/opt/addax/jobs/uploads/90b3741a-033b-411b-a44b-c8c0138238f5_people.xlsx.enc, plainSize=3356, storedSize=3387, keyVersion=v1
+18:43:11.971 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=90b3741a-033b-411b-a44b-c8c0138238f5, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:11.991 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=90b3741a-033b-411b-a44b-c8c0138238f5, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:11.991 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: people.xlsx -> /tmp/junit-979108020414864532/uploads/90b3741a-033b-411b-a44b-c8c0138238f5_people.xlsx.enc (2 columns detected)
+18:43:12.019 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=people.xlsx, declaredSize=3357, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.019 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=eb45aef6-151c-438c-9ad1-7b8fcedcfb6a, originalName=people.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:12.019 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=eb45aef6-151c-438c-9ad1-7b8fcedcfb6a, declaredSize=3357, actualSize=3357, contentType=null
+18:43:12.019 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=eb45aef6-151c-438c-9ad1-7b8fcedcfb6a, jobDir=/tmp/junit-5376718988563031269, uploadsDir=/tmp/junit-5376718988563031269/uploads, tmpDir=/tmp
+18:43:12.020 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=eb45aef6-151c-438c-9ad1-7b8fcedcfb6a, hostPath=/tmp/junit-5376718988563031269/uploads/eb45aef6-151c-438c-9ad1-7b8fcedcfb6a_people.xlsx.enc, containerPath=/opt/addax/jobs/uploads/eb45aef6-151c-438c-9ad1-7b8fcedcfb6a_people.xlsx.enc, plainSize=3357, storedSize=3388, keyVersion=v1
+18:43:12.020 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=eb45aef6-151c-438c-9ad1-7b8fcedcfb6a, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.043 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=eb45aef6-151c-438c-9ad1-7b8fcedcfb6a, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:12.043 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: people.xlsx -> /tmp/junit-5376718988563031269/uploads/eb45aef6-151c-438c-9ad1-7b8fcedcfb6a_people.xlsx.enc (2 columns detected)
+18:43:12.045 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- [rollback] Deleted managed upload fileId=eb45aef6-151c-438c-9ad1-7b8fcedcfb6a
+18:43:12.050 [main] WARN com.yuzhi.dts.ingestion.service.infra.InfraSettingsCryptoService -- dts.platform.infra.encryption-key is not configured; service settings will be persisted as plaintext
+18:43:12.069 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=x.xlsx, declaredSize=3357, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.069 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload rejected: traceId=-, reason=encryption_not_ready, keyVersionPresent=true, name=x.xlsx, declaredSize=3357, contentType=null
+18:43:12.090 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=people.xlsx, declaredSize=3357, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.090 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=6a454776-a62d-4886-a1b6-879576b3f556, originalName=people.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:12.090 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=6a454776-a62d-4886-a1b6-879576b3f556, declaredSize=3357, actualSize=3357, contentType=null
+18:43:12.090 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=6a454776-a62d-4886-a1b6-879576b3f556, jobDir=/tmp/junit-238834271036760335, uploadsDir=/tmp/junit-238834271036760335/uploads, tmpDir=/tmp
+18:43:12.091 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=6a454776-a62d-4886-a1b6-879576b3f556, hostPath=/tmp/junit-238834271036760335/uploads/6a454776-a62d-4886-a1b6-879576b3f556_people.xlsx.enc, containerPath=/opt/addax/jobs/uploads/6a454776-a62d-4886-a1b6-879576b3f556_people.xlsx.enc, plainSize=3357, storedSize=3388, keyVersion=v1
+18:43:12.091 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=6a454776-a62d-4886-a1b6-879576b3f556, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.109 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=6a454776-a62d-4886-a1b6-879576b3f556, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:12.109 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: people.xlsx -> /tmp/junit-238834271036760335/uploads/6a454776-a62d-4886-a1b6-879576b3f556_people.xlsx.enc (2 columns detected)
+18:43:12.128 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=formula.xlsx, declaredSize=3331, contentType=null, includeParsed=true, previewLimit=20, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.128 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=5be616a4-af60-4b6e-babd-c1cc71db6a60, originalName=formula.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:12.128 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=5be616a4-af60-4b6e-babd-c1cc71db6a60, declaredSize=3331, actualSize=3331, contentType=null
+18:43:12.129 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=5be616a4-af60-4b6e-babd-c1cc71db6a60, jobDir=/tmp/junit-1955168081276792989, uploadsDir=/tmp/junit-1955168081276792989/uploads, tmpDir=/tmp
+18:43:12.130 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=5be616a4-af60-4b6e-babd-c1cc71db6a60, hostPath=/tmp/junit-1955168081276792989/uploads/5be616a4-af60-4b6e-babd-c1cc71db6a60_formula.xlsx.enc, containerPath=/opt/addax/jobs/uploads/5be616a4-af60-4b6e-babd-c1cc71db6a60_formula.xlsx.enc, plainSize=3331, storedSize=3362, keyVersion=v1
+18:43:12.131 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload parse start: traceId=-, fileId=5be616a4-af60-4b6e-babd-c1cc71db6a60, fileType=excel, previewLimit=20, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.149 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload parse completed: traceId=-, fileId=5be616a4-af60-4b6e-babd-c1cc71db6a60, fileType=excel, columns=1, rows=1, errors=0, sheetIndex=0, sheetName=数据, sheets=1, previewRows=1
+18:43:12.150 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: formula.xlsx -> /tmp/junit-1955168081276792989/uploads/5be616a4-af60-4b6e-babd-c1cc71db6a60_formula.xlsx.enc (1 columns detected)
+18:43:12.171 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=a.xlsx, declaredSize=3357, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.171 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=426e3ad4-844f-4228-87a8-ecb9a07a0edd, originalName=a.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:12.171 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=426e3ad4-844f-4228-87a8-ecb9a07a0edd, declaredSize=3357, actualSize=3357, contentType=null
+18:43:12.172 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=426e3ad4-844f-4228-87a8-ecb9a07a0edd, jobDir=/tmp/junit-16356941325202917273, uploadsDir=/tmp/junit-16356941325202917273/uploads, tmpDir=/tmp
+18:43:12.172 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=426e3ad4-844f-4228-87a8-ecb9a07a0edd, hostPath=/tmp/junit-16356941325202917273/uploads/426e3ad4-844f-4228-87a8-ecb9a07a0edd_a.xlsx.enc, containerPath=/opt/addax/jobs/uploads/426e3ad4-844f-4228-87a8-ecb9a07a0edd_a.xlsx.enc, plainSize=3357, storedSize=3388, keyVersion=v1
+18:43:12.172 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=426e3ad4-844f-4228-87a8-ecb9a07a0edd, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.190 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=426e3ad4-844f-4228-87a8-ecb9a07a0edd, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:12.190 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: a.xlsx -> /tmp/junit-16356941325202917273/uploads/426e3ad4-844f-4228-87a8-ecb9a07a0edd_a.xlsx.enc (2 columns detected)
+18:43:12.191 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=b.xlsx, declaredSize=3357, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.191 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=1ed41b6e-d3bb-4754-9059-6b6f8e9d9134, originalName=b.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:12.191 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=1ed41b6e-d3bb-4754-9059-6b6f8e9d9134, declaredSize=3357, actualSize=3357, contentType=null
+18:43:12.192 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=1ed41b6e-d3bb-4754-9059-6b6f8e9d9134, jobDir=/tmp/junit-16356941325202917273, uploadsDir=/tmp/junit-16356941325202917273/uploads, tmpDir=/tmp
+18:43:12.193 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=1ed41b6e-d3bb-4754-9059-6b6f8e9d9134, hostPath=/tmp/junit-16356941325202917273/uploads/1ed41b6e-d3bb-4754-9059-6b6f8e9d9134_b.xlsx.enc, containerPath=/opt/addax/jobs/uploads/1ed41b6e-d3bb-4754-9059-6b6f8e9d9134_b.xlsx.enc, plainSize=3357, storedSize=3388, keyVersion=v1
+18:43:12.193 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=1ed41b6e-d3bb-4754-9059-6b6f8e9d9134, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.211 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=1ed41b6e-d3bb-4754-9059-6b6f8e9d9134, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:12.211 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: b.xlsx -> /tmp/junit-16356941325202917273/uploads/1ed41b6e-d3bb-4754-9059-6b6f8e9d9134_b.xlsx.enc (2 columns detected)
+18:43:12.230 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=people.xlsx, declaredSize=3357, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.231 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=a8cda93c-b811-46cb-92bc-6a713ba940e7, originalName=people.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:12.231 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=a8cda93c-b811-46cb-92bc-6a713ba940e7, declaredSize=3357, actualSize=3357, contentType=null
+18:43:12.231 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=a8cda93c-b811-46cb-92bc-6a713ba940e7, jobDir=/tmp/junit-3699501814748216652, uploadsDir=/tmp/junit-3699501814748216652/uploads, tmpDir=/tmp
+18:43:12.232 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=a8cda93c-b811-46cb-92bc-6a713ba940e7, hostPath=/tmp/junit-3699501814748216652/uploads/a8cda93c-b811-46cb-92bc-6a713ba940e7_people.xlsx.enc, containerPath=/opt/addax/jobs/uploads/a8cda93c-b811-46cb-92bc-6a713ba940e7_people.xlsx.enc, plainSize=3357, storedSize=3388, keyVersion=v1
+18:43:12.232 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=a8cda93c-b811-46cb-92bc-6a713ba940e7, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.250 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=a8cda93c-b811-46cb-92bc-6a713ba940e7, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:12.250 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: people.xlsx -> /tmp/junit-3699501814748216652/uploads/a8cda93c-b811-46cb-92bc-6a713ba940e7_people.xlsx.enc (2 columns detected)
+18:43:12.269 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=people.xlsx, declaredSize=3357, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.269 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=caa88a75-77ad-4bf4-b948-1ce9a3e7e942, originalName=people.xlsx, extension=xlsx, fileType=excel, encryptionReady=true, keyVersionPresent=true
+18:43:12.269 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=caa88a75-77ad-4bf4-b948-1ce9a3e7e942, declaredSize=3357, actualSize=3357, contentType=null
+18:43:12.269 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=caa88a75-77ad-4bf4-b948-1ce9a3e7e942, jobDir=/tmp/junit-10708330176172380086, uploadsDir=/tmp/junit-10708330176172380086/uploads, tmpDir=/tmp
+18:43:12.270 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=caa88a75-77ad-4bf4-b948-1ce9a3e7e942, hostPath=/tmp/junit-10708330176172380086/uploads/caa88a75-77ad-4bf4-b948-1ce9a3e7e942_people.xlsx.enc, containerPath=/opt/addax/jobs/uploads/caa88a75-77ad-4bf4-b948-1ce9a3e7e942_people.xlsx.enc, plainSize=3357, storedSize=3388, keyVersion=v1
+18:43:12.270 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=caa88a75-77ad-4bf4-b948-1ce9a3e7e942, fileType=excel, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.288 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=caa88a75-77ad-4bf4-b948-1ce9a3e7e942, fileType=excel, columns=2, sheetIndex=0, sheetName=数据, sheets=1
+18:43:12.288 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: people.xlsx -> /tmp/junit-10708330176172380086/uploads/caa88a75-77ad-4bf4-b948-1ce9a3e7e942_people.xlsx.enc (2 columns detected)
+18:43:12.293 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload service received: traceId=-, name=data.csv, declaredSize=16, contentType=null, includeParsed=false, previewLimit=null, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.294 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload classified: traceId=-, fileId=3ba99d33-a565-4fa5-8d0e-1782269b4766, originalName=data.csv, extension=csv, fileType=csv, encryptionReady=true, keyVersionPresent=true
+18:43:12.294 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload bytes read: traceId=-, fileId=3ba99d33-a565-4fa5-8d0e-1782269b4766, declaredSize=16, actualSize=16, contentType=null
+18:43:12.295 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload directory ready: traceId=-, fileId=3ba99d33-a565-4fa5-8d0e-1782269b4766, jobDir=/tmp/junit-3034712018754765450, uploadsDir=/tmp/junit-3034712018754765450/uploads, tmpDir=/tmp
+18:43:12.296 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload encrypted payload written: traceId=-, fileId=3ba99d33-a565-4fa5-8d0e-1782269b4766, hostPath=/tmp/junit-3034712018754765450/uploads/3ba99d33-a565-4fa5-8d0e-1782269b4766_data.csv.enc, containerPath=/opt/addax/jobs/uploads/3ba99d33-a565-4fa5-8d0e-1782269b4766_data.csv.enc, plainSize=16, storedSize=47, keyVersion=v1
+18:43:12.296 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan start: traceId=-, fileId=3ba99d33-a565-4fa5-8d0e-1782269b4766, fileType=csv, requestedSheetIndex=null, requestedSheetName=null
+18:43:12.296 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Ingestion file upload header scan completed: traceId=-, fileId=3ba99d33-a565-4fa5-8d0e-1782269b4766, fileType=csv, columns=1, sheetIndex=null, sheetName=null, sheets=0
+18:43:12.296 [main] INFO com.yuzhi.dts.ingestion.service.etl.FileUploadService -- Uploaded encrypted file: data.csv -> /tmp/junit-3034712018754765450/uploads/3ba99d33-a565-4fa5-8d0e-1782269b4766_data.csv.enc (1 columns detected)

@@ -1,0 +1,109 @@
+{
+  "baseCommit": "32da5d5d580bcc9b9a2a02abeb16a8289e13c82f",
+  "backend": {
+    "tests": 136,
+    "suites": [
+      {
+        "module": "dts-ingestion",
+        "suite": "IngestionRetryServiceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "suite": "ExecutionFailureClassifierTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "suite": "FileUploadServiceEncryptionTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "suite": "IncrementalReadSnapshotPostgresIT",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "suite": "ManagedFileTargetBindingPostgresIT",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "suite": "IngestionFactsServiceTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "suite": "IngestionHistorySyncResourceTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-ingestion",
+        "suite": "ManagedExcelRowPlanTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-platform",
+        "suite": "IngestionTaskProxyResourceTest",
+        "tests": 48,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "dts-platform",
+        "suite": "IngestionServiceClientTest",
+        "tests": 36,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "tests": 45,
+    "suites": [
+      "accessPlanPayload.test.ts",
+      "AccessPlanSteps.test.tsx"
+    ],
+    "failures": 0
+  },
+  "legacyBuild": "PASS (pnpm build; typecheck included)",
+  "biome": "PASS (3 touched frontend files)",
+  "legacyCss": {
+    "files": 27,
+    "rawCascadeLayers": 0
+  },
+  "platformFullTestCompile": "BLOCKED by pre-existing concurrent-session ModelingBuildReviewRegressionTest.java:75 type mismatch; source preserved. Two owned test suites compiled with javac using Maven test dependencies and run by Surefire.",
+  "runtimeAcceptance": "NOT_RUN on fixed deployment; historical browser report remains FAIL",
+  "deployment": "NOT_EXECUTED",
+  "formalArm64Build": "PENDING"
+}

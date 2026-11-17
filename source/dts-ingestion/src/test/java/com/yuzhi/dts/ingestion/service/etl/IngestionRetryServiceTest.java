@@ -56,10 +56,14 @@ class IngestionRetryServiceTest {
         IngestionTask task = new IngestionTask();
         task.setId(18L);
         task.setStatus("active");
+        task.setTableMapping(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(
+            java.util.List.of(java.util.Map.of("source", "source_orders", "target", "ods_orders"))));
         failed = new IngestionExecution();
         failed.setId(4142L);
         failed.setTask(task);
         failed.setStatus("failed");
+        failed.setAirflowDagId("ingestion_revision_1_execution_4142_task_18");
+        failed.setExecutionId("ingestion_execution_4142");
         failed.setFailureCategory("NETWORK");
         failed.setRetryCount(0);
         failed.setMaxRetries(3);
@@ -70,6 +74,62 @@ class IngestionRetryServiceTest {
         when(childQuery.setParameter("parentId", 4142L)).thenReturn(childQuery);
         when(childQuery.setMaxResults(1)).thenReturn(childQuery);
         when(executionRepository.saveAndFlush(failed)).thenReturn(failed);
+    }
+
+    @Test
+    void preparationFailureDoesNotScheduleFailedTableRetry() {
+        failed.setAirflowDagId(null);
+        failed.setExecutionId("preparing-original");
+        failed.setNextRetryAt(null);
+
+        retryService.scheduleRetryIfEligible(failed);
+
+        assertThat(failed.getNextRetryAt()).isNull();
+        assertThat(failed.getRetryCount()).isZero();
+        org.mockito.Mockito.verifyNoInteractions(taskService);
+    }
+
+    @Test
+    void previouslyScheduledPreparationFailureIsRemovedWithoutCreatingAChild() {
+        failed.setAirflowDagId(null);
+        failed.setExecutionId("preparing-original");
+
+        retryService.retryExecution(failed);
+
+        assertThat(failed.getNextRetryAt()).isNull();
+        assertThat(failed.getRetryCount()).isZero();
+        verify(executionRepository).saveAndFlush(failed);
+        org.mockito.Mockito.verifyNoInteractions(taskService);
+    }
+
+    @Test
+    void apiTransientFailureKeepsAutomaticRetryWithoutAnAirflowDag() {
+        failed.getTask().setSourceType("httpreader");
+        failed.setAirflowDagId(null);
+        failed.setNextRetryAt(null);
+
+        retryService.scheduleRetryIfEligible(failed);
+
+        assertThat(failed.getNextRetryAt()).isAfter(Instant.now());
+        var child = new IngestionExecution();
+        child.setRetryCount(1);
+        when(childQuery.getResultStream()).thenAnswer(ignored -> Stream.of(child));
+        failed.setNextRetryAt(Instant.now().minusSeconds(1));
+        retryService.retryExecution(failed);
+
+        verify(taskService).retryExecution(18L, 4142L, "FAILED_ONLY");
+        assertThat(failed.getRetryCount()).isEqualTo(1);
+        assertThat(failed.getNextRetryAt()).isNull();
+    }
+
+    @Test
+    void dispatchedTransientFailureStillSchedulesRetry() {
+        failed.setNextRetryAt(null);
+
+        retryService.scheduleRetryIfEligible(failed);
+
+        assertThat(failed.getNextRetryAt()).isAfter(Instant.now());
+        assertThat(failed.getMaxRetries()).isEqualTo(3);
     }
 
     @Test

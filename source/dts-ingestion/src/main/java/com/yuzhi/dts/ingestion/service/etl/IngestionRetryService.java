@@ -6,6 +6,7 @@ import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
 import com.yuzhi.dts.ingestion.service.IngestionRequiresNewExecutor;
 import com.yuzhi.dts.ingestion.service.IngestionTaskService;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -16,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * Automatic retry service for failed ingestion executions.
@@ -95,6 +97,10 @@ public class IngestionRetryService {
         if (task == null || !"active".equalsIgnoreCase(task.getStatus())) {
             return;
         }
+        if (!hasFailedTableScope(execution)) {
+            execution.setNextRetryAt(null);
+            return;
+        }
         int maxRetries = config.getMaxRetries();
         int currentRetry = execution.getRetryCount();
         if (currentRetry >= maxRetries) {
@@ -143,6 +149,11 @@ public class IngestionRetryService {
             || locked.getRetryCount() >= locked.getMaxRetries()
             || locked.getTask() == null
             || !"active".equalsIgnoreCase(locked.getTask().getStatus())) {
+            return null;
+        }
+        if (!hasFailedTableScope(locked)) {
+            locked.setNextRetryAt(null);
+            executionRepository.saveAndFlush(locked);
             return null;
         }
         locked.setNextRetryAt(now.plus(DISPATCH_CLAIM_SECONDS, ChronoUnit.SECONDS));
@@ -205,12 +216,15 @@ public class IngestionRetryService {
                     "select e from IngestionExecution e join fetch e.task t "
                         + "where lower(e.status) = 'failed' and e.nextRetryAt is null "
                         + "and e.retryExhausted = false and lower(t.status) = 'active' "
+                        + "and (lower(trim(t.sourceType)) in :apiSourceTypes "
+                        + "or (length(trim(e.airflowDagId)) > 0 and length(trim(e.executionId)) > 0)) "
                         + "and e.failureCategory in :categories "
                         + "and not exists (select c.id from IngestionExecution c where c.parentExecutionId = e.id) "
                         + "order by e.createdAt asc, e.id asc",
                     IngestionExecution.class
                 )
                 .setParameter("categories", categories)
+                .setParameter("apiSourceTypes", ApiConnectorTypes.supportedSourceTypes())
                 .setMaxResults(RECONCILIATION_BATCH_SIZE)
                 .getResultList();
             for (IngestionExecution execution : stranded) {
@@ -224,6 +238,13 @@ public class IngestionRetryService {
     private long calculateDelay(int retryCount, IngestionProperties.AutoRetry config) {
         double delay = config.getInitialDelaySeconds() * Math.pow(config.getBackoffMultiplier(), retryCount);
         return Math.min((long) delay, config.getMaxDelaySeconds());
+    }
+
+    private boolean hasFailedTableScope(IngestionExecution execution) {
+        // API retries replay their resource atomically; JDBC/file retries need Airflow table results.
+        // Preparation has no such results. A whole-batch rerun requires an explicit user choice.
+        return ApiConnectorTypes.isApiSourceType(execution.getTask().getSourceType())
+            || (StringUtils.hasText(execution.getAirflowDagId()) && StringUtils.hasText(execution.getExecutionId()));
     }
 
     private record RetryClaim(Long executionId, Long taskId, int retryCount, int maxRetries) {}

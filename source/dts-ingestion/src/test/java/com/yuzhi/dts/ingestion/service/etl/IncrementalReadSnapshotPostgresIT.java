@@ -217,6 +217,108 @@ class IncrementalReadSnapshotPostgresIT {
     }
 
     @Test
+    void retryReconciliationSkipsPreparationButKeepsDispatchedAndApiFailures() {
+        execution.setStatus("failed");
+        execution.setFailureCategory(ExecutionFailureClassifier.CATEGORY_CONNECTION);
+        transactions.executeWithoutResult(status -> executions.saveAndFlush(execution));
+        var dispatched = newExecution();
+        dispatched.setStatus("failed");
+        dispatched.setFailureCategory(ExecutionFailureClassifier.CATEGORY_CONNECTION);
+        dispatched.setAirflowDagId("qa-dispatched");
+        var apiTask = new IngestionTask();
+        apiTask.setName("qa-api"); apiTask.setStatus("active"); apiTask.setSourceType("httpreader");
+        apiTask.setDestinationType("postgresqlwriter"); apiTask.setSyncMode("full_refresh");
+        transactions.executeWithoutResult(status -> tasks.saveAndFlush(apiTask));
+        var apiFailure = new IngestionExecution();
+        apiFailure.setTask(apiTask); apiFailure.setStatus("failed"); apiFailure.setExecutionId("qa-api-run");
+        apiFailure.setFailureCategory(ExecutionFailureClassifier.CATEGORY_CONNECTION);
+        transactions.executeWithoutResult(status -> {
+            executions.saveAndFlush(dispatched);
+            executions.saveAndFlush(apiFailure);
+        });
+        var properties = new com.yuzhi.dts.ingestion.config.IngestionProperties();
+        properties.getAutoRetry().setEnabled(true);
+        var commands = mock(com.yuzhi.dts.ingestion.service.IngestionTaskService.class);
+        var retries = new IngestionRetryService(executions, commands, properties, entityManager,
+            new com.yuzhi.dts.ingestion.service.IngestionRequiresNewExecutor());
+
+        transactions.executeWithoutResult(status -> retries.processRetryQueue());
+
+        assertThat(executions.findById(execution.getId()).orElseThrow().getNextRetryAt()).isNull();
+        assertThat(executions.findById(dispatched.getId()).orElseThrow().getNextRetryAt()).isAfter(java.time.Instant.now());
+        assertThat(executions.findById(apiFailure.getId()).orElseThrow().getNextRetryAt()).isAfter(java.time.Instant.now());
+        verifyNoInteractions(commands);
+    }
+
+    @Test
+    void boundedReplayUpsertsLateCommitsAtTheSameWatermarkAndKeepsTheFrozenUpperBound() throws Exception {
+        jdbc.execute("create table replay_source(id bigint primary key, amount numeric(18,2), updated_at timestamptz)");
+        jdbc.execute("create table replay_target(id bigint primary key, amount numeric(18,2), updated_at timestamptz)");
+        jdbc.execute("insert into replay_source values(1,10,'2026-10-01T00:00:00Z'),(2,20,'2026-10-01T00:00:00Z')");
+        jdbc.execute("insert into replay_target select * from replay_source");
+        task.setSourceConfig(json.createObjectNode().put("table", "replay_source"));
+        var config = json.createObjectNode().put("incrementalColumn", "updated_at")
+            .put("incrementalType", "timestamptz").put("sourceTimeZone", "UTC")
+            .put("initialWatermark", "2026-09-30T23:59:59Z");
+        config.putObject("incrementalPolicy").put("strategy", "bounded_replay")
+            .put("sourceContractConfirmed", true).put("lookbackSeconds", 7200).putArray("keyColumns").add("id");
+        task.setSyncConfig(config);
+        transactions.executeWithoutResult(status -> tasks.saveAndFlush(task));
+
+        try (var late = dataSource.getConnection(); var statement = late.createStatement()) {
+            late.setAutoCommit(false);
+            statement.executeUpdate("insert into replay_source values(3,5,'2026-10-01T01:00:00Z')");
+            jdbc.execute("insert into replay_source values(4,7,'2026-10-01T01:00:00Z')");
+            freezeAndReload();
+            upsertFrozenReplay();
+            settle();
+            assertThat(jdbc.queryForList("select id from replay_target order by id", Long.class)).containsExactly(1L, 2L, 4L);
+            assertThat(jdbc.queryForObject("select sum(amount) from replay_target", java.math.BigDecimal.class))
+                .isEqualByComparingTo("37");
+
+            late.commit();
+            execution = newExecution();
+            freezeAndReload();
+            upsertFrozenReplay();
+            settle();
+            assertThat(jdbc.queryForList("select id from replay_target order by id", Long.class)).containsExactly(1L, 2L, 3L, 4L);
+            assertThat(jdbc.queryForObject("select sum(amount) from replay_target", java.math.BigDecimal.class))
+                .isEqualByComparingTo("42");
+
+            execution = newExecution();
+            freezeAndReload();
+            jdbc.execute("insert into replay_source values(5,5,'2026-10-01T02:00:00Z')");
+            upsertFrozenReplay();
+            settle();
+            assertThat(jdbc.queryForObject("select count(*) from replay_target", Integer.class)).isEqualTo(4);
+            assertThat(jdbc.queryForObject("select sum(amount) from replay_target", java.math.BigDecimal.class))
+                .isEqualByComparingTo("42");
+
+            execution = newExecution();
+            freezeAndReload();
+            upsertFrozenReplay();
+            settle();
+            assertThat(jdbc.queryForObject("select count(*) from replay_target", Integer.class)).isEqualTo(5);
+            assertThat(jdbc.queryForObject("select sum(amount) from replay_target", java.math.BigDecimal.class))
+                .isEqualByComparingTo("47");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void upsertFrozenReplay() {
+        var overrides = service.buildReaderRuntimeOverrides(task, null, execution);
+        assertThat(overrides.get("_incrementalWriteKeys")).isEqualTo(List.of("id"));
+        Map<String, Object> parameters = new HashMap<>(Map.of("column", List.of("id", "amount", "updated_at")));
+        var job = Map.<String, Object>of("job", Map.of("content", List.of(Map.of(
+            "writer", Map.of("name", "postgresqlwriter", "parameter", parameters)))));
+        IncrementalReplayPolicy.configure(job, overrides.get("_incrementalWriteKeys"), true);
+        assertThat(parameters.get("writeMode")).isEqualTo("update(id)");
+        String where = ((Map<String, String>) overrides.get("_perTableWhere")).get("replay_source");
+        jdbc.update("insert into replay_target select * from replay_source where " + where
+            + " on conflict(id) do update set amount=excluded.amount, updated_at=excluded.updated_at");
+    }
+
+    @Test
     void nullableSnapshotMigrationPreservesHistoricalExecutionsAndCanRollBack() throws Exception {
         String migrationSchema = "qa_incremental_migration_" + UUID.randomUUID().toString().replace("-", "");
         jdbc.execute("create schema " + migrationSchema);

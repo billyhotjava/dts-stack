@@ -8,6 +8,16 @@ import org.junit.jupiter.api.Test;
 class ExecutionFailureClassifierTest {
 
     @Test
+    void postgresOperatorErrorsArePermanentSqlFailures() {
+        for (String error : java.util.List.of("operator is not unique: text || \"char\"", "operator does not exist: text = integer")) {
+            assertThat(ExecutionFailureClassifier.classify("自动建表失败: ERROR: " + error))
+                .isEqualTo(ExecutionFailureClassifier.CATEGORY_DDL);
+        }
+        assertThat(new IngestionProperties().getAutoRetry().getRetryableCategorySet())
+            .doesNotContain(ExecutionFailureClassifier.CATEGORY_DDL);
+    }
+
+    @Test
     void shouldClassifyAirflowTimetableImportErrorAsRuntimeError() {
         String message =
             "Airflow 触发失败: [AIRFLOW_DAG_NOT_READY_TIMEOUT] DAG 导入失败: /opt/airflow/dags/task_dm.py | " +

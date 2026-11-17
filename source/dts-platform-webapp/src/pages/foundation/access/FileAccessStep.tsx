@@ -530,6 +530,10 @@ export function FileAccessStep({
 					</Button>
 				</SecureUpload>
 				<Typography.Text type="secondary">支持 CSV（最大 50MB）、XLS/XLSX（最大 20MB）</Typography.Text>
+				<Typography.Text type="secondary">
+					Excel 公式只读取文件中已保存的计算结果，不重新计算。请先在 Excel
+					中计算并保存；结果缺失或出错时需修正后重新上传。
+				</Typography.Text>
 			</Space>
 			{fileUploadResult ? (
 				<Alert

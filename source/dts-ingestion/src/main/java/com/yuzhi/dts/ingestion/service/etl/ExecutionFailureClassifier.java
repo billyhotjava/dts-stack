@@ -81,7 +81,7 @@ public final class ExecutionFailureClassifier {
 
         // DDL errors (check before DML — "does not exist" is a DDL issue, not DML)
         if (containsAny(text, "syntax error", "create table", "alter table", "drop table",
-            "relation \"", "does not exist", "already exists", "cannot drop")) {
+            "relation \"", "does not exist", "already exists", "cannot drop", "operator is not unique", "operator does not exist")) {
             return CATEGORY_DDL;
         }
 

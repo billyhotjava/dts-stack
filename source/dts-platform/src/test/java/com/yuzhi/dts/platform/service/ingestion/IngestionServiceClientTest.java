@@ -56,6 +56,28 @@ class IngestionServiceClientTest {
     }
 
     @Test
+    void readsLocalFactsAndHistoryStatusWithoutIssuingCommands() {
+        RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(client, "restTemplate");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
+        server.expect(requestTo("http://ingestion.test/api/ingestion/tasks/61/facts?environment=qa"))
+            .andExpect(method(GET))
+            .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"taskId\":61,\"lastCommittedBatch\":{\"rowCount\":2},\"latestAttempt\":{\"status\":\"FAILED\"}}"));
+        server.expect(requestTo("http://ingestion.test/api/ingestion/tasks/61/history-sync"))
+            .andExpect(method(GET))
+            .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"taskId\":61,\"status\":\"IDLE\"}"));
+
+        var facts = client.getTaskFacts(61L, "qa");
+        var history = client.getTaskHistorySync(61L);
+
+        assertThat(facts.getStatus()).isEqualTo(200);
+        assertThat(facts.getData()).containsKeys("lastCommittedBatch", "latestAttempt");
+        assertThat(history.getData()).containsEntry("status", "IDLE");
+        server.verify();
+    }
+
+    @Test
     void shouldTreatAcceptedAsyncExecutionPayloadAsSuccessResponse() {
         longServer
             .expect(requestTo("http://ingestion.test/api/ingestion/tasks/7/execute/async"))

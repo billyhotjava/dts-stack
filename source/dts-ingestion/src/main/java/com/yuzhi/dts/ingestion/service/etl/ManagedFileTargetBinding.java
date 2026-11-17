@@ -88,7 +88,7 @@ final class ManagedFileTargetBinding {
     static String fingerprint(Connection connection, String target) throws SQLException {
         try (var statement = connection.prepareStatement("""
             SELECT md5(string_agg(a.attname||':'||a.atttypid||':'||a.atttypmod||':'||a.attnotnull||':'
-                ||a.attidentity||':'||a.attgenerated||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),'|' ORDER BY a.attnum))
+                ||a.attidentity::text||':'||a.attgenerated::text||':'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),'|' ORDER BY a.attnum))
             FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
             WHERE a.attrelid=?::regclass AND a.attnum>0 AND NOT a.attisdropped
             """)) {

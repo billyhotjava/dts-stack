@@ -1053,7 +1053,8 @@ public class FileUploadService {
         if (cell == null) {
             return "string";
         }
-        return switch (cell.getCellType()) {
+        CellType type = cell.getCellType() == CellType.FORMULA ? cell.getCachedFormulaResultType() : cell.getCellType();
+        return switch (type) {
             case NUMERIC -> DateUtil.isCellDateFormatted(cell) ? "date" : "double";
             case BOOLEAN -> "boolean";
             default -> "string";
@@ -1083,16 +1084,30 @@ public class FileUploadService {
         if (cell == null) {
             return null;
         }
-        if (cell.getCellType() == CellType.STRING) {
+        CellType type = cell.getCellType();
+        if (type == CellType.FORMULA) {
+            if (cell instanceof org.apache.poi.xssf.usermodel.XSSFCell xssf && xssf.getRawValue() == null) {
+                throw new IllegalArgumentException("公式单元格缺少已保存的计算结果（行 " + (cell.getRowIndex() + 1)
+                    + "，列 " + (cell.getColumnIndex() + 1) + "），请在 Excel 中重新计算并保存后上传");
+            }
+            type = cell.getCachedFormulaResultType();
+            if (type == CellType.ERROR || type == CellType._NONE) {
+                throw new IllegalArgumentException("公式单元格的已保存结果无效（行 " + (cell.getRowIndex() + 1)
+                    + "，列 " + (cell.getColumnIndex() + 1) + "），请修正并保存后上传");
+            }
+            if (type == CellType.BLANK) return null;
+        }
+        if (type == CellType.STRING) {
             return cell.getStringCellValue();
         }
-        if (cell.getCellType() == CellType.NUMERIC) {
+        if (type == CellType.NUMERIC) {
             double val = cell.getNumericCellValue();
             if (val == Math.floor(val)) {
                 return String.valueOf((long) val);
             }
             return String.valueOf(val);
         }
+        if (type == CellType.BOOLEAN) return String.valueOf(cell.getBooleanCellValue());
         return cell.toString();
     }
 

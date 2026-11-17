@@ -147,6 +147,43 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
+    void factsAndHistoryReadsEnforceTaskAccessAndDoNotSynchronizeExecutors() throws Exception {
+        when(ingestionClient.getTaskFacts(61L, "qa")).thenReturn(new ApiResponse<>(200, "ok",
+            Map.of("taskId", 61, "lastCommittedBatch", Map.of("rowCount", 2),
+                "latestAttempt", Map.of("status", "FAILED"))));
+        when(ingestionClient.getTaskHistorySync(61L)).thenReturn(
+            new ApiResponse<>(200, "ok", Map.of("taskId", 61, "status", "IDLE")));
+
+        mockMvc.perform(get("/api/ingestion/tasks/61/facts").param("environment", "qa"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.lastCommittedBatch.rowCount").value(2))
+            .andExpect(jsonPath("$.data.latestAttempt.status").value("FAILED"));
+        mockMvc.perform(get("/api/ingestion/tasks/61/history-sync"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("IDLE"));
+
+        verify(accessDecisionService, times(2)).requireTaskAccess(61L, false);
+        org.mockito.Mockito.verifyNoInteractions(externalRunLogService, odsTableMappingSyncService, flowProjectionService);
+    }
+
+    @Test
+    void unavailableFactsRemainAnErrorInsteadOfAnEmptySuccessfulBatch() throws Exception {
+        when(ingestionClient.getTaskFacts(61L, null)).thenReturn(new ApiResponse<>(503, "unavailable", null));
+        mockMvc.perform(get("/api/ingestion/tasks/61/facts"))
+            .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.status").value(503))
+            .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"facts", "history-sync"})
+    void factReadsRejectAnotherTasksAccessBeforeCallingIngestion(String suffix) throws Exception {
+        when(accessDecisionService.requireTaskAccess(61L, false)).thenThrow(
+            new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN));
+        mockMvc.perform(get("/api/ingestion/tasks/61/" + suffix)).andExpect(status().isForbidden());
+        verify(ingestionClient, never()).getTaskFacts(any(), any());
+        verify(ingestionClient, never()).getTaskHistorySync(any());
+    }
+
+    @Test
     void taskDesignUsesTaskAccessAndForwardsConcurrencyHeader() throws Exception {
         when(ingestionClient.getTaskDesign(13L)).thenReturn(
             new ApiResponse<>(200, "ok", Map.of("taskId", 13, "planChecksum", "checksum-r4"))

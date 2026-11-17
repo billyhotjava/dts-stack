@@ -1,0 +1,104 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/s10-stack/source/dts-platform-webapp
+
+ ❯ src/pages/foundation/access/accessPlanPayload.test.ts (32 tests | 3 failed) 35ms
+     × preserves the 'timestamptz' replay policy when editing a database plan 10ms
+     × preserves the 'number' replay policy when editing a database plan 1ms
+     × preserves the confirmed append-only contract and clears it when returning to full collection 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pages/foundation/access/accessPlanPayload.test.ts > buildAccessPlanCreateRequest > preserves the 'timestamptz' replay policy when editing a database plan
+AssertionError: expected { …(3) } to match object { …(5) }
+
+- Expected
++ Received
+
+  {
+    "incrementalColumn": "updated_at",
+-   "incrementalPolicy": {
+-     "keyColumns": [
+-       "id",
+-       "tenant_id",
+-     ],
+-     "lookbackSeconds": 7200,
+-     "sourceContractConfirmed": true,
+-     "strategy": "bounded_replay",
+-   },
+    "incrementalType": "timestamptz",
+    "initialWatermark": "2026-09-30T23:59:59Z",
+-   "sourceTimeZone": "UTC",
+  }
+
+ ❯ src/pages/foundation/access/accessPlanPayload.test.ts:79:29
+     77|   const edited = buildAccessPlanUpdateDTO({ id: 61 } as IngestionTaskD…
+     78|
+     79|   expect(edited.syncConfig).toMatchObject({
+       |                             ^
+     80|    incrementalColumn: created.sync.incrementalColumn,
+     81|    incrementalType: created.sync.incrementalType,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/pages/foundation/access/accessPlanPayload.test.ts > buildAccessPlanCreateRequest > preserves the 'number' replay policy when editing a database plan
+AssertionError: expected { …(3) } to match object { …(5) }
+
+- Expected
++ Received
+
+  {
+    "incrementalColumn": "updated_at",
+-   "incrementalPolicy": {
+-     "keyColumns": [
+-       "id",
+-       "tenant_id",
+-     ],
+-     "numericLookback": "100",
+-     "sourceContractConfirmed": true,
+-     "strategy": "bounded_replay",
+-   },
+    "incrementalType": "number",
+    "initialWatermark": "2026-09-30T23:59:59Z",
+-   "sourceTimeZone": "UTC",
+  }
+
+ ❯ src/pages/foundation/access/accessPlanPayload.test.ts:79:29
+     77|   const edited = buildAccessPlanUpdateDTO({ id: 61 } as IngestionTaskD…
+     78|
+     79|   expect(edited.syncConfig).toMatchObject({
+       |                             ^
+     80|    incrementalColumn: created.sync.incrementalColumn,
+     81|    incrementalType: created.sync.incrementalType,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/pages/foundation/access/accessPlanPayload.test.ts > buildAccessPlanCreateRequest > preserves the confirmed append-only contract and clears it when returning to full collection
+AssertionError: expected undefined to deeply equal { strategy: 'append_only', …(1) }
+
+- Expected:
+{
+  "sourceContractConfirmed": true,
+  "strategy": "append_only",
+}
+
++ Received:
+undefined
+
+ ❯ src/pages/foundation/access/accessPlanPayload.test.ts:101:53
+     99|   });
+    100|   const incremental = buildAccessPlanUpdateDTO({ id: 61 } as Ingestion…
+    101|   expect(incremental.syncConfig?.incrementalPolicy).toEqual({
+       |                                                     ^
+    102|    strategy: "append_only", sourceContractConfirmed: true,
+    103|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 29 passed (32)
+   Start at  18:39:23
+   Duration  721ms (transform 467ms, setup 0ms, import 512ms, tests 35ms, environment 0ms)
+

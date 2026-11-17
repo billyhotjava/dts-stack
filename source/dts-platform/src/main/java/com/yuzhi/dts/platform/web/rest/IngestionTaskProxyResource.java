@@ -262,6 +262,25 @@ public class IngestionTaskProxyResource {
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.getTaskEffectiveConfig(id)));
     }
 
+    @GetMapping("/tasks/{id}/facts")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getTaskFacts(
+        @PathVariable("id") Long id,
+        @RequestParam(value = "environment", required = false) String environment
+    ) {
+        accessDecisionService.requireTaskAccess(id, false);
+        ApiResponse<Map<String, Object>> response = ingestionClient.getTaskFacts(id, environment);
+        return ResponseEntity.status(response.getStatus()).body(accessDecisionService.sanitizeResponse(response));
+    }
+
+    @GetMapping("/tasks/{id}/history-sync")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getTaskHistorySync(@PathVariable("id") Long id) {
+        accessDecisionService.requireTaskAccess(id, false);
+        ApiResponse<Map<String, Object>> response = ingestionClient.getTaskHistorySync(id);
+        return ResponseEntity.status(response.getStatus()).body(accessDecisionService.sanitizeResponse(response));
+    }
+
     @GetMapping("/tasks/{id}/design")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Map<String, Object>>> getTaskDesign(

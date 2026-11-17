@@ -206,6 +206,15 @@ public class IngestionServiceClient {
         return exchangeObject("/api/ingestion/tasks/" + id + "/effective-config", HttpMethod.GET, null, null, restTemplate);
     }
 
+    public ApiResponse<Map<String, Object>> getTaskFacts(Long id, String environment) {
+        Map<String, ?> params = StringUtils.hasText(environment) ? Map.of("environment", environment) : Map.of();
+        return exchangeTask("/api/ingestion/tasks/" + id + "/facts", HttpMethod.GET, null, params);
+    }
+
+    public ApiResponse<Map<String, Object>> getTaskHistorySync(Long id) {
+        return exchangeTask("/api/ingestion/tasks/" + id + "/history-sync", HttpMethod.GET, null, null);
+    }
+
     public ApiResponse<Map<String, Object>> getTaskDesign(Long id) {
         return exchangeTask("/api/ingestion/tasks/" + id + "/design", HttpMethod.GET, null, null);
     }
