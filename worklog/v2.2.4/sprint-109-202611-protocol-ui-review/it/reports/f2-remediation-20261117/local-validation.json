@@ -104,6 +104,21 @@
   },
   "platformFullTestCompile": "BLOCKED by pre-existing concurrent-session ModelingBuildReviewRegressionTest.java:75 type mismatch; source preserved. Two owned test suites compiled with javac using Maven test dependencies and run by Surefire.",
   "runtimeAcceptance": "NOT_RUN on fixed deployment; historical browser report remains FAIL",
-  "deployment": "NOT_EXECUTED",
-  "formalArm64Build": "PENDING"
+  "deployment": "NOT_EXECUTED; explicit user confirmation required",
+  "formalArm64Build": "PASS: 3 images and upgrade package; see arm64-delivery.md",
+  "localUiCompatibility": {
+    "source": "built local frontend; mocked read-only API; no real login/upload",
+    "browsers": [
+      "Chrome156.0.8078.79",
+      "Chromium95.0.4638.0"
+    ],
+    "widths": [
+      1366,
+      390
+    ],
+    "checks": "File wizard renders formula policy inside viewport; no page errors",
+    "status": "PASS",
+    "scopeLimit": "Fixture has no clearance grant; upload remains disabled. Not business acceptance."
+  },
+  "sourceCommit": "f59b361b38b4512edaf3b63a546c6863561e274e"
 }

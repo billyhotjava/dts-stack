@@ -1,0 +1,12 @@
+{
+  "scope": "all",
+  "summary": {
+    "changed_count": 167,
+    "affected_count": 123,
+    "changed_files": 54,
+    "risk_level": "critical"
+  },
+  "partial": false,
+  "truncated": false,
+  "note": "All source changes in this worktree now belong to other sessions; this follow-up commit only archives delivery/UI evidence and updates the report index. No global code-review PASS claimed."
+}

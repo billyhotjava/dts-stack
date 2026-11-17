@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "packageVersionFile": "dts-stack/imgversion.conf",
+  "sha256": "8bee06f80137e55e58746828b6d9c5e925315c82298455dfb8ef1697f7e530ef",
+  "method": "Read archive member on 84.99 and compare exact bytes with committed source version file"
+}
