@@ -174,6 +174,19 @@ class AdminUserServiceResolveDepartmentsTest {
         assertThat(service.resolveDepartments(List.of("alice")).get("alice").deptName()).isEqualTo("手工部门");
     }
 
+    @Test
+    @DisplayName("快照缺 deptCode 和 deptName 时回退读取 groupPaths 末级部门名")
+    void resolveDepartmentsFallsBackToGroupPathsLeaf() {
+        AdminKeycloakUser user = snapshot("gaoxin", null, null);
+        user.setGroupPaths(List.of("/研究所/信息部"));
+        when(userRepository.findByUsernameInIgnoreCase(anyCollection())).thenReturn(List.of(user));
+
+        Map<String, AdminUserService.DepartmentInfo> result = service.resolveDepartments(List.of("gaoxin"));
+
+        assertThat(result).containsOnlyKeys("gaoxin");
+        assertThat(result.get("gaoxin").deptName()).isEqualTo("信息部");
+    }
+
     private com.yuzhi.dts.admin.domain.OrganizationNode org(Long id, String deptCode, String name) {
         com.yuzhi.dts.admin.domain.OrganizationNode node = new com.yuzhi.dts.admin.domain.OrganizationNode();
         node.setId(id);

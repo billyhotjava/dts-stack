@@ -729,6 +729,10 @@ function StandardPackageImport({ onClose, onComplete }: { onClose: () => void; o
 			onClose={onClose}
 			title="导入标准包"
 		>
+			<div className="mb-3 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2 text-center text-sm font-medium text-red-700">
+				<span className="text-red-500">★</span>
+				<span className="text-center">非密模块禁止处理涉密数据</span>
+			</div>
 			<div className="dmx-dropzone">
 				<input
 					accept=".zip,application/zip"

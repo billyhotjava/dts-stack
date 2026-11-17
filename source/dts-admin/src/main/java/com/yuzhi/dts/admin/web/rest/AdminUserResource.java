@@ -53,7 +53,11 @@ public class AdminUserResource {
         @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size,
         @RequestParam(required = false) String keyword,
         @RequestParam(required = false) Integer status,
-        @RequestParam(required = false) Boolean enabled
+        @RequestParam(required = false) Boolean enabled,
+        @RequestParam(required = false) String fullName,
+        @RequestParam(required = false) String deptCode,
+        @RequestParam(required = false) String personSecurityLevel,
+        @RequestParam(required = false) String role
     ) {
         int pageSize = size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, 200);
         Integer mdmStatus = null;
@@ -64,7 +68,24 @@ public class AdminUserResource {
                 return ResponseEntity.badRequest().body(ApiResponse.error("status 仅支持 0（不可用）或 1（可用）"));
             }
         }
-        Page<AdminKeycloakUser> result = adminUserService.listSnapshots(page, pageSize, keyword, mdmStatus, enabled);
+        boolean hasExtendedFilter =
+            StringUtils.isNotBlank(fullName) ||
+            StringUtils.isNotBlank(deptCode) ||
+            StringUtils.isNotBlank(personSecurityLevel) ||
+            StringUtils.isNotBlank(role);
+        Page<AdminKeycloakUser> result = hasExtendedFilter
+            ? adminUserService.listSnapshots(
+                page,
+                pageSize,
+                keyword,
+                mdmStatus,
+                enabled,
+                fullName,
+                deptCode,
+                personSecurityLevel,
+                role
+            )
+            : adminUserService.listSnapshots(page, pageSize, keyword, mdmStatus, enabled);
         List<AdminKeycloakUser> snapshots = result.getContent();
         Map<String, AdminUserService.DepartmentInfo> deptMap = adminUserService.resolveDepartments(
             snapshots.stream().map(AdminKeycloakUser::getUsername).filter(StringUtils::isNotBlank).toList()

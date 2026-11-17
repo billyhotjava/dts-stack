@@ -1791,15 +1791,17 @@ public class ScreenResource {
         node.putPOJO("creatorId", creatorId);
         if (creatorId == null) {
             node.putNull("creatorName");
+            node.putNull("creatorDisplayName");
             return;
         }
         node.put("creatorName", displayName(creator, creatorId));
+        node.put("creatorDisplayName", fullDisplayName(creator, creatorId));
     }
 
     private static String displayName(AnalyticsUser user, Long userId) {
         String name = user == null ? null : trimToNull(user.getPlatformUsername());
-        String firstName = user == null ? null : trimToNull(user.getFirstName());
-        String lastName = user == null ? null : trimToNull(user.getLastName());
+        String firstName = user == null ? null : trimToNull(com.yuzhi.dts.analytics.service.PlatformTrustedUserService.cleanDisplayName(user.getFirstName()));
+        String lastName = user == null ? null : trimToNull(com.yuzhi.dts.analytics.service.PlatformTrustedUserService.cleanDisplayName(user.getLastName()));
         String fullName = ((firstName == null ? "" : firstName) + " " + (lastName == null ? "" : lastName)).trim();
         if (name == null) {
             name = trimToNull(fullName);
@@ -1808,6 +1810,20 @@ public class ScreenResource {
             name = trimToNull(user.getEmail());
         }
         return name == null ? "用户 " + userId : name;
+    }
+
+    private static String fullDisplayName(AnalyticsUser user, Long userId) {
+        String firstName = user == null ? null : trimToNull(com.yuzhi.dts.analytics.service.PlatformTrustedUserService.cleanDisplayName(user.getFirstName()));
+        String lastName = user == null ? null : trimToNull(com.yuzhi.dts.analytics.service.PlatformTrustedUserService.cleanDisplayName(user.getLastName()));
+        String fullName = trimToNull(((firstName == null ? "" : firstName) + " " + (lastName == null ? "" : lastName)).trim());
+        if (fullName != null) {
+            return fullName;
+        }
+        return displayName(creatorOrNull(user), userId);
+    }
+
+    private static AnalyticsUser creatorOrNull(AnalyticsUser user) {
+        return user;
     }
 
     private ObjectNode toVersionResponse(AnalyticsScreenVersion version) {

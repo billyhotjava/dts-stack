@@ -158,7 +158,7 @@ public class AdminUserService {
 
     @Transactional(propagation = Propagation.REQUIRED)
     public Page<AdminKeycloakUser> listSnapshots(int page, int size, String keyword, Integer mdmStatus) {
-        return listSnapshots(page, size, keyword, mdmStatus, null);
+        return listSnapshots(page, size, keyword, mdmStatus, null, null, null, null, null);
     }
 
     /**
@@ -167,37 +167,92 @@ public class AdminUserService {
      */
     @Transactional(propagation = Propagation.REQUIRED)
     public Page<AdminKeycloakUser> listSnapshots(int page, int size, String keyword, Integer mdmStatus, Boolean accountEnabled) {
+        return listSnapshots(page, size, keyword, mdmStatus, accountEnabled, null, null, null, null);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public Page<AdminKeycloakUser> listSnapshots(
+        int page,
+        int size,
+        String keyword,
+        Integer mdmStatus,
+        Boolean accountEnabled,
+        String fullName,
+        String department,
+        String personSecurityLevel,
+        String role
+    ) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 100);
         String normalizedKeyword = StringUtils.trimToEmpty(keyword);
         if (normalizedKeyword.length() > 0 && normalizedKeyword.length() < 2) {
             normalizedKeyword = "";
         }
+        String normalizedFullName = StringUtils.trimToNull(fullName);
+        String normalizedDepartment = StringUtils.trimToNull(department);
+        String normalizedSecurityLevel = StringUtils.trimToNull(personSecurityLevel);
+        String normalizedRole = StringUtils.trimToNull(role);
         Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "username"));
         LOG.debug(
-            "listSnapshots start page={} size={} keyword='{}' mdmStatus={} accountEnabled={}",
+            "listSnapshots start page={} size={} keyword='{}' mdmStatus={} accountEnabled={} fullName='{}' department='{}' secLevel='{}' role='{}'",
             safePage,
             safeSize,
             normalizedKeyword,
             mdmStatus,
-            accountEnabled
+            accountEnabled,
+            normalizedFullName,
+            normalizedDepartment,
+            normalizedSecurityLevel,
+            normalizedRole
         );
         boolean hasKeyword = StringUtils.isNotBlank(normalizedKeyword);
-        // 任一状态过滤都视为「带条件查询」，不触发从 Keycloak 补齐快照。
-        boolean hasStatus = mdmStatus != null || accountEnabled != null;
+        boolean hasExtendedFilter =
+            normalizedFullName != null ||
+            normalizedDepartment != null ||
+            normalizedSecurityLevel != null ||
+            normalizedRole != null;
+        // 任一状态或扩展过滤都视为「带条件查询」，不触发从 Keycloak 补齐快照。
+        boolean hasStatus = mdmStatus != null || accountEnabled != null || hasExtendedFilter;
 
-        Page<AdminKeycloakUser> result = querySnapshots(pageable, normalizedKeyword, mdmStatus, accountEnabled);
+        Page<AdminKeycloakUser> result = querySnapshots(
+            pageable,
+            normalizedKeyword,
+            mdmStatus,
+            accountEnabled,
+            normalizedFullName,
+            normalizedDepartment,
+            normalizedSecurityLevel,
+            normalizedRole
+        );
         if (result.getTotalElements() == 0) {
-            if (hasKeyword && isLikelyUsernameKeyword(normalizedKeyword)) {
+            if (hasKeyword && !hasExtendedFilter && isLikelyUsernameKeyword(normalizedKeyword)) {
                 refreshSnapshotFromKeycloakForUser(normalizedKeyword);
-                result = querySnapshots(pageable, normalizedKeyword, mdmStatus, accountEnabled);
+                result = querySnapshots(
+                    pageable,
+                    normalizedKeyword,
+                    mdmStatus,
+                    accountEnabled,
+                    normalizedFullName,
+                    normalizedDepartment,
+                    normalizedSecurityLevel,
+                    normalizedRole
+                );
             }
 
             if (result.getTotalElements() == 0 && !hasKeyword && !hasStatus && safePage == 0) {
                 LOG.info("user snapshots empty on first page, refreshing from keycloak then profiles");
                 refreshSnapshotsFromKeycloak();
                 refreshSnapshotsFromProfiles();
-                result = querySnapshots(pageable, normalizedKeyword, mdmStatus, accountEnabled);
+                result = querySnapshots(
+                    pageable,
+                    normalizedKeyword,
+                    mdmStatus,
+                    accountEnabled,
+                    normalizedFullName,
+                    normalizedDepartment,
+                    normalizedSecurityLevel,
+                    normalizedRole
+                );
                 LOG.info("user snapshots after full refresh total={}", result.getTotalElements());
             }
         } else if (!hasKeyword && !hasStatus && safePage == 0 && result.getNumberOfElements() < safeSize) {
@@ -205,17 +260,52 @@ public class AdminUserService {
             LOG.info("user snapshots count={} (<pageSize={}), refreshing profiles+keycloak", result.getNumberOfElements(), safeSize);
             refreshSnapshotsFromProfiles();
             refreshSnapshotsFromKeycloak();
-            result = querySnapshots(pageable, normalizedKeyword, mdmStatus, accountEnabled);
+            result = querySnapshots(
+                pageable,
+                normalizedKeyword,
+                mdmStatus,
+                accountEnabled,
+                normalizedFullName,
+                normalizedDepartment,
+                normalizedSecurityLevel,
+                normalizedRole
+            );
             LOG.info("user snapshots after top-up total={}", result.getTotalElements());
         }
         LOG.debug("listSnapshots end totalElements={} pageElements={}", result.getTotalElements(), result.getNumberOfElements());
         return result;
     }
 
-    private Page<AdminKeycloakUser> querySnapshots(Pageable pageable, String normalizedKeyword, Integer mdmStatus, Boolean accountEnabled) {
-        if (accountEnabled != null) {
+    private Page<AdminKeycloakUser> querySnapshots(
+        Pageable pageable,
+        String normalizedKeyword,
+        Integer mdmStatus,
+        Boolean accountEnabled,
+        String fullName,
+        String department,
+        String personSecurityLevel,
+        String role
+    ) {
+        boolean hasExtendedFilter =
+            StringUtils.isNotBlank(fullName) ||
+            StringUtils.isNotBlank(department) ||
+            StringUtils.isNotBlank(personSecurityLevel) ||
+            StringUtils.isNotBlank(role);
+        if (accountEnabled != null || hasExtendedFilter) {
+            Set<String> matchingDeptCodes = resolveMatchingDepartmentCodes(department);
+            List<String> roleFilterKeys = StringUtils.isNotBlank(role) ? roleLookupKeys(normalizeRole(role)) : List.of();
             return userRepository.findAll(
-                AdminKeycloakUserSpecifications.snapshotFilter(normalizedKeyword, mdmStatus, accountEnabled, HIDDEN_USERNAMES_IN_USERLIST),
+                AdminKeycloakUserSpecifications.snapshotFilter(
+                    normalizedKeyword,
+                    mdmStatus,
+                    accountEnabled,
+                    fullName,
+                    department,
+                    matchingDeptCodes,
+                    personSecurityLevel,
+                    roleFilterKeys,
+                    HIDDEN_USERNAMES_IN_USERLIST
+                ),
                 pageable
             );
         }
@@ -236,6 +326,43 @@ public class AdminUserService {
             return userRepository.findByMdmEnabledExcludingUsernames(mdmStatus.intValue(), HIDDEN_USERNAMES_IN_USERLIST, pageable);
         }
         return userRepository.findAllExcludingUsernames(HIDDEN_USERNAMES_IN_USERLIST, pageable);
+    }
+
+    private Set<String> resolveMatchingDepartmentCodes(String departmentFilter) {
+        String filter = StringUtils.trimToNull(departmentFilter);
+        if (filter == null || organizationRepository == null) {
+            return Set.of();
+        }
+        String lowerFilter = filter.toLowerCase(Locale.ROOT);
+        String leafFilter = lowerFilter.contains("/")
+            ? lowerFilter.substring(lowerFilter.lastIndexOf('/') + 1).trim()
+            : lowerFilter;
+        LinkedHashSet<String> codes = new LinkedHashSet<>();
+        try {
+            for (OrganizationNode node : organizationRepository.findAll()) {
+                if (node == null) {
+                    continue;
+                }
+                String nodeName = StringUtils.trimToEmpty(node.getName()).toLowerCase(Locale.ROOT);
+                String nodeCode = StringUtils.trimToEmpty(node.getDeptCode()).toLowerCase(Locale.ROOT);
+                String nodeOrgCode = StringUtils.trimToEmpty(node.getOrgCode()).toLowerCase(Locale.ROOT);
+                boolean matched =
+                    (!nodeName.isEmpty() && (nodeName.contains(lowerFilter) || (!leafFilter.isEmpty() && nodeName.contains(leafFilter)))) ||
+                    (!nodeCode.isEmpty() && (nodeCode.equals(lowerFilter) || nodeCode.equals(leafFilter))) ||
+                    (!nodeOrgCode.isEmpty() && (nodeOrgCode.equals(lowerFilter) || nodeOrgCode.equals(leafFilter)));
+                if (matched) {
+                    if (StringUtils.isNotBlank(node.getDeptCode())) {
+                        codes.add(node.getDeptCode().trim().toLowerCase(Locale.ROOT));
+                    }
+                    if (node.getId() != null) {
+                        codes.add(String.valueOf(node.getId()));
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            LOG.debug("Failed to resolve matching department codes for '{}': {}", filter, ex.getMessage());
+        }
+        return codes;
     }
 
     private boolean isLikelyUsernameKeyword(String keyword) {
@@ -559,6 +686,20 @@ public class AdminUserService {
         String deptPath,
         Boolean inRole
     ) {
+        return listRoleAssignmentUsers(role, page, size, username, fullName, deptPath, inRole, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<RoleAssignmentUser> listRoleAssignmentUsers(
+        String role,
+        int page,
+        int size,
+        String username,
+        String fullName,
+        String deptPath,
+        Boolean inRole,
+        Boolean enabled
+    ) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 200);
         String normalizedRole = normalizeRole(role);
@@ -568,15 +709,26 @@ public class AdminUserService {
         Pageable pageable = PageRequest.of(safePage, safeSize);
         List<String> roleKeys = roleLookupKeys(normalizedRole);
 
-        Page<AdminKeycloakUser> candidates = userRepository.findRoleAssignmentCandidates(
-            usernameFilter,
-            fullNameFilter,
-            deptPathFilter,
-            inRole,
-            roleKeys,
-            HIDDEN_USERNAMES_IN_USERLIST,
-            pageable
-        );
+        Page<AdminKeycloakUser> candidates = enabled == null
+            ? userRepository.findRoleAssignmentCandidates(
+                usernameFilter,
+                fullNameFilter,
+                deptPathFilter,
+                inRole,
+                roleKeys,
+                HIDDEN_USERNAMES_IN_USERLIST,
+                pageable
+            )
+            : userRepository.findRoleAssignmentCandidates(
+                usernameFilter,
+                fullNameFilter,
+                deptPathFilter,
+                inRole,
+                enabled,
+                roleKeys,
+                HIDDEN_USERNAMES_IN_USERLIST,
+                pageable
+            );
         List<AdminKeycloakUser> content = candidates.getContent();
         Map<String, DepartmentInfo> departments = resolveDepartments(
             content.stream().map(AdminKeycloakUser::getUsername).filter(StringUtils::isNotBlank).toList()
@@ -688,6 +840,18 @@ public class AdminUserService {
                 String deptName = deptCode == null ? null : orgNames.get(deptCode.toLowerCase(Locale.ROOT));
                 if (deptName == null) {
                     deptName = StringUtils.trimToNull(snapshot.getDeptName());
+                }
+                if (deptName == null && snapshot.getGroupPaths() != null && !snapshot.getGroupPaths().isEmpty()) {
+                    String firstPath = StringUtils.trimToNull(snapshot.getGroupPaths().getFirst());
+                    if (firstPath != null) {
+                        int slashIdx = firstPath.lastIndexOf('/');
+                        String leaf = slashIdx >= 0 && slashIdx + 1 < firstPath.length()
+                            ? firstPath.substring(slashIdx + 1).trim()
+                            : firstPath.trim();
+                        if (!leaf.isEmpty()) {
+                            deptName = leaf;
+                        }
+                    }
                 }
                 if (deptCode == null && deptName == null) {
                     continue;

@@ -23,7 +23,14 @@ type OrgTreeOption = {
 
 type PendingMember = { username: string; displayName: string; keycloakId?: string };
 type AssignmentRoleState = "ALL" | "IN_ROLE" | "NOT_IN_ROLE";
-type AssignmentFilters = { deptPath: string; fullName: string; username: string; roleState: AssignmentRoleState };
+type AssignmentAccountState = "ALL" | "ENABLED" | "DISABLED";
+type AssignmentFilters = {
+	deptPath: string;
+	fullName: string;
+	username: string;
+	roleState: AssignmentRoleState;
+	accountState: AssignmentAccountState;
+};
 type AssignmentPagination = { current: number; pageSize: number };
 type RoleEditSubmissionSummary = {
 	roleLabel: string;
@@ -140,7 +147,7 @@ export default function RoleDetailView() {
 	}, [targetRole, authorityName]);
 
 	const emptyAssignmentFilters = useMemo<AssignmentFilters>(
-		() => ({ deptPath: "", fullName: "", username: "", roleState: "ALL" }),
+		() => ({ deptPath: "", fullName: "", username: "", roleState: "ALL", accountState: "ALL" }),
 		[],
 	);
 	const [assignmentFiltersDraft, setAssignmentFiltersDraft] = useState<AssignmentFilters>(emptyAssignmentFilters);
@@ -185,6 +192,7 @@ export default function RoleDetailView() {
 			assignmentFilters.fullName,
 			assignmentFilters.username,
 			assignmentFilters.roleState,
+			assignmentFilters.accountState,
 		],
 		enabled: isEditMode && roleName.length > 0,
 		queryFn: () =>
@@ -200,6 +208,12 @@ export default function RoleDetailView() {
 						: assignmentFilters.roleState === "NOT_IN_ROLE"
 							? false
 							: undefined,
+				enabled:
+					assignmentFilters.accountState === "ENABLED"
+						? true
+						: assignmentFilters.accountState === "DISABLED"
+							? false
+							: undefined,
 			}),
 	});
 	const assignmentUsers = assignmentUsersPage?.content ?? [];
@@ -211,6 +225,7 @@ export default function RoleDetailView() {
 			fullName: assignmentFiltersDraft.fullName.trim(),
 			username: assignmentFiltersDraft.username.trim(),
 			roleState: assignmentFiltersDraft.roleState,
+			accountState: assignmentFiltersDraft.accountState,
 		});
 		setAssignmentPagination((prev) => ({ ...prev, current: 1 }));
 	}, [assignmentFiltersDraft]);
@@ -811,7 +826,7 @@ function RoleMemberAssignmentSection({
 							待新增 {pendingAddsCount} 人，待移除 {pendingRemovalsCount} 人
 						</Text>
 					</div>
-					<div className="grid gap-3 lg:grid-cols-[minmax(220px,1.1fr)_minmax(150px,0.65fr)_minmax(170px,0.75fr)_minmax(170px,0.75fr)_auto_auto]">
+					<div className="grid gap-3 lg:grid-cols-[minmax(200px,1.05fr)_minmax(130px,0.6fr)_minmax(140px,0.65fr)_minmax(150px,0.7fr)_minmax(150px,0.7fr)_auto_auto]">
 						<div className="space-y-2">
 							<Text variant="body3" className="font-medium">
 								部门
@@ -830,6 +845,27 @@ function RoleMemberAssignmentSection({
 								}}
 								treeData={orgOptions}
 								style={{ width: "100%" }}
+							/>
+						</div>
+						<div className="space-y-2">
+							<Text variant="body3" className="font-medium">
+								账号状态
+							</Text>
+							<Select
+								aria-label="按账号状态过滤"
+								className="w-full"
+								value={assignmentFiltersDraft.accountState}
+								onChange={(value) =>
+									onAssignmentFiltersDraftChange((prev) => ({
+										...prev,
+										accountState: value as AssignmentAccountState,
+									}))
+								}
+								options={[
+									{ value: "ALL", label: "全部" },
+									{ value: "ENABLED", label: "可用" },
+									{ value: "DISABLED", label: "禁用" },
+								]}
 							/>
 						</div>
 						<div className="space-y-2">

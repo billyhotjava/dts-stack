@@ -33,6 +33,15 @@ public record AddaxRunStatistics(long totalRecords, long errorRecords, List<Stri
     private static final Pattern DIRTY_EXCEPTION = Pattern.compile(
         "The dirty data:.*?\"exception\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\""
     );
+    private static final Pattern DIRTY_LINE = Pattern.compile(
+        "The dirty data:\\s*(\\{.*\\})"
+    );
+    private static final Pattern VARCHAR_LIMIT = Pattern.compile(
+        "value too long for type character varying\\((\\d+)\\)"
+    );
+    private static final Pattern RECORD_CELL = Pattern.compile(
+        "\\{\\s*\"byteSize\"\\s*:\\s*(\\d+)\\s*,\\s*\"rawData\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*,\\s*\"type\"\\s*:\\s*\"[^\"]*\"\\s*\\}"
+    );
 
     public AddaxRunStatistics {
         totalRecords = Math.max(0L, totalRecords);
@@ -54,6 +63,10 @@ public record AddaxRunStatistics(long totalRecords, long errorRecords, List<Stri
      * non-Addax task or a job that died before reporting).
      */
     public static Optional<AddaxRunStatistics> parse(String logText) {
+        return parse(logText, List.of());
+    }
+
+    public static Optional<AddaxRunStatistics> parse(String logText, List<String> columnLabels) {
         if (logText == null || logText.isBlank()) {
             return Optional.empty();
         }
@@ -73,7 +86,7 @@ public record AddaxRunStatistics(long totalRecords, long errorRecords, List<Stri
         if (total == null || errors == null) {
             return Optional.empty();
         }
-        return Optional.of(new AddaxRunStatistics(total, errors, dirtySamples(logText)));
+        return Optional.of(new AddaxRunStatistics(total, errors, dirtySamples(logText, columnLabels)));
     }
 
     /** Sums statistics of several Addax tasks of one run (per-table DAGs). */
@@ -120,17 +133,87 @@ public record AddaxRunStatistics(long totalRecords, long errorRecords, List<Stri
         return value;
     }
 
-    private static List<String> dirtySamples(String logText) {
+    private static List<String> dirtySamples(String logText, List<String> columnLabels) {
+        List<String> safeColumns = columnLabels == null ? List.of() : columnLabels;
         Set<String> samples = new LinkedHashSet<>();
-        Matcher matcher = DIRTY_EXCEPTION.matcher(logText);
-        while (matcher.find() && samples.size() < MAX_DIRTY_SAMPLES) {
-            String reason = matcher.group(1).replace("\\\"", "\"").replace("\\\\", "\\").trim();
+        Matcher lineMatcher = DIRTY_LINE.matcher(logText);
+        while (lineMatcher.find() && samples.size() < MAX_DIRTY_SAMPLES) {
+            String payload = lineMatcher.group(1);
+            Matcher exMatcher = DIRTY_EXCEPTION.matcher("The dirty data: " + payload);
+            if (!exMatcher.find()) {
+                continue;
+            }
+            String reason = exMatcher.group(1).replace("\\\"", "\"").replace("\\\\", "\\").trim();
             if (reason.isEmpty()) continue;
+            String columnPinpoint = pinpointVarcharOverflowColumn(reason, payload, safeColumns);
+            if (!columnPinpoint.isEmpty()) {
+                reason = reason + "（定位列：" + columnPinpoint + "）";
+            }
             if (reason.length() > MAX_SAMPLE_LENGTH) {
                 reason = reason.substring(0, MAX_SAMPLE_LENGTH - 3) + "...";
             }
             samples.add(reason);
         }
+        if (samples.isEmpty()) {
+            Matcher matcher = DIRTY_EXCEPTION.matcher(logText);
+            while (matcher.find() && samples.size() < MAX_DIRTY_SAMPLES) {
+                String reason = matcher.group(1).replace("\\\"", "\"").replace("\\\\", "\\").trim();
+                if (reason.isEmpty()) continue;
+                if (reason.length() > MAX_SAMPLE_LENGTH) {
+                    reason = reason.substring(0, MAX_SAMPLE_LENGTH - 3) + "...";
+                }
+                samples.add(reason);
+            }
+        }
         return new ArrayList<>(samples);
+    }
+
+    private static String pinpointVarcharOverflowColumn(String reason, String dirtyJson, List<String> columnLabels) {
+        Matcher limitMatcher = VARCHAR_LIMIT.matcher(reason);
+        if (!limitMatcher.find()) {
+            return "";
+        }
+        int limit = Integer.parseInt(limitMatcher.group(1));
+        int recordStart = dirtyJson.indexOf("\"record\"");
+        if (recordStart < 0) {
+            return "";
+        }
+        Matcher cellMatcher = RECORD_CELL.matcher(dirtyJson.substring(recordStart));
+        List<String> hits = new ArrayList<>();
+        int index = 0;
+        int maxByteIndex = -1;
+        int maxByteSize = -1;
+        int maxByteCharLen = 0;
+        while (cellMatcher.find()) {
+            int byteSize = Integer.parseInt(cellMatcher.group(1));
+            String rawData = cellMatcher.group(2)
+                .replace("\\n", "\n")
+                .replace("\\r", "\r")
+                .replace("\\t", "\t")
+                .replace("\\\"", "\"")
+                .replace("\\\\", "\\");
+            int charLen = rawData.codePointCount(0, rawData.length());
+            if (charLen > limit) {
+                hits.add(formatColumnHit(index, columnLabels, charLen, byteSize, limit));
+            }
+            if (byteSize > maxByteSize) {
+                maxByteSize = byteSize;
+                maxByteIndex = index;
+                maxByteCharLen = charLen;
+            }
+            index++;
+        }
+        if (hits.isEmpty() && maxByteIndex >= 0 && maxByteSize > limit) {
+            hits.add(formatColumnHit(maxByteIndex, columnLabels, maxByteCharLen, maxByteSize, limit));
+        }
+        return String.join("、", hits);
+    }
+
+    private static String formatColumnHit(int zeroBasedIndex, List<String> columnLabels, int charLen, int byteSize, int limit) {
+        int colNo = zeroBasedIndex + 1;
+        String label = zeroBasedIndex >= 0 && zeroBasedIndex < columnLabels.size() ? columnLabels.get(zeroBasedIndex) : "";
+        String colNamePart = (label != null && !label.isBlank()) ? "「" + label.trim() + "」" : "";
+        int reportedLen = charLen > limit ? charLen : byteSize;
+        return "第" + colNo + "列" + colNamePart + "（长度 " + reportedLen + " > character varying(" + limit + ")）";
     }
 }

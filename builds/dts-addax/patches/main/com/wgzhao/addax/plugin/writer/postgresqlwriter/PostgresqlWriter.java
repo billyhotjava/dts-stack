@@ -67,33 +67,41 @@ public class PostgresqlWriter
     /** Necessary file-to-target adaptation only: no rounding, implicit timezone or business expression. */
     public static boolean bindStrictFileLiteral(PreparedStatement statement, int index, int sqlType,
         String typeName, int precision, int scale, Column column) throws SQLException {
+        return bindStrictFileLiteral(statement, index, null, sqlType, typeName, precision, scale, column);
+    }
+
+    public static boolean bindStrictFileLiteral(PreparedStatement statement, int index, String columnName, int sqlType,
+        String typeName, int precision, int scale, Column column) throws SQLException {
         String original = column.asString();
         if (sqlType == Types.VARCHAR || sqlType == Types.CHAR || sqlType == Types.NVARCHAR || sqlType == Types.LONGVARCHAR) {
-            if (precision > 0 && original.codePointCount(0, original.length()) > precision) throw invalidFileValue(index);
+            int charCount = original.codePointCount(0, original.length());
+            if (precision > 0 && charCount > precision) {
+                throw invalidFileValue(index, columnName, "（类型 " + typeName + "(" + precision + ")，实际字符数 " + charCount + "）");
+            }
             statement.setString(index, original);
             return true;
         }
         if ((sqlType == Types.BIT && !"bool".equalsIgnoreCase(typeName)) || "varbit".equalsIgnoreCase(typeName)) {
             if (!original.matches("[01]+") || precision > 0 && (original.length() > precision
-                || "bit".equalsIgnoreCase(typeName) && original.length() != precision)) throw invalidFileValue(index);
+                || "bit".equalsIgnoreCase(typeName) && original.length() != precision)) throw invalidFileValue(index, columnName);
             PGobject bits = new PGobject(); bits.setType(typeName); bits.setValue(original);
             statement.setObject(index, bits);
             return true;
         }
         if (sqlType == Types.TIME || sqlType == Types.TIME_WITH_TIMEZONE) {
             var clock = FILE_CLOCK.matcher(original);
-            if (!clock.matches()) throw invalidFileValue(index);
+            if (!clock.matches()) throw invalidFileValue(index, columnName);
             int hour = Integer.parseInt(clock.group(1)), minute = Integer.parseInt(clock.group(2));
             int second = clock.group(3) == null ? 0 : Integer.parseInt(clock.group(3));
             int nanos = clock.group(4) == null ? 0 : Integer.parseInt((clock.group(4) + "000000000").substring(0, 9));
             if (hour > 23 || minute > 59 || second > 59 || scale < 0 || scale > 9
-                || nanos % (int) Math.pow(10, 9 - scale) != 0) throw invalidFileValue(index);
+                || nanos % (int) Math.pow(10, 9 - scale) != 0) throw invalidFileValue(index, columnName);
             boolean zoned = sqlType == Types.TIME_WITH_TIMEZONE || "timetz".equalsIgnoreCase(typeName);
             String offset = clock.group(5);
-            if (zoned != (offset != null)) throw invalidFileValue(index);
+            if (zoned != (offset != null)) throw invalidFileValue(index, columnName);
             if (offset != null && !"Z".equals(offset)) {
                 int hours = Integer.parseInt(offset.substring(1, 3)), minutes = Integer.parseInt(offset.substring(4));
-                if (hours > 18 || minutes > 59 || hours == 18 && minutes != 0) throw invalidFileValue(index);
+                if (hours > 18 || minutes > 59 || hours == 18 && minutes != 0) throw invalidFileValue(index, columnName);
             }
             LocalTime time = LocalTime.of(hour, minute, second, nanos);
             statement.setObject(index, zoned ? OffsetTime.of(time, ZoneOffset.of(offset)) : time);
@@ -107,40 +115,40 @@ public class PostgresqlWriter
         if (!numeric && !bool && !temporal) return false;
         String value = original.trim();
         if (value.isEmpty()) {
-            if (!original.isEmpty()) throw invalidFileValue(index);
+            if (!original.isEmpty()) throw invalidFileValue(index, columnName);
             statement.setNull(index, sqlType); return true;
         }
         if (numeric) {
-            if (!FILE_NUMBER.matcher(value).matches()) throw invalidFileValue(index);
+            if (!FILE_NUMBER.matcher(value).matches()) throw invalidFileValue(index, columnName);
             BigDecimal number = new BigDecimal(value);
             BigDecimal normalized = number.stripTrailingZeros();
             if (Math.abs((long) normalized.scale()) > 32767 || (long) normalized.precision() - normalized.scale() > 32767)
-                throw invalidFileValue(index);
+                throw invalidFileValue(index, columnName);
             if (sqlType == Types.NUMERIC || sqlType == Types.DECIMAL) {
                 if (precision > 0 && number.signum() != 0 && (normalized.scale() > scale || (long) normalized.precision() - normalized.scale() > (long) precision - scale))
-                    throw invalidFileValue(index);
+                    throw invalidFileValue(index, columnName);
                 statement.setBigDecimal(index, number);
             } else if (sqlType == Types.BIGINT || sqlType == Types.INTEGER || sqlType == Types.SMALLINT || sqlType == Types.TINYINT) {
                 long minimum = sqlType == Types.BIGINT ? Long.MIN_VALUE : sqlType == Types.INTEGER ? Integer.MIN_VALUE : Short.MIN_VALUE;
                 long maximum = sqlType == Types.BIGINT ? Long.MAX_VALUE : sqlType == Types.INTEGER ? Integer.MAX_VALUE : Short.MAX_VALUE;
                 if (normalized.scale() > 0 || number.compareTo(BigDecimal.valueOf(minimum)) < 0 || number.compareTo(BigDecimal.valueOf(maximum)) > 0)
-                    throw invalidFileValue(index);
+                    throw invalidFileValue(index, columnName);
                 statement.setLong(index, number.longValueExact());
             } else if (sqlType == Types.REAL) {
                 float converted = number.floatValue();
-                if (!Float.isFinite(converted) || new BigDecimal(Float.toString(converted)).compareTo(number) != 0) throw invalidFileValue(index);
+                if (!Float.isFinite(converted) || new BigDecimal(Float.toString(converted)).compareTo(number) != 0) throw invalidFileValue(index, columnName);
                 statement.setFloat(index, converted);
             } else {
                 double converted = number.doubleValue();
-                if (!Double.isFinite(converted) || BigDecimal.valueOf(converted).compareTo(number) != 0) throw invalidFileValue(index);
+                if (!Double.isFinite(converted) || BigDecimal.valueOf(converted).compareTo(number) != 0) throw invalidFileValue(index, columnName);
                 statement.setDouble(index, converted);
             }
         } else if (bool) {
-            if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) throw invalidFileValue(index);
+            if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) throw invalidFileValue(index, columnName);
             statement.setBoolean(index, Boolean.parseBoolean(value));
         } else {
             var match = FILE_TIME.matcher(value);
-            if (!match.matches()) throw invalidFileValue(index);
+            if (!match.matches()) throw invalidFileValue(index, columnName);
             int year = Integer.parseInt(match.group(1)), month = Integer.parseInt(match.group(2)), day = Integer.parseInt(match.group(3));
             int hour = match.group(4) == null ? 0 : Integer.parseInt(match.group(4));
             int minute = match.group(5) == null ? 0 : Integer.parseInt(match.group(5));
@@ -148,24 +156,24 @@ public class PostgresqlWriter
             int nanos = match.group(7) == null ? 0 : Integer.parseInt((match.group(7) + "000000000").substring(0, 9));
             String offset = match.group(8);
             if (year < 1 || month < 1 || month > 12 || day < 1 || day > YearMonth.of(year, month).lengthOfMonth()
-                || hour > 23 || minute > 59 || second > 59) throw invalidFileValue(index);
+                || hour > 23 || minute > 59 || second > 59) throw invalidFileValue(index, columnName);
             LocalDate date = LocalDate.of(year, month, day);
             if (sqlType == Types.DATE) {
-                if (hour != 0 || minute != 0 || second != 0 || nanos != 0 || offset != null) throw invalidFileValue(index);
+                if (hour != 0 || minute != 0 || second != 0 || nanos != 0 || offset != null) throw invalidFileValue(index, columnName);
                 statement.setObject(index, date.toString(), Types.OTHER);
             } else {
-                if (scale < 0 || scale > 9 || nanos % (int) Math.pow(10, 9 - scale) != 0) throw invalidFileValue(index);
+                if (scale < 0 || scale > 9 || nanos % (int) Math.pow(10, 9 - scale) != 0) throw invalidFileValue(index, columnName);
                 LocalDateTime local = date.atTime(hour, minute, second, nanos);
                 boolean zoned = sqlType == Types.TIMESTAMP_WITH_TIMEZONE || "timestamptz".equalsIgnoreCase(typeName);
                 if (zoned) {
-                    if (offset == null || match.group(4) == null) throw invalidFileValue(index);
+                    if (offset == null || match.group(4) == null) throw invalidFileValue(index, columnName);
                     if (!"Z".equals(offset)) {
                         int hours = Integer.parseInt(offset.substring(1, 3)), minutes = Integer.parseInt(offset.substring(4));
-                        if (hours > 18 || minutes > 59 || (hours == 18 && minutes != 0)) throw invalidFileValue(index);
+                        if (hours > 18 || minutes > 59 || (hours == 18 && minutes != 0)) throw invalidFileValue(index, columnName);
                     }
                     statement.setObject(index, OffsetDateTime.of(local, ZoneOffset.of(offset)));
                 } else {
-                    if (offset != null) throw invalidFileValue(index);
+                    if (offset != null) throw invalidFileValue(index, columnName);
                     statement.setObject(index, local.toString(), Types.OTHER);
                 }
             }
@@ -174,8 +182,18 @@ public class PostgresqlWriter
     }
 
     private static AddaxException invalidFileValue(int index) {
+        return invalidFileValue(index, null, "");
+    }
+
+    private static AddaxException invalidFileValue(int index, String columnName) {
+        return invalidFileValue(index, columnName, "");
+    }
+
+    private static AddaxException invalidFileValue(int index, String columnName, String detail) {
+        String colLabel = (columnName != null && !columnName.trim().isEmpty()) ? "「" + columnName.trim() + "」" : "";
+        String extra = detail == null ? "" : detail;
         return AddaxException.asAddaxException(ILLEGAL_VALUE,
-            "FILE_VALUE_TYPE_MISMATCH：目标第" + index + "列不能完整接收原值，请核对字段类型、精度或业务清洗规则");
+            "FILE_VALUE_TYPE_MISMATCH：目标第" + index + "列" + colLabel + extra + "不能完整接收原值，请核对字段类型、精度或业务清洗规则");
     }
 
     public static TaskPluginCollector completeFileCollector(TaskPluginCollector delegate, int rowIndex) {
@@ -183,9 +201,14 @@ public class PostgresqlWriter
             @Override public void collectDirtyRecord(Record record, Throwable failure, String message) {
                 Object position = rowIndex >= 0 && rowIndex < record.getColumnNumber() ? record.getColumn(rowIndex).getRawData() : null;
                 String row = position instanceof Number number ? Long.toString(number.longValue()) : "未核验";
+                String columnDetail = "";
+                if (failure != null && failure.getMessage() != null && failure.getMessage().contains("FILE_VALUE_TYPE_MISMATCH")) {
+                    int idx = failure.getMessage().indexOf("FILE_VALUE_TYPE_MISMATCH");
+                    columnDetail = "（" + failure.getMessage().substring(idx).trim() + "）";
+                }
                 // Upstream errors/records may contain classified original values. This data boundary reports identity only.
                 throw AddaxException.asAddaxException(ILLEGAL_VALUE,
-                    "FILE_TARGET_WRITE_REJECTED：原始记录" + row + "无法写入目标，请核对字段类型或约束；本批未提交");
+                    "FILE_TARGET_WRITE_REJECTED：原始记录" + row + "无法写入目标" + columnDetail + "，请核对字段类型或约束；本批未提交");
             }
             @Override public void collectMessage(String key, String value) { delegate.collectMessage(key, value); }
         };
@@ -355,7 +378,8 @@ public class PostgresqlWriter
 
                     if (writerSliceConfig.getBool("strictFileTypes", false)) {
                         Map<String, Object> metadata = this.resultSetMetaData.get(columnIndex);
-                        if (bindStrictFileLiteral(preparedStatement, columnIndex, columnSqlType, getColumnTypeName(columnIndex),
+                        String colName = metadata == null ? null : Objects.toString(metadata.get("name"), null);
+                        if (bindStrictFileLiteral(preparedStatement, columnIndex, colName, columnSqlType, getColumnTypeName(columnIndex),
                             ((Number) metadata.get("precision")).intValue(), ((Number) metadata.get("scale")).intValue(), column))
                             return preparedStatement;
                     }

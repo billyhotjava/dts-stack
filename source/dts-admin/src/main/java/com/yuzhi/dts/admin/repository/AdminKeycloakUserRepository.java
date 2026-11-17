@@ -77,6 +77,18 @@ public interface AdminKeycloakUserRepository
     @Query("select u from AdminKeycloakUser u where lower(u.username) in :usernames")
     List<AdminKeycloakUser> findByUsernameInIgnoreCase(@Param("usernames") Collection<String> usernames);
 
+    default Page<AdminKeycloakUser> findRoleAssignmentCandidates(
+        String username,
+        String fullName,
+        String deptPath,
+        Boolean inRole,
+        Collection<String> roleKeys,
+        Collection<String> excluded,
+        Pageable pageable
+    ) {
+        return findRoleAssignmentCandidates(username, fullName, deptPath, inRole, null, roleKeys, excluded, pageable);
+    }
+
     @Query(
         value = """
             select *
@@ -103,15 +115,7 @@ public interface AdminKeycloakUserRepository
                           and lower(m.role) in (:roleKeys)
                    ) = cast(:inRole as boolean)
                )
-               and (
-                   u.enabled = true
-                   or exists (
-                       select 1
-                         from admin_role_member rm
-                        where lower(rm.username) = lower(u.username)
-                          and lower(rm.role) in (:roleKeys)
-                   )
-               )
+               and (cast(:enabled as boolean) is null or u.enabled = cast(:enabled as boolean))
              order by lower(u.username)
             """,
         countQuery = """
@@ -139,15 +143,7 @@ public interface AdminKeycloakUserRepository
                           and lower(m.role) in (:roleKeys)
                    ) = cast(:inRole as boolean)
                )
-               and (
-                   u.enabled = true
-                   or exists (
-                       select 1
-                         from admin_role_member rm
-                        where lower(rm.username) = lower(u.username)
-                          and lower(rm.role) in (:roleKeys)
-                   )
-               )
+               and (cast(:enabled as boolean) is null or u.enabled = cast(:enabled as boolean))
             """,
         nativeQuery = true
     )
@@ -156,6 +152,7 @@ public interface AdminKeycloakUserRepository
         @Param("fullName") String fullName,
         @Param("deptPath") String deptPath,
         @Param("inRole") Boolean inRole,
+        @Param("enabled") Boolean enabled,
         @Param("roleKeys") Collection<String> roleKeys,
         @Param("excluded") Collection<String> excluded,
         Pageable pageable

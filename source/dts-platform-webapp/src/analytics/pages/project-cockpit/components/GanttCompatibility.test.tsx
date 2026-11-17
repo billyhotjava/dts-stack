@@ -37,6 +37,8 @@ it.each([true, false])("keeps original project overview and empty states (dark=%
 	expect(html).toContain("重大项目");
 	expect(html).toContain("原项目A");
 	expect(html).toContain("子项目");
+	expect(html).toContain("甘特条颜色说明");
+	expect(html).toContain("overflow-x:scroll");
 	expect(html).not.toContain("data-equipment-id");
 	expect(renderToStaticMarkup(<ProjectGanttBoard renderMode="hierarchical" majorProjects={[]} />)).toContain(
 		"暂无重大项目",

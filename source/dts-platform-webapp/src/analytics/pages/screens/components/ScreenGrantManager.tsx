@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { analyticsApi, type CurrentUser, type ScreenAclEntry, type PlatformUser, type PlatformRole } from '../../../api/analyticsApi';
 import { SortableHeader } from '../../../components/SortableHeader';
 import { stringComparator, useTableSort } from '../../../hooks/useTableSort';
@@ -26,6 +26,43 @@ function toBackendPermission(perm: 'MANAGE' | 'READ'): string {
 
 function normalizeGrantSearchValue(value: string | null | undefined): string {
 	return (value || '').trim().toLowerCase();
+}
+
+function sanitizeDisplayText(raw: string | null | undefined): string {
+	const text = (raw || '').trim();
+	if (!text) return '';
+	if (text.startsWith('=?UTF-8?B?') && text.endsWith('?=')) {
+		try {
+			const b64 = text.slice(10, -2);
+			const binary = atob(b64);
+			const bytes = new Uint8Array(binary.length);
+			for (let i = 0; i < binary.length; i++) {
+				bytes[i] = binary.charCodeAt(i);
+			}
+			return new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
+		} catch {
+			return '';
+		}
+	}
+	let hasLatin1High = false;
+	for (let i = 0; i < text.length; i++) {
+		const code = text.charCodeAt(i);
+		if (code > 0xff) return text;
+		if (code >= 0x80) hasLatin1High = true;
+	}
+	if (hasLatin1High) {
+		try {
+			const bytes = new Uint8Array(text.length);
+			for (let i = 0; i < text.length; i++) {
+				bytes[i] = text.charCodeAt(i) & 0xff;
+			}
+			const repaired = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
+			if (repaired) return repaired;
+		} catch {
+			// ignore
+		}
+	}
+	return text;
 }
 
 function matchesGrantUserSearch(user: PlatformUser, searchQuery: string): boolean {
@@ -87,6 +124,7 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 
 	// ── Existing grant display directory ──
 	const [grantUserDirectory, setGrantUserDirectory] = useState<PlatformUser[]>([]);
+	const userSearchSeqRef = useRef(0);
 
 	// ── Pagination ──
 	const [currentPage, setCurrentPage] = useState(1);
@@ -124,20 +162,24 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 
 	// ── Load platform users ──
 	const loadUsers = useCallback(async (keyword: string) => {
+		const seq = ++userSearchSeqRef.current;
 		setUsersLoading(true);
 		try {
 			const result = await analyticsApi.listPlatformUsers(keyword || undefined);
+			if (seq !== userSearchSeqRef.current) return;
 			setPlatformUsers((current) => mergePlatformUsers(current, result || []));
 		} catch {
 			// Keep the cached directory so local display-name filtering still works.
 		} finally {
-			setUsersLoading(false);
+			if (seq === userSearchSeqRef.current) {
+				setUsersLoading(false);
+			}
 		}
 	}, []);
 
 	const loadGrantUserDirectory = useCallback(async () => {
 		try {
-			const result = await analyticsApi.listPlatformUsers();
+			const result = await analyticsApi.listPlatformUsers(undefined, false);
 			setGrantUserDirectory(result || []);
 		} catch {
 			setGrantUserDirectory([]);
@@ -159,10 +201,9 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 
 	// ── Trigger load on mount ──
 	useEffect(() => {
-		loadUsers('');
 		loadGrantUserDirectory();
 		loadRoles();
-	}, [loadUsers, loadGrantUserDirectory, loadRoles]);
+	}, [loadGrantUserDirectory, loadRoles]);
 
 	// Reset selection state when tab changes
 	useEffect(() => {
@@ -179,7 +220,7 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 		if (granteeType !== 'USER') return;
 		const timer = setTimeout(() => {
 			loadUsers(searchQuery);
-		}, 300);
+		}, 250);
 		return () => clearTimeout(timer);
 	}, [searchQuery, granteeType, loadUsers]);
 
@@ -206,9 +247,27 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 		for (const u of grantUserDirectory) {
 			if (u.username) map.set(u.username.toLowerCase(), u);
 			if (u.id != null) map.set(String(u.id).toLowerCase(), u);
+			if (u.displayName) map.set(u.displayName.trim().toLowerCase(), u);
 		}
 		return map;
 	}, [grantUserDirectory]);
+
+	// Backfill any existing grant user not yet in userDisplayMap
+	useEffect(() => {
+		const missingKeys = rows
+			.filter((row) => row.subjectType === 'USER')
+			.map((row) => (row.subjectUsername || row.subjectId || '').trim())
+			.filter((key) => key && !/^\d+$/.test(key) && !userDisplayMap.has(key.toLowerCase()));
+		if (missingKeys.length === 0) return;
+		const uniqueKeys = Array.from(new Set(missingKeys));
+		for (const key of uniqueKeys) {
+			void analyticsApi.listPlatformUsers(key, false).then((found) => {
+				if (found && found.length > 0) {
+					setGrantUserDirectory((current) => mergePlatformUsers(current, found));
+				}
+			});
+		}
+	}, [rows, userDisplayMap]);
 
 	const roleDisplayMap = useMemo(() => {
 		const map = new Map<string, PlatformRole>();
@@ -220,7 +279,9 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 
 	const findGrantUser = (row: ScreenAclEntry): PlatformUser | undefined => {
 		if (row.subjectType !== 'USER') return undefined;
-		const lookupKeys = [row.subjectId, row.subjectUsername].filter(Boolean).map((id) => String(id).toLowerCase());
+		const lookupKeys = [row.subjectId, row.subjectUsername, sanitizeDisplayText(row.subjectName)]
+			.filter(Boolean)
+			.map((id) => String(id).trim().toLowerCase());
 		return lookupKeys.map((id) => userDisplayMap.get(id)).find(Boolean);
 	};
 
@@ -228,7 +289,7 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 		if (row.subjectType === 'USER') {
 			const u = findGrantUser(row);
 			if (u) return u.displayName || u.username;
-			if (row.subjectName) return row.subjectName;
+			if (row.subjectName) return sanitizeDisplayText(row.subjectName) || row.subjectName;
 			if (row.subjectUsername) return row.subjectUsername;
 		}
 		if (row.subjectType === 'ROLE') {

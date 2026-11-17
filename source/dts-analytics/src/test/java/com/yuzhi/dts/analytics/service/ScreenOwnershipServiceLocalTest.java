@@ -186,6 +186,37 @@ class ScreenOwnershipServiceLocalTest {
     }
 
     @Test
+    void platform_mode_listGrants_repairs_mojibake_and_encoded_display_name() {
+        PlatformPermissionClient client = Mockito.mock(PlatformPermissionClient.class);
+        AnalyticsUserRepository userRepo = Mockito.mock(AnalyticsUserRepository.class);
+        ScreenOwnershipService platformService = new ScreenOwnershipService(repo, userRepo, client, true, false, false);
+        String mojibake = new String(
+            "财务部员工1".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            java.nio.charset.StandardCharsets.ISO_8859_1
+        );
+        when(client.listGrants("SCREEN", "1")).thenReturn(List.of(Map.of(
+            "id", 101L,
+            "granteeType", "USER",
+            "granteeId", "test1",
+            "permission", "READ",
+            "levelOverride", false,
+            "grantedBy", "7",
+            "grantReason", "analytics_screen_permission:VIEWER",
+            "grantedAt", Instant.parse("2026-05-11T00:00:00Z")
+        )));
+        when(userRepo.findByPlatformUsernameIgnoreCase("test1"))
+            .thenReturn(Optional.of(user(43L, "test1", mojibake, "", "test1@example.com")));
+
+        List<Map<String, Object>> grants = platformService.listGrants(1L);
+
+        assertThat(grants).hasSize(1);
+        assertThat(grants.getFirst())
+            .containsEntry("granteeUsername", "test1")
+            .containsEntry("granteeName", "财务部员工1")
+            .containsEntry("displayName", "财务部员工1");
+    }
+
+    @Test
     void platform_mode_listGrants_keeps_legacy_local_grants_visible() {
         PlatformPermissionClient client = Mockito.mock(PlatformPermissionClient.class);
         AnalyticsUserRepository userRepo = Mockito.mock(AnalyticsUserRepository.class);

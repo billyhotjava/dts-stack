@@ -130,6 +130,19 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
                 </div>
                 <div className="property-panel-content flex-1 overflow-y-auto px-4 py-2">
                     <div className="property-section py-3 border-b border-border-default">
+                        <div className="property-section-title text-xs font-semibold text-text-secondary uppercase tracking-wide mb-2">基本信息</div>
+                        <div className="property-row flex items-start mb-2">
+                            <label className="property-label w-20 pt-1 text-xs text-text-secondary">大屏描述</label>
+                            <textarea
+                                className="property-input flex-1 min-h-[56px] px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                                value={config.description || ''}
+                                disabled={editorReadonly}
+                                placeholder="请输入大屏描述"
+                                onChange={(e) => updateConfig({ description: e.target.value })}
+                            />
+                        </div>
+                    </div>
+                    <div className="property-section py-3 border-b border-border-default">
                         <div className="property-section-title text-xs font-semibold text-text-secondary uppercase tracking-wide mb-2">主题</div>
                         <div className="property-row flex items-center mb-3">
                             <label className="property-label w-20 text-xs text-text-secondary">主题方案</label>

@@ -301,6 +301,7 @@ export interface RoleAssignmentUserQuery {
 	fullName?: string;
 	deptPath?: string;
 	inRole?: boolean;
+	enabled?: boolean;
 }
 
 export interface AdminRoleDetail {

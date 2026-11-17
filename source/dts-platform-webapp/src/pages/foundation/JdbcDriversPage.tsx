@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Card, Form, Input, Modal, Space, Tag, Typography, message } from "antd";
+import { Button, Card, Form, Input, Modal, Space, Tag, Typography, message } from "antd";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import { InboxOutlined } from "@ant-design/icons";
@@ -220,7 +220,10 @@ export default function JdbcDriversPage() {
 				destroyOnClose
 			>
 				<Space direction="vertical" style={{ width: "100%" }}>
-					<Alert type="warning" showIcon message="非密模块禁止上传涉密数据" />
+					<div className="flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2.5 text-center text-sm font-medium text-red-700">
+						<span className="text-red-500">★</span>
+						<span className="text-center">非密模块禁止处理涉密数据</span>
+					</div>
 					<Upload
 						name="file"
 						multiple={false}

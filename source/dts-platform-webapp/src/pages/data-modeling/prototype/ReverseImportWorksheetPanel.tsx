@@ -84,6 +84,10 @@ export function ReverseImportWorksheetPanel<T>({
 	};
 	return (
 		<section aria-label={title} className="dmx-import-sheet">
+			<div className="mb-2 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-3 py-1.5 text-center text-xs font-medium text-red-700">
+				<span className="text-red-500">★</span>
+				<span className="text-center">非密模块禁止处理涉密数据</span>
+			</div>
 			<div className="dmx-import-sheet-row">
 				<strong>{title}</strong>
 				<span className="dmx-import-actions">

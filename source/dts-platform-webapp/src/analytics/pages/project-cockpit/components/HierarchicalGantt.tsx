@@ -200,11 +200,11 @@ export function HierarchicalGantt({
 			</div>
 		) : undefined;
 	const legend =
-		equipment && !view.hideLegend ? (
+		!view.hideLegend ? (
 			<GanttRiskLegend
 				dark={dark}
 				toneColors={styleOptions?.toneColors}
-				fontSize={scaledFontSize(fontScale, 14, 14)}
+				fontSize={scaledFontSize(fontScale, equipment ? 14 : 12, 12)}
 				labels={view.legendLabels}
 				textColor={view.colors.toolbarText}
 				todayColor={view.colors.today}
@@ -216,7 +216,7 @@ export function HierarchicalGantt({
 		<div
 			ref={viewportRef}
 			className="flex flex-col"
-			style={equipment ? { height: maxHeight ?? 520, minHeight: 0 } : undefined}
+			style={{ height: maxHeight ?? 520, minHeight: 0 }}
 			role={equipment ? "treegrid" : undefined}
 			aria-label={equipment ? "设备采购层级甘特图" : undefined}
 		>
@@ -240,9 +240,10 @@ export function HierarchicalGantt({
 				ref={setScrollEl}
 				className="rounded-xl overflow-auto border"
 				style={{
-					maxHeight: equipment ? undefined : (maxHeight ?? 520),
-					flex: equipment ? "1 1 0" : undefined,
-					minHeight: equipment ? 120 : undefined,
+					flex: "1 1 0",
+					minHeight: 120,
+					overflowX: fitZoom ? "auto" : "scroll",
+					overflowY: "auto",
 					borderColor: lineColor,
 					background: styleOptions?.rowBg ?? (dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.4)") : "#fff"),
 				}}

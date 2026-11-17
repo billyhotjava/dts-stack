@@ -90,11 +90,19 @@ function normalizeUsersPage(page: unknown): { items: UserSnapshotRow[]; total: n
 }
 
 type StatusFilter = "all" | "enabled" | "disabled";
+type SecurityLevelFilter = "all" | "GENERAL" | "IMPORTANT" | "CORE";
 
 const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "全部" },
   { value: "enabled", label: "可用" },
   { value: "disabled", label: "禁用" },
+];
+
+const SECURITY_LEVEL_FILTER_OPTIONS: { value: SecurityLevelFilter; label: string }[] = [
+  { value: "all", label: "全部" },
+  { value: "GENERAL", label: "一般" },
+  { value: "IMPORTANT", label: "重要" },
+  { value: "CORE", label: "核心" },
 ];
 
 /** 账号状态：决定能否登录；MDM 新导入的账号默认禁用，需要在此筛出后启用。 */
@@ -113,8 +121,19 @@ export default function UserManagementView() {
   const queryClient = useQueryClient();
   const [keywordInput, setKeywordInput] = useState("");
   const [keyword, setKeyword] = useState("");
+  const [fullNameInput, setFullNameInput] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [department, setDepartment] = useState<string>("all");
+  const [personSecurityLevel, setPersonSecurityLevel] = useState<SecurityLevelFilter>("all");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
   const [accountStatus, setAccountStatus] = useState<StatusFilter>("all");
   const [mdmStatus, setMdmStatus] = useState<StatusFilter>("all");
+  const [departmentOptions, setDepartmentOptions] = useState<{ value: string; label: string }[]>([
+    { value: "all", label: "全部" },
+  ]);
+  const [roleFilterOptions, setRoleFilterOptions] = useState<{ value: string; label: string }[]>([
+    { value: "all", label: "全部" },
+  ]);
   const [pagination, setPagination] = useState<{ current: number; pageSize: number }>({
     current: 1,
     pageSize: 20,
@@ -134,13 +153,29 @@ export default function UserManagementView() {
     target?: KeycloakUser;
   }>({ open: false, mode: "create" });
 
-  const usersQueryKey = ["admin", "users", pagination.current, pagination.pageSize, keyword, accountStatus, mdmStatus];
+  const usersQueryKey = [
+    "admin",
+    "users",
+    pagination.current,
+    pagination.pageSize,
+    keyword,
+    fullName,
+    department,
+    personSecurityLevel,
+    roleFilter,
+    accountStatus,
+    mdmStatus,
+  ];
   const { data: usersPage, isLoading: loading } = useQuery({
     queryKey: usersQueryKey,
     queryFn: () => adminApi.getAdminUsers({
       page: Math.max(0, pagination.current - 1),
       size: pagination.pageSize,
       keyword: keyword.trim() ? keyword.trim() : undefined,
+      fullName: fullName.trim() ? fullName.trim() : undefined,
+      deptCode: department !== "all" ? department : undefined,
+      personSecurityLevel: personSecurityLevel !== "all" ? personSecurityLevel : undefined,
+      role: roleFilter !== "all" ? roleFilter : undefined,
       enabled: toAccountEnabledParam(accountStatus),
       status: toMdmStatusParam(mdmStatus),
     }),
@@ -155,6 +190,8 @@ export default function UserManagementView() {
       try {
         const roles = await adminApi.getAdminRoles();
         const map: Record<string, string> = {};
+        const roleOpts: { value: string; label: string }[] = [{ value: "all", label: "全部" }];
+        const seenRoleCodes = new Set<string>();
         const register = (key?: string, value?: string) => {
           if (!key || !value) return;
           const upper = String(key).trim().toUpperCase();
@@ -172,10 +209,46 @@ export default function UserManagementView() {
           const display = (r as any).displayName || (r as any).name || "";
           const keys = [(r as any).name, (r as any).code, (r as any).roleId, (r as any).legacyName];
           keys.forEach((k) => register(k, display));
+          const canonicalCode = normalizeRoleCode((r as any).roleId || (r as any).code || (r as any).name);
+          if (canonicalCode && display && !seenRoleCodes.has(canonicalCode)) {
+            seenRoleCodes.add(canonicalCode);
+            roleOpts.push({ value: canonicalCode, label: String(display) });
+          }
         }
         if (Object.keys(map).length > 0) {
           setRoleDisplayNameMap(map);
         }
+        if (roleOpts.length > 1) {
+          setRoleFilterOptions(roleOpts);
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const orgTree = await adminApi.getOrganizations({ auditSilent: true });
+        const opts: { value: string; label: string }[] = [{ value: "all", label: "全部" }];
+        const seen = new Set<string>();
+        const walk = (nodes: any[]) => {
+          for (const node of nodes || []) {
+            if (!node || String(node.status ?? "1") === "0") continue;
+            const name = String(node.name || "").trim();
+            const value = String(node.deptCode || node.name || "").trim();
+            if (name && value && !seen.has(value)) {
+              seen.add(value);
+              opts.push({ value, label: name });
+            }
+            if (Array.isArray(node.children) && node.children.length > 0) {
+              walk(node.children);
+            }
+          }
+        };
+        walk(orgTree || []);
+        setDepartmentOptions(opts);
       } catch {
         /* ignore */
       }
@@ -451,6 +524,49 @@ export default function UserManagementView() {
           </Text>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1 text-sm text-muted-foreground">
+              <span className="whitespace-nowrap">所属部门</span>
+              <Select<string>
+                aria-label="按所属部门过滤"
+                value={department}
+                options={departmentOptions}
+                showSearch
+                optionFilterProp="label"
+                onChange={(value) => {
+                  setDepartment(value);
+                  setPagination((prev) => ({ ...prev, current: 1 }));
+                }}
+                className="w-[140px]"
+              />
+            </label>
+            <label className="flex items-center gap-1 text-sm text-muted-foreground">
+              <span className="whitespace-nowrap">人员密级</span>
+              <Select<SecurityLevelFilter>
+                aria-label="按人员密级过滤"
+                value={personSecurityLevel}
+                options={SECURITY_LEVEL_FILTER_OPTIONS}
+                onChange={(value) => {
+                  setPersonSecurityLevel(value);
+                  setPagination((prev) => ({ ...prev, current: 1 }));
+                }}
+                className="w-[96px]"
+              />
+            </label>
+            <label className="flex items-center gap-1 text-sm text-muted-foreground">
+              <span className="whitespace-nowrap">角色</span>
+              <Select<string>
+                aria-label="按角色过滤"
+                value={roleFilter}
+                options={roleFilterOptions}
+                showSearch
+                optionFilterProp="label"
+                onChange={(value) => {
+                  setRoleFilter(value);
+                  setPagination((prev) => ({ ...prev, current: 1 }));
+                }}
+                className="w-[160px]"
+              />
+            </label>
+            <label className="flex items-center gap-1 text-sm text-muted-foreground">
               <span className="whitespace-nowrap">账号状态</span>
               <Select<StatusFilter>
                 aria-label="按账号状态过滤"
@@ -477,6 +593,19 @@ export default function UserManagementView() {
               />
             </label>
             <Input
+              aria-label="按姓名过滤"
+              placeholder="按姓名搜索"
+              value={fullNameInput}
+              onChange={(e) => setFullNameInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setFullName(fullNameInput.trim());
+                  setPagination((prev) => ({ ...prev, current: 1 }));
+                }
+              }}
+              className="w-[160px]"
+            />
+            <Input
               placeholder="按用户名搜索"
               value={keywordInput}
               onChange={(e) => setKeywordInput(e.target.value)}
@@ -488,10 +617,11 @@ export default function UserManagementView() {
                     return;
                   }
                   setKeyword(nextKeyword.length >= 2 ? nextKeyword : "");
+                  setFullName(fullNameInput.trim());
                   setPagination((prev) => ({ ...prev, current: 1 }));
                 }
               }}
-              className="w-[240px]"
+              className="w-[180px]"
             />
             <Button
               type="default"
@@ -502,6 +632,7 @@ export default function UserManagementView() {
                   return;
                 }
                 setKeyword(nextKeyword.length >= 2 ? nextKeyword : "");
+                setFullName(fullNameInput.trim());
                 setPagination((prev) => ({ ...prev, current: 1 }));
               }}
             >

@@ -418,11 +418,36 @@ public class ScreenOwnershipService {
         if (!"USER".equals(normalizeToken(stringVal(map.get("granteeType"))))) {
             return map;
         }
-        resolveAnalyticsUser(stringVal(map.get("granteeId"))).ifPresent(user -> {
-            putIfMissing(map, "granteeUsername", firstNonBlank(user.getPlatformUsername(), user.getEmail(), user.getId()));
-            putIfMissing(map, "granteeName", analyticsUserDisplayName(user));
-            putIfMissing(map, "displayName", analyticsUserDisplayName(user));
+        String existingGranteeName = stringVal(map.get("granteeName"));
+        if (existingGranteeName != null) {
+            String cleaned = PlatformTrustedUserService.cleanDisplayName(existingGranteeName);
+            if (!cleaned.isEmpty()) {
+                map.put("granteeName", cleaned);
+            }
+        }
+        String existingDisplayName = stringVal(map.get("displayName"));
+        if (existingDisplayName != null) {
+            String cleaned = PlatformTrustedUserService.cleanDisplayName(existingDisplayName);
+            if (!cleaned.isEmpty()) {
+                map.put("displayName", cleaned);
+            }
+        }
+        String rawGranteeId = stringVal(map.get("granteeId"));
+        resolveAnalyticsUser(rawGranteeId).ifPresent(user -> {
+            String username = firstNonBlank(user.getPlatformUsername(), user.getEmail(), user.getId());
+            String resolvedDisplay = analyticsUserDisplayName(user);
+            putIfMissing(map, "granteeUsername", username);
+            if (resolvedDisplay != null && !resolvedDisplay.equalsIgnoreCase(String.valueOf(username))) {
+                map.put("granteeName", resolvedDisplay);
+                map.put("displayName", resolvedDisplay);
+            } else {
+                putIfMissing(map, "granteeName", resolvedDisplay);
+                putIfMissing(map, "displayName", resolvedDisplay);
+            }
         });
+        if (rawGranteeId != null && longVal(rawGranteeId) == null) {
+            putIfMissing(map, "granteeUsername", rawGranteeId);
+        }
         return map;
     }
 
@@ -465,8 +490,10 @@ public class ScreenOwnershipService {
     }
 
     private String analyticsUserDisplayName(AnalyticsUser user) {
+        String cleanedFirst = PlatformTrustedUserService.cleanDisplayName(user.getFirstName());
+        String cleanedLast = PlatformTrustedUserService.cleanDisplayName(user.getLastName());
         String fullName = firstNonBlank(
-            joinNameParts(user.getFirstName(), user.getLastName()),
+            joinNameParts(cleanedFirst, cleanedLast),
             user.getPlatformUsername(),
             user.getEmail(),
             user.getId()

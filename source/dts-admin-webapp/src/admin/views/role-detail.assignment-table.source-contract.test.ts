@@ -35,9 +35,13 @@ describe("role detail assignment table contract", () => {
 		expect(detailSource.includes("fullName")).toBe(true);
 		expect(detailSource.includes("username")).toBe(true);
 		expect(detailSource.includes("roleState")).toBe(true);
+		expect(detailSource.includes("accountState")).toBe(true);
+		expect(detailSource.includes('aria-label="按账号状态过滤"')).toBe(true);
 		expect(detailSource.includes("已在角色中")).toBe(true);
 		expect(apiSource.includes("inRole: query?.inRole")).toBe(true);
+		expect(apiSource.includes("enabled: query?.enabled")).toBe(true);
 		expect(typesSource.includes("inRole?: boolean")).toBe(true);
+		expect(typesSource.includes("enabled?: boolean")).toBe(true);
 	});
 
 	it("keeps role basic info and member assignment as separate page modules", () => {

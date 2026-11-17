@@ -226,12 +226,17 @@ public class AirflowExecutionSyncService {
                 : null;
         }
         String state = normalize(toText(lookup.dagRun().get("state")));
+        List<String> columnLabels = extractTaskColumnLabels(execution);
         if ("success".equals(state)) {
-            return new TerminalObservation("success", null, resolveAddaxStatistics(dagId, runId));
+            return new TerminalObservation("success", null, resolveAddaxStatistics(dagId, runId, columnLabels));
         }
         if ("failed".equals(state) || "error".equals(state)) {
-            return new TerminalObservation("failed", resolveAirflowFailureMessage(dagId, runId, state),
-                resolveAddaxStatistics(dagId, runId));
+            AddaxRunStatistics stats = resolveAddaxStatistics(dagId, runId, columnLabels);
+            String msg = resolveAirflowFailureMessage(dagId, runId, state);
+            if (stats != null && stats.hasRejectedRecords() && !stats.dirtySamples().isEmpty()) {
+                msg = truncate(msg + "；" + stats.rejectedRecordsMessage(), MAX_FAILURE_MSG_LEN);
+            }
+            return new TerminalObservation("failed", msg, stats);
         }
         return null;
     }
@@ -548,7 +553,7 @@ public class AirflowExecutionSyncService {
      * Reads record statistics from the Addax task logs of a finished DAG run. Returns null when the
      * run printed no Addax statistics (non-Addax DAGs, missing logs) so callers keep prior values.
      */
-    private AddaxRunStatistics resolveAddaxStatistics(String dagId, String dagRunId) {
+    private AddaxRunStatistics resolveAddaxStatistics(String dagId, String dagRunId, List<String> columnLabels) {
         if (!StringUtils.hasText(dagId) || !StringUtils.hasText(dagRunId)) {
             return null;
         }
@@ -565,7 +570,7 @@ public class AirflowExecutionSyncService {
                 }
                 for (Integer candidateTry : resolveTryCandidates(resolveTryNumber(instance))) {
                     String logText = airflowClient.getTaskLog(dagId, dagRunId, taskId, candidateTry).orElse(null);
-                    var statistics = AddaxRunStatistics.parse(logText);
+                    var statistics = AddaxRunStatistics.parse(logText, columnLabels);
                     if (statistics.isPresent()) {
                         parsed.add(statistics.get());
                         break;
@@ -579,6 +584,56 @@ public class AirflowExecutionSyncService {
         } catch (RuntimeException ex) {
             LOG.warn("[airflow] failed to read Addax statistics dag={} run={}: {}", dagId, dagRunId, ex.getMessage());
             return null;
+        }
+    }
+
+    private List<String> extractTaskColumnLabels(IngestionExecution execution) {
+        if (execution == null || execution.getTask() == null) {
+            return List.of();
+        }
+        try {
+            IngestionTask task = materializeExecutionTask(execution, execution.getTask());
+            if (task == null) {
+                return List.of();
+            }
+            List<String> labels = new ArrayList<>();
+            if (task.getSourceConfig() != null && task.getSourceConfig().isObject()) {
+                var fileCols = firstNonNull(
+                    task.getSourceConfig().get("_fileColumns"),
+                    task.getSourceConfig().path("_fileLanding").get("columns"),
+                    task.getSourceConfig().get("column")
+                );
+                if (fileCols instanceof com.fasterxml.jackson.databind.JsonNode arrayNode && arrayNode.isArray()) {
+                    for (var item : arrayNode) {
+                        if (item == null || !item.isObject()) continue;
+                        String target = toText(firstNonNull(item.get("target"), item.get("targetColumn"), item.get("name")));
+                        String source = toText(firstNonNull(item.get("label"), item.get("sourceName"), item.get("source"), item.get("header")));
+                        if (StringUtils.hasText(target) && StringUtils.hasText(source) && !target.equalsIgnoreCase(source)) {
+                            labels.add(source.trim() + "/" + target.trim());
+                        } else if (StringUtils.hasText(target)) {
+                            labels.add(target.trim());
+                        } else if (StringUtils.hasText(source)) {
+                            labels.add(source.trim());
+                        }
+                    }
+                }
+            }
+            if (labels.isEmpty() && task.getDestinationConfig() != null && task.getDestinationConfig().isObject()) {
+                var cols = task.getDestinationConfig().get("column");
+                if (cols != null && cols.isArray()) {
+                    for (var c : cols) {
+                        if (c == null) continue;
+                        if (c.isTextual() && StringUtils.hasText(c.asText())) {
+                            labels.add(c.asText().trim());
+                        } else if (c.isObject() && StringUtils.hasText(toText(c.get("name")))) {
+                            labels.add(toText(c.get("name")).trim());
+                        }
+                    }
+                }
+            }
+            return labels;
+        } catch (Exception ignored) {
+            return List.of();
         }
     }
 

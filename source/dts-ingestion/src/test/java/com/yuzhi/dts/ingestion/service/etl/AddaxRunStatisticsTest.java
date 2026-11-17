@@ -102,4 +102,22 @@ class AddaxRunStatisticsTest {
         assertThat(combined.dirtySamples()).containsExactly("reason-a", "reason-b", "reason-c");
         assertThat(AddaxRunStatistics.combine(List.of())).isEmpty();
     }
+
+    @Test
+    void pinpointsOffendingColumnWhenVarcharLimitExceeded() {
+        String longText = "x".repeat(520);
+        String log = """
+            [2026-11-11T21:07:15.566+0800] {docker.py:438} INFO - addax | 2026-11-11 21:07:15.566 [ writer-0-0] ERROR StdoutPluginCollector - The dirty data: {"exception":"ERROR: value too long for type character varying(500)","record":[{"byteSize":11,"rawData":"XM-2026-C10","type":"STRING"},{"byteSize":5,"rawData":"试验分系统","type":"STRING"},{"byteSize":1020,"rawData":"%s","type":"STRING"}],"type":"writer"}
+            [2026-11-11T21:07:16.000+0800] {docker.py:438} INFO - Number of rec             :                  10
+            [2026-11-11T21:07:16.000+0800] {docker.py:438} INFO - Failed record             :                   1
+            """.formatted(longText);
+
+        AddaxRunStatistics stats = AddaxRunStatistics.parse(
+            log,
+            List.of("项目编号/project_no", "分系统/subsystem", "措施说明/measure_content")
+        ).orElseThrow();
+
+        assertThat(stats.rejectedRecordsMessage())
+            .contains("定位列：第3列「措施说明/measure_content」（长度 520 > character varying(500)）");
+    }
 }

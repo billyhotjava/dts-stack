@@ -148,6 +148,10 @@ export function StandardDocumentFiles({
 			{canManage ? (
 				<div style={{ marginBottom: 16 }}>
 					{settingsError ? <Alert type="error" message="上传配置读取失败" description={settingsError} /> : null}
+					<div className="mb-3 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2 text-center text-sm font-medium text-red-700">
+						<span className="text-red-500">★</span>
+						<span className="text-center">非密模块禁止处理涉密数据</span>
+					</div>
 					<div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
 						<label htmlFor="standard-document-version">
 							文件版本{" "}

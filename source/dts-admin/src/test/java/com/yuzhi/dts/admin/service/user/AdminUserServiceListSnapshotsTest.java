@@ -226,6 +226,64 @@ class AdminUserServiceListSnapshotsTest {
         assertThat(pageableCaptor.getValue().getSort().isUnsorted()).isTrue();
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void extendedFiltersUseSpecificationWithoutFullRefresh() {
+        AdminUserService serviceWithMgmtToken = buildService("mgmt-client", "mgmt-secret");
+        Page<AdminKeycloakUser> empty = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
+        when(userRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class))).thenReturn(empty);
+
+        Page<AdminKeycloakUser> result = serviceWithMgmtToken.listSnapshots(
+            0,
+            20,
+            null,
+            null,
+            null,
+            "信息部员工1",
+            "信息部",
+            "GENERAL",
+            "ROLE_INSTITUTE_DATA_ADMIN"
+        );
+
+        assertThat(result.getTotalElements()).isZero();
+        verify(userRepository).findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class));
+        verify(keycloakAdminClient, never()).listUsers(anyInt(), anyInt(), anyString());
+    }
+
+    @Test
+    void roleAssignmentUsersShouldSupportAccountEnabledFilterIncludingDisabledUsers() {
+        AdminKeycloakUser disabledUser = user("lisi", "李四", "/总院/财务部");
+        disabledUser.setEnabled(false);
+        when(
+            userRepository.findRoleAssignmentCandidates(
+                isNull(),
+                isNull(),
+                isNull(),
+                isNull(),
+                eq(Boolean.FALSE),
+                anyCollection(),
+                anyCollection(),
+                any(Pageable.class)
+            )
+        )
+            .thenReturn(new PageImpl<>(List.of(disabledUser), PageRequest.of(0, 20), 1));
+
+        Page<AdminUserService.RoleAssignmentUser> result = serviceWithoutMgmtToken.listRoleAssignmentUsers(
+            "DATA_STEWARD",
+            0,
+            20,
+            null,
+            null,
+            null,
+            null,
+            Boolean.FALSE
+        );
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent().getFirst().username()).isEqualTo("lisi");
+        assertThat(result.getContent().getFirst().enabled()).isFalse();
+    }
+
     private AdminUserService buildService(String managementClientId, String managementClientSecret) {
         return new AdminUserService(
             userRepository,

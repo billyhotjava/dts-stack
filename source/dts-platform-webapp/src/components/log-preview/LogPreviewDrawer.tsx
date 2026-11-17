@@ -1,5 +1,5 @@
-import { Button, Drawer, Space, Spin, Typography } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { Alert, Button, Drawer, Space, Spin, Typography } from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ingestionTaskAPI } from "@/api/ingestion";
 import { getAirflowTaskLog, getDbtRunLog } from "@/api/platformApi";
@@ -7,6 +7,89 @@ import type { LogPreviewParams } from "./LogPreviewContext";
 import { useLogPreview } from "./LogPreviewContext";
 
 const { Text } = Typography;
+
+export function extractDirtyColumnDiagnostics(logText: string): string[] {
+	if (!logText || !logText.trim()) return [];
+	const diagnostics: string[] = [];
+	const seen = new Set<string>();
+
+	// Extract writer column names if printed in Addax job configuration or SQL in the log
+	let writerColumns: string[] = [];
+	const insertMatch = /INSERT\s+INTO\s+\S+\s*\(([^)]+)\)/i.exec(logText);
+	if (insertMatch?.[1]) {
+		writerColumns = insertMatch[1]
+			.split(",")
+			.map((col) => col.replace(/["`']/g, "").trim())
+			.filter(Boolean);
+	} else {
+		const colArrayMatch = /"writer"[\s\S]{0,1200}?"column"\s*:\s*\[([^\]]+)\]/i.exec(logText);
+		if (colArrayMatch?.[1]) {
+			const matches = [...colArrayMatch[1].matchAll(/"([^"]+)"/g)];
+			if (matches.length > 0) {
+				writerColumns = matches.map((m) => m[1].trim()).filter(Boolean);
+			}
+		}
+	}
+
+	// 1. Check explicit FILE_VALUE_TYPE_MISMATCH lines
+	for (const match of logText.matchAll(/FILE_VALUE_TYPE_MISMATCH[：:]\s*([^\n\r"）)]+)/g)) {
+		const summary = match[1].trim();
+		if (summary && !seen.has(summary)) {
+			seen.add(summary);
+			diagnostics.push(summary);
+		}
+	}
+
+	// 2. Check Addax "The dirty data: {"exception":..., "record":[...]}" lines
+	for (const lineMatch of logText.matchAll(/The dirty data:\s*(\{[^\n\r]+\})/g)) {
+		const rawJson = lineMatch[1];
+		const varcharMatch = /value too long for type character varying\((\d+)\)/i.exec(rawJson);
+		if (varcharMatch) {
+			const limit = Number.parseInt(varcharMatch[1], 10);
+			const recordIdx = rawJson.indexOf('"record"');
+			if (recordIdx >= 0 && Number.isFinite(limit)) {
+				const cellRegex = /\{\s*"byteSize"\s*:\s*(\d+)\s*,\s*"rawData"\s*:\s*"((?:\\.|[^"\\])*)"\s*,\s*"type"\s*:\s*"[^"]*"\s*\}/g;
+				const cells = [...rawJson.slice(recordIdx).matchAll(cellRegex)];
+				const hits: string[] = [];
+				let maxByteIdx = -1;
+				let maxBytes = -1;
+				let maxCharLen = 0;
+				cells.forEach((cell, idx) => {
+					const byteSize = Number.parseInt(cell[1], 10);
+					const rawData = cell[2]
+						.replace(/\\n/g, "\n")
+						.replace(/\\r/g, "\r")
+						.replace(/\\t/g, "\t")
+						.replace(/\\"/g, '"')
+						.replace(/\\\\/g, "\\");
+					const charLen = Array.from(rawData).length;
+					const colName = writerColumns[idx] ? `「${writerColumns[idx]}」` : "";
+					if (charLen > limit) {
+						hits.push(`第 ${idx + 1} 列${colName}（字符长度 ${charLen}，超过 character varying(${limit}) 限制）`);
+					}
+					if (byteSize > maxBytes) {
+						maxBytes = byteSize;
+						maxByteIdx = idx;
+						maxCharLen = charLen;
+					}
+				});
+				if (hits.length === 0 && maxByteIdx >= 0 && maxBytes > limit) {
+					const colName = writerColumns[maxByteIdx] ? `「${writerColumns[maxByteIdx]}」` : "";
+					const len = maxCharLen > limit ? maxCharLen : maxBytes;
+					hits.push(`第 ${maxByteIdx + 1} 列${colName}（长度 ${len}，超过 character varying(${limit}) 限制）`);
+				}
+				for (const hit of hits) {
+					if (!seen.has(hit)) {
+						seen.add(hit);
+						diagnostics.push(`字段超长定位：${hit}`);
+					}
+				}
+			}
+		}
+	}
+
+	return diagnostics.slice(0, 5);
+}
 
 function buildLogCenterUrl(params: LogPreviewParams | null): string {
 	if (!params) return "/ops/logs";
@@ -82,6 +165,7 @@ export default function LogPreviewDrawer() {
 
 	const title =
 		params?.title ?? `[${params?.entryKey ?? ""}] ${params?.dagId ?? ""}${params?.taskId ? ` / ${params.taskId}` : ""}`;
+	const dirtyColumnDiagnostics = useMemo(() => extractDirtyColumnDiagnostics(log), [log]);
 
 	return (
 		<Drawer
@@ -112,6 +196,21 @@ export default function LogPreviewDrawer() {
 				</div>
 			)}
 			{error && !loading && <Text type="danger">{error}</Text>}
+			{!loading && !error && dirtyColumnDiagnostics.length > 0 && (
+				<Alert
+					type="error"
+					showIcon
+					style={{ marginBottom: 12 }}
+					message="报错列定位"
+					description={
+						<ul style={{ margin: 0, paddingLeft: 18 }}>
+							{dirtyColumnDiagnostics.map((item) => (
+								<li key={item}>{item}</li>
+							))}
+						</ul>
+					}
+				/>
+			)}
 			{!loading && !error && (
 				<pre
 					ref={logRef}

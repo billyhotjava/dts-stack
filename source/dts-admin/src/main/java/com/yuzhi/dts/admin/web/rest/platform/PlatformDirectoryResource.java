@@ -233,6 +233,23 @@ public class PlatformDirectoryResource {
             LOG.debug("Platform directory user lookup stack", ex);
         }
         List<KeycloakUserDTO> normalized = normalizeCandidates(candidates, query);
+        if (StringUtils.hasText(query)) {
+            List<KeycloakUserDTO> snapshotMatches = fallbackFromSnapshots(query);
+            if (!snapshotMatches.isEmpty()) {
+                LinkedHashMap<String, KeycloakUserDTO> merged = new LinkedHashMap<>();
+                for (KeycloakUserDTO item : normalized) {
+                    if (item != null && StringUtils.hasText(item.getUsername())) {
+                        merged.putIfAbsent(item.getUsername().trim().toLowerCase(Locale.ROOT), item);
+                    }
+                }
+                for (KeycloakUserDTO item : snapshotMatches) {
+                    if (item != null && StringUtils.hasText(item.getUsername())) {
+                        merged.putIfAbsent(item.getUsername().trim().toLowerCase(Locale.ROOT), item);
+                    }
+                }
+                return new ArrayList<>(merged.values());
+            }
+        }
         if (!normalized.isEmpty()) {
             return normalized;
         }
@@ -320,19 +337,44 @@ public class PlatformDirectoryResource {
 
     private List<KeycloakUserDTO> fallbackFromSnapshots(String query) {
         try {
+            LinkedHashMap<String, AdminKeycloakUser> matchedSnapshots = new LinkedHashMap<>();
             var page = adminUserService.listSnapshots(0, 200, query, null);
-            if (page == null || page.isEmpty()) {
+            if (page != null && !page.isEmpty()) {
+                for (AdminKeycloakUser snapshot : page.getContent()) {
+                    if (snapshot != null && StringUtils.hasText(snapshot.getUsername())) {
+                        matchedSnapshots.putIfAbsent(snapshot.getUsername().trim().toLowerCase(Locale.ROOT), snapshot);
+                    }
+                }
+            }
+            if (StringUtils.hasText(query)) {
+                var byFullName = adminUserService.listSnapshots(0, 200, null, null, null, query, null, null, null);
+                if (byFullName != null && !byFullName.isEmpty()) {
+                    for (AdminKeycloakUser snapshot : byFullName.getContent()) {
+                        if (snapshot != null && StringUtils.hasText(snapshot.getUsername())) {
+                            matchedSnapshots.putIfAbsent(snapshot.getUsername().trim().toLowerCase(Locale.ROOT), snapshot);
+                        }
+                    }
+                }
+            }
+            if (matchedSnapshots.isEmpty()) {
                 return List.of();
             }
-            List<KeycloakUserDTO> snapshotUsers = new ArrayList<>(page.getNumberOfElements());
-            for (AdminKeycloakUser snapshot : page.getContent()) {
-                if (snapshot == null || !StringUtils.hasText(snapshot.getUsername())) {
-                    continue;
-                }
+            List<KeycloakUserDTO> snapshotUsers = new ArrayList<>(matchedSnapshots.size());
+            for (AdminKeycloakUser snapshot : matchedSnapshots.values()) {
                 KeycloakUserDTO dto = new KeycloakUserDTO();
                 dto.setId(StringUtils.hasText(snapshot.getKeycloakId()) ? snapshot.getKeycloakId() : snapshot.getUsername());
                 dto.setUsername(snapshot.getUsername());
                 dto.setFullName(snapshot.getFullName());
+                if (StringUtils.hasText(snapshot.getDeptCode()) || StringUtils.hasText(snapshot.getDeptName())) {
+                    Map<String, List<String>> attrs = new LinkedHashMap<>();
+                    if (StringUtils.hasText(snapshot.getDeptCode())) {
+                        attrs.put("dept_code", List.of(snapshot.getDeptCode().trim()));
+                    }
+                    if (StringUtils.hasText(snapshot.getDeptName())) {
+                        attrs.put("deptName", List.of(snapshot.getDeptName().trim()));
+                    }
+                    dto.setAttributes(attrs);
+                }
                 snapshotUsers.add(dto);
             }
             return normalizeCandidates(snapshotUsers, query);

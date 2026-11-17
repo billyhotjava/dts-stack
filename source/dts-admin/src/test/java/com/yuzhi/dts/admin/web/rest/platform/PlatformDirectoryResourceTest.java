@@ -142,4 +142,34 @@ class PlatformDirectoryResourceTest {
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data").isEmpty());
         org.mockito.Mockito.verifyNoInteractions(stores);
     }
+
+    @Test
+    void keywordSearchMergesFullNameMatchesFromSnapshots() throws Exception {
+        when(keycloakAuthService.obtainClientCredentialsToken("admin-cli", "secret"))
+            .thenReturn(new TokenResponse("token", null, null, null, null, null, null, null));
+        when(keycloakAdminClient.searchUsers("财务部员工1", "token")).thenReturn(List.of());
+        when(keycloakAdminClient.findByUsername("财务部员工1", "token")).thenReturn(Optional.empty());
+        var test1 = new com.yuzhi.dts.admin.domain.AdminKeycloakUser();
+        test1.setKeycloakId("kc-test1");
+        test1.setUsername("test1");
+        test1.setFullName("财务部员工1");
+        test1.setDeptName("财务部");
+        test1.setMdmEnabled(1);
+        when(adminUserService.listSnapshots(0, 200, "财务部员工1", null))
+            .thenReturn(org.springframework.data.domain.Page.empty());
+        when(adminUserService.listSnapshots(0, 200, null, null, null, "财务部员工1", null, null, null))
+            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(test1)));
+        when(adminUserService.resolveDisplayNames(List.of("test1"))).thenReturn(Map.of("test1", "财务部员工1"));
+        when(adminUserService.resolveDepartments(List.of("test1")))
+            .thenReturn(Map.of("test1", new AdminUserService.DepartmentInfo("D_FIN", "财务部")));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(resource).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/platform/directory/users").param("keyword", "财务部员工1"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.length()").value(1))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].username").value("test1"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].displayName").value("财务部员工1"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].deptName").value("财务部"));
+    }
 }

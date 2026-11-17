@@ -167,7 +167,9 @@ export default function ScreensPage() {
 	const [aclScreenId, setAclScreenId] = useState<string | number | null>(null);
 	const [domainEditorScreen, setDomainEditorScreen] = useState<ScreenListItem | null>(null);
 	const [domainEditorValue, setDomainEditorValue] = useState<string | undefined>(undefined);
+	const [descriptionEditorValue, setDescriptionEditorValue] = useState<string>("");
 	const [domainSaving, setDomainSaving] = useState(false);
+	const [creatorDirectoryMap, setCreatorDirectoryMap] = useState<Record<string, string>>({});
 	const [exportingId, setExportingId] = useState<string | number | null>(null);
 	const [importPreview, setImportPreview] = useState<{
 		fileName: string;
@@ -278,6 +280,30 @@ export default function ScreensPage() {
 	useEffect(() => {
 		loadScreens();
 	}, [loadScreens]);
+
+	useEffect(() => {
+		if (typeof analyticsApi.listPlatformUsers !== "function") return;
+		let cancelled = false;
+		analyticsApi
+			.listPlatformUsers(undefined, false)
+			.then((users) => {
+				if (cancelled || !Array.isArray(users)) return;
+				const nextMap: Record<string, string> = {};
+				for (const u of users) {
+					const fullName = String(u?.displayName || "").trim();
+					if (!fullName) continue;
+					if (u.username) nextMap[String(u.username).trim().toLowerCase()] = fullName;
+					if (u.id != null) nextMap[String(u.id).trim().toLowerCase()] = fullName;
+				}
+				setCreatorDirectoryMap(nextMap);
+			})
+			.catch(() => {
+				// ignore directory lookup errors
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -695,26 +721,30 @@ export default function ScreensPage() {
 		const currentDomainId = typeof screen.domainId === "string" ? screen.domainId.trim() : "";
 		setDomainEditorScreen(screen);
 		setDomainEditorValue(currentDomainId || undefined);
+		setDescriptionEditorValue(screen.description || "");
 	}, []);
 
 	const closeDomainEditor = useCallback(() => {
 		if (domainSaving) return;
 		setDomainEditorScreen(null);
 		setDomainEditorValue(undefined);
+		setDescriptionEditorValue("");
 	}, [domainSaving]);
 
 	const handleSaveDomain = useCallback(async () => {
 		if (!domainEditorScreen || domainSaving) return;
 		const nextDomainId = domainEditorValue?.trim() || null;
+		const nextDescription = descriptionEditorValue.trim();
 		setDomainSaving(true);
 		try {
-			const updated = await analyticsApi.updateScreenDomain(domainEditorScreen.id, nextDomainId);
+			const updated = await analyticsApi.updateScreenDomain(domainEditorScreen.id, nextDomainId, nextDescription);
 			setScreens((prev) =>
 				prev.map((item) =>
 					String(item.id) === String(domainEditorScreen.id)
 						? {
 								...item,
 								domainId: updated.domainId ?? null,
+								description: updated.description !== undefined ? updated.description : nextDescription || null,
 								updatedAt: updated.updatedAt || item.updatedAt,
 							}
 						: item,
@@ -722,14 +752,15 @@ export default function ScreensPage() {
 			);
 			setDomainEditorScreen(null);
 			setDomainEditorValue(undefined);
-			toast.success("已更新所属域");
+			setDescriptionEditorValue("");
+			toast.success("已更新大屏信息");
 		} catch (err) {
 			console.error("Failed to update screen domain:", err);
-			toast.error(err instanceof Error ? err.message : "更新所属域失败");
+			toast.error(err instanceof Error ? err.message : "更新大屏信息失败");
 		} finally {
 			setDomainSaving(false);
 		}
-	}, [domainEditorScreen, domainEditorValue, domainSaving]);
+	}, [descriptionEditorValue, domainEditorScreen, domainEditorValue, domainSaving]);
 
 	const handleImportIntakeSubmit = useCallback(async (payload: CreateScreenIntakePayload) => {
 		const file = payload.file;
@@ -878,6 +909,7 @@ export default function ScreensPage() {
 		if (rowPermissions.canEdit) {
 			items.push(
 				{ type: "divider" },
+				{ key: "description", label: "修改描述" },
 				{ key: "domain", label: "修改所属域" },
 				{ key: "export", label: exportingId === screen.id ? "导出中..." : "导出大屏", disabled: exportingId === screen.id },
 				{ key: "template", label: savingTemplateId === screen.id ? "保存中..." : "保存为模板", disabled: savingTemplateId === screen.id },
@@ -904,6 +936,7 @@ export default function ScreensPage() {
 					case "copy":
 						void handleCopyScreenLink(screen.id);
 						break;
+					case "description":
 					case "domain":
 						openDomainEditor(screen);
 						break;
@@ -921,6 +954,18 @@ export default function ScreensPage() {
 		};
 	};
 
+	const resolveCreatorFullName = (screen: ScreenListItem): string => {
+		const creator = screen.creatorName || (screen.creatorId == null ? "—" : `用户 ${screen.creatorId}`);
+		const rawKey = String(screen.creatorName || "").trim().toLowerCase();
+		const idKey = screen.creatorId == null ? "" : String(screen.creatorId).trim().toLowerCase();
+		return (
+			(rawKey ? creatorDirectoryMap[rawKey] : undefined) ||
+			(idKey ? creatorDirectoryMap[idKey] : undefined) ||
+			(screen.creatorDisplayName && screen.creatorDisplayName.trim() ? screen.creatorDisplayName.trim() : undefined) ||
+			creator
+		);
+	};
+
 	const screenColumns: ColumnsType<ScreenListItem> = [
 		{
 			title: "名称",
@@ -931,35 +976,10 @@ export default function ScreensPage() {
 			render: (_value, screen) => <ScreenPreviewName screen={screen} />,
 		},
 		{
-			title: "创建者",
-			dataIndex: "creatorName",
-			key: "creatorName",
-			width: "12%",
-			sorter: (left, right) => String(left.creatorName || "").localeCompare(String(right.creatorName || ""), "zh-CN"),
-			render: (_value, screen) => {
-				const creator = screen.creatorName || (screen.creatorId == null ? "—" : `用户 ${screen.creatorId}`);
-				return <span title={creator}>{creator}</span>;
-			},
-		},
-		{
-			title: "描述",
-			dataIndex: "description",
-			key: "description",
-			ellipsis: { showTitle: false },
-			responsive: ["xl"],
-			sorter: (left, right) => String(left.description || "").localeCompare(String(right.description || ""), "zh-CN"),
-			render: (_value, screen) => (
-				<span className="text-text-secondary" title={screen.description || "无描述"}>
-					{screen.description || "无描述"}
-				</span>
-			),
-		},
-		{
 			title: "有效密级",
 			dataIndex: "classification",
 			key: "classification",
 			width: "10%",
-			responsive: ["lg"],
 			sorter: (left, right) => String(left.classification || "").localeCompare(String(right.classification || "")),
 			render: (_value, screen) => (
 				<div
@@ -980,7 +1000,6 @@ export default function ScreensPage() {
 			dataIndex: "publishedVersionNo",
 			key: "published",
 			width: "10%",
-			responsive: ["lg"],
 			sorter: (left, right) => Number(left.publishedVersionNo || 0) - Number(right.publishedVersionNo || 0),
 			render: (_value, screen) => (
 				<span className="font-semibold text-text-primary">
@@ -989,11 +1008,41 @@ export default function ScreensPage() {
 			),
 		},
 		{
+			title: "描述",
+			dataIndex: "description",
+			key: "description",
+			ellipsis: { showTitle: false },
+			sorter: (left, right) => String(left.description || "").localeCompare(String(right.description || ""), "zh-CN"),
+			render: (_value, screen) => {
+				const rowPermissions = resolveScreenRowPermissions(screen);
+				return (
+					<span
+						className={`text-text-secondary ${rowPermissions.canEdit ? "cursor-pointer hover:text-brand" : ""}`}
+						title={screen.description || "无描述"}
+						onClick={rowPermissions.canEdit ? () => openDomainEditor(screen) : undefined}
+					>
+						{screen.description || "无描述"}
+					</span>
+				);
+			},
+		},
+		{
+			title: "创建者",
+			dataIndex: "creatorName",
+			key: "creatorName",
+			width: "12%",
+			sorter: (left, right) =>
+				resolveCreatorFullName(left).localeCompare(resolveCreatorFullName(right), "zh-CN"),
+			render: (_value, screen) => {
+				const creator = resolveCreatorFullName(screen);
+				return <span title={creator}>{creator}</span>;
+			},
+		},
+		{
 			title: "更新时间",
 			dataIndex: "updatedAt",
 			key: "updatedAt",
 			width: "15%",
-			responsive: ["xl"],
 			defaultSortOrder: "descend",
 			sorter: (left, right) => new Date(left.updatedAt || 0).getTime() - new Date(right.updatedAt || 0).getTime(),
 			render: (value?: string) => <span className="text-text-secondary">{formatDate(value)}</span>,
@@ -1265,6 +1314,15 @@ export default function ScreensPage() {
 							}
 							options={domainEditorOptions}
 							style={{ width: "100%" }}
+						/>
+					</div>
+					<div>
+						<div className="mb-1.5 text-xs font-medium text-text-secondary">描述</div>
+						<textarea
+							className="w-full min-h-[72px] border border-border-default rounded-md px-2.5 py-1.5 text-xs bg-surface-card text-text-primary focus:outline-none focus:border-brand"
+							value={descriptionEditorValue}
+							onChange={(event) => setDescriptionEditorValue(event.target.value)}
+							placeholder="请输入大屏业务描述"
 						/>
 					</div>
 				</div>

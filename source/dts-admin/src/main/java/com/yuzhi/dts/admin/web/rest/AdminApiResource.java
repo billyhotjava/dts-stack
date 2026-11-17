@@ -2325,18 +2325,30 @@ public class AdminApiResource {
         @RequestParam(required = false) String username,
         @RequestParam(required = false) String fullName,
         @RequestParam(required = false) String deptPath,
-        @RequestParam(required = false) Boolean inRole
+        @RequestParam(required = false) Boolean inRole,
+        @RequestParam(required = false) Boolean enabled
     ) {
         String canonical = stripRolePrefix(Objects.toString(name, ""));
-        Page<AdminUserService.RoleAssignmentUser> result = adminUserService.listRoleAssignmentUsers(
-            canonical,
-            page,
-            size,
-            username,
-            fullName,
-            deptPath,
-            inRole
-        );
+        Page<AdminUserService.RoleAssignmentUser> result = enabled == null
+            ? adminUserService.listRoleAssignmentUsers(
+                canonical,
+                page,
+                size,
+                username,
+                fullName,
+                deptPath,
+                inRole
+            )
+            : adminUserService.listRoleAssignmentUsers(
+                canonical,
+                page,
+                size,
+                username,
+                fullName,
+                deptPath,
+                inRole,
+                enabled
+            );
         PagedResultVM<AdminUserService.RoleAssignmentUser> body = new PagedResultVM<>(
             result.getContent(),
             result.getTotalElements(),

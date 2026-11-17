@@ -62,11 +62,27 @@ public class PlatformTrustedUserService {
             return user;
         }
         String username = identity.get().username();
+        String displayName = cleanDisplayName(identity.get().displayName());
         boolean superuser = identity.get().superuser();
         boolean dirty = false;
         if (username != null && !username.isBlank() && !username.equals(user.getPlatformUsername())) {
             user.setPlatformUsername(username.trim());
             dirty = true;
+        }
+        if (StringUtils.hasText(displayName)
+                && !displayName.equalsIgnoreCase(username)
+                && !displayName.equals(user.getFirstName())) {
+            user.setFirstName(displayName);
+            if (StringUtils.hasText(user.getLastName())) {
+                user.setLastName("");
+            }
+            dirty = true;
+        } else if (StringUtils.hasText(user.getFirstName())) {
+            String cleanedExisting = cleanDisplayName(user.getFirstName());
+            if (!cleanedExisting.equals(user.getFirstName())) {
+                user.setFirstName(cleanedExisting);
+                dirty = true;
+            }
         }
         if (user.isSuperuser() != superuser) {
             user.setSuperuser(superuser);
@@ -256,14 +272,80 @@ public class PlatformTrustedUserService {
 
     // New platform responses use an ASCII-safe encoded word; older responses remain valid.
     private static String decodeDisplayName(String value) {
-        if (value.startsWith("=?UTF-8?B?") && value.endsWith("?=")) {
+        return cleanDisplayName(value);
+    }
+
+    /**
+     * Decodes RFC 2047 {@code =?UTF-8?B?...?=} headers, URL-encoded UTF-8, and repairs
+     * historical ISO-8859-1 mojibake of UTF-8 Chinese display names.
+     */
+    public static String cleanDisplayName(String value) {
+        if (value == null) {
+            return "";
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return "";
+        }
+        if (trimmed.startsWith("=?UTF-8?B?") && trimmed.endsWith("?=")) {
             try {
-                return new String(Base64.getDecoder().decode(value.substring(10, value.length() - 2)), StandardCharsets.UTF_8);
+                return new String(
+                        Base64.getDecoder().decode(trimmed.substring(10, trimmed.length() - 2)),
+                        StandardCharsets.UTF_8).trim();
             } catch (IllegalArgumentException ex) {
                 return ""; // Malformed display metadata must not break authenticated requests.
             }
         }
-        return value;
+        if (trimmed.contains("%") && trimmed.matches("(?i).*%[0-9a-f]{2}.*")) {
+            try {
+                String urlDecoded = java.net.URLDecoder.decode(trimmed, StandardCharsets.UTF_8).trim();
+                if (!urlDecoded.isEmpty()) {
+                    trimmed = urlDecoded;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // keep original
+            }
+        }
+        if (looksLikeIso88591Utf8Mojibake(trimmed)) {
+            try {
+                java.nio.charset.CharsetDecoder decoder = StandardCharsets.UTF_8
+                        .newDecoder()
+                        .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+                String repaired = decoder.decode(
+                        java.nio.ByteBuffer.wrap(trimmed.getBytes(StandardCharsets.ISO_8859_1))).toString().trim();
+                if (!repaired.isEmpty() && containsCjk(repaired)) {
+                    return repaired;
+                }
+            } catch (java.nio.charset.CharacterCodingException ignored) {
+                // Not valid UTF-8 bytes; keep original
+            }
+        }
+        return trimmed;
+    }
+
+    private static boolean looksLikeIso88591Utf8Mojibake(String text) {
+        boolean hasLatin1High = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c > '\u00FF') {
+                return false;
+            }
+            if (c >= '\u0080') {
+                hasLatin1High = true;
+            }
+        }
+        return hasLatin1High;
+    }
+
+    private static boolean containsCjk(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '\u4E00' && c <= '\u9FFF') {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isSuperuser(String rolesHeader) {

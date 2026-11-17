@@ -98,3 +98,16 @@ it("ignores a slow previous log after the selected run changes", async () => {
 	expect(document.body.textContent).toContain("新运行日志");
 	expect(document.body.textContent).not.toContain("旧运行日志");
 });
+it("highlights the exact offending column when Addax dirty data reports varchar overflow", async () => {
+	const longValue = "长".repeat(512);
+	api.params = { entryKey: "INGESTION_TASK", ingestionTaskId: 13, executionId: 42 };
+	api.ingestion.mockResolvedValue({
+		log: [
+			`INSERT INTO public.ods_quality_measure_v2 (project_no, subsystem, measure_content) VALUES (?, ?, ?)`,
+			`ERROR StdoutPluginCollector - The dirty data: {"exception":"ERROR: value too long for type character varying(500)","record":[{"byteSize":11,"rawData":"XM-2026-C10","type":"STRING"},{"byteSize":5,"rawData":"试验分系统","type":"STRING"},{"byteSize":1024,"rawData":"${longValue}","type":"STRING"}]}`,
+		].join("\n"),
+	});
+	await render();
+	expect(document.body.textContent).toContain("报错列定位");
+	expect(document.body.textContent).toContain("第 3 列「measure_content」（字符长度 512，超过 character varying(500) 限制）");
+});

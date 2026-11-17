@@ -132,6 +132,10 @@ export function PreviewReadiness({ issues }: { issues: string[] }) {
 export function StrategyStep({ archive, onArchive }: { archive: File | null; onArchive: (file: File | null) => void }) {
 	return (
 		<div className="dmx-dbt-drop">
+			<div className="mb-2 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2 text-center text-sm font-medium text-red-700">
+				<span className="text-red-500">★</span>
+				<span className="text-center">非密模块禁止处理涉密数据</span>
+			</div>
 			<input
 				accept=".zip,application/zip"
 				aria-label="选择 dbt ZIP"

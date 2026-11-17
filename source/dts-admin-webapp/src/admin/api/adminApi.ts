@@ -308,7 +308,17 @@ export const adminApi = {
 	/**
 	 * status：院级状态（MDM 同步，0 禁用 / 1 可用）；enabled：账号状态（能否登录）。均为空时不过滤。
 	 */
-	getAdminUsers: (options?: { page?: number; size?: number; keyword?: string; status?: 0 | 1; enabled?: boolean }) =>
+	getAdminUsers: (options?: {
+		page?: number;
+		size?: number;
+		keyword?: string;
+		status?: 0 | 1;
+		enabled?: boolean;
+		fullName?: string;
+		deptCode?: string;
+		personSecurityLevel?: string;
+		role?: string;
+	}) =>
 		apiClient.get<PagedResult<AdminUser>>({
 			url: "/admin/users",
 			params: {
@@ -317,6 +327,10 @@ export const adminApi = {
 				keyword: options?.keyword,
 				status: options?.status,
 				enabled: options?.enabled,
+				fullName: options?.fullName,
+				deptCode: options?.deptCode,
+				personSecurityLevel: options?.personSecurityLevel,
+				role: options?.role,
 			},
 		}),
 
@@ -383,6 +397,7 @@ export const adminApi = {
 				fullName: query?.fullName,
 				deptPath: query?.deptPath,
 				inRole: query?.inRole,
+				enabled: query?.enabled,
 			},
 		}),
 

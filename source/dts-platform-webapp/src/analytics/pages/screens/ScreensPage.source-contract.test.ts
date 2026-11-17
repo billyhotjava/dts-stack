@@ -152,7 +152,10 @@ test("ScreensPage keeps the domain filter available without consuming table widt
 	assert.match(source, /data-testid="analytics-screen-domain-select"/);
 	assert.match(source, /className="[^"]*2xl:hidden[^"]*"/);
 	assert.match(source, /<aside className="hidden [^"]*2xl:block[^"]*"/);
-	assert.match(source, /responsive:\s*\["xl"\]/);
+	assert.match(
+		source,
+		/title:\s*"名称"[\s\S]*title:\s*"有效密级"[\s\S]*title:\s*"状态"[\s\S]*title:\s*"描述"[\s\S]*title:\s*"创建者"[\s\S]*title:\s*"更新时间"/,
+	);
 });
 
 test("ScreensPage limits the fixed action area and moves secondary actions into More", async () => {
@@ -199,11 +202,12 @@ test("ScreensPage lets managers change screen domain from the more menu", async 
 	const source = await readFile(screensPagePath, "utf8");
 
 	assert.match(source, /domainEditorScreen/);
+	assert.match(source, /修改描述/);
 	assert.match(source, /修改所属域/);
 	assert.match(source, /analyticsApi\.updateScreenDomain/);
 	assert.match(source, /setScreens\(\(prev\) =>/);
 	assert.match(source, /title="修改所属业务域"/);
-	assert.match(source, /数据域来自主题域管理；不选择时归入未归类。/);
+	assert.match(source, /descriptionEditorValue/);
 });
 
 test("ScreensPage more menu keeps page typography and visible hover states", async () => {

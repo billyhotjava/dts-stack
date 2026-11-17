@@ -653,6 +653,7 @@ export type ScreenListItem = {
 	updatedAt?: string;
 	creatorId?: number | string | null;
 	creatorName?: string | null;
+	creatorDisplayName?: string | null;
 	publishedVersionNo?: number | null;
 	publishedAt?: string | null;
 	canRead?: boolean;
@@ -1153,6 +1154,42 @@ export type ScreenVersionDiff = {
 	};
 };
 
+function sanitizeGrantText(raw: string | null | undefined): string | undefined {
+	const text = (raw || "").trim();
+	if (!text) return undefined;
+	if (text.startsWith("=?UTF-8?B?") && text.endsWith("?=")) {
+		try {
+			const binary = atob(text.slice(10, -2));
+			const bytes = new Uint8Array(binary.length);
+			for (let i = 0; i < binary.length; i++) {
+				bytes[i] = binary.charCodeAt(i);
+			}
+			const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
+			return decoded || undefined;
+		} catch {
+			return undefined;
+		}
+	}
+	let hasLatin1High = false;
+	for (let i = 0; i < text.length; i++) {
+		const code = text.charCodeAt(i);
+		if (code > 0xff) return text;
+		if (code >= 0x80) hasLatin1High = true;
+	}
+	if (hasLatin1High) {
+		try {
+			const bytes = new Uint8Array(text.length);
+			for (let i = 0; i < text.length; i++) {
+				bytes[i] = text.charCodeAt(i) & 0xff;
+			}
+			const repaired = new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
+			if (repaired) return repaired;
+		} catch {
+			// ignore
+		}
+	}
+	return text;
+}
 export type ScreenAclEntry = {
 	id?: number | string;
 	screenId?: number | string;
@@ -1978,14 +2015,21 @@ export const analyticsApi = {
 			`/bi/api/user/${encodeURIComponent(String(id))}`,
 		),
 	searchUsers: (query: string) => fetchJson<UserSearchItem[]>("/bi/api/user/search?q=" + encodeURIComponent(query)),
-	listPlatformUsers: async (keyword?: string): Promise<PlatformUser[]> => {
-		const params = keyword ? `?keyword=${encodeURIComponent(keyword)}` : "";
+	listPlatformUsers: async (keyword?: string, availableOnly?: boolean): Promise<PlatformUser[]> => {
+		const search = new URLSearchParams();
+		if (keyword) search.set("keyword", keyword);
+		if (availableOnly === false) search.set("availableOnly", "false");
+		const qs = search.toString();
+		const params = qs ? `?${qs}` : "";
 		const response = await apiFetch(`/api/directory/users${params}`, { method: "GET" }, true);
 		if (!response.ok) return [];
 		const body = await response.json();
 		// Platform returns { data: [...] } or raw array
-		const list = Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : [];
-		return list as PlatformUser[];
+		const list = (Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : []) as PlatformUser[];
+		return list.map((u) => ({
+			...u,
+			displayName: sanitizeGrantText(u.displayName) || u.displayName,
+		}));
 	},
 	listPlatformRoles: async (): Promise<PlatformRole[]> => {
 		const response = await apiFetch("/api/directory/roles", { method: "GET" }, true);
@@ -2515,8 +2559,11 @@ export const analyticsApi = {
 		fetchJson<Array<{ screenId: number; screenName: string; revision?: string | null; importedAt: string }>>(
 			`/bi/api/screens/import-sources/${encodeURIComponent(sourceKey)}`,
 		),
-	updateScreenDomain: (id: string | number, domainId?: string | null) =>
-		requestJson<ScreenDetail>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "PUT", { domainId: domainId || null }),
+	updateScreenDomain: (id: string | number, domainId?: string | null, description?: string | null) =>
+		requestJson<ScreenDetail>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "PUT", {
+			domainId: domainId || null,
+			...(description !== undefined ? { description: description || null } : {}),
+		}),
 	deleteScreen: (id: string | number) =>
 		requestJson<void>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "DELETE"),
 	getScreenAcl: async (id: string | number): Promise<ScreenAclEntry[]> => {
@@ -2541,7 +2588,7 @@ export const analyticsApi = {
 			screenId: id,
 			subjectType: (g.granteeType === "ROLE" ? "ROLE" : "USER") as ScreenAclEntry["subjectType"],
 			subjectId: g.granteeId || "",
-			subjectName: g.granteeName || g.displayName || g.granteeLabel,
+			subjectName: sanitizeGrantText(g.granteeName || g.displayName || g.granteeLabel),
 			subjectUsername: g.granteeUsername,
 			perm: (g.permission === "OWNER"
 				? "OWNER"
