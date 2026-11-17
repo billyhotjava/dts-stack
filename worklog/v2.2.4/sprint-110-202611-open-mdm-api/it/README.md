@@ -1,6 +1,6 @@
 # Sprint-110 集成验收证据
 
-状态：84.99 开发测试环境首轮联调已完成（2026-11-16），评审修复复测完成（2026-11-17，见文末）；T02 要求的 25.38 模拟现场验收尚未执行（25.38 当前关机）。
+状态：84.99 开发测试环境首轮联调已完成（2026-11-16），评审修复复测、T02 复测完成（2026-11-17）；84.99 已整体升级到 36cc36af5，所级数据管理员页面走查第 1～7 步通过（2026-11-17，见文末）；T02 要求的 25.38 模拟现场验收尚未执行（25.38 当前关机）。
 
 ## 本轮环境与版本
 
@@ -25,11 +25,11 @@
 |---|---|---|---|---|---|
 | IT-01 | 组织和部门接口 | PASS | PASS | PASS | PASS：链路、四种参数组合、`X-Data-As-Of`、`Cache-Control: no-store` 通过；2026-11-17 灌入带编码测试主数据后 4 个部门逐字段一致，含停用部门和上级缺失部门（`parentCode` 输出院方原值，见下方 T02 复测） |
 | IT-02 | 用户接口 | PASS | PASS | PASS | PASS：2026-11-17 修正人员来源（T02）后，5 个院方人员和 1 个本地人员逐字段一致；停用、兼职（数组/字符串）、密级 0/1/2/越界/缺省全部覆盖；身份证号不返回；内置管理员账号不导出 |
-| IT-03 | 页面开通与令牌作废 | PASS | PASS | PASS | PARTIAL：接口层新建、发令牌（只显示一次、`no-store`、详情不回显明文）、授权、白名单、作废、停用、启用全部通过；页面走查未完成：原设计只有运维管理员能看到“外部应用”页签，测试账号 xiezm（所级数据管理员）看不到；用户确认应开放给所级管理员，已修改 |
+| IT-03 | 页面开通与令牌作废 | PASS | PASS | PASS | PASS：接口层新建、发令牌（只显示一次、`no-store`、详情不回显明文）、授权、白名单、作废、停用、启用全部通过；权限放宽到所级管理员（36cc36af5）后，xiezm（所级数据管理员）在页面上完成第 1～7 步并作废令牌（见文末“整体升级与页面走查”）；四态截图、Chrome 95 回归未做 |
 | IT-04 | IP 白名单与可选上限 | PASS | PASS | PASS | PASS |
 | IT-05 | 错误码 | PASS | PASS | PASS | PASS：401/403/400/404/405/429 实测通过；2026-11-17 清空快照后重启 dataservice，启动后第 11 秒返回 503 `SERVICE_UNAVAILABLE`，第 20 秒首次同步完成后返回 200 |
 | IT-06 | admin/platform 停机时可用 | PASS | PASS | PASS | PASS |
-| IT-07 | 审计补送 | PASS | PASS | PASS | PARTIAL：停机期间的调用审计恢复后全部送达，分类为“外部应用”；审计时间问题已于 55eb6dc9b 修复并复测通过；审计页面展示未走查 |
+| IT-07 | 审计补送 | PASS | PASS | PASS | PARTIAL：停机期间的调用审计恢复后全部送达，分类为“外部应用”；审计时间问题已于 55eb6dc9b 修复并复测通过；页面走查的管理操作以真实操作人 xiezm 进入 admin 审计（数据库核对）；admin 审计页面展示未走查（需要审计员账号） |
 
 自动化脚本与输出：`evidence-20261116-84.99/`（`it-s110-{a,b,c}.sh` 与 `it-phase-{a,b,c}.log`；外网出口 IP 已打码）。
 
@@ -88,7 +88,8 @@
 
 ## 尚未完成
 
-- 页面走查（F3 第 1～7 步）、审计页面展示：2026-11-17 权限放宽到所级管理员后，用所级数据管理员 xiezm 走查。
+- admin 审计页面展示（需要安全审计员账号登录 biadmin 查看“外部应用”分类）。
+- F3/T04 四态截图（空、加载、出错、有数据）和 Chrome 95 回归。
 - T02 规定的 25.38 模拟现场正式验收。
 
 ## 2026-11-17 评审修复复测（84.99）
@@ -136,3 +137,54 @@
 - 本轮管理操作仍用测试身份 `it-s110-probe`，新增 3 条被拒审计（启用、发令牌、停用），未删除。
 
 本机：admin 相关单测和 PostgreSQL 测试 115 项通过（含新增 `OpenMdmExportSourcePostgresIT` 3 项，用完整 `master.xml` 在空库迁移）；Testcontainers 镜像统一为 `postgres:17.6`（8d77bc29c）后 ingestion 31 项通过，platform 190 项中 144 项通过，46 项失败在 12 个类，原因是测试本身的表结构/Bean/数据问题，与镜像版本和本次改动无关，另一个 17.4 的运行中也是同样错误。
+
+## 2026-11-17 整体升级与页面走查（84.99）
+
+用户确认由本会话按 36cc36af5 整体升级 84.99（同时带上 F2、F3 模型建设和 S110 的改动），然后用 xiezm 做页面走查。
+
+| 项目 | 值 |
+|---|---|
+| 源码 SHA | `36cc36af5`（干净克隆 `--reference` 正式构建，`DTS_BUILD_EXPECTED_SHA` 校验通过；构建前补导入离线依赖 `en_core_web_md-3.7.1`，sha 校验通过） |
+| 运行文件包 | `/var/tmp/dts-release/s110f-runtime-36cc36af5.tar.gz`（`--pack --legacy --no-images`，与镜像构建同一 `DTS_BUILD_TIMESTAMP=20261117100357`），sha256 `91815dfc9bb39cd8918dd95a5faec599252497403af851ccdb5ec184dd44b63f`；镜像预先加载，不是完整离线首装包 |
+| dts-admin:1.0.0 | `sha256:e9c61833d67cd5252e94b59710bb2e4a02c436efd59e1cb0080aa5f618793e16` |
+| dts-platform:1.0.0 | `sha256:58488fbcbb9866695992cb852223fbeafb644f5db0b3bcf56d43cacad03a1728` |
+| dts-ingestion:1.0.0 | `sha256:2f93b02594b9c7ff15cf21afa23a2fb79f7d5d22999b45fc8b5a86cd3eb0ef9f` |
+| dts-dataservice:1.0.0 | `sha256:65d31a43b581507f44d86dafbba58e2ebd173ad7b8663145801450d8e07849c8` |
+| dts-platform-webapp:1.0.0 | `sha256:8d9db789f070945d74c1515d7befe140895c34c1c7e681caaed35785138d1f0c` |
+| dts-dbt:1.10.0 | `sha256:714325b433ac5e5c4a0f36f63892d90e299bee0e3fb962e9169a0b067be5520c` |
+| dts-airflow-om:2.9.3-om | `sha256:d871b8e65969c04faa90bf88cf5886acf8ce40af7c7c2efb4f3acef017fa2aff` |
+| dts-admin-webapp:1.0.0 | `sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec`（96361d08d 之后没有源码改动，未重建） |
+| 镜像标签 | 上面 7 个重建镜像的 `org.opencontainers.image.revision` 均为 `36cc36af5` |
+| 升级方式 | `bin/dts-upgrade-lite plan` 后 `apply --yes`（`--target /data/dts-stack --source/--images-dir/--extra-dir` 指向解压的运行文件包）；预览风险清单 0 行、`.env` 与 compose 无差异、PG 17→17；运行文件新增 5、备份后更新 8、保留现场 19 |
+| 预览/升级记录 | `/data/dts-stack/logs/upgrade-lite-20261117-101037`（plan）、`/data/dts-stack/logs/upgrade-lite-20261117-101059`（apply，PG 冷备份在 `backup/services/dts-pg/data`） |
+| 回滚镜像 | `*:rollback-20261117-pre36cc`（admin、platform、platform-webapp、ingestion、dbt、airflow-om）；dataservice 用 `dts-dataservice:rollback-20261117-55eb6dc9b` |
+
+### 升级中遇到的问题：platform 迁移要求先结束运行中的模型运行
+
+apply 在启动阶段失败：dts-platform 迁移 `20261116_20_model_run_plan.xml::20261117_23_model_output_claim` 的前置条件要求“没有占用中的业务运行”（`operational_active_claim_key` 为空），84.99 上有 1 条，platform 反复重启，platform-webapp 因依赖未就绪没有启动；changeset 20～22 已执行。
+
+- 占用来自 2026-11-10 的一组运行（`pipeline_run_group_id=df0cfbec-3101-315f-a915-4072a454898f`，模型 `biz_dwd_patent_register`，8 条均为 `QUEUED`）。它在 Airflow 中没有任何运行记录；派发记录状态 `UNKNOWN`，错误码 `MODEL_OPERATIONAL_DISPATCH_RECOVERY_FAILED`，旧版本一直在重试恢复，到停机为止都失败。
+- 经用户确认，按产品“取消运行”的同一逻辑（`PlanOperationalRunRepository.finalizeCancelled`）结束：8 条运行改为 `CANCELLED`、消息 `MODEL_RUN_CANCELLED`、清空占用；派发记录改为 `FAILED`、错误码 `MODEL_RUN_CANCELLED`。新列 `operational_output_claim_key` 当时还没建，所以未写。修改前的行导出在 84.99 `/var/tmp/dts-release/drain-20261117/`（`SHA256SUMS` 同目录）。
+- 之后 platform 在下一轮启动中执行完 changeset 23～26（10:30:55）并健康；手工启动 platform-webapp。apply 因中途退出没有执行 `postcheck`，手工补做：三个 Airflow 容器以 uid 50000 导入 `dts_runtime.dbt_task_factory` 成功；compose 中只有 3 个一次性初始化容器未运行（均以 0 退出）；`bi`、`biadmin` 入口 200，开放接口不带令牌 401。
+- **给 F2/F3 的提醒**：这个前置条件在 F3 升级预览（`it/f3-modeling/arm64-closeout-20261117`）中没有体现，预览风险清单为 0 行；25.38 和现场升级前需要先查 `select count(*) from modeling_pipeline_run where run_purpose='OPERATIONAL_RUN' and operational_active_claim_key is not null`，不为 0 时先在页面上取消或等运行结束。是否把它加进 `dts-upgrade-lite plan` 的风险检查，由 F2/F3 决定。
+
+### 页面走查（xiezm，所级数据管理员 `ROLE_INST_DATA_OWNER`）
+
+脚本 `evidence-20261117-84.99/walk-f3/walk-f3.cjs`（Playwright，从本机经 84.99 的域名访问；密码只从环境变量传入，未写入任何文件；发放的令牌只写到本机临时文件，截图前做了模糊，用完已删除）。截图在同目录。
+
+| 步骤 | 结果 | 截图 |
+|---|---|---|
+| 修改前 | xiezm 只看到“我的令牌”页签 | `00-before-fix-no-external-apps-tab.png` |
+| 1 打开数据服务中心 → 访问令牌 → 外部应用 | PASS：xiezm 看到“我的令牌”“外部应用”两个页签 | `01-external-apps-tab.png` |
+| 2 新建外部应用 `it110walk` | PASS：201，保存后自动打开详情抽屉，创建人 xiezm | `02-create-form.png`、`03-created-detail-drawer.png` |
+| 3 接口授权（部门、人员） | PASS：200，“接口授权已保存” | `04-grants.png` |
+| 4 IP 白名单 `192.168.32.1` | PASS：200（升级时 `dts-core` 网络重建，Traefik 看到的来源地址从 192.168.16.1 变为网关 192.168.32.1） | `05-ip-allowlist.png` |
+| 5 发放令牌（365 天） | PASS：201，弹窗“只显示这一次”，关闭后列表只显示尾号 | `06-token-shown-once-blurred.png`、`07-token-list.png` |
+| 6 第三方调用 | PASS：在 84.99 上用该令牌调用 `/openapi/mdm/v1/depts`、`/users` 均 200 | — |
+| 7 调用统计 | PASS：抽屉“调用统计”显示当日部门 1 次、人员 1 次、失败 0；列表“今日调用”为 2，与 `ds_call_counter_daily` 一致 | `08-call-stats.png`、`09-list-today-calls.png` |
+| 收尾：作废令牌 | PASS：页面作废成功，`ds_app_token.revoked_by=xiezm`；应用 `it110walk` 保持启用、无有效令牌 | `10-token-revoked.png` |
+
+审计核对（admin `audit_entry`，`source_system=dataservice`、`module_name=外部应用`）：新建、授权、白名单、发放令牌、作废均以真实操作人 `xiezm` 记录，结果 SUCCESS；两次开放接口调用记为“S110走查应用 调用 mdm.depts / mdm.users”（`_system:open-api`，来源 192.168.32.1）。另有 2 条 10:32 的“未识别的调用方”失败记录，是升级后不带令牌的探测请求。走查脚本的第 3、4 步因定位问题重跑过，所以授权和白名单各有 2～3 条重复的保存记录。
+
+四个阶段：源码/测试 PASS（本机单测，见前几节）；正式构建/运行文件包 PASS；容器部署 PASS（中途按上文处理迁移前置条件）；真实页面验收：F3 第 1～7 步 PASS，四态截图、Chrome 95、admin 审计页面未做。
+
