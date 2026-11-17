@@ -5,7 +5,7 @@
 | [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F1 协议差距界面补齐与评审](sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md) | 基于现有UI交付静态原型并共同评审，后台不开始 | 13 Story / 147 Task | IN_PROGRESS，待共同评审 |
 | [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F2 数据集成完善与稳定性治理](sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md) | 数据集成可靠性、模块独立与来源联调；已补另一session实施交接，未开始产品实现 | 14 Story / 57 Task | DRAFT，必要规则/容量按切片落实 |
 | [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F3 数据建模完善与模块解耦](sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md) | 独立生命周期+dbt可视化/离线ELT加工；新增20项仅设计 | 15 Story / 57 Task | DRAFT，产品未实施 |
-| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F4 模型工作台界面优化与重构](sprint-109-202611-protocol-ui-review/features/F4-模型工作台界面优化与重构/README.md) | 维度建模列表与模型详情页布局、操作收敛和批量操作，产品与F1原型统一；删除/归档/退役合一，前置修复归档检查；方案待评审 | 5 Story / 15 Task | IN_PROGRESS |
+| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F4 模型工作台界面优化与重构](sprint-109-202611-protocol-ui-review/features/F4-模型工作台界面优化与重构/README.md) | 维度建模列表与模型详情页布局、操作收敛和批量操作，产品与F1原型统一；删除改为真删除并清理旧归档状态（T05待实施）；方案待评审 | 5 Story / 16 Task | IN_PROGRESS |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F1 dts-admin 组织人员内部接口](sprint-110-202611-open-mdm-api/features/F1-admin主数据内部接口/README.md) | admin 按接入指南字段输出内部导出接口，换算规则只在 admin 实现 | 3 Task | IN_PROGRESS |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F2 dts-dataservice 服务骨架与交付](sprint-110-202611-open-mdm-api/features/F2-dataservice服务骨架与交付/README.md) | 独立服务、独立库，只依赖 dts-pg，进入交付和升级 | 2 Task | IN_PROGRESS |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F3 外部应用接入控制](sprint-110-202611-open-mdm-api/features/F3-外部应用接入控制/README.md) | 外部应用、令牌、接口授权、IP、限额、审计补送 | 4 Task | IN_PROGRESS |
@@ -15,7 +15,7 @@
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
 
-Sprint109累计：4 Feature、47 Story、276 Task（含2026-11-17新增F4的5 Story/15 Task）；F2累计57 Task全部DRAFT，原51项及S12编号不变，F1原任务和Jira状态不变。完整累计待办不等于已承诺时间盒范围；首批优先增量、取消与恢复，后续按容量选择，外部系统分别取得条件再联调。正式产品测试、构建/包、部署和真实业务验收均未执行。
+Sprint109累计：4 Feature、47 Story、277 Task（含2026-11-17新增F4的5 Story/16 Task）；F2累计57 Task全部DRAFT，原51项及S12编号不变，F1原任务和Jira状态不变。完整累计待办不等于已承诺时间盒范围；首批优先增量、取消与恢复，后续按容量选择，外部系统分别取得条件再联调。正式产品测试、构建/包、部署和真实业务验收均未执行。
 
 2026-11-14：F2新增S12三项承接状态事实、物理目标绑定与隔离验证；接入提交与质量/资产/模型发布分开，交付按实际切片判断前置。用户安排另一session实施F2，本session后续聚焦模型；详见F2实施交接。
 
