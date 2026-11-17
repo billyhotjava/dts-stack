@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Durable cleanup also covers DAGs belonging to models removed by the upgrade migration. */
 @Service
@@ -22,7 +23,9 @@ public class ModelDeletedDagCleanupService {
         this.dags=dags;
     }
 
+    // Platform connections run with auto-commit off; without a transaction the ledger delete/retry update is discarded.
     @Scheduled(fixedDelayString="${dts.modeling.deleted-dag-cleanup-delay-ms:10000}")
+    @Transactional
     public void cleanup() {
         var pending=jdbc.query("""
             select dag_id from modeling_deleted_plan_dag where attempts<10 and next_attempt_at<=current_timestamp

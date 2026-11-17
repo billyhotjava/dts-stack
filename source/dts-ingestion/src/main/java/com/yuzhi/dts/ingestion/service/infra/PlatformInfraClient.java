@@ -64,7 +64,7 @@ public class PlatformInfraClient {
         applyServiceHeaders(headers);
         JsonNode body=restTemplate.exchange(buildUri("/internal/modeling/model-specs/existence"),HttpMethod.POST,
             new HttpEntity<>(Map.of("modelSpecIds",ids),headers),JsonNode.class).getBody();
-        if (body==null || body.path("status").asInt(-1)!=0 || !body.path("data").isArray()) {
+        if (body==null || body.path("status").asInt(-1)!=200 || !body.path("data").isArray()) {
             throw new IllegalStateException("MODEL_EXISTENCE_RESPONSE_INVALID");
         }
         var existing=new java.util.HashSet<UUID>();

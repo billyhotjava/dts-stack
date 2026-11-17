@@ -44,4 +44,10 @@ class DeletedModelTaskArtifactCleanupTest {
         verify(jdbc,never()).update(contains("attempts=case"),anyBoolean(),anyString(),anyLong());
         verify(jdbc,never()).update("delete from ingestion_deleted_task_artifact where task_id=?",7L);
     }
+    @Test void oldPlatformRejectionDuringIngestionFirstUpgradeIsRetriedButOtherClientErrorsAreNot() {
+        org.assertj.core.api.Assertions.assertThat(DeletedModelTaskArtifactCleanup.transientFailure(
+            org.springframework.web.client.HttpClientErrorException.create(org.springframework.http.HttpStatus.UNAUTHORIZED,"Unauthorized",null,null,null))).isTrue();
+        org.assertj.core.api.Assertions.assertThat(DeletedModelTaskArtifactCleanup.transientFailure(
+            org.springframework.web.client.HttpClientErrorException.create(org.springframework.http.HttpStatus.BAD_REQUEST,"Bad Request",null,null,null))).isFalse();
+    }
 }

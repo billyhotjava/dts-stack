@@ -67,8 +67,11 @@ public class DeletedModelTaskArtifactCleanup {
     static boolean transientFailure(Throwable failure) {
         for (Throwable cause=failure;cause!=null;cause=cause.getCause()) {
             if (cause instanceof ResourceAccessException || cause instanceof HttpServerErrorException) return true;
-            // During ingestion-first upgrade the new platform callback/existence route may not be deployed yet.
-            if (cause instanceof HttpClientErrorException http && (http.getStatusCode().value()==404 || http.getStatusCode().value()==429)) return true;
+            // During ingestion-first upgrade the old platform rejects the not-yet-deployed callback/existence route (401/404).
+            if (cause instanceof HttpClientErrorException http) {
+                int status=http.getStatusCode().value();
+                if (status==401 || status==404 || status==429) return true;
+            }
         }
         return false;
     }

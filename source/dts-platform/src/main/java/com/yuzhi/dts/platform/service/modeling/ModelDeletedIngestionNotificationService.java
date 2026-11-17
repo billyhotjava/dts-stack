@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.HttpServerErrorException;
 
@@ -20,7 +21,9 @@ public class ModelDeletedIngestionNotificationService {
         this.jdbc=jdbc;
         this.ingestion=ingestion;
     }
+    // Platform connections run with auto-commit off; without a transaction the ledger delete/retry update is discarded.
     @Scheduled(fixedDelayString="${dts.modeling.deleted-model-notification-delay-ms:10000}")
+    @Transactional
     public void notifyDeletedModels() {
         var pending=jdbc.query("select model_spec_id from modeling_deleted_model_notice where attempts<10 and next_attempt_at<=current_timestamp order by created_at,model_spec_id limit 10",
             (row,n)->row.getObject(1,UUID.class));

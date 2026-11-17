@@ -41,4 +41,14 @@
   ]]></sql>
   <rollback><sql>do $$ begin raise exception 'Archived ingestion task cleanup is irreversible; restore the verified full database and DAG backup'; end $$;</sql></rollback>
  </changeSet>
+ <changeSet id="20261118-01-retry-upgrade-window-rejections" author="platform" dbms="postgresql">
+  <comment>Ingestion upgrades before platform; the old platform answered the new callback routes with 401 and the earlier code stopped retrying. Give only those ledger rows a fresh retry budget.</comment>
+  <sql><![CDATA[
+   update ingestion_deleted_task_artifact set attempts=0,next_attempt_at=current_timestamp
+    where attempts>=10 and last_error like '401 Unauthorized%';
+   update ingestion_model_deletion set attempts=0,next_attempt_at=current_timestamp
+    where attempts>=10 and last_error like '401 Unauthorized%';
+  ]]></sql>
+  <rollback/>
+ </changeSet>
 </databaseChangeLog>

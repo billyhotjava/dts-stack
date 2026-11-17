@@ -29,8 +29,8 @@ class PlatformModelExistenceClientTest {
         UUID model=UUID.randomUUID();
         server.expect(requestTo(url)).andExpect(method(HttpMethod.POST)).andExpect(header("X-DTS-Service","dts-ingestion"))
             .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
-        server.expect(requestTo(url)).andRespond(withSuccess("{\"status\":0}",MediaType.APPLICATION_JSON));
-        server.expect(requestTo(url)).andRespond(withSuccess("{\"status\":0,\"data\":[]}",MediaType.APPLICATION_JSON));
+        server.expect(requestTo(url)).andRespond(withSuccess("{\"status\":200}",MediaType.APPLICATION_JSON));
+        server.expect(requestTo(url)).andRespond(withSuccess("{\"status\":200,\"data\":[]}",MediaType.APPLICATION_JSON));
         assertThatThrownBy(()->client.existingModelIds(List.of(model))).isInstanceOf(org.springframework.web.client.HttpServerErrorException.class);
         assertThatThrownBy(()->client.existingModelIds(List.of(model))).hasMessage("MODEL_EXISTENCE_RESPONSE_INVALID");
         assertThat(client.existingModelIds(List.of(model))).isEmpty();
