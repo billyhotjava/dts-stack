@@ -1,0 +1,52 @@
+== images: dts-admin:1.0.0 sha256:c60fa21590978c6c2e73ca68979ec8aa7e4cc6cffc7fe77febf27f3c1c3b4ed1 | dts-dataservice:1.0.0 sha256:edbdd871f08cee3d622b5c6c590fb1dbebd3aaa9d7cf25407a90afc3fbf669b6
+PASS MDM receive accepted (200)
+FAIL 5 persons applied expected=5 actual=0
+admin organization_node (deptCode | parent_code | mdm_parent_code | status):
+IT110|<null>|90|1
+IT11001|IT110|IT110|1
+IT11002|IT110|IT110|0
+IT11003|<null>|IT119|1
+PASS orphan dept keeps MDM parent (IT119)
+admin_keycloak_user (username | person_code | level | mdm_enabled):
+it110u01|it110u01|GENERAL|1
+it110u02|it110u02|IMPORTANT|0
+it110u03|it110u03|CORE|1
+it110u04|it110u04|CORE|1
+it110u05|it110u05|GENERAL|1
+PASS dataservice snapshot has the 5 persons (5)
+FAIL no security-level-unknown log
+PASS enable test app (200)
+PASS GET depts (200)
+PASS GET users (200)
+PASS dept IT110 all 10 fields
+PASS dept IT11001 all 10 fields
+PASS dept IT11002 all 10 fields
+PASS dept IT11003 all 10 fields
+PASS user it110u01 all 11 fields
+PASS user it110u02 all 11 fields
+PASS user it110u03 all 11 fields
+PASS user it110u04 all 11 fields
+PASS user it110u05 all 11 fields
+PASS user xiezm all 9 fields
+PASS identity numbers never returned
+field-compare bad=0
+PASS filter status=0&orgCode=IT110 (200)
+PASS filter returns only the disabled test person (it110u02)
+== first deploy: empty snapshot answers 503 until the first sync (about 15s after start)
+  t=11s 503 body: {"status":-1,"code":"SERVICE_UNAVAILABLE","message":"服务暂不可用，请稍后重试","data":null}
+PASS 503 before the first sync (t=11s)
+PASS 200 after the first sync (t=20s)
+PASS snapshot rebuilt (5)
+PASS disable test app (200)
+== RESULT pass=12 fail=2 (field comparison counted separately above)
+
+== 复核（2026-11-17 03:05，脚本两项 FAIL 为脚本按时间筛选的时区错误，已在 it-s110-e.sh 中改为按记录 id / 相对时间）
+person_import_record（person_code|status|source_type|created_date(UTC，无时区)|院方 securityLevel 原值）:
+it110u01|SUCCESS|MDM|2026-11-16 19:00:36.009504|0
+it110u02|SUCCESS|MDM|2026-11-16 19:00:36.155886|1
+it110u03|SUCCESS|MDM|2026-11-16 19:00:36.255659|2
+it110u04|SUCCESS|MDM|2026-11-16 19:00:36.349379|3
+it110u05|SUCCESS|MDM|2026-11-16 19:00:36.43919|
+admin 日志（每次导出一行）:
+2026-11-17T03:04:59.837+08:00  WARN ... OpenMdmExportService : open-mdm.export.user.security-level-unknown count=1 output=0 samples=[it110u04=3]
+2026-11-17T03:05:28.868+08:00  WARN ... OpenMdmExportService : open-mdm.export.user.security-level-unknown count=1 output=0 samples=[it110u04=3]
