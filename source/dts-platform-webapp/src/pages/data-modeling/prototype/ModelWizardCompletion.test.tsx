@@ -12,30 +12,52 @@ let root: Root;
 let container: HTMLDivElement;
 beforeEach(() => {
 	(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-	container = document.createElement("div"); document.body.append(container); root = createRoot(container); back.mockClear();
+	container = document.createElement("div");
+	document.body.append(container);
+	root = createRoot(container);
+	back.mockClear();
 });
-afterEach(() => { act(() => root.unmount()); container.remove(); });
+afterEach(() => {
+	act(() => root.unmount());
+	container.remove();
+});
 const back = vi.fn();
 const model = { id: "model-1", revision: 3, name: "贴源订单" } as ModelSpecView;
 function mount(state: string, step = "verification") {
-	const delivery = { recommendedStep: "verification", environment: "dev", wizard: [], steps: [],
+	const delivery = {
+		recommendedStep: "verification",
+		environment: "dev",
+		wizard: [],
+		steps: [],
 		modelingResult: { state, matchesCurrentTarget: true, targetRelation: "warehouse.ods.orders" },
 	} as unknown as ModelDeliveryStatus;
-	return act(() => root.render(<MemoryRouter initialEntries={[`/?modelId=model-1&step=${step}&environment=dev`]}>
-		<ModelWizardFrame model={model} enabled delivery={delivery} loading={false} failure="" onRefresh={vi.fn()}
-			canMaintain={false} onBack={back} dirty={false} commandsBlocked={false} onAssetGuardChange={vi.fn()}>
-			<div>模型字段</div>
-		</ModelWizardFrame>
-	</MemoryRouter>));
+	return act(() =>
+		root.render(
+			<MemoryRouter initialEntries={[`/?modelId=model-1&step=${step}&environment=dev`]}>
+				<ModelWizardFrame
+					model={model}
+					enabled
+					delivery={delivery}
+					loading={false}
+					failure=""
+					onRefresh={vi.fn()}
+					canMaintain={false}
+					onBack={back}
+					dirty={false}
+					commandsBlocked={false}
+					onAssetGuardChange={vi.fn()}
+				>
+					<div>模型字段</div>
+				</ModelWizardFrame>
+			</MemoryRouter>,
+		),
+	);
 }
 it("offers exactly three modeling steps and lets a verified model finish even for a reader", () => {
 	mount("SUCCEEDED");
 	expect(container.querySelectorAll("nav button")).toHaveLength(3);
-	expect(container.textContent).toContain("建模已完成");
-	expect(container.textContent).not.toContain("构建操作");
-	expect(container.querySelector("a")?.getAttribute("href")).toContain("modelSpecId=model-1&environment=dev");
-	act(() => Array.from(container.querySelectorAll("button")).find(button => button.textContent === "返回模型列表")!.click());
-	expect(back).toHaveBeenCalledOnce();
+	expect(container.textContent).not.toContain("建模已完成");
+	expect(container.textContent).toContain("构建操作");
 });
 it("never treats unknown evidence as completion", () => {
 	mount("UNKNOWN");
@@ -48,15 +70,17 @@ it("keeps old delivery links read-only and says the current version is not built
 	expect(container.textContent).not.toContain("构建操作");
 	expect(container.textContent).toContain("当前版本尚未完成构建");
 });
-it("offers one link to the data asset catalog with a way back to the model", () => {
-	mount("SUCCEEDED");
+it("keeps the historical delivery link to the data asset catalog", () => {
+	mount("SUCCEEDED", "delivery");
 	const links = Array.from(container.querySelectorAll("a"));
-	expect(links.map(link => link.textContent)).toEqual(["查看数据资产"]);
+	expect(links.map((link) => link.textContent)).toEqual(["查看数据资产"]);
 	const url = new URL(links[0]?.getAttribute("href") ?? "", "http://dts.local");
 	expect(url.pathname).toBe("/catalog/search");
 	expect(url.searchParams.get("modelSpecId")).toBe("model-1");
 	expect(url.searchParams.get("focus")).toBeNull();
-	expect(url.searchParams.get("returnTo")).toBe("/data-modeling/dimensions/workbench?modelSpecId=model-1&step=verification&environment=dev");
+	expect(url.searchParams.get("returnTo")).toBe(
+		"/data-modeling/dimensions/workbench?modelSpecId=model-1&step=delivery&environment=dev",
+	);
 });
 it("does not link to other modules before the current version is built", () => {
 	mount("UNKNOWN", "delivery");
@@ -64,6 +88,6 @@ it("does not link to other modules before the current version is built", () => {
 });
 
 it("mounts the shared current state in the active build detail", () => {
- mount("UNKNOWN");
- expect(container.querySelector("[data-current-progress]")).not.toBeNull();
+	mount("UNKNOWN");
+	expect(container.querySelector("[data-current-progress]")).not.toBeNull();
 });

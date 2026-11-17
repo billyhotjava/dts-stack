@@ -1,10 +1,5 @@
 import api from "@/api/apiClient";
-import type {
-	MaterializationPlanPreview,
-	MaterializationPlanStrategy,
-	ReleaseCandidateCommandResult,
-	ReleaseCandidateLifecycleAction,
-} from "./modelSpecApi";
+import type { ReleaseCandidateCommandResult, ReleaseCandidateLifecycleAction } from "./modelSpecApi";
 
 export type ImportDeliveryRow = {
 	uniqueId: string;
@@ -70,25 +65,6 @@ export const getImportDeliveryHistory = (planId: string) =>
 	api.get<ImportDeliveryHistory[]>({
 		url: `${base}/delivery-history`,
 		params: { planId },
-		_skipErrorToast: true,
-	} as any);
-export const startImportDeliveryBuild = (
-	runId: string,
-	modelSpecIds: string[],
-	plan: MaterializationPlanPreview,
-	idempotencyKey: string,
-	reason: string,
-) =>
-	api.post<ReleaseCandidateCommandResult>({
-		url: `${base}/${encodeURIComponent(runId)}/delivery/build`,
-		data: {
-			modelSpecIds,
-			environment: plan.environment,
-			planChecksum: plan.planChecksum,
-			strategy: plan.strategy as MaterializationPlanStrategy,
-			idempotencyKey,
-			reason,
-		},
 		_skipErrorToast: true,
 	} as any);
 export const commandImportDelivery = (

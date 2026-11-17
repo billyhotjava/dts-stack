@@ -27,9 +27,9 @@ public class ModelRunInputReceiptService {
     }
 
     public void verify(UUID group) {
-        var stored=plans.findByGroup(group);
-        if (stored.isEmpty() || stored.orElseThrow().request().mode()==ModelRunPlanContract.Mode.TRIAL) return;
-        var plan=stored.orElseThrow();
+        var plan=plans.findByGroup(group).orElseThrow(() -> new PlanExecutionException(
+            "MODEL_RUN_PLAN_REQUIRED", "运行必须绑定已确认的运行计划", PlanExecutionException.Kind.CONFLICT));
+        if (plan.request().mode()==ModelRunPlanContract.Mode.TRIAL) return;
         var path=projects.resolveRunArtifactDirectory(group).resolve("input_receipt.json");
         require(!Files.isSymbolicLink(path) && Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS));
         JsonNode receipt;

@@ -42,10 +42,18 @@ group2=10000000-0000-4000-8000-000000000002
 checksum="$(printf 'a%.0s' {1..64})"
 project="${FIXTURE_ROOT}/project/.dts-scoped-runs/candidate-${checksum}"
 mkdir -p "$project/target" "${FIXTURE_ROOT}/profiles/${lease}"
-printf 'name: fixture\n' > "$project/dbt_project.yml"
+printf 'name: fixture\nvars:\n  dts_structure_build:\n    purpose: STRUCTURE_BUILD\n    schemaVersion: 1\n    mode: CREATE_ONLY\n' > "$project/dbt_project.yml"
+checksum="$(python3 - "$project/dbt_project.yml" <<'PY_CHECKSUM'
+import hashlib, pathlib, sys
+print(hashlib.sha256(b'dbt_project.yml\0'+pathlib.Path(sys.argv[1]).read_bytes()+b'\0').hexdigest())
+PY_CHECKSUM
+)"
+verified_project="${FIXTURE_ROOT}/project/.dts-scoped-runs/candidate-${checksum}"
+mv "$project" "$verified_project"
+project="$verified_project"
 printf '{}\n' > "${FIXTURE_ROOT}/profiles/${lease}/profiles.yml"
 printf 'old-artifact\n' > "$project/target/run_results.json"
-PATH="${FIXTURE_ROOT}/bin:$PATH" sh "${FIXTURE_ROOT}/wrapper.sh" build "$lease" "$checksum" dev model_a "${FIXTURE_ROOT}/profiles" "$group1"
+PATH="${FIXTURE_ROOT}/bin:$PATH" sh "${FIXTURE_ROOT}/wrapper.sh" run-empty "$lease" "$checksum" dev model_a "${FIXTURE_ROOT}/profiles" "$group1" 3600 4
 test -f "${FIXTURE_ROOT}/project/.dts-run-artifacts/${group1}/target/run_results.json"
 test -f "${FIXTURE_ROOT}/project/.dts-run-artifacts/${group1}/logs/dbt.log"
 grep -q old-artifact "$project/target/run_results.json"
@@ -53,7 +61,7 @@ grep -q old-artifact "$project/target/run_results.json"
 mkdir -p "${FIXTURE_ROOT}/project/.dts-run-artifacts/${group2}/target"
 printf 'stale-retry\n' > "${FIXTURE_ROOT}/project/.dts-run-artifacts/${group2}/target/run_results.json"
 rc=0
-PATH="${FIXTURE_ROOT}/bin:$PATH" FAKE_DBT_EXIT=2 sh "${FIXTURE_ROOT}/wrapper.sh" build "$lease" "$checksum" dev model_a "${FIXTURE_ROOT}/profiles" "$group2" || rc=$?
+PATH="${FIXTURE_ROOT}/bin:$PATH" FAKE_DBT_EXIT=2 sh "${FIXTURE_ROOT}/wrapper.sh" run-empty "$lease" "$checksum" dev model_a "${FIXTURE_ROOT}/profiles" "$group2" 3600 4 || rc=$?
 [[ "$rc" == 2 ]]
 test ! -e "${FIXTURE_ROOT}/project/.dts-run-artifacts/${group2}/target/run_results.json"
 test -f "${FIXTURE_ROOT}/project/.dts-run-artifacts/${group1}/target/run_results.json"

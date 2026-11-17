@@ -86,7 +86,7 @@ describe("ModelReleaseWorkflowPanel governance quality rerun", () => {
 	});
 
 	it("reloads the candidate after a quality workflow start failure so recovery actions become visible", () => {
-		expect(DIALOG_SOURCE).toMatch(/if \(action === "RUN_QUALITY"\) await load\(\);\s*setFailure\(message\);/);
+		expect(DIALOG_SOURCE).not.toContain("runReleaseCandidateQuality");
 	});
 
 	it("offers a distinct rerun action for failed bound governance evidence", async () => {

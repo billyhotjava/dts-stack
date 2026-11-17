@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-17",
+  "scope": "F3 review fixes and direct legacy-flow retirement",
+  "worktreeParent": "353a7b2515ca7885a4ca897045abf21467576b4d",
+  "status": "SOURCE_VERIFIED_RUNTIME_NOT_DEPLOYED",
+  "frontend": {
+    "result": "PASS",
+    "files": 173,
+    "passed": 1020,
+    "skipped": 5,
+    "scope": "src/pages/data-modeling, modelImportDeliveryApi and legacy CSS conversion",
+    "command": "pnpm exec vitest run src/pages/data-modeling/ src/api/modelImportDeliveryApi.test.ts tools/postcss/legacy-css-fallbacks.test.ts --maxWorkers=4",
+    "retryNote": "Earlier shared CPU load caused two existing 5-second test timeouts. The final whole scoped run passed with unchanged timeouts and business assertions."
+  },
+  "backend": {
+    "result": "PASS",
+    "total": 145,
+    "passed": 145,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "realPostgres": "ModelModuleFactsPostgresTest, ModelStructureEvidencePostgresIT, ModelReleaseExcludedProgressDbTest and ModelImportBatchDeliveryDbTest",
+    "skipReason": null,
+    "cleanBuild": "A clean compile/test pass removed retired class files; current final pass includes the actual TRIAL_FAILED/BUILT/CANCEL_REQUESTED state test",
+    "testcontainersOptions": {
+      "api.version": "1.44",
+      "TESTCONTAINERS_RYUK_DISABLED": "true"
+    },
+    "disposableDatabase": "Explicit new PostgreSQL 17.6 container; each case isolates its own schema. Container stopped and removed afterward.",
+    "earlierSkippedRun": "128 cases: 118 passed and 10 jobs.db.url cases skipped. Final configured run supersedes that result."
+  },
+  "airflow": {
+    "result": "PASS",
+    "passed": 58,
+    "command": "python3 -m unittest discover -s services/dts-airflow/extra/tests -p 'test_dbt*.py'"
+  },
+  "managedWrapper": {
+    "result": "PASS",
+    "passed": 15,
+    "outputIsolationShell": "PASS",
+    "oldBuildAndUnplannedRunRejectedBeforeDbtStarts": true
+  },
+  "localFrontendBuild": {
+    "result": "PASS",
+    "legacyBrowserBuild": true,
+    "typescript": "PASS",
+    "formalArm64ImageBuild": false
+  },
+  "browsers": {
+    "chrome156": {
+      "passed": 2,
+      "version": "156.0.8078.79"
+    },
+    "chromium95": {
+      "version": "95.0.4638.0",
+      "passed": 2
+    },
+    "viewports": [
+      "1366x768",
+      "390x844"
+    ],
+    "scope": "Production components with fixed API responses; not an authenticated business-page acceptance"
+  },
+  "knownBroaderBaselineFailure": {
+    "class": "ModelReleaseReviewPolicyTest",
+    "method": "reviewerCanEnterPublishingAndCompleteItWithoutLosingApprovalAudit",
+    "failure": "Expected PUBLISHING but was STALE",
+    "baselineProof": "known-baseline-failure.txt (excerpt from the existing pre-change baseline run)",
+    "excludedFromFocusedRun": true
+  },
+  "deletion": {
+    "files": 20,
+    "inventory": "deleted-files.txt",
+    "historicalRowsAndSharedLedgersDeleted": false,
+    "sharedVerifiedStructureEvidence": "Preserved independently of retired candidate data-progress decisions"
+  },
+  "formalArm64Build": "NOT_RUN_FOR_THIS_SOURCE",
+  "deployment": "NOT_RUN",
+  "authenticatedPageAcceptance": "NOT_RUN",
+  "previousPackage": "b2c70a966 package does not contain these fixes; must not be used as acceptance evidence for this source",
+  "graph": "graph-summary.json; full symbol result, execution flow coverage explicitly unresolved",
+  "retiredClassFiles": {
+    "present": 0,
+    "checked": [
+      "service/modeling/ModelBuildIntentService.class",
+      "web/rest/ModelBuildIntentResource.class",
+      "service/modeling/ModelReleaseCandidateBuildService.class",
+      "service/modeling/ModelReleaseProgressService$CandidateProgress.class",
+      "web/rest/ModelReleaseCandidateResource$BuildRequest.class",
+      "service/modeling/imports/delivery/ModelImportBatchDeliveryService$StartRequest.class"
+    ]
+  },
+  "ownedSourceAndTestContentSha256": "a852ca858176c6c27980c3eea1668be331ca4682fef0944e73b428ef96e21553"
+}

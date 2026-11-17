@@ -64,15 +64,7 @@ public class ModelMaterializationBuildRepository
 
     @Transactional
     public QueuedBuildGroup createQueuedBuild(CandidateView candidate, Instant now) {
-        if (candidate == null || candidate.status() != com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus.BUILDING) {
-            throw failure(
-                "MODEL_MATERIALIZATION_BUILDING_REQUIRED",
-                "A BUILDING release candidate is required before queueing materialization",
-                Kind.CONFLICT,
-                Map.of()
-            );
-        }
-        if (now == null) throw new IllegalArgumentException("now is required");
+        requireBuildingCandidate(candidate, now);
         ExecutionTarget target = executionTarget();
         List<BuildEntryRow> rows = lockCurrentBuildEntries(candidate);
         if (rows.size() != candidate.entries().size()) {
@@ -669,7 +661,7 @@ public class ModelMaterializationBuildRepository
 
     @Transactional(readOnly = true)
     public QueuedBuildGroup requireQueuedBuild(CandidateView candidate) {
-        if (candidate == null) throw new IllegalArgumentException("candidate is required");
+        requireStructureCandidate(candidate);
         List<QueuedBuildRun> runs = jdbcTemplate.query(
             """
             select id, release_candidate_entry_id, model_spec_id, pipeline_run_group_id,
@@ -756,8 +748,15 @@ public class ModelMaterializationBuildRepository
                 Map.of()
             );
         }
+        requireStructureCandidate(candidate);
         if (now == null) {
             throw new IllegalArgumentException("now is required");
+        }
+    }
+
+    private static void requireStructureCandidate(CandidateView candidate) {
+        if (candidate == null || candidate.origin() != com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD) {
+            throw failure("MODEL_RUN_PLAN_REQUIRED", "数据计算请通过运行计划执行，构建入口仅创建表结构", Kind.CONFLICT, Map.of());
         }
     }
 

@@ -55,9 +55,6 @@ public class ModelReleaseCandidateResource {
     );
 
     private final ModelReleaseCandidateApplicationService service;
-    /** Optional so narrow web-slice fixtures of this resource need not provide it; production always has it. */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService builds;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService structureBuilds;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -339,53 +336,6 @@ public class ModelReleaseCandidateResource {
         List<UUID> modelSpecIds,
         com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy
     ) {}
-
-    /** The publish button: publishes the ready releases of the selection one after another, upstream first. */
-    @PostMapping("/progress/publish")
-    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
-    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.PublishResult>> publishFromProgress(
-        @PathVariable UUID planId,
-        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-        @RequestBody(required = false) ProgressPublishRequest request
-    ) {
-        String key = requiredIdempotencyKey(idempotencyKey);
-        ProgressPublishRequest body = requiredRequest(request, "publish request");
-        if (progress == null) throw new IllegalStateException("Release progress service is not available");
-        return ResponseEntity.ok(ApiResponses.ok(progress.publish(serverTenantId, actorId(), planId, key,
-            new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.PublishCommand(
-                body.environment(), body.modelSpecIds(), body.reason()))));
-    }
-
-    public record ProgressPublishRequest(String environment, List<UUID> modelSpecIds, String reason) {}
-
-    @PostMapping("/builds")
-    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
-    public ResponseEntity<ApiResponse<CommandResult>> build(
-        @PathVariable UUID planId,
-        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-        @RequestBody(required = false) BuildRequest request
-    ) {
-        String key = requiredIdempotencyKey(idempotencyKey);
-        BuildRequest body = requiredRequest(request, "build request");
-        if (builds == null) throw new IllegalStateException("Release-candidate build service is not available");
-        return write(
-            builds.build(
-                serverTenantId,
-                actorId(),
-                planId,
-                key,
-                new com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService.BuildCommand(
-                    body.action(),
-                    body.candidateId(),
-                    body.candidateVersion(),
-                    body.environment(),
-                    body.entries(),
-                    body.strategy(),
-                    body.reason()
-                )
-            )
-        );
-    }
 
     @PutMapping("/{candidateId}/scope")
     @PreAuthorize(RELEASE_DUTY_EXPRESSION)
@@ -962,16 +912,6 @@ public class ModelReleaseCandidateResource {
         String reason,
         String materializationPlanChecksum,
         Strategy strategy
-    ) {}
-
-    public record BuildRequest(
-        com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService.BuildAction action,
-        UUID candidateId,
-        Integer candidateVersion,
-        String environment,
-        List<ScopeEntryCommand> entries,
-        Strategy strategy,
-        String reason
     ) {}
 
     public record ScopeRequest(List<ScopeEntryCommand> entries, String reason) {}

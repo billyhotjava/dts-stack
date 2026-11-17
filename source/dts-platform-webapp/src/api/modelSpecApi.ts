@@ -1,6 +1,14 @@
 import type { MaterializationPlanPreview, MaterializationPlanStrategy } from "./modelMaterializationApi";
 export { previewMaterializationPlan } from "./modelMaterializationApi";
-export type { MaterializationPlanStrategy, MaterializationPlanAction, MaterializationPlanDependencyRole, MaterializationPlanEntry, MaterializationPlanBlocker, MaterializationPlanPreview, MaterializationPlanPreviewRequest } from "./modelMaterializationApi";
+export type {
+	MaterializationPlanStrategy,
+	MaterializationPlanAction,
+	MaterializationPlanDependencyRole,
+	MaterializationPlanEntry,
+	MaterializationPlanBlocker,
+	MaterializationPlanPreview,
+	MaterializationPlanPreviewRequest,
+} from "./modelMaterializationApi";
 import api from "@/api/apiClient";
 import type {
 	CreateDimensionDefinitionCommand,
@@ -793,12 +801,6 @@ export type ModelBuildGroup = {
 	runs: ModelBuildRun[];
 };
 
-export type ModelBuildIntentResult = {
-	candidate: ReleaseCandidate;
-	build: ModelBuildGroup | null;
-	replayed: boolean;
-};
-
 export type ModelPublicationOutcome =
 	| "QUALITY_RUNNING"
 	| "QUALITY_FAILED"
@@ -1059,7 +1061,6 @@ export const releaseCandidateWorkbenchError = (
 
 const releaseCandidateResource = (planId: string) => `/modeling/plans/${encodeURIComponent(planId)}/release-candidates`;
 
-
 const releaseCandidateItemUrl = (planId: string, candidateId: string, suffix = "") =>
 	`${releaseCandidateResource(planId)}/${encodeURIComponent(candidateId)}${suffix}`;
 
@@ -1083,9 +1084,11 @@ export const getModelMaterializationStatuses = (planId: string, modelSpecIds: st
 	} as any);
 
 export const getModelBuildWorkspace = (planId: string, scope: { environment: string; modelSpecIds: string[] }) =>
-	api.get<ReleaseCandidateWorkbench>({ url: `${releaseCandidateResource(planId)}/build-workspace`,
-		params: { environment: scope.environment, modelSpecIds: scope.modelSpecIds.join(",") }, _skipErrorToast: true } as any);
-
+	api.get<ReleaseCandidateWorkbench>({
+		url: `${releaseCandidateResource(planId)}/build-workspace`,
+		params: { environment: scope.environment, modelSpecIds: scope.modelSpecIds.join(",") },
+		_skipErrorToast: true,
+	} as any);
 
 const planExecutionBindingResource = (planId: string) =>
 	`/modeling/plans/${encodeURIComponent(planId)}/execution-bindings`;
@@ -1096,8 +1099,12 @@ export const getPlanExecutionWorkspace = (planId: string) =>
 		_skipErrorToast: true,
 	} as any);
 
-export const runPlanExecutionNow = (planId: string, bindingId: string, idempotencyKey: string,
-    data: { runPlanId: string; checksum: string }) =>
+export const runPlanExecutionNow = (
+	planId: string,
+	bindingId: string,
+	idempotencyKey: string,
+	data: { runPlanId: string; checksum: string },
+) =>
 	api.post<PlanOperationalRunResult>({
 		url: `${planExecutionBindingResource(planId)}/${encodeURIComponent(bindingId)}/runs`,
 		headers: { "Idempotency-Key": idempotencyKey },
@@ -1109,21 +1116,6 @@ export const repairPlanExecutionBinding = (planId: string, bindingId: string, bi
 	api.post<PlanExecutionRepairResult>({
 		url: `${planExecutionBindingResource(planId)}/${encodeURIComponent(bindingId)}/repair`,
 		headers: { "If-Match": `"plan-execution-binding:${bindingId}:${bindingVersion}"` },
-		_skipErrorToast: true,
-	} as any);
-
-export const startModelBuildIntent = (
-	expected: ModelSpecCasToken,
-	idempotencyKey: string,
-	data: { planId: string; environment: string; buildMode?: "SCHEMA_ONLY" | "DATA_BUILD" },
-) =>
-	api.post<ModelBuildIntentResult>({
-		url: `${MODEL_SPEC_RESOURCE}/${encodeURIComponent(expected.id)}/build-intents`,
-		headers: {
-			"If-Match": toModelSpecEtag(expected),
-			"Idempotency-Key": idempotencyKey,
-		},
-		data,
 		_skipErrorToast: true,
 	} as any);
 
@@ -1344,38 +1336,6 @@ export const rematerializeReleaseCandidate = (
 		_skipErrorToast: true,
 	} as any);
 
-export type PlanBoundBuildAction =
-	| "CREATE_CANDIDATE"
-	| "CREATE_AFTER_TERMINAL"
-	| "REFRESH_AND_CREATE"
-	| "CANCEL_AND_CREATE"
-	| "CREATE_REPLACEMENT"
-	| "REFRESH_AND_REPLACE"
-	| "REMATERIALIZE";
-
-export type ReleaseCandidateBuildRequest = {
-	action: PlanBoundBuildAction;
-	candidateId: string | null;
-	candidateVersion: number | null;
-	environment: string;
-	entries: ReleaseCandidateScopeEntryInput[];
-	strategy?: MaterializationPlanStrategy;
-	reason: string;
-};
-
-/**
- * Closes or refreshes the old candidate, checks the plan, creates and starts the new build in one
- * server transaction. Send the same intent key again to retry the same build after a failure or timeout.
- */
-export const buildReleaseCandidate = (planId: string, intentKey: string, data: ReleaseCandidateBuildRequest) =>
-	api.post<ReleaseCandidateCommandResult>({
-		url: `${releaseCandidateResource(planId)}/builds`,
-		headers: releaseCandidateWriteHeaders(intentKey),
-		data,
-		timeout: 120000,
-		_skipErrorToast: true,
-	} as any);
-
 export type StructureBuildTargetAction = "PREPARE_ODS" | "CREATE" | "REBUILD" | "KEEP";
 
 export type StructureBuildResult = {
@@ -1469,28 +1429,53 @@ export const startStructureBuild = (
 	} as any);
 
 export type PlanExecutionPublication = {
-    candidateId: string; candidateVersion: number; environment: string; models: string[];
-    releaseIds: string[]; canDeploy: boolean;
-    entries: Array<{releaseId: string; modelSpecId: string; modelRevision: number; name: string}>;
+	candidateId: string;
+	candidateVersion: number;
+	environment: string;
+	models: string[];
+	releaseIds: string[];
+	canDeploy: boolean;
+	entries: Array<{ releaseId: string; modelSpecId: string; modelRevision: number; name: string }>;
 };
-export const listPlanExecutionPublications = (planId: string) => api.get<PlanExecutionPublication[]>({
-    url: `${planExecutionBindingResource(planId)}/publications`, _skipErrorToast: true,
-} as any);
-export type PlanExecutionDeployment = {bindingId: string; jobRevision: number; scopeChecksum: string; replayed: boolean};
-export const deployPlanExecution = (planId: string, publication: PlanExecutionPublication,
-    selection: {releaseIds: string[]; deploymentId: string}) => api.post<PlanExecutionDeployment>({
-    url: `${planExecutionBindingResource(planId)}/deploy`,
-    data: { candidateId: publication.candidateId, candidateVersion: publication.candidateVersion,
-        releaseIds: selection.releaseIds, deploymentId: selection.deploymentId }, _skipErrorToast: true,
-} as any);
-export const enablePlanExecution = (planId: string, bindingId: string, version: number) => api.post<void>({
-    url: `${planExecutionBindingResource(planId)}/${encodeURIComponent(bindingId)}/enable`, data: { version }, _skipErrorToast: true,
-} as any);
+export const listPlanExecutionPublications = (planId: string) =>
+	api.get<PlanExecutionPublication[]>({
+		url: `${planExecutionBindingResource(planId)}/publications`,
+		_skipErrorToast: true,
+	} as any);
+export type PlanExecutionDeployment = {
+	bindingId: string;
+	jobRevision: number;
+	scopeChecksum: string;
+	replayed: boolean;
+};
+export const deployPlanExecution = (
+	planId: string,
+	publication: PlanExecutionPublication,
+	selection: { releaseIds: string[]; deploymentId: string },
+) =>
+	api.post<PlanExecutionDeployment>({
+		url: `${planExecutionBindingResource(planId)}/deploy`,
+		data: {
+			candidateId: publication.candidateId,
+			candidateVersion: publication.candidateVersion,
+			releaseIds: selection.releaseIds,
+			deploymentId: selection.deploymentId,
+		},
+		_skipErrorToast: true,
+	} as any);
+export const enablePlanExecution = (planId: string, bindingId: string, version: number) =>
+	api.post<void>({
+		url: `${planExecutionBindingResource(planId)}/${encodeURIComponent(bindingId)}/enable`,
+		data: { version },
+		_skipErrorToast: true,
+	} as any);
 
-export const pausePlanExecution = (planId: string, bindingId: string, version: number) => api.post<void>({
-    url: planExecutionBindingResource(planId) + "/" + encodeURIComponent(bindingId) + "/pause",
-    data: {version}, _skipErrorToast: true,
-} as any);
+export const pausePlanExecution = (planId: string, bindingId: string, version: number) =>
+	api.post<void>({
+		url: planExecutionBindingResource(planId) + "/" + encodeURIComponent(bindingId) + "/pause",
+		data: { version },
+		_skipErrorToast: true,
+	} as any);
 
 export const getReleaseCandidate = (planId: string, candidateId: string) =>
 	api.get<ReleaseCandidate>({ url: releaseCandidateItemUrl(planId, candidateId), _skipErrorToast: true } as any);

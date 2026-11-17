@@ -14,7 +14,6 @@ import type {
 import type { ModelImplementationView } from "@/features/modeling/contracts/modelImplementationContract";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { AdvancedDbtWorkspace } from "./AdvancedDbtWorkspace";
-import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ModelWorkbenchDialog } from "./ModelWorkbenchDialog";
 
 // DbtCodeEditor 经 configureMonaco 运行时引入 monaco-editor，而该包只有 module 字段、
@@ -318,12 +317,12 @@ beforeEach(() => {
 		const current = await apiMocks.getWorkbench(model.planId);
 		return deliveryStatusFor(current, selected, environment);
 	});
-    apiMocks.getBuildWorkspace.mockImplementation((...args) => apiMocks.getWorkbench(...args));
-    apiMocks.getBuildStatus.mockImplementation(async (id: string, environment?: string) => {
-        const selected = id === secondModel.id ? secondModel : model;
-        const current = await apiMocks.getBuildWorkspace(model.planId);
-        return deliveryStatusFor(current, selected, environment);
-    });
+	apiMocks.getBuildWorkspace.mockImplementation((...args) => apiMocks.getWorkbench(...args));
+	apiMocks.getBuildStatus.mockImplementation(async (id: string, environment?: string) => {
+		const selected = id === secondModel.id ? secondModel : model;
+		const current = await apiMocks.getBuildWorkspace(model.planId);
+		return deliveryStatusFor(current, selected, environment);
+	});
 	apiMocks.getServingSyncStatuses.mockResolvedValue([]);
 	routerPush.mockReset();
 	apiMocks.getModelSpec.mockImplementation((id: string) =>
@@ -342,53 +341,6 @@ afterEach(async () => {
 	await act(async () => root.unmount());
 	container.remove();
 	vi.unstubAllGlobals();
-});
-
-describe("release and materialization dispatch", () => {
-	it("shows a member of a shared release and requires batch scope confirmation for commands", async () => {
-		const shared = { ...candidate("BATCH_WORKBENCH", "QUALITY_PASSED"), entries: [model, secondModel].map((item) => ({
-			modelSpecId: item.id, revision: item.revision, checksum: item.checksum, selectedReason: "MATERIALIZATION_ROOT",
-		})) } as ReleaseCandidate;
-		const current = workspace(["SUBMIT_REVIEW"], shared);
-		const status = { ...deliveryStatusFor(current), wizard: [{ key: "delivery", primaryAction: { code: "SUBMIT_REVIEW", enabled: true } }] } as ModelDeliveryStatus;
-		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} step="delivery" deliveryStatus={status} onClose={vi.fn()} />));
-		await flush();
-		expect(container.textContent).toContain("质量校验通过");
-		expect(container.textContent).toContain("所属发布单包含 2 个模型");
-		expect(container.textContent).not.toContain("不包含所选模型");
-		expect(button("提交审核")).toBeUndefined();
-		expect(apiMocks.submitReviewCandidate).not.toHaveBeenCalled();
-		const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-		expect(checkbox).not.toBeNull();
-		await act(async () => checkbox?.click());
-		expect(button("提交审核")?.disabled).toBe(false);
-		await act(async () => button("提交审核")?.click());
-		expect(apiMocks.submitReviewCandidate).toHaveBeenCalledWith(model.planId, shared, "idem-1", "从模型工作台发布");
-
-		const changed = { ...status, workspace: workspace(["SUBMIT_REVIEW"], { ...shared, version: 5 }) };
-		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} step="delivery" deliveryStatus={changed} onClose={vi.fn()} />));
-		await flush();
-		expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
-		expect(button("提交审核")).toBeUndefined();
-	});
-
-	it("keeps a shared release read-only when the server grants no release action", async () => {
-		const shared = { ...candidate("BATCH_WORKBENCH", "QUALITY_RUNNING"), entries: [model, secondModel].map((item) => ({
-			modelSpecId: item.id, revision: item.revision, checksum: item.checksum, selectedReason: "MATERIALIZATION_ROOT",
-		})) } as ReleaseCandidate;
-		const current = { ...workspace([], shared), governanceQuality: { required: true, state: "FAILED", message: "核心业务表为空", evidence: [], maxAgeSeconds: 86400 } } as ReleaseCandidateWorkbench;
-		const status = { ...deliveryStatusFor(current), wizard: [{ key: "delivery", primaryAction: { code: "NONE", enabled: false } }] } as ModelDeliveryStatus;
-		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} step="delivery" deliveryStatus={status} onClose={vi.fn()} />));
-		await flush();
-		expect(container.textContent).toContain("核心业务表为空");
-		await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
-		expect(button("确认发布")).toBeUndefined();
-		expect(button("提交发布评审")).toBeUndefined();
-		expect(apiMocks.publishCandidate).not.toHaveBeenCalled();
-	});
-
-	// The standalone build and release dialogs are covered by ModelReleaseProgressDialog.test.tsx: the server now
-	// chooses the next action, so the client-side recovery and dispatch cases that used to live here are gone.
 });
 
 describe("stage gate dispatch", () => {

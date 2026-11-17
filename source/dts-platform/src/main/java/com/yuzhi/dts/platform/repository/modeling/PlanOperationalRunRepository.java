@@ -513,6 +513,7 @@ public class PlanOperationalRunRepository {
                 select d.id
                   from modeling_operational_run_dispatch d
                  where d.trigger_type = 'MANUAL'
+                   and exists (select 1 from modeling_run_plan rp where rp.consumed_run_group_id = d.pipeline_run_group_id)
                    and d.cancel_requested_at is null
                    and d.recovery_request_id is null
                    and coalesce(d.last_error_code,'') not in ('DBT_MANAGED_STOP_UNCONFIRMED','MODEL_RUN_COMMIT_STATE_UNKNOWN')

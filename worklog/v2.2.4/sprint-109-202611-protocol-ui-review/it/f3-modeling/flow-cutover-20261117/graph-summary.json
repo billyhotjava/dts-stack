@@ -1,0 +1,25 @@
+{
+  "scope": "all",
+  "requestedLimit": 50000,
+  "summary": {
+    "changed_count": 92,
+    "affected_count": 0,
+    "changed_files": 91,
+    "risk_level": "low"
+  },
+  "returnedSymbols": 92,
+  "partialOrTruncatedFlags": [],
+  "indexCommit": "353a7b2515ca7885a4ca897045abf21467576b4d",
+  "indexAt": "2026-11-17T03:26:57.514Z",
+  "processCoverage": "UNRESOLVED; zero ranked execution flows is not evidence of zero impact",
+  "indexLimitations": [
+    "FTS/BM25 remains unavailable; exact UID graph impact/context used",
+    "Whole-repo process ranking and cross-language resolution have documented limits"
+  ],
+  "additionalEvidence": [
+    "Pre-edit impact: shared modelSpecApi file CRITICAL; operational run repository HIGH",
+    "Retired entry imports and URL callers searched explicitly",
+    "Production component browser tests assert the new structure endpoint and reject unexpected calls",
+    "Execution identity, planner admission and committed-output queries verified against real PostgreSQL"
+  ]
+}

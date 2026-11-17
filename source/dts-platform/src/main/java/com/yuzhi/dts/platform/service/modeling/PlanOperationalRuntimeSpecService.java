@@ -100,8 +100,9 @@ public class PlanOperationalRuntimeSpecService {
         }
         requireRuntime(runtime);
         ModelExecutionBudget budget = properties.executionBudget();
-        var plan=planDocuments.findByGroup(runtime.groupId()).orElse(null);
-        if(plan!=null) {
+        var plan=planDocuments.findByGroup(runtime.groupId()).orElseThrow(() ->
+            failure("MODEL_RUN_PLAN_REQUIRED", "运行必须绑定已确认的运行计划", Kind.CONFLICT));
+        {
             if(!now.isBefore(plan.expiresAt())) throw failure("MODEL_RUN_PLAN_EXPIRED","运行计划已过期，请重新计划",Kind.CONFLICT);
             var requested=plan.request().budget();
             if(requested.timeoutSeconds()>budget.timeoutSeconds() || requested.threads()>budget.threads()) {
@@ -132,7 +133,7 @@ public class PlanOperationalRuntimeSpecService {
                 Kind.UNAVAILABLE
             );
         }
-        if(plan!=null && !plan.target().credentialVersionRef().equals(lease.credentialVersionRef())) {
+        if(!plan.target().credentialVersionRef().equals(lease.credentialVersionRef())) {
             var changed=failure("MODEL_RUN_PLAN_TARGET_CHANGED","执行目标或凭据版本已变化，请重新计划",Kind.CONFLICT);
             if(issuedNow) {
                 try { leases.release(lease.profileLeaseId()); }
@@ -166,9 +167,7 @@ public class PlanOperationalRuntimeSpecService {
             lease.expiresAt(),
             lease.credentialVersionRef()
         ).withDbtCommand("run").withExecutionBudget(budget);
-        if(plan!=null) view=view.withExecutionPlan(ModelRunPlanArtifacts.reference(plan))
-            .withDbtCommand("run");
-        return view;
+        return view.withExecutionPlan(ModelRunPlanArtifacts.reference(plan));
     }
 
     private static void requireRuntime(RuntimeRecord runtime) {

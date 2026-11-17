@@ -139,7 +139,14 @@ class DbtTaskFactoryTest(unittest.TestCase):
             "profileLeaseId": "20000000-0000-0000-0000-000000000002",
             "expiresAt": "2026-07-27T12:00:00Z",
             "credentialVersionRef": "sha256:" + "b" * 64,
+            "dbtCommand": "run-empty",
+            "executionBudget": {"timeoutSeconds": 3600, "threads": 4},
         }
+
+    def planned_runtime(self):
+        return {**self.runtime_spec(), "runPurpose": "OPERATIONAL_RUN", "dbtCommand": "run",
+                "executionPlan": {"id": "30000000-0000-0000-0000-000000000003", "checksum": "c" * 64,
+                                  "mode": "INITIALIZE", "expiresAt": "2099-01-01T00:00:00Z"}}
 
     def lease_response(self, *, lease_id=None, expires_at=None):
         runtime = self.runtime_spec()
@@ -259,8 +266,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
                     "bundleChecksum": "c" * 64,
                 }
             return {
-                **self.runtime_spec(),
-                "runPurpose": "OPERATIONAL_RUN",
+                **self.planned_runtime(),
                 "projectBundleChecksum": "c" * 64,
             }
 
@@ -307,7 +313,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 "dts-dbt",
                 "/bin/sh",
                 "/opt/dbt/run-model-build.sh",
-                "build",
+                "run-empty",
                 "20000000-0000-0000-0000-000000000002",
                 "a" * 64,
                 "dev",
@@ -347,10 +353,19 @@ class DbtTaskFactoryTest(unittest.TestCase):
             "4",
         ])
 
-    def test_runtime_without_dbt_command_keeps_the_ordinary_build(self):
-        normalized = self.factory._validate_runtime_spec(self.runtime_spec())
-
-        self.assertNotIn("dbtCommand", normalized)
+    def test_runtime_requires_explicit_command_budget_and_plan(self):
+        for field in ("dbtCommand", "executionBudget"):
+            runtime = self.runtime_spec()
+            del runtime[field]
+            with self.assertRaises(ValueError):
+                self.factory._validate_runtime_spec(runtime)
+        runtime = self.planned_runtime()
+        del runtime["executionPlan"]
+        with self.assertRaisesRegex(ValueError, "requires executionPlan"):
+            self.factory._validate_runtime_spec(runtime)
+        for legacy in ("build", "run"):
+            with self.assertRaises(ValueError):
+                self.factory._validate_runtime_spec({**self.runtime_spec(), "dbtCommand": legacy})
 
     def test_runtime_rejects_unknown_or_operational_dbt_commands(self):
         with self.assertRaises(ValueError):
@@ -486,37 +501,18 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 "/run/dts-dbt-runtime",
             )
 
-    def test_runtime_ignores_legacy_image_certification_fields(self):
-        legacy_runtime = {
-            **self.runtime_spec(),
-            "adapter": "duckdb",
-            "imageRef": "attacker.example/dbt:mutable",
-        }
+    def test_runtime_rejects_retired_image_certification_fields(self):
+        with self.assertRaisesRegex(ValueError, "unsupported keys"):
+            self.factory._validate_runtime_spec({**self.runtime_spec(), "imageRef": "attacker/dbt:mutable"})
 
-        normalized = self.factory._validate_runtime_spec(legacy_runtime)
-
-        self.assertNotIn("adapter", normalized)
-        self.assertNotIn("imageRef", normalized)
-
-    def test_release_and_operational_runs_share_the_managed_dbt_service(self):
-        release = self.runtime_spec()
-        operational = {**release, "runPurpose": "OPERATIONAL_RUN"}
-
-        release_command = self.factory._build_docker_command(
-            release,
-            "dts-dbt",
-            "/opt/dbt",
-            "/run/dts-dbt-runtime",
-        )
-        operational_command = self.factory._build_docker_command(
-            operational,
-            "dts-dbt",
-            "/opt/dbt",
-            "/run/dts-dbt-runtime",
-        )
-
-        self.assertEqual(release_command, operational_command)
-        self.assertEqual(release_command[6], "dts-dbt")
+    def test_release_and_planned_runs_share_the_managed_service_with_distinct_commands(self):
+        release = self.factory._build_docker_command(self.runtime_spec(), "dts-dbt", "/opt/dbt", "/run/dts-dbt-runtime")
+        operational = self.factory._build_docker_command(self.planned_runtime(), "dts-dbt", "/opt/dbt", "/run/dts-dbt-runtime")
+        self.assertEqual(release[6], "dts-dbt")
+        self.assertEqual(operational[6], "dts-dbt")
+        self.assertEqual(release[9], "run-empty")
+        self.assertEqual(operational[9], "run")
+        self.assertEqual(operational[-3:], ["30000000-0000-0000-0000-000000000003", "c" * 64, "INITIALIZE"])
 
     def test_short_build_does_not_send_an_unnecessary_lease_renewal(self):
         runtime = self.runtime_spec()
@@ -1367,7 +1363,8 @@ class DbtTaskFactoryTest(unittest.TestCase):
         self.assertIn("setsid timeout --signal=TERM --kill-after=10s", source)
         self.assertIn('flock -x "$STATE_ROOT/executor.lock"', source)
         self.assertIn('set -- dbt "$dbt_action"', source)
-        self.assertIn("build) build_run", source)
+        self.assertNotIn("build) build_run", source)
+        self.assertIn("run-empty) build_run", source)
         self.assertIn("stop) stop_run", source)
         self.assertNotIn("docker run", source)
 

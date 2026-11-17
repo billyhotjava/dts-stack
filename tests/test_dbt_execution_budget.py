@@ -16,11 +16,21 @@ class DbtManagedExecutionBudgetTest(unittest.TestCase):
     def run_budget(self, seconds="1", threads="2"):
         f = self.fixture
         return subprocess.run(
-            ["sh", str(f.wrapper), "build", f.lease, f.checksum, "dev", "model_a",
+            ["sh", str(f.wrapper), "run-empty", f.lease, f.checksum, "dev", "model_a",
              str(f.profiles), f.group, seconds, threads],
             env=dict(os.environ, PATH=str(f.bin) + ":" + os.environ["PATH"], RUNTIME_TEST_ROOT=str(f.root)),
             capture_output=True, text=True, timeout=15,
         )
+
+    def test_retired_build_and_unplanned_run_never_start_dbt(self):
+        f = self.fixture
+        base = [f.lease, f.checksum, "dev", "model_a", str(f.profiles), f.group]
+        for action, args in [("build", base), ("run", base + ["10", "1"]),
+                             ("run", base + ["10", "1", "", "", ""])]:
+            with self.subTest(action=action, args=args):
+                result = subprocess.run(["sh", str(f.wrapper), action, *args], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 64, result.stderr)
+                self.assertFalse((f.root / "dbt-started").exists())
 
     def test_timeout_includes_waiting_for_the_execution_lock(self):
         state = self.fixture.root / "state"

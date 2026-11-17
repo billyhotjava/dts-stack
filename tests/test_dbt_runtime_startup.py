@@ -19,10 +19,12 @@ class DbtRuntimeStartupTest(unittest.TestCase):
         self.bin.mkdir()
         self.lease = '20000000-0000-4000-8000-000000000002'
         self.group = '10000000-0000-4000-8000-000000000001'
-        self.checksum = 'a' * 64
+        import hashlib
+        config = 'name: fixture\nvars:\n  dts_structure_build:\n    purpose: STRUCTURE_BUILD\n    schemaVersion: 1\n    mode: CREATE_ONLY\n'
+        self.checksum = hashlib.sha256(b'dbt_project.yml\0' + config.encode() + b'\0').hexdigest()
         candidate = self.project / '.dts-scoped-runs' / ('candidate-' + self.checksum)
         candidate.mkdir(parents=True)
-        (candidate / 'dbt_project.yml').write_text('name: fixture\n')
+        (candidate / 'dbt_project.yml').write_text(config)
         (self.profiles / self.lease).mkdir(parents=True)
         (self.profiles / self.lease / 'profiles.yml').write_text('{}\n')
         text = (REPO / 'services/dts-dbt/run-model-build.sh').read_text()
@@ -56,8 +58,8 @@ exit "${TEST_DBT_EXIT:-0}"
     def run_wrapper(self, **extra):
         env = dict(os.environ, PATH=str(self.bin)+':'+os.environ['PATH'], RUNTIME_TEST_ROOT=str(self.root))
         env.update(extra)
-        return subprocess.run(['sh', str(self.wrapper), 'build', self.lease, self.checksum,
-                               'dev', 'model_a', str(self.profiles), self.group],
+        return subprocess.run(['sh', str(self.wrapper), 'run-empty', self.lease, self.checksum,
+                               'dev', 'model_a', str(self.profiles), self.group, '3600', '4'],
                               env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
 
     def test_verifier_missing_is_distinct_from_execution_denied(self):
@@ -88,7 +90,12 @@ exit "${TEST_DBT_EXIT:-0}"
         self.assertNotIn('"code":"DBT_RUNTIME_VERIFIER_FAILED"', result.stderr)
 
     def test_thread_failure_is_not_reported_as_a_missing_verifier_or_as_proven_seccomp(self):
-        self.executable('python3', '#!/bin/sh\necho \'{"status":"FAILED","code":"DBT_RUNTIME_THREAD_START_FAILED","errno":null}\'\nexit 64\n')
+        import sys, shlex
+        self.executable('python3', f'''#!/bin/sh
+if [ "$#" -gt 1 ]; then exec {shlex.quote(sys.executable)} "$@"; fi
+echo '{{"status":"FAILED","code":"DBT_RUNTIME_THREAD_START_FAILED","errno":null}}'
+exit 64
+''')
         result = self.run_wrapper()
         self.assertEqual(result.returncode, 64)
         self.assertIn('DBT_RUNTIME_THREAD_START_FAILED', result.stderr)

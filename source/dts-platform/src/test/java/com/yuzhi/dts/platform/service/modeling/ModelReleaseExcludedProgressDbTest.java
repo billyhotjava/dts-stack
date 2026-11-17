@@ -10,8 +10,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.WorkbenchView;
-import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.DataState;
-import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.PrimaryAction;
 import com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope;
 import com.yuzhi.dts.platform.service.modeling.imports.support.ImportDbFixture;
 import java.util.List;
@@ -67,11 +65,6 @@ class ModelReleaseExcludedProgressDbTest {
 
     @AfterEach void close() { if (database != null) database.close(); }
 
-    @Test void anExcludedModelDoesNotInheritTheKeptModelsPublishedCandidate() {
-        assertThat(progress.latestDataCandidates(TENANT, plan, "dev", List.of(excluded, kept)))
-            .containsOnlyKeys(kept).containsEntry(kept, release);
-    }
-
     @Test void modelBoundWorkbenchCannotSelectTheExcludedEntryAsAPublishedRelease() {
         assertThat(candidates.findLatestForModelCurrentRevision(TENANT, plan, excluded, 2, CHECKSUM, "dev")).isEmpty();
         var selected = candidates.findLatestForModelCurrentRevision(TENANT, plan, kept, 2, CHECKSUM, "dev").orElseThrow();
@@ -79,33 +72,4 @@ class ModelReleaseExcludedProgressDbTest {
         assertThat(database.jdbc.queryForObject("select count(*) from modeling_model_release_candidate_entry", Integer.class)).isEqualTo(2);
     }
 
-    @Test void progressScopeUsesTheKeptModelsWithoutChangingTheOriginalAuditEntries() {
-        var candidate = candidates.find(TENANT, release).orElseThrow();
-        var applications = mock(ModelReleaseCandidateApplicationService.class);
-        var models = mock(ModelSpecApplicationService.class);
-        var lookups = mock(ModelReleaseProgressRepository.class);
-        var waits = mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
-        WorkbenchView workspace = mock(WorkbenchView.class);
-        when(workspace.candidate()).thenReturn(candidate);
-        when(workspace.allowedActions()).thenReturn(List.of());
-        when(lookups.latestDataCandidates(eq(TENANT), eq(plan), eq("dev"), any())).thenReturn(Map.of(kept, release));
-        when(applications.workspaceForCandidate(TENANT, "bob", plan, release)).thenReturn(workspace);
-        for (UUID id : List.of(excluded, kept)) {
-            var model = mock(ModelSpecContract.ModelSpecView.class);
-            when(model.id()).thenReturn(id);
-            when(model.name()).thenReturn(id.equals(excluded) ? "excluded-a" : "kept-b");
-            when(model.revision()).thenReturn(2);
-            when(models.get(TENANT, id)).thenReturn(model);
-        }
-        var service = new ModelReleaseProgressService(applications, models, lookups, waits, mock(ModelStructureBuildService.class), mock(ModelCurrentProgressQueryService.class));
-        var scope = new ModelImportBatchPublicationScope(database.jdbc, new ObjectMapper(),
-            mock(com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.class), mock(ModelSpecSnapshotCodec.class));
-        ReflectionTestUtils.setField(service, "publicationScope", scope);
-        var progressView = service.progress(TENANT, "bob", plan, "dev", List.of(excluded, kept));
-        assertThat(progressView.models()).extracting(ModelReleaseProgressService.ModelProgress::data)
-            .containsExactly(DataState.NONE, DataState.PUBLISHED);
-        assertThat(progressView.primary().action()).isEqualTo(PrimaryAction.BUILD);
-        assertThat(progressView.candidates().getFirst().modelSpecIds()).containsExactly(kept);
-        assertThat(candidate.entries()).hasSize(2);
-    }
 }

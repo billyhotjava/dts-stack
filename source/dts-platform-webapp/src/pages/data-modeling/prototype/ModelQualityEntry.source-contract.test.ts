@@ -18,11 +18,9 @@ describe("model quality entry contract", () => {
 	});
 	it("keeps governed quality editing outside the modeling steps", () => {
 		const wizard = read("ModelWizardFrame.tsx");
-		const actions = read("ModelMaterializationActions.tsx");
 		const panel = read("ModelTargetQualityPanel.tsx");
-		expect(wizard).toContain("canConfigureQuality={false}");
+		expect(wizard).not.toContain("onConfigureQuality");
 		expect(wizard).not.toContain("<ModelTargetQualityPanel");
-		expect(actions).toContain("configureQuality ? onConfigureQuality : onPrimaryAction");
 		expect(read("ModelPublishDialog.tsx")).not.toContain('document.getElementById("model-target-quality")');
 		expect(panel).toContain("open={expanded}");
 		expect(panel).toContain("dmx-target-quality__form");

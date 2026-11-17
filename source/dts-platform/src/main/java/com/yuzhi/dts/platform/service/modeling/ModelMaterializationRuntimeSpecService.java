@@ -139,6 +139,9 @@ public class ModelMaterializationRuntimeSpecService {
                 "Runtime spec token has expired"
             );
         }
+        if (!runtime.structureBuild()) {
+            throw recorded(runtime, "MODEL_RUN_PLAN_REQUIRED", "历史构建不再执行数据计算，请创建运行计划");
+        }
         if (runtime.planId() == null) {
             // Fail fast before opening a system scope: without the dispatch's own plan
             // the scope could never satisfy the source guard below and the caller would
@@ -245,14 +248,12 @@ public class ModelMaterializationRuntimeSpecService {
             runtime.dispatchId(),
             "RELEASE_BUILD",
             runtime.scopedBundleChecksum(),
-            runtime.structureBuild()
-                ? withTechnicalNodes(runtime.selector(), dispatches.technicalNodes(runtime.tenantId(), runtime.candidateId()))
-                : runtime.selector(),
+            withTechnicalNodes(runtime.selector(), dispatches.technicalNodes(runtime.tenantId(), runtime.candidateId())),
             lease.targetName(),
             lease.profileLeaseId(),
             lease.expiresAt(),
             lease.credentialVersionRef()
-        ).withDbtCommand(runtime.structureBuild() ? "run-empty" : "run").withExecutionBudget(budget);
+        ).withDbtCommand("run-empty").withExecutionBudget(budget);
         try {
             auditRuntimeSpecConsumed(
                 runtime,
@@ -364,18 +365,6 @@ public class ModelMaterializationRuntimeSpecService {
         java.util.UUID profileLeaseId,
         Instant expiresAt,
         String credentialVersionRef,
-        String runtimeProfileId,
-        String candidateProfileId,
-        String dbtCoreVersion,
-        String dbtPostgresVersion,
-        String adapter,
-        String databaseType,
-        String requirementsLockSha256,
-        String candidateImageDigest,
-        String imageRef,
-        String evidenceManifestSha256,
-        /** Explicit action separates model computation from optional data-test execution. */
-        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
         String dbtCommand,
         ModelExecutionBudget executionBudget,
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -384,83 +373,22 @@ public class ModelMaterializationRuntimeSpecService {
         public RuntimeSpecView {
             Objects.requireNonNull(executionBudget, "executionBudget is required");
         }
-
-        public RuntimeSpecView(
-            java.util.UUID pipelineRunGroupId,
-            String runPurpose,
-            String projectBundleChecksum,
-            String selector,
-            String targetName,
-            java.util.UUID profileLeaseId,
-            Instant expiresAt,
-            String credentialVersionRef,
-            String runtimeProfileId,
-            String candidateProfileId,
-            String dbtCoreVersion,
-            String dbtPostgresVersion,
-            String adapter,
-            String databaseType,
-            String requirementsLockSha256,
-            String candidateImageDigest,
-            String imageRef,
-            String evidenceManifestSha256
-        ) {
-            this(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName, profileLeaseId,
-                expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
-                dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, null, ModelExecutionBudget.defaults(),null);
-        }
-
         public RuntimeSpecView withDbtCommand(String command) {
             return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
-                profileLeaseId, expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
-                dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, command, executionBudget,executionPlan);
+                profileLeaseId, expiresAt, credentialVersionRef, command, executionBudget, executionPlan);
         }
-
         public RuntimeSpecView withExecutionBudget(ModelExecutionBudget budget) {
             return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
-                profileLeaseId, expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
-                dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
-                evidenceManifestSha256, dbtCommand, budget,executionPlan);
+                profileLeaseId, expiresAt, credentialVersionRef, dbtCommand, budget, executionPlan);
         }
-
         public RuntimeSpecView withExecutionPlan(ModelRunPlanArtifacts.Ref plan) {
-            return new RuntimeSpecView(pipelineRunGroupId,runPurpose,projectBundleChecksum,selector,targetName,profileLeaseId,
-                expiresAt,credentialVersionRef,runtimeProfileId,candidateProfileId,dbtCoreVersion,dbtPostgresVersion,adapter,
-                databaseType,requirementsLockSha256,candidateImageDigest,imageRef,evidenceManifestSha256,dbtCommand,executionBudget,plan);
+            return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
+                profileLeaseId, expiresAt, credentialVersionRef, dbtCommand, executionBudget, plan);
         }
-
-        public RuntimeSpecView(
-            java.util.UUID pipelineRunGroupId,
-            String runPurpose,
-            String projectBundleChecksum,
-            String selector,
-            String targetName,
-            java.util.UUID profileLeaseId,
-            Instant expiresAt,
-            String credentialVersionRef
-        ) {
-            this(
-                pipelineRunGroupId,
-                runPurpose,
-                projectBundleChecksum,
-                selector,
-                targetName,
-                profileLeaseId,
-                expiresAt,
-                credentialVersionRef,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null
-            );
+        public RuntimeSpecView(java.util.UUID group, String purpose, String checksum, String selector, String target,
+            java.util.UUID lease, Instant expiresAt, String credentialVersion) {
+            this(group, purpose, checksum, selector, target, lease, expiresAt, credentialVersion, null,
+                ModelExecutionBudget.defaults(), null);
         }
     }
 }

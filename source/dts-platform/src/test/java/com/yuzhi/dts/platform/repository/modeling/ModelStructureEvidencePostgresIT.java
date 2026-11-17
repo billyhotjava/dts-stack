@@ -121,7 +121,6 @@ class ModelStructureEvidencePostgresIT {
 
         assertThat(observations.builtRelations(TENANT, "dev", "pg-main", List.of(model)))
             .containsEntry(model, "dim_kept");
-        assertThat(progress.latestDataCandidates(TENANT, plan, "dev", List.of(model))).isEmpty();
     }
 
     @Test
@@ -168,7 +167,6 @@ class ModelStructureEvidencePostgresIT {
         assertThat(observations.builtRelations(TENANT, "dev", "pg-main", List.of(model)))
             .containsEntry(model, "dim_revised");
         assertThat(progress.latestStructureBuilds(TENANT, plan, "dev", List.of(model))).doesNotContainKey(model);
-        assertThat(progress.latestDataCandidates(TENANT, plan, "dev", List.of(model))).doesNotContainKey(model);
 
         var waits = new ModelBuildWaitRepository(jdbc);
         var selected = new ModelBuildWaitRepository.Wait(UUID.randomUUID(), TENANT, plan, "dev", model, 3, 5,

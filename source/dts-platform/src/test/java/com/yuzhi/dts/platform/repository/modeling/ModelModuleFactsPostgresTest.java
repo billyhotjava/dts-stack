@@ -71,6 +71,28 @@ class ModelModuleFactsPostgresTest {
         assertThat(facts.runs("t",scope,null,10).content()).extracting(Run::status).containsExactly("FAILED","SUCCEEDED");
     }
 
+    @Test void theProgressBatchPinsImplementationEnvironmentAndPlanAndRetainsTheLastCommit() {
+        jdbc.execute("alter table modeling_model_implementation add column model_revision integer, add column model_checksum text, add column status text, add column implementation_revision integer, add column current_implementation_checksum text");
+        jdbc.update("insert into modeling_model_implementation (id,tenant_id,model_spec_id,model_revision,model_checksum,status,implementation_revision,current_implementation_checksum) values (?,'t',?,2,?,'ACTIVE',4,?)",UUID.randomUUID(),model,modelHash,implementationHash);
+        var refs=List.of(scope.model());
+        var first=facts.currentRuns("t","prod","warehouse",refs).get(model);
+        assertThat(first.latestAttempt().pipelineRunId()).isEqualTo(pipeline);
+        assertThat(first.lastCommitted().pipelineRunId()).isEqualTo(pipeline);
+        UUID failed=UUID.randomUUID(),failedGroup=UUID.randomUUID(); Instant later=committedAt.plusSeconds(10);
+        jdbc.update("insert into modeling_operational_run_dispatch values (?,'t',?,4,'warehouse','FAILED','TYPE_ERROR',?,?)",failedGroup,binding,Timestamp.from(later),Timestamp.from(later));
+        insertRun(failed,failedGroup,UUID.randomUUID(),4,"FAILED",later);
+        // Historical unplanned rows stay readable in history, but do not enter current planned-run progress.
+        assertThat(facts.currentRuns("t","prod","warehouse",refs).get(model).latestAttempt().pipelineRunId()).isEqualTo(pipeline);
+        jdbc.update("insert into modeling_run_plan values (?,'t',?,?,?::jsonb)",UUID.randomUUID(),"e".repeat(64),failedGroup,"{\"request\":{\"mode\":\"INITIALIZE\"}}");
+        var current=facts.currentRuns("t","prod","warehouse",refs).get(model);
+        assertThat(current.latestAttempt().pipelineRunId()).isEqualTo(failed);
+        assertThat(current.lastCommitted().pipelineRunId()).isEqualTo(pipeline);
+        assertThat(facts.currentRuns("another","prod","warehouse",refs)).isEmpty();
+        assertThat(facts.currentRuns("t","test","warehouse",refs)).isEmpty();
+        jdbc.update("update modeling_model_implementation set current_implementation_checksum=?","f".repeat(64));
+        assertThat(facts.currentRuns("t","prod","warehouse",refs)).isEmpty();
+    }
+
     @Test void aHistoricalOwnershipConfirmationDoesNotCreateAnotherRunAndDoesNotFollowANewObservation() throws Exception {
         jdbc.update("update modeling_physical_relation_observation set data_source_id=null,object_id=null where id=?",observation);
         assertThat(ownership.latestIdentities("t","prod","warehouse",List.of(model)).get(model).dataSourceId()).isNull();

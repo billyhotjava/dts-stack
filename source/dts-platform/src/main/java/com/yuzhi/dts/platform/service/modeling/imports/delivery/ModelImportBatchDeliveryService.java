@@ -3,11 +3,9 @@ package com.yuzhi.dts.platform.service.modeling.imports.delivery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.*;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.*;
-import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.*;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,8 +46,6 @@ public class ModelImportBatchDeliveryService {
         String approvedBy, String qualityState, boolean reviewRequired) {}
     public record BatchView(UUID runId, UUID planId, List<BatchRow> rows, List<BatchCandidate> candidates, Instant observedAt) {}
     public record HistoryRow(UUID runId, String status, Instant createdAt, int modelCount) {}
-    public record StartRequest(List<UUID> modelSpecIds, String environment, String planChecksum, Strategy strategy,
-        String idempotencyKey, String reason) {}
     public record ActionRequest(int expectedVersion, String idempotencyKey, String reason, Set<UUID> excludedModelIds) {}
 
     @Transactional(readOnly = true)
@@ -95,40 +91,6 @@ public class ModelImportBatchDeliveryService {
                 candidate.audit().submittedBy(), candidate.audit().approvedBy(), quality.evaluate(candidate).state().name(),
                 actionPolicy.reviewRequired())).toList();
         return new BatchView(runId, planId, rows, batches, Instant.now());
-    }
-
-    @Transactional
-    public CommandResult start(UUID runId, StartRequest request) {
-        UUID planId = requireRun(runId);
-        if (request == null || request.modelSpecIds() == null || request.modelSpecIds().isEmpty() ||
-            request.modelSpecIds().size() > 500 || request.modelSpecIds().stream().anyMatch(Objects::isNull) ||
-            request.modelSpecIds().stream().distinct().count() != request.modelSpecIds().size() || request.planChecksum() == null) {
-            throw failure("MODEL_IMPORT_BUILD_SCOPE_INVALID", "请选择 1 至 500 个模型并确认依赖计划", Kind.BAD_REQUEST);
-        }
-        Set<UUID> imported = rows(runId, request.environment()).stream()
-            .filter(row -> Set.of("CREATED", "UPDATED").contains(row.importStatus()))
-            .map(BatchRow::modelSpecId).filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet());
-        if (!imported.containsAll(request.modelSpecIds())) {
-            throw failure("MODEL_IMPORT_BUILD_SCOPE_MISMATCH", "构建根模型必须来自本次成功导入的模型", Kind.CONFLICT);
-        }
-        String actor = actor();
-        List<ScopeEntryCommand> entries = new ArrayList<>();
-        for (UUID id : request.modelSpecIds()) entries.add(new ScopeEntryCommand(id, entries.size(), "MATERIALIZATION_ROOT"));
-        CommandResult created = candidates.create(tenant, actor, planId,
-            new CreateCandidateCommand(planId, request.environment(), entries, request.idempotencyKey(), request.reason()),
-            request.planChecksum(), request.strategy() == null ? Strategy.CURRENT_ONLY : request.strategy());
-        CandidateView candidate = created.candidate();
-        // Lock the existing header and attach before starting: failure rolls back the grouping and start together.
-        List<UUID> linked = jdbc.query("""
-            select import_run_id from modeling_model_release_candidate where tenant_id = ? and id = ? for update
-            """, (row, index) -> row.getObject(1, UUID.class), tenant, candidate.id());
-        UUID linkedRun = linked.isEmpty() ? null : linked.get(0);
-        if (linkedRun != null && !runId.equals(linkedRun)) {
-            throw failure("MODEL_IMPORT_BUILD_GROUP_CONFLICT", "该发布批已属于另一次导入", Kind.CONFLICT);
-        }
-        jdbc.update("update modeling_model_release_candidate set import_run_id = ? where tenant_id = ? and id = ?", runId, tenant, candidate.id());
-        return candidates.lock(tenant, actor, planId, candidate.id(), candidate.version(),
-            phaseKey(request.idempotencyKey(), "start"), request.reason());
     }
 
     public CommandResult action(UUID runId, UUID candidateId, String action, ActionRequest request) {
@@ -255,6 +217,5 @@ public class ModelImportBatchDeliveryService {
         if (actor == null || actor.ownerId() == null || actor.ownerId().isBlank()) throw failure("MODEL_IMPORT_ACTOR_REQUIRED", "请重新登录", Kind.FORBIDDEN);
         return actor.ownerId();
     }
-    private static String phaseKey(String key, String phase) { return UUID.nameUUIDFromBytes((key + "|" + phase).getBytes(StandardCharsets.UTF_8)).toString(); }
     private static ModelReleaseCandidateException failure(String code, String message, Kind kind) { return new ModelReleaseCandidateException(code, message, kind); }
 }

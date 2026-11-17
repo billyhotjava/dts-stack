@@ -1,5 +1,4 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { getReleaseProgress, type ReleaseProgressModel } from "@/api/modelReleaseProgressApi";
 import { checkModels, type ModelCheckResult } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
@@ -22,15 +21,11 @@ const blockingCount = (check: ModelCheckResult) =>
 
 /** What the model's row says, in one short phrase; null while nothing is built for this revision, when the check decides. */
 export function progressPhrase(row: ReleaseProgressModel | null): string | null {
-	if (!row || row.data === "OUTDATED") return null;
-	if (row.data === "WAITING_DATA") {
-		return row.waitingFor.length ? `表已建 · 等待 ${row.waitingFor.join("、")} 接入数据` : "表已建 · 等待接入数据";
-	}
-	if (row.data === "TRIAL_PASSED") return "试算通过，可发布";
+	if (!row) return null;
 	if (row.data !== "NONE") return DATA_LABELS[row.data];
 	if (row.structure === "BUILDING") return "建表中";
 	if (row.structure === "FAILED") return "建表失败";
-	if (row.structure === "READY") return "表已建，未试算";
+	if (row.structure === "READY") return "表结构已创建，尚未运行";
 	return null;
 }
 
@@ -141,23 +136,13 @@ export function ModelProgressStatusLine({
 	if (uncommittedDraft) return <output className="dmx-progress-status">{prefix} · 加工配置未提交</output>;
 
 	const phrase = progressPhrase(row);
-	const rebuild = row?.data === "OUTDATED";
 	const openRelease = (text: string) => (
 		<Button onClick={onOpenRelease} title="打开构建与发布" type="link">
 			{prefix} · {text}
 		</Button>
 	);
 	let body: ReactNode;
-	if (phrase && row?.data === "WAITING_DATA") {
-		body = (
-			<>
-				<Link title="到数据接入配置或运行接入任务" to="/foundation/data-sources">
-					{prefix} · {phrase}
-				</Link>
-				<span className="dmx-table-muted">，接入后需单独发起数据运行</span>
-			</>
-		);
-	} else if (phrase) {
+	if (phrase) {
 		body = openRelease(phrase);
 	} else if (readState !== "ready" && check.kind === "none") {
 		body = (
@@ -180,13 +165,11 @@ export function ModelProgressStatusLine({
 			</Button>
 		);
 	} else if (check.kind === "done") {
-		body = openRelease(rebuild ? "已检查，待重新构建" : "已检查，未构建");
+		body = openRelease("已检查，尚未创建表结构");
 	} else {
 		body = (
 			<>
-				<span>
-					{prefix} · {rebuild ? DATA_LABELS.OUTDATED : "未构建"}
-				</span>
+				<span>{prefix} · 尚未创建表结构</span>
 				{canMaintain ? (
 					<Button onClick={() => void runCheck()} type="link">
 						检查

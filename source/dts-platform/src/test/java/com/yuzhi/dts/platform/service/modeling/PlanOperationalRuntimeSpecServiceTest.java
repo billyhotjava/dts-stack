@@ -105,6 +105,17 @@ class PlanOperationalRuntimeSpecServiceTest {
         verify(fixture.runs, never()).attachRuntimeLease(any(), any(), any());
     }
 
+    @Test void anUnplannedRuntimeIsRejectedBeforeCredentialsAreIssued() {
+        Fixture fixture=fixture();
+        var documents=mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(fixture.service,"planDocuments",documents);
+        var token=fixture.tokens.issue(GROUP_ID,NOW);
+        when(fixture.runs.lockRuntimeSpec(token.digest())).thenReturn(Optional.of(runtime(token,null)));
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->fixture.service.consume(token.token()))
+            .isInstanceOf(PlanExecutionException.class).extracting(error->((PlanExecutionException)error).code()).isEqualTo("MODEL_RUN_PLAN_REQUIRED");
+        org.mockito.Mockito.verifyNoInteractions(fixture.leases);
+    }
+
     private static Fixture fixture() {
         ModelMaterializationProperties properties =
             new ModelMaterializationProperties();
@@ -119,8 +130,9 @@ class PlanOperationalRuntimeSpecServiceTest {
         DbtRuntimeProfileLeaseService leases =
             mock(DbtRuntimeProfileLeaseService.class);
         var service=new PlanOperationalRuntimeSpecService(runs,tokens,leases,properties,Clock.fixed(NOW,ZoneOffset.UTC));
-        org.springframework.test.util.ReflectionTestUtils.setField(service,"planDocuments",
-            mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class));
+        var documents=mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class);
+        when(documents.findByGroup(GROUP_ID)).thenReturn(Optional.of(RunPlanTestDocuments.approved(NOW,UUID.randomUUID(),UUID.randomUUID(),GROUP_ID)));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planDocuments",documents);
         return new Fixture(
             service,
             runs,

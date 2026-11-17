@@ -1,7 +1,7 @@
 import api from "@/api/apiClient";
 import type { ModelCurrentProgress } from "./modelCurrentProgress";
 import type { MaterializationPlanStrategy } from "./modelMaterializationApi";
-import type { ReleaseCandidateDeliveryStatus, StructureBuildResult } from "./modelSpecApi";
+import type { StructureBuildResult } from "./modelSpecApi";
 
 /** Whether the model's table exists. */
 export type ReleaseProgressStructureState = "NONE" | "BUILDING" | "READY" | "FAILED";
@@ -10,25 +10,12 @@ export type ReleaseProgressStructureState = "NONE" | "BUILDING" | "READY" | "FAI
 export type ReleaseProgressDataState =
 	| "NONE"
 	| "QUEUED"
-	| "WAITING_DATA"
-	| "TRIAL_RUNNING"
-	| "TRIAL_BUILT"
-	| "TRIAL_FAILED"
-	| "TRIAL_PASSED"
-	| "REVIEWING"
-	| "PUBLISHING"
-	| "PUBLISHED"
-	| "OUTDATED";
-
-export type ReleaseProgressAction =
-	| "NONE"
-	| "BUILD"
-	| "RETRY_BUILD"
-	| "RUN_QUALITY"
-	| "SUBMIT_REVIEW"
-	| "APPROVE"
-	| "PUBLISH"
-	| "RETRY_PUBLICATION";
+	| "RUNNING"
+	| "SUCCEEDED"
+	| "TRIAL_SUCCEEDED"
+	| "FAILED"
+	| "UNKNOWN";
+export type ReleaseProgressAction = "NONE" | "BUILD";
 
 export type ReleaseProgressModel = {
 	progress?: ModelCurrentProgress | null;
@@ -41,19 +28,6 @@ export type ReleaseProgressModel = {
 	waitingFor: string[];
 	candidateId: string | null;
 	note: string | null;
-};
-
-export type ReleaseProgressCandidate = {
-	id: string;
-	version: number;
-	origin: string | null;
-	status: ReleaseCandidateDeliveryStatus;
-	reviewRequired: boolean;
-	modelSpecIds: string[];
-	allowedActions: string[];
-	primaryBlocker: { code: string; message: string } | null;
-	/** Upstream models outside this release that are not published yet; publishing waits for them. */
-	waitingUpstreams?: { modelSpecId: string; name: string }[];
 };
 
 /** The one action the page offers next; the server chooses it from the progress of every selected model. */
@@ -70,7 +44,6 @@ export type ReleaseProgress = {
 	summary: string;
 	primary: ReleaseProgressPrimary;
 	models: ReleaseProgressModel[];
-	candidates: ReleaseProgressCandidate[];
 };
 
 export type ReleaseProgressBuildResult = {
@@ -86,8 +59,7 @@ export const getReleaseProgress = (planId: string, data: { environment: string; 
 	api.post<ReleaseProgress>({ url: progressResource(planId), data, _skipErrorToast: true } as any);
 
 /**
- * The build button: the server closes releases that cannot go on, builds the missing tables and queues the trial
- * builds. Keep the key until the request succeeded, so a retry replays it instead of starting a second build.
+ * The build button creates selected table structures. Data execution requires a separate run plan. Keep the key until the request succeeded, so a retry replays it instead of starting a second build.
  */
 export const startReleaseProgressBuild = (
 	planId: string,
@@ -99,30 +71,5 @@ export const startReleaseProgressBuild = (
 		headers: { "Idempotency-Key": intentKey },
 		data,
 		timeout: 120000,
-		_skipErrorToast: true,
-	} as any);
-
-export type ReleaseProgressPublishResult = {
-	/** Releases published by this request, upstream first. */
-	published: { candidateId: string; modelNames: string[]; status: ReleaseCandidateDeliveryStatus }[];
-	/** Why publishing stopped before every ready release was published; null when nothing stopped it. */
-	failure: string | null;
-	progress: ReleaseProgress;
-};
-
-/**
- * The publish button: the server publishes every ready release of the selection one after another, upstream first
- * (ODS → DWD → DWS → ADS), and stops at the first one that does not end published.
- */
-export const publishReleaseProgress = (
-	planId: string,
-	intentKey: string,
-	data: { environment: string; modelSpecIds: string[]; reason?: string },
-) =>
-	api.post<ReleaseProgressPublishResult>({
-		url: `${progressResource(planId)}/publish`,
-		headers: { "Idempotency-Key": intentKey },
-		data,
-		timeout: 600000,
 		_skipErrorToast: true,
 	} as any);

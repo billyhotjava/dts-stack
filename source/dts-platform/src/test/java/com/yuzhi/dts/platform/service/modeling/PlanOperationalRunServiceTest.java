@@ -91,28 +91,16 @@ class PlanOperationalRunServiceTest {
         when(fixture.airflow.triggerDag(eq("dts_plan_binding"), any()))
             .thenReturn(Optional.of(Map.of("dag_run_id", "run-1")));
 
-        var result = fixture.service.openManual(
+        var result = fixture.service.openPlanned(
             "tenant-a",
             "operator-a",
             PLAN_ID,
             BINDING_ID,
-            "request-1"
+            "request-1", fixture.plan.id(), fixture.plan.checksum()
         );
 
         assertThat(result.status()).isEqualTo("SUBMITTED");
         InOrder order = inOrder(fixture.runs, fixture.airflow);
-        order.verify(fixture.runs)
-            .open(
-                eq("tenant-a"),
-                eq(PLAN_ID),
-                eq(BINDING_ID),
-                any(),
-                eq("MANUAL"),
-                eq(null),
-                eq("prod"),
-                eq(null),
-                eq(NOW)
-            );
         order.verify(fixture.airflow)
             .getDagRun("dts_plan_binding", "run-1");
         order.verify(fixture.airflow)
@@ -137,27 +125,14 @@ class PlanOperationalRunServiceTest {
     @Test
     void terminalIdempotencyReplayDoesNotPrepareOrTriggerAgain() {
         Fixture fixture = fixture();
-        when(
-            fixture.runs.open(
-                any(),
-                any(),
-                any(),
-                any(),
-                any(),
-                any(),
-                any(),
-                any(),
-                any()
-            )
-        )
-            .thenReturn(opened("COMPLETED", true));
+        when(fixture.admission.consume("tenant-a",fixture.plan,"prod",NOW)).thenReturn(opened("COMPLETED",true));
 
-        var result = fixture.service.openManual(
+        var result = fixture.service.openPlanned(
             "tenant-a",
             "operator-a",
             PLAN_ID,
             BINDING_ID,
-            "request-1"
+            "request-1", fixture.plan.id(), fixture.plan.checksum()
         );
 
         assertThat(result.status()).isEqualTo("COMPLETED");
@@ -279,7 +254,10 @@ class PlanOperationalRunServiceTest {
     void recoveryAddsVersionBoundSourcesBeforePreparingTheOperationalProject() {
         Fixture fixture = fixture();
         var entry = new DbtScopedProjectService.CandidateArtifactEntry(
-            UUID.randomUUID(), 2, "a".repeat(64), 1, "b".repeat(64), "model.dts.sales", List.of()
+            UUID.randomUUID(), 2, "a".repeat(64), 1, "b".repeat(64), "model.dts.sales", List.of(
+                new DbtScopedProjectService.CandidateArtifact("models/sales.sql", "a".repeat(64), "select 1 as id", "MODEL", "table"),
+                new DbtScopedProjectService.CandidateArtifact("models/sales.yml", "b".repeat(64),
+                    "version: 2\nmodels:\n  - name: sales\n    columns:\n      - name: id\n        data_type: integer\n", "SCHEMA", null))
         );
         when(fixture.runs.claimRecoverableManual(NOW)).thenReturn(Optional.of(opened("UNKNOWN", true)), Optional.empty());
         when(fixture.airflow.getDagRun("dts_plan_binding", "run-1")).thenReturn(Optional.empty());
@@ -299,13 +277,11 @@ class PlanOperationalRunServiceTest {
         fixture.service.reconcilePendingManualRuns();
 
         verify(fixture.scoped).prepareCandidate(argThat(entries -> entries.size() == 1
-            && entries.getFirst().artifacts().size() == 1
-            && entries.getFirst().artifacts().getFirst().path().equals("models/_dts_pinned_sources.yml")
-            && entries.getFirst().artifacts().getFirst().content().contains("schema: public")
-            && entries.getFirst().artifacts().getFirst().content().contains("- name: sales")
-            && entries.getFirst().artifacts().getFirst().content().contains(sourceId + "/pinned-v1")
+            && entries.getFirst().artifacts().size() == 3
+            && entries.getFirst().artifacts().stream().anyMatch(file -> file.path().equals("models/_dts_pinned_sources.yml")
+                && file.content().contains("schema: public") && file.content().contains("- name: sales"))
         ), eq(ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH), eq("e".repeat(64)));
-        assertThat(entry.artifacts()).isEmpty();
+        assertThat(entry.artifacts()).hasSize(2);
         verify(fixture.airflow, never()).triggerDag(any(), any());
     }
 
@@ -397,17 +373,26 @@ class PlanOperationalRunServiceTest {
                 Clock.fixed(NOW, ZoneOffset.UTC)
             );
         org.springframework.test.util.ReflectionTestUtils.setField(service, "executionAuthorization", mock(ModelingExecutionAuthorization.class));
-        org.springframework.test.util.ReflectionTestUtils.setField(service,"planDocuments",
-            mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class));
-        org.springframework.test.util.ReflectionTestUtils.setField(service,"runPlans",mock(ModelRunPlanService.class));
-        org.springframework.test.util.ReflectionTestUtils.setField(service,"planAdmission",mock(ModelRunPlanAdmission.class));
+        var plan=RunPlanTestDocuments.approved(NOW,PLAN_ID,BINDING_ID,GROUP_ID);
+        var documents=mock(com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.class);
+        when(documents.findByGroup(GROUP_ID)).thenReturn(Optional.of(plan));
+        var planner=mock(ModelRunPlanService.class);
+        when(planner.get("tenant-a","operator-a",PLAN_ID,plan.id())).thenReturn(plan);
+        when(planner.createScheduled(any())).thenReturn(plan);
+        var admission=mock(ModelRunPlanAdmission.class);
+        when(admission.consume("tenant-a",plan,"prod",NOW)).thenReturn(opened("PENDING",false));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planDocuments",documents);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"runPlans",planner);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planAdmission",admission);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planJson",new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules());
+        when(scoped.preparePlannedRun(any(),any())).thenAnswer(call->call.getArgument(0));
         return new Fixture(
             runs,
             scoped,
             sources,
             tokens,
             airflow,
-            service
+            service, admission, plan
         );
     }
 
@@ -451,6 +436,6 @@ class PlanOperationalRunServiceTest {
         ModelMaterializationSourceAvailabilityGuard sources,
         ModelRuntimeSpecTokenCodec tokens,
         AirflowClient airflow,
-        PlanOperationalRunService service
+        PlanOperationalRunService service, ModelRunPlanAdmission admission, ModelRunPlanContract.View plan
     ) {}
 }

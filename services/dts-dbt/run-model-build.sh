@@ -254,26 +254,27 @@ stop_run() {
   cleanup_state
 }
 
-# $1: "run" computes models; "build" also runs tests; "run-empty" creates structures only
+# $1: "run" executes a confirmed plan; "run-empty" creates structures only
 # (dbt run --empty --full-refresh): no upstream rows are read and no tests run.
 build_run() {
   dbt_action=$1
   shift
-  [ "$#" -eq 6 ] || [ "$#" -eq 8 ] || [ "$#" -eq 11 ] \
-    || fail DBT_MANAGED_ARGUMENTS_INVALID 'build requires managed identity and an optional execution budget'
+  case "$dbt_action:$#" in
+    run:11|run-empty:8) ;;
+    *) fail DBT_MANAGED_ARGUMENTS_INVALID 'run requires an execution plan; run-empty requires an explicit execution budget' ;;
+  esac
   run_id=$1
   bundle_checksum=$2
   target_name=$3
   selector=$4
   supplied_profile_root=$5
   group_id=$6
-  # Six-argument invocations from the supported previous runtime still get finite ceilings.
-  execution_timeout=${7-3600}
-  execution_threads=${8-4}
+  execution_timeout=$7
+  execution_threads=$8
   plan_id=${9-}
   plan_checksum=${10-}
   plan_mode=${11-}
-  if [ -n "$plan_id" ]; then
+  if [ "$dbt_action" = run ]; then
     require_uuid "$plan_id"
     require_checksum "$plan_checksum"
     case "$plan_mode" in TRIAL|INITIALIZE|INCREMENTAL|BACKFILL) ;; *) fail DBT_MANAGED_ARGUMENTS_INVALID 'Invalid planned execution mode' ;; esac
@@ -416,10 +417,9 @@ if [ "$#" -gt 0 ]; then
   shift
 fi
 case "$action" in
-  build) build_run build "$@" ;;
   run) build_run run "$@" ;;
   run-empty) build_run run-empty "$@" ;;
   stop) stop_run "$@" ;;
   stop-process) process_stop_only=1; stop_run "$@" ;;
-  *) fail DBT_MANAGED_ACTION_INVALID 'Only build, run, run-empty, stop and stop-process are supported' ;;
+  *) fail DBT_MANAGED_ACTION_INVALID 'Only planned run, run-empty, stop and stop-process are supported' ;;
 esac

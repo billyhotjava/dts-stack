@@ -64,34 +64,11 @@ _BASE_RUNTIME_SPEC_KEYS = frozenset(
         "profileLeaseId",
         "expiresAt",
         "credentialVersionRef",
+        "dbtCommand",
+        "executionBudget",
     }
 )
-# Kept as accepted wire fields while older platform instances roll forward.
-# They are deliberately ignored: the running dts-dbt service is the sole
-# execution base and verifies its installed dependency lock at execution time.
-_LEGACY_RUNTIME_CERTIFICATION_KEYS = frozenset(
-    {
-        "runtimeProfileId",
-        "candidateProfileId",
-        "dbtCoreVersion",
-        "dbtPostgresVersion",
-        "adapter",
-        "databaseType",
-        "requirementsLockSha256",
-        "candidateImageDigest",
-        "imageRef",
-        "evidenceManifestSha256",
-    }
-)
-# Optional: absent means the ordinary "build". "run-empty" creates release-build table
-# structures without reading upstream data (dbt run --empty --full-refresh).
-_OPTIONAL_RUNTIME_SPEC_KEYS = frozenset({"dbtCommand", "executionBudget", "executionPlan"})
-_DBT_COMMANDS = frozenset({"build", "run", "run-empty"})
-_RUNTIME_SPEC_KEYS = (
-    _BASE_RUNTIME_SPEC_KEYS
-    | _LEGACY_RUNTIME_CERTIFICATION_KEYS
-    | _OPTIONAL_RUNTIME_SPEC_KEYS
-)
+_RUNTIME_SPEC_KEYS = _BASE_RUNTIME_SPEC_KEYS | frozenset({"executionPlan"})
 _PREPARE_TASK_ID = "prepare_runtime"
 _BUILD_TASK_ID = "dbt_build"
 _SYNC_TASK_ID = "sync_manifest_and_probe"
@@ -355,13 +332,14 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, Any]:
     if "\x00" in selector or "\n" in selector or "\r" in selector:
         raise ValueError("selector is invalid")
     dbt_command = _required_text(
-        runtime_spec.get("dbtCommand", "build"), "dbtCommand"
+        runtime_spec["dbtCommand"], "dbtCommand"
     )
-    if dbt_command not in _DBT_COMMANDS:
-        raise ValueError("dbtCommand is invalid")
-    if dbt_command == "run-empty" and purpose != "RELEASE_BUILD":
-        raise ValueError("run-empty is only supported for release builds")
+    expected_command = "run-empty" if purpose == "RELEASE_BUILD" else "run"
+    if dbt_command != expected_command:
+        raise ValueError("dbtCommand does not match runPurpose")
     execution_plan = runtime_spec.get("executionPlan")
+    if purpose == "OPERATIONAL_RUN" and execution_plan is None:
+        raise ValueError("OPERATIONAL_RUN requires executionPlan")
     if execution_plan is not None:
         if purpose != "OPERATIONAL_RUN" or not isinstance(execution_plan, dict) or set(execution_plan) != {"id", "checksum", "mode", "expiresAt"}:
             raise ValueError("executionPlan is invalid")
@@ -393,14 +371,9 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, Any]:
         "credentialVersionRef": _required_text(
             runtime_spec["credentialVersionRef"], "credentialVersionRef"
         ),
-        # Old runtime specs also receive finite executor ceilings. A LIMIT or a lease
-        # expiry is never treated as a scan budget or an execution deadline.
-        "executionBudget": _validate_execution_budget(runtime_spec.get(
-            "executionBudget", {"timeoutSeconds": 3600, "threads": 4}
-        )),
+        "executionBudget": _validate_execution_budget(runtime_spec["executionBudget"]),
+        "dbtCommand": dbt_command,
     }
-    if dbt_command != "build":
-        normalized["dbtCommand"] = dbt_command
     if execution_plan is not None:
         normalized["executionPlan"] = execution_plan
     return normalized
@@ -452,7 +425,7 @@ def _build_docker_command(
         "--workdir", str(project_directory),
         safe_container,
         "/bin/sh", str(wrapper),
-        runtime.get("dbtCommand", "build"),
+        runtime["dbtCommand"],
         runtime["profileLeaseId"],
         runtime["projectBundleChecksum"],
         runtime["targetName"],

@@ -147,7 +147,6 @@ class ModelImportBatchDeliveryDbTest {
         seed(2); hidden.add(modelId(0));
         assertThat(service.get(run, "dev").rows()).extracting(BatchRow::modelSpecId).containsExactly(modelId(1));
         assertThatThrownBy(() -> service.get(UUID.randomUUID(), "dev")).hasMessageContaining("不存在");
-        assertThatThrownBy(() -> service.start(run, new StartRequest(List.of(UUID.randomUUID()), "dev", "a".repeat(64), null, "key", "构建"))).hasMessageContaining("必须来自");
     }
     @Test void delegatesTheApprovalSelectionToTheSharedApplicationCommand() throws Exception {
         seed(300); var original = pending(300);

@@ -25,15 +25,21 @@ public class ModelCurrentProgressQueryService {
     private static final Logger LOG = LoggerFactory.getLogger(ModelCurrentProgressQueryService.class);
     private final ModelProgressObservationRepository observations;
     private final ModelSpecApplicationService models;
+    private final com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository moduleFacts;
+    private final com.yuzhi.dts.platform.config.ModelMaterializationProperties properties;
 
     public record Request(UUID modelSpecId, int revision, String checksum, String environment,
         String structure, String data, List<String> waitingFor) {
         public Request { waitingFor = List.copyOf(waitingFor); }
     }
 
-    public ModelCurrentProgressQueryService(ModelProgressObservationRepository observations, ModelSpecApplicationService models) {
+    public ModelCurrentProgressQueryService(ModelProgressObservationRepository observations, ModelSpecApplicationService models,
+        com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository moduleFacts,
+        com.yuzhi.dts.platform.config.ModelMaterializationProperties properties) {
         this.observations = observations;
         this.models = models;
+        this.moduleFacts = moduleFacts;
+        this.properties = properties;
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +100,10 @@ public class ModelCurrentProgressQueryService {
             if (!byEnvironment.containsKey(env))
                 byEnvironment.put(env, observations.observations(tenantId, env, List.copyOf(odsIds)));
         }
+        Map<String, Map<UUID, com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns>> runsByEnvironment = new LinkedHashMap<>();
+        for (String env : byEnvironment.keySet()) runsByEnvironment.put(env, moduleFacts.currentRuns(tenantId, env,
+            properties.getExecutionTargetKey(), roots.values().stream().filter(root -> !root.ods())
+                .map(root -> new ModelModuleFactsContract.ModelRef(root.id(), root.revision(), root.checksum())).toList()));
         Map<UUID, ModelCurrentProgress> result = new LinkedHashMap<>();
         for (Request request : requests) {
             Root root = roots.get(request.modelSpecId());
@@ -123,9 +133,26 @@ public class ModelCurrentProgressQueryService {
                 }
             }
             result.put(root.id(), ModelCurrentProgressResolver.model(
-                request.structure(), request.data(), root.ods(), required, unreadable));
+                request.structure(), runState(runsByEnvironment.get(environment(request, environment)).get(root.id())), root.ods(), required, unreadable));
         }
         return Map.copyOf(result);
+    }
+
+    static String runState(com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns facts) {
+        if (facts == null || facts.latestAttempt() == null) return "NONE";
+        var latest = facts.latestAttempt();
+        if ("SUCCEEDED".equals(latest.status())) {
+            if ("TRIAL".equals(latest.mode())) return "TRIAL_SUCCEEDED";
+            return facts.lastCommitted() != null && latest.pipelineRunId().equals(facts.lastCommitted().pipelineRunId())
+                ? "SUCCEEDED" : "UNVERIFIED";
+        }
+        return switch (latest.status()) {
+            case "TRIAL_SUCCEEDED" -> "TRIAL_SUCCEEDED";
+            case "FAILED", "TRIAL_FAILED", "FAILED_STALE", "SKIPPED_DEPENDENCY_FAILED" -> "FAILED";
+            case "CANCELLED", "UNKNOWN" -> latest.status();
+            case "QUEUED", "PENDING", "CLAIMED", "SUBMITTED", "RUNNING", "BUILT", "CANCEL_REQUESTED" -> "RUNNING";
+            default -> "UNVERIFIED";
+        };
     }
 
     private static String environment(Request request, String fallback) {

@@ -1,0 +1,8 @@
+{
+  "scope": "new disposable container and per-test unique schemas",
+  "containerId": "46effefbb7b0539e61ec370ab6d6bc4b4316f222da0039612251e977345cad6b",
+  "database": "f2_f3_cutover_test",
+  "exitCode": 0,
+  "existingBusinessDataTouched": false,
+  "ownedContainerRemoved": true
+}

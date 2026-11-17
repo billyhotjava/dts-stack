@@ -1,0 +1,10 @@
+Pre-change baseline excerpt; unrelated historical publication assertion.
+[ERROR] com.yuzhi.dts.platform.service.modeling.ModelReleaseReviewPolicyTest.reviewerCanEnterPublishingAndCompleteItWithoutLosingApprovalAudit -- Time elapsed: 0.021 s <<< FAILURE!
+org.opentest4j.AssertionFailedError:
+
+expected: PUBLISHING
+ but was: STALE
+	at com.yuzhi.dts.platform.service.modeling.ModelReleaseReviewPolicyTest.reviewerCanEnterPublishingAndCompleteItWithoutLosingApprovalAudit(ModelReleaseReviewPolicyTest.java:150)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)

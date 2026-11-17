@@ -45,16 +45,6 @@ class ModelReleaseSuperAdminAuthorizationTest {
     @Test
     void opAdminCanStartBuildAndPublicationIntents() throws Exception {
         assertUsesAuthorityGroup(
-            ModelBuildIntentResource.class.getDeclaredMethod(
-                "start",
-                UUID.class,
-                String.class,
-                String.class,
-                JsonNode.class
-            ),
-            "MODEL_MAINTAINERS"
-        );
-        assertUsesAuthorityGroup(
             ModelPublicationIntentResource.class.getDeclaredMethod(
                 "start",
                 UUID.class,

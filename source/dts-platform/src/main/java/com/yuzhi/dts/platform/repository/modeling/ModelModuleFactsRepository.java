@@ -207,9 +207,7 @@ public class ModelModuleFactsRepository {
         return new RunPage(page, rows.size() > limit ? page.getLast().pipelineRunId() : null);
     }
 
-    /** Failed attempts never replace the latest successful commit receipt. A receipt does not promise current warehouse contents. */
-    public Optional<Run> lastCommittedRun(String tenant, Scope scope) {
-        return jdbc.query(RUN_SELECT + RUN_FROM + """
+    private static final String COMMITTED_RUN = """
               and p.status='SUCCEEDED'
               and coalesce(rp.document -> 'request' ->> 'mode','')<>'TRIAL'
               and exists(select 1 from modeling_physical_relation_observation o
@@ -218,6 +216,43 @@ public class ModelModuleFactsRepository {
                      and o.implementation_revision=p.implementation_revision and o.implementation_checksum=p.implementation_checksum
                      and o.dbt_invocation_id=p.dbt_invocation_id and o.scoped_bundle_checksum=p.scoped_bundle_checksum
                      and o.run_purpose=p.run_purpose and o.verified and o.relation_exists)
+        """;
+
+    public record CurrentRuns(Run latestAttempt, Run lastCommitted) {}
+
+    /** One bounded batch for the authorized page window, pinned to the current implementation and requested target. */
+    public Map<UUID, CurrentRuns> currentRuns(String tenant, String environment, String target, List<ModelRef> models) {
+        if (models.isEmpty() || target == null || target.isBlank()) return Map.of();
+        if (models.size() > 100) throw new IllegalArgumentException("At most 100 models per progress window");
+        String values = String.join(",", java.util.Collections.nCopies(models.size(), "(?::uuid,?::integer,?::text)"));
+        List<Object> args = new ArrayList<>();
+        for (ModelRef model : models) { args.add(model.modelSpecId()); args.add(model.revision()); args.add(model.checksum()); }
+        String from = RUN_FROM.replace("p.model_spec_id=? and p.model_revision=? and p.model_checksum=?",
+            "p.model_spec_id=requested.id and p.model_revision=requested.revision and p.model_checksum=requested.checksum")
+            + " and rp.id is not null and exists (select 1 from modeling_model_implementation i"
+            + " where i.tenant_id=p.tenant_id and i.model_spec_id=p.model_spec_id and i.model_revision=p.model_revision"
+            + " and i.model_checksum=p.model_checksum and i.status='ACTIVE'"
+            + " and i.implementation_revision=p.implementation_revision and i.current_implementation_checksum=p.implementation_checksum) ";
+        String sql = "with requested(id,revision,checksum) as (values " + values + ") select found.* from requested"
+            + " cross join lateral ((" + RUN_SELECT.replace("select p.*", "select false as committed, p.*") + from
+            + " order by p.created_date desc,p.id desc limit 1) union all ("
+            + RUN_SELECT.replace("select p.*", "select true as committed, p.*") + from + COMMITTED_RUN
+            + " order by p.last_modified_date desc,p.id desc limit 1)) found";
+        for (int branch=0; branch<2; branch++) { args.add(tenant); args.add(environment); args.add(target); }
+        Map<UUID, CurrentRuns> result = new java.util.LinkedHashMap<>();
+        jdbc.query(sql, row -> {
+            ModelRef model = model(row);
+            Run value = run(row, new Scope(model, environment, target, null));
+            CurrentRuns prior = result.getOrDefault(model.modelSpecId(), new CurrentRuns(null, null));
+            result.put(model.modelSpecId(), row.getBoolean("committed")
+                ? new CurrentRuns(prior.latestAttempt(), value) : new CurrentRuns(value, prior.lastCommitted()));
+        }, args.toArray());
+        return Map.copyOf(result);
+    }
+
+    /** Failed attempts never replace the latest successful commit receipt. A receipt does not promise current warehouse contents. */
+    public Optional<Run> lastCommittedRun(String tenant, Scope scope) {
+        return jdbc.query(RUN_SELECT + RUN_FROM + COMMITTED_RUN + """
             order by p.last_modified_date desc,p.id desc limit 1
             """, (row, n) -> run(row, scope), runArguments(tenant, scope).toArray()).stream().findFirst();
     }

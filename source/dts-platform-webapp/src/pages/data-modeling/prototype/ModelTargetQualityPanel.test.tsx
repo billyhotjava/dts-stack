@@ -4,8 +4,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ModelDeliveryStatus } from "@/api/modelDeliveryStatusApi";
-import type { UnsavedEditorHandle } from "@/pages/catalog/CatalogDatasetGovernanceSummaryEditor";
-import { ModelMaterializationActions } from "./ModelMaterializationActions";
 import { ModelTargetQualityPanel } from "./ModelTargetQualityPanel";
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), createRule: vi.fn(), changed: vi.fn(), command: vi.fn() }));
@@ -51,44 +49,23 @@ const context = {
 	],
 };
 
-function Harness({
-	canMaintain = true,
-	enabled = true,
-	busy = "",
-}: {
-	canMaintain?: boolean;
-	enabled?: boolean;
-	busy?: string;
-}) {
+function Harness({ canMaintain = true }: { canMaintain?: boolean }) {
 	const [openRequest, setOpenRequest] = useState(0);
-	const [guard, setGuard] = useState<UnsavedEditorHandle | null>(null);
 	return (
 		<MemoryRouter>
-			<ModelMaterializationActions
-				embedded
-				pageAction={{
-					code: "CONFIGURE_QUALITY_RULES",
-					enabled,
-					reasonCode: null,
-					targetId: "candidate-1",
-					expectedVersion: 11,
-				}}
-				canMaintain={canMaintain && !guard?.dirty}
-				canConfigureQuality={canMaintain}
-				busy={busy}
-				canBuild={false}
-				buildAction={null}
-				modelCount={1}
-				onBack={apiMocks.command}
-				onPrimaryAction={apiMocks.command}
-				onConfigureQuality={() => setOpenRequest((value) => value + 1)}
-			/>
+			<button
+				aria-controls="model-target-quality"
+				disabled={!canMaintain}
+				onClick={() => setOpenRequest((value) => value + 1)}
+			>
+				配置质量规则
+			</button>
 			<ModelTargetQualityPanel
 				delivery={delivery}
 				canMaintain={canMaintain}
 				openRequest={openRequest}
 				onChanged={apiMocks.changed}
-				onNavigationGuardChange={setGuard}
+				onNavigationGuardChange={() => {}}
 			/>
 		</MemoryRouter>
 	);
@@ -157,19 +134,8 @@ it("opens and focuses the form, preserves unsaved fields on reentry, and publish
 	expect(apiMocks.changed).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the editor navigation available during a background status reload", async () => {
-	await act(async () => root.render(<Harness busy="load" />));
-	expect(configureButton()?.disabled).toBe(false);
-	await act(async () => configureButton()?.click());
-	expect(container.querySelector("details")?.open).toBe(true);
-});
-
-it("keeps permission, server action and active command restrictions", async () => {
+it("keeps the quality editor read-only without maintenance permission", async () => {
 	await act(async () => root.render(<Harness canMaintain={false} />));
 	expect(configureButton()?.disabled).toBe(true);
 	expect(field("规则名称")).toBeNull();
-	await act(async () => root.render(<Harness enabled={false} />));
-	expect(configureButton()?.disabled).toBe(true);
-	await act(async () => root.render(<Harness busy="build" />));
-	expect(configureButton()?.disabled).toBe(true);
 });

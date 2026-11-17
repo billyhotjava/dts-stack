@@ -74,8 +74,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             .isEqualTo("dim_customer fct_invoice");
         assertThat(view.profileLeaseId()).isEqualTo(LEASE_ID);
         assertThat(view.executionBudget()).isEqualTo(new ModelExecutionBudget(90, 2));
-        assertThat(view.runtimeProfileId()).isNull();
-        assertThat(view.imageRef()).isNull();
+        assertThat(view.dbtCommand()).isEqualTo("run-empty");
         assertThat(view.toString())
             .doesNotContain("/run/")
             .doesNotContain("/dev/shm")
@@ -290,7 +289,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             runtime(token, null).environment(),
             runtime(token, null).targetName(),
             runtime(token, null).selector(),
-            runtime(token, null).pipelineRunId()
+            runtime(token, null).pipelineRunId(), "STRUCTURE_BUILD"
         );
         when(
             fixture.dispatches.lockRuntimeSpec(token.digest())
@@ -436,7 +435,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             runtime(token, null).environment(),
             runtime(token, null).targetName(),
             runtime(token, null).selector(),
-            runtime(token, null).pipelineRunId()
+            runtime(token, null).pipelineRunId(), "STRUCTURE_BUILD"
         );
         when(
             fixture.dispatches.lockRuntimeSpec(token.digest())
@@ -544,6 +543,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
         var availabilityAudit = mock(ModelMaterializationAvailabilityAuditService.class);
         var failures = mock(ModelMaterializationRuntimeFailureRecorder.class);
         var scopedProjects = mock(DbtScopedProjectService.class);
+        when(scopedProjects.isCreateOnlyStructureProject(any())).thenReturn(true);
         var audit = new RecordingAuditService();
         var service = new ModelMaterializationRuntimeSpecService(
             dispatches,
@@ -602,7 +602,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             "DEV",
             "dev",
             "dim_customer fct_invoice",
-            PIPELINE_RUN_ID
+            PIPELINE_RUN_ID, "STRUCTURE_BUILD"
         );
     }
 

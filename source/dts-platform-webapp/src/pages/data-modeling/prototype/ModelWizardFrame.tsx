@@ -35,12 +35,11 @@ const STATE_LABELS = {
 };
 
 export function ModelWizardFrame({
-    compact=false,
+	compact = false,
 	model,
 	enabled,
 	children,
 	delivery,
-	loading,
 	failure,
 	onRefresh,
 	canMaintain,
@@ -56,7 +55,7 @@ export function ModelWizardFrame({
 	model: ModelSpecView | null;
 	enabled: boolean;
 	children: ReactNode;
-    compact?:boolean;
+	compact?: boolean;
 	delivery: ModelDeliveryStatus | null;
 	loading: boolean;
 	failure: string;
@@ -88,7 +87,7 @@ export function ModelWizardFrame({
 			},
 			{ replace: true },
 		);
-	}, [enabled, requested, delivery, setParams,compact]);
+	}, [enabled, requested, delivery, setParams, compact]);
 	if (!enabled) return <>{children}</>;
 	const page = delivery?.wizard.find((item) => item.key === step);
 	const blocked = (!model && step !== "definition") || page?.canView === false;
@@ -156,45 +155,74 @@ export function ModelWizardFrame({
 				children
 			) : !model ? null : (
 				<>
-					<ModelCurrentProgressCard modelSpecId={model.id} revision={model.revision} checksum={model.checksum}
-						environment={environment} observationKey={delivery?.observedAt} />
+					<ModelCurrentProgressCard
+						modelSpecId={model.id}
+						revision={model.revision}
+						checksum={model.checksum}
+						environment={environment}
+						observationKey={delivery?.observedAt}
+					/>
 					<section className="dmx-wizard-results" aria-label="当前版本构建结果">
-						{delivery?.steps.filter(item => item.key === "materialization").map((item) => (
-							<div key={item.key}>
-								<strong>{RESULT_LABELS[item.key]}</strong>
-								<Status tone={item.state === "SUCCEEDED" ? "success" : item.state === "FAILED" ? "danger" : "neutral"}>
-									{STATE_LABELS[item.state]}
-								</Status>
-								{item.message && item.state !== "SUCCEEDED" && item.state !== "NOT_APPLICABLE" ? (
-									<small>{item.message}</small>
-								) : null}
-							</div>
-						))}
+						{delivery?.steps
+							.filter((item) => item.key === "materialization")
+							.map((item) => (
+								<div key={item.key}>
+									<strong>{RESULT_LABELS[item.key]}</strong>
+									<Status
+										tone={item.state === "SUCCEEDED" ? "success" : item.state === "FAILED" ? "danger" : "neutral"}
+									>
+										{STATE_LABELS[item.state]}
+									</Status>
+									{item.message && item.state !== "SUCCEEDED" && item.state !== "NOT_APPLICABLE" ? (
+										<small>{item.message}</small>
+									) : null}
+								</div>
+							))}
 					</section>
-					{step === "delivery" || completed ? (
+					{step === "delivery" ? (
 						<section className="dmx-wizard-completion" aria-label={completed ? "建模完成" : "历史交付结果"}>
 							<h3>{completed ? "建模已完成" : "历史交付结果"}</h3>
-							<p>{completed ? `当前版本已构建到 ${delivery?.modelingResult?.targetRelation || "目标表"}。` : "当前版本尚未完成构建。"}</p>
+							<p>
+								{completed
+									? `当前版本已构建到 ${delivery?.modelingResult?.targetRelation || "目标表"}。`
+									: "当前版本尚未完成构建。"}
+							</p>
 							<div className="dmx-dialog-actions">
-								<Button primary onClick={onBack}>返回模型列表</Button>
+								<Button primary onClick={onBack}>
+									返回模型列表
+								</Button>
 								{completed ? (
-									<Link className="dmx-wizard-completion__link" to={buildModelDataManagementUrl({ modelSpecId: model.id, environment, candidateId: delivery?.candidate?.id, returnTo: buildModelWorkbenchReturnUrl(model.id, environment, step) })}>查看数据资产</Link>
+									<Link
+										className="dmx-wizard-completion__link"
+										to={buildModelDataManagementUrl({
+											modelSpecId: model.id,
+											environment,
+											candidateId: delivery?.candidate?.id,
+											returnTo: buildModelWorkbenchReturnUrl(model.id, environment, step),
+										})}
+									>
+										查看数据资产
+									</Link>
 								) : null}
 							</div>
 						</section>
-					) : loading && !delivery ? (
-						<RequestState kind="loading" title="正在读取构建结果" description="" />
 					) : (
 						<ModelPublishDialog
 							key={`${model.id}:${model.revision}:${environment}:${step}`}
-							models={[model]} step="verification" deliveryStatus={delivery} initialEnvironment={environment}
-							canMaintain={canMaintain && !commandsBlocked && Boolean(delivery)} canConfigureQuality={false}
+							models={[model]}
+							step="verification"
+							initialEnvironment={environment}
+							canMaintain={canMaintain && !commandsBlocked}
 							onChanged={onRefresh}
-							onEnvironmentChange={(value) => setParams((current) => {
-								const changed = new URLSearchParams(current);
-								changed.set("environment", value); changed.delete("candidateId"); return changed;
-							})}
-							onNext={onBack} onClose={() => navigateStep("implementation")}
+							onEnvironmentChange={(value) =>
+								setParams((current) => {
+									const changed = new URLSearchParams(current);
+									changed.set("environment", value);
+									changed.delete("candidateId");
+									return changed;
+								})
+							}
+							onClose={() => navigateStep("implementation")}
 						/>
 					)}
 				</>

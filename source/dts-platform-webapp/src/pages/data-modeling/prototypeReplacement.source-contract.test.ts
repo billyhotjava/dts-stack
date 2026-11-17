@@ -118,7 +118,9 @@ describe("prototype-owned data modeling frontend", () => {
 
 	it("integrates the approved editor contract into the workbench orchestrator", () => {
 		const modeling =
-			read("./prototype/ModelingWorkbenchBody.tsx") + read("./prototype/useModelingWorkbenchController.tsx") + read("./prototype/ModelWorkbenchNavigationGuard.tsx");
+			read("./prototype/ModelingWorkbenchBody.tsx") +
+			read("./prototype/useModelingWorkbenchController.tsx") +
+			read("./prototype/ModelWorkbenchNavigationGuard.tsx");
 		const editor = ["ModelingWorkbenchEditor", "ModelDefinitionForm", "ModelImplementationForm"]
 			.map((name) => read(`./prototype/${name}.tsx`))
 			.join("\n");
@@ -130,19 +132,18 @@ describe("prototype-owned data modeling frontend", () => {
 		const sourceInventory = read("./prototype/ModelSourceInventoryDialog.tsx");
 		const modelingLineCount = read("./prototype/ModelingWorkbenchPage.tsx").trimEnd().split("\n").length;
 
-		for (const label of ["数仓分层", "表名规则", "表中文名", "生命周期", "负责人"])
-			expect(editor).toContain(label);
+		for (const label of ["数仓分层", "表名规则", "表中文名", "生命周期", "负责人"]) expect(editor).toContain(label);
 		expect(implementationExecution).toContain("存储策略");
 		expect(read("./prototype/ModelTargetQualityPanel.tsx")).toContain("目标表质量规则");
 		// Sprint-92：可视化与代码是同一创作草稿的两个视图，不再暴露第二套“高级工作区”心智。
 		expect(implementationBinding).not.toContain("高级 dbt 工作区");
 		expect(editor).not.toContain("<span>业务分类</span>");
-		for (const label of ["序号","字段名称","类型","字段显示名","主键","非空","维度属性编码"])
-            expect(read("./prototype/fieldColumnPreferences.ts")).toContain(label);
-        expect(fieldTable).toContain("useModelFieldDisplay");
+		for (const label of ["序号", "字段名称", "类型", "字段显示名", "主键", "非空", "维度属性编码"])
+			expect(read("./prototype/fieldColumnPreferences.ts")).toContain(label);
+		expect(fieldTable).toContain("useModelFieldDisplay");
 		expect(fieldTable).not.toContain("安全等级");
 		expect(fieldTable).toContain("onClick={onOpenImport}");
-        expect(fieldTable).toContain("disabled={readOnly || !onOpenImport}");
+		expect(fieldTable).toContain("disabled={readOnly || !onOpenImport}");
 		expect(modeling).toMatch(/import \{ ModelingWorkbenchEditor \} from "\.\/ModelingWorkbenchEditor"/);
 		expect(modeling).toMatch(/import \{[^}]*modelDraftFingerprint[^}]*\} from "\.\/modelWorkbenchPresentation"/s);
 		expect(modeling).toMatch(/saveDimensionDefinitionDraft/);
@@ -179,8 +180,8 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(modeling).toMatch(/reconcileModelDraftSources/);
 		expect(implementationBinding).not.toMatch(/disabled=\{!context\.planId\}/);
 		expect(sourceInventory).toContain("initializeModelSpecCreationContext()");
-        expect(sourceInventory).not.toContain("createWarehousePlan");
-        expect(sourceInventory).toContain("saveWarehousePlanSources");
+		expect(sourceInventory).not.toContain("createWarehousePlan");
+		expect(sourceInventory).toContain("saveWarehousePlanSources");
 		expect(modeling).toMatch(/isConceptDimensionDraft/);
 		expect(modeling).toMatch(/conceptDimensionDraftFromView/);
 		expect(editor).toContain("版本与记录");
@@ -202,7 +203,6 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(planningEditors).toMatch(/codeInputRef\.current\?\.focus\(\)/);
 	});
 
-
 	it("connects production pages to canonical owners and keeps unsupported actions disabled", () => {
 		const planning = read("./prototype/PlanningPage.tsx");
 		const dataArchitecturePage = read("../data-architecture/DataArchitecturePage.tsx");
@@ -210,7 +210,8 @@ describe("prototype-owned data modeling frontend", () => {
 		const planningEditors = read("./prototype/PlanningEditors.tsx");
 		const catalogEditors = read("./prototype/PlanningCatalogEditors.tsx");
 		const planningStyles = read("./data-modeling.css");
-		const modeling = read("./prototype/ModelingWorkbenchBody.tsx") + read("./prototype/useModelingWorkbenchController.tsx");
+		const modeling =
+			read("./prototype/ModelingWorkbenchBody.tsx") + read("./prototype/useModelingWorkbenchController.tsx");
 		const catalogList = read("./prototype/ModelWorkbenchCatalogList.tsx");
 		const createMenu = read("./prototype/ModelWorkbenchCreateMenu.tsx");
 		const catalogActions = read("./prototype/useCatalogActions.ts");
@@ -275,15 +276,14 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(advancedDbtWorkspace).toMatch(/EDIT_IMPLEMENTATION|canMaintain/);
 		expect(`${modeling}\n${advancedDbtWorkspace}`).not.toMatch(/接管代码实现|当前由代码维护|转为可视化维护/);
 		expect(`${modelDialogs}\n${advancedDbtWorkspace}`).not.toMatch(/\/api\/etl\/dbt\/files|\/etl\/dbt\/files/);
-		expect(read("./prototype/services/compileSelectedModels.ts")).toMatch(/getModelLifecycle|compileModelLifecycle/);
-        expect(modelPublishDialog).toContain("compileSelectedModels");
-		expect(modelPublishDialog).toMatch(
-			/createReleaseCandidate|lockReleaseCandidate|retryReleaseCandidate|rematerializeReleaseCandidate|publishReleaseCandidate/,
+		expect(existsSync(new URL("./prototype/services/compileSelectedModels.ts", import.meta.url))).toBe(false);
+		expect(modelPublishDialog).toContain("ModelDefinitionPublicationPanel");
+		expect(modelPublishDialog).toContain("ModelReleaseProgressDialog");
+		expect(read("./prototype/ModelReleaseProgressDialog.tsx")).toContain("startReleaseProgressBuild");
+		expect(modelPublishDialog).not.toMatch(
+			/startModelBuildIntent|buildReleaseCandidate|runReleaseCandidateQuality|ModelPublishFlow/,
 		);
-		expect(modelPublishDialog).toMatch(/getPlanExecutionWorkspace|ModelReleaseWorkflowPanel/);
-		expect(modelSpecApi).toMatch(/ReleaseCandidateGovernanceQuality|governanceQuality/);
-		expect(modelPublishDialog).toContain("governanceQuality={scopedGovernanceQuality}");
-        expect(modelPublishDialog).toContain("candidateContainsSelection ? workspace?.governanceQuality || null : null");
+		expect(modelSpecApi).not.toMatch(/export const (startModelBuildIntent|buildReleaseCandidate)/);
 		expect(modelReleaseWorkflow).toMatch(/发布流程|工程验证|治理数据质量|发布登记|上线就绪|无需另行审批/);
 		expect(modelReleaseWorkflow).toMatch(/ruleVersionId|bindingId|runId|evidenceChecksum|violations/);
 		expect(modelReleaseWorkflow).toMatch(/PUBLISHED|ONLINE|latestRelation/);

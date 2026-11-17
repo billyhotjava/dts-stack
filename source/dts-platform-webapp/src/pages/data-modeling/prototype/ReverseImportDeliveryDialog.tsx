@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { ImportDeliveryCandidate, ImportDeliveryView } from "@/api/modelImportDeliveryApi";
-import { commandImportDelivery, getImportDelivery, startImportDeliveryBuild } from "@/api/modelImportDeliveryApi";
-import {
-	type MaterializationPlanPreview,
-	type MaterializationPlanStrategy,
-	previewMaterializationPlan,
-} from "@/api/modelSpecApi";
+import { commandImportDelivery, getImportDelivery } from "@/api/modelImportDeliveryApi";
+import { getModelSpec } from "@/api/modelSpecApi";
+import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { ModelPublishDialog } from "./ModelPublishDialog";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { dataModelingPath } from "../navigation";
-import { ModelBuildPlanPreview } from "./ModelBuildPlanPreview";
 import { Button, Modal, RequestState } from "./PrototypePrimitives";
 import { exportImportDelivery } from "./ReverseImportDeliveryExport";
 import { ReverseImportDeliveryReview } from "./ReverseImportDeliveryReview";
-import { compileSelectedModels } from "./services/compileSelectedModels";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
 export function ReverseImportDeliveryDialog({
@@ -37,11 +33,7 @@ export function ReverseImportDeliveryDialog({
 	const [filter, setFilter] = useState("");
 	const [selected, setSelected] = useState<string[]>([]);
 	const [page, setPage] = useState(0);
-	const [strategy, setStrategy] = useState<MaterializationPlanStrategy>("CURRENT_ONLY");
-	const [plan, setPlan] = useState<MaterializationPlanPreview | null>(null);
-	const [planIds, setPlanIds] = useState<string[]>([]);
-	const [planState, setPlanState] = useState("idle");
-	const [planFailure, setPlanFailure] = useState("");
+	const [buildModels, setBuildModels] = useState<ModelSpecView[]>([]);
 	const epoch = useRef(0);
 	const commandKeys = useRef(new Map<string, string>());
 	const load = useCallback(
@@ -110,60 +102,21 @@ export function ReverseImportDeliveryDialog({
 			),
 		[domainOptions],
 	);
-	const invalidatePlan = () => {
-		setPlan(null);
-		setPlanIds([]);
-		setPlanState("idle");
-	};
+	const invalidatePlan = () => setBuildModels([]);
 	const selectModels = (ids: string[]) => {
 		setSelected(ids);
 		invalidatePlan();
 	};
 	const prepare = async () => {
-		if (!view || !selected.length || selected.length > 500 || busy) return;
-		setBusy(true);
-		setPlanState("loading");
-		setPlanFailure("");
-		try {
-			const initial = await previewMaterializationPlan(view.planId, {
-				environment,
-				requestedModelSpecIds: selected,
-				strategy,
-			});
-			const required = initial.orderedEntries
-				.filter((entry) => entry.action === "BUILD")
-				.map((entry) => entry.modelSpecId);
-			await compileSelectedModels([], required.length ? required : selected);
-			const next = await previewMaterializationPlan(view.planId, {
-				environment,
-				requestedModelSpecIds: selected,
-				strategy,
-			});
-			setPlan(next);
-			setPlanIds([...selected]);
-			setPlanState(next.canStart ? "ready" : "blocked");
-		} catch (error) {
-			setPlan(null);
-			setPlanState("error");
-			setPlanFailure(normalizeModelingRequestFailure(error, "构建计划准备失败。").message);
-		} finally {
-			setBusy(false);
-		}
-	};
-	const start = async () => {
-		if (!plan?.canStart || busy) return;
+		if (!view || !selected.length || selected.length > 100 || busy) return;
+		const current = epoch.current;
 		setBusy(true);
 		setFailure("");
-		const identity = `build:${plan.planChecksum}:${planIds.join(",")}`;
-		const key = commandKeys.current.get(identity) || crypto.randomUUID();
-		commandKeys.current.set(identity, key);
 		try {
-			await startImportDeliveryBuild(runId, planIds, plan, key, "按导入批次构建已确认范围");
-			invalidatePlan();
-			await load(true);
+			const models = await Promise.all(selected.map((id) => getModelSpec(id)));
+			if (current === epoch.current) setBuildModels(models);
 		} catch (error) {
-			setFailure(normalizeModelingRequestFailure(error, "批次构建启动失败。").message);
-			await load(true);
+			if (current === epoch.current) setFailure(normalizeModelingRequestFailure(error, "模型读取失败。").message);
 		} finally {
 			setBusy(false);
 		}
@@ -283,8 +236,8 @@ export function ReverseImportDeliveryDialog({
 								}}
 							>
 								<option value="">全部</option>
-								<option value="FAILED">构建失败或被阻断</option>
-								<option value="UNPUBLISHED">当前版本未发布</option>
+								<option value="FAILED">历史构建失败或被阻断</option>
+								<option value="UNPUBLISHED">历史记录未发布</option>
 								<option value="CHANGED">本次新增或更新</option>
 							</select>
 						</label>
@@ -316,8 +269,8 @@ export function ReverseImportDeliveryDialog({
 									<th>分层 / 数据域</th>
 									<th>密级</th>
 									<th>导入</th>
-									<th>构建</th>
-									<th>发布</th>
+									<th>历史构建</th>
+									<th>历史发布</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -390,34 +343,23 @@ export function ReverseImportDeliveryDialog({
 							下一页
 						</Button>
 						<Button
-							disabled={!canMaintain || busy || !selected.length || selected.length > 500}
+							disabled={!canMaintain || busy || !selected.length || selected.length > 100}
 							onClick={() => void prepare()}
 						>
-							准备依赖构建计划
+							打开表结构构建
 						</Button>
 					</div>
-					{selected.length > 500 ? <p role="alert">单次构建最多选择 500 个模型，请按分层或数据域缩小范围。</p> : null}
-					{plan || planState !== "idle" ? (
-						<ModelBuildPlanPreview
+					{selected.length > 100 ? <p role="alert">单次构建最多选择 100 个模型，请按分层或数据域缩小范围。</p> : null}
+					{buildModels.length ? (
+						<ModelPublishDialog
+							models={buildModels}
+							step="verification"
 							canMaintain={canMaintain}
-							onPrepareStructures={selectModels}
-							strategy={strategy}
-							setStrategy={(value) => {
-								setStrategy(value);
-								invalidatePlan();
-							}}
-							currentOnlyAvailable
-							planState={planState}
-							busy={busy}
-							refreshMaterializationPlan={prepare}
-							planFailure={planFailure}
-							materializationPlan={plan}
+							initialEnvironment={environment}
+							onEnvironmentChange={setEnvironment}
+							onChanged={() => void load(true)}
+							onClose={invalidatePlan}
 						/>
-					) : null}
-					{plan?.canStart ? (
-						<Button primary disabled={busy || !canMaintain} onClick={() => void start()}>
-							确认构建计划并启动
-						</Button>
 					) : null}
 				</>
 			) : null}

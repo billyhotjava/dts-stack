@@ -21,10 +21,6 @@ public class ModelImportBatchDeliveryResource {
     public ApiResponse<BatchView> get(@PathVariable UUID runId, @RequestParam(required = false) String environment) {
         return ApiResponses.ok(delivery.get(runId, environment));
     }
-    @PostMapping("/{runId}/delivery/build")
-    public ApiResponse<CommandResult> start(@PathVariable UUID runId, @RequestBody StartRequest request) {
-        return ApiResponses.ok(delivery.start(runId, request));
-    }
     @PostMapping("/{runId}/delivery/{candidateId}/{action}")
     public ApiResponse<CommandResult> action(@PathVariable UUID runId, @PathVariable UUID candidateId,
         @PathVariable String action, @RequestBody ActionRequest request) {

@@ -12,7 +12,9 @@ import org.springframework.dao.DataAccessResourceFailureException;
 class ModelCurrentProgressQueryServiceTest {
  private final ModelProgressObservationRepository facts=mock(ModelProgressObservationRepository.class);
  private final ModelSpecApplicationService models=mock(ModelSpecApplicationService.class);
- private final ModelCurrentProgressQueryService service=new ModelCurrentProgressQueryService(facts,models);
+ private final com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository moduleFacts=mock(com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.class);
+ private final com.yuzhi.dts.platform.config.ModelMaterializationProperties properties=new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
+ private final ModelCurrentProgressQueryService service=new ModelCurrentProgressQueryService(facts,models,moduleFacts,properties);
  private final UUID plan=UUID.randomUUID(),ods=UUID.randomUUID(),dwd=UUID.randomUUID(),ads=UUID.randomUUID();
  private static final String TENANT="tenant",HASH="hash";
  @Test void oneBatchReadForFiftyOdsModels() {
@@ -77,6 +79,26 @@ class ModelCurrentProgressQueryServiceTest {
   var request=ModelCurrentProgressQueryService.workbenchRequest(row);
   assertThat(request.structure()).isEqualTo("READY");
   assertThat(request.data()).isEqualTo("NONE");
+ }
+ @Test void aFailedLatestAttemptDoesNotBorrowAnOlderCommittedSuccess() {
+  var latest=mock(ModelModuleFactsContract.Run.class); when(latest.status()).thenReturn("FAILED");
+  var committed=mock(ModelModuleFactsContract.Run.class); when(committed.status()).thenReturn("SUCCEEDED");
+  assertThat(ModelCurrentProgressQueryService.runState(new com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns(latest,committed))).isEqualTo("FAILED");
+ }
+ @Test void aTrialSuccessAndAnUnverifiedSuccessNeverBecomeAProductionCommit() {
+  var latest=mock(ModelModuleFactsContract.Run.class); when(latest.status()).thenReturn("SUCCEEDED");
+  when(latest.mode()).thenReturn("TRIAL");
+  var facts=new com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns(latest,null);
+  assertThat(ModelCurrentProgressQueryService.runState(facts)).isEqualTo("TRIAL_SUCCEEDED");
+  when(latest.mode()).thenReturn("INITIALIZE");
+  assertThat(ModelCurrentProgressQueryService.runState(facts)).isEqualTo("UNVERIFIED");
+ }
+ @Test void theActualTrialAndCommitStagingStatusesRemainDistinct() {
+  var latest=mock(ModelModuleFactsContract.Run.class);
+  var facts=new com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository.CurrentRuns(latest,null);
+  when(latest.status()).thenReturn("TRIAL_FAILED"); assertThat(ModelCurrentProgressQueryService.runState(facts)).isEqualTo("FAILED");
+  when(latest.status()).thenReturn("BUILT"); assertThat(ModelCurrentProgressQueryService.runState(facts)).isEqualTo("RUNNING");
+  when(latest.status()).thenReturn("CANCEL_REQUESTED"); assertThat(ModelCurrentProgressQueryService.runState(facts)).isEqualTo("RUNNING");
  }
  private Root root(UUID id,boolean source){return new Root(id,plan,source?"ods_quality_issue_v2":"consumer",
   source?"SOURCE":"DETAIL",source?"ODS":"DWD",1,HASH);}

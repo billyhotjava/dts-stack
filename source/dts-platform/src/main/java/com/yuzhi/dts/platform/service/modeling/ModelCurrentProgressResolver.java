@@ -69,12 +69,14 @@ public final class ModelCurrentProgressResolver {
                 ? result(NOT_READY, "ODS_NOT_INGESTED", "尚未接入当前模型表", List.of())
                 : ods(sources.getFirst());
         }
-        if ("SUCCEEDED".equals(data) || Set.of("TRIAL_BUILT", "TRIAL_PASSED", "REVIEWING", "PUBLISHED").contains(data))
-            return result(READY, "MODEL_BUILD_READY", "构建完成", List.of());
-        if (Set.of("RUNNING", "TRIAL_RUNNING", "PUBLISHING").contains(data))
-            return result(PROCESSING, "MODEL_BUILD_RUNNING", "正在构建数据", List.of());
-        if (Set.of("FAILED", "TRIAL_FAILED", "OUTDATED").contains(data))
-            return result(NEEDS_ATTENTION, "MODEL_BUILD_FAILED", "构建失败或版本已变化，请查看构建记录", List.of());
+        if ("SUCCEEDED".equals(data))
+            return result(READY, "MODEL_RUN_COMMITTED", "最近一次运行已提交并核验", List.of());
+        if ("TRIAL_SUCCEEDED".equals(data))
+            return result(NOT_READY, "MODEL_TRIAL_SUCCEEDED", "隔离试算完成，尚未执行正式装载", List.of());
+        if (Set.of("RUNNING", "QUEUED", "PENDING", "CLAIMED", "SUBMITTED").contains(data))
+            return result(PROCESSING, "MODEL_BUILD_RUNNING", "数据运行中", List.of());
+        if (Set.of("FAILED", "CANCELLED", "UNKNOWN", "UNVERIFIED").contains(data))
+            return result(NEEDS_ATTENTION, "MODEL_BUILD_FAILED", "最近一次运行未完成或尚未核验，请查看运行记录", List.of());
         if (sourceReadFailed) return readFailed();
         List<ModelCurrentProgress.Upstream> upstreams = new ArrayList<>();
         ModelCurrentProgress failed = null, running = null, pending = null;
@@ -104,7 +106,7 @@ public final class ModelCurrentProgressResolver {
             return result(PROCESSING, "MODEL_BUILD_QUEUED",
                 upstreams.isEmpty() ? "正在检查上游并安排构建" : "上游已就绪，等待构建", upstreams);
         return result(NOT_READY, "MODEL_BUILD_REQUIRED",
-            "READY".equals(structure) ? "表结构已创建，尚未构建数据" : "尚未构建", upstreams);
+            "READY".equals(structure) ? "表结构已创建，尚未执行数据运行" : "尚未创建表结构", upstreams);
     }
 
     public static ModelCurrentProgress readFailed() {

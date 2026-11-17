@@ -22,11 +22,6 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.Can
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CommandResult;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.EntryView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.WorkspaceAction;
-import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.CandidateProgress;
-import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.DataState;
-import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.ModelProgress;
-import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.PrimaryAction;
-import com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.StructureState;
 import com.yuzhi.dts.platform.service.ops.WarehousePlanOperationsReadPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
@@ -111,15 +106,6 @@ class ModelReleaseReviewPolicyTest {
             .thenReturn(new CommandResult(candidate(DeliveryStatus.REVIEW_PENDING, false), false, List.of()));
         assertThatThrownBy(() -> fixture.service.submitReview("tenant", "alice", PLAN, CANDIDATE, 4, "review", "review"))
             .isInstanceOf(ModelReleaseCandidateException.class);
-    }
-
-    @Test
-    void pendingHistoryShowsPublishInTheProgressPrimaryWhenBackendAllowsIt() {
-        ModelProgress row = new ModelProgress(MODEL, "register", 2, StructureState.READY, DataState.REVIEWING, List.of(), CANDIDATE, null);
-        CandidateProgress candidate = new CandidateProgress(CANDIDATE, 4,
-            ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH, DeliveryStatus.REVIEW_PENDING,
-            List.of(MODEL), List.of(WorkspaceAction.PUBLISH), null);
-        assertThat(ModelReleaseProgressService.primary(List.of(row), List.of(candidate)).action()).isEqualTo(PrimaryAction.PUBLISH);
     }
 
     @Test

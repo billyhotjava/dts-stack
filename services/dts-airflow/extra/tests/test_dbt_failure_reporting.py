@@ -17,15 +17,27 @@ class DbtFailureReportingTest(unittest.TestCase):
         exceptions.start()
         self.addCleanup(exceptions.stop)
         self.factory = load_factory()
+        control = mock.patch.object(self.factory, '_run_control', return_value={'cancelRequested': False})
+        control.start()
+        self.addCleanup(control.stop)
         self.runtime = {
             'pipelineRunGroupId': '10000000-0000-0000-0000-000000000001',
             'runPurpose': 'RELEASE_BUILD', 'projectBundleChecksum': 'a' * 64,
             'selector': 'model_a', 'targetName': 'dev',
             'profileLeaseId': '20000000-0000-0000-0000-000000000002',
             'expiresAt': '2099-07-30T12:00:00Z', 'credentialVersionRef': 'sha256:' + 'b' * 64,
+            'dbtCommand': 'run-empty', 'executionBudget': {'timeoutSeconds': 3600, 'threads': 4},
         }
         self.receipt = {key: self.runtime[key] for key in ('pipelineRunGroupId', 'projectBundleChecksum')}
         self.receipt.update(exitCode=64, errorCode='DBT_RUNTIME_VERIFIER_UNAVAILABLE')
+
+    def set_purpose(self, purpose):
+        self.runtime['dbtCommand'] = 'run' if purpose == 'OPERATIONAL_RUN' else 'run-empty'
+        if purpose == 'OPERATIONAL_RUN':
+            self.runtime['executionPlan'] = {'id': '30000000-0000-0000-0000-000000000003', 'checksum': 'c' * 64,
+                                             'mode': 'INITIALIZE', 'expiresAt': '2099-01-01T00:00:00Z'}
+        else:
+            self.runtime.pop('executionPlan', None)
 
     def task(self, receipt):
         ti = mock.Mock()
@@ -92,6 +104,7 @@ class DbtFailureReportingTest(unittest.TestCase):
         for purpose, owner in [('RELEASE_BUILD', 'materialization'), ('OPERATIONAL_RUN', 'execution-bindings')]:
             with self.subTest(purpose=purpose):
                 self.runtime['runPurpose'] = purpose
+                self.set_purpose(purpose)
                 ti = self.task(self.receipt)
                 dag = SimpleNamespace(get_task_instances=lambda: [
                     SimpleNamespace(task_id='prepare_runtime', state='success'),
@@ -103,7 +116,9 @@ class DbtFailureReportingTest(unittest.TestCase):
                         self.factory._finalize_task(ti=ti, dag_run=dag)
                 call = request.call_args_list[0]
                 self.assertIn('/' + owner + '/run-groups/', call.args[0])
-                self.assertEqual(call.kwargs['payload'], {'outcome': 'FAILED', 'dbtFailure': self.receipt})
+                expected = {'outcome': 'FAILED', 'dbtFailure': self.receipt}
+                if purpose == 'OPERATIONAL_RUN': expected['stoppedLeaseId'] = self.runtime['profileLeaseId']
+                self.assertEqual(call.kwargs['payload'], expected)
 
     def test_invalid_optional_receipt_still_finalizes_the_failed_run(self):
         for receipt in [dict(self.receipt, errorCode='password=private'),
@@ -111,6 +126,7 @@ class DbtFailureReportingTest(unittest.TestCase):
             for purpose in ['RELEASE_BUILD', 'OPERATIONAL_RUN']:
                 with self.subTest(receipt=receipt, purpose=purpose):
                     self.runtime['runPurpose'] = purpose
+                    self.set_purpose(purpose)
                     dag = SimpleNamespace(get_task_instances=lambda: [
                         SimpleNamespace(task_id='dbt_build', state='failed')])
                     with mock.patch.object(self.factory, '_platform_request', return_value={}) as request, \
@@ -118,7 +134,9 @@ class DbtFailureReportingTest(unittest.TestCase):
                          self.assertLogs('dts_runtime.dbt_task_factory', 'WARNING') as logs:
                         with self.assertRaisesRegex(RuntimeError, 'upstream task failed'):
                             self.factory._finalize_task(ti=self.task(receipt), dag_run=dag)
-                    self.assertEqual(request.call_args_list[0].kwargs['payload'], {'outcome': 'FAILED'})
+                    expected = {'outcome': 'FAILED'}
+                    if purpose == 'OPERATIONAL_RUN': expected['stoppedLeaseId'] = self.runtime['profileLeaseId']
+                    self.assertEqual(request.call_args_list[0].kwargs['payload'], expected)
                     self.assertNotIn('private', '\n'.join(logs.output))
 
     def test_failed_process_without_artifacts_skips_sync_and_keeps_its_code(self):

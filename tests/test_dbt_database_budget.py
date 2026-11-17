@@ -20,7 +20,7 @@ exit 0
     def test_managed_connections_receive_statement_and_lock_timeouts(self):
         f = self.fixture
         result = subprocess.run(
-            ["sh", str(f.wrapper), "run", f.lease, f.checksum, "dev", "model_a",
+            ["sh", str(f.wrapper), "run-empty", f.lease, f.checksum, "dev", "model_a",
              str(f.profiles), f.group, "15", "2"],
             env=dict(os.environ, PATH=str(f.bin) + ":" + os.environ["PATH"],
                      RUNTIME_TEST_ROOT=str(f.root), PGOPTIONS="-c statement_timeout=0"),
@@ -34,7 +34,7 @@ exit 0
     def test_maximum_budget_stays_within_postgres_integer_milliseconds(self):
         f = self.fixture
         result = subprocess.run(
-            ["sh", str(f.wrapper), "build", f.lease, f.checksum, "dev", "model_a",
+            ["sh", str(f.wrapper), "run-empty", f.lease, f.checksum, "dev", "model_a",
              str(f.profiles), f.group, "86400", "1"],
             env=dict(os.environ, PATH=str(f.bin) + ":" + os.environ["PATH"], RUNTIME_TEST_ROOT=str(f.root)),
             capture_output=True, text=True, timeout=10,

@@ -1,26 +1,17 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Per-model lookups for the release progress view: which candidate and which structure build each model is in. */
+/** Current structure-build evidence; data runs are projected from the operational run ledger. */
 @Repository
 public class ModelReleaseProgressRepository {
-
-    /** A model's open candidate first, then its published one, then the latest closed one. */
-    private static final String DATA_PRIORITY =
-        "case when c.status not in ('PUBLISHED','REJECTED','ROLLED_BACK','CANCELLED','STALE','STRUCTURE_READY','STRUCTURE_FAILED')" +
-        " then 0 when c.status = 'PUBLISHED' then 1 else 2 end";
 
     public record StructureBuild(UUID candidateId, String status, String message) {}
 
@@ -28,24 +19,6 @@ public class ModelReleaseProgressRepository {
 
     public ModelReleaseProgressRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
-    }
-
-    public Map<UUID, UUID> latestDataCandidates(String tenantId, UUID planId, String environment, List<UUID> modelIds) {
-        Map<UUID, UUID> result = new LinkedHashMap<>();
-        if (modelIds.isEmpty()) return result;
-        jdbc.query(
-            "select distinct on (e.model_spec_id) e.model_spec_id, c.id from modeling_model_release_candidate c" +
-            " join modeling_model_release_candidate_entry e on e.candidate_id = c.id" +
-            " where c.tenant_id = ? and c.plan_id = ? and c.environment = ? and c.origin not in ('SCHEMA_ONLY_INTENT', 'STRUCTURE_BUILD')" +
-            " and e.model_spec_id in (" + placeholders(modelIds) + ")" +
-            " and not (coalesce(c.review_excluded_model_ids, '[]'::jsonb) @> jsonb_build_array(e.model_spec_id::text))" +
-            " order by e.model_spec_id, " + DATA_PRIORITY + ", c.last_modified_date desc, c.id",
-            row -> {
-                result.put(row.getObject(1, UUID.class), row.getObject(2, UUID.class));
-            },
-            arguments(tenantId, planId, environment, modelIds)
-        );
-        return result;
     }
 
     /** The latest structure build of each model's current revision; a null environment means any environment. */
@@ -125,36 +98,6 @@ public class ModelReleaseProgressRepository {
                     row.getObject("candidate_id", UUID.class), row.getString("structure_status"), row.getString("structure_message")));
             },
             anyEnvironment ? arguments(tenantId, planId, modelIds) : arguments(tenantId, planId, environment, modelIds)
-        );
-        return result;
-    }
-
-    /** A model revision with a live release in one environment and execution target. */
-    public record PublishedRevision(UUID modelSpecId, int revision, String executionTargetKey) {}
-
-    /**
-     * The model revisions publication accepts as upstreams: the same RELEASE/PUBLISHED lifecycle events with a physical
-     * asset that the publication commit requires (see CandidatePublicationRepository#requirePublishedAssetId).
-     */
-    public Set<PublishedRevision> publishedRevisions(String tenantId, String environment, Collection<UUID> modelIds) {
-        Set<PublishedRevision> result = new HashSet<>();
-        List<UUID> ids = modelIds == null ? List.of() : List.copyOf(new LinkedHashSet<>(modelIds));
-        if (ids.isEmpty() || environment == null || environment.isBlank()) return result;
-        List<Object> args = new ArrayList<>();
-        args.add(tenantId);
-        args.addAll(ids);
-        args.add(environment.trim());
-        jdbc.query(
-            "select distinct event.model_spec_id, event.model_revision, event.details_json ->> 'executionTargetKey'" +
-            " from modeling_model_lifecycle_event event" +
-            " where event.tenant_id = ? and event.model_spec_id in (" + placeholders(ids) + ")" +
-            " and event.event_type = 'RELEASE' and event.status = 'PUBLISHED'" +
-            " and upper(event.details_json ->> 'environment') = upper(?)" +
-            " and nullif(btrim(event.details_json ->> 'physicalAssetId'), '') is not null",
-            row -> {
-                result.add(new PublishedRevision(row.getObject(1, UUID.class), row.getInt(2), row.getString(3)));
-            },
-            args.toArray()
         );
         return result;
     }

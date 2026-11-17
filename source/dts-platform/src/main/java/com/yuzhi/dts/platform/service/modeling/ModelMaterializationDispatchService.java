@@ -392,6 +392,12 @@ public class ModelMaterializationDispatchService {
                     dispatch.id()
             );
             validateIdentity(dispatch, scope);
+            if (scope.origin() != ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD) {
+                return Optional.of(externalBoundaryCrossed
+                    ? markUnknown(dispatch, "MODEL_RUN_PLAN_REQUIRED", now)
+                    : block(dispatch, "MODEL_RUN_PLAN_REQUIRED", now));
+            }
+
 
             Optional<ReleaseBuildRequest> recoveryRequest =
                 recoveryRequest(dispatch);
@@ -438,9 +444,7 @@ public class ModelMaterializationDispatchService {
                 scopedProjects.workspaceSourceDefinitions()
             );
             ModelingSqlReadSetGuard.requireArtifacts(toArtifacts(scope, List.of(), pinnedSources), pinnedSources);
-            ScopedCandidateProject project = scope.origin() == com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD
-                ? scopedProjects.prepareCandidate(artifacts, scope.origin())
-                : scopedProjects.prepareCandidate(artifacts);
+            ScopedCandidateProject project = scopedProjects.prepareCandidate(artifacts, scope.origin());
             ModelRuntimeSpecTokenCodec.IssuedToken runtimeToken =
                 runtimeToken(dispatch, now);
             if (!runtimeToken.expiresAt().isAfter(now)) {
