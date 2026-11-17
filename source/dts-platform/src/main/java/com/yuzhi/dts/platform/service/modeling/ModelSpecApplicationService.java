@@ -1509,7 +1509,14 @@ public class ModelSpecApplicationService {
         if (repository.hasLiveRelease(serverTenantId, modelSpecId)) {
             throw new ModelSpecException(
                 "MODEL_SPEC_ARCHIVE_PUBLISHED",
-                "模型还有生效中的发布或仍在调度计划中，请先在发布对话框回滚发布，再删除模型",
+                "模型还有生效中的发布版本，请先在发布对话框回滚发布，再归档模型",
+                ModelSpecException.Kind.CONFLICT
+            );
+        }
+        if (repository.hasEffectiveSchedule(serverTenantId, modelSpecId)) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_ARCHIVE_SCHEDULED",
+                "模型仍在已启用或正在运行的加工任务中，请先暂停该任务并等待运行结束，再归档模型；如需其他模型继续运行，请重新部署不含该模型的任务",
                 ModelSpecException.Kind.CONFLICT
             );
         }

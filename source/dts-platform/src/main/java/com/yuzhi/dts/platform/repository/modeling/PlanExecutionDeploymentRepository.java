@@ -252,6 +252,16 @@ public class PlanExecutionDeploymentRepository {
             Boolean.class,tenant,plan,bindingId));
     }
 
+    /** Archiving needs the task paused first; enabling it again would run a model nobody can open any more. */
+    public boolean includesArchivedModel(String tenant,UUID plan,UUID bindingId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from modeling_plan_execution_binding binding
+              join modeling_plan_execution_binding_entry entry on entry.tenant_id=binding.tenant_id and entry.binding_id=binding.id
+              join modeling_model_spec spec on spec.tenant_id=entry.tenant_id and spec.id=entry.model_spec_id
+             where binding.tenant_id=? and binding.plan_id=? and binding.id=? and spec.status='ARCHIVED')
+            """,Boolean.class,tenant,plan,bindingId));
+    }
+
     public List<FixedScopeEntry> fixedScope(String tenant,UUID plan,UUID bindingId) {
         Integer expected=jdbc.queryForObject("""
             select count(entry.id) from modeling_plan_execution_binding binding

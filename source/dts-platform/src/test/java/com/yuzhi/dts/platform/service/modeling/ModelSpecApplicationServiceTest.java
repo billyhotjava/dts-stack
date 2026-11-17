@@ -2133,6 +2133,25 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
+    void refusesToArchiveAModelThatAnEnabledOrRunningTaskStillRuns() {
+        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-scheduled", "customer_detail"), NOW);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
+        when(compatibilityReader.read(any())).thenReturn(current);
+        when(repository.hasReclassificationEvidence(TENANT, MODEL_ID)).thenReturn(true);
+        when(repository.hasEffectiveSchedule(TENANT, MODEL_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.archive(
+            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
+        ))
+            .isInstanceOf(ModelSpecException.class)
+            .satisfies(error -> {
+                assertThat(((ModelSpecException) error).code()).isEqualTo("MODEL_SPEC_ARCHIVE_SCHEDULED");
+                assertThat(error.getMessage()).contains("暂停").contains("归档").doesNotContain("删除");
+            });
+        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
+    }
+
+    @Test
     void startsANewDraftRevisionWhenPublishedDbtSchemaAddsFields() {
         CreateModelSpecCommand base = command("dbt-schema-revision", "progress_kpi");
         CreateModelSpecCommand dbtManaged = new CreateModelSpecCommand(

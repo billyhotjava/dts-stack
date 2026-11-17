@@ -89,4 +89,18 @@ class PlanExecutionDeploymentServiceTest {
         verify(access).requireBindingOperation("t", plan, bindingId, "a");
         verify(deployments).enable("t", binding, "a");
     }
+    @Test void taskWithAnArchivedModelCannotBeEnabledAgain() {
+        UUID bindingId = UUID.randomUUID();
+        var binding = new Binding(bindingId, 3, "prod", "target", "dag", "ACTIVE", false);
+        when(deployments.bindings("t", plan, true)).thenReturn(List.of(binding));
+        var view = mock(PlanExecutionHealthService.BindingView.class);
+        when(view.id()).thenReturn(bindingId); when(view.allowedActions()).thenReturn(List.of("ENABLE"));
+        when(health.workspace("t", "a", plan)).thenReturn(new PlanExecutionHealthService.WorkspaceView(plan, "READY", List.of(view)));
+        when(deployments.includesArchivedModel("t", plan, bindingId)).thenReturn(true);
+        assertThatThrownBy(() -> service.enable("t", "a", plan, bindingId, 3))
+            .isInstanceOf(PlanExecutionException.class)
+            .extracting(error -> ((PlanExecutionException) error).code()).isEqualTo("MODEL_TASK_ARCHIVED_MODEL");
+        verifyNoInteractions(airflow);
+        verify(deployments, never()).enable(any(), any(), any());
+    }
 }

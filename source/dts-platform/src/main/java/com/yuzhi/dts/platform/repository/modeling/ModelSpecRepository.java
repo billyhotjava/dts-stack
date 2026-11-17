@@ -158,8 +158,8 @@ public class ModelSpecRepository {
     }
 
     /**
-     * A model is still live when its latest release was not rolled back (a later draft revision keeps the published one
-     * running) or a plan schedule still runs it. Archiving such a model leaves a publication nobody can roll back.
+     * A model's release is still live when its latest release was not rolled back (a later draft revision keeps the
+     * published one running). Archiving such a model leaves a publication nobody can roll back.
      */
     public boolean hasLiveRelease(String tenantId, UUID modelSpecId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
@@ -176,14 +176,42 @@ public class ModelSpecRepository {
                   ) latest
                  where latest.event_type = 'RELEASE' and latest.status = 'PUBLISHED'
             )
-            or exists (
-                select 1 from modeling_plan_execution_binding_entry entry
-                 where entry.tenant_id = ? and entry.model_spec_id = ?
-            )
             """,
             Boolean.class,
             tenantId,
-            modelSpecId,
+            modelSpecId
+        ));
+    }
+
+    /**
+     * Deployment entries are immutable history, so only a task that can still run the model blocks archiving: one that
+     * is not confirmed paused (an unobserved pause state counts as running), or one with an unfinished run or dispatch.
+     */
+    public boolean hasEffectiveSchedule(String tenantId, UUID modelSpecId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+            """
+            select exists (
+                select 1
+                  from modeling_plan_execution_binding_entry entry
+                  join modeling_plan_execution_binding binding
+                    on binding.tenant_id = entry.tenant_id and binding.id = entry.binding_id
+                 where entry.tenant_id = ? and entry.model_spec_id = ?
+                   and (
+                        binding.airflow_paused is distinct from true
+                        or exists (
+                            select 1 from modeling_pipeline_run run
+                             where run.tenant_id = binding.tenant_id and run.execution_binding_id = binding.id
+                               and run.run_purpose = 'OPERATIONAL_RUN' and run.operational_active_claim_key is not null
+                        )
+                        or exists (
+                            select 1 from modeling_operational_run_dispatch dispatch
+                             where dispatch.tenant_id = binding.tenant_id and dispatch.binding_id = binding.id
+                               and dispatch.status not in ('COMPLETED', 'FAILED', 'BLOCKED')
+                        )
+                   )
+            )
+            """,
+            Boolean.class,
             tenantId,
             modelSpecId
         ));
