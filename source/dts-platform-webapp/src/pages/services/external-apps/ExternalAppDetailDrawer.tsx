@@ -2,12 +2,14 @@ import {
 	Alert,
 	Button,
 	Checkbox,
+	Col,
 	Descriptions,
 	Drawer,
 	Form,
 	Input,
 	InputNumber,
 	Modal,
+	Row,
 	Select,
 	Space,
 	Spin,
@@ -18,8 +20,9 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CompactTable } from "@/components/table";
+import { actionColumn, CompactTable } from "@/components/table";
 import { writeTextToClipboard } from "@/utils/clipboard";
+import { formatDateTime } from "@/utils/format";
 import { parseCidrLines } from "./cidr";
 import {
 	type AppUpdateInput,
@@ -36,11 +39,7 @@ const { Text, Paragraph } = Typography;
 
 const TTL_OPTIONS = [30, 90, 180, 365, 730].map((days) => ({ value: days, label: `${days} 天` }));
 
-const formatTime = (value?: string | null) => {
-	if (!value) return "-";
-	const date = new Date(value);
-	return Number.isNaN(date.valueOf()) ? value : date.toLocaleString();
-};
+const formatTime = (value?: string | null) => formatDateTime(value) || "-";
 
 const TOKEN_STATE: Record<string, { color: string; label: string }> = {
 	ACTIVE: { color: "green", label: "有效" },
@@ -158,38 +157,47 @@ function BasicTab({ detail, onSaved }: TabProps) {
 				<Descriptions.Item label="最后修改">{`${detail.updatedBy || "-"} ${formatTime(detail.updatedAt)}`}</Descriptions.Item>
 			</Descriptions>
 			<Form form={form} layout="vertical">
-				<Form.Item
-					name="appName"
-					label="应用名称"
-					rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}
-				>
-					<Input maxLength={128} />
-				</Form.Item>
-				<Space size="large" wrap>
-					<Form.Item name="ownerUnit" label="所属单位">
-						<Input maxLength={128} style={{ width: 260 }} />
-					</Form.Item>
-					<Form.Item name="contact" label="联系人">
-						<Input maxLength={128} style={{ width: 200 }} />
-					</Form.Item>
-				</Space>
-				<Space size="large" wrap>
-					<Form.Item name="status" label="状态">
-						<Select
-							style={{ width: 120 }}
-							options={[
-								{ value: "ACTIVE", label: "启用" },
-								{ value: "DISABLED", label: "停用" },
-							]}
-						/>
-					</Form.Item>
-					<Form.Item name="qpsLimit" label="每秒调用上限" extra="留空表示不限制">
-						<InputNumber min={1} max={10000} precision={0} style={{ width: 160 }} />
-					</Form.Item>
-				</Space>
-				<Form.Item name="remark" label="备注">
-					<Input.TextArea rows={2} maxLength={500} />
-				</Form.Item>
+				<Row gutter={16}>
+					<Col span={24}>
+						<Form.Item
+							name="appName"
+							label="应用名称"
+							rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}
+						>
+							<Input maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="ownerUnit" label="所属单位">
+							<Input maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="contact" label="联系人">
+							<Input maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="status" label="状态">
+							<Select
+								options={[
+									{ value: "ACTIVE", label: "启用" },
+									{ value: "DISABLED", label: "停用" },
+								]}
+							/>
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="qpsLimit" label="每秒调用上限">
+							<InputNumber min={1} max={10000} precision={0} placeholder="不填表示不限制" style={{ width: "100%" }} />
+						</Form.Item>
+					</Col>
+					<Col span={24}>
+						<Form.Item name="remark" label="备注">
+							<Input.TextArea rows={2} maxLength={500} />
+						</Form.Item>
+					</Col>
+				</Row>
 				<Button type="primary" loading={saving} onClick={() => void save()}>
 					保存
 				</Button>
@@ -250,19 +258,17 @@ function TokensTab({ detail, onSaved, onIssued }: TabProps & { onIssued: () => P
 		{ title: "到期时间", dataIndex: "expiresAt", render: formatTime },
 		{ title: "发放人", dataIndex: "createdBy", render: (v) => v || "-" },
 		{ title: "发放时间", dataIndex: "createdAt", render: formatTime },
-		{
-			title: "操作",
-			key: "op",
-			width: 80,
-			render: (_, record) =>
-				record.state === "REVOKED" ? (
-					<Text type="secondary">{record.revokedBy ? `${record.revokedBy} 作废` : "-"}</Text>
-				) : (
-					<Button type="link" danger size="small" onClick={() => revoke(record)}>
-						作废
-					</Button>
-				),
-		},
+		{ title: "作废人", dataIndex: "revokedBy", render: (v) => v || "-" },
+		actionColumn<ExternalAppToken>((record) => [
+			{
+				key: "revoke",
+				label: "作废",
+				danger: true,
+				disabled: record.state !== "ACTIVE",
+				tooltip: record.state === "REVOKED" ? "令牌已作废" : record.state === "EXPIRED" ? "令牌已过期" : undefined,
+				onClick: () => revoke(record),
+			},
+		]),
 	];
 
 	return (
@@ -279,7 +285,6 @@ function TokensTab({ detail, onSaved, onIssued }: TabProps & { onIssued: () => P
 				rowKey={(r) => r.id}
 				columns={columns}
 				dataSource={detail.tokens}
-				pagination={false}
 				locale={{ emptyText: "尚未发放令牌" }}
 			/>
 			<Modal
@@ -439,7 +444,6 @@ function StatsTab({ appId }: { appId: string }) {
 					columns={columns}
 					dataSource={items ?? []}
 					loading={items == null}
-					pagination={false}
 					locale={{ emptyText: "所选时间内没有调用" }}
 				/>
 			)}

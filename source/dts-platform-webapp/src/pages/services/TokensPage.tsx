@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useUserRoles } from "@/store/userStore";
 import { writeTextToClipboard } from "@/utils/clipboard";
+import { formatDateTime } from "@/utils/format";
 import { ExternalAppsPanel } from "./external-apps/ExternalAppsPanel";
 import { hasInstituteAdminRole } from "./external-apps/labels";
 
@@ -21,11 +22,7 @@ type TokenInfo = {
 	createdAt?: string;
 };
 
-const formatDate = (value?: string) => {
-	if (!value) return "-";
-	const date = new Date(value);
-	return Number.isNaN(date.valueOf()) ? value : date.toLocaleString();
-};
+const formatDate = (value?: string) => formatDateTime(value) || "-";
 
 export default function Page() {
 	const roles = useUserRoles();
@@ -127,16 +124,7 @@ export default function Page() {
 
 	return (
 		<div className="space-y-6">
-			<PageHeader
-				title="数据服务中心 / 共享交换"
-				actions={
-					activeTab === "mine" ? (
-						<Button type="primary" onClick={handleCreate}>
-							生成令牌
-						</Button>
-					) : null
-				}
-			/>
+			<PageHeader title="数据服务中心 / 共享交换" />
 			<Tabs
 				activeKey={activeTab}
 				onChange={setActiveTab}
@@ -145,7 +133,14 @@ export default function Page() {
 						key: "mine",
 						label: "我的令牌",
 						children: (
-							<Card>
+							<Card
+								title="我的令牌"
+								extra={
+									<Button type="primary" onClick={handleCreate}>
+										生成令牌
+									</Button>
+								}
+							>
 								<CompactTable rowKey={(record) => record.id} columns={columns} dataSource={tokens} loading={loading} />
 							</Card>
 						),

@@ -123,6 +123,33 @@ describe("ExternalAppsPanel (Sprint110 F3/T04)", () => {
 		expect(text).toContain("未配置");
 		expect(text).toContain("42");
 	});
+
+	it("pages the list 10 per page and always shows the pager", async () => {
+		list.mockResolvedValue({ items: [], total: 1, page: 0, size: 10 });
+		list.mockResolvedValueOnce({
+			items: [
+				{
+					id: "a1",
+					appCode: "oa",
+					appName: "办公系统",
+					ownerUnit: null,
+					status: "ACTIVE",
+					qpsLimit: null,
+					grants: [],
+					ipCount: 1,
+					activeTokenCount: 0,
+					todayCalls: 0,
+				},
+			],
+			total: 1,
+			page: 0,
+			size: 10,
+		});
+		await render();
+		expect(list).toHaveBeenCalledWith(expect.objectContaining({ page: 0, size: 10 }));
+		expect(container.querySelector(".ant-pagination")).not.toBeNull();
+		expect(container.textContent).toContain("共 1 条");
+	});
 });
 
 describe("hasInstituteAdminRole", () => {

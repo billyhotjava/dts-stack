@@ -1,4 +1,19 @@
-import { Alert, Button, Card, Empty, Form, Input, InputNumber, Modal, Select, Space, Tag, Typography } from "antd";
+import {
+	Alert,
+	Button,
+	Card,
+	Col,
+	Empty,
+	Form,
+	Input,
+	InputNumber,
+	Modal,
+	Row,
+	Select,
+	Space,
+	Tag,
+	Typography,
+} from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,19 +31,20 @@ import { API_LABELS, statusTag } from "./labels";
 const { Text } = Typography;
 
 export const APP_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 10;
 
 type LoadState =
 	| { phase: "loading" }
 	| { phase: "error"; error: ExternalAppsApiError }
 	| { phase: "ready"; page: PageResult<ExternalAppListItem> };
 
-/** 数据服务中心 → 访问令牌 → 外部应用 (Sprint110 F3/T04). Visible to institute-level administrators only. */
+/** 数据服务中心 → 共享交换 → 外部应用 (Sprint110 F3/T04). Visible to institute-level administrators only. */
 export function ExternalAppsPanel() {
 	const [state, setState] = useState<LoadState>({ phase: "loading" });
 	const [keyword, setKeyword] = useState("");
 	const [status, setStatus] = useState<string | undefined>(undefined);
 	const [page, setPage] = useState(0);
+	const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [detailId, setDetailId] = useState<string | null>(null);
 
@@ -39,13 +55,13 @@ export function ExternalAppsPanel() {
 				keyword: keyword.trim() || undefined,
 				status,
 				page,
-				size: PAGE_SIZE,
+				size: pageSize,
 			});
 			setState({ phase: "ready", page: result });
 		} catch (error) {
 			setState({ phase: "error", error: error as ExternalAppsApiError });
 		}
-	}, [keyword, status, page]);
+	}, [keyword, status, page, pageSize]);
 
 	useEffect(() => {
 		void load();
@@ -180,28 +196,25 @@ export function ExternalAppsPanel() {
 				loading={state.phase === "loading"}
 				dataSource={state.phase === "ready" ? state.page.items : []}
 				locale={{ emptyText: "没有符合条件的外部应用" }}
-				pagination={
-					state.phase === "ready" && state.page.total > PAGE_SIZE
-						? {
-								current: page + 1,
-								pageSize: PAGE_SIZE,
-								total: state.page.total,
-								showSizeChanger: false,
-								onChange: (next) => setPage(next - 1),
-							}
-						: false
-				}
+				pagination={{
+					current: page + 1,
+					pageSize,
+					total: state.phase === "ready" ? state.page.total : 0,
+					onChange: (next, size) => {
+						if (size !== pageSize) {
+							setPageSize(size);
+							setPage(0);
+						} else {
+							setPage(next - 1);
+						}
+					},
+				}}
 			/>
 		);
 	}
 
 	return (
 		<div className="space-y-4">
-			<Alert
-				type="info"
-				showIcon
-				message="外部应用用于第三方系统调用 DTS 主数据接口。令牌只在发放时显示一次；调用方须同时满足令牌有效、IP 在白名单内、接口已授权。"
-			/>
 			<Card extra={toolbar} title="外部应用">
 				{body}
 			</Card>
@@ -259,38 +272,53 @@ function CreateAppModal({
 			onOk={() => void submit()}
 			confirmLoading={saving}
 			destroyOnClose
+			width={640}
 		>
 			<Form form={form} layout="vertical" preserve={false}>
-				<Form.Item
-					name="appCode"
-					label="应用编码"
-					extra="字母或数字开头，可含下划线和短横线，2～64 位，创建后不能修改"
-					rules={[
-						{ required: true, message: "请输入应用编码" },
-						{ pattern: APP_CODE_PATTERN, message: "格式不正确：字母或数字开头，2～64 位" },
-					]}
-				>
-					<Input placeholder="例如 oa" maxLength={64} />
-				</Form.Item>
-				<Form.Item
-					name="appName"
-					label="应用名称"
-					rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}
-				>
-					<Input placeholder="例如 办公系统" maxLength={128} />
-				</Form.Item>
-				<Form.Item name="ownerUnit" label="所属单位">
-					<Input maxLength={128} />
-				</Form.Item>
-				<Form.Item name="contact" label="联系人">
-					<Input maxLength={128} />
-				</Form.Item>
-				<Form.Item name="qpsLimit" label="每秒调用上限" extra="留空表示不限制">
-					<InputNumber min={1} max={10000} precision={0} style={{ width: "100%" }} />
-				</Form.Item>
-				<Form.Item name="remark" label="备注">
-					<Input.TextArea rows={2} maxLength={500} />
-				</Form.Item>
+				<Row gutter={16}>
+					<Col span={12}>
+						<Form.Item
+							name="appCode"
+							label="应用编码"
+							tooltip="字母或数字开头，可含下划线和短横线，2～64 位，创建后不能修改"
+							rules={[
+								{ required: true, message: "请输入应用编码" },
+								{ pattern: APP_CODE_PATTERN, message: "格式不正确：字母或数字开头，2～64 位" },
+							]}
+						>
+							<Input placeholder="例如 oa" maxLength={64} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item
+							name="appName"
+							label="应用名称"
+							rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}
+						>
+							<Input placeholder="例如 办公系统" maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="ownerUnit" label="所属单位">
+							<Input maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="contact" label="联系人">
+							<Input maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="qpsLimit" label="每秒调用上限">
+							<InputNumber min={1} max={10000} precision={0} placeholder="不填表示不限制" style={{ width: "100%" }} />
+						</Form.Item>
+					</Col>
+					<Col span={24}>
+						<Form.Item name="remark" label="备注">
+							<Input.TextArea rows={2} maxLength={500} />
+						</Form.Item>
+					</Col>
+				</Row>
 			</Form>
 		</Modal>
 	);
