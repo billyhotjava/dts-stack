@@ -1,0 +1,21 @@
+{
+  "data": {
+    "items": [
+      {
+        "id": "A1",
+        "org_code": "ORG_A",
+        "period": "2026-10",
+        "amount": 1
+      },
+      {
+        "id": "A2",
+        "org_code": "ORG_A",
+        "period": "2026-10",
+        "amount": 2
+      }
+    ],
+    "total": 5,
+    "page": 1,
+    "pageSize": 2
+  }
+}

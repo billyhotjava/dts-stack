@@ -1,0 +1,190 @@
+{
+  "version": "s109-f2-f3-cases-v1",
+  "syntheticOnly": true,
+  "files": {
+    "README.md": {
+      "bytes": 7928,
+      "sha256": "96d7aebce3aa9f883c5d1efa03b1f6bfe5e20e50ec6e3008c01176199b14a182"
+    },
+    "api/corrected-page-1.json": {
+      "bytes": 320,
+      "sha256": "112c7735225806f1fe4af0a2b1e40ef95e9da46a301256aff213db073ac9f943"
+    },
+    "api/corrected-page-2.json": {
+      "bytes": 320,
+      "sha256": "b0bc9319c9f1235065cdcd2dd2b9cebaeee5618fbd59fe1e33dc56eb28db6cad"
+    },
+    "api/corrected-page-3.json": {
+      "bytes": 206,
+      "sha256": "d4cf775f3a5a8b3162933c73d7b70c7c662602884365b095abe8f01d06381bb5"
+    },
+    "api/empty-page-1.json": {
+      "bytes": 86,
+      "sha256": "2b06b627b1f8048622d3b85b2aadace68b38a25ec397b96669759af0cf01fb46"
+    },
+    "api/normal-page-1.json": {
+      "bytes": 320,
+      "sha256": "112c7735225806f1fe4af0a2b1e40ef95e9da46a301256aff213db073ac9f943"
+    },
+    "api/normal-page-2.json": {
+      "bytes": 320,
+      "sha256": "b0bc9319c9f1235065cdcd2dd2b9cebaeee5618fbd59fe1e33dc56eb28db6cad"
+    },
+    "api/normal-page-3.json": {
+      "bytes": 205,
+      "sha256": "78c341d169706ed6475a4e222232e88f1d76c8370fae77fe234506c5f9698e03"
+    },
+    "api/serve.py": {
+      "bytes": 3139,
+      "sha256": "40f68a1e79b00fb311cd3d1b5a7cdb0338cfd794c7a86524c3e03f545bfc232e"
+    },
+    "cleaning-rules.md": {
+      "bytes": 2297,
+      "sha256": "1264bac68902320b363d1af14b6739f65c29bb563134604b03824875799d82b2"
+    },
+    "coverage-contract.json": {
+      "bytes": 407,
+      "sha256": "d1e26ec29bba1c6c187612d4286e8dee2b712aae73c6426641bf6f12018cff8f"
+    },
+    "expected.json": {
+      "bytes": 3641,
+      "sha256": "8c55b4f5e2b4e3329c78c8df90cc5cb127aebf6c532194232cab3f1cc4267828"
+    },
+    "fact-scenarios.json": {
+      "bytes": 1109,
+      "sha256": "e2804c87e3070ee48b592a2b2b9641cce5a0c178414fc94b2e82a6803f191a64"
+    },
+    "files/append-2026-10.csv": {
+      "bytes": 95,
+      "sha256": "f02c8325cc000da7079503bcc586136f4e4d101914cdcc39c492da1a20e02f10"
+    },
+    "files/append-2026-10.xlsx": {
+      "bytes": 3821,
+      "sha256": "ea00a2ce59efc9502892f4fe6131bd897f053a7d059d192e575fd96629bc3e10"
+    },
+    "files/cleaning-good.csv": {
+      "bytes": 212,
+      "sha256": "c432dd8c4a6caababde98e2616fc06284d0b96e54f79fd111999a5056db5f79a"
+    },
+    "files/cleaning-good.xlsx": {
+      "bytes": 3931,
+      "sha256": "0966fad67254cfb26d787ef3e13b115c0262b3e5a8dffe23d1fcb78b5a4c826d"
+    },
+    "files/cleaning-mixed.csv": {
+      "bytes": 346,
+      "sha256": "3d2894ce2478f3e1db021aa684c8ddedda404a6ed37d3a9c51196e93d14486b2"
+    },
+    "files/cleaning-mixed.xlsx": {
+      "bytes": 4078,
+      "sha256": "ad5802268541099ea11a71484beaaa54f7afbf5bcbe716e2bc683de3fcaf8545"
+    },
+    "files/dedup-input.csv": {
+      "bytes": 203,
+      "sha256": "1f912fd7cfd982da1c1cc6ca1377551b0fa1bad2e885439a0a8348a09d6c256b"
+    },
+    "files/dim-code-duplicate.csv": {
+      "bytes": 82,
+      "sha256": "df406b792421d7db261f6002bc4c3912dcc342828696a5cf8a092a6e9a6d03b0"
+    },
+    "files/dim-code.csv": {
+      "bytes": 64,
+      "sha256": "d7207dbdd50ed0611ace6a86517322da6b3a05fe8b1e43bb6be97a8a82c7e83b"
+    },
+    "files/empty.csv": {
+      "bytes": 47,
+      "sha256": "f181644d03c7e1a56a9a283715ad6f7a4431b70a41f499a75f07879c6b6626cb"
+    },
+    "files/empty.xlsx": {
+      "bytes": 3675,
+      "sha256": "acad10730804553a614f1dd617632efa394e043789f93f83579a076142751544"
+    },
+    "files/formula-input.xlsx": {
+      "bytes": 3847,
+      "sha256": "54dc6b9a3d34d1b44753edf8e1f88ac5adc552f67bc7058fd7020e21b95c3503"
+    },
+    "files/invalid-structure.csv": {
+      "bytes": 30,
+      "sha256": "fc8eb8a0d5e11a84f7ab7ca7a2af68285d3ecaeba71f58c786f7624a21273779"
+    },
+    "files/multi-sheet.xlsx": {
+      "bytes": 4515,
+      "sha256": "09ade9ec329165c4dad910e5055b0ceaf1aa08c35dab1e6edfda2344d4d30bcc"
+    },
+    "files/other-task.csv": {
+      "bytes": 74,
+      "sha256": "6d732476a105e3b94ee3290ae4646a9f01003e350d54c652f5843221ebe8d494"
+    },
+    "files/other-task.xlsx": {
+      "bytes": 3794,
+      "sha256": "93f26f379eb235b4f8187db8ae2b00768221ef8fecec36711705c7bd7f9ce320"
+    },
+    "files/period-2026-10-v1.csv": {
+      "bytes": 97,
+      "sha256": "e2792aa2362b5790a61a4c7a0ade280770b022c7b607109b90b223b5b4bc5533"
+    },
+    "files/period-2026-10-v1.xlsx": {
+      "bytes": 3821,
+      "sha256": "7c003ab25b252dbf7d0e99868a1a9ca99afc5dde970a81314723465f22bfd1cf"
+    },
+    "files/period-2026-10-v2.csv": {
+      "bytes": 97,
+      "sha256": "f636ec5de23ae85ffba9c45bb08088094d8eca42cacf69b748077b176e83de23"
+    },
+    "files/period-2026-10-v2.xlsx": {
+      "bytes": 3822,
+      "sha256": "71db493d7677395d833acf0221e9f8db4dbc35ea0071894dd43e042d4b1fa391"
+    },
+    "files/period-2026-10-v3.csv": {
+      "bytes": 72,
+      "sha256": "c0cb7e998d983d734c76335e1339bcc197c9fb2dfa0ad33f08c8e9bc4dcf4a30"
+    },
+    "files/period-2026-10-v3.xlsx": {
+      "bytes": 3789,
+      "sha256": "2c3a4e1f3c71c4beaa9bf82c9eb00fe5076269e447759247cc4df59afc6c8b0d"
+    },
+    "files/period-2026-11.csv": {
+      "bytes": 97,
+      "sha256": "884678760906d45fc04514b7fe00d423c737fec8c86b32ab7a35c2cc63b148b9"
+    },
+    "files/period-2026-11.xlsx": {
+      "bytes": 3821,
+      "sha256": "5898e85134cc67886a5249e21544060c095270a01064e5d821122cdb07d508b8"
+    },
+    "files/step-order.csv": {
+      "bytes": 164,
+      "sha256": "33837515fc364c5babd28f5a820b1877db6ea7c83e36b848df4b0627705a76de"
+    },
+    "generate-fixtures.py": {
+      "bytes": 10274,
+      "sha256": "656e06f466c62c15dcb56a9d32d3af7478fdb7fa252fde81c4b7806e7dcf7013"
+    },
+    "generate-scale.py": {
+      "bytes": 986,
+      "sha256": "623571afce8971e49b99756dd65099b4f218f017dd4e78bcb263449e75235da5"
+    },
+    "model-variants.json": {
+      "bytes": 685,
+      "sha256": "5dc19cc24aedb35d3052e1169431ff67858fed1bd46e80af4352ec90c1165485"
+    },
+    "sql/01-seed.sql": {
+      "bytes": 1837,
+      "sha256": "fe438daf9cce89b97f27a956ccf103dce7dca79d5553cb098c582076876fdb8d"
+    },
+    "sql/02-incremental-and-races.sql": {
+      "bytes": 1186,
+      "sha256": "813f22981dc5f61876a922933004b6516d4cd63ce2281e11ed649af2c857540c"
+    },
+    "sql/03-source-controls.sql": {
+      "bytes": 659,
+      "sha256": "d7155dffd0d01acfb91e7955c56af92801402067a3e628456aa9b10452941d91"
+    },
+    "validate-fixtures.py": {
+      "bytes": 11863,
+      "sha256": "bef295b190aa461c71bc6036b7092eb7f7da6b49b58062de2d789c69090d13f8"
+    },
+    "workbooks.json": {
+      "bytes": 7064,
+      "sha256": "56c33238b2453145f04454bd0a270e9929c63a6319e0aa40a8c5acb4e1afbac5"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "fixtureOnly": true,
+  "notAnApiPayload": true,
+  "r1": {
+    "fields": {
+      "item_code": "text",
+      "org_code": "text",
+      "period": "text",
+      "amount": "numeric(18,2)",
+      "source_row_id": "text"
+    },
+    "amountFactor": 1
+  },
+  "r2_nullable": {
+    "change": "add memo text nullable",
+    "amountFactor": 1
+  },
+  "r2_processing": {
+    "change": "explicit amount * 2 processing implementation",
+    "amountFactor": 2
+  },
+  "r3_breaking": {
+    "change": "rename amount to amount_text; requires an explicit migration plan"
+  },
+  "note": "These are independent case variants, not a ready-to-submit model JSON. Use current UI and actual revision/checksum."
+}

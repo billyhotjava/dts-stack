@@ -1,0 +1,17 @@
+{
+  "fixtureOnly": true,
+  "unit": {
+    "org_code": "ORG_A",
+    "period": "2026-10"
+  },
+  "timezone": "Asia/Shanghai",
+  "validCompleteSnapshot": {
+    "coverage": "RANGE",
+    "complete": true
+  },
+  "unknownSnapshot": {
+    "coverage": "UNSPECIFIED",
+    "complete": null
+  },
+  "rule": "Only an explicitly complete ORG_A/2026-10 snapshot may replace missing rows in that scope. Not an API payload."
+}

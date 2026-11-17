@@ -1,0 +1,50 @@
+{
+  "fixtureOnly": true,
+  "notAnApiPayload": true,
+  "scenarios": [
+    {
+      "name": "latest_failed_previous_committed",
+      "latestAttempt": {
+        "alias": "B19",
+        "state": "FAILED"
+      },
+      "lastCommittedBatch": {
+        "alias": "B18",
+        "rows": 2,
+        "amount": "30.00"
+      },
+      "readState": "OK"
+    },
+    {
+      "name": "committed_empty",
+      "latestAttempt": {
+        "alias": "B20",
+        "state": "SUCCEEDED"
+      },
+      "lastCommittedBatch": {
+        "alias": "B20",
+        "rows": 0,
+        "amount": "0.00"
+      },
+      "readState": "OK",
+      "coverage": "explicit_complete_test_scope"
+    },
+    {
+      "name": "unavailable",
+      "readState": "UNAVAILABLE",
+      "lastCommittedBatch": "must not replace persisted success with invented empty success"
+    },
+    {
+      "name": "unknown_coverage",
+      "readState": "OK",
+      "coverage": "UNSPECIFIED",
+      "canAssumeNovember": false
+    },
+    {
+      "name": "wrong_environment_or_target",
+      "readState": "OK",
+      "targetMatch": false,
+      "mayWrite": false
+    }
+  ]
+}

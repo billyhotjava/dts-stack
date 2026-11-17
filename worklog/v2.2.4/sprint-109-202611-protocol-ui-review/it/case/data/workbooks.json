@@ -1,0 +1,410 @@
+[
+  {
+    "file": "period-2026-10-v1.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "A",
+            "ORG_A",
+            "2026-10",
+            10,
+            "OCT-A"
+          ],
+          [
+            "B",
+            "ORG_A",
+            "2026-10",
+            20,
+            "OCT-B"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "period-2026-10-v2.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "A",
+            "ORG_A",
+            "2026-10",
+            10,
+            "OCT-A"
+          ],
+          [
+            "B",
+            "ORG_A",
+            "2026-10",
+            25,
+            "OCT-B"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "period-2026-10-v3.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "A",
+            "ORG_A",
+            "2026-10",
+            10,
+            "OCT-A"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "period-2026-11.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "C",
+            "ORG_A",
+            "2026-11",
+            40,
+            "NOV-C"
+          ],
+          [
+            "D",
+            "ORG_A",
+            "2026-11",
+            50,
+            "NOV-D"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "other-task.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "Z",
+            "ORG_B",
+            "2026-10",
+            99,
+            "OTHER-Z"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "append-2026-10.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "E",
+            "ORG_A",
+            "2026-10",
+            5,
+            "APP-E"
+          ],
+          [
+            "F",
+            "ORG_A",
+            "2026-10",
+            7,
+            "APP-F"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "empty.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": []
+      }
+    ]
+  },
+  {
+    "file": "multi-sheet.xlsx",
+    "sheets": [
+      {
+        "name": "2026-10",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "A",
+            "ORG_A",
+            "2026-10",
+            10,
+            "OCT-A"
+          ],
+          [
+            "B",
+            "ORG_A",
+            "2026-10",
+            20,
+            "OCT-B"
+          ]
+        ]
+      },
+      {
+        "name": "2026-11",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "C",
+            "ORG_A",
+            "2026-11",
+            40,
+            "NOV-C"
+          ],
+          [
+            "D",
+            "ORG_A",
+            "2026-11",
+            50,
+            "NOV-D"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "cleaning-good.xlsx",
+    "sheets": [
+      {
+        "name": "Raw",
+        "headers": [
+          "item_code",
+          "amount_text",
+          "date_text",
+          "category_text",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "000123",
+            "1,200.50",
+            "2026/10/01",
+            " A ",
+            "C01"
+          ],
+          [
+            "000124",
+            "1.2万元",
+            "2026-10-02",
+            "B",
+            "C02"
+          ],
+          [
+            "000125",
+            null,
+            "2026-10-03",
+            "A",
+            "C03"
+          ],
+          [
+            "000126",
+            "0",
+            "2026-10-04",
+            "A",
+            "C04"
+          ],
+          [
+            "000127",
+            "-5.50",
+            "2026-10-05",
+            "B",
+            "C05"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "cleaning-mixed.xlsx",
+    "sheets": [
+      {
+        "name": "Raw",
+        "headers": [
+          "item_code",
+          "amount_text",
+          "date_text",
+          "category_text",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "000123",
+            "1,200.50",
+            "2026/10/01",
+            " A ",
+            "C01"
+          ],
+          [
+            "000124",
+            "1.2万元",
+            "2026-10-02",
+            "B",
+            "C02"
+          ],
+          [
+            "000125",
+            null,
+            "2026-10-03",
+            "A",
+            "C03"
+          ],
+          [
+            "000126",
+            "0",
+            "2026-10-04",
+            "A",
+            "C04"
+          ],
+          [
+            "000127",
+            "-5.50",
+            "2026-10-05",
+            "B",
+            "C05"
+          ],
+          [
+            "000128",
+            "待定",
+            "2026-10-06",
+            "A",
+            "C06"
+          ],
+          [
+            "000129",
+            "25",
+            "2026-02-30",
+            "A",
+            "C07"
+          ],
+          [
+            "000130",
+            "999999999999999999999.99",
+            "2026-10-08",
+            "A",
+            "C08"
+          ],
+          [
+            "000131",
+            "10",
+            "01/02/2026",
+            "X",
+            "C09"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "file": "formula-input.xlsx",
+    "sheets": [
+      {
+        "name": "Data",
+        "headers": [
+          "item_code",
+          "org_code",
+          "period",
+          "amount",
+          "part_a",
+          "part_b",
+          "source_row_id"
+        ],
+        "rows": [
+          [
+            "FORMULA",
+            "ORG_A",
+            "2026-10",
+            null,
+            10,
+            20,
+            "FORMULA-1"
+          ]
+        ],
+        "formulas": {
+          "D2": "=SUM(E2:F2)"
+        }
+      }
+    ]
+  }
+]
