@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { analyticsApi, type CurrentUser, type ScreenAclEntry, type PlatformUser, type PlatformRole } from '../../../api/analyticsApi';
 import { SortableHeader } from '../../../components/SortableHeader';
 import { stringComparator, useTableSort } from '../../../hooks/useTableSort';
+import { sanitizeDisplayText } from '../../../utils/displayText';
 
 interface ScreenGrantManagerProps {
 	screenId?: string | number;
@@ -28,42 +29,6 @@ function normalizeGrantSearchValue(value: string | null | undefined): string {
 	return (value || '').trim().toLowerCase();
 }
 
-function sanitizeDisplayText(raw: string | null | undefined): string {
-	const text = (raw || '').trim();
-	if (!text) return '';
-	if (text.startsWith('=?UTF-8?B?') && text.endsWith('?=')) {
-		try {
-			const b64 = text.slice(10, -2);
-			const binary = atob(b64);
-			const bytes = new Uint8Array(binary.length);
-			for (let i = 0; i < binary.length; i++) {
-				bytes[i] = binary.charCodeAt(i);
-			}
-			return new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
-		} catch {
-			return '';
-		}
-	}
-	let hasLatin1High = false;
-	for (let i = 0; i < text.length; i++) {
-		const code = text.charCodeAt(i);
-		if (code > 0xff) return text;
-		if (code >= 0x80) hasLatin1High = true;
-	}
-	if (hasLatin1High) {
-		try {
-			const bytes = new Uint8Array(text.length);
-			for (let i = 0; i < text.length; i++) {
-				bytes[i] = text.charCodeAt(i) & 0xff;
-			}
-			const repaired = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
-			if (repaired) return repaired;
-		} catch {
-			// ignore
-		}
-	}
-	return text;
-}
 
 function matchesGrantUserSearch(user: PlatformUser, searchQuery: string): boolean {
 	const keyword = normalizeGrantSearchValue(searchQuery);

@@ -292,8 +292,12 @@ public class AdminUserService {
             StringUtils.isNotBlank(personSecurityLevel) ||
             StringUtils.isNotBlank(role);
         if (accountEnabled != null || hasExtendedFilter) {
-            Set<String> matchingDeptCodes = resolveMatchingDepartmentCodes(department);
-            List<String> roleFilterKeys = StringUtils.isNotBlank(role) ? roleLookupKeys(normalizeRole(role)) : List.of();
+            DepartmentFilter departmentFilter = resolveDepartmentFilter(department);
+            if (StringUtils.isNotBlank(department) && departmentFilter.isEmpty()) {
+                // 指定了部门却在组织表里找不到对应节点：返回空集，不能退化为不过滤。
+                return Page.empty(pageable);
+            }
+            Set<String> roleMatchedUsernames = StringUtils.isNotBlank(role) ? resolveMatchingRoleUsernames(role) : null;
             return userRepository.findAll(
                 AdminKeycloakUserSpecifications.snapshotFilter(
                     normalizedKeyword,
@@ -301,9 +305,10 @@ public class AdminUserService {
                     accountEnabled,
                     fullName,
                     department,
-                    matchingDeptCodes,
+                    departmentFilter.codes(),
+                    departmentFilter.names(),
                     personSecurityLevel,
-                    roleFilterKeys,
+                    roleMatchedUsernames,
                     HIDDEN_USERNAMES_IN_USERLIST
                 ),
                 pageable
@@ -328,16 +333,29 @@ public class AdminUserService {
         return userRepository.findAllExcludingUsernames(HIDDEN_USERNAMES_IN_USERLIST, pageable);
     }
 
-    private Set<String> resolveMatchingDepartmentCodes(String departmentFilter) {
+    /** 部门筛选解析结果：快照里 dept_code 可能存组织编码、节点 ID 或部门名称，三种都要能命中。 */
+    public record DepartmentFilter(Set<String> codes, Set<String> names) {
+        public DepartmentFilter {
+            codes = codes == null ? Set.of() : Set.copyOf(codes);
+            names = names == null ? Set.of() : Set.copyOf(names);
+        }
+
+        public boolean isEmpty() {
+            return codes.isEmpty() && names.isEmpty();
+        }
+    }
+
+    private DepartmentFilter resolveDepartmentFilter(String departmentFilter) {
         String filter = StringUtils.trimToNull(departmentFilter);
         if (filter == null || organizationRepository == null) {
-            return Set.of();
+            return new DepartmentFilter(Set.of(), Set.of());
         }
         String lowerFilter = filter.toLowerCase(Locale.ROOT);
         String leafFilter = lowerFilter.contains("/")
             ? lowerFilter.substring(lowerFilter.lastIndexOf('/') + 1).trim()
             : lowerFilter;
         LinkedHashSet<String> codes = new LinkedHashSet<>();
+        LinkedHashSet<String> names = new LinkedHashSet<>();
         try {
             for (OrganizationNode node : organizationRepository.findAll()) {
                 if (node == null) {
@@ -347,22 +365,46 @@ public class AdminUserService {
                 String nodeCode = StringUtils.trimToEmpty(node.getDeptCode()).toLowerCase(Locale.ROOT);
                 String nodeOrgCode = StringUtils.trimToEmpty(node.getOrgCode()).toLowerCase(Locale.ROOT);
                 boolean matched =
-                    (!nodeName.isEmpty() && (nodeName.contains(lowerFilter) || (!leafFilter.isEmpty() && nodeName.contains(leafFilter)))) ||
                     (!nodeCode.isEmpty() && (nodeCode.equals(lowerFilter) || nodeCode.equals(leafFilter))) ||
-                    (!nodeOrgCode.isEmpty() && (nodeOrgCode.equals(lowerFilter) || nodeOrgCode.equals(leafFilter)));
-                if (matched) {
-                    if (StringUtils.isNotBlank(node.getDeptCode())) {
-                        codes.add(node.getDeptCode().trim().toLowerCase(Locale.ROOT));
-                    }
-                    if (node.getId() != null) {
-                        codes.add(String.valueOf(node.getId()));
-                    }
+                    (!nodeOrgCode.isEmpty() && (nodeOrgCode.equals(lowerFilter) || nodeOrgCode.equals(leafFilter))) ||
+                    (!nodeName.isEmpty() && (nodeName.contains(lowerFilter) || (!leafFilter.isEmpty() && nodeName.contains(leafFilter))));
+                if (!matched) {
+                    continue;
+                }
+                if (StringUtils.isNotBlank(node.getDeptCode())) {
+                    codes.add(node.getDeptCode().trim().toLowerCase(Locale.ROOT));
+                }
+                if (node.getId() != null) {
+                    codes.add(String.valueOf(node.getId()).toLowerCase(Locale.ROOT));
+                }
+                if (!nodeName.isEmpty()) {
+                    names.add(nodeName);
                 }
             }
         } catch (Exception ex) {
-            LOG.debug("Failed to resolve matching department codes for '{}': {}", filter, ex.getMessage());
+            LOG.debug("Failed to resolve matching departments for '{}': {}", filter, ex.getMessage());
         }
-        return codes;
+        return new DepartmentFilter(codes, names);
+    }
+
+    /**
+     * 角色筛选用到的用户名集合：本地角色成员表 + Keycloak 快照里的 realm_roles。
+     * 两者都要算，否则只存在于 Keycloak 的内置角色会漏人。
+     */
+    private Set<String> resolveMatchingRoleUsernames(String role) {
+        LinkedHashSet<String> matched = new LinkedHashSet<>(loadRoleMemberUsernames(normalizeRole(role)));
+        try {
+            for (String roleKey : roleLookupKeys(normalizeRole(role))) {
+                matched.addAll(userRepository.findUsernamesHavingRealmRole(escapeLikePattern(roleKey)));
+            }
+        } catch (Exception ex) {
+            LOG.debug("Failed to resolve realm-role members for '{}': {}", role, ex.getMessage());
+        }
+        return matched;
+    }
+
+    private static String escapeLikePattern(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private boolean isLikelyUsernameKeyword(String keyword) {

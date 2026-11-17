@@ -980,6 +980,7 @@ export default function ScreensPage() {
 			dataIndex: "classification",
 			key: "classification",
 			width: "10%",
+			responsive: ["lg"],
 			sorter: (left, right) => String(left.classification || "").localeCompare(String(right.classification || "")),
 			render: (_value, screen) => (
 				<div
@@ -1000,6 +1001,7 @@ export default function ScreensPage() {
 			dataIndex: "publishedVersionNo",
 			key: "published",
 			width: "10%",
+			responsive: ["lg"],
 			sorter: (left, right) => Number(left.publishedVersionNo || 0) - Number(right.publishedVersionNo || 0),
 			render: (_value, screen) => (
 				<span className="font-semibold text-text-primary">
@@ -1012,6 +1014,7 @@ export default function ScreensPage() {
 			dataIndex: "description",
 			key: "description",
 			ellipsis: { showTitle: false },
+			responsive: ["xl"],
 			sorter: (left, right) => String(left.description || "").localeCompare(String(right.description || ""), "zh-CN"),
 			render: (_value, screen) => {
 				const rowPermissions = resolveScreenRowPermissions(screen);
@@ -1043,6 +1046,7 @@ export default function ScreensPage() {
 			dataIndex: "updatedAt",
 			key: "updatedAt",
 			width: "15%",
+			responsive: ["xl"],
 			defaultSortOrder: "descend",
 			sorter: (left, right) => new Date(left.updatedAt || 0).getTime() - new Date(right.updatedAt || 0).getTime(),
 			render: (value?: string) => <span className="text-text-secondary">{formatDate(value)}</span>,
@@ -1294,7 +1298,7 @@ export default function ScreensPage() {
 
 			<Modal
 				open={domainEditorScreen !== null}
-				title="修改所属业务域"
+				title="修改大屏信息"
 				width={420}
 				onCancel={closeDomainEditor}
 				onOk={handleSaveDomain}

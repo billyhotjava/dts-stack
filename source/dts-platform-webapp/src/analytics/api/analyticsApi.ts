@@ -4,6 +4,7 @@ import userStore from "@/store/userStore";
 import { markPortalSessionLogout } from "@/utils/portalSessionStorage";
 import type { ScreenWritePayload } from "../pages/screens/contracts";
 import { withPlatformAuthorization } from "./platform-auth-header";
+import { sanitizeDisplayText } from "../utils/displayText";
 
 export type CollectionListItem = {
 	id: number | "root";
@@ -1154,42 +1155,6 @@ export type ScreenVersionDiff = {
 	};
 };
 
-function sanitizeGrantText(raw: string | null | undefined): string | undefined {
-	const text = (raw || "").trim();
-	if (!text) return undefined;
-	if (text.startsWith("=?UTF-8?B?") && text.endsWith("?=")) {
-		try {
-			const binary = atob(text.slice(10, -2));
-			const bytes = new Uint8Array(binary.length);
-			for (let i = 0; i < binary.length; i++) {
-				bytes[i] = binary.charCodeAt(i);
-			}
-			const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
-			return decoded || undefined;
-		} catch {
-			return undefined;
-		}
-	}
-	let hasLatin1High = false;
-	for (let i = 0; i < text.length; i++) {
-		const code = text.charCodeAt(i);
-		if (code > 0xff) return text;
-		if (code >= 0x80) hasLatin1High = true;
-	}
-	if (hasLatin1High) {
-		try {
-			const bytes = new Uint8Array(text.length);
-			for (let i = 0; i < text.length; i++) {
-				bytes[i] = text.charCodeAt(i) & 0xff;
-			}
-			const repaired = new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
-			if (repaired) return repaired;
-		} catch {
-			// ignore
-		}
-	}
-	return text;
-}
 export type ScreenAclEntry = {
 	id?: number | string;
 	screenId?: number | string;
@@ -2028,7 +1993,7 @@ export const analyticsApi = {
 		const list = (Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : []) as PlatformUser[];
 		return list.map((u) => ({
 			...u,
-			displayName: sanitizeGrantText(u.displayName) || u.displayName,
+			displayName: sanitizeDisplayText(u.displayName) || u.displayName,
 		}));
 	},
 	listPlatformRoles: async (): Promise<PlatformRole[]> => {
@@ -2588,7 +2553,7 @@ export const analyticsApi = {
 			screenId: id,
 			subjectType: (g.granteeType === "ROLE" ? "ROLE" : "USER") as ScreenAclEntry["subjectType"],
 			subjectId: g.granteeId || "",
-			subjectName: sanitizeGrantText(g.granteeName || g.displayName || g.granteeLabel),
+			subjectName: sanitizeDisplayText(g.granteeName || g.displayName || g.granteeLabel) || undefined,
 			subjectUsername: g.granteeUsername,
 			perm: (g.permission === "OWNER"
 				? "OWNER"

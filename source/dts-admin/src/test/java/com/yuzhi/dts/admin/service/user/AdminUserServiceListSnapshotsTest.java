@@ -231,6 +231,11 @@ class AdminUserServiceListSnapshotsTest {
     void extendedFiltersUseSpecificationWithoutFullRefresh() {
         AdminUserService serviceWithMgmtToken = buildService("mgmt-client", "mgmt-secret");
         Page<AdminKeycloakUser> empty = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
+        com.yuzhi.dts.admin.domain.OrganizationNode dept = new com.yuzhi.dts.admin.domain.OrganizationNode();
+        dept.setId(9L);
+        dept.setDeptCode("D_INFO");
+        dept.setName("信息部");
+        when(organizationRepository.findAll()).thenReturn(List.of(dept));
         when(userRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class))).thenReturn(empty);
 
         Page<AdminKeycloakUser> result = serviceWithMgmtToken.listSnapshots(
@@ -248,6 +253,45 @@ class AdminUserServiceListSnapshotsTest {
         assertThat(result.getTotalElements()).isZero();
         verify(userRepository).findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class));
         verify(keycloakAdminClient, never()).listUsers(anyInt(), anyInt(), anyString());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void departmentFilterThatMatchesNoOrganizationReturnsEmptyWithoutQueryingUsers() {
+        when(organizationRepository.findAll()).thenReturn(List.of());
+
+        Page<AdminKeycloakUser> result = serviceWithoutMgmtToken.listSnapshots(
+            0,
+            20,
+            null,
+            null,
+            null,
+            null,
+            "不存在的部门",
+            null,
+            null
+        );
+
+        assertThat(result.getTotalElements()).isZero();
+        verify(userRepository, never()).findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void roleFilterCollectsBothLocalRoleMembersAndKeycloakRealmRoleHolders() {
+        AdminRoleMember member = new AdminRoleMember();
+        member.setRole("DATA_STEWARD");
+        member.setUsername("zhangsan");
+        when(roleMemberRepo.findByRoleIgnoreCase("DATA_STEWARD")).thenReturn(List.of(member));
+        when(userRepository.findUsernamesHavingRealmRole("data\\_steward")).thenReturn(List.of("lisi"));
+        when(userRepository.findUsernamesHavingRealmRole("role\\_data\\_steward")).thenReturn(List.of());
+        when(userRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+        serviceWithoutMgmtToken.listSnapshots(0, 20, null, null, null, null, null, null, "DATA_STEWARD");
+
+        verify(userRepository).findUsernamesHavingRealmRole("data\\_steward");
+        verify(userRepository).findUsernamesHavingRealmRole("role\\_data\\_steward");
+        verify(userRepository).findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class));
     }
 
     @Test

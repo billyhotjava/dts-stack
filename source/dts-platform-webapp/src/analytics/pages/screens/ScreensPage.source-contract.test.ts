@@ -152,10 +152,14 @@ test("ScreensPage keeps the domain filter available without consuming table widt
 	assert.match(source, /data-testid="analytics-screen-domain-select"/);
 	assert.match(source, /className="[^"]*2xl:hidden[^"]*"/);
 	assert.match(source, /<aside className="hidden [^"]*2xl:block[^"]*"/);
+	// 列顺序按用户要求：名称、有效密级、状态、描述、创建者、更新时间、操作。
 	assert.match(
 		source,
 		/title:\s*"名称"[\s\S]*title:\s*"有效密级"[\s\S]*title:\s*"状态"[\s\S]*title:\s*"描述"[\s\S]*title:\s*"创建者"[\s\S]*title:\s*"更新时间"/,
 	);
+	// 窄屏仍靠 antd 响应式断点隐藏次要列，避免 7 列被压到不可读。
+	assert.match(source, /responsive:\s*\["xl"\]/);
+	assert.match(source, /responsive:\s*\["lg"\]/);
 });
 
 test("ScreensPage limits the fixed action area and moves secondary actions into More", async () => {
@@ -206,7 +210,7 @@ test("ScreensPage lets managers change screen domain from the more menu", async 
 	assert.match(source, /修改所属域/);
 	assert.match(source, /analyticsApi\.updateScreenDomain/);
 	assert.match(source, /setScreens\(\(prev\) =>/);
-	assert.match(source, /title="修改所属业务域"/);
+	assert.match(source, /title="修改大屏信息"/);
 	assert.match(source, /descriptionEditorValue/);
 });
 

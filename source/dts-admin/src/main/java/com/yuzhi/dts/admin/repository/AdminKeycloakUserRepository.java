@@ -77,6 +77,26 @@ public interface AdminKeycloakUserRepository
     @Query("select u from AdminKeycloakUser u where lower(u.username) in :usernames")
     List<AdminKeycloakUser> findByUsernameInIgnoreCase(@Param("usernames") Collection<String> usernames);
 
+    /**
+     * 按 Keycloak 角色名（不区分大小写）找快照用户名。
+     *
+     * <p>realm_roles 是 jsonb 数组，这里在数据库侧转成文本后按 {@code "%\"role\"%"} 匹配，
+     * 避免在 JPA Criteria 里对 jsonb 做类型转换，也避免整表读进内存。
+     *
+     * @param escapedRoleKey 已转义 LIKE 通配符的小写角色名
+     */
+    @Query(
+        value = """
+            select lower(u.username)
+              from admin_keycloak_user u
+             where u.username is not null
+               and u.realm_roles is not null
+               and lower(cast(u.realm_roles as text)) like ('%"' || :escapedRoleKey || '"%') escape '\\'
+            """,
+        nativeQuery = true
+    )
+    List<String> findUsernamesHavingRealmRole(@Param("escapedRoleKey") String escapedRoleKey);
+
     default Page<AdminKeycloakUser> findRoleAssignmentCandidates(
         String username,
         String fullName,

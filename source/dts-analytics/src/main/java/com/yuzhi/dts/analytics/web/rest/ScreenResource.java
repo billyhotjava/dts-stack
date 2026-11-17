@@ -1819,11 +1819,7 @@ public class ScreenResource {
         if (fullName != null) {
             return fullName;
         }
-        return displayName(creatorOrNull(user), userId);
-    }
-
-    private static AnalyticsUser creatorOrNull(AnalyticsUser user) {
-        return user;
+        return displayName(user, userId);
     }
 
     private ObjectNode toVersionResponse(AnalyticsScreenVersion version) {
