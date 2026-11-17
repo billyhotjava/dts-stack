@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-17T12:02:12.770Z",
+  "taskId": 62,
+  "syncMode": "incremental",
+  "syncConfig": {
+    "sourceTimeZone": "UTC",
+    "incrementalType": "timestamptz",
+    "initialWatermark": "2026-09-30T23:59:59Z",
+    "incrementalColumn": "updated_at",
+    "incrementalPolicy": {
+      "strategy": "bounded_replay",
+      "keyColumns": [
+        "id"
+      ],
+      "lookbackSeconds": 7200,
+      "sourceContractConfirmed": true
+    }
+  }
+}

@@ -1,0 +1,24 @@
+ id | amount 
+----+--------
+  1 |  10.00
+  2 |  20.00
+  3 |   5.00
+  4 |   7.00
+(4 rows)
+
+ count |  sum  
+-------+-------
+     4 | 42.00
+(1 row)
+
+ id | item_code | org_code | period  | amount | source_row_id | _dts_source_system | _dts_source_table |      _dts_import_time      |                 _dts_batch_id                  | _dts_execution_id | _dts_task_id |    _dts_source_file    | _dts_source_sheet |                          _dts_file_hash                          | _dts_row_number 
+----+-----------+----------+---------+--------+---------------+--------------------+-------------------+----------------------------+------------------------------------------------+-------------------+--------------+------------------------+-------------------+------------------------------------------------------------------+-----------------
+  3 | A         | ORG_A    | 2026-10 |  10.00 | OCT-A         |                    |                   | 2026-11-17 20:03:52.860581 | batch-task-63-feb37a39f6684a0ea0cfa3e25ca58cdd | 226               | 63           | period-2026-10-v1.xlsx | Data              | 7c003ab25b252dbf7d0e99868a1a9ca99afc5dde970a81314723465f22bfd1cf |               2
+  4 | B         | ORG_A    | 2026-10 |  20.00 | OCT-B         |                    |                   | 2026-11-17 20:03:52.860581 | batch-task-63-feb37a39f6684a0ea0cfa3e25ca58cdd | 226               | 63           | period-2026-10-v1.xlsx | Data              | 7c003ab25b252dbf7d0e99868a1a9ca99afc5dde970a81314723465f22bfd1cf |               3
+(2 rows)
+
+ count |  sum  
+-------+-------
+     2 | 30.00
+(1 row)
+

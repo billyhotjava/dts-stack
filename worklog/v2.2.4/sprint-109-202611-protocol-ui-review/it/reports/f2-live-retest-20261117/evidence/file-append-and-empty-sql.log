@@ -1,0 +1,27 @@
+ item_code | amount | _dts_task_id |    _dts_source_file    | _dts_source_sheet | _dts_row_number 
+-----------+--------+--------------+------------------------+-------------------+-----------------
+ A         |  10.00 | 63           | period-2026-10-v3.xlsx | Data              |               2
+ E         |   5.00 | 63           | append-2026-10.xlsx    | Data              |               2
+ F         |   7.00 | 63           | append-2026-10.xlsx    | Data              |               3
+(3 rows)
+
+ count |  sum  
+-------+-------
+     3 | 22.00
+(1 row)
+
+ count 
+-------
+     0
+(1 row)
+
+        clock_timestamp        | id  | status  | rows_read | rows_written |               airflow_dag_id               | failure_category | retry_count | next_retry_at 
+-------------------------------+-----+---------+-----------+--------------+--------------------------------------------+------------------+-------------+---------------
+ 2026-11-17 20:10:07.118437+08 | 226 | success |         2 |            2 | ingestion_revision_2_execution_226_task_63 |                  |           0 | 
+ 2026-11-17 20:10:07.118446+08 | 229 | success |         2 |            2 | ingestion_revision_4_execution_229_task_63 |                  |           0 | 
+ 2026-11-17 20:10:07.118447+08 | 233 | success |         1 |            1 | ingestion_revision_6_execution_233_task_63 |                  |           0 | 
+ 2026-11-17 20:10:07.118448+08 | 235 | failed  |           |              |                                            | RUNTIME_ERROR    |           0 | 
+ 2026-11-17 20:10:07.118449+08 | 237 | success |         2 |            2 | ingestion_revision_8_execution_237_task_63 |                  |           0 | 
+ 2026-11-17 20:10:07.118449+08 | 238 | running |           |              | ingestion_revision_8_execution_238_task_63 |                  |           0 | 
+(6 rows)
+

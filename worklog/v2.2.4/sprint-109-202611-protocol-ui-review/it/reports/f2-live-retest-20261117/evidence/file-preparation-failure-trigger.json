@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-17T12:07:33.075Z",
+  "status": 200,
+  "body": {
+    "status": 200,
+    "message": "任务已提交，正在后台触发执行",
+    "code": null,
+    "data": {
+      "taskId": 63,
+      "taskName": "S109_RETEST_20261117_FILE",
+      "status": "submitted",
+      "async": true,
+      "pollIntervalMs": 15000,
+      "message": "任务已提交，正在后台触发执行",
+      "executionId": 235,
+      "executionRunId": "preparing-d0dc4f8e",
+      "revisionNumber": 6,
+      "planChecksum": "56a5c8ad3ee8f357ac4dfd0a19c70deda8c2abc974a156f31fe62220cc6a1786",
+      "idempotencyProtected": false,
+      "idempotent": false
+    }
+  }
+}

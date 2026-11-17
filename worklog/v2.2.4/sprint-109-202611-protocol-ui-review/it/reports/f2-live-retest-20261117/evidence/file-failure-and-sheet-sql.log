@@ -1,0 +1,22 @@
+          column_name           
+--------------------------------
+ failure_category
+ failure_advice
+ retry_count
+ next_retry_at
+ retry_exhausted
+ airflow_dag_id
+ quality_workflow_next_retry_at
+(7 rows)
+
+ item_code | amount | _dts_source_sheet | _dts_row_number 
+-----------+--------+-------------------+-----------------
+ C         |     40 | 2026-11           |               2
+ D         |     50 | 2026-11           |               3
+(2 rows)
+
+        clock_timestamp        | count |  sum  
+-------------------------------+-------+-------
+ 2026-11-17 20:07:58.393037+08 |     1 | 10.00
+(1 row)
+

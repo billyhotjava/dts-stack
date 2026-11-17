@@ -1,0 +1,165 @@
+{
+  "at": "2026-11-17T12:06:13.033Z",
+  "taskId": 62,
+  "facts": {
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "ok",
+      "code": null,
+      "data": {
+        "schemaVersion": 1,
+        "taskId": 62,
+        "taskStatus": "active",
+        "observedAt": "2026-11-17T12:06:12.911234776Z",
+        "configuredTarget": {
+          "ownership": "SOURCE_MANAGED",
+          "basis": "TASK_CONFIGURATION",
+          "environment": null,
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaName": "public",
+          "tableName": "s109_retest_db_mwkmzzdp_source_orders",
+          "modelSpecId": null,
+          "physicalVersion": null,
+          "objectId": null
+        },
+        "latestAttempt": {
+          "id": 230,
+          "executionId": "ingestion_execution_230",
+          "batchId": "batch-task-62-e9aff52e1e234e0ba23d8c5154333b1e",
+          "status": "success",
+          "createdAt": "2026-11-17T12:05:08.709015Z",
+          "startTime": "2026-11-17T12:05:08.882775Z",
+          "endTime": "2026-11-17T12:05:39.940404Z",
+          "rowsRead": 4,
+          "rowsWritten": 4,
+          "taskRevisionId": 167,
+          "failureCategory": null
+        },
+        "lastCommittedBatch": {
+          "execution": {
+            "id": 230,
+            "executionId": "ingestion_execution_230",
+            "batchId": "batch-task-62-e9aff52e1e234e0ba23d8c5154333b1e",
+            "status": "success",
+            "createdAt": "2026-11-17T12:05:08.709015Z",
+            "startTime": "2026-11-17T12:05:08.882775Z",
+            "endTime": "2026-11-17T12:05:39.940404Z",
+            "rowsRead": 4,
+            "rowsWritten": 4,
+            "taskRevisionId": 167,
+            "failureCategory": null
+          },
+          "referenceStatus": "KNOWN",
+          "coverageStatus": "UNSPECIFIED",
+          "target": {
+            "ownership": "SOURCE_MANAGED",
+            "basis": "EXECUTION_REVISION",
+            "environment": null,
+            "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+            "schemaName": "public",
+            "tableName": "s109_retest_db_mwkmzzdp_source_orders",
+            "modelSpecId": null,
+            "physicalVersion": null,
+            "objectId": null
+          },
+          "targetTables": [
+            {
+              "name": "s109_retest_db_mwkmzzdp_source_orders",
+              "qualifiedName": "s109_retest_db_mwkmzzdp_source_orders"
+            }
+          ],
+          "qualityWorkflowStatus": null,
+          "qualityWorkflowId": null
+        },
+        "apiWorker": {
+          "scope": "LOCAL_PROCESS",
+          "executionId": 230,
+          "phase": "UNKNOWN",
+          "observedAt": "2026-11-17T12:06:12.912101488Z"
+        }
+      }
+    }
+  },
+  "executions": {
+    "status": 200,
+    "bodyStatus": 200,
+    "content": [
+      {
+        "id": 230,
+        "executionId": "ingestion_execution_230",
+        "taskId": 62,
+        "status": "success",
+        "rowsRead": 4,
+        "rowsWritten": 4,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:05:08.882775Z",
+        "endTime": "2026-11-17T12:05:39.940404Z",
+        "airflowDagId": "ingestion_revision_2_execution_230_task_62",
+        "batchId": "batch-task-62-e9aff52e1e234e0ba23d8c5154333b1e",
+        "retryCount": 0
+      },
+      {
+        "id": 228,
+        "executionId": "ingestion_execution_228",
+        "taskId": 62,
+        "status": "success",
+        "rowsRead": 4,
+        "rowsWritten": 4,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:04:19.124554Z",
+        "endTime": "2026-11-17T12:04:38.933530Z",
+        "airflowDagId": "ingestion_revision_2_execution_228_task_62",
+        "batchId": "batch-task-62-18e778c80d9d40d19e0be0ad7de805c0",
+        "retryCount": 0
+      },
+      {
+        "id": 227,
+        "executionId": "ingestion_execution_227",
+        "taskId": 62,
+        "status": "success",
+        "rowsRead": 4,
+        "rowsWritten": 4,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:03:43.055894Z",
+        "endTime": "2026-11-17T12:03:53.350217Z",
+        "airflowDagId": "ingestion_revision_2_execution_227_task_62",
+        "batchId": "batch-task-62-629fa4c1f2b04ea6864d888599770594",
+        "retryCount": 0
+      },
+      {
+        "id": 225,
+        "executionId": "ingestion_execution_225",
+        "taskId": 62,
+        "status": "success",
+        "rowsRead": 3,
+        "rowsWritten": 3,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:02:13.189070Z",
+        "endTime": "2026-11-17T12:02:37.280363Z",
+        "airflowDagId": "ingestion_revision_2_execution_225_task_62",
+        "batchId": "batch-task-62-b040003fa3f949588627dfc26840778e",
+        "retryCount": 0
+      },
+      {
+        "id": 224,
+        "executionId": "ingestion_execution_224",
+        "taskId": 62,
+        "status": "success",
+        "rowsRead": 2,
+        "rowsWritten": 2,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T11:59:18.442131Z",
+        "endTime": "2026-11-17T11:59:36.571049Z",
+        "airflowDagId": "ingestion_revision_1_execution_224_task_62",
+        "batchId": "batch-task-62-b892859717e448d29268acd19ac08e4f",
+        "retryCount": 0
+      }
+    ]
+  }
+}

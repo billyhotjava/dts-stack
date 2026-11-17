@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-17T12:09:48.880Z",
+  "httpStatus": 200,
+  "body": {
+    "status": 400,
+    "message": "文件上传失败",
+    "code": null,
+    "data": null
+  }
+}

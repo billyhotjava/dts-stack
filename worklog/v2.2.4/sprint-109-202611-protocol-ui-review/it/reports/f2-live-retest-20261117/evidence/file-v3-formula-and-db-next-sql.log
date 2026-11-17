@@ -1,0 +1,22 @@
+ count |  sum  
+-------+-------
+     1 | 10.00
+(1 row)
+
+ count |  sum  
+-------+-------
+     5 | 47.00
+(1 row)
+
+ id | item_code | org_code | period  | amount | part_a | part_b | source_row_id | _dts_source_system | _dts_source_table |      _dts_import_time      |                 _dts_batch_id                  | _dts_execution_id | _dts_task_id |  _dts_source_file  | _dts_source_sheet |                          _dts_file_hash                          | _dts_row_number 
+----+-----------+----------+---------+--------+--------+--------+---------------+--------------------+-------------------+----------------------------+------------------------------------------------+-------------------+--------------+--------------------+-------------------+------------------------------------------------------------------+-----------------
+  2 | FORMULA   | ORG_A    | 2026-10 |     30 |     10 |     20 | FORMULA-1     |                    |                   | 2026-11-17 20:06:40.666353 | batch-task-64-58e3606394ee4a36be6a89faf08b5122 | 231               | 64           | formula-input.xlsx | Data              | 54dc6b9a3d34d1b44753edf8e1f88ac5adc552f67bc7058fd7020e21b95c3503 |               2
+(1 row)
+
+ id  | task_id | status  | rows_read | rows_written 
+-----+---------+---------+-----------+--------------
+ 231 |      64 | success |         1 |            1
+ 232 |      62 | success |         5 |            5
+ 233 |      63 | success |         1 |            1
+(3 rows)
+

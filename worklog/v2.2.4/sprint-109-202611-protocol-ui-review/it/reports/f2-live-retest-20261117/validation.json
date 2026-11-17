@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "summary": {
+    "PASS": 26,
+    "FAIL": 1,
+    "NOT_RUN": 8
+  },
+  "productAcceptance": "PARTIAL: QA-07 remains FAIL; full52PrimaryCasesPassed=false",
+  "runtimeChecks": {
+    "threeApprovedF59Images": true,
+    "backendHealth": true,
+    "otherContainersAndConfigurationUnchanged": true,
+    "completedExecutions": 15,
+    "successfulExecutions": 14,
+    "expectedPreparationFailure": 235,
+    "activeOwnExecutions": 0,
+    "activeTestTransactions": 0,
+    "fiveTargetsMatchIndependentExpected": true
+  },
+  "reportChecks": {
+    "jsonParsing": true,
+    "evidenceLinks": true,
+    "noCredentialsArchived": true,
+    "browserPageErrors": 0,
+    "foreignTrackedFilesPreserved": 69,
+    "authoredMarkdownJsonDiffCheck": "PASS; raw terminal/page evidence retains original whitespace"
+  },
+  "graphAnalysis": "See evidence/graph-change-analysis.json. All-worktree CRITICAL includes 116 foreign code symbols and one owned report-heading node; not an all-source clean verdict. BM25 and process extraction limitations recorded."
+}

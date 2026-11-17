@@ -1,0 +1,105 @@
+{
+  "at": "2026-11-17T12:09:57.959Z",
+  "taskId": 66,
+  "facts": {
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "ok",
+      "code": null,
+      "data": {
+        "schemaVersion": 1,
+        "taskId": 66,
+        "taskStatus": "active",
+        "observedAt": "2026-11-17T12:09:57.855758680Z",
+        "configuredTarget": {
+          "ownership": "SOURCE_MANAGED",
+          "basis": "TASK_CONFIGURATION",
+          "environment": null,
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaName": "public",
+          "tableName": "s109_retest_empty_mwkne77x",
+          "modelSpecId": null,
+          "physicalVersion": null,
+          "objectId": null
+        },
+        "latestAttempt": {
+          "id": 236,
+          "executionId": "ingestion_execution_236",
+          "batchId": "batch-task-66-984b2f959e0c4870969409174d212912",
+          "status": "success",
+          "createdAt": "2026-11-17T12:07:49.351477Z",
+          "startTime": "2026-11-17T12:07:49.479389Z",
+          "endTime": "2026-11-17T12:08:12.727426Z",
+          "rowsRead": 0,
+          "rowsWritten": 0,
+          "taskRevisionId": 179,
+          "failureCategory": null
+        },
+        "lastCommittedBatch": {
+          "execution": {
+            "id": 236,
+            "executionId": "ingestion_execution_236",
+            "batchId": "batch-task-66-984b2f959e0c4870969409174d212912",
+            "status": "success",
+            "createdAt": "2026-11-17T12:07:49.351477Z",
+            "startTime": "2026-11-17T12:07:49.479389Z",
+            "endTime": "2026-11-17T12:08:12.727426Z",
+            "rowsRead": 0,
+            "rowsWritten": 0,
+            "taskRevisionId": 179,
+            "failureCategory": null
+          },
+          "referenceStatus": "KNOWN",
+          "coverageStatus": "UNSPECIFIED",
+          "target": {
+            "ownership": "SOURCE_MANAGED",
+            "basis": "EXECUTION_REVISION",
+            "environment": null,
+            "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+            "schemaName": "public",
+            "tableName": "s109_retest_empty_mwkne77x",
+            "modelSpecId": null,
+            "physicalVersion": null,
+            "objectId": null
+          },
+          "targetTables": [
+            {
+              "name": "s109_retest_empty_mwkne77x",
+              "qualifiedName": "public.s109_retest_empty_mwkne77x"
+            }
+          ],
+          "qualityWorkflowStatus": null,
+          "qualityWorkflowId": null
+        },
+        "apiWorker": {
+          "scope": "LOCAL_PROCESS",
+          "executionId": 236,
+          "phase": "UNKNOWN",
+          "observedAt": "2026-11-17T12:09:57.856249681Z"
+        }
+      }
+    }
+  },
+  "executions": {
+    "status": 200,
+    "bodyStatus": 200,
+    "content": [
+      {
+        "id": 236,
+        "executionId": "ingestion_execution_236",
+        "taskId": 66,
+        "status": "success",
+        "rowsRead": 0,
+        "rowsWritten": 0,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:07:49.479389Z",
+        "endTime": "2026-11-17T12:08:12.727426Z",
+        "airflowDagId": "ingestion_revision_2_execution_236_task_66",
+        "batchId": "batch-task-66-984b2f959e0c4870969409174d212912",
+        "retryCount": 0
+      }
+    ]
+  }
+}

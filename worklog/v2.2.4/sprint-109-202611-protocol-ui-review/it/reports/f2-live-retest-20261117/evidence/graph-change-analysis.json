@@ -1,0 +1,94 @@
+{
+  "scope": "all",
+  "repo": "/opt/prod/s10/s10-stack",
+  "head": "4dcb9d629fa407d36b9065b36ee22a647edd8791",
+  "summary": {
+    "changed_count": 117,
+    "affected_count": 565,
+    "changed_files": 148,
+    "risk_level": "critical"
+  },
+  "partial": false,
+  "truncated": false,
+  "changedSymbolFiles": {
+    "builds/dts-addax/patches/main/com/wgzhao/addax/plugin/writer/postgresqlwriter/PostgresqlWriter.java": 10,
+    "source/dts-admin-webapp/src/admin/types.ts": 2,
+    "source/dts-admin-webapp/src/admin/views/role-detail.tsx": 6,
+    "source/dts-admin-webapp/src/admin/views/user-management.tsx": 3,
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/repository/AdminKeycloakUserRepository.java": 1,
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/repository/AdminKeycloakUserSpecifications.java": 3,
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminApiResource.java": 1,
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/platform/PlatformDirectoryResource.java": 2,
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/user/AdminUserServiceListSnapshotsTest.java": 2,
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/user/AdminUserServiceResolveDepartmentsTest.java": 1,
+    "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/PlatformTrustedUserService.java": 5,
+    "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ScreenOwnershipService.java": 2,
+    "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/ScreenResource.java": 4,
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxRunStatistics.java": 3,
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowExecutionSyncService.java": 3,
+    "source/dts-platform-webapp/src/analytics/api/analyticsApi.ts": 5,
+    "source/dts-platform-webapp/src/analytics/components/UploadedDataEditor.tsx": 1,
+    "source/dts-platform-webapp/src/analytics/pages/screens/ScreensPage.tsx": 11,
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/CreateScreenIntakeModal.tsx": 1,
+    "source/dts-platform-webapp/src/analytics/pages/screens/components/propertyPanel/PropertyPanel.tsx": 1,
+    "source/dts-platform-webapp/src/components/upload/upload.tsx": 1,
+    "source/dts-platform-webapp/src/pages/catalog/LineageImportPage.tsx": 1,
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataImportDialog.tsx": 1,
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportWorksheetPanel.tsx": 1,
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx": 1,
+    "source/dts-platform-webapp/src/pages/foundation/JdbcDriversPage.tsx": 1,
+    "source/dts-platform-webapp/src/pages/foundation/StandardPackagePage.tsx": 1,
+    "source/dts-platform-webapp/src/pages/governance/IndicatorTemplatePage.tsx": 1,
+    "source/dts-platform-webapp/src/pages/governance/StandardDocumentFiles.tsx": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/DbtArtifactExecutionSettingsTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionIsolationPostgresTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/etl/DbtWorkspaceBootstrapTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateLiquibaseTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java": 18,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaCandidateScopePostgresTest.java": 2,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java": 2,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecV2FixtureTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ReleaseDutyResolverTest.java": 2,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringMigrationServiceTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java": 5,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelSemanticSyncCommandServiceTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/template/IndustryModelingTemplateInstallerTest.java": 1,
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanStageProjectionServiceTest.java": 1,
+    "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/reports/README.md": 1
+  },
+  "ownDocumentationNodes": [
+    {
+      "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/reports/README.md:L1:Sprint 109 测试报告",
+      "name": "Sprint 109 测试报告",
+      "type": "Section",
+      "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/reports/README.md",
+      "change_type": "touched"
+    }
+  ],
+  "foreignChangedSymbols": 116,
+  "ownChangedSourceSymbols": 0,
+  "scopeNote": "116 changed code symbols belong to other sessions; one owned node is the report index heading. Only reports are staged; critical all-worktree risk is not a full source review approval.",
+  "indexLimitations": "Index refresh completed; BM25 rebuild failed and process extraction caps were reported. Exact-target impact and diff graph checks do not establish full graph coverage.",
+  "staged": {
+    "summary": {
+      "changed_count": 1,
+      "affected_count": 0,
+      "changed_files": 79,
+      "risk_level": "low"
+    },
+    "partial": false,
+    "truncated": false,
+    "changedSymbols": [
+      {
+        "id": "Section:worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/reports/README.md:L1:Sprint 109 测试报告",
+        "name": "Sprint 109 测试报告",
+        "type": "Section",
+        "filePath": "worklog/v2.2.4/sprint-109-202611-protocol-ui-review/it/reports/README.md",
+        "change_type": "touched"
+      }
+    ],
+    "affectedProcesses": []
+  }
+}

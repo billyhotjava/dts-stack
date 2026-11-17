@@ -1,0 +1,111 @@
+[
+  {
+    "taskId": 62,
+    "target": "s109_retest_db_mwkmzzdp_source_orders",
+    "expected": {
+      "rows": 5,
+      "amount": 47
+    },
+    "actual": {
+      "observed_at": "2026-11-17T20:17:03.813875+08:00",
+      "rows": 5,
+      "amount": 47.0,
+      "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "distinct_source_ids": 5
+    },
+    "status": "PASS"
+  },
+  {
+    "taskId": 63,
+    "target": "s109_retest_file_mwkn8jrc",
+    "expected": {
+      "rows": 3,
+      "amount": 22
+    },
+    "actual": {
+      "observed_at": "2026-11-17T20:17:04.019104+08:00",
+      "rows": 3,
+      "amount": 22.0,
+      "item_codes": [
+        "A",
+        "E",
+        "F"
+      ],
+      "original_row_numbers_valid": true,
+      "file_hashes_valid": true,
+      "sheets": [
+        "Data"
+      ]
+    },
+    "status": "PASS"
+  },
+  {
+    "taskId": 64,
+    "target": "s109_retest_formula_mwknbuzd",
+    "expected": {
+      "rows": 1,
+      "amount": 30
+    },
+    "actual": {
+      "observed_at": "2026-11-17T20:17:04.20264+08:00",
+      "rows": 1,
+      "amount": 30,
+      "item_codes": [
+        "FORMULA"
+      ],
+      "original_row_numbers_valid": true,
+      "file_hashes_valid": true,
+      "sheets": [
+        "Data"
+      ]
+    },
+    "status": "PASS"
+  },
+  {
+    "taskId": 65,
+    "target": "s109_retest_sheet_mwknd3em",
+    "expected": {
+      "rows": 2,
+      "amount": 90
+    },
+    "actual": {
+      "observed_at": "2026-11-17T20:17:04.387624+08:00",
+      "rows": 2,
+      "amount": 90,
+      "item_codes": [
+        "C",
+        "D"
+      ],
+      "original_row_numbers_valid": true,
+      "file_hashes_valid": true,
+      "sheets": [
+        "2026-11"
+      ]
+    },
+    "status": "PASS"
+  },
+  {
+    "taskId": 66,
+    "target": "s109_retest_empty_mwkne77x",
+    "expected": {
+      "rows": 0,
+      "amount": 0
+    },
+    "actual": {
+      "observed_at": "2026-11-17T20:17:04.575259+08:00",
+      "rows": 0,
+      "amount": 0,
+      "item_codes": null,
+      "original_row_numbers_valid": null,
+      "file_hashes_valid": null,
+      "sheets": null
+    },
+    "status": "PASS"
+  }
+]

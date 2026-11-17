@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-17T12:14:26.422Z",
+  "labelClickChecked": false,
+  "keyboardSpaceChecked": false,
+  "nextDisabled": false,
+  "body": "BI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据集成\n接入概览\n详情\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n新建 数据库接入计划\n返 回\n数据库接入\n来源连接\n2资源定义\n3落地策略\n定义入湖资源\n来源系统标识\nSchema\n表名筛选\n发现源表\n资源范围\n全部表\n手动选择\n\t\nSchema\n\t\n表\n\t\n表别名（源表注释）\n\n\n \n\t\n \n\t\n \n\t\n \n\n\n\ts109_retest_20261117\t\ns109_retest_20261117.source_orders\nTABLE\n\t—\n共 1 条\n1\nODS 表前缀\n步骤 2 / 3\n上一步\n下一步",
+  "formErrors": [],
+  "steps": [
+    "步骤 2 / 3"
+  ]
+}

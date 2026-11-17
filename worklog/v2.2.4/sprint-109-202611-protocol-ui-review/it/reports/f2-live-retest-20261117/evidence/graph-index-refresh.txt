@@ -1,0 +1,22 @@
+{"level":40,"time":1794917619474,"name":"gitnexus","msg":"[scope-resolution] 11716 property read/write site(s) name a field that IS defined in this workspace, but only in another language, so per-language inference declined to link them. Queries for these fields return an empty result that does NOT mean \"unused\" — it means the definition anchor is in a different language. Affected: after (java/javascript/typescript), base (java/javascript/typescript), border (typescript), calls (java/javascript/typescript), checksum (java/javascript/typescript), clock (java), code (java/javascript/typescript), conf (java), config (java/javascript/typescript), connection (java/typescript), …"}
+{"level":40,"time":1794917625969,"name":"gitnexus","truncation":{"truncated":true,"entryPointCandidatesDropped":21710,"entryPointsUnexplored":0,"walksCutByBudget":71,"tracesDepthCapped":3,"calleesDropped":6870,"processesDropped":0},"msg":"[processes] 1032 flows reported, but whole flows are MISSING: 21710 of 21910 candidate entry point(s) never ranked in, 0 ranked entry point(s) never traced, 0 deduplicated flow(s) dropped at maxProcesses, 3 trace(s) cut at maxTraceDepth, 6870 callee(s) skipped at maxBranching, 71 walk(s) cut by the per-entry trace budget. An absent flow does NOT mean the code path does not exist."}
+[2K
+Incremental: changed=35, added=21, deleted=0 (skipping wipe + 16666 unchanged file rows preserved)
+[2K
+Incremental: +264 importer(s) added to writable set (BFS depth ≤ 4)
+[2K
+FTS index build failed (FTS index build failed for 3 of 22 tables: File.file_fts (Runtime exception: Failed calling LOWER: Invalid UTF-8.), Method.method_fts (Runtime exception: Failed calling LOWER: Invalid UTF-8.), Property.property_fts (Runtime exception: Failed calling LOWER: Invalid UTF-8.)) — keyword search degraded this run. Graph and embeddings analysis completed successfully. Run `gitnexus analyze --repair-fts` to retry.
+{"level":30,"time":1794917689815,"name":"gitnexus","msg":"name-fallback resolution: 1329 call sites (539 distinct caller-file/name pairs), 6 refused as impossible (guessed/refused by language: java 788/0, javascript 393/6, cpp 148/0)"}
+[2K
+Parse cache: pruned 33 stale chunk entries
+
+  Repository indexed successfully (196.3s)
+
+  205,852 nodes | 525,035 edges | 4965 clusters | 1032 flows
+  /opt/prod/s10/s10-stack
+
+  Warning: full-text/BM25 search is disabled — the search index build failed this run.
+  The FTS extension is available; rerun `gitnexus analyze --repair-fts`. If it persists,
+  check the disk for space or corruption. Run `gitnexus doctor` for details.
+
+Done in 3m 21s using pnpm v12.9.1

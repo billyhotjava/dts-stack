@@ -1,0 +1,161 @@
+[
+  {
+    "taskId": 60,
+    "suffix": "facts",
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "ok",
+      "code": null,
+      "data": {
+        "schemaVersion": 1,
+        "taskId": 60,
+        "taskStatus": "active",
+        "observedAt": "2026-11-17T11:52:53.418000561Z",
+        "configuredTarget": {
+          "ownership": "SOURCE_MANAGED",
+          "basis": "TASK_CONFIGURATION",
+          "environment": null,
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaName": "public",
+          "tableName": "s109_case_file_mwkg4k4m",
+          "modelSpecId": null,
+          "physicalVersion": null,
+          "objectId": null
+        },
+        "latestAttempt": {
+          "id": 220,
+          "executionId": "preparing-a74bbd54",
+          "batchId": "batch-task-60-e0933d0147dc490b9926da64951ea11d",
+          "status": "failed",
+          "createdAt": "2026-11-17T08:53:31.112414Z",
+          "startTime": null,
+          "endTime": "2026-11-17T08:53:31.135824Z",
+          "rowsRead": null,
+          "rowsWritten": null,
+          "taskRevisionId": 163,
+          "failureCategory": "RUNTIME_ERROR"
+        },
+        "lastCommittedBatch": null,
+        "apiWorker": {
+          "scope": "LOCAL_PROCESS",
+          "executionId": 220,
+          "phase": "UNKNOWN",
+          "observedAt": "2026-11-17T11:52:53.418112561Z"
+        }
+      }
+    }
+  },
+  {
+    "taskId": 60,
+    "suffix": "history-sync",
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "当前尚无历史补齐结果，显示平台已有的运行记录。",
+      "code": null,
+      "data": {
+        "status": "PENDING",
+        "checkedAt": null,
+        "message": "当前尚无历史补齐结果，显示平台已有的运行记录。"
+      }
+    }
+  },
+  {
+    "taskId": 61,
+    "suffix": "facts",
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "ok",
+      "code": null,
+      "data": {
+        "schemaVersion": 1,
+        "taskId": 61,
+        "taskStatus": "active",
+        "observedAt": "2026-11-17T11:52:53.598042775Z",
+        "configuredTarget": {
+          "ownership": "SOURCE_MANAGED",
+          "basis": "TASK_CONFIGURATION",
+          "environment": null,
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaName": "public",
+          "tableName": "s109_case_db_mwkhsjhn_source_orders",
+          "modelSpecId": null,
+          "physicalVersion": null,
+          "objectId": null
+        },
+        "latestAttempt": {
+          "id": 223,
+          "executionId": "ingestion_execution_223",
+          "batchId": "batch-task-61-cc2b27a8fd204bfc9bfc9755a071bdc6",
+          "status": "success",
+          "createdAt": "2026-11-17T09:49:00.195815Z",
+          "startTime": "2026-11-17T09:49:00.345025Z",
+          "endTime": "2026-11-17T09:49:18.122436Z",
+          "rowsRead": 0,
+          "rowsWritten": 0,
+          "taskRevisionId": 165,
+          "failureCategory": null
+        },
+        "lastCommittedBatch": {
+          "execution": {
+            "id": 223,
+            "executionId": "ingestion_execution_223",
+            "batchId": "batch-task-61-cc2b27a8fd204bfc9bfc9755a071bdc6",
+            "status": "success",
+            "createdAt": "2026-11-17T09:49:00.195815Z",
+            "startTime": "2026-11-17T09:49:00.345025Z",
+            "endTime": "2026-11-17T09:49:18.122436Z",
+            "rowsRead": 0,
+            "rowsWritten": 0,
+            "taskRevisionId": 165,
+            "failureCategory": null
+          },
+          "referenceStatus": "KNOWN",
+          "coverageStatus": "UNSPECIFIED",
+          "target": {
+            "ownership": "SOURCE_MANAGED",
+            "basis": "EXECUTION_REVISION",
+            "environment": null,
+            "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+            "schemaName": "public",
+            "tableName": "s109_case_db_mwkhsjhn_source_orders",
+            "modelSpecId": null,
+            "physicalVersion": null,
+            "objectId": null
+          },
+          "targetTables": [
+            {
+              "name": "s109_case_db_mwkhsjhn_source_orders",
+              "qualifiedName": "s109_case_db_mwkhsjhn_source_orders"
+            }
+          ],
+          "qualityWorkflowStatus": null,
+          "qualityWorkflowId": null
+        },
+        "apiWorker": {
+          "scope": "LOCAL_PROCESS",
+          "executionId": 223,
+          "phase": "UNKNOWN",
+          "observedAt": "2026-11-17T11:52:53.599219757Z"
+        }
+      }
+    }
+  },
+  {
+    "taskId": 61,
+    "suffix": "history-sync",
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "已保存最近一次历史检查结果，当前显示平台已有的运行记录。",
+      "code": null,
+      "data": {
+        "status": "CHECKED",
+        "checkedAt": "2026-11-17T11:43:59.151119Z",
+        "message": "已保存最近一次历史检查结果，当前显示平台已有的运行记录。"
+      }
+    }
+  }
+]

@@ -1,0 +1,75 @@
+{
+  "at": "2026-11-17T12:15:35.320Z",
+  "taskId": 62,
+  "revisionNumber": 2,
+  "revisionState": "ACTIVE",
+  "effectiveConfigChecksum": "3395dafb7cc51ccd0a02108226d1caf9b4f8b1e1a3d22072a0ac1c76f7527b42",
+  "syncConfig": {
+    "sourceTimeZone": "UTC",
+    "incrementalType": "timestamptz",
+    "initialWatermark": "2026-09-30T23:59:59Z",
+    "incrementalColumn": "updated_at",
+    "incrementalPolicy": {
+      "strategy": "bounded_replay",
+      "keyColumns": [
+        "id"
+      ],
+      "lookbackSeconds": 7200,
+      "sourceContractConfirmed": true
+    }
+  },
+  "tableMapping": [
+    {
+      "source": "s109_retest_20261117.source_orders",
+      "target": "s109_retest_db_mwkmzzdp_source_orders"
+    }
+  ],
+  "revisions": [
+    {
+      "revisionNumber": 2,
+      "revisionState": "ACTIVE",
+      "sourceKind": "database",
+      "effectiveConfigChecksum": "3395dafb7cc51ccd0a02108226d1caf9b4f8b1e1a3d22072a0ac1c76f7527b42",
+      "defaultPolicyVersion": 1,
+      "defaultPolicyChecksum": "73b429129536c96927bbd516f7add6ebd494aff7b5be4c7803987ed730ea40b7",
+      "qualityPolicyRef": null,
+      "createdBy": "xiezm",
+      "createdAt": "2026-11-17T12:01:48.889202Z",
+      "activatedBy": "xiezm",
+      "activatedAt": "2026-11-17T12:01:49.130148Z",
+      "dagDeploymentStatus": "ACTIVE",
+      "dagDeploymentError": null,
+      "dagDeploymentUpdatedAt": "2026-11-17T12:01:51.760831Z"
+    },
+    {
+      "revisionNumber": 1,
+      "revisionState": "SUPERSEDED",
+      "sourceKind": "database",
+      "effectiveConfigChecksum": "6b1735206c927a7442b197b6fc18744d4c8a798c77f747b8726869ec1a9ed0fa",
+      "defaultPolicyVersion": 1,
+      "defaultPolicyChecksum": "73b429129536c96927bbd516f7add6ebd494aff7b5be4c7803987ed730ea40b7",
+      "qualityPolicyRef": null,
+      "createdBy": "xiezm",
+      "createdAt": "2026-11-17T11:58:53.765867Z",
+      "activatedBy": "xiezm",
+      "activatedAt": "2026-11-17T11:58:54.198098Z",
+      "dagDeploymentStatus": null,
+      "dagDeploymentError": null,
+      "dagDeploymentUpdatedAt": null
+    }
+  ],
+  "effectiveSyncConfig": {
+    "sourceTimeZone": "UTC",
+    "incrementalType": "timestamptz",
+    "initialWatermark": "2026-09-30T23:59:59Z",
+    "incrementalColumn": "updated_at",
+    "incrementalPolicy": {
+      "strategy": "bounded_replay",
+      "keyColumns": [
+        "id"
+      ],
+      "lookbackSeconds": 7200,
+      "sourceContractConfirmed": true
+    }
+  }
+}

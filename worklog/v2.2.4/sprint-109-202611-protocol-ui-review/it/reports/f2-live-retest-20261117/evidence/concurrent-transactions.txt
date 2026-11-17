@@ -1,0 +1,29 @@
+终端交互摘录；按本轮实际执行顺序整理，不是数据库审计日志，不补造事务时间戳。
+
+Session A（17266，独立 psql 连接）:
+BEGIN;
+INSERT INTO s109_retest_20261117.source_orders VALUES (3,'C','ORG_A','2026-10',5,'2026-10-01T01:00:00Z',false);
+-- 返回 BEGIN / INSERT 0 1，保持未提交
+SELECT id,amount,updated_at FROM s109_retest_20261117.source_orders ORDER BY id;
+-- Session A 可见 1=10 / 2=20 / 3=5
+
+Session B（另一个 psql 连接，自动提交）:
+INSERT INTO s109_retest_20261117.source_orders VALUES (4,'D','ORG_A','2026-10',7,'2026-10-01T01:00:00Z',false);
+-- INSERT 0 1；该连接仅可见 1=10 / 2=20 / 4=7
+
+执行225成功并保存 db-before-late-commit.log 后，Session A:
+COMMIT;
+SELECT count(*),sum(amount) FROM s109_retest_20261117.source_orders;
+-- COMMIT；4行、42.00；随后退出连接
+
+执行227成功后再执行228；两轮读写均4行。
+
+冻结上界场景 Session C（2478，独立 psql 连接）:
+BEGIN;
+LOCK TABLE public.s109_retest_db_mwkmzzdp_source_orders IN SHARE MODE;
+SELECT count(*),sum(amount) FROM public.s109_retest_db_mwkmzzdp_source_orders;
+-- LOCK TABLE；4行、42.00
+-- 触发230并只读确认冻结上界01:00Z后，另一个连接插入id5/5元/02:00Z并提交。
+-- 冻结快照与新行写入时间见独立SQL日志。
+COMMIT;
+-- 释放仅本轮目标表的锁并退出；执行230仍4行42，执行232为5行47。

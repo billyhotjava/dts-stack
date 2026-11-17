@@ -1,0 +1,2530 @@
+{
+  "at": "2026-11-17T12:17:18.885Z",
+  "browser": "156.0.8078.79",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "pageErrors": [],
+  "apiResponses": [
+    {
+      "at": "2026-11-17T11:44:29.301Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:44:29.338Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:31.822Z",
+      "path": "/api/keycloak/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:31.900Z",
+      "path": "/api/keycloak/localization/zh-CN",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.061Z",
+      "path": "/api/menu/tree",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.187Z",
+      "path": "/api/menu/tree",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.433Z",
+      "path": "/api/catalog/domains/tree",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.434Z",
+      "path": "/api/workbench/audit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.434Z",
+      "path": "/api/directory/orgs",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.453Z",
+      "path": "/api/directory/users",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.653Z",
+      "path": "/bi/api/screens",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:32.773Z",
+      "path": "/api/workbench/leader-overview",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:45:46.869Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:46:01.879Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:46:01.917Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:46:16.958Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:46:31.878Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:46:31.998Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:46:47.039Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:47:01.878Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:47:02.080Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:47:17.116Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T11:47:31.875Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T11:47:32.154Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T11:47:47.192Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T11:48:01.874Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T11:48:02.230Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T11:48:17.276Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:48:31.884Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:48:32.324Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:48:47.369Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:49:01.882Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:49:02.414Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:49:17.458Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:49:31.881Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:49:32.503Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:49:47.546Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:50:01.882Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:50:02.589Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:50:17.634Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:50:31.882Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:50:32.679Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:50:47.722Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:01.881Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:02.765Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:17.812Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:31.880Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:32.857Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:47.903Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:48.904Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:49.055Z",
+      "path": "/api/menu/tree",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:49.350Z",
+      "path": "/api/directory/orgs",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:49.360Z",
+      "path": "/api/workbench/audit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:49.380Z",
+      "path": "/api/catalog/domains/tree",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:49.381Z",
+      "path": "/api/directory/users",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:49.598Z",
+      "path": "/bi/api/screens",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:51:49.709Z",
+      "path": "/api/workbench/leader-overview",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:03.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:18.902Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:18.942Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:33.985Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:48.901Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:49.028Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:53.464Z",
+      "path": "/api/ingestion/tasks/60/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:53.555Z",
+      "path": "/api/ingestion/tasks/60/history-sync",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:53.638Z",
+      "path": "/api/ingestion/tasks/61/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:53.710Z",
+      "path": "/api/ingestion/tasks/61/history-sync",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:53.992Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:53.993Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:52:54.000Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:53:04.072Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:53:18.901Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:53:19.115Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:53:34.157Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:53:48.902Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:53:49.199Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:54:04.242Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:54:18.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:54:19.284Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:54:34.328Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:54:48.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:54:49.370Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:55:04.413Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:55:18.899Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:55:19.455Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:55:34.497Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:55:48.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:55:49.539Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:56:04.581Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:56:18.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:56:19.623Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:56:34.665Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:56:38.992Z",
+      "path": "/api/ingestion/metadata/tables",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:56:48.901Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:56:49.709Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:57:04.751Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:57:18.902Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:57:19.794Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:57:34.837Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:57:48.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:57:49.878Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:04.921Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:18.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:19.963Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:35.005Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:44.255Z",
+      "path": "/api/modeling/model-specs/ingestion-target-candidates",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:48.899Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:50.049Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:53.612Z",
+      "path": "/api/ingestion/metadata/tables",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:54.121Z",
+      "path": "/api/ingestion/tasks",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:54.245Z",
+      "path": "/api/ingestion/tasks/62/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:54.489Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:54.576Z",
+      "path": "/api/ingestion/tasks/62/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:54.582Z",
+      "path": "/api/ingestion/tasks/62/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:58:54.701Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:59:05.090Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:59:11.451Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:59:11.519Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T11:59:18.148Z",
+      "path": "/api/ingestion/tasks/62/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:00:41.175Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:00:41.350Z",
+      "path": "/api/menu/tree",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:00:41.500Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:00:41.506Z",
+      "path": "/api/ingestion/tasks/62/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:00:41.515Z",
+      "path": "/api/ingestion/tasks/62/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:00:41.669Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:00:56.172Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:08.900Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:08.901Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:08.901Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:08.907Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:11.174Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:11.213Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:15.662Z",
+      "path": "/api/modeling/model-specs/ingestion-target-candidates",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:26.255Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:41.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:41.296Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:49.034Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:51.805Z",
+      "path": "/api/ingestion/tasks/62/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:51.917Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:51.922Z",
+      "path": "/api/ingestion/tasks/62/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:51.928Z",
+      "path": "/api/ingestion/tasks/62/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:52.051Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:01:56.337Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:11.172Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:11.379Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:12.767Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.013Z",
+      "path": "/api/ingestion/tasks/62/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.076Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.077Z",
+      "path": "/api/ingestion/tasks/62/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.091Z",
+      "path": "/api/ingestion/tasks/62/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.195Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.262Z",
+      "path": "/api/ingestion/tasks/62/history-sync",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.268Z",
+      "path": "/api/ingestion/tasks/62/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:13.343Z",
+      "path": "/api/ingestion/tasks/62/incremental-states",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T12:02:13.375Z",
+      "path": "/api/ingestion/tasks/62/incremental-audits/page",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T12:02:13.395Z",
+      "path": "/api/ingestion/tasks/62/incremental-states",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "at": "2026-11-17T12:02:25.374Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:25.378Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:25.381Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:26.422Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:33.027Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:41.173Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:41.463Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:02:56.506Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:11.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:11.546Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:24.611Z",
+      "path": "/api/ingestion/tasks",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:24.720Z",
+      "path": "/api/ingestion/tasks/63/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:24.812Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:24.813Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:24.813Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:24.951Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:26.589Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.044Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.257Z",
+      "path": "/api/ingestion/tasks/63/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.321Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.326Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.330Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.436Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.472Z",
+      "path": "/api/ingestion/tasks/63/history-sync",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:32.479Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:41.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:41.631Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:42.899Z",
+      "path": "/api/ingestion/tasks/62/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:42.977Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:47.567Z",
+      "path": "/api/ingestion/tasks/63/history-sync",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:47.577Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:49.558Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:49.624Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:03:56.672Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:02.643Z",
+      "path": "/api/ingestion/tasks/63/history-sync",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:02.655Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:06.823Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:06.897Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:06.967Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:07.048Z",
+      "path": "/api/ingestion/tasks/62/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:11.713Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:18.971Z",
+      "path": "/api/ingestion/tasks/62/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:19.110Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:19.110Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:19.114Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:19.144Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:19.321Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:26.754Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:36.227Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:36.337Z",
+      "path": "/api/ingestion/tasks/63/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:36.422Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:36.429Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:36.430Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:36.553Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:41.172Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:41.795Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:43.275Z",
+      "path": "/api/ingestion/tasks/63/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:43.342Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:43.423Z",
+      "path": "/api/ingestion/tasks/62/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:43.500Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:43.501Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:43.506Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:43.700Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:04:56.837Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:08.753Z",
+      "path": "/api/ingestion/tasks/62/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:11.877Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:26.919Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:41.172Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:41.959Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:45.417Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:45.493Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:53.619Z",
+      "path": "/api/ingestion/tasks",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:53.721Z",
+      "path": "/api/ingestion/tasks/64/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:53.805Z",
+      "path": "/api/ingestion/tasks/64",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:53.809Z",
+      "path": "/api/ingestion/tasks/64/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:53.809Z",
+      "path": "/api/ingestion/tasks/64/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:53.940Z",
+      "path": "/api/ingestion/tasks/64/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:05:57.000Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:11.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:12.040Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:12.875Z",
+      "path": "/api/ingestion/tasks/64/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:12.944Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.027Z",
+      "path": "/api/ingestion/tasks/62/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.110Z",
+      "path": "/api/ingestion/tasks/62/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.206Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.210Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.211Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.357Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.415Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.418Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.419Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.423Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:13.618Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:23.475Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:23.596Z",
+      "path": "/api/ingestion/tasks/63/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:23.679Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:23.682Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:23.682Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:23.819Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:27.084Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.448Z",
+      "path": "/api/ingestion/tasks/63/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.514Z",
+      "path": "/api/ingestion/tasks/64/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.585Z",
+      "path": "/api/ingestion/tasks/64/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.649Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.728Z",
+      "path": "/api/ingestion/tasks/62/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.798Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.802Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:30.803Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:31.007Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:41.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:42.124Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:50.304Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:51.163Z",
+      "path": "/api/ingestion/tasks",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:51.261Z",
+      "path": "/api/ingestion/tasks/65/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:51.347Z",
+      "path": "/api/ingestion/tasks/65",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:51.352Z",
+      "path": "/api/ingestion/tasks/65/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:51.354Z",
+      "path": "/api/ingestion/tasks/65/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:51.477Z",
+      "path": "/api/ingestion/tasks/65/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:06:57.165Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:12.206Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:19.128Z",
+      "path": "/api/ingestion/tasks/65/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:19.202Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:19.290Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:19.364Z",
+      "path": "/api/ingestion/tasks/64/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:19.434Z",
+      "path": "/api/ingestion/tasks/64/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:19.498Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:19.577Z",
+      "path": "/api/ingestion/tasks/62/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:27.247Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:33.075Z",
+      "path": "/api/ingestion/tasks/63/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:33.154Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:33.154Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:33.154Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:33.333Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:41.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.289Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.371Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.460Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.551Z",
+      "path": "/api/ingestion/tasks",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.656Z",
+      "path": "/api/ingestion/tasks/66/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.756Z",
+      "path": "/api/ingestion/tasks/66",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.757Z",
+      "path": "/api/ingestion/tasks/66/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.757Z",
+      "path": "/api/ingestion/tasks/66/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:42.890Z",
+      "path": "/api/ingestion/tasks/66/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:49.395Z",
+      "path": "/api/ingestion/tasks/66/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:49.463Z",
+      "path": "/api/ingestion/tasks/65/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:49.536Z",
+      "path": "/api/ingestion/tasks/65/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:49.631Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:49.632Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:49.632Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:49.757Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:07:57.331Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:12.371Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:17.053Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:17.125Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:27.412Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:37.412Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:37.418Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:37.419Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:37.446Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:37.643Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:38.632Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:38.730Z",
+      "path": "/api/ingestion/tasks/63/admit",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:38.821Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:38.823Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:38.825Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:38.949Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:41.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:42.452Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:55.551Z",
+      "path": "/api/ingestion/tasks/63/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:55.620Z",
+      "path": "/api/ingestion/tasks/66/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:55.692Z",
+      "path": "/api/ingestion/tasks/66/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:08:57.492Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:11.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:12.533Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:24.503Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:24.512Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:24.514Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:27.574Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:41.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:42.615Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:48.879Z",
+      "path": "/api/ingestion/files/upload-and-parse",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:57.657Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:57.744Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:57.820Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:57.889Z",
+      "path": "/api/ingestion/tasks/66/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:57.958Z",
+      "path": "/api/ingestion/tasks/66/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:09:58.035Z",
+      "path": "/api/ingestion/tasks/63/execute/async",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:12.696Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:27.738Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:41.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:42.779Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:42.804Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:42.882Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:42.975Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:42.975Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:42.980Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:43.079Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:10:57.820Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:11:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:11:12.861Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:11:27.900Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:11:41.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:11:42.940Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:11:57.991Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:12:11.180Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:12:13.032Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:12:28.073Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:12:41.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:12:43.114Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:12:58.154Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:13.196Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:27.272Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:27.276Z",
+      "path": "/api/ingestion/default-destination",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:27.276Z",
+      "path": "/api/infra/data-source-selections",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:27.896Z",
+      "path": "/api/ingestion/metadata/tables",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:28.248Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:41.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:43.287Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:13:58.328Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:13.369Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:28.410Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:31.845Z",
+      "path": "/api/keycloak/auth/refresh",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:34.832Z",
+      "path": "/api/ingestion/tasks/63",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:34.836Z",
+      "path": "/api/ingestion/tasks/63/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:34.838Z",
+      "path": "/api/ingestion/tasks/63/executions/latest",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:34.971Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:41.171Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:43.450Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:14:58.491Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:13.530Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:26.667Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:26.728Z",
+      "path": "/api/ingestion/tasks/62/revisions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:28.570Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:35.317Z",
+      "path": "/api/ingestion/tasks/62",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:41.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:43.611Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:15:58.651Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:16:11.169Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:16:13.691Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:16:28.732Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:16:41.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:16:43.772Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:16:58.812Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:11.170Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:13.857Z",
+      "path": "/api/session/status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.080Z",
+      "path": "/api/ingestion/tasks/62/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.155Z",
+      "path": "/api/ingestion/tasks/62/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.222Z",
+      "path": "/api/ingestion/tasks/63/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.303Z",
+      "path": "/api/ingestion/tasks/63/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.372Z",
+      "path": "/api/ingestion/tasks/64/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.438Z",
+      "path": "/api/ingestion/tasks/64/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.502Z",
+      "path": "/api/ingestion/tasks/65/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.568Z",
+      "path": "/api/ingestion/tasks/65/executions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.631Z",
+      "path": "/api/ingestion/tasks/66/facts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "at": "2026-11-17T12:17:18.696Z",
+      "path": "/api/ingestion/tasks/66/executions",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "proxyScope": "QA child process only; --no-proxy-server",
+  "tlsPolicy": "User handled certificate interstitial earlier; ignoreHTTPSErrors not configured",
+  "realBackend": true,
+  "routeMocks": false,
+  "loginUser": "xiezm"
+}

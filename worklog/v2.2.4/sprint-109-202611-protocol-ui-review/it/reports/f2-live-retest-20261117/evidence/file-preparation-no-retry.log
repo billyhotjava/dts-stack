@@ -1,0 +1,8 @@
+        clock_timestamp        | id  | status  |               airflow_dag_id               | failure_category | retry_count | next_retry_at | retry_exhausted 
+-------------------------------+-----+---------+--------------------------------------------+------------------+-------------+---------------+-----------------
+ 2026-11-17 20:08:23.371636+08 | 226 | success | ingestion_revision_2_execution_226_task_63 |                  |           0 |               | f
+ 2026-11-17 20:08:23.371645+08 | 229 | success | ingestion_revision_4_execution_229_task_63 |                  |           0 |               | f
+ 2026-11-17 20:08:23.371647+08 | 233 | success | ingestion_revision_6_execution_233_task_63 |                  |           0 |               | f
+ 2026-11-17 20:08:23.371648+08 | 235 | failed  |                                            | RUNTIME_ERROR    |           0 |               | f
+(4 rows)
+

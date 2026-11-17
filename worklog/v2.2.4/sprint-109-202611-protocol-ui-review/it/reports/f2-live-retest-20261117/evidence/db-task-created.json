@@ -1,0 +1,36 @@
+{
+  "id": 62,
+  "name": "S109_RETEST_20261117_DB",
+  "sourceType": "postgresqlreader",
+  "syncConfig": null,
+  "facts": {
+    "status": 200,
+    "message": "ok",
+    "code": null,
+    "data": {
+      "schemaVersion": 1,
+      "taskId": 62,
+      "taskStatus": "active",
+      "observedAt": "2026-11-17T11:59:11.486857635Z",
+      "configuredTarget": {
+        "ownership": "SOURCE_MANAGED",
+        "basis": "TASK_CONFIGURATION",
+        "environment": null,
+        "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+        "schemaName": "public",
+        "tableName": "s109_retest_db_mwkmzzdp_source_orders",
+        "modelSpecId": null,
+        "physicalVersion": null,
+        "objectId": null
+      },
+      "latestAttempt": null,
+      "lastCommittedBatch": null,
+      "apiWorker": {
+        "scope": "LOCAL_PROCESS",
+        "executionId": null,
+        "phase": "UNKNOWN",
+        "observedAt": "2026-11-17T11:59:11.486862195Z"
+      }
+    }
+  }
+}

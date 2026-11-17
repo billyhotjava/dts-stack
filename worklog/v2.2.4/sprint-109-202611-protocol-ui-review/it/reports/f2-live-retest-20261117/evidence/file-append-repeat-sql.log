@@ -1,0 +1,12 @@
+ item_code | amount |    _dts_source_file    |                 _dts_batch_id                  | _dts_row_number 
+-----------+--------+------------------------+------------------------------------------------+-----------------
+ A         |  10.00 | period-2026-10-v3.xlsx | batch-task-63-6a10f60a07f84f2cbb9523c9cfc8451b |               2
+ E         |   5.00 | append-2026-10.xlsx    | batch-task-63-12b293afef4e4b8092e9690241b4da4e |               2
+ F         |   7.00 | append-2026-10.xlsx    | batch-task-63-12b293afef4e4b8092e9690241b4da4e |               3
+(3 rows)
+
+ count |  sum  
+-------+-------
+     3 | 22.00
+(1 row)
+

@@ -1,0 +1,520 @@
+{
+  "status": "PASS",
+  "sourceSha": "f59b361b38b4512edaf3b63a546c6863561e274e",
+  "checkedAt": "2026-11-17T12:21:26.896742Z",
+  "selected": [
+    {
+      "name": "dts-stack_dts-platform_1",
+      "containerId": "d9f139e94c8d0e094e31dd16b8cf9a8cdd87c2302020311aa672c30f83b055fb",
+      "imageId": "sha256:450e8cd6d185e935e5fccfdd385b47e9b114bc655b3ded2416a4f29a4b0241b3",
+      "tag": "dts-platform:1.0.0",
+      "sourceSha": "f59b361b38b4512edaf3b63a546c6863561e274e",
+      "startedAt": "2026-11-17T11:47:14.626318324Z",
+      "status": "running",
+      "health": "healthy",
+      "project": "dts-stack",
+      "service": "dts-platform",
+      "mounts": [
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/prepare-dbt-runtime-profile-root.sh",
+          "destination": "/opt/dts/bin/prepare-dbt-runtime-profile-root.sh",
+          "rw": false
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-dbt/profiles",
+          "destination": "/opt/dts/dbt-profiles",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/certs/truststore.p12",
+          "destination": "/etc/dts/truststore.p12",
+          "rw": false
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/dts-platform-entrypoint.sh",
+          "destination": "/opt/dts/bin/dts-platform-entrypoint.sh",
+          "rw": false
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-airflow/dags",
+          "destination": "/opt/airflow/dags",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-dbt",
+          "destination": "/opt/dts/dbt",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/logs/dts-platform",
+          "destination": "/logs/dts-platform",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/drivers",
+          "destination": "/opt/dts/drivers",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/dev/shm/dts-dbt-runtime",
+          "destination": "/run/dts-dbt-runtime",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/upload",
+          "destination": "/opt/dts/upload",
+          "rw": true
+        }
+      ],
+      "checkedAt": "2026-11-17T12:21:26.750799Z",
+      "restartCount": 0
+    },
+    {
+      "name": "dts-stack_dts-platform-webapp_1",
+      "containerId": "8181dee605eb967d540e026a075283f0c23b8257abbfe67f46921039a8c5138c",
+      "imageId": "sha256:fc685f595e75003b96b7464d1af921bd649d92922da8007d10d05647a9b148ef",
+      "tag": "dts-platform-webapp:1.0.0",
+      "sourceSha": "f59b361b38b4512edaf3b63a546c6863561e274e",
+      "startedAt": "2026-11-17T11:48:06.322119038Z",
+      "status": "running",
+      "health": null,
+      "project": "dts-stack",
+      "service": "dts-platform-webapp",
+      "mounts": [],
+      "checkedAt": "2026-11-17T12:21:26.750818Z",
+      "restartCount": 0
+    },
+    {
+      "name": "dts-stack_dts-ingestion_1",
+      "containerId": "55450cb8d86e7b788b72af9b368788ad724cc150f55b386232806be0c056ebc5",
+      "imageId": "sha256:145647776a7fc252b80d7adb6544a597b8c8872dfdbe2fdaa420d9377a449314",
+      "tag": "dts-ingestion:1.0.0",
+      "sourceSha": "f59b361b38b4512edaf3b63a546c6863561e274e",
+      "startedAt": "2026-11-17T11:46:52.839113462Z",
+      "status": "running",
+      "health": "healthy",
+      "project": "dts-stack",
+      "service": "dts-ingestion",
+      "mounts": [
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-airflow/dags",
+          "destination": "/opt/airflow/dags",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/logs/dts-ingestion",
+          "destination": "/logs/dts-ingestion",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/drivers",
+          "destination": "/data/dts-stack/services/dts-platform/drivers",
+          "rw": true
+        }
+      ],
+      "checkedAt": "2026-11-17T12:21:26.750825Z",
+      "restartCount": 0
+    }
+  ],
+  "nonSelectedContainers": [
+    {
+      "name": "dts-openmetadata-ingestion",
+      "unchanged": true
+    },
+    {
+      "name": "dts-openmetadata",
+      "unchanged": true
+    },
+    {
+      "name": "dts-stack_dts-admin_1",
+      "unchanged": true
+    },
+    {
+      "name": "dts-airflow-webserver",
+      "unchanged": true
+    },
+    {
+      "name": "dts-airflow-scheduler",
+      "unchanged": true
+    },
+    {
+      "name": "dts-airflow-triggerer",
+      "unchanged": true
+    },
+    {
+      "name": "dts-kafka-ui",
+      "unchanged": true
+    },
+    {
+      "name": "dts-openmetadata-init",
+      "unchanged": true
+    },
+    {
+      "name": "dts-keycloak",
+      "unchanged": true
+    },
+    {
+      "name": "dts-stack_dts-analytics_1",
+      "unchanged": true
+    },
+    {
+      "name": "dts-stack_dts-dataservice_1",
+      "unchanged": true
+    },
+    {
+      "name": "dts-airflow-init",
+      "unchanged": true
+    },
+    {
+      "name": "dts-dbt",
+      "unchanged": true
+    },
+    {
+      "name": "dts-proxy",
+      "unchanged": true
+    },
+    {
+      "name": "dts-elasticsearch",
+      "unchanged": true
+    },
+    {
+      "name": "dts-kafka",
+      "unchanged": true
+    },
+    {
+      "name": "dts-stack_dts-admin-webapp_1",
+      "unchanged": true
+    },
+    {
+      "name": "dts-stack_dts-pg_1",
+      "unchanged": true
+    },
+    {
+      "name": "dts-model-fixes-test-20261113",
+      "unchanged": true
+    },
+    {
+      "name": "pjm-node-types-test-20261113",
+      "unchanged": true
+    },
+    {
+      "name": "portainer",
+      "unchanged": true
+    }
+  ],
+  "configuration": [
+    {
+      "file": ".env",
+      "sha256": "f6faf7d19511c58b2839d2f690b967cb0f7f7072f10b499fdcdb8df649a2898f",
+      "unchanged": true
+    },
+    {
+      "file": "imgversion.conf",
+      "sha256": "8bee06f80137e55e58746828b6d9c5e925315c82298455dfb8ef1697f7e530ef",
+      "unchanged": true
+    },
+    {
+      "file": "docker-compose.legacy.yml",
+      "sha256": "c3da504f4b48f0c3f7e735aedf88c0b1388e7e3686cdad6b8ce9a433d4e962df",
+      "unchanged": true
+    }
+  ],
+  "executions": {
+    "checkedAt": "2026-11-17T20:21:26.818151+08:00",
+    "executions": [
+      {
+        "id": 224,
+        "task_id": 62,
+        "status": "success",
+        "rows_read": 2,
+        "rows_written": 2,
+        "airflow_dag_id": "ingestion_revision_1_execution_224_task_62",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 225,
+        "task_id": 62,
+        "status": "success",
+        "rows_read": 3,
+        "rows_written": 3,
+        "airflow_dag_id": "ingestion_revision_2_execution_225_task_62",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": {
+          "type": "timestamptz",
+          "column": "updated_at",
+          "tables": [
+            {
+              "where": "(updated_at >= TIMESTAMPTZ '2026-09-30 23:59:59.000000+00:00') AND (updated_at <= TIMESTAMPTZ '2026-10-01 01:00:00.000000+00:00')",
+              "sourceTable": "s109_retest_20261117.source_orders",
+              "lowerWatermark": "2026-09-30T23:59:59Z",
+              "upperWatermark": "2026-10-01T01:00Z",
+              "checkpointWatermark": null
+            }
+          ],
+          "taskId": 62,
+          "capturedAt": "2026-11-17T12:02:13.026761847Z",
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaVersion": 1,
+          "configChecksum": "3395dafb7cc51ccd0a02108226d1caf9b4f8b1e1a3d22072a0ac1c76f7527b42",
+          "sourceTimeZone": "UTC",
+          "taskRevisionId": 167
+        }
+      },
+      {
+        "id": 226,
+        "task_id": 63,
+        "status": "success",
+        "rows_read": 2,
+        "rows_written": 2,
+        "airflow_dag_id": "ingestion_revision_2_execution_226_task_63",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 227,
+        "task_id": 62,
+        "status": "success",
+        "rows_read": 4,
+        "rows_written": 4,
+        "airflow_dag_id": "ingestion_revision_2_execution_227_task_62",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": {
+          "type": "timestamptz",
+          "column": "updated_at",
+          "tables": [
+            {
+              "where": "(updated_at >= TIMESTAMPTZ '2026-09-30 23:00:00.000000+00:00') AND (updated_at <= TIMESTAMPTZ '2026-10-01 01:00:00.000000+00:00')",
+              "sourceTable": "s109_retest_20261117.source_orders",
+              "lowerWatermark": "2026-09-30T23:00Z",
+              "upperWatermark": "2026-10-01T01:00Z",
+              "checkpointWatermark": "2026-10-01T01:00Z"
+            }
+          ],
+          "taskId": 62,
+          "capturedAt": "2026-11-17T12:03:42.906482787Z",
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaVersion": 1,
+          "configChecksum": "3395dafb7cc51ccd0a02108226d1caf9b4f8b1e1a3d22072a0ac1c76f7527b42",
+          "sourceTimeZone": "UTC",
+          "taskRevisionId": 167
+        }
+      },
+      {
+        "id": 228,
+        "task_id": 62,
+        "status": "success",
+        "rows_read": 4,
+        "rows_written": 4,
+        "airflow_dag_id": "ingestion_revision_2_execution_228_task_62",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": {
+          "type": "timestamptz",
+          "column": "updated_at",
+          "tables": [
+            {
+              "where": "(updated_at >= TIMESTAMPTZ '2026-09-30 23:00:00.000000+00:00') AND (updated_at <= TIMESTAMPTZ '2026-10-01 01:00:00.000000+00:00')",
+              "sourceTable": "s109_retest_20261117.source_orders",
+              "lowerWatermark": "2026-09-30T23:00Z",
+              "upperWatermark": "2026-10-01T01:00Z",
+              "checkpointWatermark": "2026-10-01T01:00Z"
+            }
+          ],
+          "taskId": 62,
+          "capturedAt": "2026-11-17T12:04:18.977493654Z",
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaVersion": 1,
+          "configChecksum": "3395dafb7cc51ccd0a02108226d1caf9b4f8b1e1a3d22072a0ac1c76f7527b42",
+          "sourceTimeZone": "UTC",
+          "taskRevisionId": 167
+        }
+      },
+      {
+        "id": 229,
+        "task_id": 63,
+        "status": "success",
+        "rows_read": 2,
+        "rows_written": 2,
+        "airflow_dag_id": "ingestion_revision_4_execution_229_task_63",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 230,
+        "task_id": 62,
+        "status": "success",
+        "rows_read": 4,
+        "rows_written": 4,
+        "airflow_dag_id": "ingestion_revision_2_execution_230_task_62",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": {
+          "type": "timestamptz",
+          "column": "updated_at",
+          "tables": [
+            {
+              "where": "(updated_at >= TIMESTAMPTZ '2026-09-30 23:00:00.000000+00:00') AND (updated_at <= TIMESTAMPTZ '2026-10-01 01:00:00.000000+00:00')",
+              "sourceTable": "s109_retest_20261117.source_orders",
+              "lowerWatermark": "2026-09-30T23:00Z",
+              "upperWatermark": "2026-10-01T01:00Z",
+              "checkpointWatermark": "2026-10-01T01:00Z"
+            }
+          ],
+          "taskId": 62,
+          "capturedAt": "2026-11-17T12:05:08.758529466Z",
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaVersion": 1,
+          "configChecksum": "3395dafb7cc51ccd0a02108226d1caf9b4f8b1e1a3d22072a0ac1c76f7527b42",
+          "sourceTimeZone": "UTC",
+          "taskRevisionId": 167
+        }
+      },
+      {
+        "id": 231,
+        "task_id": 64,
+        "status": "success",
+        "rows_read": 1,
+        "rows_written": 1,
+        "airflow_dag_id": "ingestion_revision_2_execution_231_task_64",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 232,
+        "task_id": 62,
+        "status": "success",
+        "rows_read": 5,
+        "rows_written": 5,
+        "airflow_dag_id": "ingestion_revision_2_execution_232_task_62",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": {
+          "type": "timestamptz",
+          "column": "updated_at",
+          "tables": [
+            {
+              "where": "(updated_at >= TIMESTAMPTZ '2026-09-30 23:00:00.000000+00:00') AND (updated_at <= TIMESTAMPTZ '2026-10-01 02:00:00.000000+00:00')",
+              "sourceTable": "s109_retest_20261117.source_orders",
+              "lowerWatermark": "2026-09-30T23:00Z",
+              "upperWatermark": "2026-10-01T02:00Z",
+              "checkpointWatermark": "2026-10-01T01:00Z"
+            }
+          ],
+          "taskId": 62,
+          "capturedAt": "2026-11-17T12:06:13.111554991Z",
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaVersion": 1,
+          "configChecksum": "3395dafb7cc51ccd0a02108226d1caf9b4f8b1e1a3d22072a0ac1c76f7527b42",
+          "sourceTimeZone": "UTC",
+          "taskRevisionId": 167
+        }
+      },
+      {
+        "id": 233,
+        "task_id": 63,
+        "status": "success",
+        "rows_read": 1,
+        "rows_written": 1,
+        "airflow_dag_id": "ingestion_revision_6_execution_233_task_63",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 234,
+        "task_id": 65,
+        "status": "success",
+        "rows_read": 2,
+        "rows_written": 2,
+        "airflow_dag_id": "ingestion_revision_2_execution_234_task_65",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 235,
+        "task_id": 63,
+        "status": "failed",
+        "rows_read": null,
+        "rows_written": null,
+        "airflow_dag_id": null,
+        "failure_category": "RUNTIME_ERROR",
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 236,
+        "task_id": 66,
+        "status": "success",
+        "rows_read": 0,
+        "rows_written": 0,
+        "airflow_dag_id": "ingestion_revision_2_execution_236_task_66",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 237,
+        "task_id": 63,
+        "status": "success",
+        "rows_read": 2,
+        "rows_written": 2,
+        "airflow_dag_id": "ingestion_revision_8_execution_237_task_63",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      },
+      {
+        "id": 238,
+        "task_id": 63,
+        "status": "success",
+        "rows_read": 2,
+        "rows_written": 2,
+        "airflow_dag_id": "ingestion_revision_8_execution_238_task_63",
+        "failure_category": null,
+        "retry_count": 0,
+        "next_retry_at": null,
+        "incremental_read_snapshot": null
+      }
+    ],
+    "activeOwnExecutions": 0
+  },
+  "testTransactions": {
+    "checkedAt": "2026-11-17T20:21:26.888041+08:00",
+    "activeTestTransactions": 0
+  }
+}

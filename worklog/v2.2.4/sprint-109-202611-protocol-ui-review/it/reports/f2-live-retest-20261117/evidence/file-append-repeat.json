@@ -1,0 +1,180 @@
+{
+  "at": "2026-11-17T12:10:42.887Z",
+  "taskId": 63,
+  "facts": {
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "ok",
+      "code": null,
+      "data": {
+        "schemaVersion": 1,
+        "taskId": 63,
+        "taskStatus": "active",
+        "observedAt": "2026-11-17T12:10:42.772123577Z",
+        "configuredTarget": {
+          "ownership": "SOURCE_MANAGED",
+          "basis": "TASK_CONFIGURATION",
+          "environment": null,
+          "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+          "schemaName": "public",
+          "tableName": "s109_retest_file_mwkn8jrc",
+          "modelSpecId": null,
+          "physicalVersion": null,
+          "objectId": null
+        },
+        "latestAttempt": {
+          "id": 238,
+          "executionId": "ingestion_execution_238",
+          "batchId": "batch-task-63-12b293afef4e4b8092e9690241b4da4e",
+          "status": "success",
+          "createdAt": "2026-11-17T12:09:57.991371Z",
+          "startTime": "2026-11-17T12:09:58.128268Z",
+          "endTime": "2026-11-17T12:10:13.699362Z",
+          "rowsRead": 2,
+          "rowsWritten": 2,
+          "taskRevisionId": 181,
+          "failureCategory": null
+        },
+        "lastCommittedBatch": {
+          "execution": {
+            "id": 238,
+            "executionId": "ingestion_execution_238",
+            "batchId": "batch-task-63-12b293afef4e4b8092e9690241b4da4e",
+            "status": "success",
+            "createdAt": "2026-11-17T12:09:57.991371Z",
+            "startTime": "2026-11-17T12:09:58.128268Z",
+            "endTime": "2026-11-17T12:10:13.699362Z",
+            "rowsRead": 2,
+            "rowsWritten": 2,
+            "taskRevisionId": 181,
+            "failureCategory": null
+          },
+          "referenceStatus": "KNOWN",
+          "coverageStatus": "UNSPECIFIED",
+          "target": {
+            "ownership": "SOURCE_MANAGED",
+            "basis": "EXECUTION_REVISION",
+            "environment": null,
+            "dataSourceId": "a0000000-0000-0000-0000-000000000001",
+            "schemaName": "public",
+            "tableName": "s109_retest_file_mwkn8jrc",
+            "modelSpecId": null,
+            "physicalVersion": null,
+            "objectId": null
+          },
+          "targetTables": [
+            {
+              "name": "s109_retest_file_mwkn8jrc",
+              "qualifiedName": "s109_retest_file_mwkn8jrc"
+            }
+          ],
+          "qualityWorkflowStatus": null,
+          "qualityWorkflowId": null
+        },
+        "apiWorker": {
+          "scope": "LOCAL_PROCESS",
+          "executionId": 238,
+          "phase": "UNKNOWN",
+          "observedAt": "2026-11-17T12:10:42.772749188Z"
+        }
+      }
+    }
+  },
+  "executions": {
+    "status": 200,
+    "bodyStatus": 200,
+    "content": [
+      {
+        "id": 238,
+        "executionId": "ingestion_execution_238",
+        "taskId": 63,
+        "status": "success",
+        "rowsRead": 2,
+        "rowsWritten": 2,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:09:58.128268Z",
+        "endTime": "2026-11-17T12:10:13.699362Z",
+        "airflowDagId": "ingestion_revision_8_execution_238_task_63",
+        "batchId": "batch-task-63-12b293afef4e4b8092e9690241b4da4e",
+        "retryCount": 0
+      },
+      {
+        "id": 237,
+        "executionId": "ingestion_execution_237",
+        "taskId": 63,
+        "status": "success",
+        "rowsRead": 2,
+        "rowsWritten": 2,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:08:55.647708Z",
+        "endTime": "2026-11-17T12:09:13.178605Z",
+        "airflowDagId": "ingestion_revision_8_execution_237_task_63",
+        "batchId": "batch-task-63-b970ce00666346a592ce5227023e8168",
+        "retryCount": 0
+      },
+      {
+        "id": 235,
+        "executionId": "preparing-d0dc4f8e",
+        "taskId": 63,
+        "status": "failed",
+        "rowsRead": null,
+        "rowsWritten": null,
+        "errorMessage": "自动建表失败: FILE_TARGET_SCHEMA_MISMATCH：已有目标字段类型不同，请先调整结构或新建目标表 | FILE_TARGET_SCHEMA_MISMATCH：已有目标字段类型不同，请先调整结构或新建目标表",
+        "failureCategory": "RUNTIME_ERROR",
+        "startTime": null,
+        "endTime": "2026-11-17T12:07:33.103766Z",
+        "airflowDagId": null,
+        "batchId": "batch-task-63-ecab1f9ec9b940b3a36f2be840ee336b",
+        "retryCount": 0
+      },
+      {
+        "id": 233,
+        "executionId": "ingestion_execution_233",
+        "taskId": 63,
+        "status": "success",
+        "rowsRead": 1,
+        "rowsWritten": 1,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:06:30.552949Z",
+        "endTime": "2026-11-17T12:06:41.530441Z",
+        "airflowDagId": "ingestion_revision_6_execution_233_task_63",
+        "batchId": "batch-task-63-6a10f60a07f84f2cbb9523c9cfc8451b",
+        "retryCount": 0
+      },
+      {
+        "id": 229,
+        "executionId": "ingestion_execution_229",
+        "taskId": 63,
+        "status": "success",
+        "rowsRead": 2,
+        "rowsWritten": 2,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:04:43.384879Z",
+        "endTime": "2026-11-17T12:04:54.382338Z",
+        "airflowDagId": "ingestion_revision_4_execution_229_task_63",
+        "batchId": "batch-task-63-857491e8e9de4eedb9b485c31b3beb87",
+        "retryCount": 0
+      },
+      {
+        "id": 226,
+        "executionId": "ingestion_execution_226",
+        "taskId": 63,
+        "status": "success",
+        "rowsRead": 2,
+        "rowsWritten": 2,
+        "errorMessage": null,
+        "failureCategory": null,
+        "startTime": "2026-11-17T12:03:32.401634Z",
+        "endTime": "2026-11-17T12:03:52.871816Z",
+        "airflowDagId": "ingestion_revision_2_execution_226_task_63",
+        "batchId": "batch-task-63-feb37a39f6684a0ea0cfa3e25ca58cdd",
+        "retryCount": 0
+      }
+    ]
+  }
+}

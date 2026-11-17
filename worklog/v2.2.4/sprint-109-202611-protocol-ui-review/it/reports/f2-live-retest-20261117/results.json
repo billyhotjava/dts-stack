@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "executionType": "defect confirmation and selected real-stack regression",
+  "sourceSha": "f59b361b38b4512edaf3b63a546c6863561e274e",
+  "environment": "116.204.84.99 /data/dts-stack",
+  "browser": "Google Chrome 156.0.8078.79",
+  "full52PrimaryCasesPassed": false,
+  "summary": {
+    "PASS": 26,
+    "FAIL": 1,
+    "NOT_RUN": 8
+  },
+  "results": [
+    {
+      "id": "R01",
+      "title": "正式包与三个ARM64镜像一致",
+      "status": "PASS",
+      "case": null,
+      "expected": "F59、已批准包摘要、imgversion标签和实际镜像一致",
+      "actual": "3项完全一致",
+      "evidence": [
+        "evidence/deployment-preflight.json",
+        "evidence/deployment-apply.json"
+      ]
+    },
+    {
+      "id": "R02",
+      "title": "仅更新指定三个应用并保持健康",
+      "status": "PASS",
+      "case": null,
+      "expected": "原Compose、其余容器/配置/挂载不变",
+      "actual": "两个后端healthy，前端running，其余不变",
+      "evidence": [
+        "evidence/runtime-final.json"
+      ]
+    },
+    {
+      "id": "R03",
+      "title": "旧失败任务facts公开查询",
+      "status": "PASS",
+      "case": "S109-DC-14",
+      "expected": "HTTP200/业务200，保留失败事实",
+      "actual": "任务60返回失败latestAttempt，不伪造成功批次",
+      "evidence": [
+        "evidence/existing-task-fact-routes.json"
+      ]
+    },
+    {
+      "id": "R04",
+      "title": "旧成功任务facts公开查询",
+      "status": "PASS",
+      "case": "S109-DC-14",
+      "expected": "HTTP200/业务200，成功事实可读",
+      "actual": "任务61返回成功运行和已提交批次",
+      "evidence": [
+        "evidence/existing-task-fact-routes.json"
+      ]
+    },
+    {
+      "id": "R05",
+      "title": "两任务历史同步公开查询",
+      "status": "PASS",
+      "case": "S109-DC-17",
+      "expected": "不再404；区分尚无补齐与已检查",
+      "actual": "60=PENDING，61=CHECKED，均HTTP200/业务200",
+      "evidence": [
+        "evidence/existing-task-fact-routes.json"
+      ]
+    },
+    {
+      "id": "R06",
+      "title": "未执行的新任务无运行/提交事实",
+      "status": "PASS",
+      "case": "S109-DC-14",
+      "expected": "保存生效不创建伪运行/伪批次",
+      "actual": "任务62首次执行前两项均null",
+      "evidence": [
+        "evidence/db-task-created.json"
+      ]
+    },
+    {
+      "id": "R07",
+      "title": "数据库独立全量",
+      "status": "PASS",
+      "case": "S109-F2-01",
+      "expected": "2行30，真实Airflow/Addax成功",
+      "actual": "224成功，目标1/2各1行、金额30",
+      "evidence": [
+        "evidence/db-late-and-file-initial-sql.log",
+        "evidence/task-62-final.json"
+      ]
+    },
+    {
+      "id": "R08",
+      "title": "编辑并生效后增量配置完整",
+      "status": "PASS",
+      "case": "S109-F2-01",
+      "expected": "UTC/timestamptz/bounded_replay/id/7200/源契约确认均保留",
+      "actual": "保存与ACTIVE修订的syncConfig一致",
+      "evidence": [
+        "evidence/db-admitted-policy.json"
+      ]
+    },
+    {
+      "id": "R09",
+      "title": "同水位事务A未提交、B已提交时增量",
+      "status": "PASS",
+      "case": "S109-F2-01",
+      "expected": "目标仅id1/2/4，3行37，无重复",
+      "actual": "225成功，实际目标为1/2/4",
+      "evidence": [
+        "evidence/db-before-late-commit.log",
+        "evidence/concurrent-transactions.txt"
+      ]
+    },
+    {
+      "id": "R10",
+      "title": "提交同水位迟到事务后下一轮补入",
+      "status": "PASS",
+      "case": "S109-F2-01",
+      "expected": "id1～4各1行，4行42",
+      "actual": "227读写4，SQL逐键1～4及42",
+      "evidence": [
+        "evidence/db-late-and-file-initial-sql.log",
+        "evidence/task-62-final.json"
+      ]
+    },
+    {
+      "id": "R11",
+      "title": "来源不变再次回看",
+      "status": "PASS",
+      "case": "S109-F2-01",
+      "expected": "4行42不重复",
+      "actual": "228成功读写4；下次操作前终端/SQL核对仍4/42",
+      "evidence": [
+        "evidence/concurrent-transactions.txt",
+        "evidence/db-freeze-and-file-v2-sql.log",
+        "evidence/task-62-final.json"
+      ]
+    },
+    {
+      "id": "R12",
+      "title": "上界冻结后提交更晚行不进入本轮",
+      "status": "PASS",
+      "case": "S109-F2-01",
+      "expected": "冻结01:00Z；新id5为02:00Z；本轮仍4行42",
+      "actual": "230冻结后新增id5，本轮目标无id5",
+      "evidence": [
+        "evidence/db-freeze-before-new-row.log",
+        "evidence/db-new-row-after-freeze.log",
+        "evidence/db-freeze-and-file-v2-sql.log"
+      ]
+    },
+    {
+      "id": "R13",
+      "title": "下一轮纳入更晚行",
+      "status": "PASS",
+      "case": "S109-F2-01",
+      "expected": "5行47，id1～5各1行",
+      "actual": "232成功，最终5/47且distinct id=5",
+      "evidence": [
+        "evidence/file-v3-formula-and-db-next-sql.log",
+        "evidence/final-data-controls.json"
+      ]
+    },
+    {
+      "id": "R14",
+      "title": "Excel首批创建目标和提交",
+      "status": "PASS",
+      "case": "S109-F2-08（独立目标分支）",
+      "expected": "decimal(18,2)，2行30，无PG char拼接错误",
+      "actual": "226真实Airflow/Addax成功2/30",
+      "evidence": [
+        "evidence/file-initial.json",
+        "evidence/db-late-and-file-initial-sql.log"
+      ]
+    },
+    {
+      "id": "R15",
+      "title": "同任务替换更正文件v2",
+      "status": "PASS",
+      "case": "S109-F2-08（独立目标分支）",
+      "expected": "保留原目标，2行35",
+      "actual": "229成功2/35；编辑后目标未重置为文件名",
+      "evidence": [
+        "evidence/file-v2.json",
+        "evidence/db-freeze-and-file-v2-sql.log"
+      ]
+    },
+    {
+      "id": "R16",
+      "title": "同任务替换v3移除旧行",
+      "status": "PASS",
+      "case": "S109-F2-08（独立目标分支）",
+      "expected": "仅A=10，原B不再存在",
+      "actual": "233成功，目标1行10",
+      "evidence": [
+        "evidence/file-v3.json",
+        "evidence/file-v3-formula-and-db-next-sql.log"
+      ]
+    },
+    {
+      "id": "R17",
+      "title": "v3后追加新文件",
+      "status": "PASS",
+      "case": "S109-F2-10（变更前置：v3=10）",
+      "expected": "A10加E5/F7，3行22",
+      "actual": "237成功2行新增，目标3行22",
+      "evidence": [
+        "evidence/file-append-first.json",
+        "evidence/file-append-and-empty-sql.log"
+      ]
+    },
+    {
+      "id": "R18",
+      "title": "同一已登记文件再次运行",
+      "status": "PASS",
+      "case": "S109-F2-10（已登记文件再次运行分支）",
+      "expected": "不同执行不累计同一文件行，仍3行22",
+      "actual": "238成功，SQL仍A/E/F各一行、22；非同执行响应丢失重放",
+      "evidence": [
+        "evidence/file-append-repeat.json",
+        "evidence/file-append-repeat-sql.log"
+      ]
+    },
+    {
+      "id": "R19",
+      "title": "选择多Sheet文件的11月",
+      "status": "PASS",
+      "case": "S109-F2-11（单Sheet选择分支）",
+      "expected": "仅选2026-11，C40/D50，2行90",
+      "actual": "234成功2/90，原Sheet/行号正确",
+      "evidence": [
+        "evidence/multisheet-november-preview.png",
+        "evidence/file-failure-and-sheet-sql.log"
+      ]
+    },
+    {
+      "id": "R20",
+      "title": "公式缓存预览",
+      "status": "PASS",
+      "case": "S109-F2-11（缓存分支）",
+      "expected": "缓存30而不是SUM文本",
+      "actual": "真实预览amount=30，说明不重新计算",
+      "evidence": [
+        "evidence/formula-cached-preview.png",
+        "evidence/formula-cached-preview.txt"
+      ]
+    },
+    {
+      "id": "R21",
+      "title": "公式缓存真实提交",
+      "status": "PASS",
+      "case": "S109-F2-11（缓存分支）",
+      "expected": "1行30，保留原Sheet/行号/文件摘要",
+      "actual": "231成功，SQL为1/30、Data/2、64位摘要",
+      "evidence": [
+        "evidence/formula-committed.json",
+        "evidence/file-v3-formula-and-db-next-sql.log"
+      ]
+    },
+    {
+      "id": "R22",
+      "title": "正常零行文件成功事实",
+      "status": "PASS",
+      "case": "S109-DC-14 / S109-F2-11（零行分支）",
+      "expected": "0行成功有提交批次，不与未运行混淆",
+      "actual": "236成功0/0，facts提交批次非null",
+      "evidence": [
+        "evidence/empty-file-result.json",
+        "evidence/final-data-controls.json"
+      ]
+    },
+    {
+      "id": "R23",
+      "title": "损坏文件失败语义",
+      "status": "PASS",
+      "case": "S109-F2-11（损坏文件分支）",
+      "expected": "解析失败且data=null，不是成功空集",
+      "actual": "HTTP200/业务400/文件上传失败/data=null",
+      "evidence": [
+        "evidence/truncated-file-rejected.json",
+        "evidence/truncated-file-rejected.png"
+      ]
+    },
+    {
+      "id": "R24",
+      "title": "未派发准备失败无失败表自动重试",
+      "status": "PASS",
+      "case": "QA-03 / S109-F2-03（准备失败分支）",
+      "expected": "结构不匹配，无DAG、next_retry_at为空、无自动子执行",
+      "actual": "235失败、retry_count=0、next_retry_at=null；最终执行集无自动重试",
+      "evidence": [
+        "evidence/file-preparation-failure-observed.json",
+        "evidence/file-preparation-no-retry.log",
+        "evidence/runtime-final.json"
+      ]
+    },
+    {
+      "id": "R25",
+      "title": "最新失败与最近成功批次分开显示",
+      "status": "PASS",
+      "case": "S109-DC-14",
+      "expected": "235失败不清除233成功批次；仍1行10",
+      "actual": "真实页面与facts保留233，SQL仍1/10；测试字段类型已恢复",
+      "evidence": [
+        "evidence/latest-failed-keeps-committed-batch.png",
+        "evidence/file-preparation-failure-observed.json",
+        "evidence/file-owned-schema-restored.log"
+      ]
+    },
+    {
+      "id": "R26",
+      "title": "文件落地行身份与原值追溯",
+      "status": "PASS",
+      "case": "S109-F2-11（行身份分支）",
+      "expected": "来源文件/Sheet/原始行号/文件hash/任务/批次可核对",
+      "actual": "自建目标技术列及Sheet选择与输入一致",
+      "evidence": [
+        "evidence/db-late-and-file-initial-sql.log",
+        "evidence/file-v3-formula-and-db-next-sql.log",
+        "evidence/file-failure-and-sheet-sql.log",
+        "evidence/final-data-controls.json"
+      ]
+    },
+    {
+      "id": "R27",
+      "title": "手动选表可见选择与下一步",
+      "status": "FAIL",
+      "case": "QA-07",
+      "expected": "勾选保持，可进入落地策略",
+      "actual": "两次独立向导中鼠标/键盘选择后仍未选中，停留步骤2；QA-07未修",
+      "evidence": [
+        "evidence/manual-selection-observation.json",
+        "evidence/manual-selection-second-reproduction.png",
+        "evidence/manual-selection-after-next.png"
+      ]
+    },
+    {
+      "id": "R28",
+      "title": "API分页/失败保留/并发发布",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "本轮未运行，未绕过既有私网URL治理；需正式可用合成API来源",
+      "evidence": []
+    },
+    {
+      "id": "R29",
+      "title": "F3模型业务定义与全部生命周期解耦",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "本轮没有修复或复验QA-05，不沿用旧环境通过项冒充新版完整验收",
+      "evidence": []
+    },
+    {
+      "id": "R30",
+      "title": "Chrome95真实后端整链路",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "本轮只用Chrome156；先前Chrome95本机受控只读样本不替代此项",
+      "evidence": []
+    },
+    {
+      "id": "R31",
+      "title": "共享目标保护及完整业务范围替换",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "本轮为独立目标替换与追加，没有其他任务219/224/199等前置",
+      "evidence": []
+    },
+    {
+      "id": "R32",
+      "title": "取消竞态/跨库崩溃恢复/容量",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "本轮只注入自建目标结构不匹配，没有停共享服务或注入崩溃",
+      "evidence": []
+    },
+    {
+      "id": "R33",
+      "title": "非UTC时区/补数/删除协议",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "仅验证UTC回看和冻结上界，不声称捕获物理删除或CDC",
+      "evidence": []
+    },
+    {
+      "id": "R34",
+      "title": "同执行响应丢失重放及新上传重复申请",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "237/238是两个执行使用同一登记文件，不能代替其余幂等变体",
+      "evidence": []
+    },
+    {
+      "id": "R35",
+      "title": "上游错误透传/越权及缓存缺失现场矩阵",
+      "status": "NOT_RUN",
+      "case": null,
+      "expected": "按原完整用例验证",
+      "actual": "公开入口正常响应及保存缓存已测；未现场注入403/503/超时、换越权账号或缓存错误",
+      "evidence": []
+    }
+  ]
+}
