@@ -6,13 +6,17 @@ const API_SOURCE = readFileSync(new URL("./ApiServicesPage.tsx", import.meta.url
 const PRODUCTS_SOURCE = readFileSync(new URL("./DataProductsPage.tsx", import.meta.url), "utf8");
 const TOKENS_SOURCE = readFileSync(new URL("./TokensPage.tsx", import.meta.url), "utf8");
 
-test("Sprint-45 API service page uses publish-oriented customer actions", () => {
-	for (const action of ["新建 API", "测试调用", "启用", "下线", "查看调用", "查看审计"]) {
+test("Sprint-111 API service page publishes data APIs and previews real rows", () => {
+	for (const action of ["新建 API", "试查", "发布", "下线", "对外地址", "/openapi/data/v1/"]) {
 		assert.match(API_SOURCE, new RegExp(action));
 	}
 	assert.match(API_SOURCE, /apiServicesService\.tryInvoke/);
+	assert.match(API_SOURCE, /apiServicesService\.publish/);
 	assert.match(API_SOURCE, /apiServicesService\.disable/);
-	assert.doesNotMatch(API_SOURCE, /新增 API/);
+	// D4: limits are per external application only; no fake or always-disabled actions remain.
+	for (const removed of [/QPS 限制/, /日调用限制/, /HTTP 方法/, /测试调用/, /查看审计/, /查看调用/, /新增 API/]) {
+		assert.doesNotMatch(API_SOURCE, removed);
+	}
 });
 
 test("Sprint-45 service data product page uses unified data product lifecycle wording", () => {
@@ -22,9 +26,11 @@ test("Sprint-45 service data product page uses unified data product lifecycle wo
 	assert.doesNotMatch(PRODUCTS_SOURCE, /新增数据产品/);
 });
 
-test("Sprint-45 token page exposes secure sharing controls and one-time copy wording", () => {
-	for (const action of ["生成令牌", "复制令牌", "作用域", "有效期", "撤销", "查看审计", "只展示一次"]) {
-		assert.match(TOKENS_SOURCE, new RegExp(action));
+test("Sprint-111 sharing page only manages external applications (no personal tokens)", () => {
+	assert.match(TOKENS_SOURCE, /ExternalAppsPanel/);
+	assert.match(TOKENS_SOURCE, /hasInstituteAdminRole/);
+	assert.match(TOKENS_SOURCE, /无权限/);
+	for (const removed of [/我的令牌"/, /生成令牌/, /listMyTokens/, /createToken/, /deleteToken/, /<Tabs/]) {
+		assert.doesNotMatch(TOKENS_SOURCE, removed);
 	}
-	assert.doesNotMatch(TOKENS_SOURCE, /吊销/);
 });

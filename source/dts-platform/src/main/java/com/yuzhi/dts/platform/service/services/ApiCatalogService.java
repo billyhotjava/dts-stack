@@ -3,10 +3,15 @@ package com.yuzhi.dts.platform.service.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.domain.catalog.CatalogColumnSchema;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema;
 import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.domain.service.SvcApiMetricHourly;
+import com.yuzhi.dts.platform.security.policy.DataLevel;
+import com.yuzhi.dts.platform.repository.catalog.CatalogColumnSchemaRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.catalog.CatalogTableSchemaRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiMetricHourlyRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiRepository;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetIdentity;
@@ -34,7 +39,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -43,12 +47,20 @@ public class ApiCatalogService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ApiCatalogService.class);
 
+    /** Sprint111: the only external address of a data API, served by dts-dataservice. */
+    public static final String DATA_API_PATH_PREFIX = "/openapi/data/v1/";
+
+    /** A published data API as offered to dts-dataservice for granting to external applications. */
+    public record PublishedApi(String code, String name, String classification, String description) {}
+
     private final SvcApiRepository apiRepository;
     private final SvcApiMetricHourlyRepository metricRepository;
     private final CatalogDatasetRepository datasetRepository;
     private final ObjectMapper objectMapper;
     private final CodeAssetGrantWriter codeAssetGrantWriter;
     private final CatalogConsumerClassificationService consumerClassificationService;
+    private final CatalogTableSchemaRepository tableSchemaRepository;
+    private final CatalogColumnSchemaRepository columnSchemaRepository;
 
     public ApiCatalogService(
         SvcApiRepository apiRepository,
@@ -57,7 +69,7 @@ public class ApiCatalogService {
         ObjectMapper objectMapper,
         CodeAssetGrantWriter codeAssetGrantWriter
     ) {
-        this(apiRepository, metricRepository, datasetRepository, objectMapper, codeAssetGrantWriter, null);
+        this(apiRepository, metricRepository, datasetRepository, objectMapper, codeAssetGrantWriter, null, null, null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -67,7 +79,9 @@ public class ApiCatalogService {
         CatalogDatasetRepository datasetRepository,
         ObjectMapper objectMapper,
         CodeAssetGrantWriter codeAssetGrantWriter,
-        CatalogConsumerClassificationService consumerClassificationService
+        CatalogConsumerClassificationService consumerClassificationService,
+        CatalogTableSchemaRepository tableSchemaRepository,
+        CatalogColumnSchemaRepository columnSchemaRepository
     ) {
         this.apiRepository = apiRepository;
         this.metricRepository = metricRepository;
@@ -75,6 +89,8 @@ public class ApiCatalogService {
         this.objectMapper = objectMapper;
         this.codeAssetGrantWriter = codeAssetGrantWriter;
         this.consumerClassificationService = consumerClassificationService;
+        this.tableSchemaRepository = tableSchemaRepository;
+        this.columnSchemaRepository = columnSchemaRepository;
     }
 
     public List<ApiServiceSummaryDto> list(String keyword, String method, String status) {
@@ -105,27 +121,14 @@ public class ApiCatalogService {
         return toDetail(api, since);
     }
 
-    public ApiTryInvokeResponseDto tryInvoke(UUID id, ApiTryInvokeRequestDto request) {
-        SvcApi api = apiRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("API not found"));
-        requireCurrentClassification(api);
-        List<ApiFieldDto> outputFields = parseFields(api.getResponseSchemaJson());
-        if (outputFields.isEmpty()) {
-            return new ApiTryInvokeResponseDto(List.of(), List.of(), List.of(), 0, List.of());
-        }
-
-        List<String> columns = outputFields.stream().map(ApiFieldDto::name).toList();
-        List<String> masked = outputFields.stream().filter(ApiFieldDto::masked).map(ApiFieldDto::name).toList();
-
-        Map<String, Object> row = outputFields
+    public List<PublishedApi> publishedApis() {
+        return apiRepository
+            .findAll()
             .stream()
-            .collect(Collectors.toMap(ApiFieldDto::name, f -> sampleValue(f, request)));
-
-        ApiPolicyDto policy = parsePolicy(api.getPolicyJson());
-        List<String> hits = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(policy.maskedColumns())) {
-            policy.maskedColumns().forEach(col -> hits.add("MASK:" + col));
-        }
-        return new ApiTryInvokeResponseDto(columns, masked, List.of(row), 1, hits);
+            .filter(api -> "PUBLISHED".equalsIgnoreCase(StringUtils.trimAllWhitespace(api.getStatus())))
+            .sorted(Comparator.comparing(SvcApi::getCode, String.CASE_INSENSITIVE_ORDER))
+            .map(api -> new PublishedApi(api.getCode(), api.getName(), levelCode(api.getClassification()), api.getDescription()))
+            .toList();
     }
 
     public ApiMetricsDto metrics(UUID id) {
@@ -157,6 +160,9 @@ public class ApiCatalogService {
     @Transactional
     public ApiServiceDetailDto publish(UUID id, String version, String username) {
         SvcApi api = apiRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("API not found"));
+        if (api.getDatasetId() == null || parseFields(api.getResponseSchemaJson()).isEmpty()) {
+            throw new IllegalStateException("发布前须绑定数据集并有返回字段");
+        }
         requireDerivedClassification(api, api.getClassification());
         String resolvedVersion = StringUtils.hasText(version) ? version : nextVersion(api.getLatestVersion());
         api.setLatestVersion(resolvedVersion);
@@ -166,10 +172,6 @@ public class ApiCatalogService {
         SvcApi saved = apiRepository.save(api);
         syncCodeAssetGrant(saved, username);
         return toDetail(api, Instant.now().minus(24, ChronoUnit.HOURS));
-    }
-
-    public ApiTryInvokeResponseDto execute(UUID id, ApiTryInvokeRequestDto request) {
-        return tryInvoke(id, request);
     }
 
     @Transactional
@@ -244,16 +246,19 @@ public class ApiCatalogService {
     }
 
     private void applyUpsert(SvcApi api, ApiServiceUpsertRequest request, String username) {
+        UUID previousDatasetId = api.getDatasetId();
         if (StringUtils.hasText(request.code())) {
             api.setCode(request.code().trim());
         }
         if (StringUtils.hasText(request.name())) {
             api.setName(request.name().trim());
         }
-        api.setMethod(StringUtils.hasText(request.method()) ? request.method().trim().toUpperCase(Locale.ROOT) : "POST");
-        api.setPath(StringUtils.hasText(request.path()) ? request.path().trim() : ("/openapi/" + api.getCode()));
-        api.setQpsLimit(request.qpsLimit());
-        api.setDailyLimit(request.dailyLimit());
+        // Sprint111: callers reach every data API the same way through dts-dataservice; limits live on the
+        // external application (D4), so method, path and per-API limits are no longer configurable.
+        api.setMethod("POST");
+        api.setPath(dataApiPath(api.getCode()));
+        api.setQpsLimit(null);
+        api.setDailyLimit(null);
         api.setDescription(StringUtils.hasText(request.description()) ? request.description().trim() : null);
         api.setTags(StringUtils.hasText(request.tags()) ? request.tags().trim() : null);
         api.setClassification(StringUtils.hasText(request.classification()) ? request.classification().trim().toUpperCase(Locale.ROOT) : api.getClassification());
@@ -276,14 +281,53 @@ public class ApiCatalogService {
             requireDerivedClassification(api, request.classification());
         }
 
-        api.setPolicyJson(serializeNullable(request.policy()));
-        api.setRequestSchemaJson(serializeNullable(request.requestSchema()));
-        api.setResponseSchemaJson(serializeNullable(request.responseSchema()));
+        if (request.policy() != null) {
+            api.setPolicyJson(serializeNullable(request.policy()));
+        }
+        if (request.requestSchema() != null) {
+            api.setRequestSchemaJson(serializeNullable(request.requestSchema()));
+        }
+        if (request.responseSchema() != null) {
+            api.setResponseSchemaJson(serializeNullable(request.responseSchema()));
+        } else if (api.getDatasetId() != null && (!Objects.equals(previousDatasetId, api.getDatasetId()) || parseFields(api.getResponseSchemaJson()).isEmpty())) {
+            // The form does not edit fields: keep what is there, default to the dataset's columns otherwise.
+            api.setResponseSchemaJson(serializeNullable(datasetColumns(api.getDatasetId())));
+        }
 
         if (!StringUtils.hasText(api.getCreatedBy())) {
             api.setCreatedBy(username);
         }
         api.setLastModifiedBy(username);
+    }
+
+    private List<ApiFieldDto> datasetColumns(UUID datasetId) {
+        if (tableSchemaRepository == null || columnSchemaRepository == null) {
+            return List.of();
+        }
+        CatalogDataset dataset = datasetRepository.findById(datasetId).orElse(null);
+        if (dataset == null) {
+            return List.of();
+        }
+        List<CatalogTableSchema> tables = tableSchemaRepository.findByDataset(dataset);
+        if (tables.isEmpty()) {
+            return List.of();
+        }
+        return columnSchemaRepository
+            .findByTableIn(tables)
+            .stream()
+            .filter(column -> StringUtils.hasText(column.getName()))
+            .map(column -> new ApiFieldDto(column.getName().trim(), column.getDataType(), false, column.getComment()))
+            .toList();
+    }
+
+    /** PUBLIC / INTERNAL / SECRET / CONFIDENTIAL, or null when the API has no (recognised) level. */
+    private static String levelCode(String classification) {
+        DataLevel level = DataLevel.normalize(classification);
+        return level == null ? null : level.classification();
+    }
+
+    public static String dataApiPath(String code) {
+        return DATA_API_PATH_PREFIX + (code == null ? "" : code.trim());
     }
 
     private void requireDerivedClassification(SvcApi api, String manualFloor) {
@@ -355,7 +399,7 @@ public class ApiCatalogService {
             api.getDatasetId() != null ? api.getDatasetId().toString() : null,
             api.getDatasetName(),
             api.getMethod(),
-            api.getPath(),
+            dataApiPath(api.getCode()),
             api.getClassification(),
             qps,
             api.getQpsLimit() != null ? api.getQpsLimit() : 0,
@@ -383,7 +427,7 @@ public class ApiCatalogService {
             api.getDatasetId() != null ? api.getDatasetId().toString() : null,
             api.getDatasetName(),
             api.getMethod(),
-            api.getPath(),
+            dataApiPath(api.getCode()),
             api.getClassification(),
             qps,
             qpsLimit,
@@ -465,21 +509,6 @@ public class ApiCatalogService {
     private String textValue(JsonNode node, String field) {
         JsonNode child = node.path(field);
         return child.isMissingNode() || child.isNull() ? null : child.asText(null);
-    }
-
-    private Object sampleValue(ApiFieldDto field, ApiTryInvokeRequestDto request) {
-        String name = field.name();
-        if (request != null && request.params() != null && request.params().containsKey(name)) {
-            return request.params().get(name);
-        }
-        return switch (field.type() == null ? "string" : field.type().toLowerCase(Locale.ROOT)) {
-            case "int", "integer", "bigint" -> 0;
-            case "decimal", "double", "float" -> 0.0;
-            case "boolean" -> Boolean.FALSE;
-            case "date" -> java.time.LocalDate.now().toString();
-            case "timestamp", "datetime" -> java.time.Instant.now().toString();
-            default -> field.masked() ? "***" : ("sample_" + name);
-        };
     }
 
     private String nextVersion(String current) {

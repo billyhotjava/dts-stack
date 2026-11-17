@@ -17,6 +17,8 @@ import com.yuzhi.dts.dataservice.access.ManagementDtos.AppCreateRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppUpdateRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.IssuedToken;
 import com.yuzhi.dts.dataservice.audit.AuditActions;
+import com.yuzhi.dts.dataservice.data.PlatformDataApiClient;
+import com.yuzhi.dts.dataservice.data.PlatformDataApiClient.CatalogEntry;
 import com.yuzhi.dts.dataservice.audit.AuditEventWriter;
 import com.yuzhi.dts.dataservice.audit.AuditEventWriter.AuditEvent;
 import com.yuzhi.dts.dataservice.web.ManagementException;
@@ -44,6 +46,7 @@ class ExternalAppServiceTest {
     private AccessCache cache;
     private AuditEventWriter audit;
     private ExternalAppService service;
+    private PlatformDataApiClient platform;
     private final UUID appId = UUID.randomUUID();
 
     @BeforeEach
@@ -51,6 +54,7 @@ class ExternalAppServiceTest {
         repository = mock(ExternalAppRepository.class);
         cache = mock(AccessCache.class);
         audit = mock(AuditEventWriter.class);
+        platform = mock(PlatformDataApiClient.class);
         PlatformTransactionManager tm = mock(PlatformTransactionManager.class);
         when(tm.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -61,18 +65,19 @@ class ExternalAppServiceTest {
             new CallCounter(repository, clock),
             audit,
             new TransactionTemplate(tm),
-            clock
+            clock,
+            platform
         );
         when(repository.findById(appId)).thenReturn(Optional.of(app("ACTIVE")));
     }
 
     @Test
     void createValidatesCodeNameAndQps() {
-        assertCode(() -> service.create(new AppCreateRequest("中文编码", "办公", null, null, null, null), OP), "APP_CODE_INVALID");
-        assertCode(() -> service.create(new AppCreateRequest("oa", " ", null, null, null, null), OP), "APP_NAME_INVALID");
-        assertCode(() -> service.create(new AppCreateRequest("oa", "办公", null, null, 0, null), OP), "QPS_INVALID");
+        assertCode(() -> service.create(new AppCreateRequest("中文编码", "办公", null, null, null, null, null), OP), "APP_CODE_INVALID");
+        assertCode(() -> service.create(new AppCreateRequest("oa", " ", null, null, null, null, null), OP), "APP_NAME_INVALID");
+        assertCode(() -> service.create(new AppCreateRequest("oa", "办公", null, null, 0, null, null), OP), "QPS_INVALID");
         when(repository.existsByCode("oa")).thenReturn(true);
-        assertThatThrownBy(() -> service.create(new AppCreateRequest("oa", "办公", null, null, null, null), OP))
+        assertThatThrownBy(() -> service.create(new AppCreateRequest("oa", "办公", null, null, null, null, null), OP))
             .isInstanceOf(ManagementException.class)
             .extracting(e -> ((ManagementException) e).httpStatus())
             .isEqualTo(409);
@@ -82,7 +87,7 @@ class ExternalAppServiceTest {
     void createIsAudited() {
         when(repository.existsByCode("oa2")).thenReturn(false);
         when(repository.findById(any())).thenReturn(Optional.of(app("ACTIVE")));
-        service.create(new AppCreateRequest("oa2", "办公二", "信息中心", "王工", null, null), OP);
+        service.create(new AppCreateRequest("oa2", "办公二", "信息中心", "王工", null, null, null), OP);
         verify(repository).insertApp(any());
         ArgumentCaptor<AuditEvent> event = ArgumentCaptor.forClass(AuditEvent.class);
         verify(audit).record(event.capture());
@@ -144,16 +149,88 @@ class ExternalAppServiceTest {
 
     @Test
     void disablingIsAuditedAsDisable() {
-        service.update(appId, new AppUpdateRequest("办公系统", null, null, "DISABLED", null, null), OP);
+        service.update(appId, new AppUpdateRequest("办公系统", null, null, "DISABLED", null, null, null), OP);
         ArgumentCaptor<AuditEvent> event = ArgumentCaptor.forClass(AuditEvent.class);
         verify(audit).record(event.capture());
         assertThat(event.getValue().action()).isEqualTo(AuditActions.DATASERVICE_APP_DISABLE);
         verify(cache).invalidateAll();
-        assertCode(() -> service.update(appId, new AppUpdateRequest("办公系统", null, null, "PAUSED", null, null), OP), "STATUS_INVALID");
+        assertCode(() -> service.update(appId, new AppUpdateRequest("办公系统", null, null, "PAUSED", null, null, null), OP), "STATUS_INVALID");
+    }
+
+    @Test
+    void dataApiGrantsMustBePublishedAndWithinTheAppsHighestLevel() {
+        when(repository.findById(appId)).thenReturn(Optional.of(app("ACTIVE", "INTERNAL")));
+        when(platform.catalog()).thenReturn(
+            List.of(new CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null), new CatalogEntry("salary", "工资", "SECRET", null))
+        );
+
+        assertCode(() -> service.replaceGrants(appId, List.of("data.salary"), OP), "LEVEL_ABOVE_APP_MAX");
+        assertCode(() -> service.replaceGrants(appId, List.of("data.unknown"), OP), "API_CODE_INVALID");
+        assertCode(() -> service.replaceGrants(appId, List.of("data.bad code"), OP), "API_CODE_INVALID");
+        verify(repository, never()).replaceGrants(any(), anyCollection());
+
+        service.replaceGrants(appId, List.of(ApiCodes.MDM_USERS, "data.contract_summary"), OP);
+        verify(repository).replaceGrants(eq(appId), eq(new java.util.LinkedHashSet<>(List.of(ApiCodes.MDM_USERS, "data.contract_summary"))));
+    }
+
+    @Test
+    void withoutHighestLevelAnyPublishedDataApiCanBeGranted() {
+        when(platform.catalog()).thenReturn(List.of(new CatalogEntry("salary", "工资", "SECRET", null)));
+
+        service.replaceGrants(appId, List.of("data.salary"), OP);
+
+        verify(repository).replaceGrants(eq(appId), eq(new java.util.LinkedHashSet<>(List.of("data.salary"))));
+    }
+
+    @Test
+    void platformDownBlocksOnlyNewDataGrants() {
+        when(platform.catalog()).thenThrow(new PlatformDataApiClient.PlatformUnavailable("TRANSPORT_ConnectException"));
+        when(repository.findGrants(appId)).thenReturn(List.of("data.contract_summary", ApiCodes.MDM_USERS));
+
+        assertThatThrownBy(() -> service.replaceGrants(appId, List.of("data.salary"), OP))
+            .isInstanceOf(ManagementException.class)
+            .extracting(e -> ((ManagementException) e).httpStatus())
+            .isEqualTo(503);
+
+        // Removing or keeping existing grants does not need the catalog.
+        var detail = service.replaceGrants(appId, List.of("data.contract_summary"), OP);
+        verify(repository).replaceGrants(eq(appId), eq(new java.util.LinkedHashSet<>(List.of("data.contract_summary"))));
+        assertThat(detail.dataCatalogAvailable()).isFalse();
+    }
+
+    @Test
+    void highestLevelIsOptionalAndNormalized() {
+        when(repository.existsByCode("oa3")).thenReturn(false);
+        when(repository.findById(any())).thenReturn(Optional.of(app("ACTIVE")));
+        assertCode(() -> service.create(new AppCreateRequest("oa3", "办公三", null, null, null, "TOP", null), OP), "LEVEL_INVALID");
+
+        service.create(new AppCreateRequest("oa3", "办公三", null, null, null, "data_secret", null), OP);
+
+        ArgumentCaptor<ExternalApp> saved = ArgumentCaptor.forClass(ExternalApp.class);
+        verify(repository).insertApp(saved.capture());
+        assertThat(saved.getValue().maxLevel()).isEqualTo("SECRET");
+    }
+
+    @Test
+    void detailListsMasterDataAndPublishedDataApis() {
+        when(platform.catalog()).thenReturn(List.of(new CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null)));
+        when(repository.findGrants(appId)).thenReturn(List.of("data.retired"));
+
+        var detail = service.detail(appId);
+
+        assertThat(detail.dataCatalogAvailable()).isTrue();
+        assertThat(detail.apiOptions())
+            .extracting(o -> o.code() + "|" + o.group() + "|" + o.available())
+            .containsExactly("mdm.depts|MDM|true", "mdm.users|MDM|true", "data.contract_summary|DATA|true", "data.retired|DATA|false");
+        assertThat(detail.apiCatalog()).containsEntry("data.contract_summary", "合同汇总");
     }
 
     private ExternalApp app(String status) {
-        return new ExternalApp(appId, "oa", "办公系统", null, null, status, null, null, "opadmin", NOW, "opadmin", NOW);
+        return app(status, null);
+    }
+
+    private ExternalApp app(String status, String maxLevel) {
+        return new ExternalApp(appId, "oa", "办公系统", null, null, status, null, maxLevel, null, "opadmin", NOW, "opadmin", NOW);
     }
 
     private static void assertCode(Runnable call, String code) {

@@ -56,21 +56,31 @@ export type ApiServiceUpsert = {
 	description?: string;
 };
 
-export type ApiTryInvokeRequest = {
-	params?: Record<string, string>;
-	headers?: Record<string, string>;
-	body?: Record<string, unknown> | string | null;
+/** Real preview (Sprint111): filters on response fields, first 10 rows at most. */
+export type ApiPreviewRequest = {
+	filters?: Record<string, unknown>;
+	limit?: number;
+};
+
+export type ApiPreviewResult = {
+	code?: string;
+	name?: string;
+	headers?: string[];
+	rows?: Record<string, unknown>[];
+	rowCount?: number;
+	maskedColumns?: string[];
 };
 
 export default {
-	list: (params?: { keyword?: string; method?: string; status?: string }) =>
+	list: (params?: { keyword?: string; status?: string }) =>
 		apiClient.get<ApiServiceSummary[]>({ url: "/services/apis", params }),
 	detail: (id: string) => apiClient.get<ApiServiceDetail>({ url: `/services/apis/${id}` }),
 	create: (payload: ApiServiceUpsert) => apiClient.post<ApiServiceDetail>({ url: "/services/apis", data: payload }),
 	update: (id: string, payload: ApiServiceUpsert) =>
 		apiClient.put<ApiServiceDetail>({ url: `/services/apis/${id}`, data: payload }),
+	publish: (id: string) => apiClient.post<any>({ url: `/apis/${id}/publish`, data: {} }),
 	disable: (id: string) => apiClient.post<ApiServiceDetail>({ url: `/services/apis/${id}/disable` }),
 	metrics: (id: string) => apiClient.get<any>({ url: `/services/apis/${id}/metrics` }),
-	tryInvoke: (id: string, payload?: ApiTryInvokeRequest) =>
-		apiClient.post<any>({ url: `/services/apis/${id}/try`, data: payload || {} }),
+	tryInvoke: (id: string, payload?: ApiPreviewRequest) =>
+		apiClient.post<ApiPreviewResult>({ url: `/services/apis/${id}/try`, data: payload || {} }),
 };

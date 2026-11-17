@@ -7,12 +7,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class DataserviceProperties {
 
     private final Admin admin = new Admin();
+    private final Platform platform = new Platform();
     private final Mdm mdm = new Mdm();
     private final OpenApi openapi = new OpenApi();
     private final Audit audit = new Audit();
 
     public Admin getAdmin() {
         return admin;
+    }
+
+    public Platform getPlatform() {
+        return platform;
     }
 
     public Mdm getMdm() {
@@ -49,6 +54,51 @@ public class DataserviceProperties {
 
         public void setServiceName(String serviceName) {
             this.serviceName = serviceName;
+        }
+
+        public String getServiceToken() {
+            return serviceToken;
+        }
+
+        public void setServiceToken(String serviceToken) {
+            this.serviceToken = serviceToken;
+        }
+
+        public Duration getConnectTimeout() {
+            return connectTimeout;
+        }
+
+        public void setConnectTimeout(Duration connectTimeout) {
+            this.connectTimeout = connectTimeout;
+        }
+
+        public Duration getReadTimeout() {
+            return readTimeout;
+        }
+
+        public void setReadTimeout(Duration readTimeout) {
+            this.readTimeout = readTimeout;
+        }
+
+        public boolean hasServiceToken() {
+            return serviceToken != null && !serviceToken.isBlank();
+        }
+    }
+
+    /** Sprint111: data API queries run in dts-platform; credential shared with platform trusted-services.dts-dataservice. */
+    public static class Platform {
+
+        private String baseUrl = "http://dts-platform:8081";
+        private String serviceToken = "";
+        private Duration connectTimeout = Duration.ofSeconds(5);
+        private Duration readTimeout = Duration.ofSeconds(60);
+
+        public String getBaseUrl() {
+            return baseUrl;
+        }
+
+        public void setBaseUrl(String baseUrl) {
+            this.baseUrl = baseUrl;
         }
 
         public String getServiceToken() {

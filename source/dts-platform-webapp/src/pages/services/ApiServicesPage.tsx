@@ -7,16 +7,16 @@ import {} from "@ant-design/icons";
 import { useSearchParams } from "react-router";
 import { PageHeader } from "@/components/page-header";
 import { JourneyContextBar } from "@/components/journey";
-import apiServicesService, { type ApiServiceSummary, type ApiServiceUpsert } from "@/api/services/apiServicesService";
+import apiServicesService, {
+	type ApiPreviewResult,
+	type ApiServiceSummary,
+	type ApiServiceUpsert,
+} from "@/api/services/apiServicesService";
 import { listDatasets } from "@/api/platformApi";
 import { classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
 
-const METHOD_OPTIONS = [
-	{ label: "GET", value: "GET" },
-	{ label: "POST", value: "POST" },
-	{ label: "PUT", value: "PUT" },
-	{ label: "DELETE", value: "DELETE" },
-];
+/** Sprint111: the external address is fixed by the code and served by dts-dataservice. */
+const DATA_API_PATH_PREFIX = "/openapi/data/v1/";
 
 const CLASSIFICATION_OPTIONS = [
 	{ label: "公开", value: "PUBLIC" },
@@ -35,8 +35,7 @@ export default function Page() {
 	const [editing, setEditing] = useState<ApiServiceSummary | null>(null);
 	const [form] = Form.useForm<ApiServiceUpsert>();
 	const [datasets, setDatasets] = useState<{ id: string; name: string }[]>([]);
-	const [testResult, setTestResult] = useState<any>(null);
-	const [testModal, setTestModal] = useState(false);
+	const [preview, setPreview] = useState<{ name: string; result: ApiPreviewResult } | null>(null);
 	const [detailRow, setDetailRow] = useState<ApiServiceSummary | null>(null);
 
 	const datasetOptions = useMemo(() => datasets.map((item) => ({ label: item.name, value: item.id })), [datasets]);
@@ -73,12 +72,8 @@ export default function Page() {
 		form.setFieldsValue({
 			code: item?.code || "",
 			name: item?.name || "",
-			method: item?.method || "GET",
-			path: item?.path || "",
 			classification: item?.classification || "INTERNAL",
 			datasetId: item?.datasetId || searchParams.get("datasetId") || undefined,
-			qpsLimit: item?.qpsLimit || undefined,
-			dailyLimit: item?.dailyLimit || undefined,
 			description: "",
 		});
 		setModalOpen(true);
@@ -112,12 +107,22 @@ export default function Page() {
 		}
 	};
 
-	const tryInvoke = async (id?: string) => {
+	const publishService = async (id?: string) => {
 		if (!id) return;
 		try {
-			const result = await apiServicesService.tryInvoke(id, {});
-			setTestResult(result);
-			setTestModal(true);
+			await apiServicesService.publish(id);
+			toast.success("API 服务已发布，可在“共享交换 → 外部应用”授权给第三方系统");
+			await loadServices();
+		} catch {
+			// global interceptor handles the error toast
+		}
+	};
+
+	const tryInvoke = async (record: ApiServiceSummary) => {
+		if (!record.id) return;
+		try {
+			const result = await apiServicesService.tryInvoke(record.id, {});
+			setPreview({ name: record.name || record.code, result: result ?? {} });
 		} catch {
 			// global interceptor handles the error toast
 		}
@@ -130,31 +135,19 @@ export default function Page() {
 			render: (v) => v || "-",
 			sorter: (a, b) => (a.name || "").localeCompare(b.name || ""),
 		},
-		{ title: "方法", dataIndex: "method", width: 90, render: (v) => <Tag>{v || "-"}</Tag> },
-		{ title: "路径", dataIndex: "path", render: (v) => v || "-" },
+		{ title: "对外地址", dataIndex: "path", render: (v, record) => v || `${DATA_API_PATH_PREFIX}${record.code}` },
 		{ title: "密级", dataIndex: "classification", width: 120, render: (v) => <Tag>{classificationLabel(v)}</Tag> },
 		{ title: "状态", dataIndex: "status", width: 120, render: (v) => <Tag>{statusLabel(v, "-")}</Tag> },
 		{ title: "近7日调用", dataIndex: "recentCalls", width: 120, render: (v) => v ?? 0 },
 		actionColumn<ApiServiceSummary>(
 			(record) => [
-				{ key: "invoke", label: "测试调用", onClick: () => tryInvoke(record.id) },
-				{
-					key: "enable",
-					label: "启用",
-					disabled: true,
-					tooltip: "当前后端未开放启用接口，保存后按服务状态进入发布流程",
-				},
+				{ key: "invoke", label: "试查", onClick: () => tryInvoke(record) },
 				{ key: "edit", label: "编辑", onClick: () => openModal(record) },
-				{ key: "calls", label: "查看调用", onClick: () => setDetailRow(record) },
-				{
-					key: "audit",
-					label: "查看审计",
-					disabled: true,
-					tooltip: "审计流水接口尚未接入，先在服务详情中核对发布状态和调用指标",
-				},
-				{ key: "offline", label: "下线", danger: true, onClick: () => disableService(record.id) },
+				record.status === "PUBLISHED"
+					? { key: "offline", label: "下线", danger: true, onClick: () => disableService(record.id) }
+					: { key: "publish", label: "发布", onClick: () => publishService(record.id) },
 			],
-			{ width: 320 },
+			{ width: 200 },
 		),
 	];
 
@@ -203,23 +196,11 @@ export default function Page() {
 					<Form.Item label="服务编码" name="code" rules={[{ required: true, message: "请输入编码" }]}>
 						<Input />
 					</Form.Item>
-					<Form.Item label="HTTP 方法" name="method">
-						<Select options={METHOD_OPTIONS} />
-					</Form.Item>
-					<Form.Item label="路径" name="path" rules={[{ required: true, message: "请输入路径" }]}>
-						<Input placeholder="例如 /api/orders" />
-					</Form.Item>
-					<Form.Item label="数据集" name="datasetId">
+					<Form.Item label="数据集" name="datasetId" tooltip="发布前必须绑定数据集；未指定返回字段时默认返回数据集全部字段">
 						<Select options={datasetOptions} allowClear />
 					</Form.Item>
 					<Form.Item label="密级" name="classification">
 						<Select options={CLASSIFICATION_OPTIONS} />
-					</Form.Item>
-					<Form.Item label="QPS 限制" name="qpsLimit">
-						<Input type="number" placeholder="可选" />
-					</Form.Item>
-					<Form.Item label="日调用限制" name="dailyLimit">
-						<Input type="number" placeholder="可选" />
 					</Form.Item>
 					<Form.Item label="描述" name="description">
 						<Input.TextArea rows={3} />
@@ -227,8 +208,28 @@ export default function Page() {
 				</Form>
 			</Modal>
 
-			<Modal open={testModal} onCancel={() => setTestModal(false)} footer={null} title="API 测试结果" width={720}>
-				<pre className="whitespace-pre-wrap text-xs">{JSON.stringify(testResult, null, 2)}</pre>
+			<Modal
+				open={preview !== null}
+				onCancel={() => setPreview(null)}
+				footer={null}
+				title={preview ? `试查结果：${preview.name}（前 10 行）` : "试查结果"}
+				width={900}
+				destroyOnClose
+			>
+				{preview?.result.maskedColumns?.length ? (
+					<Alert className="mb-3" type="info" showIcon message={`已打码字段：${preview.result.maskedColumns.join("、")}`} />
+				) : null}
+				<CompactTable
+					rowKey={(_, index) => String(index)}
+					columns={(preview?.result.headers ?? []).map((header) => ({
+						title: header,
+						dataIndex: header,
+						render: (value: unknown) => (value == null ? "-" : String(value)),
+					}))}
+					dataSource={preview?.result.rows ?? []}
+					scroll={{ x: "max-content" }}
+					locale={{ emptyText: "没有查到数据" }}
+				/>
 			</Modal>
 			<RecordDetailDrawer<ApiServiceSummary>
 				open={detailRow !== null}

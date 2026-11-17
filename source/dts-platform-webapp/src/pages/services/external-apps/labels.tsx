@@ -5,6 +5,31 @@ export const API_LABELS: Record<string, string> = {
 	"mdm.users": "人员主数据",
 };
 
+/** Data API grants are {@code data.<code>}; their names come from the platform catalog (Sprint111). */
+export function apiLabel(code: string, catalog?: Record<string, string>): string {
+	return catalog?.[code] ?? API_LABELS[code] ?? (code.startsWith("data.") ? code.slice("data.".length) : code);
+}
+
+/** Optional highest data level of an external application (Sprint111 D1); empty = not restricted. */
+export const DATA_LEVEL_OPTIONS = [
+	{ value: "PUBLIC", label: "公开" },
+	{ value: "INTERNAL", label: "内部" },
+	{ value: "SECRET", label: "秘密" },
+	{ value: "CONFIDENTIAL", label: "机密" },
+];
+
+const LEVEL_RANK: Record<string, number> = { PUBLIC: 0, INTERNAL: 1, SECRET: 2, CONFIDENTIAL: 3 };
+
+export function levelLabel(level?: string | null): string {
+	return DATA_LEVEL_OPTIONS.find((option) => option.value === level)?.label ?? "不限";
+}
+
+/** True when an API's level is above the application's highest level (an API without a level is never above). */
+export function levelAbove(level?: string | null, max?: string | null): boolean {
+	if (!level || !max || !(level in LEVEL_RANK) || !(max in LEVEL_RANK)) return false;
+	return LEVEL_RANK[level] > LEVEL_RANK[max];
+}
+
 export function statusTag(status?: string) {
 	return status === "ACTIVE" ? <Tag color="green">启用</Tag> : <Tag>停用</Tag>;
 }

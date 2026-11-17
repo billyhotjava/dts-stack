@@ -181,4 +181,5 @@
     <include file="config/liquibase/changelog/20261116_02_dataservice_audit_catalog.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_03_ingestion_runtime_artifact_audit.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261117_01_organization_mdm_parent_code.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261117_02_dataservice_open_data_audit.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

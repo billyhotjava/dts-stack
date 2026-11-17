@@ -736,6 +736,9 @@ services:
     environment:
       DTS_ADMIN_BASE_URL: ${DTS_DATASERVICE_ADMIN_BASE_URL:-http://dts-admin:8081}
       DTS_DATASERVICE_TO_ADMIN_TOKEN: ${DTS_DATASERVICE_TO_ADMIN_TOKEN:?Set DTS_DATASERVICE_TO_ADMIN_TOKEN for the open-MDM export and audit}
+      # Sprint111: data APIs are queried in dts-platform; without it only data APIs answer 503, master data is unaffected.
+      DTS_PLATFORM_BASE_URL: ${DTS_DATASERVICE_PLATFORM_BASE_URL:-http://dts-platform:8081}
+      DTS_DATASERVICE_TO_PLATFORM_TOKEN: ${DTS_DATASERVICE_TO_PLATFORM_TOKEN:-}
       LOG_ROOT: /logs
       SPRING_DATASOURCE_PASSWORD: ${PG_PWD_DATASERVICE:?Set PG_PWD_DATASERVICE for dts-dataservice}
       SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_DATASERVICE:-dts_dataservice}
@@ -764,7 +767,7 @@ services:
       - traefik.http.middlewares.dts-dataservice-clear-identity.headers.customrequestheaders.X-DTS-Display-Name=
       - traefik.http.middlewares.dts-strip-dataservice.stripprefix.prefixes=/dataservice
       # Third-party open API on the API host.
-      - traefik.http.routers.dts-dataservice-openapi.rule=Host(`${HOST_API}`) && PathPrefix(`/openapi/mdm`)
+      - traefik.http.routers.dts-dataservice-openapi.rule=Host(`${HOST_API}`) && PathPrefix(`/openapi`)
       - traefik.http.routers.dts-dataservice-openapi.entrypoints=websecure
       - traefik.http.routers.dts-dataservice-openapi.tls=true
       - traefik.http.routers.dts-dataservice-openapi.priority=250
@@ -1438,6 +1441,7 @@ services:
       DTS_INBOUND_FROM_ANALYTICS: ${DTS_INBOUND_FROM_ANALYTICS:-}
       DTS_INBOUND_FROM_AIRFLOW: ${DTS_INBOUND_FROM_AIRFLOW:-}
       DTS_INBOUND_FROM_ADMIN: ${DTS_INBOUND_FROM_ADMIN:-}
+      DTS_DATASERVICE_TO_PLATFORM_TOKEN: ${DTS_DATASERVICE_TO_PLATFORM_TOKEN:-}
       DTS_INBOUND_FROM_INGESTION: ${DTS_INBOUND_FROM_INGESTION:-}
       DTS_PLATFORM_TO_ADMIN_TOKEN: ${DTS_PLATFORM_TO_ADMIN_TOKEN:-}
       DTS_AIRFLOW_BASE_URL: ${DTS_AIRFLOW_BASE_URL:-http://dts-airflow-webserver:8080}

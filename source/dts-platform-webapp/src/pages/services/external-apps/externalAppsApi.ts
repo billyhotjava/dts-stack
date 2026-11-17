@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type AxiosInstance } from "axios";
 
 /**
- * Sprint110 F3/T04: client for the dts-dataservice management API (`/dataservice/api/apps`).
+ * Sprint110 F3/T04 + Sprint111: client for the dts-dataservice management API (`/dataservice/api/apps`).
  *
  * It deliberately does not use the shared apiClient: that client treats 502/503/504 as "back end
  * down, go to login". dts-dataservice is an independent service, so when it is unavailable only this
@@ -20,6 +20,7 @@ export type ExternalAppListItem = {
 	contact?: string | null;
 	status: AppStatus;
 	qpsLimit?: number | null;
+	maxLevel?: string | null;
 	grants: string[];
 	ipCount: number;
 	activeTokenCount: number;
@@ -49,6 +50,7 @@ export type ExternalAppDetail = {
 	contact?: string | null;
 	status: AppStatus;
 	qpsLimit?: number | null;
+	maxLevel?: string | null;
 	remark?: string | null;
 	createdBy?: string | null;
 	createdAt?: string;
@@ -58,6 +60,19 @@ export type ExternalAppDetail = {
 	cidrs: string[];
 	tokens: ExternalAppToken[];
 	apiCatalog: Record<string, string>;
+	apiOptions?: ApiOption[];
+	/** False when dts-platform could not be reached: data APIs cannot be newly granted for now. */
+	dataCatalogAvailable?: boolean;
+};
+
+/** A grantable API: master data (MDM) or a published data API (DATA, with its level). */
+export type ApiOption = {
+	code: string;
+	name: string;
+	group: "MDM" | "DATA";
+	level?: string | null;
+	/** False for a granted data API that is no longer published. */
+	available: boolean;
 };
 
 export type IssuedToken = { id: string; token: string; tokenHint: string; expiresAt?: string | null };
@@ -71,6 +86,7 @@ export type AppCreateInput = {
 	ownerUnit?: string;
 	contact?: string;
 	qpsLimit?: number | null;
+	maxLevel?: string | null;
 	remark?: string;
 };
 
@@ -80,6 +96,7 @@ export type AppUpdateInput = {
 	contact?: string;
 	status?: AppStatus;
 	qpsLimit?: number | null;
+	maxLevel?: string | null;
 	remark?: string;
 };
 

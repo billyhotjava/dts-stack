@@ -74,5 +74,28 @@ class ApiCatalogServiceTest {
         CatalogAssetIdentity identity = identityCaptor.getValue();
         org.assertj.core.api.Assertions.assertThat(identity.type()).isEqualTo(CatalogAssetType.API_SERVICE);
         org.assertj.core.api.Assertions.assertThat(identity.assetId()).isEqualTo("11111111-2222-3333-4444-555555555555");
+
+        // Sprint111 D4/T03: the external address is fixed by the code; API-level QPS/daily limits are no longer kept.
+        ArgumentCaptor<SvcApi> saved = ArgumentCaptor.forClass(SvcApi.class);
+        verify(apiRepository).save(saved.capture());
+        org.assertj.core.api.Assertions.assertThat(saved.getValue().getPath()).isEqualTo("/openapi/data/v1/contract_summary_api");
+        org.assertj.core.api.Assertions.assertThat(saved.getValue().getMethod()).isEqualTo("POST");
+        org.assertj.core.api.Assertions.assertThat(saved.getValue().getQpsLimit()).isNull();
+        org.assertj.core.api.Assertions.assertThat(saved.getValue().getDailyLimit()).isNull();
+    }
+
+    @Test
+    void publishRequiresDatasetAndResponseFields() {
+        ApiCatalogService service = new ApiCatalogService(apiRepository, metricRepository, datasetRepository, new ObjectMapper(), codeAssetGrantWriter);
+        SvcApi api = new SvcApi();
+        UUID id = UUID.fromString("11111111-2222-3333-4444-555555555556");
+        api.setId(id);
+        api.setCode("contract_summary_api");
+        when(apiRepository.findById(id)).thenReturn(Optional.of(api));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.publish(id, null, "sysadmin"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("绑定数据集");
+        verify(apiRepository, org.mockito.Mockito.never()).save(any());
     }
 }

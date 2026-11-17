@@ -37,6 +37,10 @@ docker exec <dataservice 容器> curl -s http://127.0.0.1:8084/management/health
 | 调用方 403 `IP_NOT_ALLOWED` | 待发送表或 admin 审计中的 `clientIp` | 白名单要填 Traefik 看到的来源地址；伪造 `X-Forwarded-For` 无效 |
 | 作废令牌后还能调 | 是否部署了多个实例 | 单实例下立即生效；多实例不支持 |
 | `auditBacklog` 持续增长 | admin 是否在运行；调用量是否持续超过每秒 20 次 | admin 恢复后自动补送；高频调用方设每秒上限 |
+| 数据接口（`/openapi/data/v1/*`）返回 503，主数据正常 | dataservice 日志 `event=data_api_platform_unavailable cause=...` | `TRANSPORT_*`：platform 未运行；`HTTP_401/403`：两边 `DTS_DATASERVICE_TO_PLATFORM_TOKEN` 不一致或 platform 未重建；`SERVICE_TOKEN_NOT_CONFIGURED`：dataservice 未配置该键（Sprint111） |
+| 接口授权页提示“数据 API 目录暂不可用” | 同上，日志 `event=data_api_catalog_unavailable` | 恢复 platform 或凭据后刷新；已有授权可照常取消 |
+| 数据接口 403 `LEVEL_NOT_ALLOWED` | 应用“最高密级”与接口密级 | 接口密级高于应用最高密级；调高应用最高密级或换接口 |
+| 数据接口 409 `API_NOT_READY` | “数据 API 管理”中该接口是否绑定数据集、有返回字段 | 补齐后重新发布 |
 | `auditRejected` 不为 0 | `select action, last_error, payload->>'actor' from ds_audit_outbox where stage = 'REJECTED'` | 多为操作人不是 DTS 用户（422）；查明后可删除这些行 |
 
 ## 日志事件

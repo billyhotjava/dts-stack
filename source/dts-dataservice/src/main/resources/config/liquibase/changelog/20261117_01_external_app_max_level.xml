@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <!-- Sprint111 D1: optional highest data level of an external application; null = not restricted by level. -->
+    <changeSet id="20261117-01-external-app-max-level" author="claude" dbms="postgresql">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="ds_external_app" columnName="max_level"/>
+            </not>
+        </preConditions>
+        <sql><![CDATA[
+            alter table ds_external_app add column max_level varchar(16);
+            alter table ds_external_app add constraint ck_ds_external_app_max_level
+                check (max_level is null or max_level in ('PUBLIC', 'INTERNAL', 'SECRET', 'CONFIDENTIAL'));
+        ]]></sql>
+        <rollback>
+            <sql>alter table ds_external_app drop constraint if exists ck_ds_external_app_max_level;
+                 alter table ds_external_app drop column if exists max_level;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -90,6 +90,29 @@ class AuditIngestOpenApiActorTest {
     }
 
     @Test
+    void dataApiCallIsRecordedUnderTheSameMachineActor() throws Exception {
+        body = mapper.readValue(
+            Files.readString(Path.of("../dts-dataservice/src/test/resources/contracts/admin-audit-ingest/open-data-query.json")),
+            new TypeReference<>() {}
+        );
+        send("dts-dataservice", TOKEN, 201);
+        ArgumentCaptor<AuditActionRequest> captured = ArgumentCaptor.forClass(AuditActionRequest.class);
+        verify(audit).record(captured.capture());
+        assertThat(captured.getValue().actorId()).isEqualTo("_system:open-api");
+        assertThat(captured.getValue().sourceSystem()).isEqualTo("dataservice");
+    }
+
+    @Test
+    void openApiActorNeedsMatchingOperationAndButtonCodes() throws Exception {
+        body.put("buttonCode", "OPEN_DATA_QUERY");
+        send("dts-dataservice", TOKEN, 422);
+        body.remove("buttonCode");
+        body.remove("operationCode");
+        send("dts-dataservice", TOKEN, 422);
+        verify(audit, never()).record(any());
+    }
+
+    @Test
     void otherServicesCannotUseTheOpenApiActor() throws Exception {
         send("dts-platform", PLATFORM_TOKEN, 422);
         verify(audit, never()).record(any());

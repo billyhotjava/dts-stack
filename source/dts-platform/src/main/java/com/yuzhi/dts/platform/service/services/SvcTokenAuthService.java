@@ -2,7 +2,6 @@ package com.yuzhi.dts.platform.service.services;
 
 import com.yuzhi.dts.platform.domain.service.SvcToken;
 import com.yuzhi.dts.platform.security.policy.PersonnelLevel;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -52,11 +51,5 @@ public class SvcTokenAuthService {
             return principal;
         }
         return null;
-    }
-
-    public static boolean isSameUser(TokenPrincipal principal, String expectedUsername) {
-        if (principal == null) return false;
-        if (!StringUtils.hasText(expectedUsername)) return true;
-        return Objects.equals(principal.username(), expectedUsername.trim());
     }
 }

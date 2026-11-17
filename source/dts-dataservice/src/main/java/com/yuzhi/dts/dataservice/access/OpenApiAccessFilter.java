@@ -25,13 +25,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.UrlPathHelper;
 
 /**
- * F3/T02: checks every {@code /openapi/mdm/**} call except ping, in this order:
+ * F3/T02 + Sprint111: checks every {@code /openapi/**} call except ping, in this order:
  * token (401) → client IP allowlist (403) → API grant (403) → optional per-app rate cap (429).
- * Every call to a published path is counted and audited, success or not.
+ * Master data is answered locally; data APIs are forwarded to dts-platform by
+ * {@link com.yuzhi.dts.dataservice.web.OpenDataResource}. Every call to a published path is counted and audited.
  */
 public class OpenApiAccessFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(OpenApiAccessFilter.class);
+    /** The checked {@link AppAccess} of the caller, for controllers that need the app (data API forwarding). */
+    public static final String ACCESS_ATTRIBUTE = OpenApiAccessFilter.class.getName() + ".access";
+    /** Error code set by the controller layer when it answers with an {@link OpenApiError}. */
+    public static final String ERROR_ATTRIBUTE = OpenApiAccessFilter.class.getName() + ".error";
 
     private final AccessCache accessCache;
     private final AppRateLimiter rateLimiter;
@@ -70,16 +75,17 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        String apiCode = ApiCodes.forPath(path);
-        if (apiCode == null) {
+        ApiCodes.Route route = ApiCodes.route(path);
+        if (route == null) {
             JsonResponses.write(response, objectMapper, OpenApiError.NOT_FOUND);
             return;
         }
-        if (!"GET".equals(request.getMethod())) {
-            response.setHeader(HttpHeaders.ALLOW, "GET");
+        if (!route.method().equals(request.getMethod())) {
+            response.setHeader(HttpHeaders.ALLOW, route.method());
             JsonResponses.write(response, objectMapper, OpenApiError.METHOD_NOT_ALLOWED);
             return;
         }
+        String apiCode = route.apiCode();
 
         long started = System.nanoTime();
         String clientIp = IpAddressUtils.resolveClientIp(request::getHeader, request.getRemoteAddr());
@@ -98,6 +104,7 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         if (denied != null) {
             JsonResponses.write(response, objectMapper, denied);
         } else {
+            request.setAttribute(ACCESS_ATTRIBUTE, access);
             chain.doFilter(request, response);
         }
 
@@ -106,7 +113,7 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         if (access != null && denied != OpenApiError.TOKEN_INVALID) {
             callCounter.record(access.appId(), apiCode, !success);
         }
-        audit(request, access, denied, apiCode, clientIp, status, success, started);
+        audit(request, route, access, denied, clientIp, status, success, started);
     }
 
     private OpenApiError decide(AppAccess access, String clientIp, String apiCode) {
@@ -127,15 +134,16 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
 
     private void audit(
         HttpServletRequest request,
+        ApiCodes.Route route,
         AppAccess access,
         OpenApiError denied,
-        String apiCode,
         String clientIp,
         int status,
         boolean success,
         long started
     ) {
         boolean knownApp = access != null && denied != OpenApiError.TOKEN_INVALID;
+        String apiCode = route.apiCode();
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("apiCode", apiCode);
         details.put("httpStatus", status);
@@ -143,7 +151,11 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         if (denied != null) {
             details.put("errorCode", denied.name());
         } else if (!success) {
-            details.put("errorCode", status == 503 ? OpenApiError.SERVICE_UNAVAILABLE.name() : "HTTP_" + status);
+            Object answered = request.getAttribute(ERROR_ATTRIBUTE);
+            details.put(
+                "errorCode",
+                answered != null ? answered : status == 503 ? OpenApiError.SERVICE_UNAVAILABLE.name() : "HTTP_" + status
+            );
         }
         Object rows = request.getAttribute(OpenMdmResource.ROWS_ATTRIBUTE);
         if (rows != null) {
@@ -157,7 +169,7 @@ public class OpenApiAccessFilter extends OncePerRequestFilter {
         String summary = (knownApp ? access.token().appName() : "未识别的调用方") + " 调用 " + apiCode + (success ? "" : "（失败）");
         auditWriter.record(
             new AuditEvent(
-                AuditActions.OPEN_MDM_QUERY,
+                route.data() ? AuditActions.OPEN_DATA_QUERY : AuditActions.OPEN_MDM_QUERY,
                 AuditActions.OPEN_API_ACTOR,
                 knownApp ? "外部应用：" + access.token().appName() : "外部应用",
                 null,

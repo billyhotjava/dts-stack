@@ -25,6 +25,7 @@ import { writeTextToClipboard } from "@/utils/clipboard";
 import { formatDateTime } from "@/utils/format";
 import { parseCidrLines } from "./cidr";
 import {
+	type ApiOption,
 	type AppUpdateInput,
 	type DailyStat,
 	type ExternalAppDetail,
@@ -33,7 +34,7 @@ import {
 	externalAppsApi,
 	type IssuedToken,
 } from "./externalAppsApi";
-import { API_LABELS, statusTag } from "./labels";
+import { apiLabel, DATA_LEVEL_OPTIONS, levelAbove, levelLabel, statusTag } from "./labels";
 
 const { Text, Paragraph } = Typography;
 
@@ -111,7 +112,7 @@ export function ExternalAppDetailDrawer({ appId, onClose, onChanged }: Props) {
 						{ key: "tokens", label: "令牌", children: <TokensTab detail={detail} onSaved={applied} onIssued={load} /> },
 						{ key: "grants", label: "接口授权", children: <GrantsTab detail={detail} onSaved={applied} /> },
 						{ key: "ips", label: "IP 白名单", children: <IpsTab detail={detail} onSaved={applied} /> },
-						{ key: "stats", label: "调用统计", children: <StatsTab appId={detail.id} /> },
+						{ key: "stats", label: "调用统计", children: <StatsTab appId={detail.id} catalog={detail.apiCatalog} /> },
 					]}
 				/>
 			)}
@@ -132,6 +133,7 @@ function BasicTab({ detail, onSaved }: TabProps) {
 			contact: detail.contact ?? undefined,
 			status: detail.status,
 			qpsLimit: detail.qpsLimit ?? null,
+			maxLevel: detail.maxLevel ?? undefined,
 			remark: detail.remark ?? undefined,
 		});
 	}, [detail, form]);
@@ -140,7 +142,14 @@ function BasicTab({ detail, onSaved }: TabProps) {
 		const values = await form.validateFields();
 		setSaving(true);
 		try {
-			onSaved(await externalAppsApi.update(detail.id, { ...values, qpsLimit: values.qpsLimit ?? null }), "已保存");
+			onSaved(
+				await externalAppsApi.update(detail.id, {
+					...values,
+					qpsLimit: values.qpsLimit ?? null,
+					maxLevel: values.maxLevel ?? null,
+				}),
+				"已保存",
+			);
 		} catch (e) {
 			toast.error((e as ExternalAppsApiError).message);
 		} finally {
@@ -158,22 +167,12 @@ function BasicTab({ detail, onSaved }: TabProps) {
 			</Descriptions>
 			<Form form={form} layout="vertical">
 				<Row gutter={16}>
-					<Col span={24}>
+					<Col span={12}>
 						<Form.Item
 							name="appName"
 							label="应用名称"
 							rules={[{ required: true, whitespace: true, message: "请输入应用名称" }]}
 						>
-							<Input maxLength={128} />
-						</Form.Item>
-					</Col>
-					<Col span={12}>
-						<Form.Item name="ownerUnit" label="所属单位">
-							<Input maxLength={128} />
-						</Form.Item>
-					</Col>
-					<Col span={12}>
-						<Form.Item name="contact" label="联系人">
 							<Input maxLength={128} />
 						</Form.Item>
 					</Col>
@@ -188,8 +187,27 @@ function BasicTab({ detail, onSaved }: TabProps) {
 						</Form.Item>
 					</Col>
 					<Col span={12}>
+						<Form.Item name="ownerUnit" label="所属单位">
+							<Input maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item name="contact" label="联系人">
+							<Input maxLength={128} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
 						<Form.Item name="qpsLimit" label="每秒调用上限">
 							<InputNumber min={1} max={10000} precision={0} placeholder="不填表示不限制" style={{ width: "100%" }} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item
+							name="maxLevel"
+							label="最高密级"
+							tooltip="设置后，密级高于此级别的数据接口不能授权，调用时只返回不高于此级别的数据"
+						>
+							<Select allowClear placeholder="不填表示不限制" options={DATA_LEVEL_OPTIONS} />
 						</Form.Item>
 					</Col>
 					<Col span={24}>
@@ -318,7 +336,12 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 	const [saving, setSaving] = useState(false);
 	useEffect(() => setSelected(detail.grants), [detail.grants]);
 
-	const catalog = Object.keys(detail.apiCatalog ?? {}).length ? detail.apiCatalog : API_LABELS;
+	const options: ApiOption[] = detail.apiOptions?.length
+		? detail.apiOptions
+		: Object.entries(detail.apiCatalog ?? {}).map(([code, name]) => ({ code, name, group: "MDM", available: true }));
+	const mdm = options.filter((option) => option.group === "MDM");
+	const data = options.filter((option) => option.group === "DATA");
+
 	const save = async () => {
 		setSaving(true);
 		try {
@@ -330,13 +353,49 @@ function GrantsTab({ detail, onSaved }: TabProps) {
 		}
 	};
 
+	const checkbox = (option: ApiOption) => {
+		const granted = detail.grants.includes(option.code);
+		const aboveMax = levelAbove(option.level, detail.maxLevel);
+		// Granted items stay selectable so they can be removed; new ones must be published and within the level.
+		const disabled =
+			!granted && (!option.available || aboveMax || (option.group === "DATA" && detail.dataCatalogAvailable === false));
+		return (
+			<Checkbox key={option.code} value={option.code} disabled={disabled}>
+				<Space size={4}>
+					<span>{option.name}</span>
+					<Text type="secondary">{option.code}</Text>
+					{option.group === "DATA" ? <Tag>{levelLabel(option.level)}</Tag> : null}
+					{!option.available ? <Tag color="orange">已下线</Tag> : null}
+					{aboveMax ? <Tag color="red">高于应用最高密级</Tag> : null}
+				</Space>
+			</Checkbox>
+		);
+	};
+
 	return (
 		<div className="space-y-4">
-			<Checkbox.Group
-				value={selected}
-				onChange={(values) => setSelected(values as string[])}
-				options={Object.entries(catalog).map(([code, name]) => ({ value: code, label: `${name}（${code}）` }))}
-			/>
+			<Checkbox.Group value={selected} onChange={(values) => setSelected(values as string[])} className="w-full">
+				<div className="w-full space-y-4">
+					<div>
+						<Text strong>主数据</Text>
+						<div className="mt-2 flex flex-col gap-2">{mdm.map(checkbox)}</div>
+					</div>
+					<div>
+						<Text strong>数据 API</Text>
+						{detail.dataCatalogAvailable === false ? (
+							<Alert
+								className="mt-2"
+								type="warning"
+								showIcon
+								message="数据 API 目录暂不可用，暂时不能新增数据接口授权；已有授权可以保留或取消。"
+							/>
+						) : null}
+						<div className="mt-2 flex flex-col gap-2">
+							{data.length ? data.map(checkbox) : <Text type="secondary">没有已发布的数据 API</Text>}
+						</div>
+					</div>
+				</div>
+			</Checkbox.Group>
 			<div>
 				<Button type="primary" loading={saving} onClick={() => void save()}>
 					保存授权
@@ -399,7 +458,7 @@ function IpsTab({ detail, onSaved }: TabProps) {
 	);
 }
 
-function StatsTab({ appId }: { appId: string }) {
+function StatsTab({ appId, catalog }: { appId: string; catalog?: Record<string, string> }) {
 	const [days, setDays] = useState(7);
 	const [items, setItems] = useState<DailyStat[] | null>(null);
 	const [error, setError] = useState<ExternalAppsApiError | null>(null);
@@ -419,7 +478,7 @@ function StatsTab({ appId }: { appId: string }) {
 
 	const columns: ColumnsType<DailyStat> = [
 		{ title: "日期", dataIndex: "day", width: 120 },
-		{ title: "接口", dataIndex: "apiCode", render: (v: string) => API_LABELS[v] ?? v },
+		{ title: "接口", dataIndex: "apiCode", render: (v: string) => apiLabel(v, catalog) },
 		{ title: "调用次数", dataIndex: "calls", width: 100 },
 		{ title: "其中被拒绝", dataIndex: "denied", width: 110 },
 	];

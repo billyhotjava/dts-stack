@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.dataservice.audit.AuditOutboxRepository;
 import com.yuzhi.dts.dataservice.access.AccessCache;
 import com.yuzhi.dts.dataservice.access.CallCounter;
+import com.yuzhi.dts.dataservice.data.PlatformDataApiClient;
 import com.yuzhi.dts.dataservice.mdm.AdminOpenMdmClient;
 import com.yuzhi.dts.dataservice.mdm.MdmDept;
 import com.yuzhi.dts.dataservice.mdm.MdmExportResponse;
@@ -76,6 +77,9 @@ class DataservicePostgresIT {
 
     @MockitoBean
     AdminOpenMdmClient adminClient;
+
+    @MockitoBean
+    PlatformDataApiClient platformClient;
 
     @Autowired
     AuditOutboxRepository outbox;
@@ -194,6 +198,63 @@ class DataservicePostgresIT {
             // 503 before the first sync, 400 bad status, 403 wrong IP
             .andExpect(jsonPath("$.data.items[1].denied").value(3));
         mvc.perform(get("/api/apps")).andExpect(status().isUnauthorized());
+    }
+
+    /** Sprint111: one app token for master data and data APIs; the app's highest level travels to platform. */
+    @Test
+    void dataApiFlowWithTheSameAppToken() throws Exception {
+        jdbc.execute("truncate ds_call_counter_daily, ds_app_api_grant, ds_app_ip_allow, ds_app_token, ds_external_app, ds_audit_outbox");
+        when(platformClient.catalog()).thenReturn(
+            List.of(
+                new PlatformDataApiClient.CatalogEntry("contract_summary", "合同汇总", "INTERNAL", null),
+                new PlatformDataApiClient.CatalogEntry("salary", "工资", "SECRET", null)
+            )
+        );
+        String token = provisionApp("fin_it", List.of("mdm.users", "data.contract_summary"), List.of("10.1.2.3"));
+        String appId = jdbc.queryForObject("select id::text from ds_external_app where app_code = 'fin_it'", String.class);
+        mvc
+            .perform(
+                manage(put("/api/apps/" + appId)).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"appName\":\"fin_it 系统\",\"status\":\"ACTIVE\",\"maxLevel\":\"INTERNAL\"}")
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.maxLevel").value("INTERNAL"))
+            .andExpect(jsonPath("$.data.dataCatalogAvailable").value(true));
+        mvc
+            .perform(manage(put("/api/apps/" + appId + "/grants")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"apiCodes\":[\"data.contract_summary\",\"data.salary\"]}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("LEVEL_ABOVE_APP_MAX"));
+        accessCache.invalidateAll();
+
+        when(platformClient.query(org.mockito.ArgumentMatchers.eq("contract_summary"), org.mockito.ArgumentMatchers.eq(false),
+            org.mockito.ArgumentMatchers.eq("fin_it"), org.mockito.ArgumentMatchers.eq("INTERNAL"), org.mockito.ArgumentMatchers.any()))
+            .thenReturn(new PlatformDataApiClient.QueryOutcome(java.util.Map.of("code", "contract_summary", "rows", List.of()), null));
+        mvc
+            .perform(open("/openapi/data/v1/contract_summary", token, "10.1.2.3", "{\"limit\":5}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.code").value("contract_summary"));
+        mvc.perform(open("/openapi/data/v1/salary", token, "10.1.2.3", "{}")).andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("API_NOT_AUTHORIZED"));
+
+        when(platformClient.query(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean(),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+            .thenThrow(new PlatformDataApiClient.PlatformUnavailable("TRANSPORT_ConnectException"));
+        mvc.perform(open("/openapi/data/v1/contract_summary", token, "10.1.2.3", "{}")).andExpect(status().isServiceUnavailable());
+
+        Integer dataAudits = jdbc.queryForObject("select count(*) from ds_audit_outbox where action = 'OPEN_DATA_QUERY'", Integer.class);
+        assertThat(dataAudits).isEqualTo(3);
+        callCounter.flush();
+        assertThat(jdbc.queryForObject(
+            "select sum(denied) from ds_call_counter_daily where api_code = 'data.contract_summary'", Long.class
+        )).isEqualTo(1L);
+    }
+
+    private static MockHttpServletRequestBuilder open(String uri, String token, String ip, String body) {
+        return post(uri).header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content(body).with(request -> {
+            request.setRemoteAddr(ip);
+            return request;
+        });
     }
 
     private String provisionApp(String code, List<String> grants, List<String> cidrs) throws Exception {

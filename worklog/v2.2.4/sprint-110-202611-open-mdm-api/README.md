@@ -20,7 +20,7 @@
 | ADR-2 | 服务之间怎么交互 | **不跨服务读写数据库**。只通过带版本号的内部接口交互；消费方保存本地快照，提供方停机时继续用最后一份 | 用户要求低耦合；表结构变化不会波及别的服务 | dataservice 不读 `dts_admin`、`dts_platform` 库 |
 | ADR-3 | 组织、人员字段由谁换算 | **dts-admin**（数据的所有者）在内部接口里按对外文档的字段输出；dataservice 只保存和过滤，不做业务换算 | 换算规则跟着数据走，避免两处各写一套（A4） | admin 新增 `/api/internal/open-mdm/v1/*` |
 | ADR-4 | 内部调用认证 | 复用 admin 现有的服务间令牌：请求头 `X-DTS-Service` + `X-DTS-Service-Token`，按服务配置 `DTS_<SERVICE>_TO_ADMIN_TOKEN` | 已有机制，不另造（A4） | admin `trusted-services` 新增 `dts-dataservice`，令牌变量 `DTS_DATASERVICE_TO_ADMIN_TOKEN`（按现有 `<生产者>_TO_ADMIN_TOKEN` 命名） |
-| ADR-5 | 外部应用、令牌、授权归谁 | **dts-dataservice 自己管理**：外部应用、令牌、接口授权、IP 白名单、限额、调用统计 | 调用链路只依赖 dataservice 自己的库；platform 不在链路上 | platform 现有的 `svc_token`、`/openapi/{code}` **保留但不再扩展**，后续迁入 dataservice（另立 Sprint），避免长期两套令牌 |
+| ADR-5 | 外部应用、令牌、授权归谁 | **dts-dataservice 自己管理**：外部应用、令牌、接口授权、IP 白名单、限额、调用统计 | 调用链路只依赖 dataservice 自己的库；platform 不在链路上 | platform 现有的 `svc_token`、`/openapi/{code}` **保留但不再扩展**，后续迁入 dataservice（另立 Sprint），避免长期两套令牌。**2026-11-17 已由 [Sprint111](../sprint-111-202611-unified-open-api/README.md) 合并**：数据接口改走 dataservice `/openapi/data/v1/<编码>`，旧入口返回 410，个人令牌不再能对外调用 |
 | ADR-6 | 审计 | dataservice 先把审计事件写进本库的待发送表，后台任务补送 dts-admin `/api/audit-events`；新动作在 admin 审计资源字典登记（D2） | admin 宕机不阻塞调用，审计也不丢 | admin 增加审计字典 changelog |
 | ADR-7 | 身份证号 | **不提供**（2026-11-16 用户确认）。admin 内部接口不输出，dataservice 不保存；对外字段保留但固定为 `""` | 不对外传身份证号，从源头消除泄露面；保留字段方便第三方沿用院方格式的解析代码 | 接入指南已改 |
 | ADR-10 | 管理端登录 | 复用 DTS 统一登录（Keycloak 客户端 `dts-system`）。浏览器中保存的是 platform 签发的会话令牌，只有 platform 能验证，所以管理接口沿用 analytics 的做法：经 Traefik `platform-forward-auth` 验证，dataservice 读取 `X-DTS-User`、`X-DTS-Roles`、`X-DTS-Permissions` | 不另建登录；与现有模块一致 | 仅管理页面依赖 platform 在线；**对外接口不经过 forward-auth，不依赖 platform**。管理路由必须先清除客户端自带的 `X-DTS-*` 请求头，防止伪造 |

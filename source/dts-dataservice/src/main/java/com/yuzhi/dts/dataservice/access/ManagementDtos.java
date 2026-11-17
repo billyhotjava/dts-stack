@@ -11,9 +11,27 @@ public final class ManagementDtos {
 
     private ManagementDtos() {}
 
-    public record AppCreateRequest(String appCode, String appName, String ownerUnit, String contact, Integer qpsLimit, String remark) {}
+    /** {@code maxLevel}: optional highest data level (PUBLIC/INTERNAL/SECRET/CONFIDENTIAL); empty = not restricted (D1). */
+    public record AppCreateRequest(
+        String appCode,
+        String appName,
+        String ownerUnit,
+        String contact,
+        Integer qpsLimit,
+        String maxLevel,
+        String remark
+    ) {}
 
-    public record AppUpdateRequest(String appName, String ownerUnit, String contact, String status, Integer qpsLimit, String remark) {}
+    /** Full replacement of the editable fields; an empty {@code maxLevel} clears it. */
+    public record AppUpdateRequest(
+        String appName,
+        String ownerUnit,
+        String contact,
+        String status,
+        Integer qpsLimit,
+        String maxLevel,
+        String remark
+    ) {}
 
     public record TokenIssueRequest(Integer ttlDays) {}
 
@@ -29,6 +47,7 @@ public final class ManagementDtos {
         String contact,
         String status,
         Integer qpsLimit,
+        String maxLevel,
         List<String> grants,
         int ipCount,
         int activeTokenCount,
@@ -58,6 +77,7 @@ public final class ManagementDtos {
         String contact,
         String status,
         Integer qpsLimit,
+        String maxLevel,
         String remark,
         String createdBy,
         Instant createdAt,
@@ -66,8 +86,16 @@ public final class ManagementDtos {
         List<String> grants,
         List<String> cidrs,
         List<TokenView> tokens,
-        Map<String, String> apiCatalog
+        Map<String, String> apiCatalog,
+        List<ApiOption> apiOptions,
+        boolean dataCatalogAvailable
     ) {}
+
+    /**
+     * One grantable API. {@code group} is MDM or DATA; {@code level} is the data API's level (null = none);
+     * {@code available} is false for a granted data API that is no longer published.
+     */
+    public record ApiOption(String code, String name, String group, String level, boolean available) {}
 
     /** The token plaintext appears only in this response (D6). */
     public record IssuedToken(UUID id, String token, String tokenHint, Instant expiresAt) {}

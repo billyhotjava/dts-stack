@@ -11,6 +11,7 @@
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F3 外部应用接入控制](sprint-110-202611-open-mdm-api/features/F3-外部应用接入控制/README.md) | 外部应用、令牌、接口授权、IP、限额、审计补送 | 4 Task | IN_PROGRESS |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F4 主数据快照与对外接口](sprint-110-202611-open-mdm-api/features/F4-主数据对外接口/README.md) | 本地快照 + `/openapi/mdm/v1/*`，admin 停机仍可用 | 3 Task | IN_PROGRESS |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F5 联调验收与文档定稿](sprint-110-202611-open-mdm-api/features/F5-联调验收与文档定稿/README.md) | 四阶段证据齐全后接入指南定稿 | 2 Task | IN_PROGRESS |
+| [Sprint111](sprint-111-202611-unified-open-api/README.md) | 对外接口合并为一套（T01～T08） | 数据 API 与主数据共用外部应用令牌和唯一入口 `/openapi/**`；旧入口 410 | 8 Task | IN_PROGRESS |
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
 
@@ -25,3 +26,5 @@ Sprint109累计：4 Feature、47 Story、276 Task（含2026-11-17新增F4的5 St
 2026-11-14 dbt补充：F3原10 Story/37 Task稳定保留，新增5 Story/20 Task，累计15/57（均DRAFT）。P0清洗/去重/更正/受控预览，P1多步骤与代码归属，P2来源与图谱；F2共享实现不重复排期。新增Demo、后台、真实测试、交付和部署NOT_RUN。
 
 2026-11-16 Sprint110：第三方主数据接口与独立数据服务。新增 dts-dataservice（独立库 `dts_dataservice`）；服务间不跨库读写，只通过带版本的内部接口交互，消费方保存本地快照；外部应用、令牌、授权归 dataservice 管理，platform 现有 `svc_token`、`/openapi/{code}` 保留但不再扩展。关联 Sprint109 F1/S8/T05（PG-112，S10DC-358）。5 Feature / 14 Task，Q1～Q3、Q5、Q6 已确认（外部应用页签；管理端经 platform-forward-auth 复用 dts-system 统一登录；不提供身份证；默认不限流；内存足够），Q4 部门 type 固定输出"部门"（组织就是部门）。接入指南草案见 `docs/intergration/mdm/DTS主数据接口接入指南.md/.docx`。2026-11-16 代码合入 v2.2.4，84.99 正式构建、部署、首轮联调完成；2026-11-17 按评审意见修复审计时间与被拒审计重试，补齐交付基线、非功能预算、发布计划、运维手册；字段内容实测、页面走查、25.38 现场验收未完成。
+
+2026-11-17 Sprint111：对外接口合并为一套（[README](sprint-111-202611-unified-open-api/README.md)）。数据 API 改由 dts-dataservice `/openapi/data/v1/<编码>` 对外，与主数据共用外部应用令牌、IP 白名单、授权、限额、统计和审计；platform 只执行查询；旧 `/platform/openapi/<编码>` 返回 410；“我的令牌”页签移除；外部应用可选“最高密级”。代码与本机测试完成，84.99 构建部署未执行。

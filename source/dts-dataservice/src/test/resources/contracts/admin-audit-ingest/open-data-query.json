@@ -1,0 +1,30 @@
+{
+  "eventId": "dataservice-00000000-0000-0000-0000-00000000000b",
+  "producer": "dts-dataservice",
+  "sourceSystem": "dataservice",
+  "occurredAt": "2026-11-17T02:00:00Z",
+  "actor": "_system:open-api",
+  "actorName": "外部应用：办公系统",
+  "module": "services.external-apps",
+  "moduleKey": "services.external-apps",
+  "moduleName": "外部应用",
+  "buttonCode": "OPEN_DATA_QUERY",
+  "operationCode": "OPEN_DATA_QUERY",
+  "operationName": "第三方调用数据接口",
+  "operationType": "QUERY",
+  "result": "SUCCESS",
+  "summary": "办公系统 调用 data.contract_summary",
+  "clientIp": "10.1.2.3",
+  "clientAgent": "curl/8.5.0",
+  "requestUri": "/openapi/data/v1/contract_summary",
+  "httpMethod": "POST",
+  "targetTable": "ds_external_app",
+  "targetIds": ["oa"],
+  "details": {
+    "apiCode": "data.contract_summary",
+    "httpStatus": 200,
+    "rows": 3,
+    "appCode": "oa",
+    "appName": "办公系统"
+  }
+}

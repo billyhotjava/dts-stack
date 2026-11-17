@@ -1429,11 +1429,6 @@ export const getFinanceSummary = () => api.get({ url: "/vis/finance/summary" });
 export const getSupplySummary = () => api.get({ url: "/vis/supply/summary" });
 export const getHrSummary = () => api.get({ url: "/vis/hr/summary" });
 
-// Services
-export const listMyTokens = () => api.get({ url: "/tokens/me" });
-export const createToken = () => api.post({ url: "/tokens" });
-export const deleteToken = (id: string) => api.delete({ url: `/tokens/${id}` });
-
 // IAM
 export const listClassifications = () => api.get({ url: "/iam/classifications" });
 export const createClassification = (data: any) => api.post({ url: "/iam/classifications", data });
@@ -1450,11 +1445,6 @@ export const createRequest = (data: any) => api.post({ url: "/iam/requests", dat
 export const approveRequest = (id: string) => api.post({ url: `/iam/requests/${id}/approve` });
 export const rejectRequest = (id: string) => api.post({ url: `/iam/requests/${id}/reject` });
 export const simulateIam = (data: any) => api.post({ url: "/iam/simulate", data });
-
-// API Gateway (tasks)
-export const apiTest = (id: string, data?: any) => api.post({ url: `/apis/${id}/test`, data });
-export const apiPublish = (id: string, data?: any) => api.post({ url: `/apis/${id}/publish`, data });
-export const apiExecute = (id: string, data?: any) => api.post({ url: `/apis/${id}/execute`, data });
 
 // Dashboards & Dev registry (tasks)
 export const listDashboards = () => api.get({ url: "/dashboards" });

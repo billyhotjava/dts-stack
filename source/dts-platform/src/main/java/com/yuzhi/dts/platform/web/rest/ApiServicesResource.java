@@ -3,13 +3,15 @@ package com.yuzhi.dts.platform.web.rest;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.services.ApiCatalogService;
+import com.yuzhi.dts.platform.service.services.DataApiCaller;
+import com.yuzhi.dts.platform.service.services.DataApiQueryException;
+import com.yuzhi.dts.platform.service.services.SvcApiQueryService;
 import com.yuzhi.dts.platform.service.services.dto.ApiMetricsDto;
 import com.yuzhi.dts.platform.service.services.dto.ApiServiceDetailDto;
 import com.yuzhi.dts.platform.service.services.dto.ApiServiceSummaryDto;
 import com.yuzhi.dts.platform.service.services.dto.ApiServiceUpsertRequest;
-import com.yuzhi.dts.platform.service.services.dto.ApiTryInvokeRequestDto;
-import com.yuzhi.dts.platform.service.services.dto.ApiTryInvokeResponseDto;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,10 +30,19 @@ public class ApiServicesResource {
 
     private final ApiCatalogService apiCatalogService;
     private final AuditService auditService;
+    private final SvcApiQueryService queryService;
+    private final AccessChecker accessChecker;
 
-    public ApiServicesResource(ApiCatalogService apiCatalogService, AuditService auditService) {
+    public ApiServicesResource(
+        ApiCatalogService apiCatalogService,
+        AuditService auditService,
+        SvcApiQueryService queryService,
+        AccessChecker accessChecker
+    ) {
         this.apiCatalogService = apiCatalogService;
         this.auditService = auditService;
+        this.queryService = queryService;
+        this.accessChecker = accessChecker;
     }
 
     @GetMapping
@@ -66,14 +77,25 @@ public class ApiServicesResource {
         return ApiResponses.ok(detail);
     }
 
+    /** Real preview of the first rows, with the signed-in user's highest data level (Sprint111 T03). */
     @PostMapping("/{id}/try")
-    public ApiResponse<ApiTryInvokeResponseDto> tryInvoke(@PathVariable UUID id, @RequestBody(required = false) ApiTryInvokeRequestDto body) {
-        ApiTryInvokeResponseDto response = apiCatalogService.tryInvoke(id, body);
+    public ApiResponse<Map<String, Object>> tryInvoke(@PathVariable UUID id, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("summary", "测试API服务");
+        payload.put("summary", "试查API服务");
         payload.put("targetId", id.toString());
-        auditService.auditAction("SERVICE_API_TEST", AuditStage.SUCCESS, id.toString(), payload);
-        return ApiResponses.ok(response);
+        try {
+            SvcApiQueryService.QueryResult result = queryService.preview(
+                id,
+                body != null ? body : Map.of(),
+                DataApiCaller.preview(accessChecker.resolveHighestDataLevel())
+            );
+            auditService.auditAction("SERVICE_API_TEST", AuditStage.SUCCESS, id.toString(), payload);
+            return ApiResponses.ok(result.payload());
+        } catch (DataApiQueryException ex) {
+            payload.put("error", ex.code());
+            auditService.auditAction("SERVICE_API_TEST", AuditStage.FAIL, id.toString(), payload);
+            return ApiResponses.error(ex.code(), ex.getMessage());
+        }
     }
 
     @GetMapping("/{id}/metrics")

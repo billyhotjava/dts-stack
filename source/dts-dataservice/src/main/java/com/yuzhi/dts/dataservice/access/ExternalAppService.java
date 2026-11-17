@@ -6,6 +6,7 @@ import com.yuzhi.dts.dataservice.access.AccessModels.ExternalApp;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppCreateRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppDetail;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppListItem;
+import com.yuzhi.dts.dataservice.access.ManagementDtos.ApiOption;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppUpdateRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.IssuedToken;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.PageResult;
@@ -14,6 +15,9 @@ import com.yuzhi.dts.dataservice.access.ManagementDtos.TokenView;
 import com.yuzhi.dts.dataservice.audit.AuditActions;
 import com.yuzhi.dts.dataservice.audit.AuditEventWriter;
 import com.yuzhi.dts.dataservice.audit.AuditEventWriter.AuditEvent;
+import com.yuzhi.dts.dataservice.data.PlatformDataApiClient;
+import com.yuzhi.dts.dataservice.data.PlatformDataApiClient.CatalogEntry;
+import com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel;
 import com.yuzhi.dts.dataservice.web.ManagementException;
 import com.yuzhi.dts.dataservice.web.Operator;
 import java.time.Clock;
@@ -29,6 +33,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -36,6 +42,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** F3/T01: external apps, tokens, grants and IP allowlists. Every change is audited. */
 @Service
 public class ExternalAppService {
+
+    private static final Logger log = LoggerFactory.getLogger(ExternalAppService.class);
 
     static final Pattern APP_CODE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$");
     static final int MAX_CIDRS = 64;
@@ -52,6 +60,7 @@ public class ExternalAppService {
     private final AuditEventWriter auditWriter;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final PlatformDataApiClient platform;
 
     public ExternalAppService(
         ExternalAppRepository repository,
@@ -60,7 +69,8 @@ public class ExternalAppService {
         CallCounter callCounter,
         AuditEventWriter auditWriter,
         TransactionTemplate tx,
-        Clock clock
+        Clock clock,
+        PlatformDataApiClient platform
     ) {
         this.repository = repository;
         this.accessCache = accessCache;
@@ -69,6 +79,7 @@ public class ExternalAppService {
         this.auditWriter = auditWriter;
         this.tx = tx;
         this.clock = clock;
+        this.platform = platform;
     }
 
     public PageResult<AppListItem> list(String keyword, String status, Integer page, Integer size) {
@@ -89,6 +100,11 @@ public class ExternalAppService {
         ExternalApp app = requireApp(id);
         Instant now = clock.instant();
         List<TokenView> tokens = repository.findTokens(id).stream().map(token -> toTokenView(token, now)).toList();
+        List<String> grants = repository.findGrants(id);
+        Map<String, CatalogEntry> catalog = dataCatalogOrNull();
+        List<ApiOption> options = apiOptions(catalog, grants);
+        Map<String, String> labels = new LinkedHashMap<>();
+        options.forEach(option -> labels.put(option.code(), option.name()));
         return new AppDetail(
             app.id(),
             app.appCode(),
@@ -97,15 +113,18 @@ public class ExternalAppService {
             app.contact(),
             app.status(),
             app.qpsLimit(),
+            app.maxLevel(),
             app.remark(),
             app.createdBy(),
             app.createdAt(),
             app.updatedBy(),
             app.updatedAt(),
-            repository.findGrants(id),
+            grants,
             repository.findCidrs(id),
             tokens,
-            ApiCodes.labels()
+            labels,
+            options,
+            catalog != null
         );
     }
 
@@ -119,6 +138,7 @@ public class ExternalAppService {
         }
         String appName = requireName(request.appName());
         Integer qps = validateQps(request.qpsLimit());
+        String maxLevel = normalizeLevel(request.maxLevel());
         if (repository.existsByCode(appCode)) {
             throw ManagementException.conflict("APP_CODE_EXISTS", "应用编码已存在");
         }
@@ -131,6 +151,7 @@ public class ExternalAppService {
             optional(request.contact(), 128),
             AccessModels.STATUS_ACTIVE,
             qps,
+            maxLevel,
             optional(request.remark(), 512),
             operator.username(),
             now,
@@ -142,7 +163,13 @@ public class ExternalAppService {
         } catch (DuplicateKeyException ex) {
             throw ManagementException.conflict("APP_CODE_EXISTS", "应用编码已存在");
         }
-        audit(AuditActions.DATASERVICE_APP_CREATE, operator, app, "新建外部应用 " + app.appName(), Map.of("qpsLimit", String.valueOf(qps)));
+        audit(
+            AuditActions.DATASERVICE_APP_CREATE,
+            operator,
+            app,
+            "新建外部应用 " + app.appName(),
+            Map.of("qpsLimit", String.valueOf(qps), "maxLevel", String.valueOf(maxLevel))
+        );
         return detail(app.id());
     }
 
@@ -160,6 +187,7 @@ public class ExternalAppService {
             optional(request.contact(), 128),
             status,
             validateQps(request.qpsLimit()),
+            normalizeLevel(request.maxLevel()),
             optional(request.remark(), 512),
             current.createdBy(),
             current.createdAt(),
@@ -175,6 +203,8 @@ public class ExternalAppService {
         details.put("statusAfter", status);
         details.put("qpsLimitBefore", String.valueOf(current.qpsLimit()));
         details.put("qpsLimitAfter", String.valueOf(updated.qpsLimit()));
+        details.put("maxLevelBefore", String.valueOf(current.maxLevel()));
+        details.put("maxLevelAfter", String.valueOf(updated.maxLevel()));
         audit(
             disabled ? AuditActions.DATASERVICE_APP_DISABLE : AuditActions.DATASERVICE_APP_UPDATE,
             operator,
@@ -228,15 +258,19 @@ public class ExternalAppService {
 
     public AppDetail replaceGrants(UUID id, List<String> apiCodes, Operator operator) {
         ExternalApp app = requireApp(id);
+        List<String> before = repository.findGrants(id);
         Set<String> wanted = new LinkedHashSet<>();
+        List<String> addedData = new ArrayList<>();
         for (String raw : apiCodes == null ? List.<String>of() : apiCodes) {
             String code = raw == null ? "" : raw.trim();
-            if (!ApiCodes.all().contains(code)) {
+            if (!ApiCodes.isWellFormed(code)) {
                 throw ManagementException.badRequest("API_CODE_INVALID", "未知接口：" + bounded(code, 64));
             }
-            wanted.add(code);
+            if (wanted.add(code) && ApiCodes.isData(code) && !before.contains(code)) {
+                addedData.add(code);
+            }
         }
-        List<String> before = repository.findGrants(id);
+        requireGrantableDataApis(app, addedData);
         tx.executeWithoutResult(s -> repository.replaceGrants(id, wanted));
         accessCache.invalidateAll();
         audit(
@@ -290,6 +324,75 @@ public class ExternalAppService {
         return new StatsView(d, repository.stats(id, callCounter.today().minusDays(d - 1L)));
     }
 
+    /**
+     * Newly granted data APIs must be published and, when the app has a highest level, not above it (D1). Existing
+     * grants are kept without asking platform, so grants can still be removed while dts-platform is down.
+     */
+    private void requireGrantableDataApis(ExternalApp app, List<String> addedData) {
+        if (addedData.isEmpty()) {
+            return;
+        }
+        Map<String, CatalogEntry> catalog = dataCatalogOrNull();
+        if (catalog == null) {
+            throw ManagementException.unavailable("DATA_CATALOG_UNAVAILABLE", "数据 API 目录暂不可用，暂时不能新增数据接口授权");
+        }
+        DataSecurityLevel max = app.maxLevel() == null ? null : DataSecurityLevel.parse(app.maxLevel());
+        for (String code : addedData) {
+            CatalogEntry entry = catalog.get(code);
+            if (entry == null) {
+                throw ManagementException.badRequest("API_CODE_INVALID", "数据接口不存在或未发布：" + bounded(ApiCodes.platformCode(code), 64));
+            }
+            DataSecurityLevel level = entry.classification() == null ? null : DataSecurityLevel.parse(entry.classification());
+            if (max != null && level != null && level.number() > max.number()) {
+                throw ManagementException.badRequest(
+                    "LEVEL_ABOVE_APP_MAX",
+                    "接口「" + entry.name() + "」密级为" + level.labelZh() + "，高于应用的最高密级" + max.labelZh() + "，不能授权"
+                );
+            }
+        }
+    }
+
+    /** Published data APIs keyed by grant code ({@code data.<code>}), or null when dts-platform cannot be reached. */
+    private Map<String, CatalogEntry> dataCatalogOrNull() {
+        try {
+            Map<String, CatalogEntry> byCode = new LinkedHashMap<>();
+            for (CatalogEntry entry : platform.catalog()) {
+                byCode.put(ApiCodes.dataCode(entry.code()), entry);
+            }
+            return byCode;
+        } catch (PlatformDataApiClient.PlatformUnavailable ex) {
+            log.warn("event=data_api_catalog_unavailable cause={}", ex.code());
+            return null;
+        }
+    }
+
+    private static List<ApiOption> apiOptions(Map<String, CatalogEntry> catalog, List<String> grants) {
+        List<ApiOption> options = new ArrayList<>();
+        ApiCodes.mdmLabels().forEach((code, label) -> options.add(new ApiOption(code, label, "MDM", null, true)));
+        if (catalog != null) {
+            catalog.forEach((code, entry) ->
+                options.add(new ApiOption(code, entry.name(), "DATA", entry.classification(), true))
+            );
+        }
+        for (String granted : grants) {
+            if (ApiCodes.isData(granted) && (catalog == null || !catalog.containsKey(granted))) {
+                options.add(new ApiOption(granted, ApiCodes.platformCode(granted), "DATA", null, catalog == null));
+            }
+        }
+        return options;
+    }
+
+    private static String normalizeLevel(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        DataSecurityLevel level = DataSecurityLevel.parse(raw.trim());
+        if (level == null) {
+            throw ManagementException.badRequest("LEVEL_INVALID", "最高密级只能是公开、内部、秘密或机密，留空表示不限制");
+        }
+        return level.code();
+    }
+
     private ExternalApp requireApp(UUID id) {
         return repository.findById(id).orElseThrow(() -> ManagementException.notFound("外部应用不存在"));
     }
@@ -327,6 +430,7 @@ public class ExternalAppService {
             app.contact(),
             app.status(),
             app.qpsLimit(),
+            app.maxLevel(),
             summary.grants(),
             summary.ipCount(),
             summary.activeTokenCount(),

@@ -371,6 +371,7 @@ dts:
           dts-airflow:   ${DTS_INBOUND_FROM_AIRFLOW:}
           dts-analytics: ${DTS_INBOUND_FROM_ANALYTICS:}
           dts-admin:     ${DTS_INBOUND_FROM_ADMIN:}
+          dts-dataservice: ${DTS_DATASERVICE_TO_PLATFORM_TOKEN:}
     events:
       kafka:
         enabled: ${DTS_PLATFORM_EVENTS_KAFKA_ENABLED:false}

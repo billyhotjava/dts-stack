@@ -82,6 +82,7 @@ class ServiceDependencyAuthenticationFilterTest {
         trusted.put("dts-metrics", "metrics-secret");
         trusted.put("dts-airflow", "airflow-secret");
         trusted.put("dts-admin", "admin-secret");
+        trusted.put("dts-dataservice", "dataservice-secret");
         props.setTrustedServices(trusted);
         svcTokenAuthService = mock(SvcTokenAuthService.class);
         chain = mock(FilterChain.class);
@@ -558,6 +559,38 @@ class ServiceDependencyAuthenticationFilterTest {
         )
             .isNull();
         verify(localChain).doFilter(any(), any());
+    }
+
+    @Test
+    void dataserviceTokenCanOnlyReachTheDataApiCatalogAndQueries() throws Exception {
+        assertDataservice("GET", "/api/internal/data-api/v1/catalog", true);
+        assertDataservice("POST", "/api/internal/data-api/v1/contract.subjects/query", true);
+        assertDataservice("POST", "/api/internal/data-api/v1/contract.subjects/batch", true);
+        assertDataservice("GET", "/api/internal/data-api/v1/contract.subjects/query", false);
+        assertDataservice("POST", "/api/internal/data-api/v1/contract.subjects/delete", false);
+        assertDataservice("POST", "/api/internal/data-api/v1//query", false);
+        assertDataservice("POST", "/api/services/apis", false);
+        assertDataservice("GET", "/api/infra/data-sources", false);
+    }
+
+    private void assertDataservice(String method, String path, boolean allowed) throws Exception {
+        SecurityContextHolder.clearContext();
+        ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.addHeader(SERVICE_HEADER, "dts-dataservice");
+        req.addHeader(TOKEN_HEADER, "dataservice-secret");
+        req.setMethod(method);
+        req.setRequestURI(path);
+
+        filter.doFilter(req, new MockHttpServletResponse(), mock(FilterChain.class));
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (allowed) {
+            assertThat(auth).as(method + " " + path).isNotNull();
+            assertThat(auth.getPrincipal()).isEqualTo("service:dts-dataservice");
+        } else {
+            assertThat(auth).as(method + " " + path).isNull();
+        }
     }
 
     @Test

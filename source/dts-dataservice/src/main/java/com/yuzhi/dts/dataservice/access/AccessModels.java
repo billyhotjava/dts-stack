@@ -21,6 +21,7 @@ public final class AccessModels {
         String contact,
         String status,
         Integer qpsLimit,
+        String maxLevel,
         String remark,
         String createdBy,
         Instant createdAt,
@@ -49,7 +50,7 @@ public final class AccessModels {
         long todayCalls
     ) {}
 
-    /** What the open API needs to know about a presented token. */
+    /** What the open API needs to know about a presented token; {@code maxLevel} is the app's optional highest data level. */
     public record TokenAccess(
         UUID tokenId,
         UUID appId,
@@ -57,6 +58,7 @@ public final class AccessModels {
         String appName,
         String appStatus,
         Integer qpsLimit,
+        String maxLevel,
         Instant expiresAt,
         boolean revoked
     ) {}

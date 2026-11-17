@@ -6,6 +6,7 @@ package com.yuzhi.dts.dataservice.audit;
  */
 public enum AuditActions {
     OPEN_MDM_QUERY("第三方调用主数据接口", "QUERY"),
+    OPEN_DATA_QUERY("第三方调用数据接口", "QUERY"),
     DATASERVICE_APP_CREATE("新建外部应用", "CREATE"),
     DATASERVICE_APP_UPDATE("修改外部应用", "UPDATE"),
     DATASERVICE_APP_DISABLE("停用外部应用", "DISABLE"),

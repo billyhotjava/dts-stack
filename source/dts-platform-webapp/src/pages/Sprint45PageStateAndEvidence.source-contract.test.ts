@@ -18,9 +18,14 @@ const CORE_PAGE_SOURCES = [
 	DATASOURCES_SOURCE,
 	ASSETS_SOURCE,
 	API_SOURCE,
-	TOKENS_SOURCE,
 	OPS_SOURCE,
 ];
+
+// Sprint111: the sharing page only hosts ExternalAppsPanel (tables, empty and error states live there).
+test("Sprint-111 sharing page keeps the page shell", () => {
+	assert.match(TOKENS_SOURCE, /PageHeader/);
+	assert.match(TOKENS_SOURCE, /ExternalAppsPanel/);
+});
 
 test("Sprint-45 core pages use a shared page shell, real states and table/detail components", () => {
 	for (const source of CORE_PAGE_SOURCES) {
@@ -31,7 +36,8 @@ test("Sprint-45 core pages use a shared page shell, real states and table/detail
 });
 
 test("Sprint-45 disabled or deferred actions explain the missing next step", () => {
-	for (const source of [API_SOURCE, TOKENS_SOURCE, OPS_SOURCE]) {
+	// Sprint111 removed the always-disabled placeholders from the API and sharing pages.
+	for (const source of [OPS_SOURCE]) {
 		assert.match(source, /disabled/);
 		assert.match(source, /title=|Alert|message=/);
 	}

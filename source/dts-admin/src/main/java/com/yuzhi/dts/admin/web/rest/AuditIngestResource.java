@@ -594,6 +594,8 @@ public class AuditIngestResource {
             throw new NonUserActorException("source=" + origin + " candidates=" + candidates);
         }
 
+        private static final java.util.Set<String> OPEN_API_QUERY_ACTIONS = java.util.Set.of("OPEN_MDM_QUERY", "OPEN_DATA_QUERY");
+
         private static ActorResolution resolveTrustedMachineActor(
             List<Object> candidates,
             String authenticatedProducer,
@@ -603,11 +605,13 @@ public class AuditIngestResource {
             boolean semanticPublish = "dts-analytics".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer)) &&
                 "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("operationCode"))) &&
                 "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("buttonCode")));
-            // Open-MDM calls from third-party systems have no DTS user; dts-dataservice records them under one
-            // machine actor and only for the query action (Sprint110 F3/T03).
+            // Third-party open API calls have no DTS user; dts-dataservice records them under one machine actor and
+            // only for the two query actions: master data (Sprint110 F3/T03) and data APIs (Sprint111 T04).
+            String openApiOperation = text(body.get("operationCode"));
             boolean openMdmQuery = "dts-dataservice".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer)) &&
-                "OPEN_MDM_QUERY".equals(text(body.get("operationCode"))) &&
-                "OPEN_MDM_QUERY".equals(text(body.get("buttonCode")));
+                openApiOperation != null &&
+                OPEN_API_QUERY_ACTIONS.contains(openApiOperation) &&
+                openApiOperation.equals(text(body.get("buttonCode")));
             if (!platformProducer && !semanticPublish && !openMdmQuery) {
                 return null;
             }

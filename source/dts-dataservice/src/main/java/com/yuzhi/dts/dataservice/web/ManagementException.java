@@ -24,6 +24,10 @@ public class ManagementException extends RuntimeException {
         return new ManagementException(409, code, message);
     }
 
+    public static ManagementException unavailable(String code, String message) {
+        return new ManagementException(503, code, message);
+    }
+
     public int httpStatus() {
         return httpStatus;
     }

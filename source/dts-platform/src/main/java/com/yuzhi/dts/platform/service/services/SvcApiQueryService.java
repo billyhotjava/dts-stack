@@ -6,22 +6,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
-import com.yuzhi.dts.platform.repository.service.SvcApiMetricHourlyRepository;
 import com.yuzhi.dts.platform.repository.service.SvcApiRepository;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.security.policy.DataLevelSqlHelper;
-import com.yuzhi.dts.platform.security.policy.PersonnelLevel;
 import com.yuzhi.dts.platform.service.query.QueryGateway;
 import com.yuzhi.dts.platform.service.security.CatalogMaskingService;
 import com.yuzhi.dts.platform.service.security.DatasetSecurityMetadataResolver;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
-import com.yuzhi.dts.platform.service.services.SvcTokenAuthService.TokenPrincipal;
 import com.yuzhi.dts.platform.service.services.dto.ApiFieldDto;
-import jakarta.persistence.EntityNotFoundException;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,10 +30,9 @@ import org.springframework.util.StringUtils;
 @Service
 public class SvcApiQueryService {
 
-    public record QueryResult(UUID apiId, Map<String, Object> payload, int maskedColumns, String effectiveSql) {}
-
     private static final int LIMIT_DEFAULT = 100;
     private static final int LIMIT_MAX = 5000;
+    private static final int PREVIEW_LIMIT = 10;
     private static final int BATCH_MAX = 50;
     private static final int FILTER_VALUES_MAX = 50;
 
@@ -50,9 +43,9 @@ public class SvcApiQueryService {
     private final QueryGateway queryGateway;
     private final CatalogMaskingService maskingService;
     private final SvcApiMetricService metricService;
-    private final SvcApiMetricHourlyRepository metricRepository;
-    private final SvcApiRateLimiter rateLimiter;
     private final ObjectMapper objectMapper;
+
+    public record QueryResult(UUID apiId, Map<String, Object> payload, int maskedColumns) {}
 
     public SvcApiQueryService(
         SvcApiRepository apiRepository,
@@ -62,8 +55,6 @@ public class SvcApiQueryService {
         QueryGateway queryGateway,
         CatalogMaskingService maskingService,
         SvcApiMetricService metricService,
-        SvcApiMetricHourlyRepository metricRepository,
-        SvcApiRateLimiter rateLimiter,
         ObjectMapper objectMapper
     ) {
         this.apiRepository = apiRepository;
@@ -73,79 +64,43 @@ public class SvcApiQueryService {
         this.queryGateway = queryGateway;
         this.maskingService = maskingService;
         this.metricService = metricService;
-        this.metricRepository = metricRepository;
-        this.rateLimiter = rateLimiter;
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * External call forwarded by dts-dataservice (Sprint111). Authentication, IP allowlist, grants and rate limits are
+     * enforced there; this only runs published APIs and counts the call on the API's hourly metrics.
+     */
     @Transactional
-    public QueryResult query(String apiCode, Map<String, Object> request, TokenPrincipal principal) {
+    public QueryResult query(String apiCode, Map<String, Object> request, DataApiCaller caller) {
         SvcApi api = apiRepository
             .findFirstByCodeIgnoreCase(apiCode)
-            .orElseThrow(() -> new EntityNotFoundException("API not found"));
-        if (!"PUBLISHED".equalsIgnoreCase(StringUtils.trimAllWhitespace(api.getStatus()))) {
-            throw new IllegalStateException("API未发布或已下线");
-        }
-        if (api.getDatasetId() == null) {
-            throw new IllegalStateException("API未绑定数据集");
-        }
-        CatalogDataset dataset = datasetRepository.findById(api.getDatasetId()).orElseThrow(() -> new IllegalStateException("数据集不存在"));
-        enforceQuota(api, principal);
+            .filter(SvcApiQueryService::isPublished)
+            .orElseThrow(DataApiQueryException::notFound);
+        QueryResult result = execute(api, request, caller, LIMIT_MAX);
+        metricService.recordCall(api.getId(), result.maskedColumns(), false);
+        return result;
+    }
 
-        List<ApiFieldDto> fields = parseFields(api.getResponseSchemaJson());
-        if (fields.isEmpty()) {
-            throw new IllegalStateException("API未配置返回字段");
-        }
-        Set<String> allowedColumns = new LinkedHashSet<>();
-        for (ApiFieldDto f : fields) {
-            if (f != null && StringUtils.hasText(f.name())) {
-                allowedColumns.add(f.name().trim());
-            }
-        }
-
-        Map<String, Object> params = extractParams(request);
-        int limit = extractInt(request, "limit", extractInt(request, "rowLimit", LIMIT_DEFAULT));
-        int offset = extractInt(request, "offset", 0);
-        int safeLimit = Math.max(1, Math.min(limit, LIMIT_MAX));
-        int safeOffset = Math.max(0, offset);
-
-        String effectiveSql = buildSelectSql(api, dataset, principal, fields, allowedColumns, params, safeLimit, safeOffset, request);
-        Map<String, Object> result = queryGateway.execute(effectiveSql);
-
-        List<String> headers = asStringList(result.get("headers"));
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> rows = result.get("rows") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
-
-        CatalogMaskingService.Context maskingCtx = maskingService.resolveContext(dataset, headers);
-        maskingService.applyMasking(maskingCtx, headers, rows);
-        int maskedColumns = maskingCtx != null && maskingCtx.maskedColumns() != null ? maskingCtx.maskedColumns().size() : 0;
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("code", api.getCode());
-        payload.put("name", api.getName());
-        payload.put("datasetId", api.getDatasetId() != null ? api.getDatasetId().toString() : null);
-        payload.put("datasetName", api.getDatasetName());
-        payload.put("headers", headers);
-        payload.put("rows", rows);
-        payload.put("rowCount", result.get("rowCount"));
-        payload.put("maskedColumns", maskingCtx != null ? maskingCtx.maskedColumns() : List.of());
-        payload.put("effectiveSql", effectiveSql);
-        return new QueryResult(api.getId(), payload, maskedColumns, effectiveSql);
+    /** Management-page preview: real rows for any status, first {@value #PREVIEW_LIMIT} only, not counted. */
+    @Transactional(readOnly = true)
+    public QueryResult preview(UUID apiId, Map<String, Object> request, DataApiCaller caller) {
+        SvcApi api = apiRepository.findById(apiId).orElseThrow(DataApiQueryException::notFound);
+        return execute(api, request, caller, PREVIEW_LIMIT);
     }
 
     @Transactional
-    public Map<String, Object> batchQuery(String apiCode, List<Map<String, Object>> batch, TokenPrincipal principal) {
+    public Map<String, Object> batchQuery(String apiCode, List<Map<String, Object>> batch, DataApiCaller caller) {
         if (batch == null) {
             batch = List.of();
         }
         if (batch.size() > BATCH_MAX) {
-            throw new IllegalArgumentException("批量查询条数超过限制：" + BATCH_MAX);
+            throw DataApiQueryException.badRequest("批量查询条数超过限制：" + BATCH_MAX);
         }
         List<Map<String, Object>> results = new ArrayList<>();
         int maskedSum = 0;
         for (int i = 0; i < batch.size(); i++) {
-            Map<String, Object> one = batch.get(i);
-            QueryResult qr = query(apiCode, one, principal);
+            QueryResult qr = query(apiCode, batch.get(i), caller);
             maskedSum += qr.maskedColumns();
             results.add(Map.of("index", i, "data", qr.payload()));
         }
@@ -156,45 +111,66 @@ public class SvcApiQueryService {
         return payload;
     }
 
-    @Transactional
-    public void recordSuccess(UUID apiId, int maskedColumns) {
-        metricService.recordCall(apiId, maskedColumns, false);
-    }
-
-    @Transactional
-    public void recordDenied(UUID apiId) {
-        metricService.recordCall(apiId, 0, true);
-    }
-
-    private void enforceQuota(SvcApi api, TokenPrincipal principal) {
-        UUID apiId = api.getId();
-        int qpsLimit = api.getQpsLimit() != null ? api.getQpsLimit() : 0;
-        if (!rateLimiter.allow(apiId, qpsLimit)) {
-            recordDenied(apiId);
-            throw new IllegalStateException("请求过于频繁，请稍后再试");
+    private QueryResult execute(SvcApi api, Map<String, Object> request, DataApiCaller caller, int limitCap) {
+        if (api.getDatasetId() == null) {
+            throw DataApiQueryException.notReady("接口未绑定数据集");
         }
-
-        int dailyLimit = api.getDailyLimit() != null ? api.getDailyLimit() : 0;
-        if (dailyLimit > 0) {
-            Instant dayStart = LocalDate.now(ZoneOffset.UTC).atStartOfDay().toInstant(ZoneOffset.UTC);
-            long calls = metricRepository.sumCallsSince(apiId, dayStart);
-            if (calls >= dailyLimit) {
-                recordDenied(apiId);
-                throw new IllegalStateException("已达到当日调用上限");
+        CatalogDataset dataset = datasetRepository
+            .findById(api.getDatasetId())
+            .orElseThrow(() -> DataApiQueryException.notReady("接口绑定的数据集不存在"));
+        requireLevelWithin(api, caller);
+        List<ApiFieldDto> fields = parseFields(api.getResponseSchemaJson());
+        if (fields.isEmpty()) {
+            throw DataApiQueryException.notReady("接口未配置返回字段");
+        }
+        Set<String> allowedColumns = new LinkedHashSet<>();
+        for (ApiFieldDto f : fields) {
+            if (f != null && StringUtils.hasText(f.name())) {
+                allowedColumns.add(f.name().trim());
             }
         }
+        Map<String, Object> params = extractParams(request);
+        int limit = extractInt(request, "limit", extractInt(request, "rowLimit", LIMIT_DEFAULT));
+        int offset = extractInt(request, "offset", 0);
+        int safeLimit = Math.max(1, Math.min(limit, limitCap));
+        int safeOffset = Math.max(0, offset);
+        String sql = buildSelectSql(dataset, caller, fields, allowedColumns, params, safeLimit, safeOffset, request);
+        Map<String, Object> result = queryGateway.execute(sql);
+        List<String> headers = asStringList(result.get("headers"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> rows = result.get("rows") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
+        CatalogMaskingService.Context maskingCtx = maskingService.resolveContext(dataset, headers);
+        maskingService.applyMasking(maskingCtx, headers, rows);
+        int maskedColumns = maskingCtx != null && maskingCtx.maskedColumns() != null ? maskingCtx.maskedColumns().size() : 0;
 
-        // Enforce dept context for row-level filtering (required by current policy).
-        if (principal == null || !StringUtils.hasText(principal.deptCode())) {
-            recordDenied(apiId);
-            throw new IllegalStateException("访问令牌未绑定部门信息，无法执行查询");
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("code", api.getCode());
+        payload.put("name", api.getName());
+        payload.put("headers", headers);
+        payload.put("rows", rows);
+        payload.put("rowCount", result.get("rowCount"));
+        payload.put("maskedColumns", maskingCtx != null ? maskingCtx.maskedColumns() : List.of());
+        return new QueryResult(api.getId(), payload, maskedColumns);
+    }
+
+    private static boolean isPublished(SvcApi api) {
+        return "PUBLISHED".equalsIgnoreCase(StringUtils.trimAllWhitespace(api.getStatus()));
+    }
+
+    /** D1: only checked when the caller has a highest level; an API without a level is not blocked. */
+    private void requireLevelWithin(SvcApi api, DataApiCaller caller) {
+        if (caller.maxLevel() == null) {
+            return;
+        }
+        DataLevel apiLevel = DataLevel.normalize(api.getClassification());
+        if (apiLevel != null && apiLevel.rank() > caller.maxLevel().rank()) {
+            throw DataApiQueryException.levelNotAllowed();
         }
     }
 
     private String buildSelectSql(
-        SvcApi api,
         CatalogDataset dataset,
-        TokenPrincipal principal,
+        DataApiCaller caller,
         List<ApiFieldDto> fields,
         Set<String> allowedColumns,
         Map<String, Object> params,
@@ -213,30 +189,28 @@ public class SvcApiQueryService {
             projections.add(alias + "." + datasetSqlBuilder.quoteColumn(dataset, name));
         }
         if (projections.isEmpty()) {
-            throw new IllegalStateException("API未配置可用的返回字段");
+            throw DataApiQueryException.notReady("接口未配置可用的返回字段");
         }
 
         List<String> predicates = new ArrayList<>();
 
-        // Data level predicate
-        DatasetSecurityMetadataResolver.ResolvedColumn dataLevelInfo = metadataResolver
-            .findDataLevelColumnInfo(dataset)
-            .orElseThrow(() -> new IllegalStateException("数据集缺少数据密级字段，无法对外提供查询服务"));
-        String dataLevelCol = dataLevelInfo.name();
-        String dataExpr = alias + "." + datasetSqlBuilder.quoteColumn(dataset, dataLevelCol);
-        PersonnelLevel personnel = principal != null ? principal.personnelLevel() : PersonnelLevel.GENERAL;
-        List<DataLevel> allowedLevels = personnel.allowedDataLevels();
-        String dataPredicate = DataLevelSqlHelper.buildPredicate(dataExpr, allowedLevels, dataLevelInfo.numeric());
-        if (!StringUtils.hasText(dataPredicate)) {
-            throw new IllegalStateException("无法生成数据密级过滤条件");
+        // Row level filter only when the caller has a highest level and the dataset carries a data-level column (D1).
+        if (caller.maxLevel() != null) {
+            metadataResolver
+                .findDataLevelColumnInfo(dataset)
+                .ifPresent(info -> {
+                    String expr = alias + "." + datasetSqlBuilder.quoteColumn(dataset, info.name());
+                    List<DataLevel> allowed = Arrays
+                        .stream(DataLevel.values())
+                        .filter(level -> level.rank() <= caller.maxLevel().rank())
+                        .toList();
+                    String predicate = DataLevelSqlHelper.buildPredicate(expr, allowed, info.numeric());
+                    if (!StringUtils.hasText(predicate)) {
+                        throw new IllegalStateException("无法生成数据密级过滤条件");
+                    }
+                    predicates.add(predicate);
+                });
         }
-        predicates.add(dataPredicate);
-
-        // Department predicate
-        String deptPredicate = datasetSqlBuilder
-            .resolveDeptPredicate(dataset, alias, principal.deptCode())
-            .orElseThrow(() -> new IllegalStateException("数据集缺少部门字段或部门上下文无效，无法对外提供查询服务"));
-        predicates.add(deptPredicate);
 
         // User filters
         for (Map.Entry<String, Object> entry : params.entrySet()) {
@@ -384,12 +358,12 @@ public class SvcApiQueryService {
     private void ensureSafeIdentifier(String identifier) {
         String text = identifier != null ? identifier.trim() : "";
         if (text.isEmpty() || text.length() > 128) {
-            throw new IllegalArgumentException("字段名不合法");
+            throw DataApiQueryException.badRequest("字段名不合法");
         }
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c == ';' || c == '\'' || c == '"' || c == '`' || c == '\n' || c == '\r' || c == '\t') {
-                throw new IllegalArgumentException("字段名不合法");
+                throw DataApiQueryException.badRequest("字段名不合法");
             }
         }
     }
@@ -434,7 +408,7 @@ public class SvcApiQueryService {
             table = trimToNull(dataset.getName());
         }
         if (table == null) {
-            throw new IllegalStateException("数据集未配置表名");
+            throw DataApiQueryException.notReady("数据集未配置表名");
         }
         String tableName = quoteIdentifier(table, postgres);
         if (schema != null) {

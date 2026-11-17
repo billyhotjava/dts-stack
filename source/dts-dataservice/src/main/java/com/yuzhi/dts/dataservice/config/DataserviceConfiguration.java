@@ -39,6 +39,21 @@ public class DataserviceConfiguration {
         return RestClient.builder().baseUrl(base).requestFactory(factory).build();
     }
 
+    /** Sprint111: data API queries forwarded to dts-platform, with connect and read timeouts (E2). */
+    @Bean
+    RestClient platformRestClient(DataserviceProperties properties) {
+        DataserviceProperties.Platform platform = properties.getPlatform();
+        HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(platform.getConnectTimeout())
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .version(HttpClient.Version.HTTP_1_1)
+            .build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(platform.getReadTimeout());
+        String base = platform.getBaseUrl() == null ? "" : platform.getBaseUrl().trim().replaceAll("/+$", "");
+        return RestClient.builder().baseUrl(base).requestFactory(factory).build();
+    }
+
     @Bean
     FilterRegistrationBean<OpenApiAccessFilter> openApiAccessFilter(
         AccessCache accessCache,

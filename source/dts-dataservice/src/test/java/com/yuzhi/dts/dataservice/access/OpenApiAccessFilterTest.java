@@ -165,12 +165,43 @@ class OpenApiAccessFilterTest {
         assertError(run(request), 405, "METHOD_NOT_ALLOWED");
     }
 
+    @Test
+    void dataApiNeedsItsOwnGrantAndPost() throws Exception {
+        allow(access(false, NOW.plusSeconds(60), "ACTIVE", null, Set.of(ApiCodes.MDM_USERS)));
+        MockHttpServletRequest call = get("/openapi/data/v1/contract.summary", "Bearer " + TOKEN, "10.1.2.3");
+        call.setMethod("POST");
+        assertError(run(call), 403, "API_NOT_AUTHORIZED");
+
+        MockHttpServletResponse wrongMethod = run(get("/openapi/data/v1/contract.summary", "Bearer " + TOKEN, "10.1.2.3"));
+        assertError(wrongMethod, 405, "METHOD_NOT_ALLOWED");
+        assertThat(wrongMethod.getHeader("Allow")).isEqualTo("POST");
+        assertError(run(get("/openapi/data/v1/bad%20code", null, "10.1.2.3")), 404, "NOT_FOUND");
+    }
+
+    @Test
+    void grantedDataApiAndBatchPassWithTheAppAttachedAndAreAuditedAsDataQueries() throws Exception {
+        AppAccess access = access(false, NOW.plusSeconds(60), "ACTIVE", null, Set.of("data.contract.summary"));
+        allow(access);
+        for (String path : List.of("/openapi/data/v1/contract.summary", "/openapi/data/v1/contract.summary/batch")) {
+            MockHttpServletRequest request = get(path, "Bearer " + TOKEN, "10.1.2.3");
+            request.setMethod("POST");
+            MockFilterChain chain = new MockFilterChain();
+            filter.doFilter(request, new MockHttpServletResponse(), chain);
+            assertThat(chain.getRequest()).isNotNull();
+            assertThat(request.getAttribute(OpenApiAccessFilter.ACCESS_ATTRIBUTE)).isSameAs(access);
+        }
+        verify(counter, org.mockito.Mockito.times(2)).record(APP_ID, "data.contract.summary", false);
+        ArgumentCaptor<AuditEvent> events = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(audit, org.mockito.Mockito.times(2)).record(events.capture());
+        assertThat(events.getAllValues()).allSatisfy(e -> assertThat(e.action()).isEqualTo(AuditActions.OPEN_DATA_QUERY));
+    }
+
     private void allow(AppAccess access) {
         when(cache.resolve(TokenCodec.sha256Hex(TOKEN))).thenReturn(Optional.of(access));
     }
 
     private static AppAccess access(boolean revoked, Instant expiresAt, String status, Integer qps, Set<String> grants) {
-        TokenAccess token = new TokenAccess(UUID.randomUUID(), APP_ID, "oa", "办公系统", status, qps, expiresAt, revoked);
+        TokenAccess token = new TokenAccess(UUID.randomUUID(), APP_ID, "oa", "办公系统", status, qps, null, expiresAt, revoked);
         return new AppAccess(token, List.of(Cidr.parse("10.1.2.0/24")), grants);
     }
 

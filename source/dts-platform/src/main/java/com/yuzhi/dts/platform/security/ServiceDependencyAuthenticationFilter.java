@@ -153,7 +153,26 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                     "/api/internal/modeling/materialization/runtime-specs/consume"
                 );
         }
+        if ("dts-dataservice".equals(service)) {
+            return isGet(method, path, DATA_API_PREFIX + "catalog") || isDataApiQuery(method, path);
+        }
         return false;
+    }
+
+    private static final String DATA_API_PREFIX = "/api/internal/data-api/v1/";
+
+    /** {@code POST /api/internal/data-api/v1/<code>/query|batch} (Sprint111 T01). */
+    private boolean isDataApiQuery(String method, String path) {
+        if (!HttpMethod.POST.matches(method) || path == null || !path.startsWith(DATA_API_PREFIX)) {
+            return false;
+        }
+        String remainder = path.substring(DATA_API_PREFIX.length());
+        int slash = remainder.indexOf('/');
+        if (slash <= 0) {
+            return false;
+        }
+        String action = remainder.substring(slash + 1);
+        return "query".equals(action) || "batch".equals(action);
     }
 
     private boolean isAirflowProfileLease(String method, String path) {

@@ -25,7 +25,7 @@ import org.springframework.stereotype.Repository;
 public class ExternalAppRepository {
 
     private static final String APP_COLUMNS =
-        "a.id, a.app_code, a.app_name, a.owner_unit, a.contact, a.status, a.qps_limit, a.remark, " +
+        "a.id, a.app_code, a.app_name, a.owner_unit, a.contact, a.status, a.qps_limit, a.max_level, a.remark, " +
         "a.created_by, a.created_at, a.updated_by, a.updated_at";
 
     private final JdbcTemplate jdbc;
@@ -36,7 +36,7 @@ public class ExternalAppRepository {
 
     public Optional<TokenAccess> findTokenAccess(String tokenSha256) {
         List<TokenAccess> rows = jdbc.query(
-            "select t.id as token_id, a.id as app_id, a.app_code, a.app_name, a.status, a.qps_limit, t.expires_at, t.revoked " +
+            "select t.id as token_id, a.id as app_id, a.app_code, a.app_name, a.status, a.qps_limit, a.max_level, t.expires_at, t.revoked " +
             "from ds_app_token t join ds_external_app a on a.id = t.app_id where t.token_sha256 = ?",
             (rs, n) ->
                 new TokenAccess(
@@ -46,6 +46,7 @@ public class ExternalAppRepository {
                     rs.getString("app_name"),
                     rs.getString("status"),
                     nullableInt(rs, "qps_limit"),
+                    rs.getString("max_level"),
                     instant(rs.getTimestamp("expires_at")),
                     rs.getBoolean("revoked")
                 ),
@@ -106,8 +107,8 @@ public class ExternalAppRepository {
 
     public void insertApp(ExternalApp app) {
         jdbc.update(
-            "insert into ds_external_app (id, app_code, app_name, owner_unit, contact, status, qps_limit, remark, created_by, created_at, " +
-            "updated_by, updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+            "insert into ds_external_app (id, app_code, app_name, owner_unit, contact, status, qps_limit, max_level, remark, created_by, " +
+            "created_at, updated_by, updated_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             app.id(),
             app.appCode(),
             app.appName(),
@@ -115,6 +116,7 @@ public class ExternalAppRepository {
             app.contact(),
             app.status(),
             app.qpsLimit(),
+            app.maxLevel(),
             app.remark(),
             app.createdBy(),
             ts(app.createdAt()),
@@ -125,13 +127,14 @@ public class ExternalAppRepository {
 
     public void updateApp(ExternalApp app) {
         jdbc.update(
-            "update ds_external_app set app_name = ?, owner_unit = ?, contact = ?, status = ?, qps_limit = ?, remark = ?, " +
+            "update ds_external_app set app_name = ?, owner_unit = ?, contact = ?, status = ?, qps_limit = ?, max_level = ?, remark = ?, " +
             "updated_by = ?, updated_at = ? where id = ?",
             app.appName(),
             app.ownerUnit(),
             app.contact(),
             app.status(),
             app.qpsLimit(),
+            app.maxLevel(),
             app.remark(),
             app.updatedBy(),
             ts(app.updatedAt()),
@@ -249,6 +252,7 @@ public class ExternalAppRepository {
             rs.getString("contact"),
             rs.getString("status"),
             nullableInt(rs, "qps_limit"),
+            rs.getString("max_level"),
             rs.getString("remark"),
             rs.getString("created_by"),
             instant(rs.getTimestamp("created_at")),

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <!-- Sprint111 T04: data APIs are now called through dts-dataservice; their calls get their own action. -->
+    <changeSet id="20261117-02-dataservice-open-data-audit" author="claude" dbms="postgresql">
+        <preConditions onFail="HALT">
+            <tableExists tableName="audit_action_catalog"/>
+        </preConditions>
+        <comment>Register OPEN_DATA_QUERY under the external-app module.</comment>
+        <sql><![CDATA[
+            insert into audit_action_catalog (
+                source_system, action_code, module_key, module_name, operation_code, operation_name,
+                operation_kind, resource_type, allow_empty_targets, enabled, version, updated_at
+            ) values
+                ('dataservice','OPEN_DATA_QUERY','services.external-apps','外部应用',
+                 'OPEN_DATA_QUERY','第三方调用数据接口','QUERY','services.external-apps',true,true,'sprint111-unified-open-api-v1',current_timestamp)
+            on conflict (source_system,action_code) do update set
+                module_key=excluded.module_key,module_name=excluded.module_name,operation_code=excluded.operation_code,
+                operation_name=excluded.operation_name,operation_kind=excluded.operation_kind,resource_type=excluded.resource_type,
+                allow_empty_targets=excluded.allow_empty_targets,enabled=excluded.enabled,version=excluded.version,updated_at=excluded.updated_at;
+        ]]></sql>
+        <rollback><sql>select 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

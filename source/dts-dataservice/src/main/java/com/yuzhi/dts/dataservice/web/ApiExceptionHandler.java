@@ -20,7 +20,8 @@ public class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(OpenApiException.class)
-    ResponseEntity<ApiEnvelope<Void>> openApi(OpenApiException ex) {
+    ResponseEntity<ApiEnvelope<Void>> openApi(OpenApiException ex, HttpServletRequest request) {
+        request.setAttribute(com.yuzhi.dts.dataservice.access.OpenApiAccessFilter.ERROR_ATTRIBUTE, ex.error().name());
         return ResponseEntity.status(ex.error().httpStatus()).body(ex.error().envelope());
     }
 

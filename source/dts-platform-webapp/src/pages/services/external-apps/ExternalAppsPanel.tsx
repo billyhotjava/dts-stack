@@ -26,7 +26,7 @@ import {
 	externalAppsApi,
 	type PageResult,
 } from "./externalAppsApi";
-import { API_LABELS, statusTag } from "./labels";
+import { apiLabel, DATA_LEVEL_OPTIONS, levelLabel, statusTag } from "./labels";
 
 const { Text } = Typography;
 
@@ -84,6 +84,7 @@ export function ExternalAppsPanel() {
 						ownerUnit: record.ownerUnit ?? undefined,
 						contact: record.contact ?? undefined,
 						qpsLimit: record.qpsLimit ?? null,
+						maxLevel: record.maxLevel ?? null,
 						status: next,
 					});
 					toast.success(next === "DISABLED" ? "已停用" : "已启用");
@@ -105,11 +106,12 @@ export function ExternalAppsPanel() {
 			dataIndex: "grants",
 			render: (grants: string[]) =>
 				grants?.length ? (
-					grants.map((code) => <Tag key={code}>{API_LABELS[code] ?? code}</Tag>)
+					grants.map((code) => <Tag key={code}>{apiLabel(code)}</Tag>)
 				) : (
 					<Text type="secondary">未授权</Text>
 				),
 		},
+		{ title: "最高密级", dataIndex: "maxLevel", width: 90, render: (v?: string | null) => levelLabel(v) },
 		{ title: "有效令牌", dataIndex: "activeTokenCount", width: 90 },
 		{
 			title: "IP 白名单",
@@ -182,7 +184,7 @@ export function ExternalAppsPanel() {
 		);
 	} else if (state.phase === "ready" && state.page.total === 0 && !keyword && !status) {
 		body = (
-			<Empty description="还没有外部应用。新建应用后发放令牌、授权接口并配置 IP 白名单，第三方系统即可调用主数据接口。">
+			<Empty description="还没有外部应用。新建应用后发放令牌、授权接口并配置 IP 白名单，第三方系统即可调用主数据和数据接口。">
 				<Button type="primary" onClick={() => setCreateOpen(true)}>
 					新建外部应用
 				</Button>
@@ -253,6 +255,7 @@ function CreateAppModal({
 				appCode: values.appCode.trim(),
 				appName: values.appName.trim(),
 				qpsLimit: values.qpsLimit ?? null,
+				maxLevel: values.maxLevel ?? null,
 			});
 			toast.success("外部应用已创建，下一步请发放令牌、授权接口并配置 IP 白名单");
 			form.resetFields();
@@ -311,6 +314,15 @@ function CreateAppModal({
 					<Col span={12}>
 						<Form.Item name="qpsLimit" label="每秒调用上限">
 							<InputNumber min={1} max={10000} precision={0} placeholder="不填表示不限制" style={{ width: "100%" }} />
+						</Form.Item>
+					</Col>
+					<Col span={12}>
+						<Form.Item
+							name="maxLevel"
+							label="最高密级"
+							tooltip="设置后，密级高于此级别的数据接口不能授权，调用时只返回不高于此级别的数据"
+						>
+							<Select allowClear placeholder="不填表示不限制" options={DATA_LEVEL_OPTIONS} />
 						</Form.Item>
 					</Col>
 					<Col span={24}>
