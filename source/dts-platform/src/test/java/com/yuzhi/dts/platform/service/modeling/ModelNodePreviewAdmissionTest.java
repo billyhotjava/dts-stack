@@ -130,6 +130,40 @@ class ModelNodePreviewAdmissionTest {
         }
     }
 
+    @Test void dynamicMaskingOnFailedDiagnosticPreviewClearsBadRowSamplesAtomically() throws Exception {
+        prepare();
+        UUID sourceBindingId = UUID.randomUUID();
+        var batch = new ModelRunPlanContract.SourceBatch(sourceBindingId, "v1", 7L, "b-1", 11L, null);
+        var fact = new ModelRunPlanContract.InputFact(sourceBindingId, "v1", 7L, 11L, "b-1", 5L,
+            "ods", "payments", UUID.randomUUID().toString(), null, java.time.Instant.now(),
+            ModelRunPlanContract.InputCoverage.UNSPECIFIED, null);
+        when(facts.read(batch, "prod")).thenReturn(fact);
+        when(policy.require(eq(fact), anyList(), eq("operator"), eq("dept-a"))).thenReturn(true);
+
+        var req = new ModelNodePreviewService.Request(2, modelHash, 4, implementationHash,
+            request("source").pipeline(), "source", List.of(batch),
+            new Budget(100, 100, BigDecimal.valueOf(1000), 20, 1), 10, 10, "prod");
+        var submitted = service.submit("t", "operator", "dept-a", model, req);
+
+        @SuppressWarnings("unchecked")
+        var handles = (Map<UUID, Object>) ReflectionTestUtils.getField(service, "handles");
+        Object handle = handles.get(submitted.previewId());
+        @SuppressWarnings("unchecked")
+        var inputs = (List<ModelRunPlanContract.InputFact>) ReflectionTestUtils.getField(handle, "inputs");
+        inputs.add(fact);
+        @SuppressWarnings("unchecked")
+        var sourceFields = (Map<UUID, List<PhysicalRelationInspector.PhysicalColumn>>) ReflectionTestUtils.getField(handle, "sourceFields");
+        sourceFields.put(sourceBindingId, List.of());
+        ReflectionTestUtils.setField(handle, "status", "FAILED");
+        ReflectionTestUtils.setField(handle, "badRows", List.of(
+            new ModelNodePreviewDiagnostics.BadRow("source", "amount", "DTS_PARSE_DECIMAL_INVALID", List.of(Map.of("raw", "secret")))));
+        ReflectionTestUtils.setField(handle, "terminal", true);
+
+        var viewed = service.get("t", "operator", model, submitted.previewId());
+        assertThat(viewed.masked()).isTrue();
+        assertThat(viewed.badRows()).singleElement().satisfies(badRow -> assertThat(badRow.sourceRows()).isEmpty());
+    }
+
     private UUID terminalPreview() {
         prepare();
         var submitted = service.submit("t", "operator", "dept-a", model, request("source"));

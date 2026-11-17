@@ -160,11 +160,16 @@ public class TargetTableProvisioner {
             try {
                 for (ProvisioningPlan plan : plans) {
                     if (ModelTargetGuard.isBound(task)) {
+                        if (!transactionalDdl) throw new IllegalStateException("MODEL_INGESTION_TARGET_POSTGRES_REQUIRED：已绑定模型目标表仅支持PostgreSQL");
                         if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
-                        modelTargets.validate(task, connection, plan.target().schema(), plan.target().table(), plan.odsColumns());
+                        String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
+                        modelTargets.validate(task, connection, effectiveSchema, plan.target().table(), plan.odsColumns());
                         continue;
                     }
-                    if (modelTargets != null) modelTargets.requireUnboundAllowed(task,connection,plan.target().schema(),plan.target().table());
+                    if (modelTargets != null && transactionalDdl) {
+                        String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
+                        modelTargets.requireUnboundAllowed(task, connection, effectiveSchema, plan.target().table());
+                    }
                     createSchemaIfNeeded(connection, plan.target().schema());
                     boolean exists = tableExists(connection, plan.target());
                     if (replay != null && exists && !ownsLandingTable(task, plan.target()))
@@ -666,6 +671,14 @@ public class TargetTableProvisioner {
             return new TableId("public", target.table());
         }
         return target;
+    }
+
+    private static String resolveEffectivePostgresSchema(Connection connection, String configuredSchema) throws java.sql.SQLException {
+        if (StringUtils.hasText(configuredSchema)) {
+            return configuredSchema.trim();
+        }
+        String connectionSchema = connection == null ? null : connection.getSchema();
+        return StringUtils.hasText(connectionSchema) ? connectionSchema.trim() : "public";
     }
 
     private void validateReferenceDataSource(Map<?, ?> landing, Map<String, Object> writerConfig) {

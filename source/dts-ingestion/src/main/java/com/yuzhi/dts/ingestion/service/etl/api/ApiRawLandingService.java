@@ -256,12 +256,13 @@ public class ApiRawLandingService {
                 for (ResourceConfig resource : seen.values()) {
                     control.checkRunning();
                     TableId target = TableId.parse(resource.targetTable());
+                    String effectiveSchema = resolveEffectiveSchema(connection, target.schema());
                     if (boundTarget) {
                         if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
-                        modelTargets.validate(task, connection, target.schema(), target.table(), modelWriteColumns(includeTaskId));
+                        modelTargets.validate(task, connection, effectiveSchema, target.table(), modelWriteColumns(includeTaskId));
                     } else {
                         if (modelTargets != null)
-                            modelTargets.requireUnboundAllowed(task, connection, target.schema(), target.table());
+                            modelTargets.requireUnboundAllowed(task, connection, effectiveSchema, target.table());
                         ensureLandingTable(connection, resource.targetTable());
                     }
                     try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + target.qualifiedName()
@@ -773,14 +774,30 @@ public class ApiRawLandingService {
         }
     }
 
+    private static String resolveEffectiveSchema(Connection connection, String configuredSchema) throws java.sql.SQLException {
+        if (StringUtils.hasText(configuredSchema)) {
+            return configuredSchema.trim();
+        }
+        String connectionSchema = connection == null ? null : connection.getSchema();
+        return StringUtils.hasText(connectionSchema) ? connectionSchema.trim() : "public";
+    }
+
     private record TableId(String schema, String table) {
         private static TableId parse(String value) {
             String normalized = StringUtils.hasText(value) ? value.trim() : "ods_api_resource";
             int idx = normalized.lastIndexOf('.');
             if (idx > 0 && idx < normalized.length() - 1) {
-                return new TableId(normalized.substring(0, idx), normalized.substring(idx + 1));
+                return new TableId(unquote(normalized.substring(0, idx)), unquote(normalized.substring(idx + 1)));
             }
-            return new TableId(null, normalized);
+            return new TableId(null, unquote(normalized));
+        }
+
+        private static String unquote(String value) {
+            String trimmed = value == null ? "" : value.trim();
+            if (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+                return trimmed.substring(1, trimmed.length() - 1).replace("\"\"", "\"");
+            }
+            return trimmed;
         }
 
         private String qualifiedName() {

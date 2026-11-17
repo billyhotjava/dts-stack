@@ -158,14 +158,18 @@ public class ModelNodePreviewService {
                 }
             }
             if(masked && !handle.masked) {
-                handle.rows=handle.rows.stream().map(row -> {
-                    var result=new LinkedHashMap<String,Object>();row.forEach((key,value) -> result.put(key,
-                        com.yuzhi.dts.platform.service.security.MaskingFunctions.apply(value,"REDACT")));
-                    return java.util.Collections.unmodifiableMap(result);
-                }).toList();
-                handle.masked=true;
-                handle.sourceRows=List.of();
-                handle.badRows=handle.badRows.stream().map(row -> new ModelNodePreviewDiagnostics.BadRow(row.stepId(),row.field(),row.code(),List.of())).toList();
+                synchronized (handle) {
+                    if (!handle.masked) {
+                        handle.sourceRows=List.of();
+                        handle.badRows=handle.badRows.stream().map(row -> new ModelNodePreviewDiagnostics.BadRow(row.stepId(),row.field(),row.code(),List.of())).toList();
+                        handle.rows=handle.rows.stream().map(row -> {
+                            var result=new LinkedHashMap<String,Object>();row.forEach((key,value) -> result.put(key,
+                                com.yuzhi.dts.platform.service.security.MaskingFunctions.apply(value,"REDACT")));
+                            return java.util.Collections.unmodifiableMap(result);
+                        }).toList();
+                        handle.masked=true;
+                    }
+                }
             }
         }
         synchronized (handle) {

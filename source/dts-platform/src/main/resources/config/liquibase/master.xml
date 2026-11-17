@@ -315,5 +315,5 @@
     <include file="config/liquibase/changelog/20261116_07_definition_execution_binding.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_20_model_run_plan.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261117_01_model_physical_identity.xml" relativeToChangelogFile="false"/>
- <include file="config/liquibase/changelog/20261117_02_model_index_recovery.xml"/>
+    <include file="config/liquibase/changelog/20261117_02_model_index_recovery.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

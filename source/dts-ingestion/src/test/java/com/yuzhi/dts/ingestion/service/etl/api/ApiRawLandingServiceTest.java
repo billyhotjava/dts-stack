@@ -185,6 +185,21 @@ class ApiRawLandingServiceTest {
         assertThat(count("ods_api_crm_orders")).isEqualTo(2);
     }
 
+    @Test void unboundApiPublicationResolvesConnectionSchemaWhenModelTargetGuardIsInjected() throws Exception {
+        var platform = mock(com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient.class);
+        var guard = new com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard(platform);
+        var landing = new ApiRawLandingService(metadata, null, objectMapper, new ApiProperties(), guard, null);
+
+        var result = landing.land(plan(), task(), execution(), List.of(page("orders", 1, objectMapper.readTree("{\"id\":7}"))));
+
+        assertThat(result.rowsWritten()).isEqualTo(1);
+        var sent = org.mockito.ArgumentCaptor.forClass(JsonNode.class);
+        verify(platform).requireUnmanagedModelTargets(sent.capture());
+        var target = sent.getValue().path("targets").get(0);
+        assertThat(target.path("schema").asText()).isEqualTo("public");
+        assertThat(target.path("table").asText()).isEqualTo("ods_api_crm_orders");
+    }
+
     private boolean tableExists(String name) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass(?) IS NOT NULL", Boolean.class, name)); }
     private long count(String table) { return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class); }
 

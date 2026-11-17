@@ -577,6 +577,53 @@ class TargetTableProvisionerColumnResolutionTest {
         );
     }
 
+    @Test
+    void shouldResolveDefaultPostgresSchemaForUnboundDatabaseTargetWhenModelTargetGuardIsInjected() throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        IngestionSchemaSnapshotService snapshotService = mock(IngestionSchemaSnapshotService.class);
+        IngestionSourceResolver sourceResolver = mock(IngestionSourceResolver.class);
+        com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient platform = mock(
+            com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient.class
+        );
+        UUID targetDataSourceId = UUID.randomUUID();
+        when(sourceResolver.resolveJdbcInfo(targetDataSourceId)).thenReturn(new JdbcMetadataService.JdbcConnectionInfo(
+            "jdbc:postgresql://dts-pg:5432/biadmin?sslmode=disable",
+            "biadmin",
+            "managed-password",
+            "org.postgresql.Driver",
+            null,
+            Map.of()
+        ));
+        Connection connection = targetConnection(metadataService, false);
+        when(connection.getCatalog()).thenReturn("biadmin");
+        when(connection.getSchema()).thenReturn("public");
+        when(metadataService.getTableColumns(any(), eq("orders"))).thenReturn(List.of(column("id")));
+
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            snapshotService,
+            sourceResolver,
+            new ModelTargetGuard(platform)
+        );
+        IngestionTask task = task(List.of("orders"), List.of("ods_orders"));
+        task.setDestinationConfig(objectMapper.valueToTree(Map.of(
+            "targetDataSourceId",
+            targetDataSourceId.toString()
+        )));
+
+        provisioner.ensureTargetTables(task);
+
+        ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> sent = ArgumentCaptor.forClass(
+            com.fasterxml.jackson.databind.JsonNode.class
+        );
+        verify(platform).requireUnmanagedModelTargets(sent.capture());
+        assertThat(sent.getValue().path("dataSourceId").asText()).isEqualTo(targetDataSourceId.toString());
+        assertThat(sent.getValue().path("targets").get(0).path("database").asText()).isEqualTo("biadmin");
+        assertThat(sent.getValue().path("targets").get(0).path("schema").asText()).isEqualTo("public");
+        assertThat(sent.getValue().path("targets").get(0).path("table").asText()).isEqualTo("ods_orders");
+    }
+
     private IngestionSchemaSnapshotService snapshotsOwning(Long taskId, String schema, String table) {
         IngestionSchemaSnapshotService snapshots = mock(IngestionSchemaSnapshotService.class);
         IngestionSchemaSnapshot snapshot = new IngestionSchemaSnapshot();
