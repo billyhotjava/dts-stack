@@ -1,0 +1,6 @@
+PASS: 6 original checksums unchanged, 6 known peer checksums accepted, 6 unknown checksums rejected
+SLF4J(W): Class path contains multiple SLF4J providers.
+SLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@6989da5e]
+SLF4J(W): Found provider [org.slf4j.reload4j.Reload4jServiceProvider@385c9627]
+SLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J(I): Actual provider is of type [ch.qos.logback.classic.spi.LogbackServiceProvider@6989da5e]

@@ -1,0 +1,16 @@
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.246 s -- in com.yuzhi.dts.platform.security.ServiceDependencyAuthenticationFilterTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.463 s -- in com.yuzhi.dts.platform.service.modeling.ModelIndexMigrationUpgradePostgresIT
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.384 s -- in com.yuzhi.dts.platform.service.modeling.ModelNodePreviewAdmissionTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.673 s -- in com.yuzhi.dts.platform.service.modeling.ModelRunInputFactsClientTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in com.yuzhi.dts.platform.service.modeling.ModelRunPlanContractTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.749 s -- in com.yuzhi.dts.platform.service.modeling.ModelRunPlanCorrectionPostgresIT
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.073 s -- in com.yuzhi.dts.platform.service.modeling.ModelRunPlanMigrationPostgresIT
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.yuzhi.dts.platform.service.modeling.ModelRunPlanSqlCompilerTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.256 s -- in com.yuzhi.dts.platform.service.modeling.PlanOperationalRunServiceTest
+[INFO] Tests run: 67, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.270 s -- in com.yuzhi.dts.ingestion.security.ServiceDependencyAuthenticationFilterTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.806 s -- in com.yuzhi.dts.ingestion.security.ModelInputFactsAuthorizationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.643 s -- in com.yuzhi.dts.ingestion.service.IngestionFactsServiceTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:19 min

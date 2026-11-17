@@ -1,0 +1,14 @@
+[
+  "mvn",
+  "-f",
+  "source/pom.xml",
+  "-pl",
+  "dts-platform,dts-ingestion",
+  "-am",
+  "-Dapi.version=1.44",
+  "-DskipTests=false",
+  "-Dspotless.skip=true",
+  "-Dtest=ModelRunInputFactsClientTest,ModelNodePreviewAdmissionTest,ModelInputFactsAuthorizationTest,IngestionFactsServiceTest,ServiceDependencyAuthenticationFilterTest,PlanOperationalRunServiceTest,ModelRunPlanContractTest,ModelRunPlanSqlCompilerTest,ModelRunPlanMigrationPostgresIT,ModelIndexMigrationUpgradePostgresIT,ModelRunPlanCorrectionPostgresIT,ModelRunPlanEstimatorPostgresIT",
+  "-Dsurefire.failIfNoSpecifiedTests=false",
+  "test"
+]

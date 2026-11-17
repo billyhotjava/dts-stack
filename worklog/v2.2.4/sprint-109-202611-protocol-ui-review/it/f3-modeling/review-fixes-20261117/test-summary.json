@@ -1,0 +1,108 @@
+{
+  "sourceCommit": "42975e4247fdbf69e0ebeaa1d4a4f89dc56717ca",
+  "source": "git archive; excludes concurrent uncommitted work",
+  "suites": [
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.security.ServiceDependencyAuthenticationFilterTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelIndexMigrationUpgradePostgresIT",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelNodePreviewAdmissionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelRunInputFactsClientTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelRunPlanContractTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelRunPlanCorrectionPostgresIT",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelRunPlanMigrationPostgresIT",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelRunPlanSqlCompilerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-platform",
+      "name": "com.yuzhi.dts.platform.service.modeling.PlanOperationalRunServiceTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-ingestion",
+      "name": "com.yuzhi.dts.ingestion.security.ModelInputFactsAuthorizationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-ingestion",
+      "name": "com.yuzhi.dts.ingestion.security.ServiceDependencyAuthenticationFilterTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "dts-ingestion",
+      "name": "com.yuzhi.dts.ingestion.service.IngestionFactsServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "tests": 90,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

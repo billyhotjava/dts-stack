@@ -1,0 +1,529 @@
+{
+  "summary": {
+    "changed_count": 74,
+    "affected_count": 0,
+    "changed_files": 25,
+    "risk_level": "low"
+  },
+  "changed_symbols": [
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java:InternalServiceRequestPolicy",
+      "name": "InternalServiceRequestPolicy",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java:InternalServiceRequestPolicy.MODEL_INPUT_FACTS",
+      "name": "MODEL_INPUT_FACTS",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java:InternalServiceRequestPolicy.authorize#3",
+      "name": "authorize",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/ServiceDependencyAuthenticationFilter.java:ServiceDependencyAuthenticationFilter",
+      "name": "ServiceDependencyAuthenticationFilter",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/ServiceDependencyAuthenticationFilter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/ServiceDependencyAuthenticationFilter.java:ServiceDependencyAuthenticationFilter.doFilterInternal#3",
+      "name": "doFilterInternal",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/ServiceDependencyAuthenticationFilter.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java:IngestionFactsService",
+      "name": "IngestionFactsService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java:IngestionFactsService.resolveSingleTargetTable#4",
+      "name": "resolveSingleTargetTable",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java:IngestionFactsService.multipleTargets#3",
+      "name": "multipleTargets",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java:IngestionFactsService.targetKey#2",
+      "name": "targetKey",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java:ApiRawLandingService",
+      "name": "ApiRawLandingService",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java:ApiRawLandingService.ensureLandingTable#2",
+      "name": "ensureLandingTable",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ModelInputFactsInternalResource.java:ModelInputFactsInternalResource",
+      "name": "ModelInputFactsInternalResource",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ModelInputFactsInternalResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ModelInputFactsInternalResource.java:ModelInputFactsInternalResource.facts",
+      "name": "facts",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ModelInputFactsInternalResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ModelInputFactsInternalResource.java:ModelInputFactsInternalResource.get#1",
+      "name": "get",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ModelInputFactsInternalResource.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest",
+      "name": "ModelInputFactsAuthorizationTest",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.PLATFORM_TOKEN",
+      "name": "PLATFORM_TOKEN",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.resource",
+      "name": "resource",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.facts",
+      "name": "facts",
+      "type": "Property",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:Config",
+      "name": "Config",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:Config.facts#0",
+      "name": "facts",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:Config.resource#1",
+      "name": "resource",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.cleanup#0",
+      "name": "cleanup",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.authenticate#5",
+      "name": "authenticate",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.platformSystemCredentialCanReadFactsWithoutReceivingAdministratorAuthority#0",
+      "name": "platformSystemCredentialCanReadFactsWithoutReceivingAdministratorAuthority",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.systemFactsRouteRejectsWrongMethodsCredentialsAndForwardedIdentities#0",
+      "name": "systemFactsRouteRejectsWrongMethodsCredentialsAndForwardedIdentities",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java:ModelInputFactsAuthorizationTest.ordinaryUsersAndForwardedAdministratorsCannotUseTheSystemEndpoint#0",
+      "name": "ordinaryUsersAndForwardedAdministratorsCannotUseTheSystemEndpoint",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java:IngestionFactsServiceTest",
+      "name": "IngestionFactsServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java:IngestionFactsServiceTest.explicitScalarTargetCannotHideMultiTableExecutionOrMapping#0",
+      "name": "explicitScalarTargetCannotHideMultiTableExecutionOrMapping",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java:IngestionFactsServiceTest.repeatedReferencesToOneTargetAreNotASecondPhysicalTable#0",
+      "name": "repeatedReferencesToOneTargetAreNotASecondPhysicalTable",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java:IngestionFactsServiceTest.missingHistoricalDataSourceIsKeptUnknownInTheReceipt#0",
+      "name": "missingHistoricalDataSourceIsKeptUnknownInTheReceipt",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingServiceTest.java:ApiRawLandingServiceTest",
+      "name": "ApiRawLandingServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingServiceTest.java:ApiRawLandingServiceTest.publicationToAReadyTableDoesNotWaitForOrdinaryReaders#0",
+      "name": "publicationToAReadyTableDoesNotWaitForOrdinaryReaders",
+      "type": "Method",
+      "filePath": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java:ModelNodePreviewService",
+      "name": "ModelNodePreviewService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java:ModelNodePreviewService.get#4",
+      "name": "get",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java:Handle",
+      "name": "Handle",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java:Handle.terminalAudited",
+      "name": "terminalAudited",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:ModelRunInputFactsClient",
+      "name": "ModelRunInputFactsClient",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:ModelRunInputFactsClient.properties",
+      "name": "properties",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:ModelRunInputFactsClient.read#2",
+      "name": "read",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:ModelRunInputFactsClient.latest#4",
+      "name": "latest",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:ModelRunInputFactsClient.fetch#1",
+      "name": "fetch",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:ModelRunInputFactsClient.requireCommitted#3",
+      "name": "requireCommitted",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:Relation.schema#0",
+      "name": "schema",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:Relation.table#0",
+      "name": "table",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java:ModelRunInputFactsClient.relation#2",
+      "name": "relation",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java:ModelRunPlanEstimator",
+      "name": "ModelRunPlanEstimator",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java:ModelRunPlanEstimator.requireInputTarget#1",
+      "name": "requireInputTarget",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java:ModelRunPlanEstimator.estimate#4",
+      "name": "estimate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java:ModelRunPlanEstimator.requireBatchColumns#3",
+      "name": "requireBatchColumns",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanService.java:ModelRunPlanService",
+      "name": "ModelRunPlanService",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanService.java:ModelRunPlanService.createScheduled#1",
+      "name": "createScheduled",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:ModelingSystemExecution",
+      "name": "ModelingSystemExecution",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:ModelingSystemExecution.open#2",
+      "name": "open",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:ModelingSystemExecution.active#0",
+      "name": "active",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:ModelingSystemExecution.permitsInput#1",
+      "name": "permitsInput",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:ModelingSystemExecution.inputs#3",
+      "name": "inputs",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:Binding.inputTasks#0",
+      "name": "inputTasks",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:Binding.plan#0",
+      "name": "plan",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java:Binding.tenant#0",
+      "name": "tenant",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIndexMigrationUpgradePostgresIT.java:ModelIndexMigrationUpgradePostgresIT",
+      "name": "ModelIndexMigrationUpgradePostgresIT",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIndexMigrationUpgradePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIndexMigrationUpgradePostgresIT.java:ModelIndexMigrationUpgradePostgresIT.anOriginallyMigratedDatabaseUpgradesWithoutReexecutingOrInvalidatingItsSixIndexChanges#0",
+      "name": "anOriginallyMigratedDatabaseUpgradesWithoutReexecutingOrInvalidatingItsSixIndexChanges",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIndexMigrationUpgradePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIndexMigrationUpgradePostgresIT.java:ModelIndexMigrationUpgradePostgresIT.migrate#2",
+      "name": "migrate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIndexMigrationUpgradePostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java:ModelNodePreviewAdmissionTest",
+      "name": "ModelNodePreviewAdmissionTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java:ModelNodePreviewAdmissionTest.failedTerminalAuditCannotReleaseCachedRowsAndIsRetriedOnTheNextRead#0",
+      "name": "failedTerminalAuditCannotReleaseCachedRowsAndIsRetriedOnTheNextRead",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java:ModelNodePreviewAdmissionTest.concurrentReadersWaitForStrictAuditAndRetryAfterTheFirstAttemptFails#0",
+      "name": "concurrentReadersWaitForStrictAuditAndRetryAfterTheFirstAttemptFails",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java:ModelNodePreviewAdmissionTest.terminalPreview#0",
+      "name": "terminalPreview",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java:ModelRunInputFactsClientTest",
+      "name": "ModelRunInputFactsClientTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java:ModelRunInputFactsClientTest.rejectsMultiTableReceiptsEvenWhenAnExplicitTableNameExists#0",
+      "name": "rejectsMultiTableReceiptsEvenWhenAnExplicitTableNameExists",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java:ModelRunInputFactsClientTest.acceptsDuplicateReferencesToOnePhysicalTableAndRejectsContradictoryReceipts#0",
+      "name": "acceptsDuplicateReferencesToOnePhysicalTableAndRejectsContradictoryReceipts",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java:ModelRunInputFactsClientTest.missingHistoricalDataSourceIsUnavailableRatherThanResolvedFromCurrentDefaults#0",
+      "name": "missingHistoricalDataSourceIsUnavailableRatherThanResolvedFromCurrentDefaults",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java:ModelRunInputFactsClientTest.scheduledFactsUseOnlyTheApprovedInputTaskScopeWithoutForwardingAnAdminIdentity#0",
+      "name": "scheduledFactsUseOnlyTheApprovedInputTaskScopeWithoutForwardingAnAdminIdentity",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java:ModelRunPlanMigrationPostgresIT",
+      "name": "ModelRunPlanMigrationPostgresIT",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java:ModelRunPlanMigrationPostgresIT.preservesAllSixChecksumsAlreadyRecordedByTheDeployedVersion#0",
+      "name": "preservesAllSixChecksumsAlreadyRecordedByTheDeployedVersion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java:ModelRunPlanMigrationPostgresIT.repairsAnInvalidIndexWhoseOriginalChangeSetIsAlreadyRecorded#0",
+      "name": "repairsAnInvalidIndexWhoseOriginalChangeSetIsAlreadyRecorded",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": []
+}

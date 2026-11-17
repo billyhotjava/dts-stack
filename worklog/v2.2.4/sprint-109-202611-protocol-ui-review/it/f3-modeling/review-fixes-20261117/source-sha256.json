@@ -1,0 +1,23 @@
+{
+  "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/InternalServiceRequestPolicy.java": "f30b3414eaa72f16653a8d5cbd19eb42657f37c1eaa2b05c62018caf655c939b",
+  "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/security/ServiceDependencyAuthenticationFilter.java": "01f0731e837b2a2c019a2134d0a531a05cdc064a64a462f8d407ff57bc344c1a",
+  "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionFactsService.java": "99fe5764d34972a3ecce8f1412f621f7b16d270906855a64b417173a47cb2809",
+  "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ModelInputFactsInternalResource.java": "f3ae36f88cdfd3ff9ec5913ab596d81f82089fffb6fa3bfd9987a15a6b0a6764",
+  "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionFactsServiceTest.java": "7bafd246c80ece3aa449cafed17e6633810d937f53cb4a9543fbaa7282fa674a",
+  "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/security/ModelInputFactsAuthorizationTest.java": "7744acff608906e8e6e2b61988908582e1736e94d0305674f7cabc80d0999a1e",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewService.java": "d80109f67ec4266a09c71fef036ae727e43366eb310ee5650348e4668bf398d5",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClient.java": "9867f814c519a95c1a7267d42a34c9495f23ceb5969c682f5d01e81a83b4247c",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanService.java": "3e5e3beb04f5f07303ddbe004a30f7805fb89cd9d52e0a0017559ac9463d4e32",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingSystemExecution.java": "6abae9450b55fd1db8e5fbed19b1f86bbc71491edb0cb1153b237d77a46ee876",
+  "source/dts-platform/src/main/resources/config/liquibase/changelog/20261116_20_model_run_plan.xml": "4efdc97681453d25f66fa656f2eb40d18eb1991ef45941905acd0b88b7f9cbd8",
+  "source/dts-platform/src/main/resources/config/liquibase/changelog/20261117_01_model_physical_identity.xml": "dc3bf6b81162a4467fa206eb29e8535a7b2d43cf1e2353c3176e060891129587",
+  "source/dts-platform/src/main/resources/config/liquibase/changelog/20261117_02_model_index_recovery.xml": "388567398d122c5121f4f4b6cc6b03ca9cc19c5bfacb9931aeba5d98cb6549cf",
+  "source/dts-platform/src/main/resources/config/liquibase/master.xml": "d1502e74f51456c50fdbff9ddadb77d2f5dbe7f924eb4c328b0d50e894cdb5b4",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelNodePreviewAdmissionTest.java": "80b1fa0ca903ee13eb8398a965fad218f57da1c3f4adceb6f835745c226e4a79",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunInputFactsClientTest.java": "2680466db054d69d5840963bbb9abba3fced06771812e54397b4ae9fe1dac2d0",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIndexMigrationUpgradePostgresIT.java": "aeed2e0e653379d8270ee08642e2b193af3799fbcb71289da3e5ab6cfdce21f3",
+  "source/dts-platform/src/test/resources/fixtures/f3-closeout/migrations.xml": "af0706657dd78705e55fc0298180e7561e334f65a995463dce2537b426fd2d44",
+  "source/dts-platform/src/test/resources/fixtures/f3-index-upgrade/20261116_20_model_run_plan.xml": "9813bcce5624f813d3f18cf93df5558932cd4ea92418d95937bbdcdea6df054f",
+  "source/dts-platform/src/test/resources/fixtures/f3-index-upgrade/20261117_01_model_physical_identity.xml": "02f316f76b7c1b2ff7ece935a94619f6d88b2d7758c686d8f36b2ac335f864c2",
+  "source/dts-platform/src/test/resources/fixtures/f3-index-upgrade/original.xml": "bb1b87cac31e6ee4343fd418bd99951f0f532605c857ced7a55d6edfcd96c60b"
+}
