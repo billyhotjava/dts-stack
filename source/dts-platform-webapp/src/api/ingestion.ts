@@ -911,13 +911,6 @@ class IngestionTaskAPI {
 		return api.post({ url: `/ingestion/tasks/${id}/backfill`, data, _skipErrorToast: true } as any);
 	}
 
-	/**
-	 * 强制重建 DAG
-	 */
-	async rebuildDag(id: number): Promise<IngestionTaskDTO> {
-		return api.post({ url: `/ingestion/tasks/${id}/dag/rebuild` });
-	}
-
 	/** Read the last persisted background observation; this GET never starts synchronization. */
 	async getHistorySync(taskId: number): Promise<IngestionHistorySyncDTO> {
 		return api.get({ url: `/ingestion/tasks/${taskId}/history-sync` });

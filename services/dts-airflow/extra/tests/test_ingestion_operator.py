@@ -13,8 +13,10 @@ MODULE_PATH = Path(__file__).resolve().parents[1] / "dts_runtime" / "ingestion_o
 
 
 class FakeDockerOperator:
-    def __init__(self, task_id="writer", **kwargs):
+    def __init__(self, task_id="writer", image="dts-addax:6.0.8", **kwargs):
         self.task_id = task_id
+        self.image = image
+        self.force_pull = True
         self.container = None
         self.cli = mock.Mock()
         self.log = logging.getLogger("ingestion-test")
@@ -62,6 +64,7 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         self.manifest = {
             "schemaVersion": 1, "dagId": "dag1", "runId": "run1",
             "nonce": "c" * 32, "writerTaskIds": ["writer"], "requiresCommitRecovery": False,
+            "runtimeImageContractVersion": 1, "runtimeImageRef": "dts-addax:6.0.8",
         }
         self.control_dir = self.module.control_directory(self.root / "ingest.py", "dag1", "run1")
         self.control_dir.mkdir(parents=True)
@@ -72,7 +75,14 @@ class RuntimeStopProtocolTest(unittest.TestCase):
             "dag_run": SimpleNamespace(conf={"dts_stop_protocol": 1}),
         }
         self.operator = self.module.DtsIngestionDockerOperator(task_id="writer")
-        self.operator.cli.inspect_container.return_value = {"State": {"Running": False, "Restarting": False}}
+        self.image_id = "sha256:" + "b" * 64
+        self.image_metadata = {"Id": self.image_id, "Config": {"Labels": {
+            "org.opencontainers.image.revision": "d" * 40,
+            self.module.IMAGE_CONTRACT_LABEL: "1",
+        }}}
+        self.operator.cli.inspect_image.return_value = self.image_metadata
+        self.operator.cli.inspect_container.return_value = {"Image": self.image_id,
+                                                           "State": {"Running": False, "Restarting": False}}
 
     def starts(self):
         return list(self.control_dir.glob("start-*.json"))
@@ -93,6 +103,10 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         self.assertEqual(start["attemptId"], stop["attemptId"])
         self.assertEqual(stop["containerId"], "a" * 64)
         self.assertEqual(stop["nonce"], self.manifest["nonce"])
+        self.assertEqual(start["imageId"], self.image_id)
+        self.assertEqual(stop["sourceRevision"], "d" * 40)
+        self.assertEqual(self.operator.image, self.image_id)
+        self.assertFalse(self.operator.force_pull)
 
     def test_cancel_marker_prevents_new_container_and_records_not_started(self):
         (self.control_dir / "cancel.json").write_text(json.dumps(self.manifest))
@@ -120,15 +134,15 @@ class RuntimeStopProtocolTest(unittest.TestCase):
     def test_live_or_restarting_container_never_gets_stop_proof(self):
         for state in [{"Running": True, "Restarting": False}, {"Running": False, "Restarting": True}, {}]:
             with self.subTest(state=state):
-                self.operator.cli.inspect_container.return_value = {"State": state}
+                self.operator.cli.inspect_container.return_value = {"Image": self.image_id, "State": state}
                 self.operator.execute(self.context)
                 self.assertEqual(self.stops(), [])
 
     def test_kill_waits_for_docker_stop_then_confirms_exact_container(self):
-        self.operator.cli.inspect_container.return_value = {"State": {"Running": True, "Restarting": False}}
+        self.operator.cli.inspect_container.return_value = {"Image": self.image_id, "State": {"Running": True, "Restarting": False}}
         self.operator.execute(self.context)
         self.assertEqual(self.stops(), [])
-        self.operator.cli.inspect_container.return_value = {"State": {"Running": False, "Restarting": False}}
+        self.operator.cli.inspect_container.return_value = {"Image": self.image_id, "State": {"Running": False, "Restarting": False}}
         self.operator.on_kill()
         self.operator.cli.stop.assert_called_once_with("a" * 64)
         self.assertEqual(len(self.stops()), 1)
@@ -152,7 +166,7 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         self.assertEqual(self.stops(), [])
 
     def test_failed_docker_stop_does_not_create_stop_receipt(self):
-        self.operator.cli.inspect_container.return_value = {"State": {"Running": True, "Restarting": False}}
+        self.operator.cli.inspect_container.return_value = {"Image": self.image_id, "State": {"Running": True, "Restarting": False}}
         self.operator.execute(self.context)
         self.operator.cli.stop.side_effect = self.module.APIError("unavailable")
         with self.assertRaises(self.module.APIError):
@@ -190,11 +204,12 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "RUNTIME_CONTROL_PATH"):
             self.module.control_directory(alias / "dag.py", "dag1", "run1")
 
-    def test_unenrolled_scheduled_run_preserves_existing_runtime_without_claiming_proof(self):
+    def test_unenrolled_scheduled_run_is_rejected_before_starting_a_writer(self):
         (self.control_dir / "manifest.json").unlink()
         self.context["dag_run"].conf = {}
-        self.assertEqual(self.operator.execute(self.context), "finished")
-        self.assertEqual(self.operator.base_calls, 1)
+        with self.assertRaisesRegex(ValueError, "INGESTION_RUNTIME_CONTROL_REQUIRED"):
+            self.operator.execute(self.context)
+        self.assertEqual(self.operator.base_calls, 0)
         self.assertEqual(self.starts(), [])
         self.assertEqual(self.stops(), [])
 
@@ -235,6 +250,49 @@ class RuntimeStopProtocolTest(unittest.TestCase):
             self.operator.execute(self.context)
         self.assertEqual(self.operator.base_calls, 0)
         self.assertEqual(self.stops(), [])
+
+    def test_retagging_does_not_change_the_image_used_by_another_attempt(self):
+        self.operator.execute(self.context)
+        self.operator.cli.inspect_image.reset_mock()
+        changed = {"Id": "sha256:" + "e" * 64, "Config": {"Labels": {
+            self.module.IMAGE_CONTRACT_LABEL: "1", "org.opencontainers.image.revision": "f" * 40}}}
+        self.operator.cli.inspect_image.side_effect = lambda ref: self.image_metadata if ref == self.image_id else changed
+        self.operator.execute(self.context)
+        self.operator.cli.inspect_image.assert_called_once_with(self.image_id)
+        self.assertEqual(self.operator.image, self.image_id)
+        self.assertEqual({json.loads(p.read_text())["imageId"] for p in self.starts()}, {self.image_id})
+
+    def test_old_or_unattributed_images_are_rejected_before_launch(self):
+        for labels in [{}, {self.module.IMAGE_CONTRACT_LABEL: "1"},
+                       {self.module.IMAGE_CONTRACT_LABEL: "0", "org.opencontainers.image.revision": "d" * 40}]:
+            with self.subTest(labels=labels):
+                self.operator.cli.inspect_image.return_value = {"Id": self.image_id, "Config": {"Labels": labels}}
+                with self.assertRaisesRegex(ValueError, "INGESTION_RUNTIME_IMAGE_UNVERIFIED"):
+                    self.operator.execute(self.context)
+                self.assertEqual(self.operator.base_calls, 0)
+                self.assertEqual(self.starts(), [])
+
+    def test_an_image_override_cannot_replace_the_declared_execution_image(self):
+        self.operator._image_ref = "other:1"
+        with self.assertRaisesRegex(ValueError, "INGESTION_RUNTIME_IMAGE_CONTRACT_REQUIRED"):
+            self.operator.execute(self.context)
+        self.operator.cli.inspect_image.assert_not_called()
+        self.assertEqual(self.operator.base_calls, 0)
+
+    def test_container_from_another_image_cannot_supply_stop_proof(self):
+        self.operator.cli.inspect_container.return_value = {
+            "Image": "sha256:" + "e" * 64, "State": {"Running": False, "Restarting": False}}
+        self.assertEqual(self.operator.execute(self.context), "finished")
+        self.assertEqual(self.stops(), [])
+
+    def test_a_bound_image_identity_cannot_be_replaced_by_another_source_revision(self):
+        self.operator.execute(self.context)
+        image = json.loads((self.control_dir / "image.json").read_text())
+        image["sourceRevision"] = "e" * 40
+        (self.control_dir / "image.json").write_text(json.dumps(image))
+        with self.assertRaisesRegex(ValueError, "INGESTION_RUNTIME_IMAGE_IDENTITY"):
+            self.operator.execute(self.context)
+        self.assertEqual(self.operator.base_calls, 1)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 package com.yuzhi.dts.ingestion.web.rest;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -1028,19 +1029,10 @@ class IngestionTaskResourceTest {
     }
 
     @Test
-    void rebuildApiDags_returnsMigrationSummary() throws Exception {
-        when(ingestionTaskService.rebuildApiDags()).thenReturn(
-            Map.of("total", 3, "migrated", 1, "skipped", 2, "failed", 0)
-        );
-
-        mockMvc.perform(post("/api/ingestion/tasks/dags/rebuild-api"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.total").value(3))
-            .andExpect(jsonPath("$.migrated").value(1))
-            .andExpect(jsonPath("$.skipped").value(2))
-            .andExpect(jsonPath("$.failed").value(0));
-
-        verify(ingestionTaskService).rebuildApiDags();
+    void retiredDagRebuildRoutesCannotStartLegacyFlows() throws Exception {
+        mockMvc.perform(post("/api/ingestion/tasks/dags/rebuild-api")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/ingestion/tasks/1/dag/rebuild")).andExpect(status().isNotFound());
+        verifyNoInteractions(ingestionTaskService);
     }
 
     @Test

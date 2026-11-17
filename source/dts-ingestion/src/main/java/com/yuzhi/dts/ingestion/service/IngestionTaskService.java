@@ -68,7 +68,6 @@ import org.springframework.util.StringUtils;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -854,88 +853,6 @@ public class IngestionTaskService {
         }
     }
 
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public IngestionExecutionDTO registerScheduledExecution(
-        Long taskId,
-        Long revisionId,
-        String configChecksum,
-        String airflowDagId,
-        String airflowRunId
-    ) {
-        ExactRevisionContext exactRevision = new ExactRevisionContext(revisionId, configChecksum, airflowDagId, airflowRunId);
-        validateExactRevisionContext(exactRevision);
-        try {
-            IngestionExecutionDTO registered = inRequiresNewTransaction(() -> {
-                Optional<IngestionExecution> existing = executionRepository.findFirstByTaskIdAndAirflowDagIdAndExecutionId(
-                    taskId,
-                    airflowDagId,
-                    airflowRunId
-                );
-                if (existing.isPresent()) {
-                    return toExactExistingExecution(existing.orElseThrow(), exactRevision);
-                }
-
-                IngestionTask canonicalTask = loadScheduledRegistrationTask(taskId);
-                IngestionTask runtimeTask = materializeExactRevisionTask(canonicalTask, exactRevision);
-                if (isApiSourceTask(runtimeTask)) {
-                    throw new IllegalArgumentException("API source DAGs must use the internal execution endpoint");
-                }
-
-                IngestionExecution execution = new IngestionExecution();
-                execution.setTask(canonicalTask);
-                execution.setExecutionId(airflowRunId);
-                execution.setAirflowDagId(airflowDagId);
-                execution.setBatchId(resolveBatchId(taskId, airflowRunId));
-                execution.setStatus("running");
-                execution.setStartTime(Instant.now());
-                execution.setCreatedAt(Instant.now());
-                execution.setTriggerMode("SCHEDULED");
-                execution.setReplaceMode(resolveReplaceMode(runtimeTask, "SCHEDULED"));
-                IngestionExecutionLineageSnapshot.apply(execution, runtimeTask);
-                accessContractService.bindExactRevision(execution, canonicalTask, revisionId, configChecksum);
-                resourceAdmission.observe(execution, runtimeTask);
-                execution = executionRepository.saveAndFlush(execution);
-
-                canonicalTask.setLastExecutionStatus("running");
-                canonicalTask.setLastExecutedAt(execution.getStartTime());
-                taskRepository.save(canonicalTask);
-                return executionMapper.toDto(execution);
-            });
-            if (registered == null) {
-                throw new IllegalStateException("Scheduled execution registration transaction returned no result");
-            }
-            return registered;
-        } catch (DataIntegrityViolationException duplicate) {
-            return inRequiresNewTransaction(() -> executionRepository
-                .findFirstByTaskIdAndAirflowDagIdAndExecutionId(taskId, airflowDagId, airflowRunId)
-                .map(existing -> toExactExistingExecution(existing, exactRevision))
-                .orElseThrow(() -> duplicate));
-        }
-    }
-
-    /** Scheduled model refreshes use a job generated from this execution's sealed revision. */
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public String scheduledModelRefreshJob(Long executionId) throws Exception {
-        TriggerPreparationWork work = txTemplate.execute(tx -> {
-            var execution = executionRepository.findByIdForUpdate(executionId)
-                .orElseThrow(() -> new IllegalStateException("Scheduled execution not found"));
-            var task = accessContractService.materializeExecutionTask(execution.getTask(), execution.getTaskRevisionId());
-            if (!"running".equalsIgnoreCase(execution.getStatus()))
-                throw new IllegalStateException("MODEL_REFRESH_EXECUTION_NOT_RUNNING");
-            resourceAdmission.requireScheduledSlot(execution, task);
-            return new TriggerPreparationWork(task, execution);
-        });
-        IngestionTask task = work.task();
-        IngestionExecution execution = work.execution();
-        if (!com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task)
-            || !"full_refresh".equalsIgnoreCase(task.getSyncMode())) return null;
-        var source = resolveSource(task, null);
-        targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
-        atomicModelRefresh.prepare(task, execution);
-        var prepared = prepareExecutionAddaxJob(task, source, null, buildExecutionRuntimeContext(task, execution), execution);
-        return addaxJobService.toContainerJobPath(prepared.getAddaxJobPath());
-    }
-
     public IngestionTaskDTO validateAsyncExecutionRequest(Long taskId) {
         return taskMapper.toDto(loadExecutableTask(taskId));
     }
@@ -1549,9 +1466,6 @@ public class IngestionTaskService {
         if (!"FAILED_ONLY".equals(execution.getTriggerMode()) || execution.getParentExecutionId() == null) return;
         IngestionExecution parent = executionRepository.findById(execution.getParentExecutionId())
             .orElseThrow(() -> new IllegalStateException("失败重试的原执行记录不存在"));
-        if (!java.util.Objects.equals(parent.getTaskRevisionId(), execution.getTaskRevisionId())) {
-            throw new IllegalStateException("接入配置版本已变化，请明确选择整批重跑");
-        }
         JsonNode mappings = task.getTableMapping();
         if (mappings == null || !mappings.isArray() || mappings.isEmpty() ||
             !StringUtils.hasText(parent.getAirflowDagId()) || !StringUtils.hasText(parent.getExecutionId())) {
@@ -1654,32 +1568,6 @@ public class IngestionTaskService {
         }
         if ("recreate_existing".equals(landingMode) || "create_new".equals(landingMode)) {
             auditMeta.put("destructive", true);
-        }
-    }
-
-    private void executeApiIngestionPlan(
-        IngestionTask task,
-        IngestionExecution execution,
-        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source
-    ) {
-        execution.setExecutionId("api-" + UUID.randomUUID().toString().substring(0, 8));
-        execution.setStatus("running");
-        executionRepository.save(execution);
-
-        ApiIngestionResult result = runApiIngestionPlan(task, execution, source);
-
-        execution.setStatus("success");
-        execution.setEndTime(Instant.now());
-        markPostIngestionQualityPending(execution);
-        if (result.rowsRead() != null) {
-            execution.setRowsRead(result.rowsRead());
-        }
-        if (result.rowsWritten() != null) {
-            execution.setRowsWritten(result.rowsWritten());
-        }
-        executionRepository.save(execution);
-        if (rollbackRecoveryService != null) {
-            rollbackRecoveryService.recordSuccessfulRevalidation(task, execution);
         }
     }
 
@@ -2091,6 +1979,10 @@ public class IngestionTaskService {
         }
         IngestionExecution execution = validated.execution();
         String mode = validated.mode();
+        if ("FAILED_ONLY".equals(mode)
+            && !java.util.Objects.equals(execution.getTaskRevisionId(), accessContractService.requireActiveRevision(task).getId())) {
+            throw new IllegalStateException("INGESTION_RETRY_REVISION_CHANGED：接入配置版本已变化，请明确选择按当前配置整批重跑");
+        }
         String previousStatus = toText(execution.getStatus());
         String previousError = toText(execution.getErrorMessage());
         String previousCategory = StringUtils.hasText(execution.getFailureCategory())
@@ -2147,20 +2039,6 @@ public class IngestionTaskService {
         if (activeExecutions >= policy.maxConcurrentRuns() && !"QUEUE".equalsIgnoreCase(policy.rejectPolicy())) {
             throw new IllegalStateException("任务并发已达上限(" + policy.maxConcurrentRuns() + ")，请等待已有执行完成");
         }
-        return task;
-    }
-
-    /**
-     * Validates the immutable task contract for an Airflow run that has already
-     * started. Registration must not apply launch-time window/concurrency gates:
-     * the database uniqueness constraint arbitrates duplicate callbacks, and the
-     * committed winner is returned after a conflict.
-     */
-    private IngestionTask loadScheduledRegistrationTask(Long taskId) {
-        IngestionTask task = taskRepository.findByIdForUpdate(taskId)
-            .orElseThrow(() -> new IllegalArgumentException("Task not found: " + taskId));
-        requireSecretMigrationReady(taskId);
-        requireActiveProductionTask(task);
         return task;
     }
 
@@ -2428,7 +2306,7 @@ public class IngestionTaskService {
         String originalSchedule = task.getSyncSchedule();
         task.setSyncSchedule(null);
         try {
-            String dagId = airflowDagService.rebuildDagForTask(task, perTableJobs);
+            String dagId = airflowDagService.createExecutionDag(task, perTableJobs);
             if (!StringUtils.hasText(dagId)) {
                 throw new IllegalStateException("Execution DAG generation failed");
             }
@@ -2447,132 +2325,6 @@ public class IngestionTaskService {
             runtimeArtifacts.capture(execution.getId(), execution.getPreparationClaimId(), files);
         } catch (java.io.IOException failure) {
             throw new IllegalStateException("RUNTIME_ARTIFACT_CAPTURE_FAILED", failure);
-        }
-    }
-
-    private IngestionTask ensureAddaxJobExists(IngestionTask task) {
-        return ensureAddaxJobExists(task, null, null);
-    }
-
-    private IngestionTask ensureAddaxJobExists(
-        IngestionTask task,
-        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource
-    ) {
-        return ensureAddaxJobExists(task, resolvedSource, null);
-    }
-
-    private IngestionTask ensureAddaxJobExists(
-        IngestionTask task,
-        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource,
-        Map<String, Object> runtimeReaderOverrides
-    ) {
-        return ensureAddaxJobExists(task, resolvedSource, runtimeReaderOverrides, null);
-    }
-
-    private IngestionTask ensureAddaxJobExists(
-        IngestionTask task,
-        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource,
-        Map<String, Object> runtimeReaderOverrides,
-        Map<String, Object> runtimeContext
-    ) {
-        if (task == null) {
-            return task;
-        }
-        // API tasks don't use Addax; their execution is encoded directly in a PythonOperator-based DAG.
-        // Skip Addax job generation entirely so we don't write malformed JSON for httpreader.
-        if (isApiSourceTask(task)) {
-            if (StringUtils.hasText(task.getAddaxJobPath())) {
-                task.setAddaxJobPath(null);
-                task = taskRepository.save(task);
-            }
-            return task;
-        }
-        if (resolvedSource != null || task.getSourceDataSourceId() != null) {
-            return rebuildAddaxJob(task, resolvedSource, runtimeReaderOverrides, runtimeContext);
-        }
-        // File source tasks always rebuild to ensure preSql CREATE TABLE and
-        // explicit writer columns are up-to-date with current file metadata.
-        if (isFileSourceType(task.getSourceType())) {
-            return rebuildAddaxJob(task, null, runtimeReaderOverrides, runtimeContext);
-        }
-        String jobPath = task.getAddaxJobPath();
-        if (StringUtils.hasText(jobPath)) {
-            Path path = Paths.get(jobPath);
-            if (Files.exists(path)
-                && !addaxJobService.needsJobRebuild(task)
-                && !addaxJobService.isJobConfigMalformed(path)) {
-                return task;
-            }
-        }
-        return rebuildAddaxJob(task, null, runtimeReaderOverrides, runtimeContext);
-    }
-
-    private IngestionTask rebuildAddaxJob(
-        IngestionTask task,
-        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource
-    ) {
-        return rebuildAddaxJob(task, resolvedSource, null);
-    }
-
-    private IngestionTask rebuildAddaxJob(
-        IngestionTask task,
-        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource,
-        Map<String, Object> runtimeReaderOverrides
-    ) {
-        return rebuildAddaxJob(task, resolvedSource, runtimeReaderOverrides, null);
-    }
-
-    private IngestionTask rebuildAddaxJob(
-        IngestionTask task,
-        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource,
-        Map<String, Object> runtimeReaderOverrides,
-        Map<String, Object> runtimeContext
-    ) {
-        String operator = resolveOperator(task);
-        try {
-            com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source =
-                resolveSource(task, resolvedSource);
-            AddaxJobService.AddaxJobResult jobResult = source == null
-                ? addaxJobService.createJobFromTask(task, null, null, runtimeReaderOverrides, runtimeContext)
-                : addaxJobService.createJobFromTask(task, source.readerType(), source.readerConfig(), runtimeReaderOverrides, runtimeContext);
-            if (source != null && StringUtils.hasText(source.readerType())) {
-                task.setSourceType(source.readerType());
-            }
-            task.setAddaxJobPath(jobResult.jobPath());
-            IngestionTask saved = taskRepository.save(task);
-            auditService.auditAction(
-                "INGESTION_TASK_JOB_REBUILD",
-                AuditStage.SUCCESS,
-                task.getName(),
-                Map.of(
-                    "summary",
-                    "重建 Addax 作业",
-                    "taskId",
-                    task.getId(),
-                    "jobPath",
-                    jobResult.jobPath(),
-                    "operator",
-                    operator
-                )
-            );
-            return saved;
-        } catch (Exception ex) {
-            auditService.auditAction(
-                "INGESTION_TASK_JOB_REBUILD",
-                AuditStage.FAIL,
-                task.getName(),
-                Map.of(
-                    "summary",
-                    "重建 Addax 作业失败",
-                    "taskId",
-                    task.getId(),
-                    "operator",
-                    operator,
-                    "error",
-                    ex.getMessage()
-                )
-            );
-            throw new IllegalStateException("Addax 作业文件缺失，重建失败: " + ex.getMessage(), ex);
         }
     }
 
@@ -3474,143 +3226,6 @@ public class IngestionTaskService {
         return result;
     }
 
-    public IngestionTaskDTO rebuildDag(Long taskId) {
-        IngestionTask task = taskRepository.findById(taskId)
-            .orElseThrow(() -> new IllegalArgumentException("Task not found: " + taskId));
-        requireActiveProductionTask(task);
-        if (!Boolean.TRUE.equals(task.getAirflowEnabled())) {
-            throw new IllegalStateException("未启用 Airflow 编排");
-        }
-        String dagId = airflowDagService.rebuildDagForTask(task);
-        if (!StringUtils.hasText(dagId)) {
-            throw new IllegalStateException("DAG 生成失败");
-        }
-        if (!dagId.equals(task.getAirflowDagId())) {
-            task.setAirflowDagId(dagId);
-        }
-        task = taskRepository.save(task);
-        dagPreheatService.preheatDag(dagId);
-        return taskMapper.toDto(task);
-    }
-
-    public Map<String, Object> rebuildApiDags() {
-        List<IngestionTask> tasks = taskRepository.findAll();
-        List<Map<String, Object>> items = new ArrayList<>();
-        int migrated = 0;
-        int skipped = 0;
-        int failed = 0;
-
-        for (IngestionTask task : tasks) {
-            if (task == null) {
-                skipped++;
-                items.add(apiDagMigrationItem(null, null, "skipped", "task is null", null));
-                continue;
-            }
-            Long taskId = task.getId();
-            String taskName = task.getName();
-            if (!ApiConnectorTypes.isApiSourceType(task.getSourceType())) {
-                skipped++;
-                items.add(apiDagMigrationItem(taskId, taskName, "skipped", "not api source", null));
-                continue;
-            }
-            if (!statusEquals(task.getStatus(), "active")) {
-                skipped++;
-                items.add(apiDagMigrationItem(taskId, taskName, "skipped", "task not active", null));
-                continue;
-            }
-            if (Boolean.FALSE.equals(task.getAirflowEnabled())) {
-                skipped++;
-                items.add(apiDagMigrationItem(taskId, taskName, "skipped", "airflow disabled", null));
-                continue;
-            }
-            try {
-                classificationSealGuard.requireProductionSeal(task);
-                String dagId = airflowDagService.rebuildDagForTask(task);
-                if (!StringUtils.hasText(dagId)) {
-                    throw new IllegalStateException("DAG 生成失败");
-                }
-                if (!dagId.equals(task.getAirflowDagId())) {
-                    task.setAirflowDagId(dagId);
-                }
-                taskRepository.save(task);
-                dagPreheatService.preheatDag(dagId);
-                migrated++;
-                items.add(apiDagMigrationItem(taskId, taskName, "migrated", null, dagId));
-            } catch (Exception ex) {
-                failed++;
-                items.add(apiDagMigrationItem(taskId, taskName, "failed", trimMessage(ex.getMessage()), task.getAirflowDagId()));
-            }
-        }
-
-        Map<String, Object> summary = new LinkedHashMap<>();
-        summary.put("total", tasks.size());
-        summary.put("migrated", migrated);
-        summary.put("skipped", skipped);
-        summary.put("failed", failed);
-        summary.put("items", List.copyOf(items));
-        return summary;
-    }
-
-    private Map<String, Object> apiDagMigrationItem(Long taskId, String taskName, String action, String reason, String dagId) {
-        Map<String, Object> item = new LinkedHashMap<>();
-        item.put("taskId", taskId);
-        item.put("taskName", taskName);
-        item.put("action", action);
-        if (StringUtils.hasText(reason)) {
-            item.put("reason", reason);
-        }
-        if (StringUtils.hasText(dagId)) {
-            item.put("dagId", dagId);
-        }
-        return item;
-    }
-
-    private String trimMessage(String message) {
-        if (!StringUtils.hasText(message)) {
-            return null;
-        }
-        String trimmed = message.trim();
-        return trimmed.length() > 300 ? trimmed.substring(0, 300) : trimmed;
-    }
-
-    private IngestionTask ensureAirflowDag(IngestionTask task) {
-        return ensureAirflowDag(task, false);
-    }
-
-    private IngestionTask ensureAirflowDag(IngestionTask task, boolean forceRebuild) {
-        if (task == null) {
-            return task;
-        }
-        if (!statusEquals(task.getStatus(), "active")) {
-            airflowDagService.deleteDagForTask(task);
-            if (StringUtils.hasText(task.getAirflowDagId())) {
-                task.setAirflowDagId(null);
-                return taskRepository.save(task);
-            }
-            return task;
-        }
-        classificationSealGuard.requireProductionSeal(task);
-        if (!isAirflowEnabled(task)) {
-            return task;
-        }
-        // Split multi-content-block job into per-table files so each Airflow operator
-        // runs Addax with a single content block (Addax only processes the first one).
-        java.util.List<AddaxJobService.PerTableJob> perTableJobs = isApiSourceTask(task)
-            ? List.of()
-            : addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath());
-        String dagId = forceRebuild
-            ? airflowDagService.rebuildDagForTask(task, perTableJobs)
-            : airflowDagService.ensureDagForTask(task, perTableJobs);
-        if (!StringUtils.hasText(dagId)) {
-            throw new IllegalStateException("DAG 生成失败，请检查 Airflow DAG 目录配置");
-        }
-        if (!dagId.equals(task.getAirflowDagId())) {
-            task.setAirflowDagId(dagId);
-            return taskRepository.save(task);
-        }
-        return task;
-    }
-
     private boolean isAirflowEnabled(IngestionTask task) {
         if (task == null) {
             return false;
@@ -3972,10 +3587,35 @@ public class IngestionTaskService {
             || !java.util.Objects.equals(before.getFieldClassifications(), current.getFieldClassifications());
     }
 
+    public IngestionTaskDTO setSchedulePaused(Long taskId, boolean paused) {
+        IngestionTask task = taskRepository.findByIdForUpdate(taskId)
+            .orElseThrow(() -> new IllegalArgumentException("任务不存在: " + taskId));
+        requireSecretMigrationReady(taskId);
+        if (!statusEquals(task.getStatus(), "active") && !statusEquals(task.getStatus(), "paused")) {
+            throw new IllegalStateException("TASK_SCHEDULE_STATE_INVALID");
+        }
+        if (!StringUtils.hasText(task.getAirflowDagId())) throw new IllegalStateException("TASK_SCHEDULE_DAG_MISSING");
+        String requestedStatus = paused ? "paused" : "active";
+        if (statusEquals(task.getStatus(), requestedStatus)) {
+            if (!paused) requireResumableSchedule(task);
+            return enrichTaskDto(taskMapper.toDto(task));
+        }
+        return transitionOperationalState(task, requestedStatus);
+    }
+
+    private void requireResumableSchedule(IngestionTask task) {
+        IngestionTaskRevision revision = accessContractService.requireActiveRevision(task);
+        if (!Integer.valueOf(1).equals(revision.getRuntimeDispatchVersion())
+            || !StringUtils.hasText(revision.getPublishedDagPath())
+            || !Files.isRegularFile(Path.of(revision.getPublishedDagPath()), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalStateException("INGESTION_SCHEDULE_READMISSION_REQUIRED：调度版本尚未迁移或文件缺失，请重新准入后启用");
+        }
+    }
+
     private IngestionTaskDTO transitionOperationalState(IngestionTask task, String requestedStatus) {
         if (statusEquals(task.getStatus(), "active") && statusEquals(requestedStatus, "paused")) {
             if (StringUtils.hasText(task.getAirflowDagId())) {
-                airflowDagService.deleteDagForTask(task);
+                airflowDagService.setDagPausedStrict(task.getAirflowDagId(), true);
             }
             task.setStatus("paused");
             IngestionTask saved = taskRepository.save(task);
@@ -3983,12 +3623,12 @@ public class IngestionTaskService {
         }
         if (statusEquals(task.getStatus(), "paused") && statusEquals(requestedStatus, "active")) {
             classificationSealGuard.requireProductionSeal(task);
+            if (StringUtils.hasText(task.getAirflowDagId())) {
+                requireResumableSchedule(task);
+                airflowDagService.setDagPausedStrict(task.getAirflowDagId(), false);
+            }
             task.setStatus("active");
             IngestionTask saved = taskRepository.save(task);
-            saved = ensureAirflowDag(saved, true);
-            if (StringUtils.hasText(saved.getAirflowDagId())) {
-                dagPreheatService.preheatDag(saved.getAirflowDagId());
-            }
             return enrichTaskDto(taskMapper.toDto(saved));
         }
         throw new IllegalStateException(

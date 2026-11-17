@@ -19,6 +19,7 @@ from docker.errors import APIError, NotFound
 
 
 MAX_RECORD_BYTES = 65536
+IMAGE_CONTRACT_LABEL = "com.yuzhi.dts.ingestion.runtime-contract"
 
 
 def _checked_path(path):
@@ -89,7 +90,38 @@ class RunControl:
                 or re.fullmatch("[0-9a-f]{32}", self.manifest["nonce"]) is None):
             raise ValueError("RUNTIME_CONTROL_IDENTITY")
 
-    def start(self, task_id, map_index, try_number):
+    def bind_image(self, client, reference):
+        if (self.manifest.get("runtimeImageContractVersion") != 1
+                or reference != self.manifest.get("runtimeImageRef")):
+            raise ValueError("INGESTION_RUNTIME_IMAGE_CONTRACT_REQUIRED")
+        path = self.directory / "image.json"
+        try:
+            identity = _read_record(path)
+        except FileNotFoundError:
+            identity = self._image_identity(client.inspect_image(reference), reference)
+            _write_once(path, identity)
+        if (identity.get("nonce") != self.manifest["nonce"]
+                or identity.get("imageRef") != reference
+                or not isinstance(identity.get("imageId"), str)
+                or re.fullmatch(r"sha256:[0-9a-f]{64}", identity["imageId"]) is None):
+            raise ValueError("INGESTION_RUNTIME_IMAGE_IDENTITY")
+        if self._image_identity(client.inspect_image(identity["imageId"]), reference) != identity:
+            raise ValueError("INGESTION_RUNTIME_IMAGE_IDENTITY")
+        return identity
+
+    def _image_identity(self, inspected, reference):
+        labels = (inspected.get("Config") or {}).get("Labels") or {}
+        revision = labels.get("org.opencontainers.image.revision", "")
+        image_id = inspected.get("Id", "")
+        if (labels.get(IMAGE_CONTRACT_LABEL) != "1"
+                or not isinstance(revision, str) or not isinstance(image_id, str)
+                or re.fullmatch(r"[0-9a-f]{40,64}", revision) is None
+                or re.fullmatch(r"sha256:[0-9a-f]{64}", image_id) is None):
+            raise ValueError("INGESTION_RUNTIME_IMAGE_UNVERIFIED")
+        return {"schemaVersion": 1, "nonce": self.manifest["nonce"], "imageRef": reference,
+                "imageId": image_id, "sourceRevision": revision}
+
+    def start(self, task_id, map_index, try_number, image):
         attempt = {
             "schemaVersion": 1,
             "nonce": self.manifest["nonce"],
@@ -97,6 +129,8 @@ class RunControl:
             "taskId": task_id,
             "mapIndex": map_index,
             "tryNumber": try_number,
+            "imageId": image["imageId"],
+            "sourceRevision": image["sourceRevision"],
         }
         _write_once(self.directory / ("start-" + attempt["attemptId"] + ".json"), attempt)
         return attempt
@@ -125,23 +159,24 @@ class DtsIngestionDockerOperator(DockerOperator):
         super().__init__(**kwargs)
         self._run_control = None
         self._attempt = None
+        self._image_ref = self.image
 
     def execute(self, context):
         dag = context["dag"]
         run_id = context["run_id"]
         directory = control_directory(dag.fileloc, dag.dag_id, run_id)
         dag_run = context.get("dag_run")
-        required = bool(dag_run and (dag_run.conf or {}).get("dts_stop_protocol") == 1)
-        if not required and not os.path.lexists(str(directory / "manifest.json")):
-            # Existing scheduled/API/file flows have not enrolled in this protocol.
-            # Their backend execution has no snapshot and cannot claim a stop proof.
-            self._run_control = None
-            self._attempt = None
-            return super().execute(context)
+        if not dag_run or (dag_run.conf or {}).get("dts_stop_protocol") != 1:
+            raise ValueError("INGESTION_RUNTIME_CONTROL_REQUIRED")
         control = RunControl(directory, dag.dag_id, run_id, self.task_id)
         self._run_control = control
+        image = control.bind_image(self.cli, self._image_ref)
+        self.image = image["imageId"]
+        self.force_pull = False
+        self.log.info("INGESTION_RUNTIME_IMAGE_BOUND image_ref=%s image_id=%s source_revision=%s",
+                      image["imageRef"], image["imageId"], image["sourceRevision"])
         task_instance = context["ti"]
-        self._attempt = control.start(self.task_id, task_instance.map_index, task_instance.try_number)
+        self._attempt = control.start(self.task_id, task_instance.map_index, task_instance.try_number, image)
         if control.cancelled():
             control.write_stop(self._attempt, "not_started")
             raise RuntimeError("INGESTION_CANCEL_REQUESTED")
@@ -166,6 +201,8 @@ class DtsIngestionDockerOperator(DockerOperator):
             except NotFound:
                 stopped = True  # This exact known container has been removed.
             else:
+                if inspected.get("Image") != self._attempt["imageId"]:
+                    raise ValueError("INGESTION_RUNTIME_IMAGE_IDENTITY")
                 state = inspected.get("State", {})
                 stopped = state.get("Running") is False and state.get("Restarting") is False
             if stopped:

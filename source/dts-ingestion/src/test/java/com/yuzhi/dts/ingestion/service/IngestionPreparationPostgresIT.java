@@ -110,7 +110,7 @@ class IngestionPreparationPostgresIT {
         when(addax.createJobFromTask(any(), any(), any(), any(), any())).thenReturn(
             new AddaxJobService.AddaxJobResult("prepared", "/task-owned/job.json", Map.of()));
         when(addax.toContainerJobPath(any())).thenReturn("/opt/addax/job.json");
-        when(dags.rebuildDagForTask(any(), any())).thenAnswer(call -> call.<IngestionTask>getArgument(0).getAirflowDagId());
+        when(dags.createExecutionDag(any(), any())).thenAnswer(call -> call.<IngestionTask>getArgument(0).getAirflowDagId());
         workers = new CopyOnWriteArrayList<>();
         transactionObservations = new ArrayList<>();
         triggerCount = 0;

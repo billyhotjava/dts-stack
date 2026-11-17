@@ -408,7 +408,7 @@ class IngestionTaskFullRefreshExecutionTest {
         when(taskRepository.findById(103L)).thenReturn(Optional.of(task));
         when(airflowAdapter.isEnabled()).thenReturn(true);
         when(addaxJobService.splitJobIntoPerTableFiles(any())).thenReturn(List.of());
-        when(airflowDagService.rebuildDagForTask(any(), any())).thenReturn("task_test");
+        when(airflowDagService.createExecutionDag(any(), any())).thenReturn("task_test");
         when(addaxJobService.toContainerJobPath(any())).thenReturn(null);
 
         // Phase 1 succeeds (returns "preparing" execution)

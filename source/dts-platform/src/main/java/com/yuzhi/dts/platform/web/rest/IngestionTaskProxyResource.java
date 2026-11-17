@@ -766,13 +766,6 @@ public class IngestionTaskProxyResource {
         return buildAsyncProxyResponse(response);
     }
 
-    @PostMapping("/tasks/{id}/dag/rebuild")
-    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
-    public ResponseEntity<ApiResponse<Map<String, Object>>> rebuildDag(@PathVariable("id") Long id) {
-        accessDecisionService.requireTaskAccess(id, true);
-        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.rebuildDag(id)));
-    }
-
     @GetMapping("/tasks/{id}/executions")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Map<String, Object>>> listExecutions(

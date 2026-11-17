@@ -36,14 +36,12 @@ public class AirflowDagService {
     private static final Logger LOG = LoggerFactory.getLogger(AirflowDagService.class);
     private static final Pattern NON_SAFE = Pattern.compile("[^a-z0-9_]+");
     private static final Pattern SAFE_DAG_ID = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}");
-    private static final String TABLE_PLACEHOLDER = "${table}";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final AirflowProperties properties;
     private final AddaxProperties addaxProperties;
     private final IngestionSettingsService settingsService;
     private final AirflowClient airflowClient;
-    private final org.springframework.core.env.Environment springEnv;
     private final ApiProperties apiProperties;
 
     /** A DAG rendered outside Airflow's *.py discovery surface until admission commits. */
@@ -53,10 +51,9 @@ public class AirflowDagService {
         AirflowProperties properties,
         AddaxProperties addaxProperties,
         IngestionSettingsService settingsService,
-        AirflowClient airflowClient,
-        org.springframework.core.env.Environment springEnv
+        AirflowClient airflowClient
     ) {
-        this(properties, addaxProperties, settingsService, airflowClient, springEnv, new ApiProperties());
+        this(properties, addaxProperties, settingsService, airflowClient, new ApiProperties());
     }
 
     @Autowired
@@ -65,35 +62,21 @@ public class AirflowDagService {
         AddaxProperties addaxProperties,
         IngestionSettingsService settingsService,
         AirflowClient airflowClient,
-        org.springframework.core.env.Environment springEnv,
         ApiProperties apiProperties
     ) {
         this.properties = properties;
         this.addaxProperties = addaxProperties;
         this.settingsService = settingsService;
         this.airflowClient = airflowClient;
-        this.springEnv = springEnv;
-        this.apiProperties = apiProperties == null ? new ApiProperties() : apiProperties;
+        this.apiProperties = apiProperties;
     }
 
-    public String ensureDagForTask(IngestionTask task) {
-        return ensureDagForTask(task, null, false);
-    }
-
-    public String ensureDagForTask(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs) {
-        return ensureDagForTask(task, perTableJobs, false);
-    }
-
-    public String rebuildDagForTask(IngestionTask task) {
-        return ensureDagForTask(task, null, true);
-    }
-
-    public String rebuildDagForTask(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs) {
-        return ensureDagForTask(task, perTableJobs, true);
-    }
-
-    public StagedDag stageDagForTask(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs) {
-        return stageDagForTask(task, perTableJobs, null, null);
+    /** Writes only the one-off writer DAG of a persisted execution; scheduled plans use sealed staging. */
+    public String createExecutionDag(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs) {
+        if (task == null || com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes.isApiSourceType(task.getSourceType())) {
+            throw new IllegalArgumentException("INGESTION_WRITER_DAG_REQUIRED：API 采集只允许通过封存版本提交");
+        }
+        return ensureDagForTask(task, perTableJobs);
     }
 
     public StagedDag stageDagForTask(
@@ -104,6 +87,9 @@ public class AirflowDagService {
     ) {
         if (task == null) {
             throw new IllegalArgumentException("Ingestion task is required");
+        }
+        if (revisionId == null || revisionId <= 0 || !StringUtils.hasText(effectiveConfigChecksum)) {
+            throw new IllegalArgumentException("INGESTION_REVISION_REQUIRED：调度计划必须绑定封存修订和校验和");
         }
         String dagId = resolveDagId(task);
         if (revisionId != null) {
@@ -211,15 +197,13 @@ public class AirflowDagService {
         Long revisionId,
         String effectiveConfigChecksum
     ) {
-        boolean exactRevision = revisionId != null && StringUtils.hasText(effectiveConfigChecksum);
         // A real operator submits through the same bounded preparation path as a manual run.
         // Airflow on_execute_callback errors do not stop the underlying writer.
-        String source = exactRevision ? buildApiDagSource(dagId, task) : buildDagSource(dagId, task, perTableJobs);
+        String source = buildApiDagSource(dagId, task);
         source = source.replace("is_paused_upon_creation=False", "is_paused_upon_creation=True");
         if (!source.contains("is_paused_upon_creation=")) {
             source = source.replace("    catchup=False,", "    catchup=False,\n    is_paused_upon_creation=True,");
         }
-        if (!exactRevision) return source;
         source = source.replace(
             "INGESTION_BASE_URL =",
             "INGESTION_REVISION_ID = " + revisionId + "\n" +
@@ -283,78 +267,28 @@ public class AirflowDagService {
         return resolveTaskId(task);
     }
 
-    private String ensureDagForTask(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs, boolean force) {
-        if (task == null) {
-            return null;
-        }
+    private String ensureDagForTask(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs) {
         String dagId = resolveDagId(task);
-        String previousDagId = resolveOwnedPreviousDagId(task);
         Path dagDir = resolveDagDir(task);
-        Path baseDir = resolveDagsBasePath();
-        if (dagDir == null) {
-            LOG.warn("[airflow] dagsDir not configured, skip DAG file generation for dagId={}", dagId);
-            return null;
-        }
-        try {
-            if (Files.exists(dagDir) && !Files.isDirectory(dagDir)) {
-                throw new IOException("dagsDir is not a directory");
-            }
-            Files.createDirectories(dagDir);
-        } catch (IOException ex) {
-            LOG.warn("[airflow] failed to create dagsDir {}: {}", dagDir, ex.getMessage());
-            if (baseDir != null && !baseDir.equals(dagDir)) {
-                try {
-                    if (Files.exists(baseDir) && !Files.isDirectory(baseDir)) {
-                        throw new IOException("fallback dagsDir is not a directory");
-                    }
-                    Files.createDirectories(baseDir);
-                    dagDir = baseDir;
-                } catch (IOException inner) {
-                    LOG.warn("[airflow] failed to create fallback dagsDir {}: {}", baseDir, inner.getMessage());
-                    return null;
-                }
-            } else {
-                return null;
-            }
-        }
+        if (dagDir == null) throw new IllegalStateException("AIRFLOW_DAGS_DIRECTORY_REQUIRED");
         Path dagFile = resolveDagFile(dagDir, dagId);
         String content = buildDagSource(dagId, task, perTableJobs);
-        boolean written = false;
         try {
-            if (StringUtils.hasText(previousDagId) && !previousDagId.equals(dagId)) {
-                Path previousFile = resolveDagFile(dagDir, previousDagId);
-                try {
-                    if (Files.deleteIfExists(previousFile)) {
-                        LOG.info("[airflow] removed old dag file {}", previousFile);
-                    }
-                } catch (IOException ex) {
-                    LOG.warn("[airflow] failed to delete old dag file {}: {}", previousFile, ex.getMessage());
+            Files.createDirectories(dagDir);
+            try {
+                Files.writeString(dagFile, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
+            } catch (java.nio.file.FileAlreadyExistsException existing) {
+                // Recovery may reuse the exact writer DAG, but never replace an admitted plan or another build.
+                if (!Files.isRegularFile(dagFile, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                    || !Files.readString(dagFile).equals(content)) {
+                    throw new IllegalStateException("INGESTION_EXECUTION_DAG_CONFLICT：已有调度文件与本次执行不一致，请提交新的执行", existing);
                 }
             }
-            if (baseDir != null && !baseDir.equals(dagDir)) {
-                Path legacyFile = resolveDagFile(baseDir, dagId);
-                try {
-                    if (Files.deleteIfExists(legacyFile)) {
-                        LOG.info("[airflow] removed legacy dag file {}", legacyFile);
-                    }
-                } catch (IOException ex) {
-                    LOG.warn("[airflow] failed to delete legacy dag file {}: {}", legacyFile, ex.getMessage());
-                }
-            }
-            if (!force && Files.exists(dagFile)) {
-                String existing = Files.readString(dagFile);
-                if (existing.equals(content)) {
-                    return dagId;
-                }
-            }
-            Files.writeString(dagFile, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-            try { java.nio.file.Files.setPosixFilePermissions(dagFile, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--")); } catch (Exception ignored) {}
-            LOG.info("[airflow] {} dag file {}", force ? "rebuilt" : "ensured", dagFile);
-            written = true;
-        } catch (IOException ex) {
-            LOG.warn("[airflow] failed to write dag file {}: {}", dagFile, ex.getMessage());
+            Files.setPosixFilePermissions(dagFile, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--"));
+            return dagId;
+        } catch (IOException failure) {
+            throw new IllegalStateException("INGESTION_EXECUTION_DAG_WRITE_FAILED", failure);
         }
-        return written ? dagId : null;
     }
 
     private Path resolveDagDir(IngestionTask task) {
@@ -462,17 +396,6 @@ public class AirflowDagService {
         }
         String withoutPriorRevision = safeBase.replaceFirst("_revision_[0-9]+$", "");
         return requireSafeDagId(limitLength(withoutPriorRevision, 200 - suffix.length()) + suffix);
-    }
-
-    private String resolveOwnedPreviousDagId(IngestionTask task) {
-        if (task == null || !StringUtils.hasText(task.getAirflowDagId())) {
-            return null;
-        }
-        String previousDagId = requireSafeDagId(task.getAirflowDagId());
-        if (task.getId() == null) {
-            return previousDagId;
-        }
-        return previousDagId.endsWith("_task_" + task.getId()) ? previousDagId : null;
     }
 
     private String requireSafeDagId(String value) {
@@ -607,9 +530,6 @@ public class AirflowDagService {
         if (perTableJobs != null && perTableJobs.size() > 1) {
             return buildMultiTaskDagSource(dagId, task, perTableJobs);
         }
-        if (task != null && com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes.isApiSourceType(task.getSourceType())) {
-            return buildApiDagSource(dagId, task);
-        }
         String sourceTag = sanitizeTag(task == null ? null : task.getSourceType(), "source");
         String nameTag = sanitizeTag(task == null ? null : task.getName(), "ingestion");
         String addaxImage = escapePythonString(resolveAddaxImage());
@@ -623,58 +543,10 @@ public class AirflowDagService {
             "        on_failure_callback=make_openlineage_callback(\"FAIL\", LINEAGE_DATASETS),\n"
             : "";
 
-        // For file source tasks, add a PythonOperator pre-task to create the target table.
-        // Addax 6.0.8 validates table metadata during init (before preSql), so the table
-        // must exist before the Addax DockerOperator starts.
-        boolean fileSource = isFileSourceType(task);
-        String initTableBlock = "";
-        String dependencyBlock = "";
-        String extraImports = "";
-        JsonNode fileConfig = task == null ? null : task.getSourceConfig();
-        boolean managedFile = fileConfig != null && fileConfig.hasNonNull("_fileId")
-            && fileConfig.path("_fileLanding").isObject();
-        // Managed targets and stages were already provisioned by the backend under their physical binding.
-        if (fileSource && !managedFile) {
-            String createTableDdl = buildCreateTableDdl(task);
-            if (StringUtils.hasText(createTableDdl)) {
-                FileSourceDbInfo dbInfo = extractFileSourceDbInfo(task);
-                extraImports = "\nfrom airflow.operators.python import PythonOperator\nimport os\n";
-                // Security: password MUST be supplied via env var DTS_TARGET_DB_PASSWORD at runtime.
-                // No fallback string is embedded — KeyError fails the task fast if the env var is missing.
-                // Provision the env var via docker-compose service definition or Airflow Connections.
-                // host/port/dbname/user retain non-sensitive fallbacks for local debugging convenience.
-                initTableBlock = """
-
-    def _init_target_table():
-        import psycopg2
-        conn = psycopg2.connect(
-            host=os.getenv("DTS_TARGET_DB_HOST", "%s"),
-            port=int(os.getenv("DTS_TARGET_DB_PORT", "%d")),
-            dbname=os.getenv("DTS_TARGET_DB_NAME", "%s"),
-            user=os.getenv("DTS_TARGET_DB_USER", "%s"),
-            password=os.environ["DTS_TARGET_DB_PASSWORD"],
-        )
-        try:
-            cur = conn.cursor()
-            cur.execute(\"\"\"%s\"\"\")
-            conn.commit()
-        finally:
-            conn.close()
-
-    init_table = PythonOperator(
-        task_id="init_target_table",
-        python_callable=_init_target_table,
-    )
-
-""".formatted(
-                    escapePythonString(dbInfo.host),
-                    dbInfo.port,
-                    escapePythonString(dbInfo.dbname),
-                    escapePythonString(dbInfo.username),
-                    escapePythonString(createTableDdl)
-                );
-                dependencyBlock = "\n    init_table >> addax_run\n";
-            }
+        JsonNode fileConfig = task.getSourceConfig();
+        if (isFileSourceType(task) && (fileConfig == null || !fileConfig.hasNonNull("_fileId")
+            || (!fileConfig.path("_fileLanding").isObject() && !ModelTargetGuard.isBound(task)))) {
+            throw new IllegalStateException("INGESTION_MANAGED_FILE_REQUIRED：旧文件作业请重新上传文件并通过准入流程定义落地目标");
         }
 
         return """
@@ -690,8 +562,8 @@ public class AirflowDagService {
             from airflow.utils.template import literal
             from dts_runtime.ingestion_operator import DtsIngestionDockerOperator as DockerOperator
             from docker.types import Mount
-            %s
-            ADDAX_IMAGE = os.getenv("ADDAX_IMAGE", "%s")
+
+            ADDAX_IMAGE = "%s"
             ADDAX_JOB_DIR = os.getenv("ADDAX_JOB_DIR", "%s")
             ADDAX_LOG_DIR = os.getenv("ADDAX_LOG_DIR", "/opt/dts/logs/addax")
             ADDAX_DOCKER_NETWORK = os.getenv("ADDAX_DOCKER_NETWORK", "dts-core")
@@ -738,7 +610,6 @@ public class AirflowDagService {
                 tags=["addax", "etl", "ods", "%s", "%s"],
             ) as dag:
                 run_cmd = "{{ dag_run.conf.get('job_path', '%s') }}"
-            %s
                 addax_run = DockerOperator(
                     task_id="%s",
                     image=ADDAX_IMAGE,
@@ -764,11 +635,10 @@ public class AirflowDagService {
             %s
                     tty=False,
                 )
-            %s
-            """.formatted(extraImports, addaxImage, addaxJobDir, defaultJobPath, buildAddaxCredentialSupportBlock(), lineageSupport,
+            """.formatted(addaxImage, addaxJobDir, defaultJobPath, buildAddaxCredentialSupportBlock(), lineageSupport,
                 dagId, scheduleLiteral, nativeExecutionTimeoutSeconds(task), sourceTag, nameTag,
-                defaultJobPath, initTableBlock, taskId, lineageCallbacks, dependencyBlock)
-            + (StringUtils.hasText(initTableBlock) ? "" : runtimeControlMarker(List.of(taskId)));
+                defaultJobPath, taskId, lineageCallbacks)
+            + runtimeControlMarker(List.of(taskId));
     }
 
     /**
@@ -792,11 +662,13 @@ public class AirflowDagService {
             String prefix = "# DTS_RUNTIME_CONTROL_WRITERS=";
             String declaration = Files.readAllLines(dagFile).stream().filter(line -> line.startsWith(prefix))
                 .findFirst().orElse(null);
-            if (declaration == null) return null; // Legacy/API/untracked SQL DAGs have no stop-proof capability.
+            if (declaration == null) throw new IllegalStateException("INGESTION_RUNTIME_CONTROL_REQUIRED：作业未声明受控写入器，请重新准入");
             List<String> writers = JSON.readValue(declaration.substring(prefix.length()),
                 new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {});
             com.fasterxml.jackson.databind.node.ObjectNode snapshot = (com.fasterxml.jackson.databind.node.ObjectNode) new IngestionRuntimeControl().snapshot(dagFile, task.getAirflowDagId(), runId, writers);
             snapshot.put("requiresCommitRecovery", AtomicModelRefreshPlan.required(task));
+            snapshot.put("runtimeImageContractVersion", 1);
+            snapshot.put("runtimeImageRef", resolveAddaxImage());
             return snapshot;
         } catch (IOException failure) {
             throw new IllegalStateException("RUNTIME_CONTROL_DAG_READ_FAILED", failure);
@@ -821,7 +693,7 @@ public class AirflowDagService {
         sb.append("from airflow.utils.template import literal\n");
         sb.append("from dts_runtime.ingestion_operator import DtsIngestionDockerOperator as DockerOperator\n");
         sb.append("from docker.types import Mount\n\n");
-        sb.append(String.format("ADDAX_IMAGE = os.getenv(\"ADDAX_IMAGE\", \"%s\")\n", addaxImage));
+        sb.append(String.format("ADDAX_IMAGE = \"%s\"\n", addaxImage));
         sb.append(String.format("ADDAX_JOB_DIR = os.getenv(\"ADDAX_JOB_DIR\", \"%s\")\n", addaxJobDir));
         sb.append("ADDAX_LOG_DIR = os.getenv(\"ADDAX_LOG_DIR\", \"/opt/dts/logs/addax\")\n");
         sb.append("ADDAX_DOCKER_NETWORK = os.getenv(\"ADDAX_DOCKER_NETWORK\", \"dts-core\")\n");
@@ -1226,251 +1098,6 @@ public class AirflowDagService {
         String lower = st.trim().toLowerCase();
         return "excel".equals(lower) || "csv".equals(lower)
             || "excelreader".equals(lower) || "txtfilereader".equals(lower);
-    }
-
-    private record FileSourceDbInfo(String host, int port, String dbname, String username) {}
-
-    /**
-     * Extract non-sensitive PostgreSQL connection info from the task's destination config.
-     * Parses JDBC URL like jdbc:postgresql://host:port/dbname.
-     * Password is intentionally NOT returned — credentials must be provisioned via env var
-     * DTS_TARGET_DB_PASSWORD at runtime to prevent plaintext leakage into DAG files.
-     */
-    private FileSourceDbInfo extractFileSourceDbInfo(IngestionTask task) {
-        JsonNode destConfig = task.getDestinationConfig();
-        if (destConfig == null || destConfig.isNull()) {
-            return new FileSourceDbInfo("localhost", 5432, "postgres", "postgres");
-        }
-        String jdbcUrl = firstText(destConfig, "jdbcUrl");
-        if (!StringUtils.hasText(jdbcUrl)) {
-            // Try connection[0].jdbcUrl
-            JsonNode conn = destConfig.get("connection");
-            if (conn != null && conn.isArray() && conn.size() > 0) {
-                jdbcUrl = firstText(conn.get(0), "jdbcUrl");
-            } else if (conn != null && conn.isObject()) {
-                jdbcUrl = firstText(conn, "jdbcUrl");
-            }
-        }
-        String username = firstText(destConfig, "username");
-        // Fallback: try to read username from connection[0] (Addax writer config
-        // stores it there when the top-level fields are missing). Password is intentionally
-        // never extracted — it must be supplied via DTS_TARGET_DB_PASSWORD env var at runtime.
-        if (!StringUtils.hasText(username)) {
-            JsonNode conn = destConfig.get("connection");
-            JsonNode connEntry = null;
-            if (conn != null && conn.isArray() && conn.size() > 0) {
-                connEntry = conn.get(0);
-            } else if (conn != null && conn.isObject()) {
-                connEntry = conn;
-            }
-            if (connEntry != null) {
-                username = firstText(connEntry, "username");
-            }
-        }
-        // Last resort: read username/jdbcUrl from the Addax job JSON file (writer.parameter)
-        if (!StringUtils.hasText(jdbcUrl) || !StringUtils.hasText(username)) {
-            JsonNode writerParam = readWriterParamFromJob(task.getAddaxJobPath());
-            if (writerParam != null) {
-                if (!StringUtils.hasText(jdbcUrl)) jdbcUrl = firstText(writerParam, "jdbcUrl");
-                if (!StringUtils.hasText(username)) username = firstText(writerParam, "username");
-                // Also check nested connection[0]
-                JsonNode wpConn = writerParam.get("connection");
-                JsonNode wpEntry = null;
-                if (wpConn != null && wpConn.isArray() && !wpConn.isEmpty()) wpEntry = wpConn.get(0);
-                else if (wpConn != null && wpConn.isObject()) wpEntry = wpConn;
-                if (wpEntry != null) {
-                    if (!StringUtils.hasText(jdbcUrl)) jdbcUrl = firstText(wpEntry, "jdbcUrl");
-                    if (!StringUtils.hasText(username)) username = firstText(wpEntry, "username");
-                }
-            }
-        }
-        // Fallback: use spring.datasource username (data lake is typically the platform's own PG)
-        if (!StringUtils.hasText(username)) {
-            username = springEnv.getProperty("spring.datasource.username", "postgres");
-        }
-
-        // Fallback: use spring.datasource URL if no JDBC URL found
-        if (!StringUtils.hasText(jdbcUrl)) {
-            jdbcUrl = springEnv.getProperty("spring.datasource.url", "");
-        }
-
-        // Parse JDBC URL: jdbc:postgresql://host:port/dbname?params
-        String host = "localhost";
-        int port = 5432;
-        String dbname = "postgres";
-        if (StringUtils.hasText(jdbcUrl)) {
-            String remainder = jdbcUrl;
-            if (remainder.startsWith("jdbc:postgresql://")) {
-                remainder = remainder.substring("jdbc:postgresql://".length());
-            } else if (remainder.startsWith("jdbc:")) {
-                remainder = remainder.substring(5);
-                int slashIdx = remainder.indexOf("//");
-                if (slashIdx >= 0) remainder = remainder.substring(slashIdx + 2);
-            }
-            // Remove query params
-            int qIdx = remainder.indexOf('?');
-            if (qIdx >= 0) remainder = remainder.substring(0, qIdx);
-            // Split host:port/dbname
-            int slashIdx = remainder.indexOf('/');
-            String hostPort = slashIdx >= 0 ? remainder.substring(0, slashIdx) : remainder;
-            if (slashIdx >= 0 && slashIdx < remainder.length() - 1) {
-                dbname = remainder.substring(slashIdx + 1);
-            }
-            int colonIdx = hostPort.indexOf(':');
-            if (colonIdx >= 0) {
-                host = hostPort.substring(0, colonIdx);
-                try { port = Integer.parseInt(hostPort.substring(colonIdx + 1)); } catch (NumberFormatException ignored) {}
-            } else {
-                host = hostPort;
-            }
-        }
-        return new FileSourceDbInfo(host, port, dbname, username);
-    }
-
-    private static final ObjectMapper JOB_MAPPER = new ObjectMapper();
-
-    /** Read writer.parameter from an Addax job JSON file. Returns null on any failure. */
-    private JsonNode readWriterParamFromJob(String jobPath) {
-        if (!StringUtils.hasText(jobPath)) return null;
-        try {
-            Path path = Path.of(jobPath);
-            if (!Files.isReadable(path)) return null;
-            JsonNode root = JOB_MAPPER.readTree(path.toFile());
-            JsonNode content = root.at("/job/content");
-            if (content.isMissingNode() || !content.isArray() || content.isEmpty()) return null;
-            JsonNode writer = content.get(0).get("writer");
-            if (writer == null) return null;
-            JsonNode param = writer.get("parameter");
-            return (param != null && !param.isNull()) ? param : null;
-        } catch (Exception e) {
-            LOG.debug("Could not read writer params from job {}: {}", jobPath, e.getMessage());
-            return null;
-        }
-    }
-
-    /**
-     * Build non-destructive CREATE/ALTER DDL from file columns in the task's source config.
-     * Addax validates columns during init() (before preSql), so missing columns must be
-     * provisioned before the container starts without deleting the previous successful batch.
-     */
-    private String buildCreateTableDdl(IngestionTask task) {
-        if (task == null) return null;
-        // The model owns the complete schema. Even additive file bootstrap DDL
-        // would invalidate its physical contract (for example an automatic id).
-        if (ModelTargetGuard.isBound(task)) return null;
-        JsonNode sourceConfig = task.getSourceConfig();
-        if (sourceConfig == null || sourceConfig.isNull()) return null;
-
-        // Managed file landing is authoritative. The persisted writer template may
-        // still contain ${table}; Addax resolves its runtime copy, but the Airflow
-        // pre-task is rendered directly from the task and must use the concrete target.
-        JsonNode fileLanding = sourceConfig.get("_fileLanding");
-        String targetTable = fileLanding != null && fileLanding.isObject()
-            ? firstText(fileLanding, "targetTable")
-            : null;
-        if (!StringUtils.hasText(targetTable)) {
-            targetTable = resolveFirstTargetTable(task);
-        }
-        if (!StringUtils.hasText(targetTable)) {
-            // Fallback: try to get from destination config connection.table
-            JsonNode destConfig = task.getDestinationConfig();
-            if (destConfig != null) {
-                JsonNode conn = destConfig.get("connection");
-                if (conn != null && conn.isArray() && conn.size() > 0) {
-                    targetTable = firstText(conn.get(0), "table");
-                } else if (conn != null && conn.isObject()) {
-                    targetTable = firstText(conn, "table");
-                }
-                if (!StringUtils.hasText(targetTable)) {
-                    targetTable = firstText(destConfig, "table");
-                }
-            }
-        }
-        if (!StringUtils.hasText(targetTable)) return null;
-        if (targetTable.contains(TABLE_PLACEHOLDER)) {
-            throw new IllegalStateException("文件落地目标表尚未解析，拒绝生成 Airflow 建表任务");
-        }
-
-        // Parse schema.table if present
-        String schema = null;
-        String tableName = targetTable.trim().toLowerCase();
-        int dotIdx = tableName.indexOf('.');
-        if (dotIdx > 0 && dotIdx < tableName.length() - 1) {
-            schema = tableName.substring(0, dotIdx);
-            tableName = tableName.substring(dotIdx + 1);
-        }
-
-        // Get file columns from source config
-        JsonNode fileColumnsNode = sourceConfig.get("_fileColumns");
-        if (fileColumnsNode == null || !fileColumnsNode.isArray() || fileColumnsNode.size() == 0) return null;
-        boolean autoId = sourceConfig.has("_autoId") && sourceConfig.get("_autoId").asBoolean(false);
-
-        // Build qualified table reference for non-destructive CREATE + ALTER.
-        String qualifiedTable = (StringUtils.hasText(schema) && !"public".equalsIgnoreCase(schema))
-            ? pgQuote(schema) + "." + pgQuote(tableName)
-            : pgQuote(tableName);
-        StringBuilder ddl = new StringBuilder();
-        ddl.append("CREATE TABLE IF NOT EXISTS ").append(qualifiedTable).append(" (");
-        List<String> ensureColumns = new java.util.ArrayList<>();
-        boolean first = true;
-        if (autoId) {
-            ddl.append("\"id\" bigserial primary key");
-            ensureColumns.add("ALTER TABLE " + qualifiedTable + " ADD COLUMN IF NOT EXISTS \"id\" bigserial");
-            first = false;
-        }
-        Set<String> usedColumnNames = FileSourceColumnNames.reservedTechnicalNames();
-        if (autoId) {
-            usedColumnNames.add("id");
-        }
-        for (JsonNode col : fileColumnsNode) {
-            String colName = FileSourceColumnNames.uniqueColumnName(
-                FileSourceColumnNames.resolveName(col),
-                usedColumnNames
-            );
-            String colType = col.has("type") ? col.get("type").asText("string") : "string";
-            if (!StringUtils.hasText(colName)) continue;
-            if (!first) ddl.append(", ");
-            first = false;
-            ddl.append(pgQuote(colName))
-               .append(" ").append(mapFileTypeToPg(colType, col));
-            ensureColumns.add(
-                "ALTER TABLE " + qualifiedTable + " ADD COLUMN IF NOT EXISTS "
-                    + pgQuote(colName) + " " + mapFileTypeToPg(colType, col)
-            );
-        }
-        ddl.append(")");
-        for (String ensureColumn : ensureColumns) {
-            ddl.append(";\n").append(ensureColumn);
-        }
-        return ddl.toString();
-    }
-
-    private String pgQuote(String identifier) {
-        if (!StringUtils.hasText(identifier)) return identifier;
-        return "\"" + identifier.replace("\"", "\"\"") + "\"";
-    }
-
-    private String mapFileTypeToPg(String fileType, JsonNode col) {
-        if (!StringUtils.hasText(fileType)) return "text";
-        return switch (fileType.trim().toLowerCase()) {
-            case "long", "bigint" -> "bigint";
-            case "integer", "int" -> "integer";
-            case "double" -> "double precision";
-            case "numeric", "decimal" -> {
-                int precision = col.has("precision") ? col.get("precision").asInt(18) : 18;
-                int scale = col.has("scale") ? col.get("scale").asInt(2) : 2;
-                yield "numeric(" + precision + "," + scale + ")";
-            }
-            case "date" -> "date";
-            case "timestamp" -> "timestamp";
-            case "boolean" -> "boolean";
-            case "text" -> "text";
-            case "jsonb" -> "jsonb";
-            default -> {
-                int length = col.has("length") ? col.get("length").asInt(500) : 500;
-                yield "varchar(" + length + ")";
-            }
-        };
     }
 
     private String sanitizeTag(String value, String fallback) {

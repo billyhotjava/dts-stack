@@ -79,6 +79,8 @@ RUN mkdir -p /tmp/addax-patch/classes /tmp/addax-patch/test-classes \
 
 FROM eclipse-temurin:17-jre-jammy
 
+LABEL com.yuzhi.dts.ingestion.runtime-contract="1"
+
 ARG ADDAX_RUNNER_JAR=addax-env-runner.jar
 
 # S10DC-174: keep the JVM default zone equal to conf/core.json common.column.timeZone (PRC), so

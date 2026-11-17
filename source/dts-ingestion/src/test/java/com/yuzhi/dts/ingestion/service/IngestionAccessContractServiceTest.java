@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -371,6 +372,23 @@ class IngestionAccessContractServiceTest {
         assertThat(execution.getTargetDatasetId()).isEqualTo(
             java.util.UUID.fromString("00000000-0000-0000-0000-000000000043")
         );
+    }
+
+    @Test
+    void missingActiveRevisionShouldRequireAdmissionWithoutCreatingARevision() {
+        IngestionTask task = task(43L, "excelreader");
+        task.setStatus("active");
+        when(revisionRepository.findFirstByTaskIdAndStateOrderByRevisionNumberDesc(43L, "ACTIVE"))
+            .thenReturn(Optional.empty());
+        IngestionExecution execution = new IngestionExecution();
+
+        assertThatThrownBy(() -> service.bindActiveRevision(execution, task))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("INGESTION_ACTIVE_REVISION_REQUIRED");
+
+        assertThat(execution.getTaskRevisionId()).isNull();
+        verify(revisionRepository, never()).save(any());
+        verify(revisionRepository, never()).findAllByTaskIdForUpdate(any());
     }
 
     @Test

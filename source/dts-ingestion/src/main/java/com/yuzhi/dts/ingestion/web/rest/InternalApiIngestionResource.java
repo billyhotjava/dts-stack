@@ -76,22 +76,6 @@ public class InternalApiIngestionResource {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(toResponse(submitted));
     }
 
-    @PostMapping("/scheduled-executions")
-    @PreAuthorize(INTERNAL_SERVICE_EXPRESSION)
-    public ResponseEntity<Map<String, Object>> registerScheduledExecution(@RequestBody Map<String, Object> request) throws Exception {
-        IngestionExecutionDTO execution = taskService.registerScheduledExecution(
-            requiredLong(request, "taskId", "task_id"),
-            requiredLong(request, "revisionId", "revision_id"),
-            requiredText(request, "configChecksum", "config_checksum"),
-            requiredText(request, "airflowDagId", "airflow_dag_id"),
-            requiredText(request, "airflowRunId", "airflow_run_id")
-        );
-        Map<String, Object> response = new LinkedHashMap<>(toResponse(execution));
-        String runtimeJob = taskService.scheduledModelRefreshJob(execution.getId());
-        if (runtimeJob != null) response.put("addaxJobPath", runtimeJob);
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping("/submissions")
     @PreAuthorize(INTERNAL_SERVICE_EXPRESSION + " and hasAuthority('ROLE_SERVICE_DTS_AIRFLOW')"
         + " and authentication.name.startsWith('service:')")

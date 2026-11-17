@@ -17,6 +17,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -112,6 +114,11 @@ public class ApiExceptionHandler {
             IngestionSensitiveConfigSupport.sanitizeText(ex.getMessage())
         );
         return stableError(HttpStatus.INTERNAL_SERVER_ERROR.value(), "服务内部错误", "INTERNAL_ERROR");
+    }
+
+    @ExceptionHandler({ NoHandlerFoundException.class, NoResourceFoundException.class })
+    public ResponseEntity<ApiResponse<Object>> handleNotFound(Exception ex) {
+        return stableError(HttpStatus.NOT_FOUND.value(), "资源不存在", "HTTP_404");
     }
 
     private ResponseEntity<ApiResponse<Object>> stableError(int status, String message, String code) {

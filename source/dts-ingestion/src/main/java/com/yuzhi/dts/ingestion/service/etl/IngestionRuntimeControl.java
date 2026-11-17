@@ -89,6 +89,22 @@ public class IngestionRuntimeControl {
                 entries = paths.limit(MAX_DIRECTORY_ENTRIES + 1L).toList();
             }
             if (entries.size() > MAX_DIRECTORY_ENTRIES) throw new IllegalStateException("RUNTIME_CONTROL_BUDGET");
+            JsonNode image = null;
+            boolean imageRequired = manifest.path("runtimeImageContractVersion").asInt() == 1;
+            if (imageRequired) {
+                try {
+                    image = read(directory.resolve("image.json"));
+                    if (image.path("schemaVersion").asInt() != 1
+                        || !manifest.path("nonce").equals(image.path("nonce"))
+                        || !manifest.path("runtimeImageRef").equals(image.path("imageRef"))
+                        || !image.path("imageId").asText().matches("sha256:[0-9a-f]{64}")
+                        || !image.path("sourceRevision").asText().matches("[0-9a-f]{40,64}")) {
+                        throw new IllegalStateException("RUNTIME_IMAGE_IDENTITY");
+                    }
+                } catch (NoSuchFileException notBound) {
+                    // No attempt may launch before binding its image. A cancellation marker still blocks late starts.
+                }
+            }
             boolean stopped = true;
             for (Path path : entries) {
                 String filename = path.getFileName().toString();
@@ -97,6 +113,11 @@ public class IngestionRuntimeControl {
                 JsonNode start = read(path);
                 String attemptId = path.getFileName().toString().substring(6, 38);
                 validateAttempt(start, manifest, attemptId);
+                if (imageRequired) {
+                    if (image == null) throw new IllegalStateException("RUNTIME_IMAGE_IDENTITY_REQUIRED");
+                    requireEqual(start.get("imageId"), image.get("imageId"));
+                    requireEqual(start.get("sourceRevision"), image.get("sourceRevision"));
+                }
                 Path stopFile = directory.resolve("stop-" + attemptId + ".json");
                 JsonNode stop;
                 try {
@@ -107,6 +128,10 @@ public class IngestionRuntimeControl {
                 }
                 for (String field : List.of("schemaVersion", "nonce", "attemptId", "taskId", "mapIndex", "tryNumber"))
                     requireEqual(stop.get(field), start.get(field));
+                if (imageRequired) {
+                    requireEqual(stop.get("imageId"), image.get("imageId"));
+                    requireEqual(stop.get("sourceRevision"), image.get("sourceRevision"));
+                }
                 String reason = stop.path("reason").asText();
                 if ("not_started".equals(reason) && !stop.has("containerId")) continue;
                 if (!"container_stopped".equals(reason) || !stop.path("containerId").asText().matches("[0-9a-f]{64}"))
@@ -138,6 +163,10 @@ public class IngestionRuntimeControl {
             || !snapshot.path("requiresCommitRecovery").isBoolean()
             || !snapshot.path("writerTaskIds").isArray() || snapshot.path("writerTaskIds").isEmpty())
             throw new IllegalStateException("RUNTIME_CONTROL_IDENTITY");
+        if (snapshot.has("runtimeImageContractVersion") && (snapshot.path("runtimeImageContractVersion").asInt() != 1
+            || !snapshot.path("runtimeImageRef").isTextual() || snapshot.path("runtimeImageRef").asText().isBlank())) {
+            throw new IllegalStateException("RUNTIME_IMAGE_CONTRACT");
+        }
         Path directory = checked(Path.of(snapshot.path("directory").asText()));
         if (!directory.getFileName().toString().equals(digest(snapshot.path("runId").asText()))
             || !directory.getParent().getFileName().toString().equals(digest(snapshot.path("dagId").asText()))

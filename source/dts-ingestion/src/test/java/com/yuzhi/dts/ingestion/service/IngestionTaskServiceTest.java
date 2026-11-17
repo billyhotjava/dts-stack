@@ -512,7 +512,7 @@ class IngestionTaskServiceTest {
         ingestionTaskService.create(dto, null, true);
 
         verify(dagPreheatService, never()).preheatDag(anyString());
-        verify(airflowDagService, never()).ensureDagForTask(any(), anyList());
+        verify(airflowDagService, never()).createExecutionDag(any(), anyList());
     }
 
     @Test
@@ -1848,7 +1848,7 @@ class IngestionTaskServiceTest {
         when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
         when(addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath())).thenReturn(Collections.emptyList());
         when(addaxJobService.toContainerJobPath(task.getAddaxJobPath())).thenReturn("/opt/addax/job.json");
-        when(airflowDagService.rebuildDagForTask(task, Collections.emptyList())).thenReturn(task.getAirflowDagId());
+        when(airflowDagService.createExecutionDag(task, Collections.emptyList())).thenReturn(task.getAirflowDagId());
         when(airflowAdapter.triggerIfRequested(any(), any(), eq(true), anyString())).thenReturn(Map.of("status", "triggered", "dagRunId", "dag-run-1"));
         when(taskRepository.save(task)).thenReturn(task);
 
@@ -1883,7 +1883,7 @@ class IngestionTaskServiceTest {
         when(airflowAdapter.isEnabled()).thenReturn(true);
         when(addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath())).thenReturn(Collections.emptyList());
         when(addaxJobService.toContainerJobPath(task.getAddaxJobPath())).thenReturn("/opt/addax/job.json");
-        when(airflowDagService.rebuildDagForTask(task, Collections.emptyList())).thenReturn(task.getAirflowDagId());
+        when(airflowDagService.createExecutionDag(task, Collections.emptyList())).thenReturn(task.getAirflowDagId());
         when(taskRepository.save(task)).thenReturn(task);
         when(airflowAdapter.triggerIfRequested(any(), any(), anyBoolean(), anyString()))
             .thenThrow(new RuntimeException("Airflow trigger failed"));
@@ -2422,7 +2422,7 @@ class IngestionTaskServiceTest {
     }
 
     @Test
-    void scheduledR12RunShouldRemainBoundToR12AfterR13IsActive() {
+    void scheduledSubmissionKeepsR12WhileR13IsActiveAndDefersTheWriter() {
         Long taskId = 1L;
         IngestionTask canonicalR13 = createTestTaskEntity();
         canonicalR13.setId(taskId);
@@ -2465,20 +2465,21 @@ class IngestionTaskServiceTest {
             return dto;
         });
 
-        IngestionExecutionDTO execution = ingestionTaskService.registerScheduledExecution(
-            taskId, 12L, "checksum-r12", "orders_task_1_revision_12", "scheduled__r12"
+        IngestionExecutionDTO execution = ingestionTaskService.submitScheduledExecution(
+            taskId, null, null, null, null, null, 12L, "checksum-r12", "orders_task_1_revision_12", "scheduled__r12"
         );
 
         assertThat(execution.getRevisionNumber()).isEqualTo(12);
         assertThat(execution.getEffectiveConfigChecksum()).isEqualTo("checksum-r12");
         assertThat(execution.getAirflowDagId()).isEqualTo("orders_task_1_revision_12");
-        assertThat(execution.getStatus()).isEqualTo("running");
+        assertThat(execution.getStatus()).isEqualTo("preparing");
+        verify(airflowDagService, never()).createExecutionDag(any(), any());
         verify(taskRepository).findByIdForUpdate(taskId);
         verify(accessContractService, never()).bindActiveRevision(any(), any());
     }
 
     @Test
-    void concurrentScheduledRegistrationShouldReturnUniqueWinnerAfterConstraintConflict() {
+    void concurrentScheduledSubmissionReturnsUniqueWinnerAfterConstraintConflict() {
         Long taskId = 1L;
         ingestionTaskService.setAccessContractService(accessContractService);
         IngestionExecution winner = new IngestionExecution();
@@ -2500,8 +2501,8 @@ class IngestionTaskServiceTest {
         )).thenReturn(Optional.empty(), Optional.of(winner));
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(winner.getTask()));
         // A winner may commit between the initial idempotency lookup and loading
-        // the task contract. Registration must not misclassify that winner as a
-        // max-concurrency violation before the unique insert arbitrates the race.
+        // the task contract. The submission transaction returns the committed
+        // winner after the unique constraint arbitrates the race.
         lenient().when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId)).thenReturn(Optional.of(winner));
         when(accessContractService.materializeExecutionTask(winner.getTask(), 12L)).thenReturn(winner.getTask());
         when(accessContractService.bindExactRevision(any(), eq(winner.getTask()), eq(12L), eq("checksum-r12")))
@@ -2520,13 +2521,12 @@ class IngestionTaskServiceTest {
             return dto;
         });
 
-        IngestionExecutionDTO result = ingestionTaskService.registerScheduledExecution(
-            taskId, 12L, "checksum-r12", "orders_task_1_revision_12", "scheduled__r12"
+        IngestionExecutionDTO result = ingestionTaskService.submitScheduledExecution(
+            taskId, null, null, null, null, null, 12L, "checksum-r12", "orders_task_1_revision_12", "scheduled__r12"
         );
 
         assertThat(result.getId()).isEqualTo(91L);
         verify(executionRepository).saveAndFlush(any(IngestionExecution.class));
-        verify(executionRepository, never()).findFirstByTaskIdOrderByCreatedAtDesc(taskId);
         verify(requiresNewExecutor, atLeast(2)).execute(any());
     }
 
@@ -2687,7 +2687,7 @@ class IngestionTaskServiceTest {
         assertThat(existingTask.getStatus()).isEqualTo("active");
         assertThat(existingTask.getAddaxJobPath()).isEqualTo("/tmp/old-api-job.json");
         verify(addaxJobService, never()).createJobFromTask(any(IngestionTask.class));
-        verify(airflowDagService, never()).ensureDagForTask(any(), any());
+        verify(airflowDagService, never()).createExecutionDag(any(), anyList());
         verify(taskRepository, never()).save(any(IngestionTask.class));
     }
 
@@ -2770,7 +2770,7 @@ class IngestionTaskServiceTest {
         );
         when(addaxJobService.splitJobIntoPerTableFiles(anyString())).thenReturn(List.of());
         when(addaxJobService.toContainerJobPath(anyString())).thenReturn("/opt/addax/job.json");
-        when(airflowDagService.rebuildDagForTask(any(IngestionTask.class), anyList())).thenReturn("legacy-txt-dag");
+        when(airflowDagService.createExecutionDag(any(IngestionTask.class), anyList())).thenReturn("legacy-txt-dag");
         when(airflowAdapter.triggerIfRequested(any(), anyMap(), eq(true), anyString())).thenReturn(
             Map.of("status", "triggered", "dagRunId", "run-001")
         );
@@ -2840,8 +2840,8 @@ class IngestionTaskServiceTest {
             "api-task-r12",
             "scheduled__api-r12"
         )).hasMessage("INGESTION_TASK_SECRET_MIGRATION_PENDING");
-        assertThatThrownBy(() -> ingestionTaskService.registerScheduledExecution(
-            taskId,
+        assertThatThrownBy(() -> ingestionTaskService.submitScheduledExecution(
+            taskId, null, null, null, null, null,
             12L,
             "checksum-r12",
             "db-task-r12",
@@ -2999,11 +2999,13 @@ class IngestionTaskServiceTest {
         failed.setId(executionId);
         failed.setTask(task);
         failed.setStatus("failed");
+        failed.setTaskRevisionId(101L);
         failed.setRetryCount(1);
         failed.setMaxRetries(3);
 
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(executionRepository.findById(executionId)).thenReturn(Optional.of(failed));
+        enableVersionedContracts(task, 101L);
 
         ingestionTaskService.retryExecution(taskId, executionId, "FAILED_ONLY");
 
@@ -3015,99 +3017,164 @@ class IngestionTaskServiceTest {
     }
 
     @Test
-    void rebuildDag_shouldPreheatRebuiltDag() {
-        Long taskId = 1L;
+    void failedApiRetryRejectsRevisionDriftBeforeCreatingAnotherExecution() {
         IngestionTask task = createTestTaskEntity();
-        task.setId(taskId);
+        task.setId(1L);
         task.setStatus("active");
-        task.setAirflowEnabled(true);
-        task.setAirflowDagId("old-dag");
+        task.setSourceType("api");
+        IngestionExecution parent = new IngestionExecution();
+        parent.setId(9L);
+        parent.setTask(task);
+        parent.setTaskRevisionId(101L);
+        parent.setStatus("failed");
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        when(executionRepository.findById(9L)).thenReturn(Optional.of(parent));
+        enableVersionedContracts(task, 202L);
 
-        IngestionTaskDTO dto = createTestTaskDTO();
-        dto.setId(taskId);
+        assertThatThrownBy(() -> ingestionTaskService.retryExecution(1L, 9L, "FAILED_ONLY"))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("INGESTION_RETRY_REVISION_CHANGED");
 
-        when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
-        when(airflowDagService.rebuildDagForTask(task)).thenReturn("rebuilt-dag");
-        when(taskRepository.save(task)).thenReturn(task);
-        when(taskMapper.toDto(task)).thenReturn(dto);
-
-        IngestionTaskDTO result = ingestionTaskService.rebuildDag(taskId);
-
-        assertThat(result).isNotNull();
-        assertThat(task.getAirflowDagId()).isEqualTo("rebuilt-dag");
-        verify(taskRepository).save(task);
-        verify(dagPreheatService).preheatDag("rebuilt-dag");
+        verify(executionRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(apiIngestionExecutor);
     }
 
     @Test
-    void rebuildDag_shouldRejectDraftWithoutRebuildOrPreheat() {
-        Long taskId = 1L;
+    void explicitFullRerunMayBindTheCurrentRevisionAfterTheParentRevisionChanges() {
         IngestionTask task = createTestTaskEntity();
-        task.setId(taskId);
-        task.setStatus("draft");
-        task.setAirflowEnabled(true);
-        task.setAirflowDagId("draft-dag");
+        task.setId(1L);
+        task.setStatus("active");
+        task.setSourceType("api");
+        IngestionExecution parent = new IngestionExecution();
+        parent.setId(9L);
+        parent.setTask(task);
+        parent.setTaskRevisionId(101L);
+        parent.setStatus("failed");
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        when(executionRepository.findById(9L)).thenReturn(Optional.of(parent));
+        ingestionTaskService.setAccessContractService(accessContractService);
+        doAnswer(call -> {
+            call.<IngestionExecution>getArgument(0).setTaskRevisionId(202L);
+            return null;
+        }).when(accessContractService).bindActiveRevision(any(), eq(task));
 
-        when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
+        ingestionTaskService.retryExecution(1L, 9L, "FULL_RERUN");
 
-        assertThatThrownBy(() -> ingestionTaskService.rebuildDag(taskId))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("draft");
-
-        verify(airflowDagService, never()).rebuildDagForTask(any(IngestionTask.class));
-        verify(dagPreheatService, never()).preheatDag(anyString());
-        verify(taskRepository, never()).save(any(IngestionTask.class));
+        ArgumentCaptor<IngestionExecution> child = ArgumentCaptor.forClass(IngestionExecution.class);
+        verify(executionRepository).saveAndFlush(child.capture());
+        assertThat(child.getValue().getTaskRevisionId()).isEqualTo(202L);
+        assertThat(child.getValue().getParentExecutionId()).isEqualTo(9L);
+        assertThat(child.getValue().getTriggerMode()).isEqualTo("FULL_RERUN");
+        verifyNoInteractions(apiIngestionExecutor);
     }
 
     @Test
-    void rebuildApiDags_shouldForceRebuildOnlyActiveApiTasks() {
-        IngestionTask apiTask = createTestTaskEntity();
-        apiTask.setId(10L);
-        apiTask.setName("api-orders");
-        apiTask.setSourceType("api");
-        apiTask.setStatus("active");
-        apiTask.setAirflowEnabled(true);
-        apiTask.setAirflowDagId("old-api-dag");
+    void replayingAnAcceptedRetryDoesNotCompareItAgainstALaterActiveRevision() {
+        IngestionTask task = createTestTaskEntity();
+        task.setId(1L);
+        IngestionExecution parent = new IngestionExecution();
+        parent.setId(9L);
+        parent.setTask(task);
+        parent.setTaskRevisionId(101L);
+        parent.setStatus("failed");
+        IngestionExecution child = new IngestionExecution();
+        child.setId(10L);
+        child.setTaskRevisionId(101L);
+        child.setTriggerMode("FAILED_ONLY");
+        IngestionExecutionDTO dto = new IngestionExecutionDTO();
+        dto.setId(10L);
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        when(executionRepository.findById(9L)).thenReturn(Optional.of(parent));
+        when(executionRepository.findFirstByParentExecutionId(9L)).thenReturn(Optional.of(child));
+        when(executionMapper.toDto(child)).thenReturn(dto);
 
-        IngestionTask deletedApiTask = createTestTaskEntity();
-        deletedApiTask.setId(11L);
-        deletedApiTask.setName("deleted-api");
-        deletedApiTask.setSourceType("api");
-        deletedApiTask.setStatus("deleted");
-        deletedApiTask.setAirflowEnabled(true);
+        assertThat(ingestionTaskService.retryExecution(1L, 9L, "FAILED_ONLY").getId()).isEqualTo(10L);
+        verifyNoInteractions(accessContractService, apiIngestionExecutor);
+    }
 
-        IngestionTask draftApiTask = createTestTaskEntity();
-        draftApiTask.setId(13L);
-        draftApiTask.setName("draft-api");
-        draftApiTask.setSourceType("api");
-        draftApiTask.setStatus("draft");
-        draftApiTask.setAirflowEnabled(true);
+    @Test
+    void pausingScheduleKeepsThePublishedDagAndRepeatedPauseIsIdempotent() {
+        IngestionTask task = createTestTaskEntity();
+        task.setId(1L);
+        task.setStatus("active");
+        task.setAirflowDagId("sealed-task-1");
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
 
-        IngestionTask jdbcTask = createTestTaskEntity();
-        jdbcTask.setId(12L);
-        jdbcTask.setName("jdbc-task");
-        jdbcTask.setSourceType("mysqlreader");
-        jdbcTask.setStatus("active");
-        jdbcTask.setAirflowEnabled(true);
+        ingestionTaskService.setSchedulePaused(1L, true);
+        ingestionTaskService.setSchedulePaused(1L, true);
 
-        when(taskRepository.findAll()).thenReturn(List.of(apiTask, deletedApiTask, draftApiTask, jdbcTask));
-        when(airflowDagService.rebuildDagForTask(apiTask)).thenReturn("thin-api-dag");
-        when(taskRepository.save(apiTask)).thenReturn(apiTask);
+        assertThat(task.getStatus()).isEqualTo("paused");
+        verify(airflowDagService).setDagPausedStrict("sealed-task-1", true);
+        verify(airflowDagService, never()).deleteDagForTask(any());
+        verify(taskRepository).save(task);
+    }
 
-        Map<String, Object> result = ingestionTaskService.rebuildApiDags();
+    @Test
+    void resumingScheduleUnpausesItsExistingVersionWithoutRewritingIt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) throws Exception {
+        IngestionTask task = createTestTaskEntity();
+        task.setId(1L);
+        task.setStatus("paused");
+        task.setAirflowDagId("sealed-task-1");
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        var revision = enableVersionedContracts(task, 101L);
+        revision.setRuntimeDispatchVersion(1);
+        var published = root.resolve("sealed-task-1.py");
+        java.nio.file.Files.writeString(published, "immutable submission");
+        revision.setPublishedDagPath(published.toString());
 
-        assertThat(result)
-            .containsEntry("total", 4)
-            .containsEntry("migrated", 1)
-            .containsEntry("skipped", 3)
-            .containsEntry("failed", 0);
-        assertThat(apiTask.getAirflowDagId()).isEqualTo("thin-api-dag");
-        verify(airflowDagService).rebuildDagForTask(apiTask);
-        verify(airflowDagService, never()).rebuildDagForTask(deletedApiTask);
-        verify(airflowDagService, never()).rebuildDagForTask(draftApiTask);
-        verify(airflowDagService, never()).rebuildDagForTask(jdbcTask);
-        verify(taskRepository).save(apiTask);
-        verify(dagPreheatService).preheatDag("thin-api-dag");
+        ingestionTaskService.setSchedulePaused(1L, false);
+
+        assertThat(task.getStatus()).isEqualTo("active");
+        assertThat(java.nio.file.Files.readString(published)).isEqualTo("immutable submission");
+        verify(airflowDagService).setDagPausedStrict("sealed-task-1", false);
+        verify(airflowDagService, never()).createExecutionDag(any(), anyList());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {0, 1})
+    void oldOrMissingScheduleRequiresReadmission(int version, @org.junit.jupiter.api.io.TempDir java.nio.file.Path root) throws Exception {
+        IngestionTask task = createTestTaskEntity();
+        task.setId(1L);
+        task.setStatus("paused");
+        task.setAirflowDagId("sealed-task-1");
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        var revision = enableVersionedContracts(task, 101L);
+        revision.setRuntimeDispatchVersion(version);
+        var published = root.resolve("sealed-task-1.py");
+        if (version == 0) java.nio.file.Files.writeString(published, "legacy writer");
+        revision.setPublishedDagPath(published.toString());
+
+        assertThatThrownBy(() -> ingestionTaskService.setSchedulePaused(1L, false))
+            .hasMessageContaining("INGESTION_SCHEDULE_READMISSION_REQUIRED");
+        assertThat(task.getStatus()).isEqualTo("paused");
+        verify(airflowDagService, never()).setDagPausedStrict(anyString(), anyBoolean());
+        verify(taskRepository, never()).save(any());
+    }
+
+    @Test
+    void failedPauseDoesNotPublishAPausedTaskState() {
+        IngestionTask task = createTestTaskEntity();
+        task.setId(1L);
+        task.setStatus("active");
+        task.setAirflowDagId("sealed-task-1");
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        doThrow(new IllegalStateException("airflow unavailable")).when(airflowDagService).setDagPausedStrict("sealed-task-1", true);
+
+        assertThatThrownBy(() -> ingestionTaskService.setSchedulePaused(1L, true)).hasMessage("airflow unavailable");
+        assertThat(task.getStatus()).isEqualTo("active");
+        verify(taskRepository, never()).save(any());
+    }
+
+    private com.yuzhi.dts.ingestion.domain.IngestionTaskRevision enableVersionedContracts(IngestionTask task, long revisionId) {
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "accessContractService", accessContractService);
+        var revision = new com.yuzhi.dts.ingestion.domain.IngestionTaskRevision();
+        revision.setId(revisionId);
+        when(accessContractService.requireActiveRevision(task)).thenReturn(revision);
+        lenient().doAnswer(call -> {
+            IngestionExecution execution = call.getArgument(0);
+            execution.setTaskRevisionId(revisionId);
+            return revision;
+        }).when(accessContractService).bindActiveRevision(any(), eq(task));
+        return revision;
     }
 
     // Helper methods

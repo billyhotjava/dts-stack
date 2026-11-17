@@ -37,6 +37,18 @@ class InternalApiIngestionResourceTest {
     }
 
     @Test
+    void retiredScheduledRegistrationCannotStartAWriter() throws Exception {
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(resource)
+            .setControllerAdvice(new ApiExceptionHandler())
+            .build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/internal/api-ingestion/scheduled-executions"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+
+        org.mockito.Mockito.verifyNoInteractions(taskService);
+    }
+
+    @Test
     void scheduledSubmissionUsesTheGenericExecutionPipelineWithAnExactRevision() {
         var submitted = new IngestionExecutionDTO(); submitted.setId(45L); submitted.setStatus("preparing");
         when(taskService.submitScheduledExecution(99L, "batch", null, null, null, null,
@@ -110,32 +122,6 @@ class InternalApiIngestionResourceTest {
         verify(taskService).executeInternalApiForRevision(
             99L, "batch-r12", null, null, null, null,
             12L, "checksum-r12", "orders_revision_12", "scheduled__r12"
-        );
-    }
-
-    @Test
-    void registerScheduledExecution_shouldPersistExactContractBeforeAddaxRuns() throws Exception {
-        IngestionExecutionDTO submitted = new IngestionExecutionDTO();
-        submitted.setId(44L);
-        submitted.setTaskId(99L);
-        submitted.setExecutionId("scheduled__r12");
-        submitted.setStatus("running");
-        when(taskService.registerScheduledExecution(
-            99L, 12L, "checksum-r12", "orders_revision_12", "scheduled__r12"
-        )).thenReturn(submitted);
-
-        when(taskService.scheduledModelRefreshJob(44L)).thenReturn("/opt/addax/jobs/sealed-execution-44.json");
-        Map<String, Object> body = resource.registerScheduledExecution(Map.of(
-            "taskId", 99L,
-            "revisionId", 12L,
-            "configChecksum", "checksum-r12",
-            "airflowDagId", "orders_revision_12",
-            "airflowRunId", "scheduled__r12"
-        )).getBody();
-
-        assertThat(body).containsEntry("id", 44L).containsEntry("status", "running").containsEntry("addaxJobPath", "/opt/addax/jobs/sealed-execution-44.json");
-        verify(taskService).registerScheduledExecution(
-            99L, 12L, "checksum-r12", "orders_revision_12", "scheduled__r12"
         );
     }
 

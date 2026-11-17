@@ -9,7 +9,6 @@ import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDesignDTO;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDesignUpdateRequest;
-import com.yuzhi.dts.ingestion.service.etl.AirflowDagService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -37,20 +36,17 @@ public class IngestionTaskDesignService {
     private final IngestionTaskQueryService taskQueryService;
     private final IngestionTaskService taskService;
     private final IngestionTaskRepository taskRepository;
-    private final AirflowDagService airflowDagService;
     private final ObjectMapper objectMapper;
 
     public IngestionTaskDesignService(
         IngestionTaskQueryService taskQueryService,
         IngestionTaskService taskService,
         IngestionTaskRepository taskRepository,
-        AirflowDagService airflowDagService,
         ObjectMapper objectMapper
     ) {
         this.taskQueryService = taskQueryService;
         this.taskService = taskService;
         this.taskRepository = taskRepository;
-        this.airflowDagService = airflowDagService;
         this.objectMapper = objectMapper;
     }
 
@@ -141,25 +137,7 @@ public class IngestionTaskDesignService {
     }
 
     public IngestionTaskDesignDTO.ScheduleCommand setSchedulePaused(Long taskId, boolean paused) {
-        IngestionTask task = taskRepository.findByIdForUpdate(taskId)
-            .orElseThrow(() -> new IllegalArgumentException("任务不存在: " + taskId));
-        String currentState = normalize(task.getStatus());
-        if (!"active".equals(currentState) && !"paused".equals(currentState)) {
-            throw new IllegalStateException("TASK_SCHEDULE_STATE_INVALID");
-        }
-        if (!StringUtils.hasText(task.getAirflowDagId())) {
-            throw new IllegalStateException("TASK_SCHEDULE_DAG_MISSING");
-        }
-        if ((paused && "paused".equals(currentState)) || (!paused && "active".equals(currentState))) {
-            return new IngestionTaskDesignDTO.ScheduleCommand(
-                taskId,
-                paused ? "PAUSED" : "ENABLED",
-                task.getAirflowDagId()
-            );
-        }
-        airflowDagService.setDagPausedStrict(task.getAirflowDagId(), paused);
-        task.setStatus(paused ? "paused" : "active");
-        taskRepository.save(task);
+        IngestionTaskDTO task = taskService.setSchedulePaused(taskId, paused);
         return new IngestionTaskDesignDTO.ScheduleCommand(
             taskId,
             paused ? "PAUSED" : "ENABLED",

@@ -44,11 +44,7 @@ class AirflowDagServiceTest {
         addaxProperties.setImage("dts-addax:test");
         addaxProperties.setJobDir("/opt/addax/jobs");
 
-        org.springframework.mock.env.MockEnvironment mockEnv = new org.springframework.mock.env.MockEnvironment()
-            .withProperty("spring.datasource.url", "jdbc:postgresql://localhost:5432/test")
-            .withProperty("spring.datasource.username", "test")
-            .withProperty("spring.datasource.password", "test");
-        dagService = new AirflowDagService(airflowProperties, addaxProperties, settingsService, airflowClient, mockEnv);
+        dagService = new AirflowDagService(airflowProperties, addaxProperties, settingsService, airflowClient);
         lenient().when(settingsService.getSettings(anyString())).thenReturn(new IngestionSettingsService.SettingsSnapshot(Map.of()));
     }
 
@@ -56,7 +52,7 @@ class AirflowDagServiceTest {
     void shouldGenerateNoneScheduleForManualTasks() throws Exception {
         IngestionTask task = task("manual", "task_manual_demo");
 
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
 
         String dagSource = readDag("task_manual_demo");
         assertThat(dagSource).contains("schedule=None");
@@ -71,7 +67,7 @@ class AirflowDagServiceTest {
         IngestionTask task = task("manual", "../" + outsideStem);
 
         try {
-            assertThatThrownBy(() -> dagService.rebuildDagForTask(task))
+            assertThatThrownBy(() -> dagService.createExecutionDag(task, List.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("DAG ID");
             assertThat(Files.readString(outsideFile)).isEqualTo("keep");
@@ -87,8 +83,8 @@ class AirflowDagServiceTest {
         IngestionTask second = task("manual", "shared_dag");
         second.setId(202L);
 
-        String firstDagId = dagService.rebuildDagForTask(first);
-        String secondDagId = dagService.rebuildDagForTask(second);
+        String firstDagId = dagService.createExecutionDag(first, List.of());
+        String secondDagId = dagService.createExecutionDag(second, List.of());
 
         assertThat(firstDagId).isEqualTo("shared_dag_task_101");
         assertThat(secondDagId).isEqualTo("shared_dag_task_202");
@@ -101,7 +97,7 @@ class AirflowDagServiceTest {
     void shouldTranslateCronScheduleForSingleTaskDag() throws Exception {
         IngestionTask task = task("cron:0 0 * * *", "task_cron_demo");
 
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
 
         String dagSource = readDag("task_cron_demo");
         assertThat(dagSource).contains("schedule=\"0 0 * * *\"");
@@ -112,7 +108,7 @@ class AirflowDagServiceTest {
     void shouldTranslateIntervalScheduleForSingleTaskDag() throws Exception {
         IngestionTask task = task("interval:60", "task_interval_demo");
 
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
 
         String dagSource = readDag("task_interval_demo");
         assertThat(dagSource).contains("from datetime import datetime, timedelta");
@@ -133,7 +129,7 @@ class AirflowDagServiceTest {
     void shouldInjectTmpfsAndEncryptionEnvForAddaxDag() throws Exception {
         IngestionTask task = task("manual", "task_addax_security_demo");
 
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
 
         String dagSource = readDag("task_addax_security_demo");
         assertThat(dagSource).contains("Mount(target=\"/decrypted\", source=None, type=\"tmpfs\", read_only=False)");
@@ -161,7 +157,7 @@ class AirflowDagServiceTest {
     void shouldTranslateIntervalScheduleForMultiTaskDag() throws Exception {
         IngestionTask task = task("interval:90", "task_interval_multi_demo");
 
-        dagService.rebuildDagForTask(
+        dagService.createExecutionDag(
             task,
             List.of(
                 new AddaxJobService.PerTableJob("ods_order", "/opt/addax/jobs/order.json", "/tmp/order.json"),
@@ -201,7 +197,8 @@ class AirflowDagServiceTest {
             + "\"query\":{\"page\":1,\"size\":50},\"targetTable\":\"ods_api_orders\"}}"
         ));
 
-        String dagId = dagService.rebuildDagForTask(task);
+        var staged = dagService.stageDagForTask(task, List.of(), 7L, "checksum-7");
+        String dagId = dagService.publishStagedDag(staged);
 
         String dag = readDag(dagId);
         // API DAG uses PythonOperator as a thin trigger, not Addax DockerOperator or embedded API runtime.
@@ -302,7 +299,7 @@ class AirflowDagServiceTest {
             )
         );
 
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
 
         String dag = readDag("task_openlineage_classification");
         assertThat(dag).contains("make_openlineage_callback(\"COMPLETE\", LINEAGE_DATASETS)");
@@ -314,37 +311,6 @@ class AirflowDagServiceTest {
     }
 
     @Test
-    void shouldDeduplicateFileSourceColumnsInInitTableDdl() throws Exception {
-        IngestionTask task = new IngestionTask();
-        task.setName("file-duplicate-columns");
-        task.setSourceType("txtfilereader");
-        task.setSyncSchedule("manual");
-        task.setAirflowDagId("file_duplicate_columns");
-        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        task.setTableMapping(mapper.readTree("[{\"target\":\"ods_duplicate_columns\"}]"));
-        task.setSourceConfig(mapper.readTree(
-            "{\"_autoId\":true,\"_fileColumns\":["
-            + "{\"name\":\"id\",\"type\":\"string\"},"
-            + "{\"name\":\"newcolumn\",\"type\":\"string\"},"
-            + "{\"name\":\"newcolumn\",\"type\":\"string\"},"
-            + "{\"name\":\"_dts_source_system\",\"type\":\"string\"}"
-            + "]}"
-        ));
-
-        dagService.rebuildDagForTask(task);
-
-        String dag = readDag("file_duplicate_columns");
-        assertThat(dag).contains("\\\"id_2\\\" varchar(500)");
-        assertThat(dag).contains("\\\"newcolumn\\\" varchar(500)");
-        assertThat(dag).contains("\\\"newcolumn_2\\\" varchar(500)");
-        assertThat(dag).contains("\\\"_dts_source_system_2\\\" varchar(500)");
-        assertThat(dag).doesNotContain("\\\"_dts_source_system\\\" varchar(500)");
-        assertThat(dag).contains("ALTER TABLE \\\"ods_duplicate_columns\\\" ADD COLUMN IF NOT EXISTS");
-        assertThat(dag).doesNotContain("DROP TABLE");
-        assertThat(dag).doesNotContain("CASCADE");
-    }
-
-    @Test
     void shouldUseManagedFileLandingTargetInsteadOfWriterPlaceholder() throws Exception {
         IngestionTask task = new IngestionTask();
         task.setName("managed-file-target");
@@ -353,15 +319,16 @@ class AirflowDagServiceTest {
         task.setAirflowDagId("managed_file_target");
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         task.setSourceConfig(mapper.readTree(
-            "{\"_fileColumns\":[{\"name\":\"order_id\",\"type\":\"string\"}],"
+            "{\"_fileId\":\"managed\",\"_fileColumns\":[{\"name\":\"order_id\",\"type\":\"string\"}],"
             + "\"_fileLanding\":{\"landingMode\":\"create_new\",\"targetTable\":\"ods_orders\"}}"
         ));
         task.setDestinationConfig(mapper.readTree("{\"table\":[\"${table}\"]}"));
 
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
 
         String dag = readDag("managed_file_target");
-        assertThat(dag).contains("CREATE TABLE IF NOT EXISTS \\\"ods_orders\\\"");
+        assertThat(dag).doesNotContain("CREATE TABLE", "init_target_table");
+        assertThat(dagService.runtimeControlSnapshot(task, "managed-file-run")).isNotNull();
         assertThat(dag).doesNotContain("${table}");
     }
 
@@ -374,18 +341,45 @@ class AirflowDagServiceTest {
         task.setAirflowDagId("bound_model_file_target");
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         task.setSourceConfig(mapper.readTree("""
-            {"_autoId":true,"_fileColumns":[{"name":"record_id","type":"string"}],
+            {"_fileId":"managed","_autoId":true,"_fileColumns":[{"name":"record_id","type":"string"}],
              "_fileLanding":{"landingMode":"create_new","targetTable":"public.model_owned"}}
             """));
         task.setDestinationConfig(mapper.readTree("""
             {"table":["public.model_owned"],"modelTarget":{"tableName":"model_owned"}}
             """));
 
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
 
         String dag = readDag("bound_model_file_target");
         assertThat(dag).contains("addax_run");
         assertThat(dag).doesNotContain("init_target_table", "CREATE TABLE", "ALTER TABLE", "DROP TABLE", "TRUNCATE");
+    }
+
+    @Test
+    void executionDagCannotOverwriteAnAdmittedSubmissionDag() throws Exception {
+        var task = task("cron:0 0 * * *", "admitted_revision");
+        task.setId(1L);
+        var staged = dagService.stageDagForTask(task, List.of(), 7L, "checksum-r7");
+        dagService.publishStagedDag(staged);
+        task.setAirflowDagId(staged.dagId());
+        String admitted = Files.readString(staged.finalPath());
+
+        assertThatThrownBy(() -> dagService.createExecutionDag(task, List.of()))
+            .hasMessageContaining("INGESTION_EXECUTION_DAG_CONFLICT");
+
+        assertThat(Files.readString(staged.finalPath())).isEqualTo(admitted)
+            .contains("INGESTION_REVISION_ID = 7", "\"POST\", \"/internal/api-ingestion/submissions\"");
+    }
+
+    @Test
+    void anApiWriterCannotBeGeneratedOutsideSealedSubmissionStaging() {
+        var task = task("manual", "raw_api");
+        task.setSourceType("api");
+        assertThatThrownBy(() -> dagService.createExecutionDag(task, List.of()))
+            .hasMessageContaining("INGESTION_WRITER_DAG_REQUIRED");
+        assertThat(Files.exists(tempDir.resolve("raw_api.py"))).isFalse();
+        assertThatThrownBy(() -> dagService.stageDagForTask(task, List.of(), null, null))
+            .hasMessageContaining("INGESTION_REVISION_REQUIRED");
     }
 
     private IngestionTask task(String syncSchedule, String dagId) {
@@ -404,23 +398,27 @@ class AirflowDagServiceTest {
     @Test
     void generatedDatabaseDagDeclaresEveryContainerWriterInFrozenRunProtocol() throws Exception {
         var task = task("manual", "stop_protocol_db");
-        dagService.rebuildDagForTask(task);
+        dagService.createExecutionDag(task, List.of());
         var snapshot = dagService.runtimeControlSnapshot(task, "run-one");
         assertThat(snapshot.path("dagId").asText()).isEqualTo("stop_protocol_db");
         assertThat(snapshot.path("runId").asText()).isEqualTo("run-one");
         assertThat(snapshot.path("writerTaskIds").toString()).isEqualTo("[\"addax_run\"]");
         assertThat(readDag("stop_protocol_db")).contains("DtsIngestionDockerOperator as DockerOperator");
         assertThat(snapshot.path("requiresCommitRecovery").asBoolean()).isFalse();
+        assertThat(snapshot.path("runtimeImageContractVersion").asInt()).isEqualTo(1);
+        assertThat(snapshot.path("runtimeImageRef").asText()).isEqualTo("dts-addax:test");
     }
 
     @Test
     void legacyAndFileSqlDagsNeverClaimCompleteStopTracking() throws Exception {
         var task = task("manual", "legacy_stop");
         Files.writeString(tempDir.resolve("legacy_stop.py"), "# old DockerOperator\n");
-        assertThat(dagService.runtimeControlSnapshot(task, "old-run")).isNull();
+        assertThatThrownBy(() -> dagService.runtimeControlSnapshot(task, "old-run"))
+            .hasMessageContaining("INGESTION_RUNTIME_CONTROL_REQUIRED");
         task.setSourceType("txtfilereader");
-        dagService.rebuildDagForTask(task);
-        assertThat(dagService.runtimeControlSnapshot(task, "new-file-run")).isNotNull();
+        assertThatThrownBy(() -> dagService.createExecutionDag(task, List.of()))
+            .hasMessageContaining("INGESTION_MANAGED_FILE_REQUIRED");
+        assertThat(Files.readString(tempDir.resolve("legacy_stop.py"))).isEqualTo("# old DockerOperator\n");
     }
 
     @Test
@@ -430,7 +428,7 @@ class AirflowDagServiceTest {
             new AddaxJobService.PerTableJob("a", "/opt/addax/a.json", "/tmp/a.json"),
             new AddaxJobService.PerTableJob("b", "/opt/addax/b.json", "/tmp/b.json")
         );
-        dagService.rebuildDagForTask(task, jobs);
+        dagService.createExecutionDag(task, jobs);
         var snapshot = dagService.runtimeControlSnapshot(task, "multi-run");
         assertThat(snapshot.path("writerTaskIds").size()).isEqualTo(2);
         assertThat(snapshot.path("writerTaskIds").get(0).asText()).isNotEqualTo(snapshot.path("writerTaskIds").get(1).asText());

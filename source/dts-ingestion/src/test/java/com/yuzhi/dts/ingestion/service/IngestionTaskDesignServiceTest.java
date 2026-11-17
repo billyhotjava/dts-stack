@@ -17,7 +17,6 @@ import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDesignDTO;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDesignUpdateRequest;
-import com.yuzhi.dts.ingestion.service.etl.AirflowDagService;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,9 +38,6 @@ class IngestionTaskDesignServiceTest {
     @Mock
     private IngestionTaskRepository taskRepository;
 
-    @Mock
-    private AirflowDagService airflowDagService;
-
     private final ObjectMapper objectMapper = new ObjectMapper();
     private IngestionTaskDesignService service;
 
@@ -51,7 +47,6 @@ class IngestionTaskDesignServiceTest {
             taskQueryService,
             taskService,
             taskRepository,
-            airflowDagService,
             objectMapper
         );
     }
@@ -246,34 +241,34 @@ class IngestionTaskDesignServiceTest {
 
     @Test
     void pauseScheduleUsesOnlyTaskOwnedDagAndPersistsOperationalState() {
-        IngestionTask task = new IngestionTask();
+        IngestionTaskDTO task = new IngestionTaskDTO();
         task.setId(13L);
         task.setName("api-task");
         task.setStatus("active");
         task.setAirflowDagId("ingestion_task_13_r4");
-        when(taskRepository.findByIdForUpdate(13L)).thenReturn(Optional.of(task));
-        when(taskRepository.save(task)).thenReturn(task);
+        task.setStatus("paused");
+        when(taskService.setSchedulePaused(13L, true)).thenReturn(task);
 
         IngestionTaskDesignDTO.ScheduleCommand result = service.setSchedulePaused(13L, true);
 
-        verify(airflowDagService).setDagPausedStrict("ingestion_task_13_r4", true);
+        verify(taskService).setSchedulePaused(13L, true);
         assertThat(task.getStatus()).isEqualTo("paused");
         assertThat(result.state()).isEqualTo("PAUSED");
     }
 
     @Test
     void repeatingTheSameScheduleCommandIsIdempotent() {
-        IngestionTask task = new IngestionTask();
+        IngestionTaskDTO task = new IngestionTaskDTO();
         task.setId(13L);
         task.setName("api-task");
         task.setStatus("paused");
         task.setAirflowDagId("ingestion_task_13_r4");
-        when(taskRepository.findByIdForUpdate(13L)).thenReturn(Optional.of(task));
+        when(taskService.setSchedulePaused(13L, true)).thenReturn(task);
 
         IngestionTaskDesignDTO.ScheduleCommand result = service.setSchedulePaused(13L, true);
 
         assertThat(result.state()).isEqualTo("PAUSED");
-        verify(airflowDagService, never()).setDagPausedStrict(any(), anyBoolean());
+        verify(taskService).setSchedulePaused(13L, true);
         verify(taskRepository, never()).save(any());
     }
 

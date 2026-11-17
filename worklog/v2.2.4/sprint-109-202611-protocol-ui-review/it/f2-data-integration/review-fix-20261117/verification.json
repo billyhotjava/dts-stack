@@ -1,0 +1,428 @@
+{
+  "recordedAt": "2026-11-17T03:03:05.630229+00:00",
+  "scope": "F2 review fixes; MQ/JSON/logs deferred; no uncommitted F3 changes included",
+  "testBase": "36cc36af5a346c36cb290a187202e937f9cb3aed",
+  "commitParent": "4a6a41f824af323ac551085427705fb3cca81ea5",
+  "upstreamIntegration": "4a6a41f82 changes only sprint110 documentation/screenshots; production source is identical to tested base before this overlay",
+  "tests": {
+    "ingestionUnitComponent": {
+      "suites": 113,
+      "tests": 895,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ingestionPostgresIntegration": {
+      "suites": 13,
+      "tests": 156,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "common": {
+      "suites": 9,
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "platformIngestionProxy": {
+      "suites": 2,
+      "tests": 50,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "pythonRuntime": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0
+    },
+    "typescript": "PASS"
+  },
+  "verification": [
+    {
+      "command": "mvn -q -f source/pom.xml -pl dts-ingestion -am verify",
+      "log": "/tmp/f2-review-fix-ingestion-verify-20261117.log",
+      "sha256": "400e5ec1558b087e4127119d6788760e308a9730669375fff05713ed4f15b1f0",
+      "exitCode": 0
+    },
+    {
+      "command": "mvn -q -f source/pom.xml -pl dts-ingestion -am test -Dtest=IngestionTaskServiceTest -Dsurefire.failIfNoSpecifiedTests=false",
+      "log": "/tmp/f2-review-fix-final-retry-test-20261117.log",
+      "sha256": "aad32f0262a6e06fe216ffe4842e5fad444705eeaf079362ba178a36f8af46db",
+      "exitCode": 0
+    },
+    {
+      "command": "mvn -q -f source/pom.xml -pl dts-platform -am test -Dtest=IngestionTaskProxyResourceTest,FileExecutionSourceProxyResourceTest,IngestionFileDataSourceSecurityClassifierTest -Dsurefire.failIfNoSpecifiedTests=false",
+      "log": "/tmp/f2-review-fix-platform-test-20261117.log",
+      "sha256": "bb6bf8d545a14e02899e4574e7d1079f4ee154e929dcbacc01c5fbef33e0bb83",
+      "exitCode": 0
+    },
+    {
+      "command": "python3 -m unittest discover -s services/dts-airflow/extra/tests -p test_ingestion_operator.py",
+      "log": "/tmp/f2-review-fix-python-20261117.log",
+      "sha256": "bac355223c70c55b468206fe11945d6bcf1f95c4d3f296c7c645c788a063dd82",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm exec tsc --noEmit",
+      "log": "/tmp/f2-review-fix-frontend-typecheck-20261117.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exitCode": 0
+    }
+  ],
+  "countingNotes": [
+    "Full verify ran 894 ingestion unit/component tests and 156 PostgreSQL integration tests. The final targeted run adds the explicit FULL_RERUN regression, bringing the unique current suite total to 895.",
+    "Excluded stale XML for deleted ScheduledModelRefreshJobTest (2 obsolete cases); the deleted class is absent from compiled test output.",
+    "Only 2 platform classes matched the selected patterns: 44 task proxy and 6 file-source proxy tests; the unmatched classifier pattern is not counted.",
+    "No production code changed after full verify; the final change added one retry regression test."
+  ],
+  "preEditImpact": [
+    {
+      "target": "ensureAirflowDag#1",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ensureAirflowDag#2",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 5,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ensureAddaxJobExists#1",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ensureAddaxJobExists#2",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ensureAddaxJobExists#3",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 2,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ensureAddaxJobExists#4",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 3,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildAddaxJob#2",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildAddaxJob#3",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildAddaxJob#4",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 6,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "loadScheduledRegistrationTask",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 2,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "registerScheduledExecution",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "setSchedulePaused",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "IngestionTaskDesignService",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "retryExecution",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 5,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildDag",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildApiDags",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ensureAirflowDag",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": null,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "executeApiIngestionPlan",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "runtimeControlSnapshot",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java",
+      "risk": "LOW",
+      "impactedCount": 3,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "AirflowDagService",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java",
+      "risk": "MEDIUM",
+      "impactedCount": 20,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "IngestionRuntimeControl",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeControl.java",
+      "risk": "LOW",
+      "impactedCount": 10,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildDag",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildApiDags",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildDag",
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "rebuildDag",
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "RunControl",
+      "file": "services/dts-airflow/extra/dts_runtime/ingestion_operator.py",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "DtsIngestionDockerOperator",
+      "file": "services/dts-airflow/extra/dts_runtime/ingestion_operator.py",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "registerScheduledExecution",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "scheduledModelRefreshJob",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 1,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "transitionOperationalState",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "HIGH",
+      "impactedCount": 5,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ensureAddaxJobExists",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": null,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "apiDagMigrationItem",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 2,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "trimMessage",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java",
+      "risk": "LOW",
+      "impactedCount": 2,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "createExecutionDag",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java",
+      "risk": "UNKNOWN",
+      "impactedCount": null,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "ApiExceptionHandler",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java",
+      "risk": "UNKNOWN",
+      "impactedCount": 0,
+      "partial": null,
+      "truncated": null
+    },
+    {
+      "target": "requireActiveRevision",
+      "file": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractService.java",
+      "risk": "LOW",
+      "impactedCount": 4,
+      "partial": null,
+      "truncated": null
+    }
+  ],
+  "graphCoverageNote": "Whole-repository flow discovery is budget limited; HTTP/Python UNKNOWN results were checked against route literals, actual generated imports and behavioral tests. No claim of exhaustive dynamic call resolution.",
+  "runtimeObservation": {
+    "dagCount": 64,
+    "mutations": false,
+    "observedAt": "2026-11-17T02:59:45.947618+00:00",
+    "oneOffDagCount": 64,
+    "runningOrQueued": 0,
+    "scheduledDagCount": 0
+  },
+  "stages": {
+    "localSourceAndTests": "PASS",
+    "newArm64ImagesPackage": "NOT_RUN",
+    "deployment": "NOT_RUN",
+    "wholeStackFunctional": "NOT_RUN",
+    "realPageAcceptance": "NOT_RUN"
+  },
+  "sourceFiles": {
+    "builds/dts-addax/Dockerfile": "abf5b08e5858ecdc7dd667accad3f49e706881a2236c08ee49819520e9db858f",
+    "services/dts-airflow/extra/dts_runtime/ingestion_operator.py": "4b589e591c70b98073b321e5a2bc55f61bb3bb8b321981b9cb285628be9a488c",
+    "services/dts-airflow/extra/tests/test_ingestion_operator.py": "f6cb1ef554f79f6b8a130bb912c0a8be029fa0a2be594dd97b4fd0dc3f1242a5",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskService.java": "ffd5753fd9cefbaa343a02a6a99d5644ee2aa9b4bf282f36600d0fef5bf14d94",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignService.java": "48527c55a082587d81cb496be45c0996d126a15b4bd43a42f1ded92db2e112ea",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagService.java": "7d31eebca4add909539c039cf1dd14948d2986ca01b2d1c5e4a6169627d8ccf9",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeControl.java": "551fee7d296670c9f78b34d0202a46a2a1362db101a3dc1fedef3cadcd5ce0d2",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResource.java": "1cc78f87ea3c75f5fa26c34df0ee766a101b2cfdc885da32601a27d5b9abbd50",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionPreparationPostgresIT.java": "7917140897258ceda6c3eb1ad99f8a24c60cb4a97dbf4e69d2954010840c7ac9",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskFullRefreshExecutionTest.java": "e9228351435040bcc5075410438803501d2dc5aa1e8e2bc2e01bf6e7cac40162",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskServiceTest.java": "0693a98f05a64807203b2c1ab87e2fd1493dcd90303f64f9aae51142d68a6aab",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionTaskDesignServiceTest.java": "30f55069907b9eb35180d1276919ecb3557eb5d40cb3631d40867efa9bb03e51",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/AirflowDagServiceTest.java": "54968b0fb905bb7bcd209b49db947c290cd81b6ca2875f14d81a00e0b2ff46e5",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/IngestionRuntimeControlTest.java": "0d21a04da5a41cfe2362754a2d03a1c44c49a871f49839dbf18dc5a63122a3df",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/IngestionTaskResourceTest.java": "1cfb3cb4a26cc44af39a0085fe66a3a2e630f6a78ed8c94b74ad6fa991699ade",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionServiceClient.java": "3e7c6914e1f54d57e0131c35ced1525a2f04d1841c90789d17e6f04eb46df806",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java": "eaf06eb881e6993dae3d21aaac35fa780fc8154d8d6a647d3a45a73ac2fb03b6",
+    "source/dts-platform-webapp/src/api/ingestion.ts": "fe02471dd710285dfd2f8912baaced5df2140f5ee3a241506b273b261528d9ab",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractService.java": "8c8d6ad6f5eade753bc1e4b9b099b0af094510cc03c8cc708accaa9a5e49d43e",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/IngestionAccessContractServiceTest.java": "659904b153244a16fb51e343c57ff30df6f869abc6ffdab539a1cb08fce16167",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResource.java": "0047ec384e8233a4764b8ab577cb298e291cf3a193ece7c22cc9558252314a42",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/ApiExceptionHandler.java": "14cd339c225c1afd3b635323eb0ce0b3b24e2fe5c1f3f0a9774cd59f36425e90",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/web/rest/InternalApiIngestionResourceTest.java": "1574c6b0a7d98b3d0fb04bd185cda163ce968f64e8a94554086f1e43752db4af",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/ScheduledModelRefreshJobTest.java": null
+  },
+  "finalGraph": {
+    "scope": "all",
+    "repository": "/tmp/f2-review-fix-20261117",
+    "summary": {
+      "changed_count": 118,
+      "affected_count": 0,
+      "changed_files": 28,
+      "risk_level": "low"
+    },
+    "partial": null,
+    "truncated": null,
+    "changedSymbols": 118,
+    "affectedProcesses": 0,
+    "sha256": "7dd67c426e0be1dc8146d9144ad2d3c61cef195d8d4830ca647075727fbb0bc6"
+  }
+}

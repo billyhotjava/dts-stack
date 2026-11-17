@@ -469,18 +469,13 @@ public class IngestionAccessContractService {
         return "database";
     }
 
-    private IngestionTaskRevision requireActiveRevision(IngestionTask task) {
+    @Transactional(readOnly = true)
+    public IngestionTaskRevision requireActiveRevision(IngestionTask task) {
         if (task == null || task.getId() == null) {
             throw new IllegalArgumentException("Persisted ingestion task is required");
         }
         return revisionRepository.findFirstByTaskIdAndStateOrderByRevisionNumberDesc(task.getId(), REVISION_ACTIVE)
-            .orElseGet(() -> {
-                if (!"active".equalsIgnoreCase(task.getStatus())) {
-                    throw new IllegalStateException("Task has no active revision: " + task.getId());
-                }
-                recordDraftRevision(task, null);
-                return activateDraftRevision(task.getId());
-            });
+            .orElseThrow(() -> new IllegalStateException("INGESTION_ACTIVE_REVISION_REQUIRED：任务缺少已准入修订，请重新准入"));
     }
 
     private IngestionTask requireTask(Long taskId) {

@@ -24,6 +24,7 @@
 - [57项任务索引和依赖](assets/task-index.csv)（状态仍以各Task正文为准）
 - [实施session交接与共享代码边界](assets/implementation-handoff-20261114.md)
 - [2026-11-17 编码收尾与运行说明（未统一验证）](assets/coding-closeout-and-runbook-20261117.md)
+- [2026-11-17 架构 Review 修复与旧流程删除](assets/review-fixes-20261117.md)
 - [ETL/ELT现状与Feature1逐项差距](assets/etl-elt-capability-gap-20261114.md)
 - [16项加工需求的能力矩阵](assets/etl-elt-gap-matrix.csv)
 - [资源预算及可执行验证计划](assets/nfr-budget.md)
