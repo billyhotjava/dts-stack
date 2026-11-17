@@ -22,32 +22,8 @@ class DimensionDefinitionReservedIdempotencyBoundaryTest {
             "server-tenant"
         );
 
-        assertThatThrownBy(() ->
-                resource.create(
-                    new ObjectMapper()
-                        .readTree(
-                            """
-                            {
-                              "domainId":"20000000-0000-0000-0000-000000000001",
-                              "name":"Customer",
-                              "definition":"Reusable customer dimension",
-                              "ownerId":"business-owner",
-                              "reuseScope":"DOMAIN",
-                              "hierarchies":[],
-                              "idempotencyKey":"dm:v2:dimension:reserved"
-                            }
-                            """
-                        )
-                )
-            )
-            .isInstanceOf(ModelSpecException.class)
-            .satisfies(error -> {
-                ModelSpecException exception = (ModelSpecException) error;
-                org.assertj.core.api.Assertions.assertThat(exception.code())
-                    .isEqualTo("DIMENSION_DEFINITION_REQUEST_INVALID");
-                org.assertj.core.api.Assertions.assertThat(exception.details().toString())
-                    .contains("DIMENSION_DEFINITION_IDEMPOTENCY_KEY_RESERVED");
-            });
+        org.assertj.core.api.Assertions.assertThat(resource.create(new ObjectMapper().createObjectNode()).getStatusCode().value())
+            .isEqualTo(410);
         verifyNoInteractions(service);
     }
 }

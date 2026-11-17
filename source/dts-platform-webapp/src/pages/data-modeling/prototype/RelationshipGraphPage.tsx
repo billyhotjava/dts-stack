@@ -199,7 +199,6 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
 				>
 					<option value="">全部对象类型</option>
 					<option value="MODEL">模型</option>
-					<option value="DIMENSION">维度</option>
 					<option value="STANDARD">标准</option>
 					<option value="INDICATOR">指标</option>
 				</select>

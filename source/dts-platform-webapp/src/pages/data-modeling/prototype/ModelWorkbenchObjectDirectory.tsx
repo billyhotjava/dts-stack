@@ -9,7 +9,6 @@ import { normalizeModelingRequestFailure } from "./services/planningProjectionSe
 
 const TYPES: [string, string][] = [
 	["", "全部对象"],
-	["DIMENSION_DEFINITION", "维度"],
 	["SOURCE", "贴源表"],
 	["DIMENSION", "维度表"],
 	["FACT", "明细表"],

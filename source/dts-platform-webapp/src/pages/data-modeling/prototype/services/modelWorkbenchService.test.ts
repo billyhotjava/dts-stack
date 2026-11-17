@@ -530,7 +530,7 @@ describe("model workbench draft preparation", () => {
 			prepareModelDraftForSave(validDimensionDraft(), [
 				{ id: "dimension-1", name: "预算科目" } as DimensionDefinitionView,
 			]),
-		).toMatchObject({ grainStatement: "一个预算科目一行" });
+		).toMatchObject({ grainStatement: "一个预算科目维度表一行" });
 	});
 
 	it("falls back to the typed name when a selected dimension is no longer available", () => {
@@ -698,7 +698,6 @@ describe("model workbench draft validation", () => {
 
 		expect(validateModelDraftInput(invalid)).toMatchObject({
 			domainId: "请选择数据域",
-			dimensionDefinitionId: "请选择一个维度",
 			name: "请填写中文表名",
 			fields: "请补齐字段名称和数据类型",
 		});
@@ -936,7 +935,7 @@ describe("model workbench draft validation", () => {
 		if (planId) expect(collectCurrentWarehousePlanSources).toHaveBeenCalledWith(planId);
 		else expect(collectCurrentWarehousePlanSources).not.toHaveBeenCalled();
 		expect(listWarehouseLayers).toHaveBeenCalledTimes(1);
-		expect(listDimensionDefinitions).toHaveBeenCalledWith({ offset: 0, limit: 100 });
+		expect(listDimensionDefinitions).not.toHaveBeenCalled();
 		expect(listDataMarts).toHaveBeenCalledWith({ status: "CURRENT", offset: 0, limit: 100 });
 		expect(listSubjectDomains).toHaveBeenCalledWith({ status: "CURRENT", offset: 0, limit: 100 });
 	});
@@ -1808,7 +1807,6 @@ describe("model workbench draft validation", () => {
 				expect.objectContaining({
 					create: expect.objectContaining({
 						modelType: "DIMENSION",
-						dimensionDefinitionRef: { dimensionDefinitionId: definitionView.id, revision: definitionView.revision },
 					}),
 					modelSpec: expect.objectContaining({ implementationMode: "DBT_MANAGED", sourceRefs: draft.sourceRefs }),
 					implementation: null,

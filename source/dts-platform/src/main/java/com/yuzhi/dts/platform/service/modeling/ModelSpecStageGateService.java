@@ -3,8 +3,6 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
-import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository;
-import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository.StoredDimensionDefinition;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.StoredModelSpec;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.DimensionHierarchy;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.DimensionLevel;
@@ -57,10 +55,8 @@ public class ModelSpecStageGateService {
             view.modelType() == ModelType.SOURCE && SOURCE_TECHNICAL_FIELDS.contains(name));
     }
 
-
     private final ModelSpecApplicationService modelSpecs;
     private final ModelSpecRepository repository;
-    private final DimensionDefinitionRepository dimensionDefinitions;
     private final ModelSpecStandardEvidencePort standardEvidence;
     private final ModelLifecycleRepository lifecycle;
     private final ModelSpecSourceValidationPort sourceValidation;
@@ -96,18 +92,6 @@ public class ModelSpecStageGateService {
         ModelSpecStandardEvidencePort standardEvidence,
         ModelLifecycleRepository lifecycle,
         ModelSpecSourceValidationPort sourceValidation,
-        DimensionDefinitionRepository dimensionDefinitions
-    ) {
-        this(modelSpecs, repository, standardEvidence, lifecycle, sourceValidation, dimensionDefinitions, null, null, null);
-    }
-
-    public ModelSpecStageGateService(
-        ModelSpecApplicationService modelSpecs,
-        ModelSpecRepository repository,
-        ModelSpecStandardEvidencePort standardEvidence,
-        ModelLifecycleRepository lifecycle,
-        ModelSpecSourceValidationPort sourceValidation,
-        DimensionDefinitionRepository dimensionDefinitions,
         ModelSpecDomainReadAccessPort domainReadAccess,
         ModelImplementationInputPolicy inputPolicy
     ) {
@@ -117,7 +101,6 @@ public class ModelSpecStageGateService {
             standardEvidence,
             lifecycle,
             sourceValidation,
-            dimensionDefinitions,
             domainReadAccess,
             inputPolicy,
             null
@@ -130,7 +113,6 @@ public class ModelSpecStageGateService {
         ModelSpecStandardEvidencePort standardEvidence,
         ModelLifecycleRepository lifecycle,
         ModelSpecSourceValidationPort sourceValidation,
-        DimensionDefinitionRepository dimensionDefinitions,
         ModelSpecDomainReadAccessPort domainReadAccess,
         ModelImplementationInputPolicy inputPolicy,
         ModelClassificationPublishGate classificationGate
@@ -141,7 +123,6 @@ public class ModelSpecStageGateService {
             standardEvidence,
             lifecycle,
             sourceValidation,
-            dimensionDefinitions,
             domainReadAccess,
             inputPolicy,
             classificationGate,
@@ -156,7 +137,6 @@ public class ModelSpecStageGateService {
         ModelSpecStandardEvidencePort standardEvidence,
         ModelLifecycleRepository lifecycle,
         ModelSpecSourceValidationPort sourceValidation,
-        DimensionDefinitionRepository dimensionDefinitions,
         ModelSpecDomainReadAccessPort domainReadAccess,
         ModelImplementationInputPolicy inputPolicy,
         ModelClassificationPublishGate classificationGate,
@@ -164,7 +144,6 @@ public class ModelSpecStageGateService {
     ) {
         this.modelSpecs = modelSpecs;
         this.repository = repository;
-        this.dimensionDefinitions = dimensionDefinitions;
         this.standardEvidence = standardEvidence;
         this.lifecycle = lifecycle;
         this.sourceValidation = sourceValidation;
@@ -185,16 +164,16 @@ public class ModelSpecStageGateService {
             withImplementationInputEvidence(
                 tenantId,
                 view,
-                withDimensionDefinitionEvidence(tenantId, view, evaluate(view, Stage.RELEASE_READY, evidence))
+                evaluate(view, Stage.RELEASE_READY, evidence)
             )
         );
         return List.of(
             evaluate(view, Stage.DRAFT_SAVE, evidence),
-            withDimensionDefinitionEvidence(tenantId, view, evaluate(view, Stage.DESIGNED, evidence)),
+            evaluate(view, Stage.DESIGNED, evidence),
             withImplementationInputEvidence(
                 tenantId,
                 view,
-                withDimensionDefinitionEvidence(tenantId, view, evaluate(view, Stage.IMPLEMENTATION_READY, evidence))
+                evaluate(view, Stage.IMPLEMENTATION_READY, evidence)
             ),
             withClassificationEvidence(
                 tenantId,
@@ -226,7 +205,7 @@ public class ModelSpecStageGateService {
         for (StandardBinding binding : view.standardBindings()) {
             if (binding != null) validateDeclaredClassification(view, binding.securityLevel(), "standardBindings." + binding.fieldName(), blockers);
         }
-        GateView definition = withDimensionDefinitionEvidence(tenantId, view, gateWithBlockers(designed, blockers));
+        GateView definition = gateWithBlockers(designed, blockers);
         return withStandardPolicy(tenantId, view, definition);
     }
 
@@ -484,111 +463,6 @@ public class ModelSpecStageGateService {
             blockers.isEmpty() ? GateStatus.READY : GateStatus.BLOCKED,
             blockers
         );
-    }
-
-    private GateView withDimensionDefinitionEvidence(String tenantId, ModelSpecView view, GateView gate) {
-        if (view.modelType() != ModelType.DIMENSION) return gate;
-        LinkedHashMap<String, GateBlocker> blockers = new LinkedHashMap<>();
-        for (GateBlocker blocker : gate.blockers()) add(blockers, blocker);
-        if (!dimensionDefinitionCurrent(tenantId, view)) {
-            add(
-                blockers,
-                blocker(
-                    view,
-                    "DIMENSION_DEFINITION_NOT_CURRENT",
-                    "dimensionDefinitionRef",
-                    "锁定的业务维度定义已删除或退役",
-                    "design"
-                )
-            );
-        } else {
-            addDimensionAttributeMappingBlockers(tenantId, view, blockers);
-        }
-        List<GateBlocker> result = List.copyOf(blockers.values());
-        return new GateView(
-            gate.modelSpecId(),
-            gate.revision(),
-            gate.checksum(),
-            gate.stage(),
-            result.isEmpty() ? GateStatus.READY : GateStatus.BLOCKED,
-            result
-        );
-    }
-
-    private void addDimensionAttributeMappingBlockers(
-        String tenantId,
-        ModelSpecView view,
-        LinkedHashMap<String, GateBlocker> blockers
-    ) {
-        ModelSpecContract.DimensionDefinitionRef reference = view.dimensionDefinitionRef();
-        if (dimensionDefinitions == null || reference == null) return;
-        StoredDimensionDefinition definition = dimensionDefinitions
-            .findRevision(tenantId, reference.dimensionDefinitionId(), reference.revision())
-            .orElse(null);
-        if (definition == null || definition.attributes().isEmpty()) return;
-        Map<String, ModelField> fieldByAttribute = new HashMap<>();
-        for (ModelField field : view.fields()) {
-            if (field != null && field.dimensionAttributeCode() != null) {
-                fieldByAttribute.putIfAbsent(field.dimensionAttributeCode(), field);
-            }
-        }
-        List<String> missing = definition
-            .attributes()
-            .stream()
-            .map(DimensionDefinitionContract.AttributeSemantic::code)
-            .filter(Objects::nonNull)
-            .filter(code -> !fieldByAttribute.containsKey(code))
-            .toList();
-        if (!missing.isEmpty()) {
-            add(
-                blockers,
-                blocker(
-                    view,
-                    "DIMENSION_ATTRIBUTE_MAPPING_INCOMPLETE",
-                    "fields",
-                    "业务维度属性尚未全部映射到模型字段：" + String.join("、", missing),
-                    "fields"
-                )
-            );
-        }
-        boolean primaryKeyMapped = definition
-            .attributes()
-            .stream()
-            .filter(DimensionDefinitionContract.AttributeSemantic::primaryKey)
-            .allMatch(attribute -> {
-                ModelField field = fieldByAttribute.get(attribute.code());
-                return field != null && field.role() == FieldRole.KEY;
-            });
-        if (!primaryKeyMapped) {
-            add(
-                blockers,
-                blocker(
-                    view,
-                    "DIMENSION_PRIMARY_KEY_MAPPING_INVALID",
-                    "fields",
-                    "业务维度主键属性必须映射到作用为“键（KEY）”的模型字段",
-                    "fields"
-                )
-            );
-        }
-    }
-
-    private boolean dimensionDefinitionCurrent(String tenantId, ModelSpecView view) {
-        if (dimensionDefinitions == null) return true;
-        ModelSpecContract.DimensionDefinitionRef reference = view.dimensionDefinitionRef();
-        if (reference == null) return false;
-        try {
-            StoredDimensionDefinition pinned = dimensionDefinitions
-                .findRevision(tenantId, reference.dimensionDefinitionId(), reference.revision())
-                .orElse(null);
-            if (pinned == null || (domainReadAccess != null && !domainReadAccess.canRead(pinned.domainId()))) return false;
-            StoredDimensionDefinition current = dimensionDefinitions
-                .findCurrent(tenantId, reference.dimensionDefinitionId())
-                .orElse(null);
-            return current != null && current.status() == DimensionDefinitionContract.Status.CURRENT;
-        } catch (RuntimeException unavailable) {
-            return false;
-        }
     }
 
     public static GateView evaluate(ModelSpecView view, Stage stage, GateEvidence evidence) {

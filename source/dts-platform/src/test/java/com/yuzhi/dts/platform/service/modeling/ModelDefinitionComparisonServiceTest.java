@@ -26,7 +26,7 @@ class ModelDefinitionComparisonServiceTest {
     private final ModelSpecPlanWriteAccessPort plans = mock(ModelSpecPlanWriteAccessPort.class);
     private final ModelSpecDomainReadAccessPort domains = mock(ModelSpecDomainReadAccessPort.class);
     private final ModelSpecApplicationService service = new ModelSpecApplicationService(
-        repository, null, codec, null, null, domains, plans, null, reader, null, null, Clock.systemUTC(), UUID::randomUUID);
+        repository, codec, null, null, domains, plans, null, reader, null, null, Clock.systemUTC(), UUID::randomUUID);
 
     @BeforeEach
     void authorizeCurrentModel() {

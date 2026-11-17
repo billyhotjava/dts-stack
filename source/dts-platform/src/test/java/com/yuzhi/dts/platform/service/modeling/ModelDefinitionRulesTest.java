@@ -27,7 +27,7 @@ class ModelDefinitionRulesTest {
     private final ModelClassificationPublishGate classification = mock(ModelClassificationPublishGate.class);
     private final ModelGovernancePolicyPort policies = mock(ModelGovernancePolicyPort.class);
     private final ModelSpecStageGateService gates = new ModelSpecStageGateService(
-        models, repository, standards, lifecycle, sources, dimensions, domains, inputPolicy, classification, policies);
+        models, repository, standards, lifecycle, sources, domains, inputPolicy, classification, policies);
 
     @Test
     void validDefinitionsDoNotReadOrFabricateRuntimeEvidence() {

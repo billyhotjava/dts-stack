@@ -21,7 +21,6 @@ import "./modeling-workbench.css";
 
 const MODEL_TYPE_LABEL: Record<string, string> = {
 	SOURCE: "贴源表",
-	DIMENSION_DEFINITION: "维度",
 	DIMENSION: "维度表",
 	FACT: "明细表",
 	SUMMARY: "汇总表",
@@ -146,7 +145,7 @@ export function ModelWorkbenchCatalogList({
 	const statusOptions = useMemo(
 		() =>
 			Array.from(
-				new Set([...dimensions.map((item) => item.status), ...models.map((item) => item.status)]),
+				new Set(models.map((item) => item.status)),
 			).sort(),
 		[dimensions, models],
 	);
@@ -160,22 +159,6 @@ export function ModelWorkbenchCatalogList({
 
 	const allLocalRows = useMemo<CatalogRow[]>(
 		() => [
-			...dimensions.map((dimension) => ({
-				id: dimension.id,
-				name: dimension.name,
-				code: dimension.systemCode,
-				type: MODEL_TYPE_LABEL.DIMENSION_DEFINITION,
-				objectType: "DIMENSION_DEFINITION" as const,
-				planId: "",
-				domainId: dimension.domainId,
-				layer: null,
-				status: dimension.status,
-				revision: dimension.revision,
-				editable: canMaintain && dimension.status !== "RETIRED",
-				dimension,
-				model: null,
-				open: () => onChooseDimension(dimension),
-			})),
 			...models.map((model) => ({
 				id: model.id,
 				name: model.name,
@@ -203,7 +186,7 @@ export function ModelWorkbenchCatalogList({
 	const filteredLocalRows = useMemo(
 		() =>
 			allLocalRows.filter((row) => {
-				if (planFilter && row.objectType !== "DIMENSION_DEFINITION" && row.planId !== planFilter) return false;
+				if (planFilter && row.planId !== planFilter) return false;
 				if (domainFilter && row.domainId !== domainFilter) return false;
 				if (typeFilter && row.objectType !== typeFilter) return false;
 				if (layerFilter && row.layer !== layerFilter) return false;
@@ -261,7 +244,7 @@ export function ModelWorkbenchCatalogList({
 
 	const serverRows = useMemo<CatalogRow[]>(
 		() =>
-			(catalogPage?.content || []).map((entry) => {
+			(catalogPage?.content || []).filter((entry) => entry.kind === "MODEL_SPEC").map((entry) => {
 				const model = entry.kind === "MODEL_SPEC" ? modelById.get(entry.id) || null : null;
 				const dimension = entry.kind === "DIMENSION_DEFINITION" ? dimensionById.get(entry.id) || null : null;
 				return {
@@ -465,12 +448,7 @@ export function ModelWorkbenchCatalogList({
 			{
 				title: "对象类型",
 				dataIndex: "type",
-				render: (_, row) =>
-					row.objectType === "DIMENSION_DEFINITION" ? (
-						<span title="维度定义按数据域复用，不表示归属所选部门公共层">维度定义（共享）</span>
-					) : (
-						row.type
-					),
+
 			},
 			{
 				title: "数据域",
@@ -483,7 +461,7 @@ export function ModelWorkbenchCatalogList({
 							title: "所属部门",
 							key: "department",
 							render: (_: unknown, row: CatalogRow) =>
-								row.objectType === "DIMENSION_DEFINITION" ? "各部门共用" : departmentOf(row.planId),
+								departmentOf(row.planId),
 						},
 					]
 				: []),
@@ -563,27 +541,7 @@ export function ModelWorkbenchCatalogList({
 							row.model?.compatibilityMode !== "CANONICAL",
 						onClick: () => onRemoveModel(row.model as ModelSpecView),
 					},
-					{
-						key: "dimension-graph",
-						label: "关系图",
-						hidden: !!row.model || !row.dimension,
-						disabled: busy || !detailsReady,
-						onClick: () => onGoToGraphDimension(row.dimension as DimensionDefinitionView),
-					},
-					{
-						key: "dimension-clone",
-						label: "克隆",
-						hidden: !!row.model || !row.dimension,
-						disabled: busy || !detailsReady || !canMaintain,
-						onClick: () => onCloneDimension(row.dimension as DimensionDefinitionView),
-					},
-					{
-						key: "dimension-remove",
-						label: row.dimension?.status === "DRAFT" ? "删除" : "退役",
-						hidden: !!row.model || !row.dimension,
-						disabled: busy || !detailsReady || !canMaintain,
-						onClick: () => onRemoveDimension(row.dimension as DimensionDefinitionView),
-					},
+
 				],
 				{ width: 250, fixed: false },
 			),

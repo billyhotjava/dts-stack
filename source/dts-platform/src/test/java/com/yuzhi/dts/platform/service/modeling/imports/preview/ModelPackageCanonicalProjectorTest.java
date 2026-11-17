@@ -134,7 +134,7 @@ class ModelPackageCanonicalProjectorTest {
 
         var projection = projector.project(request(dimension, List.of(), null));
 
-        assertThat(projection.issues()).extracting("code").contains("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED");
+        assertThat(projection.issues()).extracting("code").doesNotContain("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED");
     }
 
     @Test

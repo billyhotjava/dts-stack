@@ -54,13 +54,7 @@ export function ModelWorkbenchCreateMenu({ categoryRoots, saving, onCreate }: Mo
 					/>
 				</div>
 			</div>
-			<strong>概念模型</strong>
-			{visible("创建维度") ? (
-				<Button disabled={saving} onClick={() => onCreate("dimension", category)}>
-					创建维度
-				</Button>
-			) : null}
-			<strong>逻辑模型</strong>
+			<strong>模型类型</strong>
 			{LOGICAL_CREATE_ENTRIES.filter((entry) => visible(entry.label)).map((entry) =>
 				entry.disabled ? (
 					<Button disabled key={entry.label} title={entry.title}>

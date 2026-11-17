@@ -1,3 +1,4 @@
+import { applyMetadataDefinition } from "./modelMetadataDraft";
 import { validateModelDraftSaveInput } from "./modelDraftSaveValidation";
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
@@ -93,6 +94,15 @@ const makeDraft = (patch: Partial<ModelSpecDraft> = {}): ModelSpecDraft => ({
 });
 
 const context = { ownerId: "owner-1", dimensionDefinitions: [] };
+it("creates a department dimension without fetching or binding a shared definition", async () => {
+    const draft = makeDraft({ dimensionDefinitionId: "", planId: "10000000-0000-0000-0000-000000000001", domainId: "20000000-0000-0000-0000-000000000001" });
+    await saveModelDefinitionDraft(draft, context);
+    expect(saveModelDraftOperation).toHaveBeenCalledWith(expect.objectContaining({
+        create: expect.objectContaining({ modelType: "DIMENSION", planId: draft.planId }),
+    }));
+    const request = vi.mocked(saveModelDraftOperation).mock.calls[0][0];
+    expect(request.create).not.toHaveProperty("dimensionDefinitionRef");
+});
 const definition = (createKind: "summary" | "application" = "summary") =>
 	makeDraft({
 		createKind,
@@ -350,4 +360,11 @@ it("draft-save validation defers absent ownership but retains malformed supplied
 	expect(validateModelDraftSaveInput(draft).domainId).toBeUndefined();
 	expect(validateModelDraftSaveInput({ ...draft, domainId: "not-a-domain-id" }).domainId).toBeTruthy();
 	expect(validateModelDefinitionInput({ ...draft, fields: [] }).fields).toBeTruthy();
+});
+
+it("imports department dimension metadata while legacy shared definitions are retired", async () => {
+    const draft = makeDraft({ dimensionDefinitionId: "old-retired", planId: "10000000-0000-0000-0000-000000000001", domainId: "20000000-0000-0000-0000-000000000001", grainStatement: "一个科目一行" });
+    const context = {dimensions:[{id:"old-retired",status:"RETIRED"}]} as any;
+    await applyMetadataDefinition({metricRefs:[]} as any,draft,context,"owner");
+    expect(vi.mocked(saveModelDraftOperation).mock.calls[0][0].create).not.toHaveProperty("dimensionDefinitionRef");
 });

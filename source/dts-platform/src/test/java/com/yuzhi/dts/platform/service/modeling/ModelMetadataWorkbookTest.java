@@ -78,12 +78,30 @@ class ModelMetadataWorkbookTest {
         assertThat(new String(entries.get("dictionary.html"),StandardCharsets.UTF_8)).doesNotContain("<script>").contains("&lt;script&gt;");
         try(var w=ModelWorkbookIO.read(entries.get("model-metadata-v1.xlsx"))){
             assertThat(w.getSheet("fields").getRow(1).getCell(2).getCellType()).isEqualTo(CellType.STRING);
-            assertThat(w.getSheet("models").getRow(1).getCell(13).getStringCellValue()).isEqualTo("7");
+            assertThat(w.getSheet("models").getRow(1).getCell(ModelMetadataWorkbook.MODEL_HEADERS.indexOf("model_revision")).getStringCellValue()).isEqualTo("7");
         }
         var exported=ModelMetadataWorkbook.preview(entries.get("model-metadata-v1.xlsx"),"MODELS",0,1,"INTERNAL");
         assertThat(exported.models().getFirst().fields().getFirst().displayName()).startsWith("=HYPERLINK");
         var manifest=new ObjectMapper().readTree(entries.get("manifest.json"));
         for(var file:manifest.get("files")) assertThat(ModelWorkbookIO.sha256(entries.get(file.get("path").asText()))).isEqualTo(file.get("sha256").asText());
+    }
+    @Test void metadataTemplateDoesNotRequireSharedDefinitionsAndIgnoresOldDefinitionColumns()throws Exception {
+        assertThat(ModelMetadataWorkbook.MODEL_HEADERS).doesNotContain("dimension_definition_id","dimension_revision");
+        assertThat(ModelMetadataWorkbook.FIELD_HEADERS).doesNotContain("dimension_attribute_code");
+        byte[] legacy;
+        try(var w=ModelWorkbookIO.read(ModelMetadataWorkbook.template())) {
+            var sheet=w.getSheet("models");int index=sheet.getRow(0).getLastCellNum();
+            sheet.getRow(0).createCell(index).setCellValue("dimension_definition_id");
+            sheet.getRow(0).createCell(index+1).setCellValue("dimension_revision");
+            sheet.getRow(1).createCell(index).setCellValue(UUID.randomUUID().toString());
+            sheet.getRow(1).createCell(index+1).setCellValue("2");
+            var fields=w.getSheet("fields");int attribute=fields.getRow(0).getLastCellNum();
+            fields.getRow(0).createCell(attribute).setCellValue("dimension_attribute_code");
+            fields.getRow(1).createCell(attribute).setCellValue("OLD_SHARED_KEY");legacy=ModelWorkbookIO.write(w);
+        }
+        var row=ModelMetadataWorkbook.preview(legacy,"MODELS",0,1,"INTERNAL").models().getFirst();
+        assertThat(row.dimensionDefinitionId()).isNullOrEmpty();assertThat(row.dimensionRevision()).isNull();
+        assertThat(row.fields()).hasSize(2).allMatch(field->field.dimensionAttributeCode()==null);
     }
     private static byte[] zip(Map<String,byte[]> files)throws IOException{
         try(var out=new ByteArrayOutputStream();var zip=new ZipOutputStream(out)){

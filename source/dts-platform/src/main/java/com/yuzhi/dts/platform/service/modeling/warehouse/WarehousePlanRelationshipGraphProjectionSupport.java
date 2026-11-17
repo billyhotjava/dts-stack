@@ -89,21 +89,6 @@ final class WarehousePlanRelationshipGraphProjectionSupport {
                     work
                 );
             }
-            if (kindFilter == null || kindFilter == NodeKind.DIMENSION) {
-                DimensionDefinitionRef definition = model.dimensionDefinitionRef();
-                if (valid(definition)) {
-                    if (!work.tryConsume()) {
-                        result.truncated = true;
-                        break;
-                    }
-                    DimensionRevisionKey key = dimensionKey(definition);
-                    if (!putBounded(result.dimensionDefinitions, key, definition)) {
-                        result.stop(work);
-                        break;
-                    }
-                    result.dimensionLinks.add(new DimensionLink(source, definition));
-                }
-            }
             if (kindFilter == null || kindFilter == NodeKind.STANDARD) {
                 for (StandardBinding binding : safe(model.standardBindings())) {
                     if (!work.tryConsume()) {

@@ -19,7 +19,6 @@ public class ModelWorkbenchCatalogQueryService {
     private static final int MAX_QUERY_LENGTH = 128;
     private static final Set<String> OBJECT_TYPES = Set.of(
         "SOURCE",
-        "DIMENSION_DEFINITION",
         "DIMENSION",
         "FACT",
         "SUMMARY",
@@ -27,8 +26,6 @@ public class ModelWorkbenchCatalogQueryService {
     );
     private static final Set<String> STATUSES = Set.of(
         "DRAFT",
-        "CURRENT",
-        "RETIRED",
         "DESIGNING",
         "VALIDATING",
         "READY_TO_PUBLISH",

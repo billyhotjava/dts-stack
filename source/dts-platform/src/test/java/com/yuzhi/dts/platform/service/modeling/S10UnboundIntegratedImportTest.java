@@ -241,7 +241,7 @@ class S10UnboundIntegratedImportTest {
         when(definition.attributes()).thenReturn(List.of());
         when(definitions.findRevision(TENANT, definitionId, 1)).thenReturn(Optional.of(definition));
         when(definitions.findCurrentForShare(TENANT, definitionId)).thenReturn(Optional.of(definition));
-        var application = new ModelSpecApplicationService(repository, definitions, codec, domains, domainWrites,
+        var application = new ModelSpecApplicationService(repository, codec, domains, domainWrites,
             domainReads, rights, mock(ModelSpecSourceValidationPort.class), reader, mock(AuditService.class),
             new WarehouseLayerApplicationService(null, null, null), Clock.systemUTC(), UUID::randomUUID);
         ObjectNode payload = mapper.valueToTree(command);
@@ -269,7 +269,7 @@ class S10UnboundIntegratedImportTest {
 
     private ModelSpecApplicationService application(ModelSpecRepository repository, ModelSpecReader reader,
         ModelSpecPlanWriteAccessPort rights) {
-        return new ModelSpecApplicationService(repository, mock(DimensionDefinitionRepository.class), codec,
+        return new ModelSpecApplicationService(repository, codec,
             mock(CatalogDomainResolutionPort.class), mock(ModelSpecDomainWriteAccessPort.class),
             mock(ModelSpecDomainReadAccessPort.class), rights, mock(ModelSpecSourceValidationPort.class), reader,
             mock(AuditService.class), new WarehouseLayerApplicationService(null, null, null), Clock.systemUTC(), UUID::randomUUID);

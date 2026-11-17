@@ -157,18 +157,7 @@ export function ModelFieldEditorTable({
 						/>
 					),
 				},
-				{
-					title: "维度属性编码",
-					key: "dimensionAttributeCode",
-					render: (_, { field, index }) => (
-						<input
-							disabled={readOnly}
-							onChange={(event) => onUpdate(index, { dimensionAttributeCode: event.target.value })}
-							placeholder="可选"
-							value={field.dimensionAttributeCode || ""}
-						/>
-					),
-				},
+
 			);
 		} else {
 			base.push({

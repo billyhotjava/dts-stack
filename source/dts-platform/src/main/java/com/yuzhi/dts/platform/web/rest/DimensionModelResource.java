@@ -59,31 +59,9 @@ public class DimensionModelResource {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<OperationResult>> create(@RequestBody JsonNode body) {
-        try {
-            OperationResult result = contexts.withContext(serverTenantId, actorProvider.currentActor(),
-                java.util.Collections.singletonList(body == null ? null : body.get("modelSpec")), resolved -> {
-                    JsonNode normalized = body;
-                    if (body != null && body.isObject()) {
-                        com.fasterxml.jackson.databind.node.ObjectNode copy = body.deepCopy();
-                        copy.set("modelSpec", resolved.getFirst());
-                        normalized = copy;
-                    }
-                    return service.create(serverTenantId, actorId(), decoder.decode(normalized));
-                });
-            return ResponseEntity
-                .status(result.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
-                .location(URI.create("/api/modeling/model-specs/" + result.currentModelSpec().id()))
-                .cacheControl(CacheControl.noStore())
-                .body(ApiResponses.ok(result));
-        } catch (ModelSpecException exception) {
-            auditService.auditActionStrict(
-                "MODELING_DIMENSION_MODEL_CREATE",
-                AuditStage.FAIL,
-                "dimension-model-request",
-                Map.of("errorCode", exception.code(), "errorKind", exception.kind().name())
-            );
-            throw exception;
-        }
+        return ResponseEntity.status(HttpStatus.GONE).body(new ApiResponse<>(
+            ResultStatus.ERROR.getCode(), "请通过模型工作台直接创建本部门的维度表。",
+            "SHARED_DIMENSION_MODEL_CREATE_REMOVED", null));
     }
 
     @GetMapping("/operations/{operationId}")

@@ -16,7 +16,6 @@ import { statusLabel } from "@/utils/customerDisplayLabels";
 
 import type { DataModelingRoute } from "../types";
 import { AdvancedDbtWorkspace } from "./AdvancedDbtWorkspace";
-import { ConceptDimensionRecordDialog } from "./ConceptDimensionRecordDialog";
 import { ModelingWorkbenchEditor } from "./ModelingWorkbenchEditor";
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ModelWorkbenchCatalogList } from "./ModelWorkbenchCatalogList";
@@ -105,7 +104,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		setValidationErrors,
 		invalidateValidation,
 		deleteField,
-		confirmConceptVersion,
 		setDialog,
 		setAuthoringFocusNode,
 		removeBlankFields,
@@ -314,7 +312,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 										invalidateValidation();
 									}}
 									onDeleteField={deleteField}
-									onConfirmDimension={() => void confirmConceptVersion()}
 									onCommitAuthoring={() => void commitAuthoring()}
 									onDialog={(nextDialog) => {
 										if (!savingRef.current) setDialog(nextDialog);
@@ -417,14 +414,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					}}
 				/>
 			) : null}
-			<ConceptDimensionRecordDialog
-				canMaintain={canMaintain}
-				dialog={conceptDraft && (dialog === "versions" || dialog === "releases") ? dialog : null}
-				draft={conceptDraft}
-				onClose={() => setDialog(null)}
-				onConfirm={() => void confirmConceptVersion()}
-				saving={saving}
-			/>
+
 			<Toast message={message} />
 		</main></ModelReferenceMaintenanceProvider>
 	);

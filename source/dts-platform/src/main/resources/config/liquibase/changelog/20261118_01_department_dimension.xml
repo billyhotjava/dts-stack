@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261118-01-department-dimension" author="codex" dbms="postgresql">
+        <comment>Department dimension tables own their design. Historical shared-definition pins remain readable; no rows or physical data are changed.</comment>
+        <sql splitStatements="true"><![CDATA[
+            SET LOCAL lock_timeout = '3s';
+            SET LOCAL statement_timeout = '30s';
+            ALTER TABLE modeling_model_spec DROP CONSTRAINT ck_model_spec_dimension_definition_ref;
+            ALTER TABLE modeling_model_spec ADD CONSTRAINT ck_model_spec_dimension_definition_ref CHECK (
+                contract_version = 2 AND (
+                    (dimension_definition_id IS NULL AND dimension_definition_revision IS NULL)
+                    OR (model_type = 'DIMENSION' AND dimension_definition_id IS NOT NULL
+                        AND dimension_definition_revision IS NOT NULL AND dimension_definition_revision > 0)
+                )
+            ) NOT VALID;
+            ALTER TABLE modeling_model_spec VALIDATE CONSTRAINT ck_model_spec_dimension_definition_ref;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DO $$ BEGIN
+                    IF EXISTS (SELECT 1 FROM modeling_model_spec WHERE model_type = 'DIMENSION'
+                        AND dimension_definition_id IS NULL AND NOT (
+                            status = 'DRAFT' AND domain_id IS NULL AND implementation_mode = 'DBT_MANAGED'
+                        )) THEN
+                        RAISE EXCEPTION 'ROLLBACK_BLOCKED_DEPARTMENT_DIMENSIONS: new department dimensions must be preserved; use a verified database backup or a forward migration';
+                    END IF;
+                END $$;
+            ]]></sql>
+            <sql splitStatements="true"><![CDATA[
+                SET LOCAL lock_timeout = '3s';
+                SET LOCAL statement_timeout = '30s';
+                ALTER TABLE modeling_model_spec DROP CONSTRAINT ck_model_spec_dimension_definition_ref;
+                ALTER TABLE modeling_model_spec ADD CONSTRAINT ck_model_spec_dimension_definition_ref CHECK (
+                    contract_version = 2 AND (
+                        (model_type = 'DIMENSION' AND dimension_definition_id IS NOT NULL AND dimension_definition_revision IS NOT NULL)
+                        OR (model_type = 'DIMENSION' AND status = 'DRAFT' AND domain_id IS NULL
+                            AND implementation_mode = 'DBT_MANAGED'
+                            AND dimension_definition_id IS NULL AND dimension_definition_revision IS NULL)
+                        OR (model_type <> 'DIMENSION' AND dimension_definition_id IS NULL AND dimension_definition_revision IS NULL)
+                    )
+                );
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

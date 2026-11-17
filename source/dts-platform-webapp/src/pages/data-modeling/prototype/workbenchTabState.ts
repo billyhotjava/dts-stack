@@ -6,6 +6,7 @@ const KEYS = [
 	"revision",
 	"view",
 	"step",
+	"section",
 	"environment",
 	"candidateId",
 	"catalogDatasetId",
@@ -50,6 +51,7 @@ export function persistedWorkbenchTabs(tabs: WorkbenchTab[]): WorkbenchTab[] {
 			(t) =>
 				t.id !== "directory" &&
 				!new URLSearchParams(t.query).has("createKind") &&
+                !new URLSearchParams(t.query).has("dimensionDefinitionId") &&
 				Boolean(workbenchObjectKey(t.query)) &&
 				workbenchObjectKey(t.query) !== "directory",
 		)
@@ -76,6 +78,7 @@ export function restoreWorkbenchTabs(raw: string | null): WorkbenchTab[] {
 				!key ||
 				key === "directory" ||
 				new URLSearchParams(query).has("createKind") ||
+                new URLSearchParams(query).has("dimensionDefinitionId") ||
 				result.some((t) => workbenchObjectKey(t.query) === key)
 			)
 				continue;

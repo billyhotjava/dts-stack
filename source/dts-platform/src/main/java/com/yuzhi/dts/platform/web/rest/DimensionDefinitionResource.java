@@ -74,25 +74,9 @@ public class DimensionDefinitionResource {
     @PostMapping
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<View>> create(@RequestBody JsonNode body) {
-        CreateCommand command = decode(body, DimensionDefinitionContract.CREATE_FIELDS, CreateCommand.class);
-        if (DimensionModelCreateRequestDecoder.isInternalIdempotencyKey(command.idempotencyKey())) {
-            throw invalidRequest(
-                List.of(
-                    new FieldIssue(
-                        "idempotencyKey",
-                        "DIMENSION_DEFINITION_IDEMPOTENCY_KEY_RESERVED",
-                        "The idempotency key uses a server-reserved namespace"
-                    )
-                )
-            );
-        }
-        CreateResult result = service.create(serverTenantId, actorId(), command);
-        View view = result.dimensionDefinition();
-        return ResponseEntity
-            .status(result.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
-            .location(URI.create("/api/modeling/dimension-definitions/" + view.id()))
-            .eTag(DimensionDefinitionApplicationService.etag(view))
-            .body(ApiResponses.ok(view));
+        return ResponseEntity.status(HttpStatus.GONE).body(new ApiResponse<>(
+            ResultStatus.ERROR.getCode(), "共享维度定义已停用，请在本部门创建维度表。",
+            "DIMENSION_DEFINITION_REMOVED", null));
     }
 
     @GetMapping
@@ -127,10 +111,9 @@ public class DimensionDefinitionResource {
         @RequestHeader(value = "If-Match", required = false) String ifMatch,
         @RequestBody JsonNode body
     ) {
-        ExpectedVersion expected = parseExpected(id, ifMatch);
-        UpdateCommand command = decode(body, DimensionDefinitionContract.UPDATE_FIELDS, UpdateCommand.class);
-        View view = service.update(serverTenantId, actorId(), id, expected, command);
-        return response(view);
+        return ResponseEntity.status(HttpStatus.GONE).body(new ApiResponse<>(
+            ResultStatus.ERROR.getCode(), "共享维度定义已停用，请在本部门创建维度表。",
+            "DIMENSION_DEFINITION_REMOVED", null));
     }
 
     @PostMapping("/{id}/confirm")
@@ -139,8 +122,9 @@ public class DimensionDefinitionResource {
         @PathVariable UUID id,
         @RequestHeader(value = "If-Match", required = false) String ifMatch
     ) {
-        View view = service.confirm(serverTenantId, actorId(), id, parseExpected(id, ifMatch));
-        return response(view);
+        return ResponseEntity.status(HttpStatus.GONE).body(new ApiResponse<>(
+            ResultStatus.ERROR.getCode(), "共享维度定义已停用，请在本部门创建维度表。",
+            "DIMENSION_DEFINITION_REMOVED", null));
     }
 
     @PostMapping("/{id}/retire")

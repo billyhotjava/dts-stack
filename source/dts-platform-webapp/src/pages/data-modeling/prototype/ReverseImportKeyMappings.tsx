@@ -44,7 +44,6 @@ const KEY_TYPES: ImportKeyType[] = [
 	"BUSINESS_PROCESS",
 	"DATA_MART",
 	"SUBJECT_DOMAIN",
-	"DIMENSION_DEFINITION",
 ];
 
 type KeyedModel = DbtArchiveInspection["package"]["models"][number];

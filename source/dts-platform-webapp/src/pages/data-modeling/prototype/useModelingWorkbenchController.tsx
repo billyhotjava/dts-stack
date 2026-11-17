@@ -1,5 +1,4 @@
 import { validateModelDraftSaveInput } from "./services/modelDraftSaveValidation";
-import { getDimensionDefinition, getDimensionDefinitionRevision } from "@/api/dimensionDefinitionApi";
 import { MODEL_KIND_CONFIG } from "./services/modelWorkbenchService";
 import { createModelDraftFromMenu, modelCreateDraftQuery } from "./services/modelCreateDraftQuery";
 import { getModelSpec, getModelSpecRevision } from "@/api/modelSpecApi";
@@ -39,7 +38,6 @@ import {
 import {
 	conceptDimensionDraftFromView,
 	isConceptDimensionDraft,
-	isDimensionTableDraft,
 	isModelSpecDraft,
 	loadModelWorkbenchContext,
 	loadModelWorkbenchDraft,
@@ -53,12 +51,9 @@ import {
 	modelDraftNeedsImplementationRecovery,
 	normalizeModelDraftImplementation,
 	prepareModelDraftForSave,
-	saveDimensionDefinitionDraft,
-	validateConceptDimensionDraftInput,
 } from "./services/modelWorkbenchService";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useCatalogActions } from "./useCatalogActions";
-import { useConceptDimensionWorkflow } from "./useConceptDimensionWorkflow";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { useModelAuthoringSession } from "./useModelAuthoringSession";
 import { resolveWorkbenchEditorAccess } from "./workbenchEditorAccess";
@@ -153,9 +148,6 @@ export function useModelingWorkbenchController() {
 		[syncWorkbenchUrl],
 	);
 	const conceptDraft = draft && isConceptDimensionDraft(draft) ? draft : null;
-	const draftCreateKind = draft?.createKind || null;
-	const draftDimensionDefinitionId = draft && isDimensionTableDraft(draft) ? draft.dimensionDefinitionId : "";
-	const draftDomainId = draft?.domainId || "";
 	const draftPlanId = draft && isModelSpecDraft(draft) ? draft.planId : "";
 	const { editorContext, setEditorSources, setModelSourceContext } = useModelSourceContext(context, draftPlanId, setContext);
 	const editorAccess = useMemo(
@@ -171,22 +163,7 @@ export function useModelingWorkbenchController() {
 		setFieldRowIds(nextDraft && isModelSpecDraft(nextDraft) ? nextDraft.fields.map(() => crypto.randomUUID()) : []);
 		setValidationErrors({});
 	}, []);
-	const { confirmConceptVersion, recoverConflictingDimensionDefinition } = useConceptDimensionWorkflow({
-		canMaintain,
-		conceptDraft,
-		draftBase,
-		draftCreateKind,
-		draftDimensionDefinitionId,
-		draftDomainId,
-		replaceDraft,
-		savingRef,
-		setDimensionDefinitionFailure,
-		setDimensionDefinitions,
-		setDraft,
-		setFailure,
-		setSaving,
-		show,
-	});
+
 
 	const load = useCallback(
 		async (preferredModelId?: string) => {
@@ -204,29 +181,10 @@ export function useModelingWorkbenchController() {
 				setModelSourceContext(null);
 				setContextReady(true);
 				if (!preferredModelId && requestedDimensionIdRef.current) {
-					let dimension = next.dimensions.find((item) => item.id === requestedDimensionIdRef.current);
-					if (!dimension) dimension = await getDimensionDefinition(requestedDimensionIdRef.current);
-					const revision = searchParamsRef.current.get("revision");
-					if (revision) {
-						if (!/^[1-9][0-9]{0,8}$/.test(revision)) throw new Error("设计修订号无效");
-						dimension = await getDimensionDefinitionRevision(requestedDimensionIdRef.current, Number(revision));
-					}
-					if (requestEpoch.current !== epoch) return null;
-					if (dimension) {
-						replaceDraft(conceptDimensionDraftFromView(dimension));
-						setSelectedModelId("");
-						setSelectedDimensionId(dimension.id);
-						requestedModelIdRef.current = "";
-						requestedDimensionIdRef.current = dimension.id;
-						syncWorkbenchUrl((params) => {
-							params.set("dimensionDefinitionId", dimension.id);
-							params.delete("modelSpecId");
-						});
-						return null;
-					}
-					requestedDimensionIdRef.current = "";
-					syncWorkbenchUrl((params) => params.delete("dimensionDefinitionId"));
-				}
+                    requestedDimensionIdRef.current = "";
+                    syncWorkbenchUrl(params => params.delete("dimensionDefinitionId"));
+                    setFailure({kind: "request", message: "共享维度定义已停用，请创建或打开本部门的维度表。"});
+                }
 				const createKind = searchParamsRef.current.get("createKind") as ModelCreateKind | null;
 				if (
 					!preferredModelId &&
@@ -447,46 +405,9 @@ export function useModelingWorkbenchController() {
 		if (savingRef.current || !draft || !context || !canMaintain) return false;
 		setFailure(null);
 		if (isConceptDimensionDraft(draft)) {
-			const nextValidationErrors = validateConceptDimensionDraftInput(draft);
-			setValidationErrors(nextValidationErrors);
-			if (Object.keys(nextValidationErrors).length) return false;
-			savingRef.current = true;
-			setSaving(true);
-			try {
-				const saved = await saveDimensionDefinitionDraft(draft, ownerIdOf(userInfo));
-				replaceDraft(conceptDimensionDraftFromView(saved));
-				setContext((current) =>
-					current
-						? { ...current, dimensions: [...current.dimensions.filter((item) => item.id !== saved.id), saved] }
-						: current,
-				);
-				setSelectedModelId("");
-				setSelectedDimensionId(saved.id);
-				requestedModelIdRef.current = "";
-				requestedDimensionIdRef.current = saved.id;
-				syncWorkbenchUrl((params) => {
-					params.set("dimensionDefinitionId", saved.id);
-					params.delete("modelSpecId");
-				});
-				show(`维度草稿已保存：${saved.systemCode}`);
-				return true;
-			} catch (error) {
-				const failure = normalizeModelingRequestFailure(error, "维度保存失败。");
-				if (failure.code === "DIMENSION_DEFINITION_NAME_CONFLICT") {
-					const recovered = await recoverConflictingDimensionDefinition(draft, failure);
-					if (recovered) {
-						setSaving(false);
-						savingRef.current = false;
-						return true;
-					}
-				}
-				setFailure(failure);
-			} finally {
-				savingRef.current = false;
-				setSaving(false);
-			}
-			return false;
-		}
+            setFailure({kind: "request", message: "共享维度定义已停用，请创建部门维度表。"});
+            return false;
+        }
 		const preparedDraft = normalizeModelDraftImplementation(
 			prepareModelDraftForSave(draft, dimensionDefinitions),
 			context.implementationCapabilities,
@@ -765,7 +686,6 @@ export function useModelingWorkbenchController() {
 		setValidationErrors,
 		invalidateValidation,
 		deleteField,
-		confirmConceptVersion,
 		setDialog,
 		setAuthoringFocusNode,
 		removeBlankFields,

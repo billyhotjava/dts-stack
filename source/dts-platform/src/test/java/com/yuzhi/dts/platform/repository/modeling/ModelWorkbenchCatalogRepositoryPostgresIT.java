@@ -25,7 +25,11 @@ class ModelWorkbenchCatalogRepositoryPostgresIT {
 
     @Test
     void pagesTheCombinedProjectionAndAppliesLiteralSearchAndDomainVisibility() throws Exception {
-        try (Connection connection = POSTGRES.createConnection("")) {
+        try (Connection connection = POSTGRES.createConnection("");
+             var identity=org.mockito.Mockito.mockStatic(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.class)) {
+            var actor=new com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser(
+                "test","test","test","department","Department",java.util.List.of(),true,"GENERAL");
+            identity.when(com.yuzhi.dts.platform.security.modeling.ModelingIdentity::current).thenReturn(actor);
             connection.setAutoCommit(true);
             JdbcTemplate jdbc = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
             createTables(jdbc);
@@ -33,11 +37,14 @@ class ModelWorkbenchCatalogRepositoryPostgresIT {
             UUID visibleDomain = UUID.randomUUID();
             UUID hiddenDomain = UUID.randomUUID();
             UUID planId = UUID.randomUUID();
+            jdbc.execute("create table modeling_warehouse_plan(id uuid,tenant_id text,owner_department_id text)");
+            jdbc.update("insert into modeling_warehouse_plan values (?,?,'department')",planId,tenant);
             UUID modelId = insertModel(jdbc, tenant, planId, visibleDomain, "Visible date", "it_%_date");
             insertModel(jdbc, tenant, planId, hiddenDomain, "Hidden date", "hidden_%_date");
             UUID archivedModelId = insertModel(jdbc, tenant, planId, visibleDomain, "Archived date", "archived_date");
             jdbc.update("update modeling_model_spec set status = 'ARCHIVED' where id = ?", archivedModelId);
             insertDimension(jdbc, tenant, visibleDomain);
+            jdbc.execute("drop table modeling_dimension_definition");
 
             ModelWorkbenchCatalogRepository repository = new ModelWorkbenchCatalogRepository(jdbc);
             CatalogPage searched = repository.page(

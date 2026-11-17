@@ -14,8 +14,6 @@ import com.yuzhi.dts.platform.service.governance.MeasurementUnitContract.Measure
 import com.yuzhi.dts.platform.service.governance.ReferenceCodeService;
 import com.yuzhi.dts.platform.service.governance.ReferenceCodeService.RelationshipGraphReferenceCode;
 import com.yuzhi.dts.platform.service.governance.dto.IndicatorDto;
-import com.yuzhi.dts.platform.service.modeling.DimensionDefinitionApplicationService;
-import com.yuzhi.dts.platform.service.modeling.DimensionDefinitionContract.View;
 import com.yuzhi.dts.platform.service.modeling.MetadataStandardService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef;
@@ -30,8 +28,6 @@ import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationsh
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphContract.RelationshipNode;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphCursorCodec.GraphCursor;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphInboundModelSupport.InboundModelProjection;
-import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphProjectionSupport.DimensionLink;
-import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphProjectionSupport.DimensionRevisionKey;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphProjectionSupport.EdgeAccumulator;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphProjectionSupport.EdgeWork;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanRelationshipGraphProjectionSupport.IndicatorOwners;
@@ -69,7 +65,6 @@ public class WarehousePlanRelationshipGraphService {
     private static final int SOURCE_LOOKAHEAD = MAX_NODES + 1;
 
     private final ModelSpecApplicationService modelSpecs;
-    private final DimensionDefinitionApplicationService dimensionDefinitions;
     private final MetadataStandardService metadataStandards;
     private final IndicatorService indicators;
     private final ReferenceCodeService referenceCodes;
@@ -79,7 +74,6 @@ public class WarehousePlanRelationshipGraphService {
 
     public WarehousePlanRelationshipGraphService(
         ModelSpecApplicationService modelSpecs,
-        DimensionDefinitionApplicationService dimensionDefinitions,
         MetadataStandardService metadataStandards,
         IndicatorService indicators,
         ReferenceCodeService referenceCodes,
@@ -88,7 +82,6 @@ public class WarehousePlanRelationshipGraphService {
     ) {
         this(
             modelSpecs,
-            dimensionDefinitions,
             metadataStandards,
             indicators,
             referenceCodes,
@@ -101,7 +94,6 @@ public class WarehousePlanRelationshipGraphService {
     @Autowired
     WarehousePlanRelationshipGraphService(
         ModelSpecApplicationService modelSpecs,
-        DimensionDefinitionApplicationService dimensionDefinitions,
         MetadataStandardService metadataStandards,
         IndicatorService indicators,
         ReferenceCodeService referenceCodes,
@@ -111,7 +103,6 @@ public class WarehousePlanRelationshipGraphService {
     ) {
         this(
             modelSpecs,
-            dimensionDefinitions,
             metadataStandards,
             indicators,
             referenceCodes,
@@ -123,7 +114,6 @@ public class WarehousePlanRelationshipGraphService {
 
     WarehousePlanRelationshipGraphService(
         ModelSpecApplicationService modelSpecs,
-        DimensionDefinitionApplicationService dimensionDefinitions,
         MetadataStandardService metadataStandards,
         IndicatorService indicators,
         ReferenceCodeService referenceCodes,
@@ -132,7 +122,6 @@ public class WarehousePlanRelationshipGraphService {
     ) {
         this(
             modelSpecs,
-            dimensionDefinitions,
             metadataStandards,
             indicators,
             referenceCodes,
@@ -144,7 +133,6 @@ public class WarehousePlanRelationshipGraphService {
 
     private WarehousePlanRelationshipGraphService(
         ModelSpecApplicationService modelSpecs,
-        DimensionDefinitionApplicationService dimensionDefinitions,
         MetadataStandardService metadataStandards,
         IndicatorService indicators,
         ReferenceCodeService referenceCodes,
@@ -153,7 +141,6 @@ public class WarehousePlanRelationshipGraphService {
         String cursorSigningSecret
     ) {
         this.modelSpecs = modelSpecs;
-        this.dimensionDefinitions = dimensionDefinitions;
         this.metadataStandards = metadataStandards;
         this.indicators = indicators;
         this.referenceCodes = referenceCodes;
@@ -166,14 +153,12 @@ public class WarehousePlanRelationshipGraphService {
 
     WarehousePlanRelationshipGraphService(
         ModelSpecApplicationService modelSpecs,
-        DimensionDefinitionApplicationService dimensionDefinitions,
         MetadataStandardService metadataStandards,
         IndicatorService indicators,
         String cursorSigningSecret
     ) {
         this(
             modelSpecs,
-            dimensionDefinitions,
             metadataStandards,
             indicators,
             null,
@@ -193,7 +178,6 @@ public class WarehousePlanRelationshipGraphService {
             null,
             null,
             null,
-            null,
             inboundModels,
             cursorSigningSecret
         );
@@ -205,7 +189,6 @@ public class WarehousePlanRelationshipGraphService {
     ) {
         this(
             modelSpecs,
-            null,
             null,
             null,
             null,
@@ -368,13 +351,7 @@ public class WarehousePlanRelationshipGraphService {
             putNode(visibleNodes, modelNode(source));
         }
 
-        Map<DimensionRevisionKey, View> visibleDefinitions = hydrateDimensions(
-            tenantId,
-            plan.id(),
-            kindFilter,
-            references,
-            candidates
-        );
+
         Map<StandardOwnerKey, RelationshipNode> visibleStandards = hydrateStandards(
             plan.id(),
             activeDepartmentId,
@@ -466,24 +443,7 @@ public class WarehousePlanRelationshipGraphService {
                 ) break;
             }
         }
-        if (edgeWork.available()) {
-            for (DimensionLink link : references.dimensionLinks) {
-                DimensionRevisionKey target = dimensionKey(link.reference());
-                if (!visibleDefinitions.containsKey(target)) continue;
-                if (
-                    !edgeWork.add(
-                        edges,
-                        new RelationshipEdge(
-                            modelNodeId(link.source()),
-                            dimensionNodeId(target),
-                            EdgeKind.DIMENSION_DEFINITION_REFERENCE,
-                            "Dimension definition r" + target.revision()
-                        ),
-                        modelNodeId(link.source())
-                    )
-                ) break;
-            }
-        }
+
         if (edgeWork.available()) {
             for (StandardLink link : references.standardLinks) {
                 if (!visibleStandards.containsKey(link.owner())) continue;
@@ -582,35 +542,6 @@ public class WarehousePlanRelationshipGraphService {
             nextHint(truncated, nextCursor),
             nextCursor
         );
-    }
-
-    private Map<DimensionRevisionKey, View> hydrateDimensions(
-        String tenantId,
-        UUID planId,
-        NodeKind kindFilter,
-        ReferenceCollector references,
-        Map<String, RelationshipNode> candidates
-    ) {
-        Map<DimensionRevisionKey, View> visible = new LinkedHashMap<>();
-        if (
-            dimensionDefinitions == null ||
-            (kindFilter != null && kindFilter != NodeKind.DIMENSION) ||
-            references.dimensionDefinitions.isEmpty()
-        ) return visible;
-        for (View definition : nullToEmpty(
-            dimensionDefinitions.revisionsForRelationshipGraph(
-                tenantId,
-                List.copyOf(references.dimensionDefinitions.values()),
-                MAX_NODES
-            )
-        )) {
-            if (definition == null || definition.id() == null || definition.revision() < 1) continue;
-            DimensionRevisionKey key = new DimensionRevisionKey(definition.id(), definition.revision());
-            if (!references.dimensionDefinitions.containsKey(key)) continue;
-            visible.putIfAbsent(key, definition);
-            putNode(candidates, dimensionNode(planId, definition));
-        }
-        return visible;
     }
 
     private Map<StandardOwnerKey, RelationshipNode> hydrateStandards(

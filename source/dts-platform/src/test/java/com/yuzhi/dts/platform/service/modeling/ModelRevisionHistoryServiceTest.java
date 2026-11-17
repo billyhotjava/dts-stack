@@ -27,7 +27,7 @@ class ModelRevisionHistoryServiceTest {
     private final ModelSpecDomainReadAccessPort domains = mock(ModelSpecDomainReadAccessPort.class);
     private final ModelSpecSnapshotCodec codec = new ModelSpecSnapshotCodec(new ObjectMapper().findAndRegisterModules());
     private final ModelSpecApplicationService service = new ModelSpecApplicationService(
-        repository, null, codec, null, null, domains, plans, null, reader, null, null, Clock.systemUTC(), UUID::randomUUID);
+        repository, codec, null, null, domains, plans, null, reader, null, null, Clock.systemUTC(), UUID::randomUUID);
 
     @BeforeEach
     void currentModelIsVisible() {

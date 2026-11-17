@@ -263,9 +263,9 @@ it("keeps group differences optional and displays dimension definitions by busin
 	expect(advanced.textContent).toContain("沿用整包设置");
 	expect(host.querySelector('select[aria-label="数据域键 PATENT"]')?.textContent).toContain("项目管理域");
 	const definitions = host.querySelector('[aria-label="维度定义引用"]');
-	expect(definitions?.textContent).toContain("专利类型");
-	expect(definitions?.textContent).toContain("专利状态");
-	expect(definitions?.textContent).toContain("使用包内定义新建");
+	expect(definitions).toBeNull();
+	expect(definitions).toBeNull();
+	expect(definitions).toBeNull();
 	expect(host.textContent).not.toContain("3 个未确认");
 });
 
@@ -359,8 +359,8 @@ it("describes shared business definitions and their automatic default without su
 		),
 	);
 	const definitions = host.querySelector('[aria-label="维度定义引用"]');
-	expect(definitions?.textContent).toContain("维度业务定义");
-	expect(definitions?.textContent).not.toContain("稍后完善");
+	expect(definitions).toBeNull();
+	expect(definitions).toBeNull();
 });
 
 it("prioritizes a package import block over otherwise eligible model counts", async () => {

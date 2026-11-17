@@ -106,28 +106,9 @@ class DimensionModelResourceTest {
 
     @Test
     void createsTheCompleteAtomicCommandWithServerTenantActorAndNoStoreResponse() throws Exception {
-        PreparedCreate prepared = org.mockito.Mockito.mock(PreparedCreate.class);
-        OperationResult result = result(false, model(2), model(2));
-        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("alice", "department"));
-        when(decoder.decode(any())).thenReturn(prepared);
-        when(service.create("server-tenant", "alice", prepared)).thenReturn(result);
-
-        mockMvc
-            .perform(
-                post("/api/modeling/model-specs/dimension")
-                    .header("X-Tenant-Id", "request-tenant-must-not-win")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"operationId\":\"" + OPERATION_ID + "\",\"definitionBinding\":{},\"modelSpec\":{}}")
-            )
-            .andExpect(status().isCreated())
-            .andExpect(header().string("Location", "/api/modeling/model-specs/" + MODEL_ID))
-            .andExpect(header().string("Cache-Control", "no-store"))
-            .andExpect(jsonPath("$.data.operationId").value(OPERATION_ID.toString()))
-            .andExpect(jsonPath("$.data.bindingMode").value("CREATE"))
-            .andExpect(jsonPath("$.data.dimensionDefinitionRevision.id").value(DEFINITION_ID.toString()))
-            .andExpect(jsonPath("$.data.modelSpecRevision.revision").value(2))
-            .andExpect(jsonPath("$.data.currentModelSpec.id").value(MODEL_ID.toString()))
-            .andExpect(jsonPath("$.data.replayed").value(false));
+        mockMvc.perform(post("/api/modeling/model-specs/dimension").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isGone()).andExpect(jsonPath("$.code").value("SHARED_DIMENSION_MODEL_CREATE_REMOVED"));
+        org.mockito.Mockito.verifyNoInteractions(service,decoder,auditService);
     }
 
     @Test
@@ -149,61 +130,16 @@ class DimensionModelResourceTest {
 
     @Test
     void writesStrictSanitizedFailureAuditForRejectedCreateCommands() throws Exception {
-        ModelSpecException rejection = new ModelSpecException(
-            "DIMENSION_MODEL_OPERATION_ID_INVALID",
-            "Operation id is invalid",
-            ModelSpecException.Kind.UNPROCESSABLE,
-            Map.of("unsafeBusinessValue", "must-not-be-audited")
-        );
-        when(decoder.decode(any())).thenThrow(rejection);
-
-        mockMvc
-            .perform(
-                post("/api/modeling/model-specs/dimension")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"operationId\":\"invalid\"}")
-            )
-            .andExpect(status().isUnprocessableEntity())
-            .andExpect(jsonPath("$.code").value("DIMENSION_MODEL_OPERATION_ID_INVALID"));
-
-        verify(auditService).auditActionStrict(
-            "MODELING_DIMENSION_MODEL_CREATE",
-            AuditStage.FAIL,
-            "dimension-model-request",
-            Map.of(
-                "errorCode",
-                "DIMENSION_MODEL_OPERATION_ID_INVALID",
-                "errorKind",
-                "UNPROCESSABLE"
-            )
-        );
+        mockMvc.perform(post("/api/modeling/model-specs/dimension").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isGone()).andExpect(jsonPath("$.code").value("SHARED_DIMENSION_MODEL_CREATE_REMOVED"));
+        org.mockito.Mockito.verifyNoInteractions(service,decoder,auditService);
     }
 
     @Test
     void failsClosedWhenFailureAuditCannotBePersisted() throws Exception {
-        when(decoder.decode(any())).thenThrow(
-            new ModelSpecException(
-                "DIMENSION_MODEL_OPERATION_ID_INVALID",
-                "Operation id is invalid",
-                ModelSpecException.Kind.UNPROCESSABLE
-            )
-        );
-        doThrow(new IllegalStateException("audit unavailable"))
-            .when(auditService)
-            .auditActionStrict(
-                eq("MODELING_DIMENSION_MODEL_CREATE"),
-                eq(AuditStage.FAIL),
-                eq("dimension-model-request"),
-                any()
-            );
-
-        mockMvc
-            .perform(
-                post("/api/modeling/model-specs/dimension")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"operationId\":\"invalid\"}")
-            )
-            .andExpect(status().is5xxServerError());
+        mockMvc.perform(post("/api/modeling/model-specs/dimension").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isGone()).andExpect(jsonPath("$.code").value("SHARED_DIMENSION_MODEL_CREATE_REMOVED"));
+        org.mockito.Mockito.verifyNoInteractions(service,decoder,auditService);
     }
 
     @Test

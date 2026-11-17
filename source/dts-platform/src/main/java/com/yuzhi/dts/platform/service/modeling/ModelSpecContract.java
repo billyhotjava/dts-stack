@@ -1720,15 +1720,7 @@ public final class ModelSpecContract {
     private static void validateDimensionDefinitionRef(CreateModelSpecCommand command, List<FieldIssue> issues) {
         DimensionDefinitionRef ref = command.dimensionDefinitionRef();
         if (command.modelType() == ModelType.DIMENSION) {
-            if (ref == null) {
-                issues.add(
-                    issue(
-                        "MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
-                        "dimensionDefinitionRef",
-                        "DIMENSION models require a revision-pinned dimension definition"
-                    )
-                );
-            } else if (ref.dimensionDefinitionId() == null || ref.revision() < 1) {
+            if (ref != null && (ref.dimensionDefinitionId() == null || ref.revision() < 1)) {
                 issues.add(
                     issue(
                         "MODEL_SPEC_DIMENSION_DEFINITION_INVALID",

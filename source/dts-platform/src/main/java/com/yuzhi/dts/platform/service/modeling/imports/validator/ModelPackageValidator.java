@@ -824,16 +824,7 @@ public final class ModelPackageValidator {
             return;
         }
         String code = semantics.dimensionDefinitionCode();
-        if (blank(code)) {
-            issues.add(
-                issue(
-                    "MODEL_PACKAGE_DIMENSION_DEFINITION_CODE_REQUIRED",
-                    "$.models[" + modelUniqueId + "].semantics.dimensionDefinitionCode",
-                    "DIMENSION 模型必须提供跨环境稳定的 dimensionDefinitionCode",
-                    "在 meta.dts 或 semantic override 中填写目标维度定义的 system_code"
-                )
-            );
-        } else if (!ModelPackageContract.isDimensionDefinitionCode(code)) {
+        if (!blank(code) && !ModelPackageContract.isDimensionDefinitionCode(code)) {
             issues.add(
                 issue(
                     "MODEL_PACKAGE_DIMENSION_DEFINITION_CODE_INVALID",

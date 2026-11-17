@@ -35,7 +35,6 @@ public final class ModelMetadataExportEncoder {
                                 + " #ccd5e3;padding:8px;text-align:left;overflow-wrap:anywhere}th{background:#edf2fa}</style><body><h1>固定修订模型数据字典</h1><p>仅含模型元数据及固定引用，不含业务数据、SQL、连接信息或密码。结构默认值及自动生成方式属于加工配置，未记录在该修订定义中的内容不作推断。</p>");
             for (var model : selected) {
                 String key = "m_" + model.id().toString().replace("-", "") + "_" + model.revision();
-                var definition = model.dimensionDefinitionRef();
                 ModelMetadataWorkbook.writeRow(
                         modelSheet,
                         modelRow++,
@@ -52,8 +51,6 @@ public final class ModelMetadataExportEncoder {
                                 model.businessProcessId(),
                                 model.dataMartId(),
                                 model.subjectDomainId(),
-                                definition == null ? "" : definition.dimensionDefinitionId(),
-                                definition == null ? "" : definition.revision(),
                                 model.description(),
                                 model.revision(),
                                 model.checksum(),
@@ -94,7 +91,6 @@ public final class ModelMetadataExportEncoder {
                                     b == null ? "" : b.standardElementVersion(),
                                     b == null ? "" : b.referenceCode(),
                                     b == null ? "" : b.referenceCodeVersion(),
-                                    field.dimensionAttributeCode(),
                                     field.redundant(),
                                     field.redundancySourceRef(),
                                     field.sourceFieldRef(),
@@ -146,7 +142,6 @@ public final class ModelMetadataExportEncoder {
                 document.put("subjectDomainId", model.subjectDomainId());
                 document.put("fields", model.fields());
                 document.put("standardBindings", model.standardBindings());
-                document.put("dimensionDefinitionRef", model.dimensionDefinitionRef());
                 document.put("dependsOn", model.dependsOn());
                 document.put("dimensionRefs", model.dimensionRefs());
                 document.put("metricRefs", model.metricRefs());

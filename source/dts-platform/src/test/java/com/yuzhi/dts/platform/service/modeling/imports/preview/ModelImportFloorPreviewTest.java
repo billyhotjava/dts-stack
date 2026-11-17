@@ -68,8 +68,7 @@ class ModelImportFloorPreviewTest {
         var actor = mock(WarehousePlanActorProvider.class);
         service = new ModelSpecImportPreviewService(repository, domainResolver, sourceResolver, actor,
             mock(WarehousePlanAuthorizationGuard.class), mapper,
-            new ModelPackageCanonicalProjector(mapper, new ModelSpecSnapshotCodec(mapper), new ModelImplementationChecksumCodec(mapper)),
-            mock(DimensionDefinitionImportResolver.class), new ModelSpecImportApplyPayloadCodec(mapper),
+            new ModelPackageCanonicalProjector(mapper, new ModelSpecSnapshotCodec(mapper), new ModelImplementationChecksumCodec(mapper)), new ModelSpecImportApplyPayloadCodec(mapper),
             TENANT, Clock.fixed(NOW, ZoneOffset.UTC));
         org.springframework.test.util.ReflectionTestUtils.setField(service, "sourceScope", mock(ModelingSourceScopeGuard.class));
         when(actor.currentActor()).thenReturn(new WarehousePlanActor("actor", "dept"));

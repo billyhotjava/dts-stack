@@ -32,8 +32,7 @@ class ModelImportMaintenanceGuardTest {
         var modelSpecs = mock(ModelSpecApplicationService.class);
         var codec = mock(ModelSpecImportApplyCommandCodec.class);
         var worker = new ModelSpecImportCandidateTransactionWorker(modelSpecs, mock(ModelLifecycleService.class),
-            mock(ModelingDbtArtifactImportService.class), codec, mock(ModelSpecImportApplyRepository.class),
-            mock(DimensionDefinitionApplicationService.class));
+            mock(ModelingDbtArtifactImportService.class), codec, mock(ModelSpecImportApplyRepository.class));
         var maintenance = mock(ModelImplementationMaintenanceService.class, invocation -> {
             if (invocation.getMethod().getName().equals("requireImportMaintenance")) {
                 throw new ModelSpecException("MODEL_IMPORT_PREVIEW_STALE", "维护方已变化", ModelSpecException.Kind.CONFLICT);

@@ -44,7 +44,7 @@ class ModelSpecImportRepreviewServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ModelSpecImportPreviewService(repository, null, null, actors, guard, mapper, null, null,
+        service = new ModelSpecImportPreviewService(repository, null, null, actors, guard, mapper, null,
             new ModelSpecImportApplyPayloadCodec(mapper), "tenant", Clock.systemUTC());
         var properties = new ModelMaterializationProperties();
         properties.setRuntimeSpecSigningKey("s106-repreview-test-key-only-0123456789");

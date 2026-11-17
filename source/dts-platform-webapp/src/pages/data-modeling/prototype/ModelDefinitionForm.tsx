@@ -119,29 +119,22 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 	const {
 		draft,
 		context,
-		dimensionDefinitions,
-		dimensionDefinitionFailure,
 		currentOwnerId,
 		validationErrors,
 		onChange,
 	} = props;
 	const patch = (next: Partial<ModelSpecDraft>) => onChange({ ...draft, ...next });
-	const definition = dimensionDefinitions.find((item) => item.id === draft.dimensionDefinitionId) || null;
 	const presentation = resolveDimensionFormPresentation({
 		draft,
 		domains: context.domains,
-		definition,
+		definition: null,
 		currentOwnerId,
 	});
 	const invalidCategory = draft.base?.status === "DRAFT"
 		? context.domains.find((item) => item.id === draft.base?.domainId && !item.parentCode) : undefined;
 	const domainOptions = context.domains.filter((item) => Boolean(item.parentCode));
 	const missingPersistedDomain = Boolean(draft.domainId && !domainOptions.some((item) => item.id === draft.domainId));
-	const missingPersistedDefinition = Boolean(
-		draft.base &&
-			draft.dimensionDefinitionId &&
-			!dimensionDefinitions.some((item) => item.id === draft.dimensionDefinitionId),
-	);
+
 
 	return (
 		<>
@@ -197,38 +190,6 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 							onChange={patch}
 						/>
 					) : null}
-					<label>
-						<span className="required">维度</span>
-						<select
-							aria-label="维度"
-							disabled={Boolean(draft.base)}
-							onChange={(event) => patch({ dimensionDefinitionId: event.target.value })}
-							value={draft.dimensionDefinitionId}
-						>
-							<option value="">请选择维度</option>
-							{dimensionDefinitions.map((item) => (
-								<option disabled={item.status !== "CURRENT"} key={item.id} value={item.id}>
-									{item.name} · {item.systemCode}
-									{item.status === "DRAFT" ? "（草稿，需先确认定义）" : ""}
-								</option>
-							))}
-							{missingPersistedDefinition ? (
-								<option disabled value={draft.dimensionDefinitionId}>
-									已保存维度 · {draft.dimensionDefinitionId}
-								</option>
-							) : null}
-						</select>
-						<ValidationMessage message={validationErrors.dimensionDefinitionId} />
-						{dimensionDefinitionFailure ? (
-							<small className="dmx-workbench-editor__validation" role="alert">
-								{dimensionDefinitionFailure}
-							</small>
-						) : !dimensionDefinitions.length && !missingPersistedDefinition ? (
-							<small>当前数据域暂无维度，请先创建维度。</small>
-						) : dimensionDefinitions.every((item) => item.status !== "CURRENT") ? (
-							<small>当前数据域有 {dimensionDefinitions.length} 个未确认维度，请先“确认定义”后再选择。</small>
-						) : null}
-					</label>
 					{!props.definitionOnly ? (
 						<label>
 							<span>表名规则</span>
@@ -263,7 +224,7 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 						<input aria-label="负责人" disabled value={presentation.owner} />
 					</label>
 					<label className="dmx-workbench-editor__wide-field">
-						<span className="required">描述（维度定义）</span>
+						<span className="required">业务说明</span>
 						<textarea
 							aria-label="描述"
 							onChange={(event) => patch({ description: event.target.value })}

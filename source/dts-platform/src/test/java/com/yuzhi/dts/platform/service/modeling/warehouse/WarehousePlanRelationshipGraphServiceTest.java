@@ -192,27 +192,11 @@ class WarehousePlanRelationshipGraphServiceTest {
 
         assertThat(graph.nodes())
             .extracting(RelationshipNode::kind)
-            .containsExactly(PLAN, MODEL, DIMENSION, STANDARD, INDICATOR);
+            .containsExactly(PLAN, MODEL, STANDARD, INDICATOR);
         assertThat(graph.edges())
             .extracting(RelationshipEdge::kind)
-            .containsExactly(CONTAINS, DIMENSION_DEFINITION_REFERENCE, STANDARD_BINDING, INDICATOR_REFERENCE);
-        assertThat(graph.edges())
-            .filteredOn(edge -> edge.kind() == DIMENSION_DEFINITION_REFERENCE)
-            .singleElement()
-            .satisfies(edge -> {
-                assertThat(edge.target()).isEqualTo("DIMENSION:" + definitionId + "@2");
-                assertThat(edge.label()).contains("r2");
-            });
-        assertThat(graph.nodes())
-            .filteredOn(node -> node.kind() == DIMENSION)
-            .singleElement()
-            .satisfies(
-                node ->
-                    assertThat(node.route())
-                        .contains("module=models")
-                        .contains("workspaceView=dimensions")
-                        .contains("assetId=" + definitionId)
-            );
+            .containsExactly(CONTAINS, STANDARD_BINDING, INDICATOR_REFERENCE);
+        org.mockito.Mockito.verifyNoInteractions(definitions);
         assertThat(graph.nodes())
             .filteredOn(node -> node.kind() == STANDARD)
             .singleElement()
@@ -1538,8 +1522,8 @@ class WarehousePlanRelationshipGraphServiceTest {
 
         RelationshipGraph graph = service(modelSpecs).read(TENANT, plan());
 
-        assertThat(graph.truncated()).isTrue();
-        assertThat(graph.nextHint()).isEqualTo("FILTER_BY_KIND_OR_QUERY");
+        assertThat(graph.truncated()).isFalse();
+        assertThat(graph.nextHint()).isNull();
         assertThat(graph.nextCursor()).isNull();
     }
 
@@ -1623,7 +1607,6 @@ class WarehousePlanRelationshipGraphServiceTest {
     ) {
         return new WarehousePlanRelationshipGraphService(
             modelSpecs,
-            mock(DimensionDefinitionApplicationService.class),
             mock(MetadataStandardService.class),
             mock(IndicatorService.class),
             mock(ReferenceCodeService.class),
@@ -1649,7 +1632,6 @@ class WarehousePlanRelationshipGraphServiceTest {
     ) {
         return new WarehousePlanRelationshipGraphService(
             modelSpecs,
-            dimensionDefinitions,
             metadataStandards,
             indicators,
             CURSOR_SIGNING_SECRET
@@ -1666,7 +1648,6 @@ class WarehousePlanRelationshipGraphServiceTest {
     ) {
         return new WarehousePlanRelationshipGraphService(
             modelSpecs,
-            dimensionDefinitions,
             metadataStandards,
             indicators,
             referenceCodes,

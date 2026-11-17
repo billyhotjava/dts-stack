@@ -1194,3 +1194,12 @@ test("interactive creation validates supplied stable context without requiring m
 		["MODEL_SPEC_BUSINESS_PROCESS_NOT_ALLOWED"],
 	);
 });
+
+test("department dimension creation needs no shared definition while malformed historical pins remain invalid",()=>{
+ const create={planId:"10000000-0000-0000-0000-000000000001",domainId:"20000000-0000-0000-0000-000000000001",modelType:"DIMENSION",name:"部门科目维度",idempotencyKey:"department-dim"};
+ assert.deepEqual(validateInteractiveModelSpecCreate(create),[]);
+ assert.ok(validateInteractiveModelSpecCreate({...create,dimensionDefinitionRef:{dimensionDefinitionId:"bad",revision:0}})
+  .some(issue=>issue.code==="MODEL_SPEC_DIMENSION_DEFINITION_INVALID"));
+ assert.ok(validateInteractiveModelSpecCreate({...create,modelType:"FACT",dimensionDefinitionRef:{dimensionDefinitionId:create.domainId,revision:1}})
+  .some(issue=>issue.code==="MODEL_SPEC_DIMENSION_DEFINITION_NOT_ALLOWED"));
+});

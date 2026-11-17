@@ -15,11 +15,6 @@ export function metadataDraft(row:ModelMetadataRow,context:ModelWorkbenchContext
 export async function applyMetadataDefinition(row:ModelMetadataRow,draft:ModelSpecDraft,context:ModelWorkbenchContext,ownerId:string){
  let command:Parameters<typeof saveModelDraftOperation>[0];
  try{
- if(draft.createKind==="dimension-table"){
-  const definition=context.dimensions.find(d=>d.id===draft.dimensionDefinitionId);
-  if(!definition||definition.status!=="CURRENT"||row.dimensionRevision&&definition.revision!==row.dimensionRevision)
-   throw new Error("维度定义不可用或固定修订不一致，请明确选择当前有效定义后重试");
- }
  const update={...modelDraftToUpdateCommand(draft),metricRefs:row.metricRefs};
  const issues=validateModelSpecUpdate(update).filter(i=>!(i.code==="MODEL_SPEC_PLAN_REQUIRED"&&!draft.planId)&&i.code!=="MODEL_SPEC_UPSTREAM_REQUIRED");
  if(issues.length)throw new Error(issues.slice(0,8).map(i=>i.field+"："+i.message).join("；"));

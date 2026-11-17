@@ -6,6 +6,13 @@ import {
 	safeWorkbenchQuery,
 } from "./workbenchTabState";
 describe("isolated workbench tab navigation", () => {
+    it("retains the selected design section when reopening a model and discards retired definition tabs", () => {
+        const query = "modelSpecId=a&step=definition&section=business";
+        const tabs = [{id:"a",query},{id:"legacy",query:"dimensionDefinitionId=old"}];
+        expect(restoreWorkbenchTabs(JSON.stringify(persistedWorkbenchTabs(tabs)))).toEqual([{id:"a",query}]);
+        expect(restoreWorkbenchTabs(JSON.stringify(tabs))).toEqual([{id:"a",query}]);
+    });
+
 	it("opens different models without replacing another tab's query and deduplicates an existing object", () => {
 		const initial = [{ id: "directory", query: "" }];
 		const first = openWorkbenchTab(initial, "modelSpecId=a&view=visual", "a");

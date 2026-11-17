@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository;
@@ -142,7 +143,6 @@ class ModelSpecStageGateServiceTest {
             lifecycle,
             null,
             null,
-            null,
             adapter
         );
 
@@ -205,7 +205,6 @@ class ModelSpecStageGateServiceTest {
             mock(ModelSpecStandardEvidencePort.class),
             lifecycle,
             sourceValidation,
-            null,
             null,
             adapter
         );
@@ -272,7 +271,6 @@ class ModelSpecStageGateServiceTest {
             lifecycle,
             null,
             null,
-            null,
             inputPolicy
         );
 
@@ -332,9 +330,7 @@ class ModelSpecStageGateServiceTest {
             repository,
             standards,
             null,
-            null,
-            definitions
-        );
+            null);
 
         GateView ready = implementationGate(gates);
         when(definitions.findCurrent("tenant-a", ref.dimensionDefinitionId())).thenReturn(Optional.of(retired));
@@ -344,9 +340,9 @@ class ModelSpecStageGateServiceTest {
 
         assertThat(ready.status()).isEqualTo(GateStatus.READY);
         assertThat(retiredGate.blockers()).extracting(ModelSpecStageGateService.GateBlocker::code)
-            .contains("DIMENSION_DEFINITION_NOT_CURRENT");
+            .doesNotContain("DIMENSION_DEFINITION_NOT_CURRENT");
         assertThat(deletedGate.blockers()).extracting(ModelSpecStageGateService.GateBlocker::code)
-            .contains("DIMENSION_DEFINITION_NOT_CURRENT");
+            .doesNotContain("DIMENSION_DEFINITION_NOT_CURRENT");
         assertThat(model.dimensionDefinitionRef()).isEqualTo(ref);
     }
 
@@ -390,18 +386,17 @@ class ModelSpecStageGateServiceTest {
             standards,
             null,
             null,
-            definitions,
             domainReadAccess,
             null
         );
 
         GateView implementation = implementationGate(gates);
 
-        assertThat(implementation.status()).isEqualTo(GateStatus.BLOCKED);
+        assertThat(implementation.status()).isEqualTo(GateStatus.READY);
         assertThat(implementation.blockers())
             .extracting(ModelSpecStageGateService.GateBlocker::code)
-            .contains("DIMENSION_DEFINITION_NOT_CURRENT");
-        verify(domainReadAccess, times(3)).canRead(definitionDomainId);
+            .doesNotContain("DIMENSION_DEFINITION_NOT_CURRENT");
+        verifyNoInteractions(definitions, domainReadAccess);
     }
 
     @Test
@@ -834,7 +829,6 @@ class ModelSpecStageGateServiceTest {
             null,
             null,
             null,
-            null,
             governancePolicy
         );
         List<GateView> decisions = gates.evaluateAll("tenant-a", MODEL_ID);
@@ -874,7 +868,7 @@ class ModelSpecStageGateServiceTest {
         );
 
         GateView release = new ModelSpecStageGateService(
-            modelSpecs, repository, standards, null, null, null, null, null, null, governancePolicy
+            modelSpecs, repository, standards, null, null, null, null, null, governancePolicy
         ).evaluateAll("tenant-a", MODEL_ID).stream()
             .filter(gate -> gate.stage() == Stage.RELEASE_READY)
             .findFirst()
@@ -903,7 +897,7 @@ class ModelSpecStageGateServiceTest {
         );
 
         GateView release = new ModelSpecStageGateService(
-            modelSpecs, repository, standards, null, null, null, null, null, null, governancePolicy
+            modelSpecs, repository, standards, null, null, null, null, null, governancePolicy
         ).evaluateAll("tenant-a", MODEL_ID).stream()
             .filter(gate -> gate.stage() == Stage.RELEASE_READY)
             .findFirst()
@@ -934,10 +928,10 @@ class ModelSpecStageGateServiceTest {
         when(standards.evaluate("tenant-a", declaredBinding)).thenReturn(StandardEvidence.UNKNOWN);
 
         new ModelSpecStageGateService(
-            modelSpecs, repository, standards, null, null, null, null, null, null, governancePolicy
+            modelSpecs, repository, standards, null, null, null, null, null, governancePolicy
         ).evaluateAll("tenant-a", MODEL_ID);
         GateView release = new ModelSpecStageGateService(
-            modelSpecs, repository, standards, null, null, null, null, null, null, governancePolicy
+            modelSpecs, repository, standards, null, null, null, null, null, governancePolicy
         ).evaluateAll("tenant-a", MODEL_ID).stream()
             .filter(gate -> gate.stage() == Stage.RELEASE_READY)
             .findFirst()
@@ -972,7 +966,6 @@ class ModelSpecStageGateServiceTest {
             modelSpecs,
             repository,
             standards,
-            null,
             null,
             null,
             null,
@@ -1020,7 +1013,7 @@ class ModelSpecStageGateServiceTest {
             })
             .withBean(ModelSpecStageGateService.class, () -> new ModelSpecStageGateService(
                 modelSpecs, mock(ModelSpecRepository.class), mock(ModelSpecStandardEvidencePort.class),
-                null, null, null, null, null, null, governancePolicy
+                null, null, null, null, null, governancePolicy
             ))
             .run(context -> {
                 GateView release = context.getBean(ModelSpecStageGateService.class).evaluateAll("tenant-a", MODEL_ID)
@@ -1048,7 +1041,7 @@ class ModelSpecStageGateServiceTest {
                 com.yuzhi.dts.platform.config.GovernanceProperties::new)
             .withBean(ModelSpecStageGateService.class, () -> new ModelSpecStageGateService(
                 modelSpecs, mock(ModelSpecRepository.class), standards,
-                null, null, null, null, null, null, governancePolicy
+                null, null, null, null, null, governancePolicy
             ))
             .run(context -> {
                 GateView release = context.getBean(ModelSpecStageGateService.class).evaluateAll("tenant-a", MODEL_ID)
@@ -1454,7 +1447,7 @@ class ModelSpecStageGateServiceTest {
             )
         );
         return new ModelSpecStageGateService(
-            modelSpecs, mock(ModelSpecRepository.class), standards, null, null, null, null, null, null, policy
+            modelSpecs, mock(ModelSpecRepository.class), standards, null, null, null, null, null, policy
         ).evaluateAll("tenant-a", MODEL_ID).stream()
             .filter(gate -> gate.stage() == Stage.RELEASE_READY).findFirst().orElseThrow();
     }

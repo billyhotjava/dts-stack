@@ -379,7 +379,6 @@ class F4StrictAuditRollbackPostgresIT {
         ) {
             return new ModelSpecApplicationService(
                 repository,
-                dimensionDefinitions,
                 codec,
                 domainResolution,
                 domainWriteAccess,

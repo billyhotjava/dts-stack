@@ -225,7 +225,7 @@ type CreateModelSpecBase = {
 export type CreateModelSpecCommand =
 	| (CreateModelSpecBase & {
 			modelType: "DIMENSION";
-			dimensionDefinitionRef: ModelSpecDimensionDefinitionRef;
+			dimensionDefinitionRef?: ModelSpecDimensionDefinitionRef;
 	  })
 	| (CreateModelSpecBase & {
 			modelType: Exclude<ModelSpecType, "DIMENSION">;
@@ -737,29 +737,12 @@ export const validateModelSpecCreate = (input: unknown): ModelSpecFieldIssue[] =
 		);
 	}
 	const definitionRef = input.dimensionDefinitionRef;
-	const validDefinitionRef =
-		isRecord(definitionRef) &&
-		Object.keys(definitionRef).every((field) => field === "dimensionDefinitionId" || field === "revision") &&
-		isUuid(definitionRef.dimensionDefinitionId) &&
-		isIntInRange(definitionRef.revision, 1);
-	if (input.modelType === "DIMENSION" && !validDefinitionRef) {
-		issues.push(
-			issue(
-				"MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
-				"dimensionDefinitionRef",
-				"DIMENSION models require a revision-pinned dimension definition",
-			),
-		);
-	}
-	if (input.modelType != null && input.modelType !== "DIMENSION" && definitionRef != null) {
-		issues.push(
-			issue(
-				"MODEL_SPEC_DIMENSION_DEFINITION_NOT_ALLOWED",
-				"dimensionDefinitionRef",
-				"Dimension definition references belong to DIMENSION models only",
-			),
-		);
-	}
+    if (definitionRef != null) {
+        if (input.modelType !== "DIMENSION") issues.push(issue("MODEL_SPEC_DIMENSION_DEFINITION_NOT_ALLOWED", "dimensionDefinitionRef", "Historical dimension references belong to DIMENSION models only"));
+        else if (!isRecord(definitionRef) || !Object.keys(definitionRef).every(field => field === "dimensionDefinitionId" || field === "revision") || !isUuid(definitionRef.dimensionDefinitionId) || !isIntInRange(definitionRef.revision, 1)) {
+            issues.push(issue("MODEL_SPEC_DIMENSION_DEFINITION_INVALID", "dimensionDefinitionRef", "Historical dimension reference requires an id and positive revision"));
+        }
+    }
 	return issues;
 };
 

@@ -16,8 +16,6 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.audit.AuditStage;
-import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository;
-import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository.StoredDimensionDefinition;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.DomainBindingState;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.PlanState;
@@ -68,9 +66,6 @@ class ModelSpecApplicationServiceTest {
     private ModelSpecRepository repository;
 
     @Mock
-    private DimensionDefinitionRepository dimensionDefinitions;
-
-    @Mock
     private CatalogDomainResolutionPort domainResolution;
 
     @Mock
@@ -101,7 +96,6 @@ class ModelSpecApplicationServiceTest {
         codec = new ModelSpecSnapshotCodec(new ObjectMapper().findAndRegisterModules());
         service = new ModelSpecApplicationService(
             repository,
-            dimensionDefinitions,
             codec,
             domainResolution,
             domainWriteAccess,
@@ -128,15 +122,7 @@ class ModelSpecApplicationServiceTest {
         lenient().when(planWriteAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
         lenient().when(planWriteAccess.canReadPlan(TENANT, PLAN_ID)).thenReturn(true);
         lenient().when(planWriteAccess.canReadPlan(PLAN_ID)).thenReturn(true);
-        StoredDimensionDefinition defaultDefinition = definition(
-            UUID.fromString("60000000-0000-0000-0000-000000000001"),
-            DOMAIN_ID,
-            1,
-            DimensionDefinitionContract.Status.CURRENT
-        );
-        lenient().when(dimensionDefinitions.findRevision(eq(TENANT), any(), anyInt())).thenReturn(Optional.of(defaultDefinition));
-        lenient().when(dimensionDefinitions.findCurrent(eq(TENANT), any())).thenReturn(Optional.of(defaultDefinition));
-        lenient().when(dimensionDefinitions.findCurrentForShare(eq(TENANT), any())).thenReturn(Optional.of(defaultDefinition));
+
     }
 
     @Test
@@ -321,103 +307,27 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
-    void createsADimensionOnlyWhenItsPinnedDefinitionIsTheVisibleCurrentHead() {
-        CreateModelSpecCommand command = pinnedDimensionCommand("dimension-current", null);
-        DimensionDefinitionRef ref = command.dimensionDefinitionRef();
-        StoredDimensionDefinition pinned = definition(ref.dimensionDefinitionId(), DOMAIN_ID, ref.revision(), DimensionDefinitionContract.Status.CURRENT);
+    void createsADepartmentDimensionWithoutASharedDefinition() {
+        CreateModelSpecCommand command = withoutDimensionDefinitionRef(pinnedDimensionCommand("department-dimension", null));
         when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(dimensionDefinitions.findRevision(TENANT, ref.dimensionDefinitionId(), ref.revision())).thenReturn(Optional.of(pinned));
-        when(dimensionDefinitions.findCurrentForShare(TENANT, ref.dimensionDefinitionId())).thenReturn(Optional.of(pinned));
         when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
 
-        ModelSpecApplicationService.CreateResult result = service.create(TENANT, ACTOR, command);
+        var result = service.create(TENANT, ACTOR, command);
 
-        assertThat(result.modelSpec().dimensionDefinitionRef()).isEqualTo(ref);
-        verify(dimensionDefinitions).findRevision(TENANT, ref.dimensionDefinitionId(), ref.revision());
-        verify(dimensionDefinitions).findCurrentForShare(TENANT, ref.dimensionDefinitionId());
-        verify(dimensionDefinitions, never()).findCurrent(TENANT, ref.dimensionDefinitionId());
-        verify(domainReadAccess).canRead(DOMAIN_ID);
+        assertThat(result.modelSpec().dimensionDefinitionRef()).isNull();
+        verify(repository).insertV2Revision(eq(TENANT), eq(ACTOR), eq(result.modelSpec()), anyString());
     }
 
     @Test
-    void returnsTheRequiredDimensionDefinitionCodeWhenADimensionCreateOmitsItsPin() {
-        CreateModelSpecCommand command = withoutDimensionDefinitionRef(pinnedDimensionCommand("dimension-required", null));
-
-        assertThatThrownBy(() -> service.create(TENANT, ACTOR, command))
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("DIMENSION_DEFINITION_REQUIRED");
-
-        verify(repository, never()).findByIdempotencyKey(any(), any());
-        verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
-    }
-
-    @Test
-    void rejectsADimensionCreationWhenItsPinnedDefinitionRevisionDoesNotExist() {
-        CreateModelSpecCommand command = pinnedDimensionCommand("dimension-missing-revision", null);
-        DimensionDefinitionRef ref = command.dimensionDefinitionRef();
+    void preservesLegacyPinsWithoutLoadingTheirSharedDefinitions() {
+        CreateModelSpecCommand command = pinnedDimensionCommand("legacy-pin", null);
         when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(dimensionDefinitions.findRevision(TENANT, ref.dimensionDefinitionId(), ref.revision())).thenReturn(Optional.empty());
+        when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
 
-        assertThatThrownBy(() -> service.create(TENANT, ACTOR, command))
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("DIMENSION_DEFINITION_NOT_CURRENT");
+        var result = service.create(TENANT, ACTOR, command);
 
-        verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
-    }
-
-    @Test
-    void rejectsADimensionCreationWhenThePinnedDefinitionDomainIsNotVisible() {
-        CreateModelSpecCommand command = pinnedDimensionCommand("dimension-hidden", null);
-        DimensionDefinitionRef ref = command.dimensionDefinitionRef();
-        StoredDimensionDefinition pinned = definition(ref.dimensionDefinitionId(), DOMAIN_ID, ref.revision(), DimensionDefinitionContract.Status.CURRENT);
-        when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(dimensionDefinitions.findRevision(TENANT, ref.dimensionDefinitionId(), ref.revision())).thenReturn(Optional.of(pinned));
-        when(domainReadAccess.canRead(DOMAIN_ID)).thenReturn(false);
-
-        assertThatThrownBy(() -> service.create(TENANT, ACTOR, command))
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("DIMENSION_DEFINITION_NOT_CURRENT");
-
-        verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
-    }
-
-    @Test
-    void rejectsADimensionCreationWhenThePinnedDefinitionRevisionIsNoLongerTheCurrentHead() {
-        CreateModelSpecCommand command = pinnedDimensionCommand("dimension-stale", null);
-        DimensionDefinitionRef ref = command.dimensionDefinitionRef();
-        StoredDimensionDefinition pinned = definition(ref.dimensionDefinitionId(), DOMAIN_ID, 1, DimensionDefinitionContract.Status.CURRENT);
-        StoredDimensionDefinition current = definition(ref.dimensionDefinitionId(), DOMAIN_ID, 2, DimensionDefinitionContract.Status.CURRENT);
-        when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(dimensionDefinitions.findRevision(TENANT, ref.dimensionDefinitionId(), ref.revision())).thenReturn(Optional.of(pinned));
-        when(dimensionDefinitions.findCurrentForShare(TENANT, ref.dimensionDefinitionId())).thenReturn(Optional.of(current));
-
-        assertThatThrownBy(() -> service.create(TENANT, ACTOR, command))
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("DIMENSION_DEFINITION_NOT_CURRENT");
-
-        verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
-    }
-
-    @Test
-    void rejectsADimensionCreationWhenTheDefinitionIsRetired() {
-        CreateModelSpecCommand command = pinnedDimensionCommand("dimension-retired", null);
-        DimensionDefinitionRef ref = command.dimensionDefinitionRef();
-        StoredDimensionDefinition pinned = definition(ref.dimensionDefinitionId(), DOMAIN_ID, ref.revision(), DimensionDefinitionContract.Status.CURRENT);
-        StoredDimensionDefinition retired = definition(ref.dimensionDefinitionId(), DOMAIN_ID, ref.revision(), DimensionDefinitionContract.Status.RETIRED);
-        when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(dimensionDefinitions.findRevision(TENANT, ref.dimensionDefinitionId(), ref.revision())).thenReturn(Optional.of(pinned));
-        when(dimensionDefinitions.findCurrentForShare(TENANT, ref.dimensionDefinitionId())).thenReturn(Optional.of(retired));
-
-        assertThatThrownBy(() -> service.create(TENANT, ACTOR, command))
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("DIMENSION_DEFINITION_NOT_CURRENT");
-
-        verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
+        assertThat(result.modelSpec().dimensionDefinitionRef()).isEqualTo(command.dimensionDefinitionRef());
+        verify(repository).insertV2Revision(eq(TENANT), eq(ACTOR), eq(result.modelSpec()), anyString());
     }
 
     @Test
@@ -426,12 +336,8 @@ class ModelSpecApplicationServiceTest {
         ModelSpecView current = codec.toCreatedView(MODEL_ID, create, NOW);
         StoredModelSpec stored = stored(current, null, null);
         DimensionDefinitionRef ref = current.dimensionDefinitionRef();
-        StoredDimensionDefinition pinned = definition(ref.dimensionDefinitionId(), DOMAIN_ID, 1, DimensionDefinitionContract.Status.CURRENT);
-        StoredDimensionDefinition advancedHead = definition(ref.dimensionDefinitionId(), DOMAIN_ID, 2, DimensionDefinitionContract.Status.CURRENT);
         when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored));
         when(compatibilityReader.read(stored)).thenReturn(current);
-        when(dimensionDefinitions.findRevision(TENANT, ref.dimensionDefinitionId(), ref.revision())).thenReturn(Optional.of(pinned));
-        when(dimensionDefinitions.findCurrent(TENANT, ref.dimensionDefinitionId())).thenReturn(Optional.of(advancedHead));
         when(repository.compareAndSetV2(eq(TENANT), eq(ACTOR), eq(1), eq(current.checksum()), any(), anyString())).thenReturn(1);
 
         ModelSpecView replacement = service.update(
@@ -1631,17 +1537,9 @@ class ModelSpecApplicationServiceTest {
         assertThat(preview.toType()).isEqualTo(ModelType.DIMENSION);
         assertThat(preview.targetLayer()).isEqualTo(Layer.DWD);
         assertThat(preview.clearFields()).contains("factShape", "timeSemantics");
-        assertThat(preview.requiredFields()).contains("dimensionDefinitionRef", "grain", "fields.KEY");
+        assertThat(preview.requiredFields()).contains("grain", "fields.KEY").doesNotContain("dimensionDefinitionRef");
         assertThat(preview.currentRevision()).isEqualTo(1);
         assertThat(preview.checksum()).isEqualTo(current.checksum());
-        verify(dimensionDefinitions).findCurrent(
-            TENANT,
-            UUID.fromString("60000000-0000-0000-0000-000000000001")
-        );
-        verify(dimensionDefinitions, never()).findCurrentForShare(
-            TENANT,
-            UUID.fromString("60000000-0000-0000-0000-000000000001")
-        );
         verify(repository, never()).compareAndSetV2(any(), any(), anyInt(), anyString(), any(), anyString());
         verify(repository, never()).insertV2Revision(any(), any(), any(), anyString());
     }
@@ -2752,20 +2650,6 @@ class ModelSpecApplicationServiceTest {
         );
     }
 
-    private static StoredDimensionDefinition definition(
-        UUID id,
-        UUID domainId,
-        int revision,
-        DimensionDefinitionContract.Status status
-    ) {
-        StoredDimensionDefinition definition = mock(StoredDimensionDefinition.class);
-        lenient().when(definition.id()).thenReturn(id);
-        lenient().when(definition.domainId()).thenReturn(domainId);
-        lenient().when(definition.revision()).thenReturn(revision);
-        lenient().when(definition.status()).thenReturn(status);
-        return definition;
-    }
-
     private static UpdateModelSpecCommand canonicalDimensionUpdate(ModelSpecView current, String name) {
         DimensionProfile currentProfile = current.dimensionProfile();
         DimensionProfile canonicalProfile = currentProfile == null
@@ -2892,7 +2776,6 @@ class ModelSpecApplicationServiceTest {
             .thenReturn(new ResolvedWarehouseLayer("FIN_DETAIL", Layer.DWD, false));
         service = new ModelSpecApplicationService(
             repository,
-            dimensionDefinitions,
             codec,
             domainResolution,
             domainWriteAccess,
@@ -2928,7 +2811,6 @@ class ModelSpecApplicationServiceTest {
             ));
         service = new ModelSpecApplicationService(
             repository,
-            dimensionDefinitions,
             codec,
             domainResolution,
             domainWriteAccess,
@@ -2959,7 +2841,6 @@ class ModelSpecApplicationServiceTest {
             .thenReturn(new ResolvedWarehouseLayer("FIN_DETAIL", Layer.DWD, false));
         service = new ModelSpecApplicationService(
             repository,
-            dimensionDefinitions,
             codec,
             domainResolution,
             domainWriteAccess,

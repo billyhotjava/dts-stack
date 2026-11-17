@@ -56,9 +56,7 @@ class ModelSpecImportCandidateTransactionWorkerTest {
             lifecycle,
             artifactImports,
             commandCodec,
-            repository,
-            dimensionDefinitions
-        );
+            repository);
         UUID modelId = UUID.randomUUID();
         String modelChecksum = "a".repeat(64);
         String implementationChecksum = "b".repeat(64);
@@ -148,9 +146,7 @@ class ModelSpecImportCandidateTransactionWorkerTest {
             lifecycle,
             artifactImports,
             commandCodec,
-            repository,
-            dimensionDefinitions
-        );
+            repository);
         UUID modelId = UUID.randomUUID();
         UUID planId = UUID.randomUUID();
         UUID implementationId = UUID.randomUUID();
@@ -290,15 +286,7 @@ class ModelSpecImportCandidateTransactionWorkerTest {
             .ignoringFields("idempotencyKey")
             .isEqualTo(implementationCommand);
         assertThat(implementationCaptor.getValue().idempotencyKey()).isEqualTo("candidate-key:implementation");
-        if (unbound) org.mockito.Mockito.verifyNoInteractions(dimensionDefinitions);
-        else verify(dimensionDefinitions).importCurrent(
-            eq("tenant"),
-            eq("actor"),
-            eq(definitionId),
-            eq("dim_70000000000000000000000000000070"),
-            any(),
-            eq(2)
-        );
+        org.mockito.Mockito.verifyNoInteractions(dimensionDefinitions);
         verify(artifactImports).importArtifacts(any());
     }
 
@@ -314,9 +302,7 @@ class ModelSpecImportCandidateTransactionWorkerTest {
             lifecycle,
             artifactImports,
             commandCodec,
-            repository,
-            mock(DimensionDefinitionApplicationService.class)
-        );
+            repository);
         UUID modelId = UUID.randomUUID();
         UUID planId = UUID.randomUUID();
         UUID implementationId = UUID.randomUUID();

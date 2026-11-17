@@ -94,42 +94,7 @@ class ModelSpecContractTest {
             .doesNotContain("legacyRef", "legacyRawRole");
     }
 
-    @Test
-    void canonicalDimensionCreationRequiresAPinnedDimensionDefinitionReference() {
-        assertThat(ModelSpecContract.CREATE_FIELDS).contains("dimensionDefinitionRef");
-        assertThat(ModelSpecContract.UPDATE_FIELDS).doesNotContain("dimensionDefinitionRef");
 
-        CreateModelSpecCommand existingDimension = validCommand(ModelType.DIMENSION, null);
-        CreateModelSpecCommand missingReference = new CreateModelSpecCommand(
-            existingDimension.planId(),
-            existingDimension.domainId(),
-            existingDimension.modelType(),
-            existingDimension.layer(),
-            existingDimension.name(),
-            existingDimension.description(),
-            existingDimension.implementationMode(),
-            existingDimension.materialization(),
-            existingDimension.businessActivityRef(),
-            existingDimension.consumptionScenario(),
-            existingDimension.grain(),
-            existingDimension.factShape(),
-            existingDimension.timeSemantics(),
-            existingDimension.fields(),
-            existingDimension.sourceRefs(),
-            existingDimension.dependsOn(),
-            existingDimension.dimensionRefs(),
-            existingDimension.metricRefs(),
-            existingDimension.standardBindings(),
-            existingDimension.generationStrategy(),
-            existingDimension.dimensionProfile(),
-            null,
-            existingDimension.idempotencyKey()
-        );
-
-        assertThat(ModelSpecContract.validateCreate(missingReference))
-            .extracting(ModelSpecContract.FieldIssue::code, ModelSpecContract.FieldIssue::field)
-            .contains(org.assertj.core.groups.Tuple.tuple("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED", "dimensionDefinitionRef"));
-    }
 
     @Test
     void dimensionUpdatesDoNotRevalidateTheImmutableCreationPin() {
@@ -185,7 +150,7 @@ class ModelSpecContractTest {
 
         assertThat(ModelSpecContract.validateView(withDimensionDefinitionRef(pinned, null)))
             .extracting(ModelSpecContract.FieldIssue::code, ModelSpecContract.FieldIssue::field)
-            .contains(org.assertj.core.groups.Tuple.tuple("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED", "dimensionDefinitionRef"));
+            .doesNotContain(org.assertj.core.groups.Tuple.tuple("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED", "dimensionDefinitionRef"));
     }
 
     @Test

@@ -72,12 +72,6 @@ public class ModelWorkbenchCatalogRepository {
         String placeholders = domains.isEmpty() ? "null::uuid" : String.join(", ", Collections.nCopies(domains.size(), "?"));
         String sql = """
             with catalog as (
-                select 'DIMENSION_DEFINITION' as entry_kind,
-                       d.id, d.name, d.system_code as code, null::uuid as plan_id, d.domain_id,
-                       'DIMENSION_DEFINITION' as object_type, null::varchar as layer, d.status, d.revision
-                  from modeling_dimension_definition d
-                 where d.tenant_id = ? and d.domain_id in (%s)
-                union all
                 select 'MODEL_SPEC' as entry_kind,
                        s.id, s.name,
                        coalesce(nullif(r.snapshot_json #>> '{implementationPolicy,physicalName}', ''), '—') as code,
@@ -93,10 +87,8 @@ public class ModelWorkbenchCatalogRepository {
                    and (s.domain_id in (%s) or (s.domain_id is null and s.status = 'DRAFT'))
                    and exists(select 1 from modeling_warehouse_plan p where p.tenant_id=s.tenant_id and p.id=s.plan_id and (? or p.owner_department_id=?))
             )
-            """.formatted(placeholders, placeholders);
+            """.formatted(placeholders);
         ArrayList<Object> arguments = new ArrayList<>();
-        arguments.add(tenantId);
-        arguments.addAll(domains);
         arguments.add(tenantId);
         arguments.addAll(domains);
 
@@ -111,7 +103,7 @@ public class ModelWorkbenchCatalogRepository {
             arguments.add(searchText);
         }
         if (query.planId() != null) {
-            where.append(" and (entry_kind = 'DIMENSION_DEFINITION' or plan_id = ?)");
+            where.append(" and plan_id = ?");
             arguments.add(query.planId());
         }
         if (query.domainId() != null) {

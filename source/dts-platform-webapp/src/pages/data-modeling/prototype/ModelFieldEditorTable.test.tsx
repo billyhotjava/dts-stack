@@ -103,7 +103,7 @@ describe("ModelFieldEditorTable", () => {
 	it("renders only the approved default dimension columns and applies checkbox patches", async () => {
 		const nextProps = await render();
 		const headers = Array.from(container.querySelectorAll("th")).map((header) => header.textContent);
-		expect(headers).toEqual(["序号", "字段名称", "数据类型", "字段显示名", "主键", "非空", "维度属性编码", "操作"]);
+		expect(headers).toEqual(["序号", "字段名称", "数据类型", "字段显示名", "主键", "非空", "操作"]);
 		expect(container.textContent).not.toContain("字段作用");
 		expect(container.textContent).not.toContain("字段标准");
 		expect(container.textContent).not.toContain("允许为空");

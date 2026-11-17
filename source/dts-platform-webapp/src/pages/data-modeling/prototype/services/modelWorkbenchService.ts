@@ -640,12 +640,11 @@ export async function loadModelWorkbenchContext(
 	const catalog = Promise.all([
 		catalogDomainService.list({ activeOnly: true }),
 		listModelSpecs(),
-		listDimensionDefinitions({ offset: 0, limit: 100 }),
-	]).then(([domains, models, dimensions]) => {
+	]).then(([domains, models]) => {
 		const result = {
 			domains,
 			models,
-			dimensions: dimensions.filter((definition) => definition.status !== "RETIRED"),
+			dimensions: [] as DimensionDefinitionView[],
 		};
 		onCatalogReady?.(result);
 		return result;
@@ -813,11 +812,10 @@ const isDimensionDraft = (draft: ModelSpecDraft): boolean => draft.createKind ==
 
 export function prepareModelDraftForSave(
 	draft: ModelSpecDraft,
-	definitions: DimensionDefinitionView[],
+	_definitions: DimensionDefinitionView[],
 ): ModelSpecDraft {
 	if (!isDimensionDraft(draft) || draft.grainStatement.trim()) return draft;
-	const definition = definitions.find((item) => item.id === draft.dimensionDefinitionId);
-	const grainName = definition?.name.trim() || draft.name.trim();
+	const grainName = draft.name.trim();
 	return grainName ? { ...draft, grainStatement: `一个${grainName}一行` } : draft;
 }
 
@@ -900,15 +898,12 @@ export function validateModelDraftInput(
 ): ModelDraftValidationErrors {
 	const errors: ModelDraftValidationErrors = {};
 	if (!draft.domainId.trim()) errors.domainId = "请选择数据域";
-	if (draft.createKind === "dimension-table" && !draft.dimensionDefinitionId.trim()) {
-		errors.dimensionDefinitionId = "请选择一个维度";
-	}
 	if (isDimensionDraft(draft)) {
 		if (!/[\u4e00-\u9fff]/.test(draft.name.trim())) errors.name = "请填写中文表名";
 		if (!/^[a-z][a-z0-9_]*$/.test(draft.physicalName.trim())) {
 			errors.physicalName = "产出表英文名只能使用小写字母、数字和下划线，且必须以字母开头";
 		}
-		if (!draft.description.trim()) errors.description = "请填写维度定义（描述）";
+		if (!draft.description.trim()) errors.description = "请填写维度表业务说明";
 	} else {
 		if (!draft.grainStatement.trim()) errors.grainStatement = "请填写模型粒度";
 		if (draft.implementationInputMode && !/^[a-z][a-z0-9_]*$/.test(draft.physicalName.trim())) {

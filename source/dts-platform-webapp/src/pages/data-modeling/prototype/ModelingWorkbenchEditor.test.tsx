@@ -919,7 +919,7 @@ describe("ModelingWorkbenchEditor", () => {
 
 	it("renders the W1 dimension definition without W2 implementation controls", async () => {
 		await render(makeProps({ definitionOnly: true }));
-		for (const label of ["数仓分层", "数据域", "维度", "表中文名", "描述"])
+		for (const label of ["数仓分层", "数据域", "表中文名", "业务说明"])
 			expect(container.textContent).toContain(label);
 		for (const label of ["产出表英文名", "数据来源方式", "加载策略", "分区字段"])
 			expect(container.textContent).not.toContain(label);
@@ -996,7 +996,7 @@ describe("ModelingWorkbenchEditor", () => {
 
 	it("keeps W1 dimension selectors editable", async () => {
 		await render(makeProps({ definitionOnly: true }));
-		for (const label of ["数据域", "维度"])
+		for (const label of ["数据域"])
 			expect(container.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)).toHaveProperty("disabled", false);
 		expect(container.querySelector<HTMLInputElement>('input[aria-label="表中文名"]')).toHaveProperty("disabled", false);
 		expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="描述"]')).toHaveProperty("disabled", false);
@@ -1032,10 +1032,8 @@ describe("ModelingWorkbenchEditor", () => {
 		expect(domainSelect?.value).toBe("retired-domain");
 		expect(domainSelect?.querySelector('option[value="retired-domain"]')).toHaveProperty("disabled", true);
 
-		const definitionSelect = container.querySelector<HTMLSelectElement>('select[aria-label="维度"]');
-		expect(definitionSelect).toHaveProperty("disabled", true);
-		expect(definitionSelect?.value).toBe("retired-dimension");
-		expect(definitionSelect?.querySelector('option[value="retired-dimension"]')).toHaveProperty("disabled", true);
+		expect(container.querySelector('select[aria-label="维度"]')).toBeNull();
+        expect(container.querySelector<HTMLInputElement>('input[aria-label="表中文名"]')).toHaveProperty("disabled", false);
 	});
 
 	it("keeps W2 actions separate from delivery dialogs", async () => {

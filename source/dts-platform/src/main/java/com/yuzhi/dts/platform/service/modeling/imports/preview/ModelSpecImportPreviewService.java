@@ -35,7 +35,6 @@ import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageCont
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SourceRef;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SqlArtifact;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.TechnicalNode;
-import com.yuzhi.dts.platform.service.modeling.imports.dimension.DimensionDefinitionImportResolver;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Action;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.ConversionMode;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.ModelSpecImportPreviewException;
@@ -168,7 +167,6 @@ public class ModelSpecImportPreviewService {
     private final WarehousePlanAuthorizationGuard authorizationGuard;
     private final ObjectMapper objectMapper;
     private final ModelPackageCanonicalProjector canonicalProjector;
-    private final DimensionDefinitionImportResolver dimensionDefinitionResolver;
     private final ModelSpecImportApplyPayloadCodec applyPayloadCodec;
     private ModelPackageValidator packageValidator;
     private final ModelSpecImportThreeWayReconciler threeWayReconciler;
@@ -208,7 +206,6 @@ public class ModelSpecImportPreviewService {
         WarehousePlanAuthorizationGuard authorizationGuard,
         ObjectMapper objectMapper,
         ModelPackageCanonicalProjector canonicalProjector,
-        DimensionDefinitionImportResolver dimensionDefinitionResolver,
         ModelSpecImportApplyPayloadCodec applyPayloadCodec,
         @Value("${dts.platform.modeling.default-tenant-id:default}") String serverTenantId
     ) {
@@ -221,7 +218,6 @@ public class ModelSpecImportPreviewService {
             authorizationGuard,
             objectMapper,
             canonicalProjector,
-            dimensionDefinitionResolver,
             applyPayloadCodec,
             serverTenantId,
             Clock.systemUTC()
@@ -236,7 +232,6 @@ public class ModelSpecImportPreviewService {
         WarehousePlanAuthorizationGuard authorizationGuard,
         ObjectMapper objectMapper,
         ModelPackageCanonicalProjector canonicalProjector,
-        DimensionDefinitionImportResolver dimensionDefinitionResolver,
         ModelSpecImportApplyPayloadCodec applyPayloadCodec,
         String serverTenantId,
         Clock clock
@@ -250,7 +245,6 @@ public class ModelSpecImportPreviewService {
             authorizationGuard,
             objectMapper,
             canonicalProjector,
-            dimensionDefinitionResolver,
             applyPayloadCodec,
             serverTenantId,
             clock
@@ -266,7 +260,6 @@ public class ModelSpecImportPreviewService {
         WarehousePlanAuthorizationGuard authorizationGuard,
         ObjectMapper objectMapper,
         ModelPackageCanonicalProjector canonicalProjector,
-        DimensionDefinitionImportResolver dimensionDefinitionResolver,
         ModelSpecImportApplyPayloadCodec applyPayloadCodec,
         String serverTenantId,
         Clock clock
@@ -279,7 +272,6 @@ public class ModelSpecImportPreviewService {
         this.authorizationGuard = authorizationGuard;
         this.objectMapper = objectMapper;
         this.canonicalProjector = canonicalProjector;
-        this.dimensionDefinitionResolver = dimensionDefinitionResolver;
         this.applyPayloadCodec = applyPayloadCodec;
         this.packageValidator = new ModelPackageValidator(objectMapper);
         this.threeWayReconciler = new ModelSpecImportThreeWayReconciler(objectMapper);
@@ -974,7 +966,10 @@ public class ModelSpecImportPreviewService {
         ModelOwnershipSnapshot current = repository
             .findOwnership(serverTenantId, projectKey, ownedUniqueId)
             .orElse(null);
-        DimensionDefinitionRef dimensionDefinitionRef = resolveDimensionDefinition(plan, model, domain, current, issues);
+        // Preserve an existing model's immutable historical pin without resolving the definition head.
+        DimensionDefinitionRef dimensionDefinitionRef = current != null && current.currentDimensionDefinitionId() != null
+            ? new DimensionDefinitionRef(current.currentDimensionDefinitionId(), current.currentDimensionDefinitionRevision())
+            : null;
         // Count once: the generation keys both the target model id and the create idempotency key.
         int retiredGenerations = retiredGenerations(serverTenantId, input.modelPackage(), model);
         Projection canonical = canonicalProjector.project(
@@ -1091,9 +1086,6 @@ public class ModelSpecImportPreviewService {
             current.implementationModelRevision() != current.currentRevision() ||
             !Objects.equals(current.implementationModelChecksum(), current.currentChecksum())
         );
-        boolean dimensionBoundaryConflict = !ownershipConflict &&
-            changesPinnedDimensionDefinition(current, canonical.modelSpecCommand().modelType(),
-                canonical.modelSpecCommand().dimensionDefinitionRef(), proposedModelSpec);
         boolean modelChanged = current != null && !Objects.equals(current.currentChecksum(), modelSpecChecksum);
         boolean implementationChanged = current != null &&
         !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum());
@@ -1108,17 +1100,7 @@ public class ModelSpecImportPreviewService {
         if (ownershipConflict) {
             issues.add(ownershipIssue(serverTenantId, model, plan, current, expectedOwnership, ownedByOtherPlan));
         }
-        if (dimensionBoundaryConflict) {
-            issues.add(
-                issue(
-                    "MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE",
-                    "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode",
-                    model.dbtUniqueId(),
-                    "已有模型绑定的维度定义不能更换",
-                    "先删除已有模型，或沿用它当前绑定的维度定义导入"
-                )
-            );
-        }
+
         if (modelStatusConflict) {
             issues.add(
                 issue(
@@ -1152,7 +1134,6 @@ public class ModelSpecImportPreviewService {
         } else if (
             platformMaintainedConflict ||
             ownershipConflict ||
-            dimensionBoundaryConflict ||
             modelStatusConflict ||
             (reconciliation != null && reconciliation.action() == DriftAction.CONFLICT)
         ) {
@@ -1274,60 +1255,6 @@ public class ModelSpecImportPreviewService {
             entry.put("resolution", conflict.resolution());
         }
         return result;
-    }
-
-    private DimensionDefinitionRef resolveDimensionDefinition(
-        PlanSnapshot plan,
-        PackageModel model,
-        ResolvedDomain domain,
-        ModelOwnershipSnapshot owner,
-        List<PreviewIssue> issues
-    ) {
-        if (model.semantics() == null || !"DIMENSION".equalsIgnoreCase(trim(model.semantics().modelType()))) {
-            return null;
-        }
-        String systemCode = trim(model.semantics().dimensionDefinitionCode());
-        // Portable definitions enter the reusable definition catalog only after a domain has been resolved.
-        // The package blueprint stays in the frozen import payload while its model is an unbound draft.
-        if (domain == null) return null;
-        if (systemCode == null) {
-            issues.add(
-                issue("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
-                    "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode", model.dbtUniqueId(),
-                    "维度模型需要指定一个可见且已生效的维度定义编码",
-                    "填写维度定义编码（dimensionDefinitionCode），并在对应数据域中让该维度定义生效")
-            );
-            return null;
-        }
-        var current = dimensionDefinitionResolver.resolveCurrent(serverTenantId, plan.id(), domain.domainId(), systemCode);
-        if (current.isPresent()) {
-            var definition = current.orElseThrow();
-            return new DimensionDefinitionRef(definition.id(),
-                owner != null && Objects.equals(owner.currentDimensionDefinitionId(), definition.id())
-                    && owner.currentDimensionDefinitionRevision() != null
-                    ? owner.currentDimensionDefinitionRevision() : definition.revision());
-        }
-        if (model.semantics().dimensionDefinition() != null) {
-            // Importing the same package again restores a retired definition; apply checks the content is unchanged.
-            var retired = dimensionDefinitionResolver.resolveRetired(serverTenantId, plan.id(), domain.domainId(), systemCode);
-            if (retired.isPresent()) {
-                return new DimensionDefinitionRef(retired.orElseThrow().id(), retired.orElseThrow().revision() + 1);
-            }
-            return ModelPackageContract
-                .dimensionDefinitionId(systemCode)
-                .map(id -> new DimensionDefinitionRef(id, ModelPackageContract.IMPORTED_DIMENSION_DEFINITION_CURRENT_REVISION))
-                .orElse(null);
-        }
-        issues.add(
-            issue(
-                "MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
-                "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode",
-                model.dbtUniqueId(),
-                "维度定义不存在、无权查看或尚未生效",
-                "在对应数据域中发布该维度定义后重新预览"
-            )
-        );
-        return null;
     }
 
     private List<SourceTarget> canonicalSources(
@@ -2311,24 +2238,6 @@ public class ModelSpecImportPreviewService {
         completed.set("domainId", incoming.get("domainId").deepCopy());
         completed.set("dimensionDefinitionRef", incoming.get("dimensionDefinitionRef").deepCopy());
         return completed;
-    }
-
-    private static boolean changesPinnedDimensionDefinition(
-        ModelOwnershipSnapshot current, ModelType incomingType, DimensionDefinitionRef incoming, JsonNode proposed
-    ) {
-        if (current == null || (!"DIMENSION".equals(current.currentModelType()) && incomingType != ModelType.DIMENSION)) {
-            return false;
-        }
-        if (!"DIMENSION".equals(current.currentModelType()) || incomingType != ModelType.DIMENSION) return true;
-        if (current.currentDimensionDefinitionId() == null) return !"DRAFT".equals(current.currentModelStatus());
-        if (current.currentDimensionDefinitionRevision() == null) return true;
-        if (incoming != null && (
-            !Objects.equals(current.currentDimensionDefinitionId(), incoming.dimensionDefinitionId()) ||
-            !Objects.equals(current.currentDimensionDefinitionRevision(), incoming.revision()))) return true;
-        JsonNode effective = proposed == null ? null : proposed.path("dimensionDefinitionRef");
-        return effective == null || !effective.isObject() ||
-            !current.currentDimensionDefinitionId().toString().equals(effective.path("dimensionDefinitionId").asText()) ||
-            current.currentDimensionDefinitionRevision() != effective.path("revision").asInt();
     }
 
     private static JsonNode restoreDraftDimensionPins(

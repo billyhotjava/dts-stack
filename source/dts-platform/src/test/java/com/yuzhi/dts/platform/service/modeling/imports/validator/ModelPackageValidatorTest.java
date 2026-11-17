@@ -205,7 +205,7 @@ class ModelPackageValidatorTest {
 
         assertThat(validator.validate(invalid))
             .extracting(ModelPackageValidator.ValidationIssue::code)
-            .contains("MODEL_PACKAGE_DIMENSION_DEFINITION_CODE_REQUIRED");
+            .doesNotContain("MODEL_PACKAGE_DIMENSION_DEFINITION_CODE_REQUIRED");
     }
 
     private ObjectNode packageJson() {

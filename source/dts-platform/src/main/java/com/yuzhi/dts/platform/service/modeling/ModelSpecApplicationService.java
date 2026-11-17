@@ -2,8 +2,6 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
-import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository;
-import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository.StoredDimensionDefinition;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.PlanState;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.StoredModelSpec;
 import com.yuzhi.dts.platform.service.audit.AuditService;
@@ -44,7 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ModelSpecApplicationService {
 
     private final ModelSpecRepository repository;
-    private final DimensionDefinitionRepository dimensionDefinitions;
     private final ModelSpecSnapshotCodec codec;
     private final CatalogDomainResolutionPort domainResolution;
     private final ModelSpecDomainWriteAccessPort domainWriteAccess;
@@ -75,7 +72,6 @@ public class ModelSpecApplicationService {
     @Autowired
     public ModelSpecApplicationService(
         ModelSpecRepository repository,
-        DimensionDefinitionRepository dimensionDefinitions,
         ModelSpecSnapshotCodec codec,
         CatalogDomainResolutionPort domainResolution,
         ModelSpecDomainWriteAccessPort domainWriteAccess,
@@ -89,7 +85,6 @@ public class ModelSpecApplicationService {
     ) {
         this(
             repository,
-            dimensionDefinitions,
             codec,
             domainResolution,
             domainWriteAccess,
@@ -121,7 +116,6 @@ public class ModelSpecApplicationService {
     ) {
         this(
             repository,
-            null,
             codec,
             domainResolution,
             domainWriteAccess,
@@ -139,73 +133,6 @@ public class ModelSpecApplicationService {
 
     ModelSpecApplicationService(
         ModelSpecRepository repository,
-        ModelSpecSnapshotCodec codec,
-        CatalogDomainResolutionPort domainResolution,
-        ModelSpecDomainWriteAccessPort domainWriteAccess,
-        ModelSpecDomainReadAccessPort domainReadAccess,
-        ModelSpecPlanWriteAccessPort planWriteAccess,
-        ModelSpecSourceValidationPort sourceValidation,
-        ModelSpecReader compatibilityReader,
-        ModelSpecFeatureFlags featureFlags,
-        AuditService auditService,
-        WarehouseLayerApplicationService warehouseLayers,
-        Clock clock,
-        Supplier<UUID> idGenerator
-    ) {
-        this(
-            repository,
-            null,
-            codec,
-            domainResolution,
-            domainWriteAccess,
-            domainReadAccess,
-            planWriteAccess,
-            sourceValidation,
-            compatibilityReader,
-            featureFlags,
-            auditService,
-            warehouseLayers,
-            clock,
-            idGenerator
-        );
-    }
-
-    ModelSpecApplicationService(
-        ModelSpecRepository repository,
-        DimensionDefinitionRepository dimensionDefinitions,
-        ModelSpecSnapshotCodec codec,
-        CatalogDomainResolutionPort domainResolution,
-        ModelSpecDomainWriteAccessPort domainWriteAccess,
-        ModelSpecDomainReadAccessPort domainReadAccess,
-        ModelSpecPlanWriteAccessPort planWriteAccess,
-        ModelSpecSourceValidationPort sourceValidation,
-        ModelSpecReader compatibilityReader,
-        AuditService auditService,
-        WarehouseLayerApplicationService warehouseLayers,
-        Clock clock,
-        Supplier<UUID> idGenerator
-    ) {
-        this(
-            repository,
-            dimensionDefinitions,
-            codec,
-            domainResolution,
-            domainWriteAccess,
-            domainReadAccess,
-            planWriteAccess,
-            sourceValidation,
-            compatibilityReader,
-            ModelSpecFeatureFlags.enabled(),
-            auditService,
-            warehouseLayers,
-            clock,
-            idGenerator
-        );
-    }
-
-    ModelSpecApplicationService(
-        ModelSpecRepository repository,
-        DimensionDefinitionRepository dimensionDefinitions,
         ModelSpecSnapshotCodec codec,
         CatalogDomainResolutionPort domainResolution,
         ModelSpecDomainWriteAccessPort domainWriteAccess,
@@ -220,7 +147,6 @@ public class ModelSpecApplicationService {
         Supplier<UUID> idGenerator
     ) {
         this.repository = repository;
-        this.dimensionDefinitions = dimensionDefinitions;
         this.codec = codec;
         this.domainResolution = domainResolution;
         this.domainWriteAccess = domainWriteAccess;
@@ -278,7 +204,6 @@ public class ModelSpecApplicationService {
         CreateModelSpecCommand command
     ) {
         requireServerContext(serverTenantId, actorId);
-        if (previewedModelSpecId == null || command == null || command.domainId() != null) requireDimensionDefinitionRef(command);
         rejectIssues(
             previewedModelSpecId == null
                 ? ModelSpecContract.validateInteractiveCreate(command)
@@ -314,15 +239,7 @@ public class ModelSpecApplicationService {
         );
         if (previewedModelSpecId == null) validateDefinitionSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
         else validateSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
-        validateDimensionDefinition(
-            serverTenantId,
-            command.modelType(),
-            command.dimensionDefinitionRef(),
-            command.dataMartId(),
-            command.fields(),
-            true,
-            true
-        );
+
         UUID modelSpecId = previewedModelSpecId == null ? idGenerator.get() : previewedModelSpecId;
         validateReferences(
             serverTenantId,
@@ -334,7 +251,7 @@ public class ModelSpecApplicationService {
         );
         Instant now = clock.instant();
         ModelSpecView view = codec.toCreatedView(modelSpecId, command, now);
-        requireUniqueDimensionVariant(serverTenantId, view, null);
+
         String responseSnapshot = codec.write(view);
         int inserted;
         try {
@@ -500,9 +417,9 @@ public class ModelSpecApplicationService {
         ModelSpecView replacement = definitionOnly
             ? codec.toDefinitionUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef)
             : codec.toUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef);
-        requireDimensionDefinitionRef(replacement);
+
         rejectIssues(definitionOnly ? ModelSpecContract.validateDefinitionView(replacement) : ModelSpecContract.validateEditableView(replacement));
-        requireUniqueDimensionVariant(serverTenantId, replacement, current.id());
+
         validateDataMartContext(serverTenantId, replacement.domainId(), replacement.dataMartId());
         validateBusinessContext(
             serverTenantId,
@@ -514,15 +431,7 @@ public class ModelSpecApplicationService {
         );
         if (definitionOnly) validateDefinitionSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
         else validateSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
-        validateDimensionDefinition(
-            serverTenantId,
-            replacement.modelType(),
-            replacement.dimensionDefinitionRef(),
-            replacement.dataMartId(),
-            replacement.fields(),
-            completingDefinition,
-            completingDefinition
-        );
+
         validateReferences(
             serverTenantId,
             command.planId(),
@@ -579,10 +488,9 @@ public class ModelSpecApplicationService {
             throw new ModelSpecException("MODEL_SPEC_LEGACY_READONLY", "存在非规范历史类型边界，不能直接恢复为可编辑设计", ModelSpecException.Kind.CONFLICT);
         }
         if (!Objects.equals(current.planId(), historical.planId()) || current.modelType() != historical.modelType() ||
-            current.layer() != historical.layer() || current.implementationMode() != historical.implementationMode() ||
-            !Objects.equals(current.dimensionDefinitionRef(), historical.dimensionDefinitionRef())) {
+            current.layer() != historical.layer() || current.implementationMode() != historical.implementationMode()) {
             throw new ModelSpecException("MODEL_DEFINITION_RESTORE_BOUNDARY_CHANGED",
-                "历史设计的规划、模型类型、分层、加工归属或维度定义绑定已变化，请通过对应调整流程处理", ModelSpecException.Kind.UNPROCESSABLE);
+                "历史设计的规划、模型类型、分层或加工归属已变化，请通过对应调整流程处理", ModelSpecException.Kind.UNPROCESSABLE);
         }
         var currentProfile = current.dimensionProfile();
         var sourceProfile = historical.dimensionProfile();
@@ -609,15 +517,14 @@ public class ModelSpecApplicationService {
         }
         resolveModelWarehouseLayer(historical.warehouseLayerCode(), historical.layer());
         ModelSpecView replacement = codec.toRestoredView(current, historical, clock.instant());
-        requireDimensionDefinitionRef(replacement);
+
         rejectIssues(ModelSpecContract.validateDefinitionView(replacement));
-        requireUniqueDimensionVariant(tenantId, replacement, current.id());
+
         validateDataMartContext(tenantId, replacement.domainId(), replacement.dataMartId());
         validateBusinessContext(tenantId, replacement.modelType(), replacement.domainId(), replacement.dataMartId(),
             replacement.businessProcessId(), replacement.subjectDomainId());
         validateDefinitionSources(tenantId, actorId, replacement.planId(), replacement.sourceRefs());
-        validateDimensionDefinition(tenantId, replacement.modelType(), replacement.dimensionDefinitionRef(),
-            replacement.dataMartId(), replacement.fields(), false, false);
+
         validateReferences(tenantId, replacement.planId(), replacement.id(), replacement.modelType(),
             replacement.dependsOn(), replacement.dimensionRefs());
         String snapshot = codec.write(replacement);
@@ -932,9 +839,9 @@ public class ModelSpecApplicationService {
         Instant now = clock.instant();
         ModelSpecView projected = codec.toUpdatedView(current, command, current.revision() + 1, now);
         ModelSpecView replacement = codec.toLifecycleView(projected, ModelStatus.DRAFT, projected.revision(), now);
-        requireDimensionDefinitionRef(replacement);
+
         rejectIssues(ModelSpecContract.validateEditableView(replacement));
-        requireUniqueDimensionVariant(serverTenantId, replacement, current.id());
+
         validateDataMartContext(serverTenantId, replacement.domainId(), replacement.dataMartId());
         validateBusinessContext(
             serverTenantId,
@@ -945,15 +852,7 @@ public class ModelSpecApplicationService {
             replacement.subjectDomainId()
         );
         validateSources(serverTenantId, actorId, command.planId(), command.sourceRefs());
-        validateDimensionDefinition(
-            serverTenantId,
-            replacement.modelType(),
-            replacement.dimensionDefinitionRef(),
-            replacement.dataMartId(),
-            replacement.fields(),
-            false,
-            false
-        );
+
         validateReferences(
             serverTenantId,
             command.planId(),
@@ -1197,17 +1096,7 @@ public class ModelSpecApplicationService {
             current.revision() + 1,
             clock.instant()
         );
-        requireDimensionDefinitionRef(replacement);
-        validateDimensionDefinition(
-            serverTenantId,
-            replacement.modelType(),
-            replacement.dimensionDefinitionRef(),
-            replacement.dataMartId(),
-            replacement.fields(),
-            true,
-            true
-        );
-        requireUniqueDimensionVariant(serverTenantId, replacement, current.id());
+
         String snapshot = codec.write(replacement);
         int updated = repository.compareAndSetV2(
             serverTenantId,
@@ -1258,20 +1147,6 @@ public class ModelSpecApplicationService {
         if (current.modelType() == request.targetType()) reasons.add("MODEL_RECLASSIFY_TYPE_UNCHANGED");
         if (repository.hasReclassificationEvidence(tenantId, current.id())) {
             reasons.add("MODEL_RECLASSIFY_RUNTIME_EVIDENCE_EXISTS");
-        }
-        if (request.targetType() == ModelType.DIMENSION && request.dimensionDefinitionRef() == null) {
-            reasons.add("MODEL_RECLASSIFY_DIMENSION_DEFINITION_REQUIRED");
-        }
-        if (request.targetType() == ModelType.DIMENSION && request.dimensionDefinitionRef() != null) {
-            validateDimensionDefinition(
-                tenantId,
-                request.targetType(),
-                request.dimensionDefinitionRef(),
-                current.dataMartId(),
-                current.fields(),
-                true,
-                false
-            );
         }
         return new ReclassificationPreview(
             reasons.isEmpty(),
@@ -1359,7 +1234,7 @@ public class ModelSpecApplicationService {
     private static List<String> requiredFields(ModelType targetType) {
         return switch (targetType) {
             case SOURCE -> List.of("fields");
-            case DIMENSION -> List.of("dimensionDefinitionRef", "grain", "fields.KEY", "dimensionProfile.scdPolicy");
+            case DIMENSION -> List.of("grain", "fields.KEY", "dimensionProfile.scdPolicy");
             case FACT -> List.of("grain");
             case SUMMARY -> List.of("grain", "dependsOn", "fields.MEASURE");
             case APPLICATION -> List.of("consumptionScenario", "dependsOn");
@@ -1716,78 +1591,6 @@ public class ModelSpecApplicationService {
         validateNoDependencyCycle(tenantId, modelSpecId, modelType, dependencies);
     }
 
-    private void validateDimensionDefinition(
-        String tenantId,
-        ModelType modelType,
-        ModelSpecContract.DimensionDefinitionRef reference,
-        UUID dataMartId,
-        List<ModelSpecContract.ModelField> fields,
-        boolean requireCurrentRevision,
-        boolean lockCurrent
-    ) {
-        if (modelType != ModelType.DIMENSION || reference == null || dimensionDefinitions == null) return;
-        StoredDimensionDefinition pinned = dimensionDefinitions
-            .findRevision(tenantId, reference.dimensionDefinitionId(), reference.revision())
-            .orElseThrow(() -> dimensionDefinitionNotCurrent(reference));
-        if (!domainReadAccess.canRead(pinned.domainId())) throw dimensionDefinitionNotCurrent(reference);
-        StoredDimensionDefinition current = (
-                lockCurrent
-                    ? dimensionDefinitions.findCurrentForShare(tenantId, reference.dimensionDefinitionId())
-                    : dimensionDefinitions.findCurrent(tenantId, reference.dimensionDefinitionId())
-            )
-            .orElseThrow(() -> dimensionDefinitionNotCurrent(reference));
-        if (
-            current.status() != DimensionDefinitionContract.Status.CURRENT ||
-            (requireCurrentRevision && current.revision() != reference.revision())
-        ) {
-            throw dimensionDefinitionNotCurrent(reference);
-        }
-        if (
-            pinned.scopeType() == DimensionDefinitionContract.ScopeType.DATA_MART &&
-            !Objects.equals(pinned.dataMartId(), dataMartId)
-        ) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_DATA_MART_SCOPE_MISMATCH",
-                "The model must use the data mart selected by its dimension definition",
-                ModelSpecException.Kind.UNPROCESSABLE,
-                Map.of(
-                    "dimensionDefinitionId",
-                    reference.dimensionDefinitionId(),
-                    "requiredDataMartId",
-                    pinned.dataMartId()
-                )
-            );
-        }
-        Set<String> attributeCodes = pinned
-            .attributes()
-            .stream()
-            .map(DimensionDefinitionContract.AttributeSemantic::code)
-            .filter(Objects::nonNull)
-            .collect(java.util.stream.Collectors.toSet());
-        if (attributeCodes.isEmpty()) return;
-        for (ModelSpecContract.ModelField field : fields == null ? List.<ModelSpecContract.ModelField>of() : fields) {
-            if (
-                field != null &&
-                field.dimensionAttributeCode() != null &&
-                !attributeCodes.contains(field.dimensionAttributeCode())
-            ) {
-                throw new ModelSpecException(
-                    "MODEL_SPEC_DIMENSION_ATTRIBUTE_UNKNOWN",
-                    "A model field references an attribute outside the selected dimension definition",
-                    ModelSpecException.Kind.UNPROCESSABLE,
-                    Map.of(
-                        "fieldName",
-                        field.name(),
-                        "dimensionAttributeCode",
-                        field.dimensionAttributeCode(),
-                        "dimensionDefinitionId",
-                        reference.dimensionDefinitionId()
-                    )
-                );
-            }
-        }
-    }
-
     /** Draft ownership may be incomplete or mismatched; selected objects must still be available in the server tenant. */
     private void validateDataMartContext(String tenantId, UUID domainId, UUID dataMartId) {
         if (dataMartId != null && !repository.hasCurrentDataMartReference(tenantId, dataMartId)) {
@@ -1821,63 +1624,6 @@ public class ModelSpecApplicationService {
                     "所选主题不可用，请重新选择", ModelSpecException.Kind.UNPROCESSABLE);
             }
         }
-    }
-
-    private void requireUniqueDimensionVariant(String tenantId, ModelSpecView view, UUID excludingModelSpecId) {
-        if (view.modelType() != ModelType.DIMENSION || view.dimensionDefinitionRef() == null) return;
-        UUID existingId = repository
-            .findActiveDimensionVariant(
-                tenantId,
-                view.planId(),
-                view.dimensionDefinitionRef().dimensionDefinitionId(),
-                view.dataMartId(),
-                view.variantCode(),
-                excludingModelSpecId
-            )
-            .orElse(null);
-        if (existingId == null) return;
-        throw new ModelSpecException(
-            "MODEL_SPEC_DIMENSION_VARIANT_CONFLICT",
-            "An active implementation already exists for this plan, dimension, data mart and variant",
-            ModelSpecException.Kind.CONFLICT,
-            Map.of(
-                "existingModelSpecId",
-                existingId,
-                "repairRoute",
-                "/modeling/models/" + existingId + "?tab=design"
-            )
-        );
-    }
-
-    private static void requireDimensionDefinitionRef(CreateModelSpecCommand command) {
-        if (command != null && command.modelType() == ModelType.DIMENSION && command.dimensionDefinitionRef() == null) {
-            throw dimensionDefinitionRequired();
-        }
-    }
-
-    private static void requireDimensionDefinitionRef(ModelSpecView view) {
-        if (view.modelType() == ModelType.DIMENSION && view.dimensionDefinitionRef() == null &&
-            !(view.status() == ModelStatus.DRAFT && view.domainId() == null && view.implementationMode() == ImplementationMode.DBT_MANAGED)) {
-            throw dimensionDefinitionRequired();
-        }
-    }
-
-    private static ModelSpecException dimensionDefinitionRequired() {
-        return new ModelSpecException(
-            "DIMENSION_DEFINITION_REQUIRED",
-            "DIMENSION models require a revision-pinned dimension definition",
-            ModelSpecException.Kind.UNPROCESSABLE,
-            List.of(fieldIssue("dimensionDefinitionRef", "DIMENSION models require a revision-pinned dimension definition"))
-        );
-    }
-
-    private static ModelSpecException dimensionDefinitionNotCurrent(ModelSpecContract.DimensionDefinitionRef reference) {
-        return new ModelSpecException(
-            "DIMENSION_DEFINITION_NOT_CURRENT",
-            "The pinned dimension definition is no longer current",
-            ModelSpecException.Kind.UNPROCESSABLE,
-            Map.of("dimensionDefinitionId", reference.dimensionDefinitionId(), "revision", reference.revision())
-        );
     }
 
     private void validateNoDependencyCycle(

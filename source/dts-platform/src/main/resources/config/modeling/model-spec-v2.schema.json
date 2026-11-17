@@ -1282,11 +1282,7 @@
               "modelType"
             ]
           },
-          "then": {
-            "required": [
-              "dimensionDefinitionRef"
-            ]
-          },
+          "then": {},
           "else": {
             "properties": {
               "dimensionDefinitionRef": {

@@ -336,16 +336,9 @@ describe("ModelWorkbenchCatalogList", () => {
 		const label = (button: Element) => (button.textContent ?? "").replace(/\s/g, "");
 		const edits = Array.from(container.querySelectorAll("button")).filter((button) => label(button) === "编辑");
 		const views = Array.from(container.querySelectorAll("button")).filter((button) => label(button) === "查看");
-		expect(edits).toHaveLength(2);
+		expect(edits).toHaveLength(1);
 		expect(views).toHaveLength(1);
-		const dimensionRow = Array.from(container.querySelectorAll("tr")).find((row) =>
-			row.textContent?.includes("DIM_DATE"),
-		);
-		const dimensionEdit = Array.from(dimensionRow?.querySelectorAll("button") || []).find(
-			(button) => label(button) === "编辑",
-		);
-		await act(async () => dimensionEdit?.click());
-		expect(onChooseDimension).toHaveBeenCalledWith(currentDimension);
+		expect(onChooseDimension).not.toHaveBeenCalled();
 		const draftModelRow = Array.from(container.querySelectorAll("tr")).find((row) =>
 			row.textContent?.includes("日期维度表"),
 		);
@@ -818,7 +811,8 @@ it("distinguishes reusable dimension definitions from department-owned model tab
 	const definition = Array.from(container.querySelectorAll("tbody tr")).find((row) =>
 		row.textContent?.includes("DIM_DATE"),
 	);
-	expect(definition?.textContent).toContain("维度定义");
+	expect(definition).toBeUndefined();
+    expect(container.textContent).not.toContain("维度定义（共享）");
 });
 
 describe("ModelWorkbenchCatalogList departments", () => {
@@ -895,7 +889,7 @@ describe("ModelWorkbenchCatalogList departments", () => {
 		expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).toContain("所属部门");
 		expect(row("订单明细表")?.textContent).toContain("规划部");
 		expect(row("专利登记表")?.textContent).toContain("信息部");
-		expect(row("DIM_DATE")?.textContent).toContain("各部门共用");
+		expect(row("DIM_DATE")).toBeUndefined();
 
 		const filter = container.querySelector<HTMLSelectElement>('select[aria-label="按所属部门筛选"]');
 		expect(Array.from(filter?.options || []).map((option) => option.textContent)).toEqual([

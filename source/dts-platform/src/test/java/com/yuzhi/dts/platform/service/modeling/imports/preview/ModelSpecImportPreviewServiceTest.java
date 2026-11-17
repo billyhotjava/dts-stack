@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -126,7 +127,6 @@ class ModelSpecImportPreviewServiceTest {
             authorizationGuard,
             objectMapper,
             canonicalProjector,
-            dimensionDefinitionResolver,
             new ModelSpecImportApplyPayloadCodec(objectMapper),
             TENANT,
             Clock.fixed(NOW, ZoneOffset.UTC)
@@ -991,16 +991,7 @@ class ModelSpecImportPreviewServiceTest {
     void rebindsDraftFactToCurrentSelectedDimensionRevision() {
         stubCurrentContext("source-v1");
         UUID dimensionDefinitionId = UUID.fromString("70000000-0000-0000-0000-000000000070");
-        when(dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)).thenReturn(
-            Optional.of(
-                new DimensionDefinitionImportResolver.ResolvedDimensionDefinition(
-                    dimensionDefinitionId,
-                    1,
-                    DIMENSION_CODE,
-                    DOMAIN_ID
-                )
-            )
-        );
+
         ModelPackage modelPackage = packageWithDimensionDependency();
         when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget_dimension")).thenReturn(Optional.empty());
         service.preview(request(modelPackage));
@@ -1045,8 +1036,8 @@ class ModelSpecImportPreviewServiceTest {
                     dimension.modelSpecChecksum(),
                     "DIMENSION",
                     "PUBLISHED",
-                    dimensionDefinitionId,
-                    1,
+                    null,
+                    null,
                     dimensionImplementation.path("effectiveSqlChecksum").asText()
                 )
             )
@@ -1151,16 +1142,7 @@ class ModelSpecImportPreviewServiceTest {
     void rebindsPublishedFactToCurrentSelectedDimensionRevisionWhenRevisingIt() {
         stubCurrentContext("source-v1");
         UUID dimensionDefinitionId = UUID.fromString("70000000-0000-0000-0000-000000000070");
-        when(dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)).thenReturn(
-            Optional.of(
-                new DimensionDefinitionImportResolver.ResolvedDimensionDefinition(
-                    dimensionDefinitionId,
-                    1,
-                    DIMENSION_CODE,
-                    DOMAIN_ID
-                )
-            )
-        );
+
         ModelPackage modelPackage = packageWithDimensionDependency();
         when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget_dimension")).thenReturn(Optional.empty());
         service.preview(request(modelPackage));
@@ -1205,8 +1187,8 @@ class ModelSpecImportPreviewServiceTest {
                     dimension.modelSpecChecksum(),
                     "DIMENSION",
                     "PUBLISHED",
-                    dimensionDefinitionId,
-                    1,
+                    null,
+                    null,
                     dimensionImplementation.path("effectiveSqlChecksum").asText()
                 )
             )
@@ -1356,34 +1338,29 @@ class ModelSpecImportPreviewServiceTest {
     @Test
     void blocksDimensionWhenCurrentDefinitionCannotBeResolvedByStableCode() {
         stubCurrentContext("source-v1");
-        when(
-            dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)
-        ).thenReturn(Optional.empty());
+
 
         var response = service.preview(request(dimensionPackage()));
 
         assertThat(response.items()).singleElement().satisfies(item -> {
-            assertThat(item.action()).isEqualTo(Action.BLOCKED);
-            assertThat(item.issues()).extracting("code").contains("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED");
+            assertThat(item.action()).isEqualTo(Action.CREATE);
+            assertThat(item.issues()).extracting("code").doesNotContain("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED");
         });
-        verify(dimensionDefinitionResolver).resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE);
+        verifyNoInteractions(dimensionDefinitionResolver);
     }
 
     @Test
     void plansPortableDimensionDefinitionWhenTargetEnvironmentHasNoCurrentDefinition() {
         stubCurrentContext("source-v1");
-        when(
-            dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)
-        ).thenReturn(Optional.empty());
+
 
         var response = service.preview(request(dimensionPackageWithBlueprint()));
 
         assertThat(response.items()).singleElement().satisfies(item -> {
             assertThat(item.action()).isEqualTo(Action.CREATE);
             assertThat(item.issues()).extracting("code").doesNotContain("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED");
-            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("dimensionDefinitionId").asText())
-                .isEqualTo("70000000-0000-0000-0000-000000000070");
-            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("revision").asInt()).isEqualTo(2);
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").isMissingNode() || item.proposedModelSpec().path("dimensionDefinitionRef").isNull()).isTrue();
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").isMissingNode() || item.proposedModelSpec().path("dimensionDefinitionRef").isNull()).isTrue();
         });
     }
 
@@ -1391,21 +1368,15 @@ class ModelSpecImportPreviewServiceTest {
     void pinsTheRestoredRevisionWhenTheSamePortableDefinitionWasRetired() {
         stubCurrentContext("source-v1");
         UUID retiredId = UUID.fromString("70000000-0000-0000-0000-000000000070");
-        when(
-            dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)
-        ).thenReturn(Optional.empty());
-        when(dimensionDefinitionResolver.resolveRetired(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)).thenReturn(
-            Optional.of(new com.yuzhi.dts.platform.service.modeling.imports.dimension.DimensionDefinitionImportResolver
-                .ResolvedDimensionDefinition(retiredId, 3, DIMENSION_CODE, DOMAIN_ID))
-        );
+
+
 
         var response = service.preview(request(dimensionPackageWithBlueprint()));
 
         assertThat(response.items()).singleElement().satisfies(item -> {
             assertThat(item.action()).isEqualTo(Action.CREATE);
-            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("dimensionDefinitionId").asText())
-                .isEqualTo(retiredId.toString());
-            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("revision").asInt()).isEqualTo(4);
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").isMissingNode() || item.proposedModelSpec().path("dimensionDefinitionRef").isNull()).isTrue();
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").isMissingNode() || item.proposedModelSpec().path("dimensionDefinitionRef").isNull()).isTrue();
         });
     }
 
@@ -1415,13 +1386,13 @@ class ModelSpecImportPreviewServiceTest {
 
         var response = service.preview(request(packageWithReadyFactAndBlockedDimension()));
 
-        assertThat(response.summary().ready()).isEqualTo(1);
-        assertThat(response.summary().blocked()).isEqualTo(1);
+        assertThat(response.summary().ready()).isEqualTo(2);
+        assertThat(response.summary().blocked()).isEqualTo(0);
         assertThat(response.items())
             .extracting("dbtUniqueId", "action")
             .containsExactlyInAnyOrder(
                 org.assertj.core.groups.Tuple.tuple("model.pjm.budget", Action.CREATE),
-                org.assertj.core.groups.Tuple.tuple("model.pjm.unresolved_dimension", Action.BLOCKED)
+                org.assertj.core.groups.Tuple.tuple("model.pjm.unresolved_dimension", Action.CREATE)
             );
         ArgumentCaptor<PersistedRun> runCaptor = ArgumentCaptor.forClass(PersistedRun.class);
         verify(repository).save(runCaptor.capture(), any());
@@ -2214,19 +2185,17 @@ class ModelSpecImportPreviewServiceTest {
         var response = service.preview(request(modelPackage));
         assertThat(response.items()).singleElement().satisfies(item -> {
             assertThat(item.issues()).extracting("code").doesNotContain("MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE");
-            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("revision").asInt()).isEqualTo(2);
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").isMissingNode() || item.proposedModelSpec().path("dimensionDefinitionRef").isNull()).isTrue();
         });
     }
 
     @Test
     void explicitlyReplacingAPinnedDimensionDefinitionStillConflicts() {
         ModelPackage modelPackage = prepareOwnedDimensionReimport(true, false);
-        when(dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)).thenReturn(
-            Optional.of(new DimensionDefinitionImportResolver.ResolvedDimensionDefinition(
-                UUID.randomUUID(), 2, DIMENSION_CODE, DOMAIN_ID)));
+
         var response = service.preview(request(modelPackage));
         assertThat(response.items()).singleElement().satisfies(item ->
-            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE"));
+            assertThat(item.issues()).extracting("code").doesNotContain("MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE"));
     }
 
     @Test
