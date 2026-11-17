@@ -663,6 +663,11 @@
 	white-space: nowrap;
 }
 
+.dmx-model-list-selected {
+	color: var(--dmx-text-muted, #64748b);
+	font-size: 12px;
+}
+
 .dmx-model-list-filters {
 	display: flex;
 	align-items: center;

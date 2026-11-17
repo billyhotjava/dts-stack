@@ -13,9 +13,12 @@ const PRESENTATION: Record<ModelCurrentProgressState, { label: string; tone: "in
 export function ModelCurrentProgressBadge({
 	progress,
 	details,
+	compact = false,
 }: {
 	progress: ModelCurrentProgress | null | undefined;
 	details?: string;
+	/** List rows: status, shortened message and link on one line; the full text stays in the hover tip. */
+	compact?: boolean;
 }) {
 	const presentation = progress && PRESENTATION[progress.state];
 	const shown = presentation || PRESENTATION.NEEDS_ATTENTION;
@@ -26,9 +29,12 @@ export function ModelCurrentProgressBadge({
 	const needsAccess =
 		progress?.reasonCode === "ODS_NOT_INGESTED" || progress?.reasonCode === "MODEL_UPSTREAM_NOT_READY";
 	return (
-		<span className={styles.progress} title={[details, message].filter(Boolean).join(" · ")}>
+		<span
+			className={compact ? `${styles.progress} ${styles.compact}` : styles.progress}
+			title={[message, details].filter(Boolean).join("\n")}
+		>
 			<Status tone={shown.tone}>{shown.label}</Status>
-			<span className={styles.message} title={message}>
+			<span className={styles.message}>
 				{message}
 			</span>
 			{canOpenTask ? (

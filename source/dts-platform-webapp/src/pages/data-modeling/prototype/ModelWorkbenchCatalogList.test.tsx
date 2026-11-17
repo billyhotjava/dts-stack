@@ -243,11 +243,11 @@ describe("ModelWorkbenchCatalogList", () => {
 					onCreate={vi.fn()}
 					onGoToGraphDimension={vi.fn()}
 					onGoToGraphModel={vi.fn()}
-					onImport={vi.fn()}
 					onMaterialize={vi.fn()}
 					onRefresh={vi.fn()}
 					onRemoveDimension={vi.fn()}
 					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
 				/>,
 			),
 		);
@@ -278,11 +278,11 @@ describe("ModelWorkbenchCatalogList", () => {
 					onCreate={vi.fn()}
 					onGoToGraphDimension={vi.fn()}
 					onGoToGraphModel={vi.fn()}
-					onImport={vi.fn()}
 					onMaterialize={vi.fn()}
 					onRefresh={vi.fn()}
 					onRemoveDimension={vi.fn()}
 					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
 				/>,
 			),
 		);
@@ -310,11 +310,11 @@ describe("ModelWorkbenchCatalogList", () => {
 					onCreate={onCreate}
 					onGoToGraphDimension={vi.fn()}
 					onGoToGraphModel={vi.fn()}
-					onImport={vi.fn()}
 					onMaterialize={vi.fn()}
 					onRefresh={vi.fn()}
 					onRemoveDimension={vi.fn()}
 					onRemoveModel={onRemoveModel}
+					onRemoveModels={vi.fn()}
 				/>,
 			),
 		);
@@ -415,11 +415,11 @@ describe("ModelWorkbenchCatalogList", () => {
 					onCreate={vi.fn()}
 					onGoToGraphDimension={vi.fn()}
 					onGoToGraphModel={vi.fn()}
-					onImport={vi.fn()}
 					onMaterialize={onMaterialize}
 					onRefresh={vi.fn()}
 					onRemoveDimension={vi.fn()}
 					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
 				/>,
 			),
 		);
@@ -463,11 +463,11 @@ describe("ModelWorkbenchCatalogList", () => {
 					onCreate={vi.fn()}
 					onGoToGraphDimension={vi.fn()}
 					onGoToGraphModel={vi.fn()}
-					onImport={vi.fn()}
 					onMaterialize={vi.fn()}
 					onRefresh={vi.fn()}
 					onRemoveDimension={vi.fn()}
 					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
 				/>,
 			),
 		);
@@ -540,11 +540,11 @@ describe("ModelWorkbenchCatalogList", () => {
 					onCreate={vi.fn()}
 					onGoToGraphDimension={vi.fn()}
 					onGoToGraphModel={vi.fn()}
-					onImport={vi.fn()}
 					onMaterialize={onMaterialize}
 					onRefresh={vi.fn()}
 					onRemoveDimension={vi.fn()}
 					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
 				/>,
 			),
 		);
@@ -593,11 +593,11 @@ it("keeps successful summary rows when another model cannot be read", async () =
 				onCreate={vi.fn()}
 				onGoToGraphDimension={vi.fn()}
 				onGoToGraphModel={vi.fn()}
-				onImport={vi.fn()}
 				onMaterialize={vi.fn()}
 				onRefresh={vi.fn()}
 				onRemoveDimension={vi.fn()}
 				onRemoveModel={vi.fn()}
+				onRemoveModels={vi.fn()}
 			/>,
 		),
 	);
@@ -624,11 +624,11 @@ async function renderPerformanceList(models: ModelSpecView[], detailsReady = tru
 				onCreate={vi.fn()}
 				onGoToGraphDimension={vi.fn()}
 				onGoToGraphModel={vi.fn()}
-				onImport={vi.fn()}
 				onMaterialize={vi.fn()}
 				onRefresh={vi.fn()}
 				onRemoveDimension={vi.fn()}
 				onRemoveModel={vi.fn()}
+				onRemoveModels={vi.fn()}
 			/>,
 		),
 	);
@@ -759,12 +759,12 @@ it("opens the clicked model release without changing the batch selection", async
 				onCreate={vi.fn()}
 				onGoToGraphDimension={vi.fn()}
 				onGoToGraphModel={vi.fn()}
-				onImport={vi.fn()}
 				onMaterialize={onMaterialize}
 				onPublishVersion={onPublishVersion}
 				onRefresh={vi.fn()}
 				onRemoveDimension={vi.fn()}
 				onRemoveModel={vi.fn()}
+				onRemoveModels={vi.fn()}
 			/>,
 		),
 	);
@@ -805,12 +805,12 @@ it("distinguishes reusable dimension definitions from department-owned model tab
 				onCreate={vi.fn()}
 				onGoToGraphDimension={vi.fn()}
 				onGoToGraphModel={vi.fn()}
-				onImport={vi.fn()}
 				onMaterialize={vi.fn()}
 				onPublishVersion={vi.fn()}
 				onRefresh={vi.fn()}
 				onRemoveDimension={vi.fn()}
 				onRemoveModel={vi.fn()}
+				onRemoveModels={vi.fn()}
 			/>,
 		),
 	);
@@ -875,11 +875,11 @@ describe("ModelWorkbenchCatalogList departments", () => {
 					onCreate={vi.fn()}
 					onGoToGraphDimension={vi.fn()}
 					onGoToGraphModel={vi.fn()}
-					onImport={vi.fn()}
 					onMaterialize={vi.fn()}
 					onRefresh={vi.fn()}
 					onRemoveDimension={vi.fn()}
 					onRemoveModel={vi.fn()}
+					onRemoveModels={vi.fn()}
 				/>,
 			),
 		);
@@ -956,12 +956,12 @@ it("re-reads server rows after a model is removed from the refreshed context", a
 		onCreate: vi.fn(),
 		onGoToGraphDimension: vi.fn(),
 		onGoToGraphModel: vi.fn(),
-		onImport: vi.fn(),
 		onMaterialize: vi.fn(),
 		onPublishVersion: vi.fn(),
 		onRefresh: vi.fn(),
 		onRemoveDimension: vi.fn(),
 		onRemoveModel: vi.fn(),
+		onRemoveModels: vi.fn(),
 	};
 	await act(async () => root.render(<ModelWorkbenchCatalogList {...props} />));
 	expect(container.textContent).toContain(draftModel.name);

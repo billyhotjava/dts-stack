@@ -123,4 +123,66 @@ describe("removing a model with delivery history", () => {
 			expect.objectContaining({ message: "模型已删除，但列表刷新失败，请手动刷新。" }),
 		);
 	});
+
+	describe("deleting several selected models", () => {
+		const upstream = { ...model, id: "upstream", name: "上游模型", revision: 1, checksum: "c-up" } as ModelSpecView;
+		const downstream = { ...model, id: "downstream", name: "下游模型", revision: 2, checksum: "c-down" } as ModelSpecView;
+		const running = { ...model, id: "running", name: "运行中模型", revision: 4, checksum: "c-run" } as ModelSpecView;
+
+		it("previews every model and asks for one confirmation with the totals", async () => {
+			await useCatalogActions(options).removeModels([upstream, downstream]);
+			expect(previewModelDeletion).toHaveBeenCalledTimes(2);
+			expect(confirm).toHaveBeenCalledOnce();
+			expect(confirm.mock.calls[0][0]).toContain("所选 2 个模型");
+			expect(confirm.mock.calls[0][0]).toContain("合计 4 个");
+			expect(confirm.mock.calls[0][0]).toContain("14 条加工运行记录");
+			expect(confirm.mock.calls[0][0]).toContain("数仓物理表和数据保留");
+			expect(deleteModelSpec).toHaveBeenCalledTimes(2);
+			expect(options.show).toHaveBeenCalledWith("已删除 2 个模型");
+			expect(options.reload).toHaveBeenCalledOnce();
+			expect(options.setFailure).toHaveBeenLastCalledWith(null);
+		});
+
+		it("deletes a selected upstream model after its selected downstream model is gone", async () => {
+			let downstreamDeleted = false;
+			vi.mocked(deleteModelSpec).mockImplementation(async (token) => {
+				if (token.id === upstream.id && !downstreamDeleted) throw failure("MODEL_SPEC_DELETE_REFERENCED");
+				if (token.id === downstream.id) downstreamDeleted = true;
+				return undefined as never;
+			});
+			await useCatalogActions(options).removeModels([upstream, downstream]);
+			expect(vi.mocked(deleteModelSpec).mock.calls.map(([token]) => token.id)).toEqual([
+				upstream.id,
+				downstream.id,
+				upstream.id,
+			]);
+			expect(options.show).toHaveBeenCalledWith("已删除 2 个模型");
+			expect(options.setFailure).toHaveBeenLastCalledWith(null);
+		});
+
+		it("reports the models that stay and does not retry other failures", async () => {
+			vi.mocked(deleteModelSpec).mockImplementation(async (token) => {
+				if (token.id === running.id) throw failure("MODEL_SPEC_DELETE_RUNNING");
+				return undefined as never;
+			});
+			await useCatalogActions(options).removeModels([downstream, running]);
+			expect(deleteModelSpec).toHaveBeenCalledTimes(2);
+			expect(options.show).toHaveBeenCalledWith("模型已删除：下游模型");
+			expect(options.setFailure).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					message: expect.stringContaining("1 个模型未删除，仍保留勾选：「运行中模型」相关任务正在运行或等待派发"),
+				}),
+			);
+		});
+
+		it("deletes nothing when one preview fails", async () => {
+			vi.mocked(previewModelDeletion)
+				.mockResolvedValueOnce({ modelCount: 1, taskCount: 2, runCount: 7 })
+				.mockRejectedValueOnce(failure("MODEL_SPEC_DELETE_RUNNING"));
+			await useCatalogActions(options).removeModels([downstream, running]);
+			expect(confirm).not.toHaveBeenCalled();
+			expect(deleteModelSpec).not.toHaveBeenCalled();
+			expect(options.savingRef.current).toBe(false);
+		});
+	});
 });

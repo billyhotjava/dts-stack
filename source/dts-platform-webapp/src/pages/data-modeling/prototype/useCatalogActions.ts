@@ -13,6 +13,26 @@ import { type ModelingRequestFailure, normalizeModelingRequestFailure } from "./
 
 type WorkbenchFailure = ModelingRequestFailure | null;
 
+const DELETION_HINTS: Record<string, string> = {
+	MODEL_SPEC_DELETE_RUNNING: "相关任务正在运行或等待派发，请先停止或等待结束后再删除。",
+	MODEL_SPEC_REVISION_CONFLICT: "模型已被其他操作更新，本次删除未执行。请刷新列表后基于最新版本重试。",
+};
+
+function deletionHint(failure: ModelingRequestFailure, name: string) {
+	if (failure.code === "MODEL_SPEC_DELETE_REFERENCED")
+		return `模型「${name}」正被其他模型引用，请先解除对该模型的依赖，再重试删除。`;
+	return DELETION_HINTS[failure.code || ""] || failure.message;
+}
+
+function deletionConfirmText(models: ModelSpecView[], taskCount: number, runCount: number) {
+	const tail =
+		"任务中其他模型仍会保留，如需继续加工请重新部署任务。关联数据接入任务、执行记录和增量进度也会自动清理；正在运行的接入任务会在结束后清理。\n\n数仓物理表和数据保留。此操作不可恢复。";
+	if (models.length === 1)
+		return `确认永久删除模型「${models[0].name}」？\n\n将一并删除包含该模型的 ${taskCount} 个加工任务和 ${runCount} 条加工运行记录，以及该模型的发布、实现和导入关联记录。${tail}`;
+	const names = models.slice(0, 5).map((model) => `「${model.name}」`).join("、");
+	return `确认永久删除所选 ${models.length} 个模型？\n${names}${models.length > 5 ? ` 等` : ""}\n\n将一并删除包含这些模型的加工任务（合计 ${taskCount} 个）和 ${runCount} 条加工运行记录，以及这些模型的发布、实现和导入关联记录。按模型分别统计，同一任务包含多个所选模型时会重复计算。${tail}`;
+}
+
 export type CatalogActionOptions = {
 	navigate: (to: string) => void;
 	canMaintain: boolean;
@@ -60,49 +80,82 @@ export function useCatalogActions(options: CatalogActionOptions) {
 		[confirmDiscard, navigate, savingRef],
 	);
 
-	const removeModel = useCallback(
-		async (model: ModelSpecView) => {
-			if (savingRef.current || !canMaintain || model.compatibilityMode !== "CANONICAL") return;
+	/** One confirmation for the whole selection; each model is still deleted by its own versioned request. */
+	const removeModels = useCallback(
+		async (targets: ModelSpecView[]) => {
+			const models: ModelSpecView[] = targets.filter((model) => model.compatibilityMode === "CANONICAL");
+			if (savingRef.current || !canMaintain || !models.length) return;
 			setFailure(null);
 			savingRef.current = true;
 			setSaving(true);
-			let deleted = false;
+			const deleted: ModelSpecView[] = [];
+			const failed: Array<{ model: ModelSpecView; failure: ModelingRequestFailure }> = [];
 			try {
-				const preview = await previewModelDeletion(model.id);
-				if (
-					!window.confirm(
-						`确认永久删除模型「${model.name}」？\n\n将一并删除包含该模型的 ${preview.taskCount} 个加工任务和 ${preview.runCount} 条加工运行记录，以及该模型的发布、实现和导入关联记录。任务中其他模型仍会保留，如需继续加工请重新部署任务。关联数据接入任务、执行记录和增量进度也会自动清理；正在运行的接入任务会在结束后清理。\n\n数仓物理表和数据保留。此操作不可恢复。`,
-					)
-				)
-					return;
-				await deleteModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
-				deleted = true;
+				let taskCount = 0;
+				let runCount = 0;
+				for (const model of models) {
+					const preview = await previewModelDeletion(model.id);
+					taskCount += preview.taskCount;
+					runCount += preview.runCount;
+				}
+				if (!window.confirm(deletionConfirmText(models, taskCount, runCount))) return;
+				let pending = models;
+				while (pending.length) {
+					const referenced: typeof failed = [];
+					let progressed = false;
+					for (const model of pending) {
+						try {
+							await deleteModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
+							deleted.push(model);
+							progressed = true;
+						} catch (error) {
+							const failure = normalizeModelingRequestFailure(error, "模型删除失败。");
+							(failure.code === "MODEL_SPEC_DELETE_REFERENCED" ? referenced : failed).push({ model, failure });
+						}
+					}
+					// A model referenced only by other selected models becomes deletable once they are gone.
+					if (!progressed || !referenced.length) {
+						failed.push(...referenced);
+						break;
+					}
+					pending = referenced.map((item) => item.model);
+				}
 			} catch (error) {
 				const failure = normalizeModelingRequestFailure(error, "模型删除失败。");
-				const hints: Record<string, string> = {
-					MODEL_SPEC_DELETE_REFERENCED: `模型「${model.name}」正被其他模型引用，请先解除对该模型的依赖，再重试删除。`,
-					MODEL_SPEC_DELETE_RUNNING: "相关任务正在运行或等待派发，请先停止或等待结束后再删除。",
-					MODEL_SPEC_REVISION_CONFLICT: "模型已被其他操作更新，本次删除未执行。请刷新列表后基于最新版本重试。",
-				};
-				setFailure({ ...failure, message: hints[failure.code || ""] || failure.message });
+				setFailure({ ...failure, message: deletionHint(failure, models.length === 1 ? models[0].name : "") });
+				return;
 			} finally {
 				savingRef.current = false;
 				setSaving(false);
 			}
-			if (!deleted) return;
-			if (selectedModelId === model.id) {
-				requestedModelIdRef.current = "";
-				syncWorkbenchUrl((params) => params.delete("modelSpecId"));
+			const messages: string[] = [];
+			let base: ModelingRequestFailure | null = failed.length === 1 ? failed[0].failure : null;
+			if (deleted.length) {
+				if (deleted.some((model) => model.id === selectedModelId)) {
+					requestedModelIdRef.current = "";
+					syncWorkbenchUrl((params) => params.delete("modelSpecId"));
+				}
+				show(deleted.length === 1 ? `模型已删除：${deleted[0].name}` : `已删除 ${deleted.length} 个模型`);
+				try {
+					await reload();
+				} catch (error) {
+					base = normalizeModelingRequestFailure(error, "列表刷新失败。");
+					messages.push("模型已删除，但列表刷新失败，请手动刷新。");
+				}
 			}
-			show(`模型已删除：${model.name}`);
-			try {
-				await reload();
-			} catch (error) {
-				setFailure({
-					...normalizeModelingRequestFailure(error, "列表刷新失败。"),
-					message: "模型已删除，但列表刷新失败，请手动刷新。",
-				});
-			}
+			if (failed.length === 1 && models.length === 1) messages.push(deletionHint(failed[0].failure, models[0].name));
+			else if (failed.length)
+				messages.push(
+					`${failed.length} 个模型未删除，仍保留勾选：${failed
+						.map(({ model, failure }) =>
+							(failure.code === "MODEL_SPEC_DELETE_REFERENCED"
+								? deletionHint(failure, model.name)
+								: `「${model.name}」${deletionHint(failure, model.name)}`
+							).replace(/。$/, ""),
+						)
+						.join("；")}。`,
+				);
+			if (messages.length) setFailure({ kind: "request", ...base, message: messages.join(" ") });
 		},
 		[
 			canMaintain,
@@ -116,6 +169,8 @@ export function useCatalogActions(options: CatalogActionOptions) {
 			syncWorkbenchUrl,
 		],
 	);
+
+	const removeModel = useCallback((model: ModelSpecView) => removeModels([model]), [removeModels]);
 
 	const goToDimensionGraph = useCallback(
 		(definition: DimensionDefinitionView) => {
@@ -216,5 +271,5 @@ export function useCatalogActions(options: CatalogActionOptions) {
 		],
 	);
 
-	return { goToGraph, removeModel, goToDimensionGraph, cloneDimension, removeDimension };
+	return { goToGraph, removeModel, removeModels, goToDimensionGraph, cloneDimension, removeDimension };
 }

@@ -34,12 +34,13 @@ const models = ["own-model", "other-model"].map(id => ({
 let container: HTMLDivElement;
 let root: Root;
 const materialize = vi.fn();
+const removeModels = vi.fn();
 const props = {
 	busy: false, canMaintain: true, models, dimensions: [], domains: [], failureMessage: "",
 	onArchiveModel: vi.fn(), onCloneDimension: vi.fn(), onChooseDimension: vi.fn(), onChooseModel: vi.fn(),
-	onCreate: vi.fn(), onGoToGraphDimension: vi.fn(), onGoToGraphModel: vi.fn(), onImport: vi.fn(),
+	onCreate: vi.fn(), onGoToGraphDimension: vi.fn(), onGoToGraphModel: vi.fn(),
 	onMaterialize: materialize, onPublishVersion: vi.fn(), onRefresh: vi.fn(),
-	onRemoveDimension: vi.fn(), onRemoveModel: vi.fn(),
+	onRemoveDimension: vi.fn(), onRemoveModel: vi.fn(), onRemoveModels: removeModels,
 };
 beforeAll(() => {
 	Object.defineProperty(window, "matchMedia", { writable: true, value: (media: string) => ({
@@ -51,6 +52,7 @@ beforeEach(() => {
 	state.canRelease = true;
 	state.deniedIds = [];
 	materialize.mockClear();
+	removeModels.mockClear();
 	container = document.createElement("div");
 	document.body.append(container);
 	root = createRoot(container);
@@ -85,6 +87,26 @@ it("keeps editing available but disables delivery entry points without release d
 		expect(action("构建").disabled).toBe(true);
 		expect(action("查看发布单").disabled).toBe(true);
 	}
-	expect(container.querySelector<HTMLInputElement>('input[aria-label="选择当前页"]')!.disabled).toBe(true);
+	// Without release duties the models can still be selected for deletion, but not for building.
+	await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择当前页"]')!.click());
+	expect(container.textContent).toContain("已选 2 项");
 	expect(button("生成构建发布单（0）").disabled).toBe(true);
+	expect(button("生成构建发布单（0）").title).toContain("没有发布职责");
+	expect(button("删除（2）").disabled).toBe(false);
+	await act(async () => button("删除（2）").click());
+	expect(removeModels).toHaveBeenCalledWith(models);
+	expect(materialize).not.toHaveBeenCalled();
+});
+
+it("shows per-action counts and removes the reverse modeling shortcut from the list toolbar", async () => {
+	await render();
+	expect(button("删除（0）").disabled).toBe(true);
+	expect(button("生成构建发布单（0）").disabled).toBe(true);
+	expect(Array.from(container.querySelectorAll("button")).some(item => item.textContent?.includes("逆向建模"))).toBe(false);
+	await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 own-model"]')!.click());
+	expect(container.textContent).toContain("已选 1 项");
+	expect(button("删除（1）").disabled).toBe(false);
+	expect(button("生成构建发布单（1）").disabled).toBe(false);
+	await act(async () => button("删除（1）").click());
+	expect(removeModels).toHaveBeenCalledWith([models[0]]);
 });

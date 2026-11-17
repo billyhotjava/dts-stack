@@ -610,9 +610,6 @@ export function useModelingWorkbenchController() {
 			await reloadAuthoring(selectedModelId);
 		}
 	};
-	const navigateToReverseModeling = () => {
-		if (!savingRef.current) navigate(dataModelingPath("dimensions", "reverse"));
-	};
 	const returnToList = () => {
 		if (tabScope) {
 			tabScope.directory();
@@ -636,7 +633,7 @@ export function useModelingWorkbenchController() {
 			params.delete("step");
 		});
 	};
-	const { goToGraph, removeModel, goToDimensionGraph, cloneDimension, removeDimension } =
+	const { goToGraph, removeModel, removeModels, goToDimensionGraph, cloneDimension, removeDimension } =
 		useCatalogActions({
 			canMaintain,
 			confirmDiscard,
@@ -723,12 +720,12 @@ export function useModelingWorkbenchController() {
 		createModel,
 		goToDimensionGraph,
 		goToGraph,
-		navigateToReverseModeling,
 		setListDialogMode,
 		setBatchMaterializationModels,
 		refresh,
 		removeDimension,
 		removeModel,
+		removeModels,
 		conceptDraft,
 		returnToList,
 		delivery,

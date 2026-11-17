@@ -46,7 +46,11 @@ export function ModelBuildSummaryCell({
 				.join(" · ")
 		: "";
 	return (
-		<ModelCurrentProgressBadge progress={summary.readState === "FAILED" ? null : summary.progress} details={facts} />
+		<ModelCurrentProgressBadge
+			compact
+			progress={summary.readState === "FAILED" ? null : summary.progress}
+			details={facts}
+		/>
 	);
 }
 

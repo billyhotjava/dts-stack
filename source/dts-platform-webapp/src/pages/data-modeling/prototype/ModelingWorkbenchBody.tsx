@@ -60,12 +60,12 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		createModel,
 		goToDimensionGraph,
 		goToGraph,
-		navigateToReverseModeling,
 		setListDialogMode,
 		setBatchMaterializationModels,
 		refresh,
 		removeDimension,
 		removeModel,
+		removeModels,
 		conceptDraft,
 		returnToList,
 		delivery,
@@ -194,7 +194,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					onCreate={createModel}
 					onGoToGraphDimension={goToDimensionGraph}
 					onGoToGraphModel={goToGraph}
-					onImport={navigateToReverseModeling}
 					onMaterialize={(items) => {
 						setListDialogMode("build");
 						setBatchMaterializationModels(items);
@@ -206,6 +205,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					onRefresh={refresh}
 					onRemoveDimension={(item) => void removeDimension(item)}
 					onRemoveModel={(item) => void removeModel(item)}
+					onRemoveModels={(items) => void removeModels(items)}
 				/>
 			) : context && contextReady ? (
 				<div className="dmx-model-workbench dmx-model-workbench--editor-only">

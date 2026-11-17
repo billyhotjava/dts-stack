@@ -65,13 +65,13 @@ export type ModelWorkbenchCatalogListProps = {
 	onCreate: (kind: ModelCreateKind, categoryId: string) => void;
 	onGoToGraphDimension: (dimension: DimensionDefinitionView) => void;
 	onGoToGraphModel: (model: ModelSpecView) => void;
-	onImport: () => void;
 	onMaterialize: (models: ModelSpecView[]) => void;
 	/** F15: version publication is its own dialog, separate from building. */
 	onPublishVersion: (models: ModelSpecView[]) => void;
 	onRefresh: () => void;
 	onRemoveDimension: (dimension: DimensionDefinitionView) => void;
 	onRemoveModel: (model: ModelSpecView) => void;
+	onRemoveModels: (models: ModelSpecView[]) => void;
 };
 
 export function ModelWorkbenchCatalogList({
@@ -90,12 +90,12 @@ export function ModelWorkbenchCatalogList({
 	onCreate,
 	onGoToGraphDimension,
 	onGoToGraphModel,
-	onImport,
 	onMaterialize,
 	onPublishVersion,
 	onRefresh,
 	onRemoveDimension,
 	onRemoveModel,
+	onRemoveModels,
 }: ModelWorkbenchCatalogListProps) {
 	const permissions = useModelAccess(models.map((model) => model.id));
 	const canReleaseModels = useModelingAuthorization().data?.canReleaseModels === true;
@@ -372,6 +372,15 @@ export function ModelWorkbenchCatalogList({
 	const selectedModels = models.filter((model) => selectedIds.has(model.id));
 	// 批量操作只能针对同一个规划（部门）的模型；没有规划的模型自成一组，不能和有规划的混选。
 	const selectedPlanKey = selectedModels.length ? selectedModels[0].planId || "" : null;
+	// 每个批量按钮只统计所选模型中能执行该动作的数量，不能执行的跳过并在悬停说明里写原因。
+	const deletableModels = selectedModels.filter(
+		(model) => canMaintain && objectAccess[model.id]?.canEdit && model.compatibilityMode === "CANONICAL",
+	);
+	const buildableModels = selectedModels.filter(
+		(model) => canMaintain && canReleaseModels && objectAccess[model.id]?.canEdit,
+	);
+	const skippedTitle = (count: number, reason: string) =>
+		selectedModels.length > count ? `${selectedModels.length - count} 个所选模型${reason}，将跳过` : undefined;
 	const samePlanAsSelection = useCallback(
 		(model: ModelSpecView) => selectedPlanKey === null || (model.planId || "") === selectedPlanKey,
 		[selectedPlanKey],
@@ -382,7 +391,6 @@ export function ModelWorkbenchCatalogList({
 			Boolean(
 				model &&
 					canMaintain &&
-					canReleaseModels &&
 					objectAccess[model.id]?.canEdit &&
 					model.compatibilityMode === "CANONICAL" &&
 					samePlanAsSelection(model),
@@ -434,11 +442,7 @@ export function ModelWorkbenchCatalogList({
 					const selected = selectedIds.has(model.id);
 					const otherPlan = !selected && !samePlanAsSelection(model);
 					const selectable = Boolean(
-						canMaintain &&
-							canReleaseModels &&
-							objectAccess[model.id]?.canEdit &&
-							model.compatibilityMode === "CANONICAL" &&
-							!otherPlan,
+						canMaintain && objectAccess[model.id]?.canEdit && model.compatibilityMode === "CANONICAL" && !otherPlan,
 					);
 					return (
 						<input
@@ -700,25 +704,32 @@ export function ModelWorkbenchCatalogList({
 					</select>
 				</fieldset>
 				<div className="dmx-model-list-toolbar__actions">
-					{selectedModels.length ? <Button onClick={() => setSelectedIds(new Set())}>清空已选</Button> : null}
+					{selectedModels.length ? (
+						<>
+							<span className="dmx-model-list-selected">已选 {selectedModels.length} 项</span>
+							<Button onClick={() => setSelectedIds(new Set())}>清空已选</Button>
+						</>
+					) : null}
 					<Button disabled={busy || catalogLoading} onClick={onRefresh}>
 						刷新
 					</Button>
-					<Button disabled={busy} onClick={onImport}>
-						逆向建模
+					<Button
+						disabled={busy || !detailsReady || !deletableModels.length}
+						onClick={() => onRemoveModels(deletableModels)}
+						title={skippedTitle(deletableModels.length, "没有删除权限")}
+					>
+						删除（{deletableModels.length}）
 					</Button>
 					<Button
-						disabled={
-							busy ||
-							!detailsReady ||
-							!canMaintain ||
-							!canReleaseModels ||
-							!selectedModels.length ||
-							selectedModels.some((model) => !objectAccess[model.id]?.canEdit)
+						disabled={busy || !detailsReady || !buildableModels.length}
+						onClick={() => onMaterialize(buildableModels)}
+						title={
+							selectedModels.length && !canReleaseModels
+								? "当前账号没有发布职责，不能生成构建发布单"
+								: skippedTitle(buildableModels.length, "没有编辑权限")
 						}
-						onClick={() => onMaterialize(selectedModels)}
 					>
-						生成构建发布单（{selectedModels.length}）
+						生成构建发布单（{buildableModels.length}）
 					</Button>
 					<Button
 						disabled={busy || !detailsReady || !canMaintain}
@@ -770,7 +781,7 @@ export function ModelWorkbenchCatalogList({
 				/>
 			) : departmentWithoutPlan && !allLocalRows.length ? (
 				<RequestState
-					description="新建模型并首次保存草稿时会自动创建部门公共层；也可在“逆向建模”中直接创建部门公共层后导入 dbt 项目。"
+					description="新建模型并首次保存草稿时会自动创建部门公共层；也可在左侧菜单“逆向建模”中直接创建部门公共层后导入 dbt 项目。"
 					kind="empty"
 					title="当前部门尚未建立部门公共层"
 				/>
