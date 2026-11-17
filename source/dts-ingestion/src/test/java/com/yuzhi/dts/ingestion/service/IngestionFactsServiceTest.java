@@ -94,6 +94,33 @@ class IngestionFactsServiceTest {
         assertThat(facts.lastCommittedBatch().targetTables()).hasSize(2);
     }
 
+    @Test void explicitScalarTargetCannotHideMultiTableExecutionOrMapping() throws Exception {
+        var snapshot = mapper.readTree("""
+            {"destinationConfig":{"table":"ods.orders", "targetDataSourceId":"10000000-0000-0000-0000-000000000001"},
+             "sourceConfig":{"_fileLanding":{"targetTable":"ods.orders"}},
+             "tableMapping":[{"target":"ods.orders"},{"target":"ods.items"}]}
+            """);
+        assertThat(queryFacts(15L, snapshot, null).lastCommittedBatch().target().tableName()).isNull();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) snapshot).remove("tableMapping");
+        assertThat(queryFacts(16L, snapshot, mapper.readTree("[\"ods.orders\",\"ods.items\"]"))
+            .lastCommittedBatch().target().tableName()).isNull();
+    }
+
+    @Test void repeatedReferencesToOneTargetAreNotASecondPhysicalTable() throws Exception {
+        var snapshot = mapper.readTree("""
+            {"destinationConfig":{"schema":"ods"},"tableMapping":[{"target":"orders"},{"target":"ods.orders"}]}
+            """);
+        assertThat(queryFacts(17L, snapshot, mapper.readTree("[\"orders\",\"ods.orders\"]"))
+            .lastCommittedBatch().target().tableName()).isEqualTo("orders");
+    }
+
+    @Test void missingHistoricalDataSourceIsKeptUnknownInTheReceipt() throws Exception {
+        var snapshot = mapper.readTree("""
+            {"destinationConfig":{"table":"ods.orders"},"sourceConfig":{}}
+            """);
+        assertThat(queryFacts(18L, snapshot, null).lastCommittedBatch().target().dataSourceId()).isNull();
+    }
+
     private IngestionFactsService.Facts queryFacts(long taskId, com.fasterxml.jackson.databind.JsonNode snapshot,
                                                    com.fasterxml.jackson.databind.JsonNode targetTables) {
         var task = new IngestionTask();

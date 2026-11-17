@@ -108,6 +108,12 @@ public class IngestionFactsService {
 
     private String resolveSingleTargetTable(JsonNode destination, JsonNode source, JsonNode tableMapping,
                                             List<TableReference> committedTables) {
+        String schema = text(destination, "schema");
+        if (multipleTargets(destination == null ? null : destination.path("table"), null, schema)
+            || multipleTargets(tableMapping, "target", schema)
+            || multipleTargets(source == null ? null : source.path("resources"), "targetTable", schema)
+            || committedTables.stream().map(table -> targetKey(table.qualifiedName() != null ? table.qualifiedName() : table.name(), schema))
+                .distinct().count() > 1) return null;
         String fileTarget = source == null ? null : text(source.path("_fileLanding"), "targetTable");
         if (fileTarget != null) return fileTarget;
         if (destination != null) {
@@ -116,15 +122,13 @@ public class IngestionFactsService {
                 return tableNode.asText().trim();
             }
             if (tableNode != null && tableNode.isArray()) {
-                if (tableNode.size() > 1) return null;
-                if (tableNode.size() == 1 && tableNode.get(0).isTextual() && !tableNode.get(0).asText().isBlank()) {
+                if (!tableNode.isEmpty() && tableNode.get(0).isTextual() && !tableNode.get(0).asText().isBlank()) {
                     return tableNode.get(0).asText().trim();
                 }
             }
         }
         if (tableMapping != null && tableMapping.isArray()) {
-            if (tableMapping.size() > 1) return null;
-            if (tableMapping.size() == 1) {
+            if (!tableMapping.isEmpty()) {
                 String mapped = text(tableMapping.get(0), "target");
                 if (mapped != null) return mapped;
             }
@@ -132,8 +136,7 @@ public class IngestionFactsService {
         if (source != null) {
             JsonNode resources = source.get("resources");
             if (resources != null && resources.isArray()) {
-                if (resources.size() > 1) return null;
-                if (resources.size() == 1) {
+                if (!resources.isEmpty()) {
                     String apiTarget = text(resources.get(0), "targetTable");
                     if (apiTarget != null) return apiTarget;
                 }
@@ -144,11 +147,26 @@ public class IngestionFactsService {
                 if (apiTarget != null) return apiTarget;
             }
         }
-        if (committedTables != null && committedTables.size() == 1) {
+        if (committedTables != null && !committedTables.isEmpty()) {
             TableReference only = committedTables.getFirst();
             return only.qualifiedName() != null ? only.qualifiedName() : only.name();
         }
         return null;
+    }
+
+    private boolean multipleTargets(JsonNode entries, String field, String schema) {
+        if (entries == null || !entries.isArray()) return false;
+        var targets = new java.util.HashSet<String>();
+        for (JsonNode entry : entries) {
+            String raw = field == null ? (entry.isTextual() ? entry.textValue() : null) : text(entry, field);
+            if (raw != null) targets.add(targetKey(raw, schema));
+        }
+        return targets.size() > 1;
+    }
+
+    private static String targetKey(String raw, String schema) {
+        String[] parts = splitQualifiedTable(raw);
+        return (parts[0] == null ? schema == null ? "public" : unquoteIdentifier(schema) : parts[0]) + "." + parts[1];
     }
 
     private static String[] splitQualifiedTable(String raw) {

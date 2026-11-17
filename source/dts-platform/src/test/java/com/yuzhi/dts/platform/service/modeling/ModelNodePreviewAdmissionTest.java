@@ -90,6 +90,59 @@ class ModelNodePreviewAdmissionTest {
         verify(facts, times(1)).read(batch, "prod");
         verify(policy, times(3)).require(eq(fact), anyList(), eq("operator"), eq("dept-a"));
     }
+    @Test void failedTerminalAuditCannotReleaseCachedRowsAndIsRetriedOnTheNextRead() {
+        UUID preview = terminalPreview();
+        doThrow(new IllegalStateException("audit unavailable")).doReturn(null).when(audit)
+            .auditActionStrict(eq("MODELING_PHYSICAL_PREVIEW"), any(), eq(model.toString()), any());
+        assertThatThrownBy(() -> service.get("t", "operator", model, preview))
+            .isInstanceOf(IllegalStateException.class).hasMessage("audit unavailable");
+        assertThat(service.get("t", "operator", model, preview).rows()).hasSize(1);
+        assertThat(service.get("t", "operator", model, preview).rows()).hasSize(1);
+        verify(audit, times(2)).auditActionStrict(eq("MODELING_PHYSICAL_PREVIEW"), any(), eq(model.toString()), any());
+    }
+
+    @Test void concurrentReadersWaitForStrictAuditAndRetryAfterTheFirstAttemptFails() throws Exception {
+        UUID preview = terminalPreview();
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        doAnswer(invocation -> {
+            if (calls.incrementAndGet() == 1) {
+                entered.countDown();
+                if (!release.await(5, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("audit latch timed out");
+                throw new IllegalStateException("audit unavailable");
+            }
+            return null;
+        }).when(audit).auditActionStrict(eq("MODELING_PHYSICAL_PREVIEW"), any(), eq(model.toString()), any());
+        try (var readers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var first = readers.submit(() -> service.get("t", "operator", model, preview));
+            try {
+                assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                var second = readers.submit(() -> service.get("t", "operator", model, preview));
+                assertThatThrownBy(() -> second.get(200, java.util.concurrent.TimeUnit.MILLISECONDS))
+                    .isInstanceOf(java.util.concurrent.TimeoutException.class);
+                release.countDown();
+                assertThatThrownBy(() -> first.get(5, java.util.concurrent.TimeUnit.SECONDS))
+                    .isInstanceOf(java.util.concurrent.ExecutionException.class).hasCauseInstanceOf(IllegalStateException.class);
+                assertThat(second.get(5, java.util.concurrent.TimeUnit.SECONDS).rows()).hasSize(1);
+                assertThat(calls.get()).isEqualTo(2);
+            } finally { release.countDown(); }
+        }
+    }
+
+    private UUID terminalPreview() {
+        prepare();
+        var submitted = service.submit("t", "operator", "dept-a", model, request("source"));
+        @SuppressWarnings("unchecked")
+        var handles = (Map<UUID, Object>) ReflectionTestUtils.getField(service, "handles");
+        Object handle = handles.get(submitted.previewId());
+        ReflectionTestUtils.setField(handle, "status", "SUCCEEDED");
+        ReflectionTestUtils.setField(handle, "rows", List.of(Map.of("code", "A")));
+        ReflectionTestUtils.setField(handle, "terminal", true);
+        clearInvocations(audit);
+        return submitted.previewId();
+    }
+
     private void prepare() {
         ReflectionTestUtils.setField(service,"executor",executor);ReflectionTestUtils.setField(service,"referenceCodeSnapshots",references);
         var owner=mock(ModelSpecContract.ModelSpecView.class);when(owner.revision()).thenReturn(2);when(owner.checksum()).thenReturn(modelHash);

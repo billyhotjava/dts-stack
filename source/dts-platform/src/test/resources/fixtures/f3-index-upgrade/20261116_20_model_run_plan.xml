@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog logicalFilePath="config/liquibase/changelog/20261116_20_model_run_plan.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+ <changeSet id="20261116_20_model_run_plan" author="platform" dbms="postgresql">
+  <comment>Immutable bounded data-operation admission documents; existing pipeline rows remain the execution ledger.</comment>
+  <sql><![CDATA[
+   CREATE TABLE modeling_run_plan (
+    id uuid PRIMARY KEY, tenant_id varchar(100) NOT NULL, plan_id uuid NOT NULL, binding_id uuid NOT NULL,
+    binding_version integer NOT NULL CHECK(binding_version>0), checksum varchar(64) NOT NULL CHECK(checksum ~ '^[0-9a-f]{64}$'),
+    document jsonb NOT NULL CHECK(jsonb_typeof(document)='object' AND octet_length(document::text)<=1048576),
+    created_by varchar(255) NOT NULL, created_at timestamptz NOT NULL, expires_at timestamptz NOT NULL,
+    consumed_run_group_id uuid, CHECK(expires_at>created_at),
+    FOREIGN KEY(binding_id) REFERENCES modeling_plan_execution_binding(id) ON DELETE RESTRICT,
+    UNIQUE(consumed_run_group_id)
+   );
+   CREATE INDEX idx_model_run_plan_lookup ON modeling_run_plan(tenant_id,plan_id,binding_id,created_at DESC);
+   CREATE INDEX idx_model_run_plan_expiry ON modeling_run_plan(expires_at) WHERE consumed_run_group_id IS NULL;
+  ]]></sql>
+  <rollback><sql>DROP TABLE modeling_run_plan;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261116_21_model_operational_cancel_intent" author="platform" dbms="postgresql">
+  <sql>ALTER TABLE modeling_operational_run_dispatch ADD COLUMN cancel_requested_at timestamptz;</sql>
+  <rollback><sql>ALTER TABLE modeling_operational_run_dispatch DROP COLUMN cancel_requested_at;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261116_22_model_run_policy" author="platform" dbms="postgresql">
+  <sql>ALTER TABLE modeling_plan_execution_binding ADD COLUMN run_policy jsonb CHECK(run_policy IS NULL OR (jsonb_typeof(run_policy)='object' AND octet_length(run_policy::text)&lt;=1048576));</sql>
+  <rollback><sql>ALTER TABLE modeling_plan_execution_binding DROP COLUMN run_policy;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_23_model_output_claim" author="platform" dbms="postgresql">
+  <preConditions onFail="HALT">
+   <sqlCheck expectedResult="0">SELECT count(*) FROM modeling_pipeline_run WHERE run_purpose='OPERATIONAL_RUN' AND operational_active_claim_key IS NOT NULL</sqlCheck>
+  </preConditions>
+  <comment>Drain active operational runs before installing immutable output claims.</comment>
+  <sql>ALTER TABLE modeling_pipeline_run ADD COLUMN operational_output_claim_key varchar(64) CHECK(operational_output_claim_key IS NULL OR operational_output_claim_key ~ '^[0-9a-f]{64}$');</sql>
+  <rollback><sql>ALTER TABLE modeling_pipeline_run DROP COLUMN operational_output_claim_key;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_24_model_output_claim_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql>CREATE UNIQUE INDEX CONCURRENTLY uk_model_run_output_claim ON modeling_pipeline_run(operational_output_claim_key) WHERE operational_output_claim_key IS NOT NULL;</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY uk_model_run_output_claim;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_25_model_stop_recovery_request" author="platform" dbms="postgresql">
+  <sql>ALTER TABLE modeling_operational_run_dispatch ADD COLUMN recovery_request_id uuid,ADD COLUMN recovery_submitted_id uuid;</sql>
+  <rollback><sql>ALTER TABLE modeling_operational_run_dispatch DROP COLUMN recovery_submitted_id,DROP COLUMN recovery_request_id;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117_26_model_stop_recovery_index" author="platform" dbms="postgresql" runInTransaction="false">
+  <sql>CREATE INDEX CONCURRENTLY idx_model_stop_recovery_pending ON modeling_operational_run_dispatch(next_attempt_at,created_at,id) WHERE recovery_request_id IS NOT NULL AND recovery_request_id IS DISTINCT FROM recovery_submitted_id AND status IN ('SUBMITTED','UNKNOWN','CLAIMED');</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_stop_recovery_pending;</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

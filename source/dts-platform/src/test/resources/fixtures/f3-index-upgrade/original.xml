@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+ <include file="fixtures/f3-index-upgrade/20261116_20_model_run_plan.xml"/>
+ <include file="fixtures/f3-index-upgrade/20261117_01_model_physical_identity.xml"/>
+</databaseChangeLog>

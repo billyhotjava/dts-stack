@@ -210,16 +210,22 @@ public class ModelRunPlanService {
             throw changed("任务依赖版本或运行目标已变化，请重新确认定时配置");
         }
         var required=requiredSources(scope);
-        var selected=new java.util.ArrayList<ModelRunPlanContract.SourceBatch>();
-        for(var source:policy.sources()) {
-            var version=required.get(source.sourceBindingId());
-            if(version==null) throw changed("定时配置中的来源已不在任务范围内");
-            var current=facts.latest(source.sourceBindingId(),version,source.taskId(),scope.environment());
-            selected.add(new ModelRunPlanContract.SourceBatch(current.sourceBindingId(),current.resolvedVersion(),current.taskId(),
-                current.batchId(),current.executionId(),source.range()));
+        var taskIds = new java.util.HashSet<Long>();
+        for (var source : policy.sources()) {
+            if (!required.containsKey(source.sourceBindingId())) throw changed("定时配置中的来源已不在任务范围内");
+            taskIds.add(source.taskId());
         }
-        return createCore(run.tenantId(),"service:dts-airflow",run.planId(),run.bindingId(),"cron:"+run.pipelineRunGroupId(),
-            new Request(scope.bindingVersion(),policy.mode(),selected,policy.outputRange(),policy.budget(),policy.replacementReason(),false,policy.changeIntent()));
+        try (var inputScope = ModelingSystemExecution.inputs(run.tenantId(), run.planId(), taskIds)) {
+            var selected=new java.util.ArrayList<ModelRunPlanContract.SourceBatch>();
+            for(var source:policy.sources()) {
+                var version=required.get(source.sourceBindingId());
+                var current=facts.latest(source.sourceBindingId(),version,source.taskId(),scope.environment());
+                selected.add(new ModelRunPlanContract.SourceBatch(current.sourceBindingId(),current.resolvedVersion(),current.taskId(),
+                    current.batchId(),current.executionId(),source.range()));
+            }
+            return createCore(run.tenantId(),"service:dts-airflow",run.planId(),run.bindingId(),"cron:"+run.pipelineRunGroupId(),
+                new Request(scope.bindingVersion(),policy.mode(),selected,policy.outputRange(),policy.budget(),policy.replacementReason(),false,policy.changeIntent()));
+        }
     }
 
     public record SourceOption(UUID sourceBindingId, String resolvedVersion, String reference) {}

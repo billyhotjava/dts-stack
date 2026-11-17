@@ -3,15 +3,12 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.platform.config.DtsIngestionProperties;
 import com.yuzhi.dts.platform.security.SecurityUtils;
-import com.yuzhi.dts.platform.service.governance.DefaultLakeDatasetGuard;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.SourceBatch;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -28,8 +25,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class ModelRunInputFactsClient {
     private final RestTemplate http;
     private final DtsIngestionProperties properties;
-    @Autowired(required = false)
-    private DefaultLakeDatasetGuard defaultLake;
 
     public ModelRunInputFactsClient(RestTemplateBuilder builder, DtsIngestionProperties properties) {
         this.http = builder.connectTimeout(Duration.ofSeconds(3)).readTimeout(Duration.ofSeconds(5)).build();
@@ -37,7 +32,7 @@ public class ModelRunInputFactsClient {
     }
 
     public InputFact read(SourceBatch expected, String environment) {
-        return requireCommitted(fetch(expected.ingestionTaskId()), expected, environment, resolveDefaultLakeId());
+        return requireCommitted(fetch(expected.ingestionTaskId()), expected, environment);
     }
 
     public InputFact latest(java.util.UUID sourceBindingId, String version, long taskId, String environment) {
@@ -46,11 +41,7 @@ public class ModelRunInputFactsClient {
         if (attempt == null || !attempt.path("id").isIntegralNumber() || attempt.path("id").longValue() < 1
             || !attempt.path("batchId").isTextual()) throw conflict("此接入任务尚无可读取的已提交批次");
         var expected = new SourceBatch(sourceBindingId, version, taskId, attempt.path("batchId").textValue(), attempt.path("id").longValue(), null);
-        return requireCommitted(document, expected, environment, resolveDefaultLakeId());
-    }
-
-    private UUID resolveDefaultLakeId() {
-        return defaultLake == null ? null : defaultLake.currentDefaultLakeSourceId().orElse(null);
+        return requireCommitted(document, expected, environment);
     }
 
     private JsonNode fetch(long taskId) {
@@ -63,21 +54,23 @@ public class ModelRunInputFactsClient {
         if (properties.getServiceToken() != null && !properties.getServiceToken().isBlank()) {
             headers.set("X-DTS-Service-Token", properties.getServiceToken());
         }
-        SecurityUtils.getCurrentUserLogin()
-            .filter(StringUtils::hasText)
-            .map(String::trim)
-            .ifPresent(user -> headers.set("X-DTS-User", user));
-        List<String> roles = SecurityUtils.getCurrentUserAuthorities()
-            .stream()
-            .filter(StringUtils::hasText)
-            .map(String::trim)
-            .distinct()
-            .toList();
-        if (!roles.isEmpty()) {
-            headers.set("X-DTS-Roles", String.join(",", roles));
+        boolean system = ModelingSystemExecution.active();
+        if (system && !ModelingSystemExecution.permitsInput(taskId)) {
+            throw new ModelSpecException("MODEL_RUN_INPUT_FACTS_FORBIDDEN", "接入任务不在已批准的定时运行输入范围内", ModelSpecException.Kind.FORBIDDEN);
         }
+        if (!system) {
+            String user = SecurityUtils.getCurrentUserLogin().filter(StringUtils::hasText).orElse(null);
+            if (user == null || user.startsWith("service:")) {
+                throw new ModelSpecException("MODEL_RUN_INPUT_FACTS_FORBIDDEN", "读取接入事实需要用户身份或已批准的定时运行授权", ModelSpecException.Kind.FORBIDDEN);
+            }
+            headers.set("X-DTS-User", user.trim());
+            List<String> roles = SecurityUtils.getCurrentUserAuthorities().stream()
+                .filter(StringUtils::hasText).map(String::trim).distinct().toList();
+            if (!roles.isEmpty()) headers.set("X-DTS-Roles", String.join(",", roles));
+        }
+        String path = system ? "/internal/modeling/input-facts/{taskId}" : "/api/ingestion/tasks/{taskId}/facts";
         var uri = UriComponentsBuilder.fromUriString(properties.getBaseUrl())
-            .path("/api/ingestion/tasks/{taskId}/facts").buildAndExpand(taskId).toUri();
+            .path(path).buildAndExpand(taskId).toUri();
         try {
             return http.exchange(uri, HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class).getBody();
         } catch (HttpClientErrorException.Forbidden forbidden) {
@@ -96,10 +89,6 @@ public class ModelRunInputFactsClient {
     }
 
     static InputFact requireCommitted(JsonNode facts, SourceBatch expected, String environment) {
-        return requireCommitted(facts, expected, environment, null);
-    }
-
-    static InputFact requireCommitted(JsonNode facts, SourceBatch expected, String environment, java.util.UUID defaultLakeDataSourceId) {
         if (facts == null || !facts.path("schemaVersion").isIntegralNumber()
             || facts.path("schemaVersion").intValue() != 1
             || !facts.path("taskId").isIntegralNumber()
@@ -122,39 +111,31 @@ public class ModelRunInputFactsClient {
             throw conflict("接入批次与运行环境不一致");
         }
         String rawTable = text(target, "tableName");
+        String targetSchema = text(target, "schemaName");
+        var receipts = new java.util.LinkedHashSet<Relation>();
         JsonNode targetTables = committed.path("targetTables");
-        if (rawTable == null && targetTables.isArray()) {
-            if (targetTables.size() > 1) {
-                throw new ModelSpecException("MODEL_RUN_INPUT_MULTI_TABLE_UNSUPPORTED",
-                    "该接入任务包含多张目标表，缺少单表行数回执；请使用单表接入任务固定模型输入批次",
-                    ModelSpecException.Kind.CONFLICT);
-            }
-            if (targetTables.size() == 1) {
-                JsonNode only = targetTables.get(0);
-                rawTable = text(only, "qualifiedName");
-                if (rawTable == null) rawTable = text(only, "name");
+        if (targetTables.isArray()) {
+            for (JsonNode receipt : targetTables) {
+                String name = receipt.isTextual() ? receipt.textValue() : text(receipt, "qualifiedName");
+                if (name == null) name = text(receipt, "name");
+                if (name == null) throw unavailable("接入批次的目标表回执不完整");
+                receipts.add(relation(name, targetSchema));
             }
         }
-        if (rawTable == null) {
-            throw unavailable("接入批次缺少目标或提交时间信息");
+        if (receipts.size() > 1) {
+            throw new ModelSpecException("MODEL_RUN_INPUT_MULTI_TABLE_UNSUPPORTED",
+                "该接入任务包含多张目标表，缺少单表行数回执；请使用单表接入任务固定模型输入批次",
+                ModelSpecException.Kind.CONFLICT);
         }
-        String schema = text(target, "schemaName");
-        String table = rawTable;
-        int dot = rawTable.indexOf('.');
-        if (dot > 0 && dot < rawTable.length() - 1) {
-            schema = unquote(rawTable.substring(0, dot));
-            table = unquote(rawTable.substring(dot + 1));
-        } else {
-            schema = schema == null ? "public" : unquote(schema);
-            table = unquote(rawTable);
+        Relation resolved = rawTable == null ? receipts.stream().findFirst().orElse(null) : relation(rawTable, targetSchema);
+        if (resolved == null) throw unavailable("接入批次缺少目标表信息");
+        if (!receipts.isEmpty() && !receipts.contains(resolved)) {
+            throw unavailable("接入批次的目标表与提交回执不一致");
         }
-        ModelRunPlanContract.identifier(schema);
-        ModelRunPlanContract.identifier(table);
+        String schema = resolved.schema();
+        String table = resolved.table();
         String ended = required(execution, "endTime");
         String dataSourceId = text(target, "dataSourceId");
-        if (dataSourceId == null && defaultLakeDataSourceId != null) {
-            dataSourceId = defaultLakeDataSourceId.toString();
-        }
         if (dataSourceId == null) {
             throw unavailable("接入批次缺少目标或提交时间信息");
         }
@@ -169,6 +150,17 @@ public class ModelRunInputFactsClient {
             expected.executionId(), expected.batchId(), execution.path("rowsWritten").longValue(), schema, table,
             dataSourceId, text(target, "physicalVersion"), Instant.parse(ended), coverageStatus,
             objectId == null || objectId.isNull() ? null : objectId.longValue());
+    }
+
+    private record Relation(String schema, String table) {}
+    private static Relation relation(String raw, String configuredSchema) {
+        int dot = raw.indexOf('.');
+        String schema = dot > 0 && dot < raw.length() - 1 ? unquote(raw.substring(0, dot))
+            : configuredSchema == null ? "public" : unquote(configuredSchema);
+        String table = unquote(dot > 0 && dot < raw.length() - 1 ? raw.substring(dot + 1) : raw);
+        ModelRunPlanContract.identifier(schema);
+        ModelRunPlanContract.identifier(table);
+        return new Relation(schema, table);
     }
 
     private static String unquote(String value) {

@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 final class InternalServiceRequestPolicy {
 
     private static final Set<String> PLATFORM_METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE");
+    private static final Pattern MODEL_INPUT_FACTS = Pattern.compile("^/internal/modeling/input-facts/[1-9][0-9]{0,18}$");
     private static final Pattern AIRFLOW_EXECUTION_READ = Pattern.compile(
         "^/internal/api-ingestion/executions/[A-Za-z0-9._:-]{1,128}$"
     );
@@ -30,6 +31,9 @@ final class InternalServiceRequestPolicy {
         String path = normalizePath(requestPath);
         if (service == null || path == null) {
             return Grant.denied();
+        }
+        if ("dts-platform".equals(service) && "GET".equals(verb) && MODEL_INPUT_FACTS.matcher(path).matches()) {
+            return new Grant(true, service, false);
         }
         if (
             "dts-platform".equals(service) &&

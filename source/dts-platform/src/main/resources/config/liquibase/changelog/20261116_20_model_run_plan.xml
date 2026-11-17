@@ -35,47 +35,31 @@
   <rollback><sql>ALTER TABLE modeling_pipeline_run DROP COLUMN operational_output_claim_key;</sql></rollback>
  </changeSet>
  <changeSet id="20261117_24_model_output_claim_index" author="platform" dbms="postgresql" runInTransaction="false">
-  <sql splitStatements="false"><![CDATA[
-   DO $$
-   BEGIN
-    IF EXISTS (
-     SELECT 1 FROM pg_catalog.pg_index state
-     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
-     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
-     WHERE namespace.nspname=current_schema() AND index_relation.relname='uk_model_run_output_claim'
-      AND state.indrelid=to_regclass('modeling_pipeline_run') AND NOT state.indisvalid
-    ) THEN
-     PERFORM set_config('lock_timeout', '2s', true);
-     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'uk_model_run_output_claim');
-    END IF;
-   END
-   $$
-  ]]></sql>
-  <sql>CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS uk_model_run_output_claim ON modeling_pipeline_run(operational_output_claim_key) WHERE operational_output_claim_key IS NOT NULL;</sql>
-  <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS uk_model_run_output_claim;</sql></rollback>
+  <validCheckSum>9:2f1e70f3b6bedac7817ee13de10bca1a</validCheckSum>
+  <preConditions onFail="MARK_RAN">
+   <sqlCheck expectedResult="0">SELECT count(*) FROM pg_catalog.pg_index state
+    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+    WHERE namespace.nspname=current_schema() AND index_relation.relname='uk_model_run_output_claim'
+     AND state.indrelid=to_regclass('modeling_pipeline_run')</sqlCheck>
+  </preConditions>
+  <sql>CREATE UNIQUE INDEX CONCURRENTLY uk_model_run_output_claim ON modeling_pipeline_run(operational_output_claim_key) WHERE operational_output_claim_key IS NOT NULL;</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY uk_model_run_output_claim;</sql></rollback>
  </changeSet>
  <changeSet id="20261117_25_model_stop_recovery_request" author="platform" dbms="postgresql">
   <sql>ALTER TABLE modeling_operational_run_dispatch ADD COLUMN recovery_request_id uuid,ADD COLUMN recovery_submitted_id uuid;</sql>
   <rollback><sql>ALTER TABLE modeling_operational_run_dispatch DROP COLUMN recovery_submitted_id,DROP COLUMN recovery_request_id;</sql></rollback>
  </changeSet>
  <changeSet id="20261117_26_model_stop_recovery_index" author="platform" dbms="postgresql" runInTransaction="false">
-  <sql splitStatements="false"><![CDATA[
-   DO $$
-   BEGIN
-    IF EXISTS (
-     SELECT 1 FROM pg_catalog.pg_index state
-     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
-     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
-     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_stop_recovery_pending'
-      AND state.indrelid=to_regclass('modeling_operational_run_dispatch') AND NOT state.indisvalid
-    ) THEN
-     PERFORM set_config('lock_timeout', '2s', true);
-     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_stop_recovery_pending');
-    END IF;
-   END
-   $$
-  ]]></sql>
-  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_stop_recovery_pending ON modeling_operational_run_dispatch(next_attempt_at,created_at,id) WHERE recovery_request_id IS NOT NULL AND recovery_request_id IS DISTINCT FROM recovery_submitted_id AND status IN ('SUBMITTED','UNKNOWN','CLAIMED');</sql>
-  <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_model_stop_recovery_pending;</sql></rollback>
+  <validCheckSum>9:f02443c5c530b987511c53f19a86a94a</validCheckSum>
+  <preConditions onFail="MARK_RAN">
+   <sqlCheck expectedResult="0">SELECT count(*) FROM pg_catalog.pg_index state
+    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+    WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_stop_recovery_pending'
+     AND state.indrelid=to_regclass('modeling_operational_run_dispatch')</sqlCheck>
+  </preConditions>
+  <sql>CREATE INDEX CONCURRENTLY idx_model_stop_recovery_pending ON modeling_operational_run_dispatch(next_attempt_at,created_at,id) WHERE recovery_request_id IS NOT NULL AND recovery_request_id IS DISTINCT FROM recovery_submitted_id AND status IN ('SUBMITTED','UNKNOWN','CLAIMED');</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_stop_recovery_pending;</sql></rollback>
  </changeSet>
 </databaseChangeLog>

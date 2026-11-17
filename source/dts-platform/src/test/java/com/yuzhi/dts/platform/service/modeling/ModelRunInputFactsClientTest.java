@@ -95,29 +95,74 @@ class ModelRunInputFactsClientTest {
         }
     }
 
-    @Test void rejectsAmbiguousMultiTableTaskWithExplicitReasonAndSupportsDefaultLakeFallback() throws Exception {
-        var multiTable = facts();
-        var target = (ObjectNode) multiTable.path("lastCommittedBatch").path("target");
-        target.remove("tableName");
-        var tables = ((ObjectNode) multiTable.path("lastCommittedBatch")).putArray("targetTables");
-        tables.addObject().put("qualifiedName", "ods.orders");
-        tables.addObject().put("qualifiedName", "ods.order_items");
-        assertThatThrownBy(() -> ModelRunInputFactsClient.requireCommitted(multiTable, selected, "prod"))
-            .isInstanceOf(ModelSpecException.class)
-            .satisfies(ex -> {
-                assertThat(((ModelSpecException) ex).code()).isEqualTo("MODEL_RUN_INPUT_MULTI_TABLE_UNSUPPORTED");
-                assertThat(ex.getMessage()).contains("多张目标表");
-            });
+    @Test void rejectsMultiTableReceiptsEvenWhenAnExplicitTableNameExists() throws Exception {
+        var document = facts();
+        var tables = ((ObjectNode) document.path("lastCommittedBatch")).putArray("targetTables");
+        tables.addObject().put("qualifiedName", "ods.payments");
+        tables.addObject().put("qualifiedName", "ods.items");
+        assertThatThrownBy(() -> ModelRunInputFactsClient.requireCommitted(document, selected, "prod"))
+            .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_MULTI_TABLE_UNSUPPORTED");
+        ((ObjectNode) document.path("lastCommittedBatch").path("target")).remove("tableName");
+        assertThatThrownBy(() -> ModelRunInputFactsClient.requireCommitted(document, selected, "prod"))
+            .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_MULTI_TABLE_UNSUPPORTED");
+    }
 
-        var defaultLakeDoc = facts();
-        var defaultTarget = (ObjectNode) defaultLakeDoc.path("lastCommittedBatch").path("target");
-        defaultTarget.remove("dataSourceId");
-        defaultTarget.remove("schemaName");
-        defaultTarget.put("tableName", "ods.payments");
-        UUID fallbackLake = UUID.fromString("20000000-0000-0000-0000-000000000099");
-        var resolved = ModelRunInputFactsClient.requireCommitted(defaultLakeDoc, selected, "prod", fallbackLake);
-        assertThat(resolved.dataSourceId()).isEqualTo(fallbackLake.toString());
-        assertThat(resolved.schemaName()).isEqualTo("ods");
-        assertThat(resolved.tableName()).isEqualTo("payments");
+    @Test void acceptsDuplicateReferencesToOnePhysicalTableAndRejectsContradictoryReceipts() throws Exception {
+        var document = facts();
+        var tables = ((ObjectNode) document.path("lastCommittedBatch")).putArray("targetTables");
+        tables.addObject().put("qualifiedName", "ods.payments");
+        tables.addObject().put("name", "payments");
+        assertThat(ModelRunInputFactsClient.requireCommitted(document, selected, "prod").tableName()).isEqualTo("payments");
+        tables.removeAll().addObject().put("qualifiedName", "ods.items");
+        assertThatThrownBy(() -> ModelRunInputFactsClient.requireCommitted(document, selected, "prod"))
+            .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_FACTS_UNAVAILABLE");
+        ((ObjectNode) document.path("lastCommittedBatch").path("target")).remove("tableName");
+        assertThat(ModelRunInputFactsClient.requireCommitted(document, selected, "prod").tableName()).isEqualTo("items");
+    }
+
+    @Test void missingHistoricalDataSourceIsUnavailableRatherThanResolvedFromCurrentDefaults() throws Exception {
+        var document = facts();
+        ((ObjectNode) document.path("lastCommittedBatch").path("target")).remove("dataSourceId");
+        assertThatThrownBy(() -> ModelRunInputFactsClient.requireCommitted(document, selected, "prod"))
+            .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_FACTS_UNAVAILABLE");
+    }
+
+    @Test void scheduledFactsUseOnlyTheApprovedInputTaskScopeWithoutForwardingAnAdminIdentity() throws Exception {
+        var props = new com.yuzhi.dts.platform.config.DtsIngestionProperties();
+        props.setEnabled(true); props.setBaseUrl("http://ingestion.internal");
+        props.setServiceName("dts-platform"); props.setServiceToken("pair-secret");
+        var client = new ModelRunInputFactsClient(new org.springframework.boot.web.client.RestTemplateBuilder(), props);
+        var http = (org.springframework.web.client.RestTemplate) org.springframework.test.util.ReflectionTestUtils.getField(client, "http");
+        var server = org.springframework.test.web.client.MockRestServiceServer.createServer(http);
+        var context = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        context.setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+            "service:dts-airflow", "n/a", java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_SERVICE_INTERNAL"))));
+        UUID plan = UUID.randomUUID();
+        try {
+            assertThatThrownBy(() -> client.read(selected, "prod"))
+                .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_FACTS_FORBIDDEN");
+            try (var system = ModelingSystemExecution.open("t", plan)) {
+                assertThatThrownBy(() -> client.read(selected, "prod"))
+                    .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_FACTS_FORBIDDEN");
+                assertThatThrownBy(() -> ModelingSystemExecution.inputs("other-tenant", plan, java.util.Set.of(7L)))
+                    .isInstanceOf(ModelSpecException.class);
+                try (var inputs = ModelingSystemExecution.inputs("t", plan, java.util.Set.of(7L))) {
+                    server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo("http://ingestion.internal/internal/modeling/input-facts/7"))
+                        .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.header("X-DTS-Service", "dts-platform"))
+                        .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.header("X-DTS-Service-Token", "pair-secret"))
+                        .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist("X-DTS-User"))
+                        .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist("X-DTS-Roles"))
+                        .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess(facts().toString(), org.springframework.http.MediaType.APPLICATION_JSON));
+                    assertThat(client.read(selected, "prod").committedRows()).isEqualTo(5);
+                    assertThatThrownBy(() -> client.latest(UUID.randomUUID(), "v1", 8, "prod"))
+                        .isInstanceOf(ModelSpecException.class).extracting("code").isEqualTo("MODEL_RUN_INPUT_FACTS_FORBIDDEN");
+                    server.verify();
+                }
+                assertThat(ModelingSystemExecution.permitsInput(7)).isFalse();
+            }
+            assertThat(ModelingSystemExecution.active()).isFalse();
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
     }
 }

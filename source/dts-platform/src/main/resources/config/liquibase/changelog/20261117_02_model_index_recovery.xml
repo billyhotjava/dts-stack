@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+ <!-- Original index changeSets stay immutable. Repair invalid indexes even when their original changeSet was recorded. -->
+ <changeSet id="20261117_30_model_index_recovery" author="platform" dbms="postgresql" runInTransaction="false" runAlways="true">
+  <sql splitStatements="false"><![CDATA[
+   DO $$
+   BEGIN
+    IF EXISTS (
+     SELECT 1 FROM pg_catalog.pg_index state
+     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+     WHERE namespace.nspname=current_schema() AND index_relation.relname='uk_model_run_output_claim'
+      AND state.indrelid=to_regclass('modeling_pipeline_run') AND NOT state.indisvalid
+    ) THEN
+     PERFORM set_config('lock_timeout', '2s', true);
+     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'uk_model_run_output_claim');
+    END IF;
+   END
+   $$
+  ]]></sql>
+  <sql>CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS uk_model_run_output_claim ON modeling_pipeline_run(operational_output_claim_key) WHERE operational_output_claim_key IS NOT NULL;</sql>
+  <rollback/>
+ </changeSet>
+ <changeSet id="20261117_31_model_index_recovery" author="platform" dbms="postgresql" runInTransaction="false" runAlways="true">
+  <sql splitStatements="false"><![CDATA[
+   DO $$
+   BEGIN
+    IF EXISTS (
+     SELECT 1 FROM pg_catalog.pg_index state
+     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_stop_recovery_pending'
+      AND state.indrelid=to_regclass('modeling_operational_run_dispatch') AND NOT state.indisvalid
+    ) THEN
+     PERFORM set_config('lock_timeout', '2s', true);
+     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_stop_recovery_pending');
+    END IF;
+   END
+   $$
+  ]]></sql>
+  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_stop_recovery_pending ON modeling_operational_run_dispatch(next_attempt_at,created_at,id) WHERE recovery_request_id IS NOT NULL AND recovery_request_id IS DISTINCT FROM recovery_submitted_id AND status IN ('SUBMITTED','UNKNOWN','CLAIMED');</sql>
+  <rollback/>
+ </changeSet>
+ <changeSet id="20261117_32_model_index_recovery" author="platform" dbms="postgresql" runInTransaction="false" runAlways="true">
+  <sql splitStatements="false"><![CDATA[
+   DO $$
+   BEGIN
+    IF EXISTS (
+     SELECT 1 FROM pg_catalog.pg_index state
+     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_observation'
+      AND state.indrelid=to_regclass('modeling_physical_relation_observation') AND NOT state.indisvalid
+    ) THEN
+     PERFORM set_config('lock_timeout', '2s', true);
+     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_fact_observation');
+    END IF;
+   END
+   $$
+  ]]></sql>
+  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_fact_observation ON modeling_physical_relation_observation(tenant_id,model_spec_id,observed_at DESC,created_date DESC,id DESC);</sql>
+  <rollback/>
+ </changeSet>
+ <changeSet id="20261117_33_model_index_recovery" author="platform" dbms="postgresql" runInTransaction="false" runAlways="true">
+  <sql splitStatements="false"><![CDATA[
+   DO $$
+   BEGIN
+    IF EXISTS (
+     SELECT 1 FROM pg_catalog.pg_index state
+     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_run'
+      AND state.indrelid=to_regclass('modeling_pipeline_run') AND NOT state.indisvalid
+    ) THEN
+     PERFORM set_config('lock_timeout', '2s', true);
+     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_fact_run');
+    END IF;
+   END
+   $$
+  ]]></sql>
+  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_fact_run ON modeling_pipeline_run(tenant_id,model_spec_id,environment,created_date DESC,id DESC) WHERE run_purpose='OPERATIONAL_RUN';</sql>
+  <rollback/>
+ </changeSet>
+ <changeSet id="20261117_34_model_index_recovery" author="platform" dbms="postgresql" runInTransaction="false" runAlways="true">
+  <sql splitStatements="false"><![CDATA[
+   DO $$
+   BEGIN
+    IF EXISTS (
+     SELECT 1 FROM pg_catalog.pg_index state
+     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_binding'
+      AND state.indrelid=to_regclass('modeling_plan_execution_binding_entry') AND NOT state.indisvalid
+    ) THEN
+     PERFORM set_config('lock_timeout', '2s', true);
+     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_fact_binding');
+    END IF;
+   END
+   $$
+  ]]></sql>
+  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_fact_binding ON modeling_plan_execution_binding_entry(tenant_id,model_spec_id,model_revision,binding_id);</sql>
+  <rollback/>
+ </changeSet>
+ <changeSet id="20261117_35_model_index_recovery" author="platform" dbms="postgresql" runInTransaction="false" runAlways="true">
+  <sql splitStatements="false"><![CDATA[
+   DO $$
+   BEGIN
+    IF EXISTS (
+     SELECT 1 FROM pg_catalog.pg_index state
+     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_structure_confirmation'
+      AND state.indrelid=to_regclass('modeling_model_lifecycle_event') AND NOT state.indisvalid
+    ) THEN
+     PERFORM set_config('lock_timeout', '2s', true);
+     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_structure_confirmation');
+    END IF;
+   END
+   $$
+  ]]></sql>
+  <sql><![CDATA[CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_structure_confirmation ON modeling_model_lifecycle_event
+   (tenant_id,model_spec_id,(details_json ->> 'environment'),(details_json ->> 'executionTargetKey'),created_date DESC,id DESC)
+   WHERE event_type='STRUCTURE_CONFIRMATION' AND status='CONFIRMED';]]></sql>
+  <rollback/>
+ </changeSet>
+</databaseChangeLog>

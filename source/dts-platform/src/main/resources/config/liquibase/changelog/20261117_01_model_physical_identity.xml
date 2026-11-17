@@ -10,85 +10,53 @@
   <rollback><sql>ALTER TABLE modeling_physical_relation_observation DROP COLUMN object_id,DROP COLUMN data_source_id;</sql></rollback>
  </changeSet>
  <changeSet id="20261117_02_model_fact_observation_index" author="platform" dbms="postgresql" runInTransaction="false">
-  <sql splitStatements="false"><![CDATA[
-   DO $$
-   BEGIN
-    IF EXISTS (
-     SELECT 1 FROM pg_catalog.pg_index state
-     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
-     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
-     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_observation'
-      AND state.indrelid=to_regclass('modeling_physical_relation_observation') AND NOT state.indisvalid
-    ) THEN
-     PERFORM set_config('lock_timeout', '2s', true);
-     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_fact_observation');
-    END IF;
-   END
-   $$
-  ]]></sql>
-  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_fact_observation ON modeling_physical_relation_observation(tenant_id,model_spec_id,observed_at DESC,created_date DESC,id DESC);</sql>
-  <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_model_fact_observation;</sql></rollback>
+  <validCheckSum>9:fa4ddf65952ae464a3d05d2bef063f48</validCheckSum>
+  <preConditions onFail="MARK_RAN">
+   <sqlCheck expectedResult="0">SELECT count(*) FROM pg_catalog.pg_index state
+    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+    WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_observation'
+     AND state.indrelid=to_regclass('modeling_physical_relation_observation')</sqlCheck>
+  </preConditions>
+  <sql>CREATE INDEX CONCURRENTLY idx_model_fact_observation ON modeling_physical_relation_observation(tenant_id,model_spec_id,observed_at DESC,created_date DESC,id DESC);</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_fact_observation;</sql></rollback>
  </changeSet>
  <changeSet id="20261117_03_model_fact_run_index" author="platform" dbms="postgresql" runInTransaction="false">
-  <sql splitStatements="false"><![CDATA[
-   DO $$
-   BEGIN
-    IF EXISTS (
-     SELECT 1 FROM pg_catalog.pg_index state
-     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
-     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
-     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_run'
-      AND state.indrelid=to_regclass('modeling_pipeline_run') AND NOT state.indisvalid
-    ) THEN
-     PERFORM set_config('lock_timeout', '2s', true);
-     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_fact_run');
-    END IF;
-   END
-   $$
-  ]]></sql>
-  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_fact_run ON modeling_pipeline_run(tenant_id,model_spec_id,environment,created_date DESC,id DESC) WHERE run_purpose='OPERATIONAL_RUN';</sql>
-  <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_model_fact_run;</sql></rollback>
+  <validCheckSum>9:8c74090d748d27aacaa7fd3aa5942528</validCheckSum>
+  <preConditions onFail="MARK_RAN">
+   <sqlCheck expectedResult="0">SELECT count(*) FROM pg_catalog.pg_index state
+    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+    WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_run'
+     AND state.indrelid=to_regclass('modeling_pipeline_run')</sqlCheck>
+  </preConditions>
+  <sql>CREATE INDEX CONCURRENTLY idx_model_fact_run ON modeling_pipeline_run(tenant_id,model_spec_id,environment,created_date DESC,id DESC) WHERE run_purpose='OPERATIONAL_RUN';</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_fact_run;</sql></rollback>
  </changeSet>
  <changeSet id="20261117_04_model_fact_binding_index" author="platform" dbms="postgresql" runInTransaction="false">
-  <sql splitStatements="false"><![CDATA[
-   DO $$
-   BEGIN
-    IF EXISTS (
-     SELECT 1 FROM pg_catalog.pg_index state
-     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
-     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
-     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_binding'
-      AND state.indrelid=to_regclass('modeling_plan_execution_binding_entry') AND NOT state.indisvalid
-    ) THEN
-     PERFORM set_config('lock_timeout', '2s', true);
-     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_fact_binding');
-    END IF;
-   END
-   $$
-  ]]></sql>
-  <sql>CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_fact_binding ON modeling_plan_execution_binding_entry(tenant_id,model_spec_id,model_revision,binding_id);</sql>
-  <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_model_fact_binding;</sql></rollback>
+  <validCheckSum>9:dd596a491ef2f92608f2236ab572b267</validCheckSum>
+  <preConditions onFail="MARK_RAN">
+   <sqlCheck expectedResult="0">SELECT count(*) FROM pg_catalog.pg_index state
+    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+    WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_fact_binding'
+     AND state.indrelid=to_regclass('modeling_plan_execution_binding_entry')</sqlCheck>
+  </preConditions>
+  <sql>CREATE INDEX CONCURRENTLY idx_model_fact_binding ON modeling_plan_execution_binding_entry(tenant_id,model_spec_id,model_revision,binding_id);</sql>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_fact_binding;</sql></rollback>
  </changeSet>
  <changeSet id="20261117_05_model_structure_confirmation_index" author="platform" dbms="postgresql" runInTransaction="false">
-  <sql splitStatements="false"><![CDATA[
-   DO $$
-   BEGIN
-    IF EXISTS (
-     SELECT 1 FROM pg_catalog.pg_index state
-     JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
-     JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
-     WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_structure_confirmation'
-      AND state.indrelid=to_regclass('modeling_model_lifecycle_event') AND NOT state.indisvalid
-    ) THEN
-     PERFORM set_config('lock_timeout', '2s', true);
-     EXECUTE format('DROP INDEX %I.%I', current_schema(), 'idx_model_structure_confirmation');
-    END IF;
-   END
-   $$
-  ]]></sql>
-  <sql><![CDATA[CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_model_structure_confirmation ON modeling_model_lifecycle_event
+  <validCheckSum>9:9ae8322a8951ec7b80e049e8fbd2377e</validCheckSum>
+  <preConditions onFail="MARK_RAN">
+   <sqlCheck expectedResult="0">SELECT count(*) FROM pg_catalog.pg_index state
+    JOIN pg_catalog.pg_class index_relation ON index_relation.oid=state.indexrelid
+    JOIN pg_catalog.pg_namespace namespace ON namespace.oid=index_relation.relnamespace
+    WHERE namespace.nspname=current_schema() AND index_relation.relname='idx_model_structure_confirmation'
+     AND state.indrelid=to_regclass('modeling_model_lifecycle_event')</sqlCheck>
+  </preConditions>
+  <sql><![CDATA[CREATE INDEX CONCURRENTLY idx_model_structure_confirmation ON modeling_model_lifecycle_event
    (tenant_id,model_spec_id,(details_json ->> 'environment'),(details_json ->> 'executionTargetKey'),created_date DESC,id DESC)
    WHERE event_type='STRUCTURE_CONFIRMATION' AND status='CONFIRMED';]]></sql>
-  <rollback><sql>DROP INDEX CONCURRENTLY IF EXISTS idx_model_structure_confirmation;</sql></rollback>
+  <rollback><sql>DROP INDEX CONCURRENTLY idx_model_structure_confirmation;</sql></rollback>
  </changeSet>
 </databaseChangeLog>

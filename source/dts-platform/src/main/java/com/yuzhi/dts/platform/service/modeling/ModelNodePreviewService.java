@@ -168,7 +168,12 @@ public class ModelNodePreviewService {
                 handle.badRows=handle.badRows.stream().map(row -> new ModelNodePreviewDiagnostics.BadRow(row.stepId(),row.field(),row.code(),List.of())).toList();
             }
         }
-        if(handle.terminal && !handle.expired && handle.terminalAudited.compareAndSet(false,true)) audit(handle,handle.status,handle.rows.size());
+        synchronized (handle) {
+            if (handle.terminal && !handle.expired && !handle.terminalAudited) {
+                audit(handle, handle.status, handle.rows.size());
+                handle.terminalAudited = true;
+            }
+        }
         return view(handle);
     }
 
@@ -511,7 +516,7 @@ public class ModelNodePreviewService {
         final List<String> upstreamCountQueries=new ArrayList<>();
         volatile String status="QUEUED",errorCode;volatile boolean cancelRequested,terminal,expired,masked,factVerifiedOnce;
         volatile long lastFactVerifiedNanos;
-        final java.util.concurrent.atomic.AtomicBoolean terminalAudited=new java.util.concurrent.atomic.AtomicBoolean();
+        boolean terminalAudited;
         volatile Statement statement;volatile List<Map<String,Object>> rows=List.of();
         volatile List<List<Map<String,Object>>> sourceRows=List.of();
         volatile List<ModelNodePreviewDiagnostics.Step> diagnosticSteps=List.of();

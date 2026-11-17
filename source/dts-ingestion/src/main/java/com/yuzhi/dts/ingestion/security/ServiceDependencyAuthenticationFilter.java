@@ -68,7 +68,9 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                         : "service:" + grant.serviceName();
                     List<SimpleGrantedAuthority> businessAuthorities = forwardedUser != null
                         ? resolveForwardedAuthorities(request.getHeader(ROLES_HEADER))
-                        : List.of(new SimpleGrantedAuthority(AuthoritiesConstants.OP_ADMIN));
+                        : "dts-platform".equals(grant.serviceName()) && !grant.forwardedIdentityAllowed()
+                            ? List.of()
+                            : List.of(new SimpleGrantedAuthority(AuthoritiesConstants.OP_ADMIN));
                     List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>(businessAuthorities);
                     authorities.add(new SimpleGrantedAuthority(serviceAuthority(grant.serviceName())));
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
