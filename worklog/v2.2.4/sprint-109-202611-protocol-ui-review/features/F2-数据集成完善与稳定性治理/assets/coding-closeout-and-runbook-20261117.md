@@ -39,12 +39,13 @@
 
 ## 调度版本与恢复边界
 
-1. 新增 nullable 列与索引由 ingestion 的 `20261116_12_ingestion_resource_admission.xml` 管理；操作审计字典由 admin 的 `20261116_03_ingestion_runtime_artifact_audit.xml` 管理。两者均为未提交、未部署迁移。
-2. 新封存 DAG 标记 `runtimeDispatchVersion=1`。历史 active 版本不会因更新服务被静默改写；旧原生 DAG 仍只能观察为已占用资源，不能声称已经受到提交前预约约束。应通过现有重新生成、准入和激活流程切换版本，并按既有部署确认约束执行。
-3. `submissionDagId/submissionRunId` 是固定父提交身份；实际 `airflowDagId/executionId` 可以变为单执行作业。相同父运行重复提交必须命中原执行，不能新增第二个批次。
-4. 取消中保留运行标识与暂存/提交证据。不得通过 SQL 强改 failed/cancelled、删除控制目录或直接清理文件来释放并发；先核验真实进程停止与目标提交结果。
-5. 受管文件的目标建表/校验由接入准备阶段负责，不再生成第二个未跟踪的 Airflow 建表操作。保留的旧文件 SQL DAG 没有真实停止证明时，不能据其 Airflow 状态宣称写入停止。
-6. 原生 DAG 报告失败后仍须核验实际写入停止，再保存失败终态并释放资源；等待时提示 `RUNTIME_WRITER_STOP_PENDING`。原生 API 执行由工作线程/目标会话回执管理，不按父 Airflow 运行查询并回填其状态。
+1. 新增 nullable 列与索引由 ingestion 的 `20261116_12_ingestion_resource_admission.xml` 管理；操作审计字典由 admin 的 `20261116_03_ingestion_runtime_artifact_audit.xml` 管理。两者已随代码提交入库，尚未在运行环境部署执行。
+2. API 原始落地（`ApiRawLandingService` / `ApiSourceContracts`）补齐 `_dts_task_id` 技术列（存量 `SOURCE_MANAGED` API 表在发布批次时自动 `ADD COLUMN IF NOT EXISTS _dts_task_id TEXT`；已绑定 `MODEL_DEPLOYED` 目标表仅在其声明了 `_dts_task_id` 时写入，不破坏旧模型结构校验）。`IngestionFactsService` 对 `SOURCE_MANAGED` 同步支持 `destinationDataSourceId`、单条 `tableMapping`/单 API 资源目标解析及 `schema.table` 拆分。
+3. 新封存 DAG 标记 `runtimeDispatchVersion=1`。历史 active 版本不会因更新服务被静默改写；旧原生 DAG 仍只能观察为已占用资源，不能声称已经受到提交前预约约束。应通过现有重新生成、准入和激活流程切换版本，并按既有部署确认约束执行。
+4. `submissionDagId/submissionRunId` 是固定父提交身份；实际 `airflowDagId/executionId` 可以变为单执行作业。相同父运行重复提交必须命中原执行，不能新增第二个批次。
+5. 取消中保留运行标识与暂存/提交证据。不得通过 SQL 强改 failed/cancelled、删除控制目录或直接清理文件来释放并发；先核验真实进程停止与目标提交结果。
+6. 受管文件的目标建表/校验由接入准备阶段负责，不再生成第二个未跟踪的 Airflow 建表操作。保留的旧文件 SQL DAG 没有真实停止证明时，不能据其 Airflow 状态宣称写入停止。
+7. 原生 DAG 报告失败后仍须核验实际写入停止，再保存失败终态并释放资源；等待时提示 `RUNTIME_WRITER_STOP_PENDING`。原生 API 执行由工作线程/目标会话回执管理，不按父 Airflow 运行查询并回填其状态。
 
 ## 原值、错误及运行文件操作
 

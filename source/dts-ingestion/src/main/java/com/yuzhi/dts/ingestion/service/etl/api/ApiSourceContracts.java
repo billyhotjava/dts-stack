@@ -17,6 +17,7 @@ public final class ApiSourceContracts {
         "_dts_import_time",
         "_dts_batch_id",
         "_dts_execution_id",
+        "_dts_task_id",
         "_dts_page_no",
         "_dts_record_no",
         "_dts_cursor_value"

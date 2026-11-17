@@ -10,7 +10,16 @@
 | Migrate | 历史物理身份回填、默认确认、业务数据改写 | 否 | 历史身份保持UNKNOWN，不猜测来源/OID或补造完整覆盖声明 |
 | Contract | 删除原字段、旧审计或历史运行 | 否 | 不借本轮迁移删除业务记录 |
 
-两个新增changelog均有显式rollback段；已有大表索引使用独立非事务changeSet的CONCURRENTLY。占用唯一索引要求活跃运行先收尾，否则前置条件HALT。失败后须核对pg_index有效性与Liquibase记录，不允许用MARK_RAN掩盖失败。新增列和表不等于可随时drop；已有新记录后仅保留扩展schema并前向修复，禁止执行破坏性rollback丢弃运行证据。
+两个新增changelog均有显式rollback段；已有大表索引使用独立非事务changeSet的CONCURRENTLY，并在创建前自动检测并清理当前schema下`indisvalid = false`的同名残留无效索引（2秒`lock_timeout`保护 + `IF NOT EXISTS`）。占用唯一索引要求活跃运行先收尾，升级前须在目标库核验以下排空查询返回0行，否则`20261117_23_model_output_claim`前置条件将按设计`HALT`阻止启动：
+
+```sql
+SELECT id, tenant_id, model_spec_id, status, operational_active_claim_key
+  FROM modeling_pipeline_run
+ WHERE run_purpose = 'OPERATIONAL_RUN'
+   AND operational_active_claim_key IS NOT NULL;
+```
+
+失败后须核对活跃运行收尾状态、`pg_index`有效性与Liquibase记录，不允许用MARK_RAN掩盖失败。新增列和表不等于可随时drop；已有新记录后仅保留扩展schema并前向修复，禁止执行破坏性rollback丢弃运行证据。
 
 ## 消费者与部署顺序
 

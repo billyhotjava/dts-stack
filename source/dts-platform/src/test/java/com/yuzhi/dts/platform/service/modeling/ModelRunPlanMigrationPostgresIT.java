@@ -84,4 +84,19 @@ class ModelRunPlanMigrationPostgresIT {
         }
         migrate();
     }
+
+    @Test void recoversInterruptedInvalidConcurrentIndexesBeforeRecreatingThem() throws Exception {
+        migrate();
+        try(var connection=open();var statement=connection.createStatement()) {
+            connection.setSchema(schema);
+            statement.execute("update pg_index set indisvalid=false where indexrelid=(select c.oid from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='"+schema+"' and c.relname='idx_model_fact_run')");
+            statement.execute("delete from \""+schema+"\".databasechangelog where id='20261117_03_model_fact_run_index'");
+        }
+        migrate();
+        try(var connection=open();var statement=connection.createStatement();
+            var rows=statement.executeQuery("select i.indisvalid from pg_index i join pg_class c on c.oid=i.indexrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='"+schema+"' and c.relname='idx_model_fact_run'")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(rows.getBoolean(1)).isTrue();
+        }
+    }
 }

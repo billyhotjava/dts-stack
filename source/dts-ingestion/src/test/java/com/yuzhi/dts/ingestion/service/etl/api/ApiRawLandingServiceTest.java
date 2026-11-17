@@ -143,6 +143,29 @@ class ApiRawLandingServiceTest {
         verify(metadata, atLeastOnce()).openConnection(info);
     }
 
+    @Test void publishedApiTablesRecordTaskAndBatchIdsIncludingPreExistingLegacyTables() throws Exception {
+        // Legacy API table created before _dts_task_id was part of the raw landing contract.
+        jdbc.execute("CREATE TABLE ods_api_crm_orders (id BIGSERIAL PRIMARY KEY, _dts_raw_record JSONB NOT NULL, "
+            + "_dts_source_system TEXT, _dts_source_resource TEXT, _dts_endpoint TEXT, "
+            + "_dts_import_time TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), _dts_batch_id TEXT, "
+            + "_dts_execution_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, _dts_cursor_value TEXT, "
+            + "_dts_record_hash TEXT NOT NULL, UNIQUE (_dts_source_resource, _dts_record_hash))");
+        var task = task();
+        var execution = execution();
+        assertThat(service.land(plan(), task, execution, List.of(
+            page("orders", 1, objectMapper.readTree("{\"id\":1}")),
+            page("customers", 1, objectMapper.readTree("{\"id\":2}")))).rowsWritten()).isEqualTo(2);
+
+        Long orderMatches = jdbc.queryForObject(
+            "SELECT count(*) FROM ods_api_crm_orders WHERE \"_dts_task_id\"::text = ? AND \"_dts_batch_id\"::text = ?",
+            Long.class, String.valueOf(task.getId()), execution.getBatchId());
+        Long customerMatches = jdbc.queryForObject(
+            "SELECT count(*) FROM ods_api_crm_customers WHERE \"_dts_task_id\"::text = ? AND \"_dts_batch_id\"::text = ?",
+            Long.class, String.valueOf(task.getId()), execution.getBatchId());
+        assertThat(orderMatches).isEqualTo(1L);
+        assertThat(customerMatches).isEqualTo(1L);
+    }
+
     private boolean tableExists(String name) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass(?) IS NOT NULL", Boolean.class, name)); }
     private long count(String table) { return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class); }
 

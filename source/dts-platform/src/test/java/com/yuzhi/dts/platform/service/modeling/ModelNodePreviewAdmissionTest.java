@@ -26,12 +26,15 @@ class ModelNodePreviewAdmissionTest {
     private final ModelSpecApplicationService models=mock(ModelSpecApplicationService.class);
     private final ModelLifecycleRepository implementations=mock(ModelLifecycleRepository.class);
     private final ModelReferenceCodeSnapshotService references=mock(ModelReferenceCodeSnapshotService.class);
+    private final ModelRunInputFactsClient facts=mock(ModelRunInputFactsClient.class);
+    private final ModelNodePreviewPolicy policy=mock(ModelNodePreviewPolicy.class);
+    private final AuditService audit=mock(AuditService.class);
     private final ThreadPoolExecutor executor=mock(ThreadPoolExecutor.class);
     private final UUID model=UUID.randomUUID();
     private final String modelHash="a".repeat(64),implementationHash="b".repeat(64);
     private final ModelNodePreviewService service=new ModelNodePreviewService(models,implementations,mock(ModelSpecSourceValidationPort.class),
-        mock(ModelRunInputFactsClient.class),mock(ModelNodePreviewPolicy.class),mock(DbtTargetConnectionFactory.class),mock(ModelRunPlanEstimator.class),
-        mock(ModelingIdentityService.class),new ObjectMapper().findAndRegisterModules(),mock(AuditService.class));
+        facts,policy,mock(DbtTargetConnectionFactory.class),mock(ModelRunPlanEstimator.class),
+        mock(ModelingIdentityService.class),new ObjectMapper().findAndRegisterModules(),audit);
     @AfterEach void close() { service.close(); }
 
     @Test void anUnselectedBrokenMappingBranchCannotBlockAnOtherwiseValidSourcePreview() {
@@ -46,6 +49,46 @@ class ModelNodePreviewAdmissionTest {
         assertThatThrownBy(()->service.submit("t","operator","dept-a",model,request("mapping")))
             .isInstanceOf(ModelingDbtCompiler.CompileException.class);
         verify(executor,never()).execute(any(Runnable.class));
+    }
+
+    @Test void repeatedGetCallsRecordTerminalAuditOnlyOnceAndThrottleRemoteFactRechecks() throws Exception {
+        prepare();
+        UUID sourceBindingId = UUID.randomUUID();
+        var batch = new ModelRunPlanContract.SourceBatch(sourceBindingId, "v1", 7L, "b-1", 11L, null);
+        var fact = new ModelRunPlanContract.InputFact(sourceBindingId, "v1", 7L, 11L, "b-1", 5L,
+            "ods", "payments", UUID.randomUUID().toString(), null, java.time.Instant.now(),
+            ModelRunPlanContract.InputCoverage.UNSPECIFIED, null);
+        when(facts.read(batch, "prod")).thenReturn(fact);
+
+        var req = new ModelNodePreviewService.Request(2, modelHash, 4, implementationHash,
+            request("source").pipeline(), "source", List.of(batch),
+            new Budget(100, 100, BigDecimal.valueOf(1000), 20, 1), 10, 10, "prod");
+        var submitted = service.submit("t", "operator", "dept-a", model, req);
+        clearInvocations(audit, facts);
+
+        @SuppressWarnings("unchecked")
+        var handles = (Map<UUID, Object>) ReflectionTestUtils.getField(service, "handles");
+        Object handle = handles.get(submitted.previewId());
+        @SuppressWarnings("unchecked")
+        var inputs = (List<ModelRunPlanContract.InputFact>) ReflectionTestUtils.getField(handle, "inputs");
+        inputs.add(fact);
+        @SuppressWarnings("unchecked")
+        var sourceFields = (Map<UUID, List<PhysicalRelationInspector.PhysicalColumn>>) ReflectionTestUtils.getField(handle, "sourceFields");
+        sourceFields.put(sourceBindingId, List.of());
+        ReflectionTestUtils.setField(handle, "status", "SUCCEEDED");
+        ReflectionTestUtils.setField(handle, "rows", List.of(Map.of("code", "A")));
+        ReflectionTestUtils.setField(handle, "terminal", true);
+
+        var first = service.get("t", "operator", model, submitted.previewId());
+        var second = service.get("t", "operator", model, submitted.previewId());
+        var third = service.get("t", "operator", model, submitted.previewId());
+
+        assertThat(first.rows()).hasSize(1);
+        assertThat(second.rows()).hasSize(1);
+        assertThat(third.rows()).hasSize(1);
+        verify(audit, times(1)).auditActionStrict(eq("MODELING_PHYSICAL_PREVIEW"), any(), eq(model.toString()), any());
+        verify(facts, times(1)).read(batch, "prod");
+        verify(policy, times(3)).require(eq(fact), anyList(), eq("operator"), eq("dept-a"));
     }
     private void prepare() {
         ReflectionTestUtils.setField(service,"executor",executor);ReflectionTestUtils.setField(service,"referenceCodeSnapshots",references);

@@ -130,14 +130,23 @@ public class ModelNodePreviewService {
             handle.expired=true;handle.rows=List.of();
         }
         if(handle.terminal && !handle.expired && ("SUCCEEDED".equals(handle.status) || !handle.badRows.isEmpty())) {
-            // Policy/permission changes invalidate cached data too.
+            // Policy/permission changes invalidate cached data immediately; remote batch fact rechecks are bounded.
             boolean masked=handle.masked;
+            long nowNanos=System.nanoTime();
+            boolean recheckFacts=!handle.factVerifiedOnce || (nowNanos-handle.lastFactVerifiedNanos)>=5_000_000_000L;
+            boolean factsStillValid=true;
             for(var input:handle.inputs) {
-                var selected=handle.request.sources().stream().filter(source -> source.sourceBindingId().equals(input.sourceBindingId())).findFirst().orElseThrow();
-                if(!input.equals(facts.read(selected,handle.request.environment()))) { handle.expired=true;handle.rows=List.of();break; }
+                if(recheckFacts) {
+                    var selected=handle.request.sources().stream().filter(source -> source.sourceBindingId().equals(input.sourceBindingId())).findFirst().orElseThrow();
+                    if(!input.equals(facts.read(selected,handle.request.environment()))) { handle.expired=true;handle.rows=List.of();factsStillValid=false;break; }
+                }
                 masked|=policy.require(input,handle.sourceFields.get(input.sourceBindingId()),actor,handle.department);
             }
-            if(!handle.upstreams.isEmpty()) {
+            if(recheckFacts && factsStillValid) {
+                handle.factVerifiedOnce=true;
+                handle.lastFactVerifiedNanos=nowNanos;
+            }
+            if(!handle.expired && !handle.upstreams.isEmpty()) {
                 try {
                     upstreamData.requireCurrent(tenant,owner.planId(),null,handle.request.environment(),runtime.getExecutionTargetKey(),handle.upstreams);
                     var target=targets.resolveRuntimeTarget();
@@ -159,7 +168,7 @@ public class ModelNodePreviewService {
                 handle.badRows=handle.badRows.stream().map(row -> new ModelNodePreviewDiagnostics.BadRow(row.stepId(),row.field(),row.code(),List.of())).toList();
             }
         }
-        if(handle.terminal && !handle.expired) audit(handle,handle.status,handle.rows.size());
+        if(handle.terminal && !handle.expired && handle.terminalAudited.compareAndSet(false,true)) audit(handle,handle.status,handle.rows.size());
         return view(handle);
     }
 
@@ -310,6 +319,8 @@ public class ModelNodePreviewService {
             }
             handle.diagnosticSteps=List.copyOf(diagnosticSteps);
             query(handle,query);
+            handle.factVerifiedOnce=true;
+            handle.lastFactVerifiedNanos=System.nanoTime();
             handle.status="SUCCEEDED";
         } catch(ModelSpecException failure) { handle.errorCode=failure.code();handle.status="FAILED"; }
         catch(PlanExecutionException failure) { handle.errorCode=failure.code();handle.status="FAILED"; }
@@ -498,7 +509,9 @@ public class ModelNodePreviewService {
         volatile List<ModelRunPlanContract.UpstreamInput> upstreams=List.of();
         UUID upstreamDataSource;
         final List<String> upstreamCountQueries=new ArrayList<>();
-        volatile String status="QUEUED",errorCode;volatile boolean cancelRequested,terminal,expired,masked;
+        volatile String status="QUEUED",errorCode;volatile boolean cancelRequested,terminal,expired,masked,factVerifiedOnce;
+        volatile long lastFactVerifiedNanos;
+        final java.util.concurrent.atomic.AtomicBoolean terminalAudited=new java.util.concurrent.atomic.AtomicBoolean();
         volatile Statement statement;volatile List<Map<String,Object>> rows=List.of();
         volatile List<List<Map<String,Object>>> sourceRows=List.of();
         volatile List<ModelNodePreviewDiagnostics.Step> diagnosticSteps=List.of();

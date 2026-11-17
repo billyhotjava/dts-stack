@@ -10,13 +10,13 @@
 | Feature | 目标/授权范围 | Story / Task | 状态 |
 |---|---|---|---|
 | [F1 协议差距界面补齐与评审](features/F1-协议差距界面补齐与评审/README.md) | 现有完整静态UI与共同评审，原144项Jira映射保持 | 13 / 147 | IN_PROGRESS |
-| [F2 数据集成完善与稳定性治理](features/F2-数据集成完善与稳定性治理/README.md) | Review纠偏、模块独立与状态事实方案；已补实施session交接，产品未执行 | 14 / 57 | IN_PROGRESS |
+| [F2 数据集成完善与稳定性治理](features/F2-数据集成完善与稳定性治理/README.md) | 数据库/API/离线文件及共享执行链编码收尾、本机回归与ARM64构建预检；MQ/JSON/日志延后，整栈部署与业务验收未执行 | 14 / 57 | IN_PROGRESS |
 
-| [F3 数据建模完善与模块解耦](features/F3-数据建模完善与模块解耦/README.md) | 生命周期与dbt加工完善；当前统一加工入口、指定排序去重与文本清洗子范围实现/验证，完整能力未交付 | 15 / 57 | IN_PROGRESS |
+| [F3 数据建模完善与模块解耦](features/F3-数据建模完善与模块解耦/README.md) | 独立生命周期与受控运行C1～C4编码收口、本机验证与ARM64构建预检；整栈部署、规模压测与业务验收未执行 | 15 / 57 | IN_PROGRESS |
 
-用户已安排另一session承担F2重构；F3由当前session按已授权切片实现，F2进度由其实施session维护。负责人、容量、时间盒及实际选入切片由实施session据必要输入落实。
+用户已安排另一session承担F2重构；F3由对应session按已授权切片实现。负责人、容量、时间盒及实际选入切片由实施session据必要输入落实。
 
-统计：**3 Feature、42 Story、261 Task**。F1仍为13 Story/147 Task（144项原Jira + 3项原型工程/评审任务），95项有界面落点、49项非界面后续事项；F2累计14 Story/57 Task，原51项及S12不变，新增S13六项，S0/T01～T02为IN_PROGRESS、其余55项DRAFT。F3累计15 Story/57 Task，8项IN_PROGRESS、49项DRAFT（原10/37保留，新增5/20）；原F1和Jira状态不变；状态以Task文档为准，不把父子项相加。
+统计：**3 Feature、42 Story、261 Task**。F1仍为13 Story/147 Task（144项原Jira + 3项原型工程/评审任务），95项有界面落点、49项非界面后续事项；F2累计14 Story/57 Task（4 DONE / 23 IN_PROGRESS / 30 DRAFT，MQ/JSON/日志及外部系统联调保留DRAFT）。F3累计15 Story/57 Task（57 IN_PROGRESS / 0 DRAFT / 0 DONE，含待整栈与规模验证的交付Task）；原F1和Jira状态不变；状态以Task文档为准，不把父子项相加。
 
 
 当前完整静态基线：平台正式菜单62/62，40个业务HTML、2个评审HTML、158个业务视图（原139个主评审URL加上BI语义6、BI目录9、增强工具3、项目驾驶舱1）；仍需补齐管理端其余9个三员菜单页面、平台独立公共/异常页及未接入的`it/wip/model-data`草稿。此前32套回归记录保留；本轮模型流程变化另按专项及相关回归核对，详见[检查记录](it/README.md)。原37个补充业务稿继续用于95项界面事项映射；完整UI和共同评审尚未完成。
@@ -152,3 +152,7 @@ F2现为13 Story/51 Task，原48项编号保留；S12新增事实查询、已部
 用户已授权完善并实施F2前后台；F2进入IN_PROGRESS，S0/T01～T02开展当前切片调查/规则，其余55项暂DRAFT。F3按其模块边界推进，F1原任务及原Jira条件不变。实施授权不自动通过G0/G1，未定时间盒和容量不虚构承诺，部署/升级/init仍另经确认。
 
 [Review核实与处理](review/f2-f3-followup-20261115.md)记录测试计划版本遗漏、NFR重号、唯一清洗责任、切片前置及图索引恢复；优先B0/B1必要输入和S6/T01范围，不等待不消费的外部来源。
+
+## 2026-11-17 F2/F3编码收口与跨模块接缝复核修复
+
+F2（`0ba2aebbe`/`76b334955`/`2f215bc21`）与F3（`4848f4578`/`b2c70a966`/`c0d971407`/`1f90957c1`）已完成各自编码收口、遗留链路退役与本机回归。交叉复核进一步修复了双端接缝与迁移隐患：API原始落地补齐`_dts_task_id`列（含存量表自动补列并兼容未声明该列的`MODEL_DEPLOYED`目标）、`IngestionFactsService`补齐`SOURCE_MANAGED`数据源别名/单表映射/`schema.table`拆分、`ModelRunInputFactsClient`补齐操作人身份头透传与多表冲突诊断、`ModelNodePreviewService.get()`收敛重复严格审计与高频远程复查，以及F3六个`CONCURRENTLY`索引补齐无效索引自愈。整栈容器升级（需统一包含同SHA镜像）、140+项平台历史基线失败治理及真实页面/业务验收仍待后续确认执行。

@@ -37,7 +37,7 @@ public class IngestionFactsService {
     public Facts get(long taskId, String requestedEnvironment) {
         var task = tasks.findById(taskId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "接入任务不存在"));
-        Target configured = target(task.getDestinationConfig(), task.getSourceConfig(), "TASK_CONFIGURATION");
+        Target configured = target(task.getDestinationConfig(), task.getSourceConfig(), task.getTableMapping(), List.of(), "TASK_CONFIGURATION");
         String environment = configured.environment();
         if (requestedEnvironment != null && !requestedEnvironment.isBlank()) {
             if (environment == null || !requestedEnvironment.equals(environment)) {
@@ -68,25 +68,108 @@ public class IngestionFactsService {
                 referenceStatus = snapshot != null && execution.getBatchId() != null ? "KNOWN" : "INCOMPLETE";
             }
         }
+        List<TableReference> committedTables = tables(execution.getTargetTables());
         Target target = snapshot == null
             ? new Target("UNAVAILABLE", "UNAVAILABLE", null, null, null, null, null, null, null)
-            : target(snapshot.path("destinationConfig"), snapshot.path("sourceConfig"), "EXECUTION_REVISION");
+            : target(snapshot.path("destinationConfig"), snapshot.path("sourceConfig"), snapshot.path("tableMapping"),
+                committedTables, "EXECUTION_REVISION");
         return new CommittedBatch(attempt(execution), referenceStatus, "UNSPECIFIED", target,
-            tables(execution.getTargetTables()), execution.getQualityWorkflowStatus(), execution.getQualityWorkflowId());
+            committedTables, execution.getQualityWorkflowStatus(), execution.getQualityWorkflowId());
     }
 
-    private Target target(JsonNode destination, JsonNode source, String basis) {
+    private Target target(JsonNode destination, JsonNode source, JsonNode tableMapping,
+                          List<TableReference> committedTables, String basis) {
         JsonNode model = destination == null ? null : destination.path("modelTarget");
         if (model != null && model.isObject()) {
             return new Target("MODEL_DEPLOYED", basis, text(model, "environment"), text(model, "dataSourceId"),
                 text(model, "schemaName"), text(model, "tableName"), text(model, "modelSpecId"),
                 text(model, "physicalVersion"), model.path("objectId").isIntegralNumber() ? model.path("objectId").longValue() : null);
         }
-        String dataSource = text(destination, "targetDataSourceId");
-        if (dataSource == null) dataSource = text(destination, "dataSourceId");
-        String table = source == null ? null : text(source.path("_fileLanding"), "targetTable");
-        if (table == null) table = text(destination, "table");
-        return new Target("SOURCE_MANAGED", basis, null, dataSource, text(destination, "schema"), table, null, null, null);
+        String dataSource = null;
+        for (String key : List.of("targetDataSourceId", "destinationDataSourceId", "dataSourceId")) {
+            dataSource = text(destination, key);
+            if (dataSource != null) break;
+        }
+        String rawTable = resolveSingleTargetTable(destination, source, tableMapping, committedTables);
+        String configuredSchema = unquoteIdentifier(text(destination, "schema"));
+        String schema = configuredSchema;
+        String table = null;
+        if (rawTable != null) {
+            String[] parts = splitQualifiedTable(rawTable);
+            if (parts[0] != null) {
+                schema = parts[0];
+            } else if (schema == null) {
+                schema = "public";
+            }
+            table = parts[1];
+        }
+        return new Target("SOURCE_MANAGED", basis, null, dataSource, schema, table, null, null, null);
+    }
+
+    private String resolveSingleTargetTable(JsonNode destination, JsonNode source, JsonNode tableMapping,
+                                            List<TableReference> committedTables) {
+        String fileTarget = source == null ? null : text(source.path("_fileLanding"), "targetTable");
+        if (fileTarget != null) return fileTarget;
+        if (destination != null) {
+            JsonNode tableNode = destination.get("table");
+            if (tableNode != null && tableNode.isTextual() && !tableNode.asText().isBlank()) {
+                return tableNode.asText().trim();
+            }
+            if (tableNode != null && tableNode.isArray()) {
+                if (tableNode.size() > 1) return null;
+                if (tableNode.size() == 1 && tableNode.get(0).isTextual() && !tableNode.get(0).asText().isBlank()) {
+                    return tableNode.get(0).asText().trim();
+                }
+            }
+        }
+        if (tableMapping != null && tableMapping.isArray()) {
+            if (tableMapping.size() > 1) return null;
+            if (tableMapping.size() == 1) {
+                String mapped = text(tableMapping.get(0), "target");
+                if (mapped != null) return mapped;
+            }
+        }
+        if (source != null) {
+            JsonNode resources = source.get("resources");
+            if (resources != null && resources.isArray()) {
+                if (resources.size() > 1) return null;
+                if (resources.size() == 1) {
+                    String apiTarget = text(resources.get(0), "targetTable");
+                    if (apiTarget != null) return apiTarget;
+                }
+            }
+            JsonNode singleResource = source.get("resource");
+            if (singleResource != null && singleResource.isObject()) {
+                String apiTarget = text(singleResource, "targetTable");
+                if (apiTarget != null) return apiTarget;
+            }
+        }
+        if (committedTables != null && committedTables.size() == 1) {
+            TableReference only = committedTables.getFirst();
+            return only.qualifiedName() != null ? only.qualifiedName() : only.name();
+        }
+        return null;
+    }
+
+    private static String[] splitQualifiedTable(String raw) {
+        String trimmed = raw.trim();
+        int dot = trimmed.indexOf('.');
+        if (dot <= 0 || dot >= trimmed.length() - 1) {
+            return new String[] { null, unquoteIdentifier(trimmed) };
+        }
+        return new String[] {
+            unquoteIdentifier(trimmed.substring(0, dot)),
+            unquoteIdentifier(trimmed.substring(dot + 1))
+        };
+    }
+
+    private static String unquoteIdentifier(String raw) {
+        if (raw == null) return null;
+        String value = raw.trim();
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            value = value.substring(1, value.length() - 1).trim();
+        }
+        return value.isEmpty() ? null : value;
     }
 
     private List<TableReference> tables(JsonNode node) {

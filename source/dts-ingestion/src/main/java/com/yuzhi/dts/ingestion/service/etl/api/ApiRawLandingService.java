@@ -194,7 +194,8 @@ public class ApiRawLandingService {
                         statement.execute("CREATE TEMPORARY TABLE " + quoteIdentifier(stage)
                             + " (_dts_raw_record JSONB NOT NULL, _dts_source_system TEXT, _dts_source_resource TEXT NOT NULL,"
                             + " _dts_endpoint TEXT, _dts_import_time TIMESTAMPTZ, _dts_batch_id TEXT, _dts_execution_id TEXT,"
-                            + " _dts_page_no INTEGER, _dts_record_no INTEGER, _dts_cursor_value TEXT, _dts_record_hash TEXT NOT NULL,"
+                            + " _dts_task_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, _dts_cursor_value TEXT,"
+                            + " _dts_record_hash TEXT NOT NULL,"
                             + " UNIQUE (_dts_source_resource, _dts_record_hash)) ON COMMIT PRESERVE ROWS");
                     }
                     initialized = true;
@@ -247,14 +248,17 @@ public class ApiRawLandingService {
                         }
                     }
                 }
-                String columns = "_dts_raw_record, _dts_source_system, _dts_source_resource, _dts_endpoint, _dts_import_time,"
+                String baseColumns = "_dts_raw_record, _dts_source_system, _dts_source_resource, _dts_endpoint, _dts_import_time,"
                     + " _dts_batch_id, _dts_execution_id, _dts_page_no, _dts_record_no, _dts_cursor_value, _dts_record_hash";
+                boolean boundTarget = com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task);
+                boolean includeTaskId = !boundTarget || modelTargetDeclaresColumn(task, "_dts_task_id");
+                String columns = includeTaskId ? baseColumns + ", _dts_task_id" : baseColumns;
                 for (ResourceConfig resource : seen.values()) {
                     control.checkRunning();
                     TableId target = TableId.parse(resource.targetTable());
-                    if (com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(task)) {
+                    if (boundTarget) {
                         if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
-                        modelTargets.validate(task, connection, target.schema(), target.table(), modelWriteColumns());
+                        modelTargets.validate(task, connection, target.schema(), target.table(), modelWriteColumns(includeTaskId));
                     } else {
                         if (modelTargets != null)
                             modelTargets.requireUnboundAllowed(task, connection, target.schema(), target.table());
@@ -429,14 +433,15 @@ public class ApiRawLandingService {
         statement.setInt(9, recordNo);
         statement.setString(10, cursorValue);
         statement.setString(11, recordHash(record));
+        statement.setString(12, task == null || task.getId() == null ? null : String.valueOf(task.getId()));
     }
 
     private String insertSql(TableId table) {
         return "INSERT INTO "
             + table.qualifiedName()
             + " (_dts_raw_record, _dts_source_system, _dts_source_resource, _dts_endpoint, _dts_import_time, "
-            + "_dts_batch_id, _dts_execution_id, _dts_page_no, _dts_record_no, _dts_cursor_value, _dts_record_hash) "
-            + "VALUES (?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            + "_dts_batch_id, _dts_execution_id, _dts_page_no, _dts_record_no, _dts_cursor_value, _dts_record_hash, _dts_task_id) "
+            + "VALUES (?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
             + "ON CONFLICT (_dts_source_resource, _dts_record_hash) DO NOTHING";
     }
 
@@ -452,12 +457,27 @@ public class ApiRawLandingService {
         }
     }
 
-    private static List<JdbcMetadataService.ColumnMeta> modelWriteColumns() {
+    private static boolean modelTargetDeclaresColumn(IngestionTask task, String columnName) {
+        if (task == null || task.getDestinationConfig() == null) return false;
+        JsonNode columns = task.getDestinationConfig().path("modelTarget").path("columns");
+        if (!columns.isArray()) return false;
+        for (JsonNode column : columns) {
+            if (columnName.equalsIgnoreCase(column.path("name").asText(""))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<JdbcMetadataService.ColumnMeta> modelWriteColumns(boolean includeTaskId) {
         List<JdbcMetadataService.ColumnMeta> columns = new ArrayList<>();
         columns.add(new JdbcMetadataService.ColumnMeta("_dts_raw_record", java.sql.Types.OTHER, "jsonb", null, null));
         columns.add(new JdbcMetadataService.ColumnMeta("_dts_import_time", java.sql.Types.TIMESTAMP_WITH_TIMEZONE, "timestamptz", null, null));
         for (String name : List.of("_dts_source_system", "_dts_source_resource", "_dts_endpoint", "_dts_batch_id", "_dts_execution_id", "_dts_cursor_value", "_dts_record_hash"))
             columns.add(new JdbcMetadataService.ColumnMeta(name, java.sql.Types.VARCHAR, "text", Integer.MAX_VALUE, null));
+        if (includeTaskId) {
+            columns.add(new JdbcMetadataService.ColumnMeta("_dts_task_id", java.sql.Types.VARCHAR, "varchar", 64, null));
+        }
         for (String name : List.of("_dts_page_no", "_dts_record_no")) columns.add(new JdbcMetadataService.ColumnMeta(name, java.sql.Types.INTEGER, "integer", null, null));
         return columns;
     }
@@ -474,9 +494,10 @@ public class ApiRawLandingService {
                     + table.qualifiedName()
                     + " (id BIGSERIAL PRIMARY KEY, _dts_raw_record JSONB NOT NULL, _dts_source_system TEXT, "
                     + "_dts_source_resource TEXT, _dts_endpoint TEXT, _dts_import_time TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "
-                    + "_dts_batch_id TEXT, _dts_execution_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, "
+                    + "_dts_batch_id TEXT, _dts_execution_id TEXT, _dts_task_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, "
                     + "_dts_cursor_value TEXT, _dts_record_hash TEXT NOT NULL)"
             );
+            statement.execute("ALTER TABLE " + table.qualifiedName() + " ADD COLUMN IF NOT EXISTS _dts_task_id TEXT");
             statement.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS "
                     + quoteIdentifier(indexName(table))

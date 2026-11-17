@@ -61,4 +61,63 @@ class ModelRunInputFactsClientTest {
         assertThat(ModelRunInputFactsClient.requireCommitted(document,selected,"prod").coverageStatus())
             .isEqualTo(ModelRunPlanContract.InputCoverage.UNKNOWN);
     }
+
+    @Test void forwardsAuthenticatedUserHeadersAndMapsForbiddenWithoutPromotingToOpAdmin() {
+        var props = new com.yuzhi.dts.platform.config.DtsIngestionProperties();
+        props.setEnabled(true);
+        props.setBaseUrl("http://ingestion.internal");
+        props.setServiceName("dts-platform");
+        props.setServiceToken("pair-secret");
+        var client = new ModelRunInputFactsClient(new org.springframework.boot.web.client.RestTemplateBuilder(), props);
+        var restTemplate = (org.springframework.web.client.RestTemplate) org.springframework.test.util.ReflectionTestUtils.getField(client, "http");
+        var server = org.springframework.test.web.client.MockRestServiceServer.createServer(restTemplate);
+
+        var auth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+            "alice", "n/a", java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER")));
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+        try {
+            server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo("http://ingestion.internal/api/ingestion/tasks/7/facts"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.header("X-DTS-Service", "dts-platform"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.header("X-DTS-User", "alice"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.header("X-DTS-Roles", "ROLE_USER"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withStatus(org.springframework.http.HttpStatus.FORBIDDEN));
+
+            assertThatThrownBy(() -> client.read(selected, "prod"))
+                .isInstanceOf(ModelSpecException.class)
+                .satisfies(ex -> {
+                    var mse = (ModelSpecException) ex;
+                    assertThat(mse.code()).isEqualTo("MODEL_RUN_INPUT_FACTS_FORBIDDEN");
+                    assertThat(mse.kind()).isEqualTo(ModelSpecException.Kind.FORBIDDEN);
+                });
+            server.verify();
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test void rejectsAmbiguousMultiTableTaskWithExplicitReasonAndSupportsDefaultLakeFallback() throws Exception {
+        var multiTable = facts();
+        var target = (ObjectNode) multiTable.path("lastCommittedBatch").path("target");
+        target.remove("tableName");
+        var tables = ((ObjectNode) multiTable.path("lastCommittedBatch")).putArray("targetTables");
+        tables.addObject().put("qualifiedName", "ods.orders");
+        tables.addObject().put("qualifiedName", "ods.order_items");
+        assertThatThrownBy(() -> ModelRunInputFactsClient.requireCommitted(multiTable, selected, "prod"))
+            .isInstanceOf(ModelSpecException.class)
+            .satisfies(ex -> {
+                assertThat(((ModelSpecException) ex).code()).isEqualTo("MODEL_RUN_INPUT_MULTI_TABLE_UNSUPPORTED");
+                assertThat(ex.getMessage()).contains("多张目标表");
+            });
+
+        var defaultLakeDoc = facts();
+        var defaultTarget = (ObjectNode) defaultLakeDoc.path("lastCommittedBatch").path("target");
+        defaultTarget.remove("dataSourceId");
+        defaultTarget.remove("schemaName");
+        defaultTarget.put("tableName", "ods.payments");
+        UUID fallbackLake = UUID.fromString("20000000-0000-0000-0000-000000000099");
+        var resolved = ModelRunInputFactsClient.requireCommitted(defaultLakeDoc, selected, "prod", fallbackLake);
+        assertThat(resolved.dataSourceId()).isEqualTo(fallbackLake.toString());
+        assertThat(resolved.schemaName()).isEqualTo("ods");
+        assertThat(resolved.tableName()).isEqualTo("payments");
+    }
 }
