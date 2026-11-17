@@ -22,7 +22,7 @@ public class ModelIngestionTargetResource {
         var actor = actors.currentActor();
         return ApiResponses.ok(service.resolveForUser(tenant, actor == null ? null : actor.ownerId(), id, environment));
     }
-    /** Source models the current user may bind to an ingestion task (S10DC-237), archived ones included for display. */
+    /** Current source models the user may bind to an ingestion task (S10DC-237). */
     @GetMapping("/modeling/model-specs/ingestion-target-candidates")
     public ApiResponse<java.util.List<com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView>> candidates() {
         var actor = actors.currentActor();
@@ -44,6 +44,21 @@ public class ModelIngestionTargetResource {
             case CONFLICT -> org.springframework.http.HttpStatus.CONFLICT;
         };
         return org.springframework.http.ResponseEntity.status(status).body(new ApiResponse<>(ResultStatus.ERROR.getCode(), ex.getMessage(), ex.code(), ex.details()));
+    }
+
+    @ExceptionHandler(com.yuzhi.dts.platform.service.modeling.ModelSpecException.class)
+    public org.springframework.http.ResponseEntity<ApiResponse<Object>> modelError(com.yuzhi.dts.platform.service.modeling.ModelSpecException ex) {
+        var status = switch (ex.kind()) {
+            case BAD_REQUEST -> org.springframework.http.HttpStatus.BAD_REQUEST;
+            case FORBIDDEN -> org.springframework.http.HttpStatus.FORBIDDEN;
+            case NOT_FOUND -> org.springframework.http.HttpStatus.NOT_FOUND;
+            case UNPROCESSABLE -> org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
+            case PRECONDITION_REQUIRED -> org.springframework.http.HttpStatus.PRECONDITION_REQUIRED;
+            case CONFLICT -> org.springframework.http.HttpStatus.CONFLICT;
+        };
+        String code="MODEL_SPEC_NOT_FOUND".equals(ex.code()) ? "MODEL_INGESTION_TARGET_NOT_FOUND" : ex.code();
+        String message="MODEL_SPEC_NOT_FOUND".equals(ex.code()) ? "绑定的模型已删除，请重新选择可用的模型表" : ex.getMessage();
+        return org.springframework.http.ResponseEntity.status(status).body(new ApiResponse<>(ResultStatus.ERROR.getCode(), message, code, ex.details()));
     }
 
 }

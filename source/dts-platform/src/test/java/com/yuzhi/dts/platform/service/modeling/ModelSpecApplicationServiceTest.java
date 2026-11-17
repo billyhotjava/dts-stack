@@ -91,6 +91,8 @@ class ModelSpecApplicationServiceTest {
     @Mock
     private AuditService auditService;
 
+    @Mock private ModelDeletionService deletion;
+
     private ModelSpecSnapshotCodec codec;
     private ModelSpecApplicationService service;
 
@@ -112,6 +114,8 @@ class ModelSpecApplicationServiceTest {
             Clock.fixed(NOW, ZoneOffset.UTC),
             () -> MODEL_ID
         );
+        service.useDeletion(deletion);
+        lenient().when(deletion.preview(anyString(),any())).thenReturn(new ModelDeletionService.Preview(1,0,0));
         lenient().when(repository.lockPlan(TENANT, PLAN_ID)).thenReturn(Optional.of(new PlanState(PLAN_ID, "DRAFT")));
         lenient().when(repository.lockDomainBinding(TENANT, PLAN_ID, DOMAIN_ID))
             .thenReturn(Optional.of(new DomainBindingState(DOMAIN_ID, "CONFIRMED")));
@@ -1462,7 +1466,6 @@ class ModelSpecApplicationServiceTest {
             scenario.equals("other-category") ? UUID.randomUUID() : DOMAIN_ID));
         when(domainWriteAccess.canMaintain(targetId)).thenReturn(!scenario.equals("forbidden"));
         if (scenario.equals("evidence")) lenient().when(repository.hasDomainCorrectionEvidence(TENANT, MODEL_ID)).thenReturn(true);
-        if (scenario.equals("referenced")) lenient().when(repository.hasActiveModelReferences(TENANT, MODEL_ID)).thenReturn(true);
         var base = update(create);
         var moved = new UpdateModelSpecCommand(base.planId(), targetId, base.modelType(), base.layer(), base.name(), base.description(),
             base.implementationMode(), base.materialization(), base.businessActivityRef(), base.consumptionScenario(), base.grain(),
@@ -1507,7 +1510,6 @@ class ModelSpecApplicationServiceTest {
         assertThat(current.domainId()).isEqualTo(DOMAIN_ID);
         verify(repository).insertV2Revision(eq(TENANT), eq(ACTOR), eq(result), anyString());
         verify(repository, never()).hasDomainCorrectionEvidence(anyString(), any());
-        verify(repository, never()).hasActiveModelReferences(anyString(), any());
     }
 
     @Test
@@ -1909,11 +1911,10 @@ class ModelSpecApplicationServiceTest {
             new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
         );
 
-        verify(repository).hasActiveModelReferences(TENANT, MODEL_ID);
         InOrder order = inOrder(repository, auditService);
         order.verify(repository).deleteDraft(TENANT, MODEL_ID, current.revision(), current.checksum());
-        order.verify(auditService).auditAction(
-            eq("MODELING_MODEL_SPEC_DELETE_DRAFT"),
+        order.verify(auditService).auditActionStrict(
+            eq("MODELING_MODEL_SPEC_DELETE"),
             eq(AuditStage.SUCCESS),
             eq(MODEL_ID.toString()),
             any()
@@ -1925,7 +1926,7 @@ class ModelSpecApplicationServiceTest {
         ModelSpecView current = codec.toCreatedView(MODEL_ID, command("delete-referenced", "customer_detail"), NOW);
         when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
         when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasActiveModelReferences(TENANT, MODEL_ID)).thenReturn(true);
+        when(deletion.preview(TENANT, MODEL_ID)).thenThrow(new ModelSpecException("MODEL_SPEC_DELETE_REFERENCED","Referenced",ModelSpecException.Kind.CONFLICT));
 
         assertThatThrownBy(
             () ->
@@ -1946,209 +1947,52 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
-    void importResetRetiresArchivedModelsWithoutReopeningEditing() {
-        ModelSpecView draft = codec.toCreatedView(MODEL_ID, command("reset-archived", "customer_detail"), NOW);
-        ModelSpecView archived = codec.toLifecycleView(draft, ModelStatus.ARCHIVED, draft.revision(), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(archived, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(archived);
-        UUID resetId = UUID.randomUUID();
-        when(repository.markImportReset(TENANT, MODEL_ID, resetId)).thenReturn(1);
-        org.mockito.Mockito.lenient().doThrow(new ModelSpecException("MODEL_EDIT_GRANT_REQUIRED", "archived is not editable", ModelSpecException.Kind.FORBIDDEN))
-            .when(planWriteAccess).requireEdit(TENANT, MODEL_ID, ACTOR);
-
-        var result = service.retireForImportReset(TENANT, ACTOR, MODEL_ID,
-            new ExpectedVersion(MODEL_ID, archived.revision(), archived.checksum()), resetId);
-
-        assertThat(result).isEqualTo(archived);
-        verify(planWriteAccess).requireRetirement(TENANT, List.of(MODEL_ID), ACTOR);
-        verify(repository).markImportReset(TENANT, MODEL_ID, resetId);
-        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
-        verify(repository, never()).deleteDraft(anyString(), any(), anyInt(), anyString());
+    void deletionPreviewUsesReadOnlyAuthorizationAndNeverLocksOrPauses() {
+        ModelSpecView current=codec.toCreatedView(MODEL_ID,command("preview-delete","customer_detail"),NOW);
+        when(repository.findCurrent(TENANT,MODEL_ID)).thenReturn(Optional.of(stored(current,null,null)));
+        when(planWriteAccess.canRetire(TENANT,List.of(MODEL_ID),ACTOR)).thenReturn(true);
+        assertThat(service.deletionPreview(TENANT,ACTOR,MODEL_ID).modelCount()).isEqualTo(1);
+        verify(planWriteAccess).canRetire(TENANT,List.of(MODEL_ID),ACTOR);
+        verify(planWriteAccess,never()).requireRetirement(anyString(),any(),anyString());
+        verify(repository,never()).lockPlan(anyString(),any());
+        when(planWriteAccess.canRetire(TENANT,List.of(MODEL_ID),ACTOR)).thenReturn(false);
+        assertThatThrownBy(()->service.deletionPreview(TENANT,ACTOR,MODEL_ID)).isInstanceOfSatisfying(ModelSpecException.class,
+            error->assertThat(error.kind()).isEqualTo(ModelSpecException.Kind.FORBIDDEN));
     }
 
     @Test
-    void archivesAnActiveModelWithoutDeletingItsLedger() {
-        ModelSpecView draft = codec.toCreatedView(MODEL_ID, command("archive-model", "customer_detail"), NOW);
-        ModelSpecView current = codec.toLifecycleView(draft, ModelStatus.PUBLISHED, draft.revision(), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
+    void aStaleDeleteNeverPausesTasksOrDeletesRecords() {
+        ModelSpecView current=codec.toCreatedView(MODEL_ID,command("stale-delete","customer_detail"),NOW);
+        when(repository.findCurrent(TENANT,MODEL_ID)).thenReturn(Optional.of(stored(current,null,null)));
         when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.compareAndSetLifecycle(
-                eq(TENANT),
-                eq(ACTOR),
-                eq(current.revision()),
-                eq(current.checksum()),
-                eq(ModelStatus.PUBLISHED),
-                any()
-            ))
-            .thenReturn(1);
-        when(repository.updateV2RevisionLifecycle(eq(TENANT), eq(ACTOR), eq(ModelStatus.PUBLISHED), any(), anyString()))
-            .thenReturn(1);
-
-        ModelSpecView archived = service.archive(
-            TENANT,
-            ACTOR,
-            MODEL_ID,
-            new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-        );
-
-        assertThat(archived.status()).isEqualTo(ModelStatus.ARCHIVED);
-        verify(repository, never()).deleteDraft(anyString(), any(), anyInt(), anyString());
-        verify(auditService).auditAction(
-            eq("MODELING_MODEL_SPEC_ARCHIVE"),
-            eq(AuditStage.SUCCESS),
-            eq(MODEL_ID.toString()),
-            any()
-        );
+        assertThatThrownBy(() -> service.deleteDraft(TENANT,ACTOR,MODEL_ID,
+            new ExpectedVersion(MODEL_ID,current.revision()+1,current.checksum())))
+            .isInstanceOfSatisfying(ModelSpecException.class,error -> assertThat(error.code()).isEqualTo("MODEL_SPEC_REVISION_CONFLICT"));
+        verify(repository,never()).deleteDraft(anyString(),any(),anyInt(),anyString());
     }
 
     @Test
-    void refusesToArchiveADraftThatShouldBeDeleted() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-draft", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(current);
-
-        assertThatThrownBy(
-            () ->
-                service.archive(
-                    TENANT,
-                    ACTOR,
-                    MODEL_ID,
-                    new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-                )
-        )
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_ARCHIVE_STATUS_INVALID");
-
-        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
+    void aVersionChangedWhileAcquiringTheModelLockNeverPausesTasks() {
+        ModelSpecView first=codec.toCreatedView(MODEL_ID,command("concurrent-delete","customer_detail"),NOW);
+        ModelSpecView latest=codec.toLifecycleView(first,ModelStatus.PUBLISHED,first.revision()+1,NOW);
+        when(repository.findCurrent(TENANT,MODEL_ID)).thenReturn(Optional.of(stored(first,null,null)));
+        when(compatibilityReader.read(any())).thenReturn(first,latest);
+        assertThatThrownBy(() -> service.deleteDraft(TENANT,ACTOR,MODEL_ID,
+            new ExpectedVersion(MODEL_ID,first.revision(),first.checksum())))
+            .isInstanceOfSatisfying(ModelSpecException.class,error -> assertThat(error.code()).isEqualTo("MODEL_SPEC_REVISION_CONFLICT"));
+        verify(repository,never()).deleteDraft(anyString(),any(),anyInt(),anyString());
     }
 
     @Test
-    void archivesADraftWithWithdrawnDefinitionHistoryWithoutDeletingItsSnapshots() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-definition", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
+    void publishedModelDeletionDoesNotRequireRollbackAndImportResetAlsoDeletes() {
+        ModelSpecView draft=codec.toCreatedView(MODEL_ID,command("delete-published","customer_detail"),NOW);
+        ModelSpecView current=codec.toLifecycleView(draft,ModelStatus.PUBLISHED,draft.revision(),NOW);
+        when(repository.findCurrent(TENANT,MODEL_ID)).thenReturn(Optional.of(stored(current,null,null)));
         when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasDefinitionPublicationHistory(TENANT, MODEL_ID)).thenReturn(true);
-        when(repository.compareAndSetLifecycle(
-            eq(TENANT), eq(ACTOR), eq(current.revision()), eq(current.checksum()), eq(ModelStatus.DRAFT), any()
-        )).thenReturn(1);
-        when(repository.updateV2RevisionLifecycle(eq(TENANT), eq(ACTOR), eq(ModelStatus.DRAFT), any(), anyString()))
-            .thenReturn(1);
-
-        ModelSpecView archived = service.archive(
-            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-        );
-        assertThat(archived.status()).isEqualTo(ModelStatus.ARCHIVED);
-        verify(repository).hasSelectableDefinitionPublications(TENANT, MODEL_ID);
-        verify(repository, never()).deleteDraft(anyString(), any(), anyInt(), anyString());
-    }
-
-    @Test
-    void archivesARestoredDraftWithoutDeletingItsRetainedDesignHistory() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-restored", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasDefinitionRestoreHistory(TENANT, MODEL_ID)).thenReturn(true);
-        when(repository.compareAndSetLifecycle(
-            eq(TENANT), eq(ACTOR), eq(current.revision()), eq(current.checksum()), eq(ModelStatus.DRAFT), any()
-        )).thenReturn(1);
-        when(repository.updateV2RevisionLifecycle(eq(TENANT), eq(ACTOR), eq(ModelStatus.DRAFT), any(), anyString())).thenReturn(1);
-
-        ModelSpecView archived = service.archive(TENANT, ACTOR, MODEL_ID,
-            new ExpectedVersion(MODEL_ID, current.revision(), current.checksum()));
-        assertThat(archived.status()).isEqualTo(ModelStatus.ARCHIVED);
-        verify(repository).hasSelectableDefinitionPublications(TENANT, MODEL_ID);
-        verify(repository, never()).deleteDraft(anyString(), any(), anyInt(), anyString());
-    }
-
-    @Test
-    void aSelectableDefinitionRequiresWithdrawalBeforeArchiving() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-definition", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasDefinitionPublicationHistory(TENANT, MODEL_ID)).thenReturn(true);
-        when(repository.hasSelectableDefinitionPublications(TENANT, MODEL_ID)).thenReturn(true);
-        assertThatThrownBy(() -> service.archive(
-            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-        )).isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_ARCHIVE_DEFINITION_PUBLISHED");
-        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
-    }
-
-    @Test
-    void archivesADraftWithImplementationEvidenceWithoutDeletingItsHistory() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-failed", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasReclassificationEvidence(TENANT, MODEL_ID)).thenReturn(true);
-        when(repository.compareAndSetLifecycle(
-            eq(TENANT), eq(ACTOR), eq(current.revision()), eq(current.checksum()), eq(ModelStatus.DRAFT), any()
-        )).thenReturn(1);
-        when(repository.updateV2RevisionLifecycle(eq(TENANT), eq(ACTOR), eq(ModelStatus.DRAFT), any(), anyString()))
-            .thenReturn(1);
-
-        ModelSpecView archived = service.archive(
-            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-        );
-
-        assertThat(archived.status()).isEqualTo(ModelStatus.ARCHIVED);
-        verify(repository).hasActiveModelReferences(TENANT, MODEL_ID);
-        verify(repository, never()).deleteDraft(anyString(), any(), anyInt(), anyString());
-        verify(auditService).auditAction(eq("MODELING_MODEL_SPEC_ARCHIVE"), eq(AuditStage.SUCCESS), eq(MODEL_ID.toString()), any());
-    }
-
-    @Test
-    void refusesToArchiveADraftWithEvidenceWhenAnotherActiveModelReferencesIt() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-referenced", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasReclassificationEvidence(TENANT, MODEL_ID)).thenReturn(true);
-        when(repository.hasActiveModelReferences(TENANT, MODEL_ID)).thenReturn(true);
-
-        assertThatThrownBy(() -> service.archive(
-            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-        ))
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_ARCHIVE_REFERENCED");
-        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
-        verify(auditService, never()).auditAction(anyString(), any(), anyString(), any());
-    }
-
-    @Test
-    void refusesToArchiveAModelWhoseReleaseIsStillLive() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-published", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasReclassificationEvidence(TENANT, MODEL_ID)).thenReturn(true);
-        when(repository.hasLiveRelease(TENANT, MODEL_ID)).thenReturn(true);
-
-        assertThatThrownBy(() -> service.archive(
-            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-        ))
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_ARCHIVE_PUBLISHED");
-        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
-    }
-
-    @Test
-    void refusesToArchiveAModelThatAnEnabledOrRunningTaskStillRuns() {
-        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-scheduled", "customer_detail"), NOW);
-        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
-        when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.hasReclassificationEvidence(TENANT, MODEL_ID)).thenReturn(true);
-        when(repository.hasEffectiveSchedule(TENANT, MODEL_ID)).thenReturn(true);
-
-        assertThatThrownBy(() -> service.archive(
-            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
-        ))
-            .isInstanceOf(ModelSpecException.class)
-            .satisfies(error -> {
-                assertThat(((ModelSpecException) error).code()).isEqualTo("MODEL_SPEC_ARCHIVE_SCHEDULED");
-                assertThat(error.getMessage()).contains("暂停").contains("归档").doesNotContain("删除");
-            });
-        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
+        when(repository.deleteDraft(TENANT,MODEL_ID,current.revision(),current.checksum())).thenReturn(true);
+        service.deleteDraft(TENANT,ACTOR,MODEL_ID,new ExpectedVersion(MODEL_ID,current.revision(),current.checksum()));
+        service.retireForImportReset(TENANT,ACTOR,MODEL_ID,new ExpectedVersion(MODEL_ID,current.revision(),current.checksum()),UUID.randomUUID());
+        verify(repository,org.mockito.Mockito.times(2)).deleteDraft(TENANT,MODEL_ID,current.revision(),current.checksum());
     }
 
     @Test

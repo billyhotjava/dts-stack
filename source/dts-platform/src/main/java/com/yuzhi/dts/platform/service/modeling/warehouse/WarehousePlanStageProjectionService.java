@@ -470,7 +470,6 @@ public class WarehousePlanStageProjectionService {
             model.revision() > 0 &&
             model.compatibilityMode() == ModelSpecContract.CompatibilityMode.CANONICAL &&
             model.status() != null &&
-            model.status() != ModelSpecContract.ModelStatus.ARCHIVED &&
             ModelSpecContract.validateView(model).isEmpty() &&
             hasResolvedModelFieldReferences(model)
         );

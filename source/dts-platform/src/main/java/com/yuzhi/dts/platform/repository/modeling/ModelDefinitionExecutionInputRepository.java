@@ -61,7 +61,7 @@ public class ModelDefinitionExecutionInputRepository {
                            and artifact.artifact_type='SQL' and artifact.status='COMPILED')
                    order by history.revision desc limit 1
               ) revision on true
-             where model.tenant_id=? and model.plan_id=? and model.contract_version=2 and model.status<>'ARCHIVED'
+             where model.tenant_id=? and model.plan_id=? and model.contract_version=2
                and not(snapshot.snapshot_json ->> 'modelType'='SOURCE' and snapshot.snapshot_json ->> 'layer'='ODS')
                and (?::uuid is null or model.id>?::uuid)
              order by model.id limit ?
@@ -75,7 +75,7 @@ public class ModelDefinitionExecutionInputRepository {
         parameters.addAll(selected.stream().map(Selection::publicationId).toList());
         return jdbc.query("""
             select model.id from modeling_model_spec model where model.tenant_id=? and model.plan_id=?
-               and model.contract_version=2 and model.status<>'ARCHIVED'
+               and model.contract_version=2
                and model.id in(select publication.model_spec_id from modeling_model_definition_event publication
                    where publication.id in (
             """ + placeholders + ") and publication.tenant_id=model.tenant_id and publication.action='PUBLISH') order by model.id for update",
@@ -105,7 +105,7 @@ public class ModelDefinitionExecutionInputRepository {
               join modeling_model_implementation_revision revision
                 on revision.tenant_id=model.tenant_id and revision.implementation_id=implementation.id
                and revision.revision=requested.implementation_revision and revision.content_checksum=requested.implementation_checksum
-             where model.tenant_id=? and model.plan_id=? and model.contract_version=2 and model.status<>'ARCHIVED'
+             where model.tenant_id=? and model.plan_id=? and model.contract_version=2
                and not(snapshot.snapshot_json ->> 'modelType'='SOURCE' and snapshot.snapshot_json ->> 'layer'='ODS')
                and not exists(select 1 from modeling_model_definition_event withdrawal
                    where withdrawal.tenant_id=publication.tenant_id and withdrawal.model_spec_id=publication.model_spec_id

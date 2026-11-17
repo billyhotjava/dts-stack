@@ -41,6 +41,19 @@ public class DbtDagService {
         this.objectMapper = objectMapper;
     }
 
+    public void deletePlanDag(String dagId) {
+        String id=requireManagedDagId(dagId);
+        if (!id.matches("dts_plan_[0-9a-f]{32}")) {
+            throw new IllegalArgumentException("Only a deleted plan's managed DAG may be removed");
+        }
+        Path directory=Path.of(resolveDagsDir(null)).toAbsolutePath().normalize();
+        try {
+            Files.deleteIfExists(directory.resolve(id+".py"));
+        } catch (IOException failure) {
+            throw new IllegalStateException("任务 DAG 文件删除失败："+id,failure);
+        }
+    }
+
     /**
      * Deploys the stable RELEASE_BUILD executor DAG.
      *

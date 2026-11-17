@@ -32,6 +32,10 @@ final class InternalServiceRequestPolicy {
         if (service == null || path == null) {
             return Grant.denied();
         }
+        if (path.startsWith("/api/ingestion/internal/model-deletions")) {
+            return "dts-platform".equals(service) && "POST".equals(verb) && "/api/ingestion/internal/model-deletions".equals(path)
+                ? new Grant(true,service,false) : Grant.denied();
+        }
         if ("dts-platform".equals(service) && "GET".equals(verb) && MODEL_INPUT_FACTS.matcher(path).matches()) {
             return new Grant(true, service, false);
         }

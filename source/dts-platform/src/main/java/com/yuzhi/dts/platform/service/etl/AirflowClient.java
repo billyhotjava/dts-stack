@@ -185,6 +185,30 @@ public class AirflowClient {
         return Optional.of(result);
     }
 
+    /** A missing DAG is already inactive; outages and non-404 failures must stop model deletion. */
+    public void pauseDagForDeletion(String dagId) {
+        if (!properties.isEnabled()) return;
+        try {
+            ResponseEntity<Map> response=restTemplate.exchange(buildUri("/dags/"+dagId),HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("is_paused",true),defaultHeaders()),Map.class);
+            if (response.getBody()==null || !Boolean.TRUE.equals(response.getBody().get("is_paused"))) {
+                throw new IllegalStateException("Airflow 未确认任务已暂停："+dagId);
+            }
+        } catch (HttpStatusCodeException failure) {
+            if (failure.getStatusCode().value()!=404) throw failure;
+        }
+    }
+
+    public void deleteDagMetadata(String dagId) {
+        if (!properties.isEnabled()) return;
+        try {
+            restTemplate.exchange(buildUri("/dags/"+dagId),HttpMethod.DELETE,
+                new HttpEntity<>(defaultHeaders()),Void.class);
+        } catch (HttpStatusCodeException failure) {
+            if (failure.getStatusCode().value()!=404) throw failure;
+        }
+    }
+
     public Optional<Map<String, Object>> setDagPaused(String dagId, boolean paused) {
         if (!properties.isEnabled() || !StringUtils.hasText(dagId)) {
             return Optional.empty();

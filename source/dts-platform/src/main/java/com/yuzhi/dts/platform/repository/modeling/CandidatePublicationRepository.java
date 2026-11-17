@@ -465,7 +465,6 @@ public class CandidatePublicationRepository {
              where s.tenant_id = ?
                and s.plan_id = ?
                and s.contract_version = 2
-               and s.status <> 'ARCHIVED'
              order by s.id
             """,
             (row, rowNumber) ->

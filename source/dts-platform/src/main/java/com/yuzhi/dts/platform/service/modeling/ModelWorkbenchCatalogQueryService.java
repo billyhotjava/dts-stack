@@ -32,8 +32,7 @@ public class ModelWorkbenchCatalogQueryService {
         "DESIGNING",
         "VALIDATING",
         "READY_TO_PUBLISH",
-        "PUBLISHED",
-        "ARCHIVED"
+        "PUBLISHED"
     );
 
     @org.springframework.beans.factory.annotation.Autowired

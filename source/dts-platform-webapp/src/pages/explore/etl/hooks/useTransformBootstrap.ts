@@ -65,7 +65,7 @@ const loadCanonicalModelOptions = async () => {
 	const models = await listModelSpecs();
 	return models.flatMap((model) => {
 		const physicalName = model.implementationPolicy?.physicalName?.trim();
-		if (!physicalName || model.status === "ARCHIVED") return [];
+		if (!physicalName) return [];
 		return [{ id: model.id, name: physicalName, alias: model.name === physicalName ? undefined : model.name }];
 	});
 };

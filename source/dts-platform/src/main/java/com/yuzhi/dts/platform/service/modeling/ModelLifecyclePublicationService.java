@@ -74,7 +74,7 @@ public class ModelLifecyclePublicationService {
         if (!lifecycle.lockImplementationRevision(tenantId, model.id(), implementation)) throw implementationConflict();
         if (model.revision() != implementation.revision() || !model.checksum().equals(implementation.modelChecksum()) ||
             !model.id().equals(implementation.modelSpecId()) || !model.planId().equals(implementation.planId()) ||
-            model.implementationMode() != implementation.ownership() || model.status() == ModelStatus.ARCHIVED) {
+            model.implementationMode() != implementation.ownership()) {
             throw conflict();
         }
         LifecycleEventView release = lifecycle.recordEvent(tenantId, actorId, model, EventType.RELEASE,

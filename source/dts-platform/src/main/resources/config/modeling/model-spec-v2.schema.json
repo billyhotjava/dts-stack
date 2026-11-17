@@ -1877,8 +1877,7 @@
             "DESIGNING",
             "VALIDATING",
             "READY_TO_PUBLISH",
-            "PUBLISHED",
-            "ARCHIVED"
+            "PUBLISHED"
           ]
         },
         "revision": {

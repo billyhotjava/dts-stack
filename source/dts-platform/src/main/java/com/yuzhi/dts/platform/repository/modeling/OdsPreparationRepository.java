@@ -80,7 +80,7 @@ public class OdsPreparationRepository {
 
     /** SQL condition: the model owning the registration row {@code alias} is deleted. */
     public static String ownerDeleted(String alias) {
-        return "exists(select 1 from modeling_model_spec dm where dm.id=%1$s.model_spec_id and dm.tenant_id=%1$s.tenant_id and dm.status='ARCHIVED')"
+        return "not exists(select 1 from modeling_model_spec dm where dm.id=%1$s.model_spec_id and dm.tenant_id=%1$s.tenant_id)"
                 .formatted(alias);
     }
 

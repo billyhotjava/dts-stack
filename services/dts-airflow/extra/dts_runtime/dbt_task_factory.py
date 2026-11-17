@@ -641,6 +641,9 @@ def _platform_request(
         except (ValueError, OSError, AttributeError):
             pass
         diagnostic = f" ({', '.join(details)})" if details else ""
+        if failure.code == 404 and "code=MODEL_PLAN_BINDING_NOT_FOUND" in details:
+            from airflow.exceptions import AirflowFailException
+            raise AirflowFailException("MODEL_PLAN_BINDING_NOT_FOUND: plan task was deleted; this run cannot continue") from failure
         raise RuntimeError(
             f"platform internal API rejected {method}: HTTP {failure.code}{diagnostic}"
         ) from failure
@@ -1061,9 +1064,8 @@ def _finalize_task(**context: Any) -> None:
             elif purpose == "OPERATIONAL_RUN":
                 identity = _validate_operational_run_conf(supplied)
             else:
-                raise ValueError(
-                    "failed materialization run identity is unavailable"
-                )
+                from airflow.exceptions import AirflowFailException
+                raise AirflowFailException("failed materialization run identity is unavailable; no finalization can be retried")
         states = {
             instance.task_id: str(instance.state).lower()
             for instance in dag_run.get_task_instances()

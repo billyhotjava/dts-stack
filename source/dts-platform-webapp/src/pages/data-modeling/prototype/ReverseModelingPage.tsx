@@ -754,8 +754,7 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 					{step === 1 && inspection ? <PreviewReadiness issues={previewIssues} /> : null}
 					{preview &&
 					canMaintain &&
-					(preview.items.some((item) => item.issues.some((issue) => issue.code === "MODEL_IMPORT_MODEL_ARCHIVED")) ||
-						(result?.summary.skipped || 0) > 0) ? (
+					(result?.summary.skipped || 0) > 0 ? (
 						<ReverseImportRecoveryPanel
 							key={`${preview.runId}:${preview.planId || planId}`}
 							planId={preview.planId || planId}

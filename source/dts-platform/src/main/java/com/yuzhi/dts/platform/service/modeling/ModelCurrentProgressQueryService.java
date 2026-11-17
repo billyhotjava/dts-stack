@@ -85,7 +85,7 @@ public class ModelCurrentProgressQueryService {
                 continue;
             }
             List<ModelSpecView> sources = graph.stream().filter(model -> model.modelType() == ModelType.SOURCE
-                && model.layer() == Layer.ODS && model.status() != ModelStatus.ARCHIVED).toList();
+                && model.layer() == Layer.ODS).toList();
             sourcesByPlan.put(root.planId(), sources);
             sources.stream().map(ModelSpecView::id).forEach(odsIds::add);
         }

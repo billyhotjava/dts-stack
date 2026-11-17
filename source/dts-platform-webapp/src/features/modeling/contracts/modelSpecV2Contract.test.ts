@@ -397,9 +397,6 @@ test("reference targets require an exact canonical unpolluted revision and the o
 	assert.equal(isModelSpecReferenceTargetAllowed(owner, samePlanFact, "DEPENDENCY"), true);
 	assert.equal(modelSpecRevisionRefKey({ modelSpecId: samePlanFact.id, revision: 2 }), `${samePlanFact.id}@2`);
 
-	const archived = { ...samePlanFact, status: "ARCHIVED" as const };
-	assert.equal(isCanonicalModelSpecReferenceTarget(archived), false);
-	assert.equal(isModelSpecReferenceTargetAllowed(owner, archived, "DEPENDENCY"), false);
 	assert.equal(isCanonicalModelSpecReferenceTarget({ ...samePlanFact, layer: "ADS" }), false);
 	assert.equal(
 		isCanonicalModelSpecReferenceTarget({

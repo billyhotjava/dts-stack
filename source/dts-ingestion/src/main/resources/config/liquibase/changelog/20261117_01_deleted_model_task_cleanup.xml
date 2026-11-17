@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261117-01-ingestion-model-task-deletion" author="codex" dbms="postgresql">
+  <comment>Task-owned cleanup ledgers; no model column or cross-service foreign key is added.</comment>
+  <sql><![CDATA[
+   create table ingestion_model_deletion (
+    model_spec_id uuid primary key,created_at timestamptz not null default current_timestamp,
+    attempts integer not null default 0,next_attempt_at timestamptz not null default current_timestamp,last_error varchar(2000)
+   );
+   create index ix_ingestion_model_deletion_pending on ingestion_model_deletion(next_attempt_at) where attempts<10;
+   create table ingestion_deleted_task_artifact (
+    task_id bigint primary key,model_ref text not null,dag_ids text[] not null,job_paths text[] not null,
+    runtime_manifests jsonb not null,runtime_controls jsonb not null,created_at timestamptz not null default current_timestamp,
+    attempts integer not null default 0,next_attempt_at timestamptz not null default current_timestamp,last_error varchar(2000)
+   );
+   create index ix_ingestion_deleted_task_artifact_pending on ingestion_deleted_task_artifact(next_attempt_at) where attempts<10;
+   create index ix_ingestion_task_bound_model on ingestion_task((lower(destination_config#>>'{modelTarget,modelSpecId}')))
+    where destination_config#>>'{modelTarget,modelSpecId}' is not null;
+  ]]></sql>
+  <sqlFile path="config/liquibase/sql/20261117_delete_model_tasks.sql" relativeToChangelogFile="false" splitStatements="false"/>
+  <rollback><sql>do $$ begin raise exception 'Restore the verified database and runtime-file backup to recover deleted ingestion tasks'; end $$;</sql></rollback>
+ </changeSet>
+ <changeSet id="20261117-02-legacy-archived-model-tasks" author="codex" dbms="postgresql">
+  <comment>ONE-OFF UPGRADE EXCEPTION: inspect modeling_model_spec only here, before platform deletes ARCHIVED heads. Runtime deletion never reads model tables. User authorized these legacy file tasks to be purged without a pause precondition. Warehouse tables/data remain.</comment>
+  <sql splitStatements="false"><![CDATA[
+   do $$ declare refs text[]; result jsonb;
+   begin
+    if to_regclass('public.modeling_model_spec') is null then
+     raise notice 'Archived ingestion task cleanup: fresh installation, no model table';
+     return;
+    end if;
+    select coalesce(array_agg(distinct lower(t.destination_config#>>'{modelTarget,modelSpecId}')),'{}'::text[]) into refs
+     from ingestion_task t where nullif(t.destination_config#>>'{modelTarget,modelSpecId}','') is not null
+     and not exists(select 1 from modeling_model_spec m
+       where m.id::text=lower(t.destination_config#>>'{modelTarget,modelSpecId}') and m.status<>'ARCHIVED');
+    result:=ingestion_delete_model_tasks(refs,true);
+    raise notice 'Archived ingestion task cleanup result: %',result;
+   end $$;
+  ]]></sql>
+  <rollback><sql>do $$ begin raise exception 'Archived ingestion task cleanup is irreversible; restore the verified full database and DAG backup'; end $$;</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

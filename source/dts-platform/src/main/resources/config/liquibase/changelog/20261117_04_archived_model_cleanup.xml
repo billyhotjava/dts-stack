@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261117-04-archived-model-cleanup" author="codex" dbms="postgresql">
+  <comment>Destructive upgrade: back up the platform database and matching DAG files before deployment. Committed cleanup ledgers drive DAG removal. Warehouse tables are retained.</comment>
+  <sql splitStatements="false"><![CDATA[
+   do $$ declare scope record; result jsonb;
+   begin
+    for scope in select tenant_id,array_agg(id order by id) ids from modeling_model_spec
+     where status='ARCHIVED' group by tenant_id order by tenant_id
+    loop
+     raise notice 'Archived model cleanup: tenant=%, models=%',scope.tenant_id,cardinality(scope.ids);
+     result := modeling_delete_models(scope.tenant_id,scope.ids);
+     raise notice 'Archived model cleanup result: %',result;
+    end loop;
+   end $$;
+  ]]></sql>
+  <rollback><sql>do $$ begin raise exception 'Archived model cleanup is irreversible; recover the verified database backup and matching DAG files'; end $$;</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

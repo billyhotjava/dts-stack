@@ -138,7 +138,8 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
         }
     }
 
-    /** Read-only counterpart of requireRetirement; does not lock rows or grant archived editing. */
+    /** Read-only counterpart of requireRetirement; does not acquire operation locks. */
+    @Override
     public boolean canRetire(String tenant, Collection<UUID> ids, String actor) {
         if (!serverTenant.equals(tenant) || !ModelingIdentity.matchesActor(actor) || ids == null ||
             ids.isEmpty() || ids.size() > 200 || ids.stream().anyMatch(Objects::isNull)) return false;
@@ -212,7 +213,6 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
         requireAds(row);
         String actor = ModelingIdentity.current().id();
         if (!manager(row)) deny(actor, id, "MODEL_ACCESS_MANAGE_DENIED");
-        if ("ARCHIVED".equals(row.status())) throw new ModelSpecException("MODEL_SPEC_ARCHIVED", "已归档模型不能新增授权", ModelSpecException.Kind.CONFLICT);
         if (command == null || !"EDITOR".equals(command.permission()) || command.granteeId() == null || command.granteeId().isBlank() || command.granteeId().length() > 128) {
             throw new ModelSpecException("MODEL_ACCESS_INVALID", "共享参数无效", ModelSpecException.Kind.BAD_REQUEST);
         }
@@ -303,7 +303,7 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
             (user.roles().contains(AuthoritiesConstants.DEPT_LEADER) || ("APPLICATION".equals(row.type()) && user.id().equals(row.ownerId()))));
     }
     private boolean editable(Row row) {
-        if ("ARCHIVED".equals(row.status()) || Set.of("ARCHIVED", "PUBLISHED").contains(row.planStatus())) return false;
+        if (Set.of("ARCHIVED", "PUBLISHED").contains(row.planStatus())) return false;
         return !"APPLICATION".equals(row.type()) || manager(row) || (row.department().equals(ModelingIdentity.current().deptCode()) && row.granted());
     }
     private void requireAds(Row row) { if (!"APPLICATION".equals(row.type())) throw new ModelSpecException("MODEL_ACCESS_LAYER_NOT_SHAREABLE", "仅应用层模型支持共享编辑权", ModelSpecException.Kind.UNPROCESSABLE); }

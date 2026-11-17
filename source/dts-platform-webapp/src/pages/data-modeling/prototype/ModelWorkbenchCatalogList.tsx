@@ -59,7 +59,6 @@ export type ModelWorkbenchCatalogListProps = {
 	domains: CatalogDomain[];
 	failureMessage: string;
 	models: ModelSpecView[];
-	onArchiveModel: (model: ModelSpecView) => void;
 	onCloneDimension: (dimension: DimensionDefinitionView) => void;
 	onChooseDimension: (dimension: DimensionDefinitionView) => void;
 	onChooseModel: (model: ModelSpecView) => void;
@@ -85,7 +84,6 @@ export function ModelWorkbenchCatalogList({
 	domains,
 	failureMessage,
 	models,
-	onArchiveModel,
 	onCloneDimension,
 	onChooseDimension,
 	onChooseModel,
@@ -148,7 +146,7 @@ export function ModelWorkbenchCatalogList({
 	const statusOptions = useMemo(
 		() =>
 			Array.from(
-				new Set([...dimensions.map((item) => item.status), ...models.map((item) => item.status), "ARCHIVED"]),
+				new Set([...dimensions.map((item) => item.status), ...models.map((item) => item.status)]),
 			).sort(),
 		[dimensions, models],
 	);
@@ -205,7 +203,6 @@ export function ModelWorkbenchCatalogList({
 	const filteredLocalRows = useMemo(
 		() =>
 			allLocalRows.filter((row) => {
-				if (!statusFilter && row.status === "ARCHIVED") return false;
 				if (planFilter && row.objectType !== "DIMENSION_DEFINITION" && row.planId !== planFilter) return false;
 				if (domainFilter && row.domainId !== domainFilter) return false;
 				if (typeFilter && row.objectType !== typeFilter) return false;
@@ -387,7 +384,6 @@ export function ModelWorkbenchCatalogList({
 					canMaintain &&
 					canReleaseModels &&
 					objectAccess[model.id]?.canEdit &&
-					model.status !== "ARCHIVED" &&
 					model.compatibilityMode === "CANONICAL" &&
 					samePlanAsSelection(model),
 			),
@@ -541,21 +537,20 @@ export function ModelWorkbenchCatalogList({
 							!detailsReady ||
 							!canMaintain ||
 							!canReleaseModels ||
-							!objectAccess[row.id]?.canEdit ||
-							row.model?.status === "ARCHIVED",
+							!objectAccess[row.id]?.canEdit,
 						onClick: () => onMaterialize([row.model as ModelSpecView]),
 					},
 					{
 						key: "publish-version",
 						label: "查看发布单",
 						hidden: !row.model,
-						disabled: busy || !detailsReady || !canReleaseModels || row.model?.status === "ARCHIVED",
+						disabled: busy || !detailsReady || !canReleaseModels,
 						onClick: () => onPublishVersion([row.model as ModelSpecView]),
 					},
 					{
 						key: "model-remove",
 						label: "删除",
-						hidden: !row.model || row.model.status !== "DRAFT",
+						hidden: !row.model,
 						disabled:
 							busy ||
 							!detailsReady ||
@@ -563,18 +558,6 @@ export function ModelWorkbenchCatalogList({
 							!objectAccess[row.id]?.canEdit ||
 							row.model?.compatibilityMode !== "CANONICAL",
 						onClick: () => onRemoveModel(row.model as ModelSpecView),
-					},
-					{
-						key: "model-archive",
-						label: "归档",
-						hidden: !row.model || row.model.status === "DRAFT" || row.model.status === "ARCHIVED",
-						disabled:
-							busy ||
-							!detailsReady ||
-							!canMaintain ||
-							!objectAccess[row.id]?.canEdit ||
-							row.model?.compatibilityMode !== "CANONICAL",
-						onClick: () => onArchiveModel(row.model as ModelSpecView),
 					},
 					{
 						key: "dimension-graph",
@@ -615,7 +598,6 @@ export function ModelWorkbenchCatalogList({
 			onGoToGraphModel,
 			onMaterialize,
 			onPublishVersion,
-			onArchiveModel,
 			onRemoveDimension,
 			onRemoveModel,
 			selectedIds,
@@ -709,7 +691,7 @@ export function ModelWorkbenchCatalogList({
 						onChange={(event) => setStatusFilter(event.target.value)}
 						value={statusFilter}
 					>
-						<option value="">在用状态</option>
+						<option value="">全部状态</option>
 						{statusOptions.map((status) => (
 							<option key={status} value={status}>
 								{statusLabel(status)}

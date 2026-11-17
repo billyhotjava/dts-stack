@@ -42,7 +42,7 @@ public class ModelDefinitionReferenceValidator {
             ModelSpecView target=entry.getValue();
             ModelSpecView current=models.get(tenant,entry.getKey().modelSpecId());
             if (target.revision()!=entry.getKey().revision() || !target.id().equals(entry.getKey().modelSpecId()) ||
-                !ModelSpecContract.isCanonicalReferenceTarget(target) || current.status()==ModelStatus.ARCHIVED ||
+                !ModelSpecContract.isCanonicalReferenceTarget(target) ||
                 target.id().equals(owner.id())) {
                 throw invalid("MODEL_DEFINITION_MODEL_REFERENCE_INVALID","锁定的上游设计不存在、已退役或不符合引用契约");
             }

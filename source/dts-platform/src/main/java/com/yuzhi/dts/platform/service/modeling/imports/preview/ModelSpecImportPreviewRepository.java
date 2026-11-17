@@ -178,7 +178,6 @@ public class ModelSpecImportPreviewRepository {
              where candidate.tenant_id = ?
                and candidate.id <> ?
                and candidate.contract_version = 2
-               and candidate.status <> 'ARCHIVED'
                and exists (
                    select 1
                      from jsonb_array_elements(coalesce(candidate.depends_on, '[]'::jsonb)) dependency
@@ -688,7 +687,6 @@ public class ModelSpecImportPreviewRepository {
                 on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
              where i.tenant_id = ? and i.plan_id = ? and i.project_key = ?
                and i.import_reset_id is null and s.import_reset_id is null
-               and s.status <> 'ARCHIVED'
             """,
             String.class,
             tenantId,

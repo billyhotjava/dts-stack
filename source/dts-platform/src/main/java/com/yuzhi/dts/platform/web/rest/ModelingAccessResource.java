@@ -57,7 +57,7 @@ public class ModelingAccessResource {
         if (sources.size() > 200 || grain.size() > 200) throw new ModelSpecException("MODEL_SIMILAR_QUERY_INVALID", "查询条件过多", ModelSpecException.Kind.BAD_REQUEST);
         List<SimilarModel> result = new ArrayList<>();
         for (var model : models.list(tenant, planId, null, modelType, null)) {
-            if (model.id().equals(excludeModelSpecId) || model.status() == ModelStatus.ARCHIVED) continue;
+            if (model.id().equals(excludeModelSpecId)) continue;
             List<String> reasons = new ArrayList<>();
             if (businessProcessId != null && businessProcessId.equals(model.businessProcessId())) reasons.add("业务过程相同");
             if (!sources.isEmpty() && sources.equals(nonempty(model.sourceRefs().stream().map(SourceRef::ref).toList()))) reasons.add("来源相同");

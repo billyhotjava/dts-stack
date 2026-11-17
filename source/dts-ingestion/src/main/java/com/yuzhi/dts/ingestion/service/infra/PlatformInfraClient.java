@@ -57,6 +57,32 @@ public class PlatformInfraClient {
         this.schemaSnapshotRepository = schemaSnapshotRepository;
     }
 
+    /** A successful empty set means all requested model heads are absent. Transport/contract failures propagate. */
+    public java.util.Set<UUID> existingModelIds(java.util.Collection<UUID> ids) {
+        HttpHeaders headers=new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        applyServiceHeaders(headers);
+        JsonNode body=restTemplate.exchange(buildUri("/internal/modeling/model-specs/existence"),HttpMethod.POST,
+            new HttpEntity<>(Map.of("modelSpecIds",ids),headers),JsonNode.class).getBody();
+        if (body==null || body.path("status").asInt(-1)!=0 || !body.path("data").isArray()) {
+            throw new IllegalStateException("MODEL_EXISTENCE_RESPONSE_INVALID");
+        }
+        var existing=new java.util.HashSet<UUID>();
+        for (JsonNode value : body.path("data")) {
+            UUID id=UUID.fromString(value.asText());
+            if (!ids.contains(id)) throw new IllegalStateException("MODEL_EXISTENCE_SCOPE_INVALID");
+            existing.add(id);
+        }
+        return existing;
+    }
+
+    public void removeDeletedTaskLineageReceipt(long taskId) {
+        HttpHeaders headers=new HttpHeaders();
+        applyServiceHeaders(headers);
+        restTemplate.exchange(buildUri("/catalog/lineage/ingestion-tasks/"+taskId+"/receipt"),HttpMethod.DELETE,
+            new HttpEntity<>(headers),Void.class);
+    }
+
     public void requireUnmanagedModelTargets(JsonNode targets) {
         HttpHeaders headers=new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -110,7 +136,7 @@ public class PlatformInfraClient {
     }
 
     /**
-     * A 4xx answer is the platform's decision about this binding (archived, stale, not built...): pass its reason on
+     * A 4xx answer is the platform's decision about this binding (deleted, stale, not built...): pass its reason on
      * as a model-target failure that is not retried. Anything else means the check itself could not run.
      */
     private IllegalStateException modelTargetFailure(HttpStatusCodeException ex) {

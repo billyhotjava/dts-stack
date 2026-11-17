@@ -273,22 +273,6 @@ class ModelDefinitionPublicationPostgresIT {
     }
 
     @Test
-    void archiveProbesKeepAllSelectablePublicationsSeparateFromTheCurrentHead() {
-        var repository=new com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository(jdbc,new com.fasterxml.jackson.databind.ObjectMapper());
-        assertThat(repository.hasDefinitionPublicationHistory(TENANT,id)).isFalse();
-        var first=publish(null,"publish-3");
-        seedRevision(4);var next=publish(first.currentFact().lastEventId(),"publish-4");
-        var removed=withdraw(next.command().publicationId(),next.currentFact().lastEventId(),"withdraw-4");
-        assertThat(removed.currentFact().currentPublication()).isNull();
-        assertThat(repository.hasDefinitionPublicationHistory(TENANT,id)).isTrue();
-        assertThat(repository.hasSelectableDefinitionPublications(TENANT,id)).isTrue();
-        withdraw(first.command().publicationId(),removed.currentFact().lastEventId(),"withdraw-3");
-        assertThat(repository.hasSelectableDefinitionPublications(TENANT,id)).isFalse();
-        assertThat(repository.hasDefinitionPublicationHistory(TENANT,id)).isTrue();
-        assertThat(repository.hasDefinitionPublicationHistory("other",id)).isFalse();
-    }
-
-    @Test
     void publicationSelectionUsesDatabaseOrderInsteadOfWallClockOrdering() {
         var first=publish(null,"publish-3");seedRevision(4);
         var next=publish(first.currentFact().lastEventId(),"publish-4");

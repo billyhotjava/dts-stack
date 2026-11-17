@@ -284,7 +284,6 @@ public class ModelImplementationInputPolicy {
         ModelSpecView target = context.heads().get(id);
         if (target == null) return "NOT_AVAILABLE";
         if (Objects.equals(owner.id(), id)) return "SELF_REFERENCE";
-        if (target.status() == ModelStatus.ARCHIVED) return "ARCHIVED";
         if (pin != null && target.revision() != pin.revision()) return "DESIGN_REVISION_DRIFT";
         if (pin != null && !Objects.equals(target.checksum(), pin.checksum())) return "DESIGN_CHECKSUM_DRIFT";
         if (!allowsImplementationUpstream(owner.modelType(), target)) return "LAYER_NOT_ALLOWED";

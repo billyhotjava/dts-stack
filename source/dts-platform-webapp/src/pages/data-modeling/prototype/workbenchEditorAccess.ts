@@ -42,7 +42,7 @@ export function resolveWorkbenchEditorAccess(canMaintain: boolean, draft: ModelD
 			message: "该模型使用历史兼容格式，只能查看，不能在当前工作台修改。",
 		};
 	}
-	if (definitionOnly && draft.base.status !== "ARCHIVED") {
+	if (definitionOnly) {
 		return {
 			mode: "EDIT_DRAFT",
 			readOnly: false,

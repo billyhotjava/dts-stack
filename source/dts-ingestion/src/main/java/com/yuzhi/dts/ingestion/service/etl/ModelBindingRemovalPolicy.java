@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * S10DC-237: decides whether an edit may drop a task's model binding (switch to "新建目标表").
- * Archiving a model never looks at tasks; this is where the task side reacts to it. The rule is set by
+ * Model deletion also removes bound tasks. Legacy missing bindings may be released; the rule is set by
  * {@code dts.ingestion.model-binding.removal} so it can be tightened once model governance settles.
  */
 @Component
@@ -52,7 +52,7 @@ public class ModelBindingRemovalPolicy {
             LOG.warn("Model binding of ingestion task {} kept: platform check failed: {}", existing.getId(), unavailable.getMessage());
             throw refused("暂时无法向平台核对关联的模型状态，请稍后重试；也可以改选其他模型表");
         }
-        throw refused("该任务关联的模型仍在使用，不能改为新建目标表；模型归档后才可以解除关联，或改选其他模型表");
+        throw refused("该任务关联的模型仍在使用，不能改为新建目标表；请改选其他模型表");
     }
 
     private boolean removableCode(String code) {

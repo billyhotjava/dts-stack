@@ -46,15 +46,15 @@ class PlatformInfraClientModelTargetTest {
     }
 
     @Test
-    void anArchivedModelComesBackWithThePlatformsCodeAndWordsAndIsNotRetried() {
-        server.expect(requestTo(URL)).andExpect(method(POST)).andRespond(withStatus(HttpStatus.CONFLICT)
+    void aDeletedModelComesBackWithThePlatformsCodeAndWordsAndIsNotRetried() {
+        server.expect(requestTo(URL)).andExpect(method(POST)).andRespond(withStatus(HttpStatus.NOT_FOUND)
             .contentType(MediaType.APPLICATION_JSON)
-            .body("{\"status\":1,\"message\":\"绑定的模型已归档，请改绑当前可用的模型表，或改为新建目标表\",\"code\":\"MODEL_INGESTION_TARGET_ARCHIVED\"}"));
+            .body("{\"status\":1,\"message\":\"绑定的模型已删除，请改绑当前可用的模型表，或改为新建目标表\",\"code\":\"MODEL_INGESTION_TARGET_NOT_FOUND\"}"));
 
         assertThatThrownBy(() -> client.validateModelIngestionTarget(target))
             .isInstanceOfSatisfying(PlatformInfraClient.ModelTargetRejectedException.class, ex -> {
-                Assertions.assertThat(ex.code()).isEqualTo("MODEL_INGESTION_TARGET_ARCHIVED");
-                Assertions.assertThat(ex.getMessage()).isEqualTo("MODEL_INGESTION_TARGET_ARCHIVED：绑定的模型已归档，请改绑当前可用的模型表，或改为新建目标表");
+                Assertions.assertThat(ex.code()).isEqualTo("MODEL_INGESTION_TARGET_NOT_FOUND");
+                Assertions.assertThat(ex.getMessage()).isEqualTo("MODEL_INGESTION_TARGET_NOT_FOUND：绑定的模型已删除，请改绑当前可用的模型表，或改为新建目标表");
                 Assertions.assertThat(ExecutionFailureClassifier.classify(ex.getMessage()))
                     .isEqualTo(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET);
             });

@@ -306,7 +306,6 @@ public final class ModelSpecContract {
     static boolean isCanonicalReferenceTarget(ModelSpecView view) {
         return (
             isCanonicalModel(view) &&
-            view.status() != ModelStatus.ARCHIVED &&
             !hasHistoricalTypeBoundaryViolation(view)
         );
     }
@@ -378,7 +377,6 @@ public final class ModelSpecContract {
         VALIDATING,
         READY_TO_PUBLISH,
         PUBLISHED,
-        ARCHIVED,
     }
 
     public enum CompatibilityMode {

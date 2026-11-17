@@ -17,7 +17,9 @@ public interface ModelSpecWriteAccessPort {
     default void requireOperation(String tenantId, Collection<UUID> ids, String actorId) {
         throw new ModelSpecException("MODEL_OPERATION_SCOPE_DENIED", "没有操作这些模型的权限", ModelSpecException.Kind.FORBIDDEN);
     }
-    /** Cleanup may retire archived models, but must retain current object ownership and scope checks. */
+    /** Read-only deletion authorization; the mutation still requires retirement admission under locks. */
+    default boolean canRetire(String tenantId, Collection<UUID> ids, String actorId) { return false; }
+    /** Cleanup retains current object ownership and scope checks. */
     default void requireRetirement(String tenantId, Collection<UUID> ids, String actorId) {
         requireOperation(tenantId, ids, actorId);
     }

@@ -71,7 +71,7 @@ public class IngestionProperties {
         public enum Removal {
             /** Any edit may drop the binding. */
             ALWAYS,
-            /** Only when the platform reports the bound model with one of {@link #removableCodes} (default: archived). */
+            /** Only when the platform reports the bound model with one of {@link #removableCodes} (default: deleted). */
             WHEN_MODEL_RETIRED,
             /** A bound task keeps its binding; it can only be rebound to another model. */
             NEVER
@@ -79,7 +79,7 @@ public class IngestionProperties {
 
         private Removal removal = Removal.WHEN_MODEL_RETIRED;
         /** Platform reason codes under which WHEN_MODEL_RETIRED lets the binding go. */
-        private java.util.List<String> removableCodes = new java.util.ArrayList<>(java.util.List.of("MODEL_INGESTION_TARGET_ARCHIVED"));
+        private java.util.List<String> removableCodes = new java.util.ArrayList<>(java.util.List.of("MODEL_INGESTION_TARGET_NOT_FOUND"));
 
         public Removal getRemoval() { return removal; }
         public void setRemoval(Removal removal) { this.removal = removal == null ? Removal.WHEN_MODEL_RETIRED : removal; }

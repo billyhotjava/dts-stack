@@ -40,7 +40,6 @@ public class ModelSpecSchemaDriftConsumerReferenceReadAdapter implements SchemaD
                     on model_spec.tenant_id = source_binding.tenant_id
                    and model_spec.plan_id = source_binding.plan_id
                    and model_spec.contract_version = 2
-                   and model_spec.status <> 'ARCHIVED'
                   cross join lateral jsonb_array_elements(coalesce(model_spec.source_refs, '[]'::jsonb)) source_ref
                   cross join lateral jsonb_array_elements(coalesce(model_spec.fields, '[]'::jsonb)) field_item
                  where source_ref ->> 'sourceBindingId' = source_binding.id::text

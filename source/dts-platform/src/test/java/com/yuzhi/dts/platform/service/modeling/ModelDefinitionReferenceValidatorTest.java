@@ -87,9 +87,9 @@ class ModelDefinitionReferenceValidatorTest {
         when(models.revision(tenant,ref)).thenThrow(new ModelSpecException("MODEL_SPEC_NOT_FOUND","Hidden history",ModelSpecException.Kind.NOT_FOUND));
         assertCode(() -> validator.requireValid(tenant,owner),"MODEL_SPEC_NOT_FOUND");
         var pinned=canonical(upstreamId,2,ModelType.SOURCE,Layer.ODS);
-        var retired=canonical(upstreamId,4,ModelType.SOURCE,Layer.ODS);when(retired.status()).thenReturn(ModelStatus.ARCHIVED);
-        doReturn(pinned).when(models).revision(tenant,ref);when(models.get(tenant,upstreamId)).thenReturn(retired);
-        assertCode(() -> validator.requireValid(tenant,owner),"MODEL_DEFINITION_MODEL_REFERENCE_INVALID");
+        doReturn(pinned).when(models).revision(tenant,ref);
+        when(models.get(tenant,upstreamId)).thenThrow(new ModelSpecException("MODEL_SPEC_NOT_FOUND","Deleted upstream",ModelSpecException.Kind.NOT_FOUND));
+        assertCode(() -> validator.requireValid(tenant,owner),"MODEL_SPEC_NOT_FOUND");
     }
 
     @Test

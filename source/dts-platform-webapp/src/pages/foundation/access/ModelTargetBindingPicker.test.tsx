@@ -115,11 +115,10 @@ async function chooseModel(name: string) {
 	await act(async () => option?.click());
 }
 
-it("omits archived and non-source models while labeling the status of available models", async () => {
+it("omits non-source models while labeling the status of available models", async () => {
 	api.list.mockResolvedValue([
 		model("draft", { name: "当前草稿" }),
 		model("published", { name: "当前发布", status: "PUBLISHED" }),
-		model("archived", { name: "已归档旧表", status: "ARCHIVED" }),
 		model("fact", { name: "明细表", modelType: "FACT" }),
 	]);
 	await renderPicker();
@@ -144,31 +143,22 @@ it("distinguishes same-name revisions by update time and uses identifiers only f
 	expect(labels[2]).not.toContain("标识");
 });
 
-it("retains a disabled archived current option, field labels and the saved binding pins", async () => {
+it("retains a disabled missing model option and the saved physical binding pins", async () => {
 	const onLabelsChange = vi.fn();
-	api.list.mockResolvedValue([
-		model(oldTarget.modelSpecId, { name: "旧专利模型", status: "ARCHIVED", revision: 9 }),
-		model("new"),
-	]);
+	api.list.mockResolvedValue([model("new")]);
 	await renderPicker(oldTarget, { onLabelsChange });
-	expect(container.textContent).toContain("当前关联的模型已归档");
-	expect(container.textContent).toContain("改好之前不能保存");
+	expect(container.textContent).toContain("当前绑定的模型已删除或不在可见范围内");
 	expect(form.getFieldValue("modelTargetArchived")).toBe(true);
-	expect(container.textContent).toContain("旧专利模型 · r2 · 已归档（当前绑定）");
-	expect(onLabelsChange).toHaveBeenLastCalledWith({ patent_name: "专利名称" });
-	const archived = (await openOptions()).find((item) => item.textContent?.includes("旧专利模型"));
-	expect(archived).toBeDefined();
-	expect(archived?.classList.contains("ant-select-item-option-disabled")).toBe(true);
-	expect(container.querySelector<HTMLInputElement>("input[role=combobox]")?.disabled).toBe(false);
-	await act(async () => archived?.click());
-	expect(api.target).not.toHaveBeenCalled();
 	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
+	const missing = (await openOptions()).find((item) => item.textContent?.includes("当前绑定"));
+	expect(missing?.classList.contains("ant-select-item-option-disabled")).toBe(true);
+	expect(api.target).not.toHaveBeenCalled();
 });
 
 it("uses the saved physical table for a missing binding without claiming it was archived", async () => {
 	await renderPicker(oldTarget);
 	expect(container.textContent).toContain("ods.patent_register · r2 · 当前绑定（模型信息不可读取）");
-	expect(container.textContent).toContain("当前绑定的模型不在可见列表中");
+	expect(container.textContent).toContain("当前绑定的模型已删除或不在可见范围内");
 	expect(container.textContent).not.toContain("已归档");
 	const options = await openOptions();
 	expect(options).toHaveLength(1);
@@ -181,7 +171,7 @@ it("keeps a failed list distinct from a missing model and retries without replac
 	api.list.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([model(oldTarget.modelSpecId)]);
 	await renderPicker(oldTarget);
 	expect(container.textContent).toContain("模型列表读取失败，当前绑定保持不变，请重试");
-	expect(container.textContent).not.toContain("当前绑定的模型不在可见列表中");
+	expect(container.textContent).not.toContain("当前绑定的模型已删除或不在可见范围内");
 	expect(container.textContent).not.toContain("已归档");
 	const retry = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "重试列表");
 	expect(retry).toBeDefined();
@@ -258,11 +248,8 @@ it("shows the current model revision without silently changing a saved older tar
 	expect(api.target).not.toHaveBeenCalled();
 });
 
-it("lifts the save block once an archived binding is rebound to an available model", async () => {
-	api.list.mockResolvedValue([
-		model(oldTarget.modelSpecId, { name: "旧专利模型", status: "ARCHIVED" }),
-		model("new", { name: "新专利模型" }),
-	]);
+it("lifts the save block once an missing binding is rebound to an available model", async () => {
+	api.list.mockResolvedValue([model("new", { name: "新专利模型" })]);
 	api.target.mockResolvedValue({ ...oldTarget, modelSpecId: "new", tableName: "patent_current" });
 	await renderPicker(oldTarget);
 	expect(form.getFieldValue("modelTargetArchived")).toBe(true);
@@ -272,9 +259,8 @@ it("lifts the save block once an archived binding is rebound to an available mod
 	expect(container.textContent).not.toContain("已归档（当前绑定）");
 });
 
-it("lets a database or API task clear its binding, which also lifts the archived block", async () => {
+it("lets a database or API task clear its binding, which also lifts the missing-model block", async () => {
 	const onLabelsChange = vi.fn();
-	api.list.mockResolvedValue([model(oldTarget.modelSpecId, { name: "旧专利模型", status: "ARCHIVED" })]);
 	await renderPicker(oldTarget, { onLabelsChange });
 	const clear = container.querySelector(".ant-select-clear");
 	expect(clear).not.toBeNull();

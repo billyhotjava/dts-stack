@@ -97,7 +97,7 @@ public class CatalogAssetDirectoryReadAdapter {
             select m.id, m.name, m.description, m.model_type, coalesce(m.subject_domain_id, m.domain_id) as domain_id,
                    coalesce(m.warehouse_layer_code, m.layer) as warehouse_layer, m.status, m.last_modified_date
               from modeling_model_spec m
-             where upper(coalesce(m.status, '')) <> 'ARCHIVED'
+             where 1=1
                and (
                     upper(coalesce(m.status, '')) = 'PUBLISHED'
                     or exists (

@@ -74,7 +74,7 @@ public class ModelVisualizationCapabilityEvaluator {
     ) {
         EnumSet<AuthoringAction> actions = EnumSet.of(AuthoringAction.OPEN_VISUAL);
         if (technicalAuthorized) actions.add(AuthoringAction.OPEN_CODE);
-        if (!maintainAuthorized || status == null || status == ModelStatus.ARCHIVED) {
+        if (!maintainAuthorized || status == null) {
             return new AuthoringCapabilityDecision(List.copyOf(actions));
         }
         if (status == ModelStatus.PUBLISHED) {

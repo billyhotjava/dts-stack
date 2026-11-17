@@ -81,6 +81,24 @@ class FakeProcess:
 
 
 class DbtTaskFactoryTest(unittest.TestCase):
+    def test_deleted_binding_fails_without_retry_or_starting_a_writer(self):
+        class TerminalTaskFailure(Exception):
+            pass
+        airflow_errors = SimpleNamespace(AirflowFailException=TerminalTaskFailure)
+        body = io.BytesIO(json.dumps({"code": "MODEL_PLAN_BINDING_NOT_FOUND"}).encode("utf-8"))
+        with mock.patch.dict("sys.modules", {"airflow.exceptions": airflow_errors}), mock.patch.dict(os.environ, {
+            "DTS_PLATFORM_INTERNAL_BASE_URL": "http://dts-platform:8080", "DTS_AIRFLOW_TO_PLATFORM_TOKEN": "token",
+        }), mock.patch.object(self.factory.urllib_request, "urlopen", side_effect=self.factory.urllib_error.HTTPError(
+            "http://internal", 404, "Not Found", None, body)), mock.patch.object(self.factory.subprocess, "Popen") as start:
+            with self.assertRaisesRegex(TerminalTaskFailure, "MODEL_PLAN_BINDING_NOT_FOUND"):
+                self.factory._scheduled_operational_conf(
+                    "30000000-0000-0000-0000-000000000001", "a" * 64,
+                    SimpleNamespace(run_type="scheduled", logical_date=datetime.now(timezone.utc), dag_run_id="scheduled__deleted"),
+                )
+            start.assert_not_called()
+            with self.assertRaisesRegex(TerminalTaskFailure, "no finalization can be retried"):
+                self.factory._finalize_task(ti=SimpleNamespace(xcom_pull=lambda **kwargs: None), dag_run=SimpleNamespace(conf={}))
+
     def test_platform_error_logs_only_safe_diagnostic_identities(self):
         correlation = "711387e4-faa4-4e23-82c3-8b3221e8929c"
         cases = [

@@ -33,7 +33,7 @@ public class ModelProgressObservationRepository {
         jdbc.query("""
             select id,plan_id,name,model_type,layer,revision,current_checksum
               from modeling_model_spec where tenant_id=:tenant and id in (:ids)
-                and contract_version=2 and status<>'ARCHIVED' and import_reset_id is null
+                and contract_version=2 and import_reset_id is null
             """, Map.of("tenant", tenantId, "ids", ids), r -> {
                 var root = new Root(r.getObject("id", UUID.class), r.getObject("plan_id", UUID.class),
                     r.getString("name"), r.getString("model_type"), r.getString("layer"),
@@ -99,7 +99,7 @@ public class ModelProgressObservationRepository {
                    order by e.id desc limit 1
               ) run on true
              where s.tenant_id=:tenant and s.id in (:ids) and s.contract_version=2
-               and s.model_type='SOURCE' and s.layer='ODS' and s.status<>'ARCHIVED' and s.import_reset_id is null
+               and s.model_type='SOURCE' and s.layer='ODS' and s.import_reset_id is null
             """.formatted(candidate(null), taskPin, executionPin);
         Map<UUID, ModelOdsIngestionObservation> result = new LinkedHashMap<>();
         jdbc.query(sql, Map.of("tenant", tenantId, "environment", environment, "ids", ids), r -> {

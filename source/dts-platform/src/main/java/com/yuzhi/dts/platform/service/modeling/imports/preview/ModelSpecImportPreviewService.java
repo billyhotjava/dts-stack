@@ -1101,13 +1101,7 @@ public class ModelSpecImportPreviewService {
         conversionMode == ConversionMode.DBT_BACKED &&
         !Objects.equals(current.effectiveSqlChecksum(), canonical.effectiveSqlChecksum());
         // PUBLISHED models take the import as a new DRAFT revision (see ModelSpecApplicationService.reviseImportedPublished).
-        boolean archivedModel = current != null && "ARCHIVED".equals(current.currentModelStatus());
-        if (archivedModel) {
-            issues.add(issue("MODEL_IMPORT_MODEL_ARCHIVED", "$.package.models[" + model.dbtUniqueId() + "]",
-                model.dbtUniqueId(), "该模型已删除或归档，不能按内容相同跳过导入。",
-                "请检查并重置该批次的导入记录，再重新预览；历史记录和已有数据表会保留。"));
-        }
-        boolean modelStatusConflict = current != null && !archivedModel &&
+        boolean modelStatusConflict = current != null &&
         !"DRAFT".equals(current.currentModelStatus()) &&
         !("PUBLISHED".equals(current.currentModelStatus()) && "DBT_MANAGED".equals(current.ownership())) &&
         (modelChanged || implementationChanged || effectiveSqlChanged || implementationMappingChanged);
@@ -1153,7 +1147,7 @@ public class ModelSpecImportPreviewService {
         }
         List<PreviewIssue> orderedIssues = issues.stream().distinct().sorted(ISSUE_ORDER).toList();
         Action action;
-        if (archivedModel || ownedByOtherPlan || (renamed && current == null)) {
+        if (ownedByOtherPlan || (renamed && current == null)) {
             action = BLOCKED;
         } else if (
             platformMaintainedConflict ||

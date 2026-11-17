@@ -238,8 +238,6 @@ class ModelDefinitionRestorePostgresIT {
         assertThat(service.provenance(TENANT,id,3)).isNull();
         var restored=restore(command());
         assertThat(service.provenance(TENANT,id,4)).isEqualTo(restored.restoredFrom());
-        assertThat(models.hasDefinitionRestoreHistory(TENANT,id)).isTrue();
-        assertThat(models.hasDefinitionRestoreHistory("foreign",id)).isFalse();
         expectCode(()->service.provenance(TENANT,id,2),"MODEL_SPEC_NOT_FOUND");
         expectCode(()->service.provenance("foreign",id,4),"MODEL_SPEC_NOT_FOUND");
         when(domainReads.canRead(domain)).thenReturn(false);

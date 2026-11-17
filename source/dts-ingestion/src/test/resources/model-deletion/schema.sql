@@ -1,0 +1,16 @@
+create table modeling_model_spec(id uuid primary key,status text);
+create table ingestion_task(id bigint primary key,name text,source_type text,status text,airflow_enabled boolean,destination_config jsonb,airflow_dag_id text,addax_job_path text);
+create table ingestion_task_revision(id bigint primary key,task_id bigint references ingestion_task on delete cascade,previous_airflow_dag_id text,published_dag_path text);
+create table ingestion_execution(id bigint primary key,task_id bigint references ingestion_task,task_revision_id bigint references ingestion_task_revision on delete set null,status text,airflow_dag_id text,submission_dag_id text,runtime_artifacts jsonb,runtime_control_snapshot jsonb,artifacts_cleaned_at timestamptz);
+create table ingestion_schema_snapshot(task_id bigint references ingestion_task,ingestion_execution_id bigint references ingestion_execution);
+create table ingestion_incremental_audit(task_id bigint references ingestion_task);
+create table ingestion_incremental_state(task_id bigint references ingestion_task);
+create table ingestion_lineage_delivery(execution_id bigint references ingestion_execution on delete cascade);
+create table ingestion_history_sync(task_id bigint references ingestion_task on delete cascade);
+create table ingestion_task_secret_migration(task_id bigint references ingestion_task on delete cascade);
+create table ingestion_realtime_status(task_id bigint);
+create table ingestion_task_change_log(task_id bigint);
+create table ingestion_task_legacy_dbt_selector_archive(task_id bigint);
+create table ingestion_rollback_operation(task_id bigint,status text);
+create table staging_table_metadata(task_id bigint);
+create table catalog_ingestion_lineage_receipt(task_id bigint);

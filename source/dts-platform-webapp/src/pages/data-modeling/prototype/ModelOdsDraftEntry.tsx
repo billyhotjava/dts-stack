@@ -23,7 +23,7 @@ export function ModelOdsDraftEntry({
 	return (
 		<div>
 			<Button
-				disabled={authorization.data?.canModel !== true || model.status === "ARCHIVED"}
+				disabled={authorization.data?.canModel !== true}
 				onClick={() => {
 					const query = new URLSearchParams({
 						createKind: "fact",

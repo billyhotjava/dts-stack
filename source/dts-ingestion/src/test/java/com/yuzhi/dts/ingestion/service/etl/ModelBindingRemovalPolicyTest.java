@@ -32,8 +32,8 @@ class ModelBindingRemovalPolicyTest {
     }
 
     @Test
-    void byDefaultAnArchivedModelLetsTheTaskSwitchToANewTable() {
-        doThrow(new ModelTargetRejectedException("MODEL_INGESTION_TARGET_ARCHIVED", "绑定的模型已归档")).when(platform).validateModelIngestionTarget(any());
+    void byDefaultADeletedModelLetsTheTaskSwitchToANewTable() {
+        doThrow(new ModelTargetRejectedException("MODEL_INGESTION_TARGET_NOT_FOUND", "绑定的模型已删除")).when(platform).validateModelIngestionTarget(any());
 
         assertThatCode(() -> policy.requireRemovable(bound())).doesNotThrowAnyException();
     }
@@ -44,7 +44,7 @@ class ModelBindingRemovalPolicyTest {
             .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                 org.assertj.core.api.Assertions.assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
                 org.assertj.core.api.Assertions.assertThat(ex.getReason())
-                    .startsWith("MODEL_INGESTION_TARGET_BINDING_REQUIRED：").contains("模型归档后才可以解除关联");
+                    .startsWith("MODEL_INGESTION_TARGET_BINDING_REQUIRED：").contains("请改选其他模型表");
             });
     }
 
@@ -66,7 +66,7 @@ class ModelBindingRemovalPolicyTest {
 
     @Test
     void moreRetiredStatesCanBeAllowedByConfiguration() {
-        properties.getModelBinding().setRemovableCodes(List.of("MODEL_INGESTION_TARGET_ARCHIVED", "model_ingestion_target_stale"));
+        properties.getModelBinding().setRemovableCodes(List.of("MODEL_INGESTION_TARGET_NOT_FOUND", "model_ingestion_target_stale"));
         doThrow(new ModelTargetRejectedException("MODEL_INGESTION_TARGET_STALE", "模型目标已变化")).when(platform).validateModelIngestionTarget(any());
 
         assertThatCode(() -> policy.requireRemovable(bound())).doesNotThrowAnyException();
@@ -78,7 +78,7 @@ class ModelBindingRemovalPolicyTest {
         assertThatCode(() -> policy.requireRemovable(bound())).doesNotThrowAnyException();
 
         properties.getModelBinding().setRemoval(Removal.NEVER);
-        doThrow(new ModelTargetRejectedException("MODEL_INGESTION_TARGET_ARCHIVED", "已归档")).when(platform).validateModelIngestionTarget(any());
+        doThrow(new ModelTargetRejectedException("MODEL_INGESTION_TARGET_NOT_FOUND", "已删除")).when(platform).validateModelIngestionTarget(any());
         assertThatThrownBy(() -> policy.requireRemovable(bound()))
             .isInstanceOf(ResponseStatusException.class).hasMessageContaining("请改选其他模型表");
         verifyNoInteractions(platform);

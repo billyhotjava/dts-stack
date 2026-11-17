@@ -284,6 +284,18 @@ public class IngestionServiceClient {
         );
     }
 
+    /** Durable model deletion notices use service identity and the caller's persisted retry ledger. */
+    public void notifyModelDeleted(UUID modelSpecId) {
+        if (!properties.isEnabled() || !StringUtils.hasText(properties.getServiceToken())) {
+            throw new IllegalStateException("Model deletion notification requires the ingestion service credential");
+        }
+        HttpHeaders headers=new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set(SERVICE_HEADER,properties.getServiceName());
+        restTemplate.exchange(buildAbsoluteUri("/api/ingestion/internal/model-deletions"),HttpMethod.POST,
+            new HttpEntity<>(Map.of("modelSpecId",modelSpecId),headers),Void.class);
+    }
+
     public ApiResponse<Map<String, Object>> deleteTask(Long id) {
         return exchangeTask("/api/ingestion/tasks/" + id, HttpMethod.DELETE, null, null);
     }

@@ -183,6 +183,21 @@ public class IngestionRuntimeArtifactService {
         return preview(taskId, executionId);
     }
 
+    /** The model deletion transaction retained this immutable manifest before removing its execution. */
+    public void cleanupDeletedModelFiles(JsonNode manifest) throws IOException {
+        List<String> paths=new ArrayList<>();
+        manifest.path("files").forEach(file -> paths.add(file.path("path").asText()));
+        if (!paths.isEmpty() && !executions.findSharedRuntimeArtifactPaths(paths.toArray(String[]::new),manifest.path("executionId").asLong()).isEmpty()) {
+            throw new IllegalStateException("ARTIFACT_SHARED_REFERENCE");
+        }
+        for (JsonNode file : manifest.path("files")) {
+            Path path=checked(file.path("kind").asText(),Path.of(file.path("path").asText()));
+            if (present(path) && (attributes(path).size()!=file.path("bytes").asLong() ||
+                !file.path("sha256").asText().equals(digest(path)))) throw new IllegalStateException("ARTIFACT_CONTENT_CHANGED");
+        }
+        for (JsonNode file : manifest.path("files")) Files.deleteIfExists(checked(file.path("kind").asText(),Path.of(file.path("path").asText())));
+    }
+
     private Work load(long taskId, long executionId) {
         return transactions.execute(tx -> {
             var execution = executions.findByIdForUpdate(executionId)

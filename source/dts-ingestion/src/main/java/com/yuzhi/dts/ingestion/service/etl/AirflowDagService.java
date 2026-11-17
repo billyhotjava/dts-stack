@@ -225,6 +225,19 @@ public class AirflowDagService {
         return source;
     }
 
+    /** Stable legacy DAGs may use the configured layer directory; revision/execution DAGs use the base. */
+    public void deleteModelDagFile(String dagId) {
+        Path base=managedDagsDirectory();
+        Path layer=resolveDagDir(null).toAbsolutePath().normalize();
+        if (!layer.startsWith(base)) throw new IllegalStateException("AIRFLOW_DAG_DIRECTORY_OUTSIDE_MANAGED_ROOT");
+        try {
+            Files.deleteIfExists(resolveDagFile(base,dagId));
+            if (!base.equals(layer)) Files.deleteIfExists(resolveDagFile(layer,dagId));
+        } catch (IOException failure) {
+            throw new IllegalStateException("AIRFLOW_DAG_FILE_DELETE_FAILED: "+dagId,failure);
+        }
+    }
+
     public boolean deleteDagForTask(IngestionTask task) {
         if (task == null) {
             return false;

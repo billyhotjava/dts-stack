@@ -4,7 +4,7 @@ import {
 	deleteDimensionDefinition,
 	retireDimensionDefinition,
 } from "@/api/dimensionDefinitionApi";
-import { archiveModelSpec, deleteModelSpec } from "@/api/modelSpecApi";
+import { deleteModelSpec, previewModelDeletion } from "@/api/modelSpecApi";
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { dataModelingPath } from "../navigation";
@@ -30,12 +30,6 @@ export type CatalogActionOptions = {
 	setFailure: (failure: WorkbenchFailure) => void;
 	reload: () => Promise<void>;
 };
-
-/** What happens to an ODS model's table once the model is archived (one ownership rule on the backend). */
-export const archivedTableNote = (model: Pick<ModelSpecView, "layer">): string =>
-	model.layer === "ODS"
-		? "\n\n归档后该模型不再占用贴源表：表和数据都会保留，以后同名的模型会直接接手这张表；不再需要时可删除这张表。"
-		: "";
 
 export function useCatalogActions(options: CatalogActionOptions) {
 	const {
@@ -68,105 +62,46 @@ export function useCatalogActions(options: CatalogActionOptions) {
 
 	const removeModel = useCallback(
 		async (model: ModelSpecView) => {
-			if (savingRef.current || !canMaintain || model.status !== "DRAFT" || model.compatibilityMode !== "CANONICAL")
-				return;
-			if (!window.confirm(`确认永久删除草稿模型「${model.name}」？该操作不可恢复，但不会删除数据源或已存在的物理表。`))
-				return;
+			if (savingRef.current || !canMaintain || model.compatibilityMode !== "CANONICAL") return;
 			setFailure(null);
 			savingRef.current = true;
 			setSaving(true);
-			let action = "删除";
+			let deleted = false;
 			try {
-				let archived = false;
-				try {
-					await deleteModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
-				} catch (error) {
-					const failure = normalizeModelingRequestFailure(error, "模型删除失败。");
-					if (failure.code === "MODEL_SPEC_DELETE_REFERENCED") {
-						setFailure({
-							kind: "request",
-							code: failure.code,
-							message: `模型「${model.name}」正被其他在用模型引用，无法删除。请先在引用它的模型中解除对该模型的依赖，再重试删除。`,
-						});
-						return;
-					}
-					if (failure.code === "MODEL_SPEC_REVISION_CONFLICT") {
-						setFailure({
-							kind: "request",
-							code: failure.code,
-							message: "模型已被其他操作更新，本次删除未执行。请刷新列表后基于最新版本重试。",
-						});
-						return;
-					}
-					if (failure.code !== "MODEL_SPEC_DELETE_IN_USE") throw error;
-					if (
-						!window.confirm(
-							`模型「${model.name}」已有加工或运行记录，无法永久删除。是否改为归档？归档后从默认列表隐藏，保留历史记录和物理表，可通过“已归档”筛选查看。${archivedTableNote(model)}`,
-						)
+				const preview = await previewModelDeletion(model.id);
+				if (
+					!window.confirm(
+						`确认永久删除模型「${model.name}」？\n\n将一并删除包含该模型的 ${preview.taskCount} 个加工任务和 ${preview.runCount} 条加工运行记录，以及该模型的发布、实现和导入关联记录。任务中其他模型仍会保留，如需继续加工请重新部署任务。关联数据接入任务、执行记录和增量进度也会自动清理；正在运行的接入任务会在结束后清理。\n\n数仓物理表和数据保留。此操作不可恢复。`,
 					)
-						return;
-					action = "归档";
-					await archiveModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
-					archived = true;
-				}
-				if (selectedModelId === model.id) {
-					requestedModelIdRef.current = "";
-					syncWorkbenchUrl((params) => params.delete("modelSpecId"));
-				}
-				show(`模型已${archived ? "归档" : "删除"}：${model.name}`);
-				await reload();
+				)
+					return;
+				await deleteModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
+				deleted = true;
 			} catch (error) {
-				setFailure(normalizeModelingRequestFailure(error, `模型${action}失败。`));
+				const failure = normalizeModelingRequestFailure(error, "模型删除失败。");
+				const hints: Record<string, string> = {
+					MODEL_SPEC_DELETE_REFERENCED: `模型「${model.name}」正被其他模型引用，请先解除对该模型的依赖，再重试删除。`,
+					MODEL_SPEC_DELETE_RUNNING: "相关任务正在运行或等待派发，请先停止或等待结束后再删除。",
+					MODEL_SPEC_REVISION_CONFLICT: "模型已被其他操作更新，本次删除未执行。请刷新列表后基于最新版本重试。",
+				};
+				setFailure({ ...failure, message: hints[failure.code || ""] || failure.message });
 			} finally {
 				savingRef.current = false;
 				setSaving(false);
 			}
-		},
-		[
-			canMaintain,
-			reload,
-			requestedModelIdRef,
-			savingRef,
-			selectedModelId,
-			setFailure,
-			setSaving,
-			show,
-			syncWorkbenchUrl,
-		],
-	);
-
-	const archiveModel = useCallback(
-		async (model: ModelSpecView) => {
-			if (
-				savingRef.current ||
-				!canMaintain ||
-				model.status === "DRAFT" ||
-				model.status === "ARCHIVED" ||
-				model.compatibilityMode !== "CANONICAL"
-			)
-				return;
-			if (
-				!window.confirm(
-					`确认归档模型「${model.name}」？归档后将从默认列表隐藏，不影响已存在的物理表，可通过“已归档”筛选查看。${archivedTableNote(model)}`,
-				)
-			)
-				return;
-			setFailure(null);
-			savingRef.current = true;
-			setSaving(true);
+			if (!deleted) return;
+			if (selectedModelId === model.id) {
+				requestedModelIdRef.current = "";
+				syncWorkbenchUrl((params) => params.delete("modelSpecId"));
+			}
+			show(`模型已删除：${model.name}`);
 			try {
-				await archiveModelSpec({ id: model.id, revision: model.revision, checksum: model.checksum });
-				if (selectedModelId === model.id) {
-					requestedModelIdRef.current = "";
-					syncWorkbenchUrl((params) => params.delete("modelSpecId"));
-				}
-				show(`模型已归档：${model.name}`);
 				await reload();
 			} catch (error) {
-				setFailure(normalizeModelingRequestFailure(error, "模型归档失败。"));
-			} finally {
-				savingRef.current = false;
-				setSaving(false);
+				setFailure({
+					...normalizeModelingRequestFailure(error, "列表刷新失败。"),
+					message: "模型已删除，但列表刷新失败，请手动刷新。",
+				});
 			}
 		},
 		[
@@ -281,5 +216,5 @@ export function useCatalogActions(options: CatalogActionOptions) {
 		],
 	);
 
-	return { goToGraph, removeModel, archiveModel, goToDimensionGraph, cloneDimension, removeDimension };
+	return { goToGraph, removeModel, goToDimensionGraph, cloneDimension, removeDimension };
 }

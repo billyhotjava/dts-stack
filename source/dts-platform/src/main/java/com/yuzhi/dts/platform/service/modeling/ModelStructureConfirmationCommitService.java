@@ -30,7 +30,6 @@ public class ModelStructureConfirmationCommitService {
         ModelStructureChangePlanService.Entry entry,String payloadHash) {
         ModelStructureConfirmationService.requireOperator(tenant,actor,plan,access,duties);
         var locked=locks.lockModel(tenant,command.modelSpecId()).orElseThrow(ModelStructureConfirmationService::stale);
-        if ("ARCHIVED".equals(locked.status())) throw ModelStructureConfirmationService.stale();
         if (locks.withdrawn(tenant,command.modelSpecId(),entry.publicationId())) throw ModelStructureConfirmationService.stale();
         var replay=events.findEvent(tenant,command.modelSpecId(),EventType.STRUCTURE_CONFIRMATION,command.idempotencyKey());
         if (replay.isPresent()) return ModelStructureConfirmationService.receipt(replay.orElseThrow(),payloadHash,true);

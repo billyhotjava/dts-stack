@@ -349,13 +349,6 @@ public class ModelSpecImportCandidateTransactionWorker {
     }
 
     private static void requireExpectedModel(Candidate candidate, ModelSpecView model) {
-        if (model.status() == ModelStatus.ARCHIVED) {
-            throw new ModelSpecException(
-                "MODEL_IMPORT_MODEL_ARCHIVED",
-                "模型已删除，请先检查并重置该包的导入关联，再重新导入。",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
         boolean retainCurrent = "SKIP".equals(candidate.action()) || "CANCEL".equals(candidate.action());
         boolean statusMismatch = retainCurrent
             ? !Objects.equals(model.status().name(), candidate.expectedModelStatus())

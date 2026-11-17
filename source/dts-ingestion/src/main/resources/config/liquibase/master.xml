@@ -54,4 +54,5 @@
     <include file="config/liquibase/changelog/20261116_10_ingestion_committed_fact_index.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_11_ingestion_native_api_recovery_index.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261116_12_ingestion_resource_admission.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261117_01_deleted_model_task_cleanup.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

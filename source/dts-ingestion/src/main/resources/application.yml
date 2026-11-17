@@ -56,7 +56,7 @@ dts:
     # always | when-model-retired (only when the platform reports one of removable-codes) | never
     model-binding:
       removal: ${DTS_INGESTION_MODEL_BINDING_REMOVAL:when-model-retired}
-      removable-codes: ${DTS_INGESTION_MODEL_BINDING_REMOVABLE_CODES:MODEL_INGESTION_TARGET_ARCHIVED}
+      removable-codes: ${DTS_INGESTION_MODEL_BINDING_REMOVABLE_CODES:MODEL_INGESTION_TARGET_NOT_FOUND}
     api:
       max-pages: ${DTS_INGESTION_API_MAX_PAGES:1000}
       connect-timeout: ${DTS_INGESTION_API_CONNECT_TIMEOUT:10s}

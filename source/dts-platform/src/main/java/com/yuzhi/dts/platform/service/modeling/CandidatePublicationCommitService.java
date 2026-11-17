@@ -323,7 +323,6 @@ public class CandidatePublicationCommitService {
         }
         ModelSpecView model = codec.readView(stored.currentSnapshot());
         if (
-            model.status() == ModelStatus.ARCHIVED ||
             !codec.matchesStoredContentChecksum(stored.currentSnapshot(), model, observation.modelChecksum()) ||
             !candidate.planId().equals(model.planId()) ||
             !observation.modelSpecId().equals(model.id()) ||

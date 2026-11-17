@@ -42,8 +42,7 @@ public class ModelIngestionTargetService {
     }
 
     /**
-     * The source models this actor may bind, under the same rule as {@link #resolveForUser}. Archived models stay in
-     * the list so a page can still name a saved binding; they are refused when bound.
+     * The current source models this actor may bind, under the same rule as {@link #resolveForUser}.
      */
     @Transactional(readOnly = true)
     public List<ModelSpecContract.ModelSpecView> candidatesForUser(String tenant, String actor) {
@@ -74,7 +73,6 @@ public class ModelIngestionTargetService {
     private OdsTargetSchemaInspector schemas;
 
     private Target current(String tenant, UUID id, String environment, ModelSpecContract.ModelSpecView model, UUID boundCandidateId) {
-        if (model.status() == ModelSpecContract.ModelStatus.ARCHIVED) throw failure("MODEL_INGESTION_TARGET_ARCHIVED",Kind.CONFLICT);
         if (rebuilds!=null && rebuilds.active(tenant,id)) throw failure("ODS_TARGET_REBUILDING",Kind.CONFLICT);
         if (environment == null || environment.isBlank()) throw failure("MODEL_INGESTION_TARGET_INVALID", Kind.BAD_REQUEST);
         if (model.modelType() != ModelSpecContract.ModelType.SOURCE || model.layer() != ModelSpecContract.Layer.ODS) {
@@ -131,7 +129,6 @@ public class ModelIngestionTargetService {
     private static ModelReleaseCandidateException failure(String code, Kind kind) {
         String message = switch (code) {
             case "MODEL_INGESTION_TARGET_FORBIDDEN" -> "只能关联本部门的模型表；院级数据角色可以关联全部模型表";
-            case "MODEL_INGESTION_TARGET_ARCHIVED" -> "绑定的模型已归档，请改绑当前可用的模型表，或改为新建目标表";
             case "MODEL_INGESTION_TARGET_NOT_MATERIALIZED" -> "该模型还没有可用的贴源表，请先在数据建模中构建贴源表，并确认执行环境";
             case "MODEL_INGESTION_TARGET_STALE" -> "模型表的部署记录或实际结构已变化，请重新选择已部署的模型表";
             case "MODEL_INGESTION_TARGET_REQUIRES_ODS" -> "只能关联贴源层（ODS）的模型表";

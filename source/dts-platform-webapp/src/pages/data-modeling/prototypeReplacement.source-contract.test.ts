@@ -244,10 +244,10 @@ describe("prototype-owned data modeling frontend", () => {
 		const publishSectionRule = planningStyles.match(/\.dmx-publish-grid > section\s*\{([^}]*)\}/)?.[1] || "";
 		expect(publishSectionRule).toContain("min-width: 0");
 		expect(modeling).toMatch(/saveModelDraft|ModelWorkbenchDialog/);
-		expect(catalogActions).toMatch(/archiveModelSpec/);
-		expect(catalogActions).toContain("确认永久删除草稿模型");
-		expect(catalogActions).toContain("确认归档模型");
-		expect(catalogList).toContain("在用状态");
+		expect(catalogActions).not.toMatch(/archiveModelSpec/);
+		expect(catalogActions).toContain("确认永久删除模型");
+		expect(catalogActions).toContain("数仓物理表和数据保留");
+		expect(catalogList).toContain("全部状态");
 		expect(catalogList).toContain("全部数据域");
 		expect(catalogList).not.toContain("planId.slice(0, 8)");
 		expect(catalogList).toContain("statusLabel(status)");

@@ -31,6 +31,13 @@ public class IngestionLineageDeliveryService {
         this.mapper = mapper;
     }
 
+    /** Task-owner deletion notification removes delivery bookkeeping; physical assets and lineage facts stay. */
+    @Transactional
+    public void removeDeletedTaskReceipt(long taskId) {
+        if (taskId<=0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Task id must be positive");
+        jdbc.update("delete from catalog_ingestion_lineage_receipt where task_id=?",taskId);
+    }
+
     @Transactional
     public OdsTableMappingSyncService.SyncResult syncFromIngestionPayload(
         Map<String, Object> payload, IngestionLineageWriter.LineageObservation observation

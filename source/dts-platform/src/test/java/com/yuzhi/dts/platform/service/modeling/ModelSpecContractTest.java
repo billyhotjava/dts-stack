@@ -226,14 +226,6 @@ class ModelSpecContractTest {
         }
     }
 
-    @Test
-    void archivedModelsCannotBecomeNewCanonicalReferenceTargets() {
-        ModelSpecView active = view(validCommand(ModelType.FACT, null));
-        ModelSpecView archived = withStatus(active, ModelSpecContract.ModelStatus.ARCHIVED);
-
-        assertThat(ModelSpecContract.isCanonicalReferenceTarget(active)).isTrue();
-        assertThat(ModelSpecContract.isCanonicalReferenceTarget(archived)).isFalse();
-    }
 
     @Test
     void viewOwnsServerVersionAndCompatibilityMetadata() {

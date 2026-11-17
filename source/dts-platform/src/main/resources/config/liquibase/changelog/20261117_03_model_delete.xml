@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261117-03-model-delete" author="codex" dbms="postgresql">
+  <comment>Model deletion owns metadata cleanup. Preserve immutable updates and truncate guards; retain warehouse tables.</comment>
+  <sql splitStatements="true"><![CDATA[
+   alter table query_dataset_asset add constraint fk_query_dataset_source_model
+    foreign key(source_model_spec_id) references modeling_model_spec(id) on delete cascade;
+   create table modeling_deleted_model_notice (
+    model_spec_id uuid primary key,tenant_id varchar(128) not null,created_at timestamptz not null default current_timestamp,
+    attempts integer not null default 0,next_attempt_at timestamptz not null default current_timestamp,last_error varchar(2000)
+   );
+   create index ix_deleted_model_notice_pending on modeling_deleted_model_notice(next_attempt_at) where attempts<10;
+   create table modeling_deleted_plan_dag (
+    dag_id varchar(256) primary key, tenant_id varchar(128) not null, binding_id uuid not null,
+    created_at timestamptz not null default current_timestamp,
+    attempts integer not null default 0, next_attempt_at timestamptz not null default current_timestamp,
+    last_error varchar(2000)
+   );
+   create index ix_modeling_deleted_plan_dag_pending on modeling_deleted_plan_dag(next_attempt_at) where attempts < 10;
+   drop trigger trg_materialization_source_pin_append_only on modeling_materialization_source_pin;
+   create trigger trg_materialization_source_pin_append_only before update on modeling_materialization_source_pin
+    for each row execute function modeling_reject_materialization_source_pin_mutation();
+   drop trigger trg_model_implementation_command_receipt_append_only on modeling_model_implementation_command_receipt;
+   create trigger trg_model_implementation_command_receipt_append_only before update on modeling_model_implementation_command_receipt
+    for each row execute function modeling_reject_implementation_command_receipt_mutation();
+   drop trigger trg_model_release_candidate_command_append_only on modeling_model_release_candidate_command;
+   create trigger trg_model_release_candidate_command_append_only before update on modeling_model_release_candidate_command
+    for each row execute function modeling_reject_release_candidate_command_mutation();
+   drop trigger trg_model_reclassification_command_append_only on modeling_model_reclassification_command;
+   create trigger trg_model_reclassification_command_append_only before update or truncate on modeling_model_reclassification_command
+    for each statement execute function modeling_reject_reclassification_command_mutation();
+   drop trigger trg_physical_relation_observation_append_only on modeling_physical_relation_observation;
+   create trigger trg_physical_relation_observation_append_only before update on modeling_physical_relation_observation
+    for each row execute function reject_physical_relation_observation_mutation();
+  ]]></sql>
+  <sqlFile path="config/liquibase/sql/20261117_model_delete.sql" splitStatements="false" relativeToChangelogFile="false"/>
+  <rollback><sql>do $$ begin raise exception 'Model deletion is forward-only; restore the verified database backup to recover deleted records'; end $$;</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

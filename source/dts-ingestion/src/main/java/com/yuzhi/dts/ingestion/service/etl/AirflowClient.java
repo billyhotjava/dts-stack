@@ -176,6 +176,23 @@ public class AirflowClient {
         }
     }
 
+    /** Deletion treats a missing DAG as inactive; other failures stop deletion immediately. */
+    public boolean pauseForModelDeletion(String dagId) {
+        AirflowSettings settings=resolveSettings();
+        if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl())) throw new IllegalStateException("AIRFLOW_NOT_CONFIGURED");
+        try {
+            var response=restTemplate.exchange(buildUri(settings,"/dags/"+dagId,null),HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("is_paused",true),defaultHeaders(settings)),Map.class);
+            if (response.getBody()==null || !Boolean.TRUE.equals(response.getBody().get("is_paused"))) {
+                throw new IllegalStateException("AIRFLOW_PAUSE_NOT_CONFIRMED");
+            }
+            return true;
+        } catch (HttpStatusCodeException failure) {
+            if (failure.getStatusCode().value()==404) return false;
+            throw new IllegalStateException("AIRFLOW_MODEL_DELETE_PAUSE_FAILED: HTTP "+failure.getStatusCode().value(),failure);
+        }
+    }
+
     public void setDagPausedStrict(String dagId, boolean paused) {
         AirflowSettings settings = resolveSettings();
         if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl()) || !StringUtils.hasText(dagId)) {

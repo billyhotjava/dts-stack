@@ -28,7 +28,6 @@ export const inputReasonText = (reason?: string | null): string =>
 			LAYER_NOT_ALLOWED: "不符合当前模型的引用范围",
 			SELF_REFERENCE: "不能引用当前模型",
 			DEPENDENCY_CYCLE: "该引用会形成循环",
-			ARCHIVED: "上游版本已归档",
 			CONTEXT_LIMIT_EXCEEDED: "依赖范围过大，请缩小查询范围",
 			PIN_REQUIRED: "请明确选择上游加工版本",
 			SOURCE_SCHEMA_UNAVAILABLE: "来源字段目录尚不可确认",

@@ -57,6 +57,20 @@ public class ModelSpecApplicationService {
     private final WarehouseLayerApplicationService warehouseLayers;
     private final Clock clock;
     private final Supplier<UUID> idGenerator;
+    private ModelDeletionService deletion;
+
+    @Autowired
+    void useDeletion(ModelDeletionService deletion) { this.deletion=deletion; }
+
+    @Transactional(readOnly = true)
+    public ModelDeletionService.Preview deletionPreview(String tenant, String actor, UUID id) {
+        requireServerContext(tenant,actor);
+        requireCanonicalWriteEnabled();
+        repository.findCurrent(tenant,id).orElseThrow(() -> notFound(id));
+        if (!planWriteAccess.canRetire(tenant,List.of(id),actor)) throw new ModelSpecException(
+            "MODEL_OPERATION_SCOPE_DENIED","没有操作该模型的权限",ModelSpecException.Kind.FORBIDDEN);
+        return deletion.preview(tenant,id);
+    }
 
     @Autowired
     public ModelSpecApplicationService(
@@ -468,7 +482,7 @@ public class ModelSpecApplicationService {
         } else if (current.domainId() != null) {
             requireDataDomain(currentDomain);
         }
-        if (current.status() == ModelStatus.ARCHIVED || !definitionOnly && current.status() != ModelStatus.DRAFT) {
+        if (!definitionOnly && current.status() != ModelStatus.DRAFT) {
             throw new ModelSpecException(
                 "MODEL_SPEC_STATUS_READONLY",
                 "Only DRAFT ModelSpecs can be replaced",
@@ -555,9 +569,6 @@ public class ModelSpecApplicationService {
         planWriteAccess.requireEdit(tenantId, modelSpecId, actorId);
         DomainResolution currentDomain = validateWriteContext(tenantId, actorId, current.planId(), current.domainId());
         requireExpected(current, expected);
-        if (current.status() == ModelStatus.ARCHIVED) {
-            throw new ModelSpecException("MODEL_SPEC_STATUS_READONLY", "仅可从可维护模型派生新的草稿修订", ModelSpecException.Kind.CONFLICT);
-        }
         ModelSpecView historical = revision(tenantId, source);
         if (!Objects.equals(historical.checksum(), sourceChecksum)) {
             throw new ModelSpecException("MODEL_DEFINITION_RESTORE_SOURCE_CONFLICT",
@@ -1418,213 +1429,28 @@ public class ModelSpecApplicationService {
 
         StoredModelSpec stored = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
         ModelSpecView current = compatibilityReader.read(stored);
-        planWriteAccess.requireEdit(serverTenantId, modelSpecId, actorId);
-        validateWriteContext(serverTenantId, actorId, current.planId(), current.domainId());
+        repository.lockPlan(serverTenantId,current.planId()).orElseThrow(() -> notFound(modelSpecId));
+        planWriteAccess.requireRetirement(serverTenantId, List.of(modelSpecId), actorId);
         requireExpected(current, expected);
-        if (current.status() != ModelStatus.DRAFT) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_DELETE_STATUS_INVALID",
-                "Only DRAFT ModelSpecs can be deleted",
-                ModelSpecException.Kind.CONFLICT,
-                Map.of("status", current.status())
-            );
-        }
-        if (repository.hasActiveModelReferences(serverTenantId, modelSpecId)) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_DELETE_REFERENCED",
-                "The draft is referenced by another active ModelSpec",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-
-        boolean deleted;
-        try {
-            deleted = repository.deleteDraft(serverTenantId, modelSpecId, current.revision(), current.checksum());
-        } catch (DataIntegrityViolationException exception) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_DELETE_IN_USE",
-                "The draft has committed implementation or delivery evidence and cannot be permanently deleted; archive it instead",
-                ModelSpecException.Kind.CONFLICT,
-                Map.of("modelSpecId", modelSpecId)
-            );
-        }
+        ModelDeletionService.Preview preview=deletion.preview(serverTenantId,modelSpecId);
+        // Recheck after the read-only preview; the repository enforces the final version under its model lock.
+        requireExpected(compatibilityReader.read(repository.findCurrent(serverTenantId,modelSpecId).orElseThrow(() -> notFound(modelSpecId))),expected);
+        boolean deleted=repository.deleteDraft(serverTenantId,modelSpecId,current.revision(),current.checksum());
         if (!deleted) {
             StoredModelSpec latest = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
             throw revisionConflict(compatibilityReader.read(latest));
         }
-        audit("MODELING_MODEL_SPEC_DELETE_DRAFT", serverTenantId, actorId, current);
+        auditService.auditActionStrict("MODELING_MODEL_SPEC_DELETE",AuditStage.SUCCESS,current.id().toString(),Map.of(
+            "actor",actorId,"tenantId",serverTenantId,"planId",current.planId(),"name",current.name(),
+            "taskCount",preview.taskCount(),"runCount",preview.runCount(),"revision",current.revision(),"physicalTablesRetained",true));
     }
 
+    /** Import reset uses the same deletion, including tasks and implementation ownership. */
     @Transactional
-    public ModelSpecView archive(
-        String serverTenantId,
-        String actorId,
-        UUID modelSpecId,
-        ExpectedVersion expected
-    ) {
-        requireServerContext(serverTenantId, actorId);
-        requireCanonicalWriteEnabled();
-        if (modelSpecId == null) throw notFound(null);
-        if (expected == null) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_IF_MATCH_REQUIRED",
-                "A strong If-Match precondition is required",
-                ModelSpecException.Kind.PRECONDITION_REQUIRED
-            );
-        }
-        if (!modelSpecId.equals(expected.modelSpecId())) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_IF_MATCH_INVALID",
-                "If-Match identifies a different ModelSpec",
-                ModelSpecException.Kind.BAD_REQUEST
-            );
-        }
-
-        StoredModelSpec stored = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
-        ModelSpecView current = compatibilityReader.read(stored);
-        planWriteAccess.requireEdit(serverTenantId, modelSpecId, actorId);
-        validateWriteContext(serverTenantId, actorId, current.planId(), current.domainId());
-        requireExpected(current, expected);
-        if (
-            current.status() == ModelStatus.ARCHIVED ||
-            (current.status() == ModelStatus.DRAFT && !repository.hasReclassificationEvidence(serverTenantId, modelSpecId) &&
-                !repository.hasDefinitionPublicationHistory(serverTenantId, modelSpecId) &&
-                !repository.hasDefinitionRestoreHistory(serverTenantId, modelSpecId))
-        ) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_ARCHIVE_STATUS_INVALID",
-                "Drafts without implementation or delivery evidence must be deleted; archived models require no further archive action",
-                ModelSpecException.Kind.CONFLICT,
-                Map.of("status", current.status())
-            );
-        }
-        if (repository.hasActiveModelReferences(serverTenantId, modelSpecId)) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_ARCHIVE_REFERENCED",
-                "The ModelSpec is referenced by another active ModelSpec",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-        // The workbench cannot open an archived model, so its release could never be rolled back afterwards.
-        if (repository.hasLiveRelease(serverTenantId, modelSpecId)) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_ARCHIVE_PUBLISHED",
-                "模型还有生效中的发布版本，请先在发布对话框回滚发布，再归档模型",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-        if (repository.hasEffectiveSchedule(serverTenantId, modelSpecId)) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_ARCHIVE_SCHEDULED",
-                "模型仍在已启用或正在运行的加工任务中，请先暂停该任务并等待运行结束，再归档模型；如需其他模型继续运行，请重新部署不含该模型的任务",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-
-        if (repository.hasSelectableDefinitionPublications(serverTenantId, modelSpecId)) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_ARCHIVE_DEFINITION_PUBLISHED",
-                "模型还有可选的定义发布版本，请先撤回相应定义后再归档",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-
-        ModelSpecView archived = codec.toLifecycleView(current, ModelStatus.ARCHIVED, current.revision(), clock.instant());
-        int head = repository.compareAndSetLifecycle(
-            serverTenantId,
-            actorId,
-            current.revision(),
-            current.checksum(),
-            current.status(),
-            archived
-        );
-        if (head == 0) {
-            StoredModelSpec latest = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
-            throw revisionConflict(compatibilityReader.read(latest));
-        }
-        int revision = repository.updateV2RevisionLifecycle(
-            serverTenantId,
-            actorId,
-            current.status(),
-            archived,
-            codec.write(archived)
-        );
-        if (revision == 0) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_ARCHIVE_CONFLICT",
-                "ModelSpec changed before the archive was committed",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-        audit("MODELING_MODEL_SPEC_ARCHIVE", serverTenantId, actorId, archived);
-        return archived;
-    }
-
-    /**
-     * Retires a model that an import created so the same dbt package can be imported again. Unlike {@link #archive},
-     * imported drafts are retired rather than deleted, because their implementation receipts are append-only.
-     * References from other active models still block, so callers retire downstream models first.
-     */
-    public ModelSpecView retireForImportReset(
-        String serverTenantId,
-        String actorId,
-        UUID modelSpecId,
-        ExpectedVersion expected,
-        UUID importResetId
-    ) {
-        requireServerContext(serverTenantId, actorId);
-        requireCanonicalWriteEnabled();
-        if (modelSpecId == null || importResetId == null || expected == null || !modelSpecId.equals(expected.modelSpecId())) {
-            throw new ModelSpecException(
-                "MODEL_IMPORT_RESET_TARGET_INVALID",
-                "Import reset requires the model id, its expected version and the reset id",
-                ModelSpecException.Kind.BAD_REQUEST
-            );
-        }
-        StoredModelSpec stored = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
-        ModelSpecView current = compatibilityReader.read(stored);
-        planWriteAccess.requireRetirement(serverTenantId, List.of(modelSpecId), actorId);
-        validateWriteContext(serverTenantId, actorId, current.planId(), current.domainId());
-        requireExpected(current, expected);
-        if (repository.hasActiveModelReferences(serverTenantId, modelSpecId)) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_ARCHIVE_REFERENCED",
-                "The ModelSpec is referenced by another active ModelSpec",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-        ModelSpecView retired = current;
-        if (current.status() != ModelStatus.ARCHIVED) {
-            retired = codec.toLifecycleView(current, ModelStatus.ARCHIVED, current.revision(), clock.instant());
-            int head = repository.compareAndSetLifecycle(
-                serverTenantId,
-                actorId,
-                current.revision(),
-                current.checksum(),
-                current.status(),
-                retired
-            );
-            if (head == 0) {
-                StoredModelSpec latest = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
-                throw revisionConflict(compatibilityReader.read(latest));
-            }
-            if (repository.updateV2RevisionLifecycle(serverTenantId, actorId, current.status(), retired, codec.write(retired)) == 0) {
-                throw new ModelSpecException(
-                    "MODEL_SPEC_ARCHIVE_CONFLICT",
-                    "ModelSpec changed before the archive was committed",
-                    ModelSpecException.Kind.CONFLICT
-                );
-            }
-        }
-        if (repository.markImportReset(serverTenantId, modelSpecId, importResetId) == 0) {
-            throw new ModelSpecException(
-                "MODEL_IMPORT_RESET_CONFLICT",
-                "The model was already retired by another import reset",
-                ModelSpecException.Kind.CONFLICT
-            );
-        }
-        audit("MODELING_MODEL_SPEC_ARCHIVE", serverTenantId, actorId, retired);
-        return retired;
+    public ModelSpecView retireForImportReset(String tenant, String actor, UUID id, ExpectedVersion expected, UUID resetId) {
+        ModelSpecView current=compatibilityReader.read(repository.findCurrent(tenant,id).orElseThrow(() -> notFound(id)));
+        deleteDraft(tenant,actor,id,expected);
+        return current;
     }
 
     private void audit(String actionCode, String tenantId, String actorId, ModelSpecView view) {

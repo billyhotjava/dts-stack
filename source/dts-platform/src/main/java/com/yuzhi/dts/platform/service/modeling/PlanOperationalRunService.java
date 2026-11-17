@@ -171,8 +171,8 @@ public class PlanOperationalRunService {
                 Kind.INVALID
             );
         }
-        Target target = currentTarget();
         String tenantId = runs.tenantForBinding(bindingId);
+        Target target = currentTarget();
         Instant now = clock.instant();
         OpenedRun opened = runs.open(
             tenantId,

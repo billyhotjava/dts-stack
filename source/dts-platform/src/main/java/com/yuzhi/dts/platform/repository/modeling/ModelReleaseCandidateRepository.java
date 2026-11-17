@@ -428,7 +428,6 @@ public class ModelReleaseCandidateRepository {
                and r.contract_version = 2
              where s.tenant_id = ? and s.plan_id = ? and s.id in (%s)
                and s.contract_version = 2
-               and s.status <> 'ARCHIVED'
                and s.revision > 0
                and s.current_checksum is not null
                and s.implementation_mode is not null
@@ -475,7 +474,6 @@ public class ModelReleaseCandidateRepository {
                and r.revision=requested.revision and r.content_checksum=requested.checksum
                and r.snapshot_json ->> 'implementationMode'=requested.mode
              where s.tenant_id=? and s.plan_id=? and s.contract_version=2 and r.contract_version=2
-               and s.status<>'ARCHIVED' and r.status<>'ARCHIVED'
             %s
             """.formatted(values, lockRows ? "for share of s,r" : ""),
             (row, number) -> new CurrentModelReference(row.getObject("id", UUID.class),

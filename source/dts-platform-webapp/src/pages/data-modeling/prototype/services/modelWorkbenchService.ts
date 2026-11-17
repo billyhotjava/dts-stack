@@ -644,7 +644,7 @@ export async function loadModelWorkbenchContext(
 	]).then(([domains, models, dimensions]) => {
 		const result = {
 			domains,
-			models: models.filter((model) => model.status !== "ARCHIVED"),
+			models,
 			dimensions: dimensions.filter((definition) => definition.status !== "RETIRED"),
 		};
 		onCatalogReady?.(result);

@@ -207,7 +207,7 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 			updatedAt: model.updatedAt,
 		}));
 	const tasks = models
-		.filter((model) => model.status !== "PUBLISHED" && model.status !== "ARCHIVED")
+		.filter((model) => model.status !== "PUBLISHED")
 		.slice(0, 8)
 		.map((model) => ({
 			id: model.id,

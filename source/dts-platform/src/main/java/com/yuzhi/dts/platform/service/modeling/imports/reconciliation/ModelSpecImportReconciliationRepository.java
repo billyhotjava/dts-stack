@@ -140,7 +140,6 @@ public class ModelSpecImportReconciliationRepository {
                              from modeling_model_spec downstream
                             where downstream.tenant_id = spec.tenant_id
                               and downstream.id <> spec.id
-                              and downstream.status <> 'ARCHIVED'
                               and (
                                   exists (
                                       select 1 from jsonb_array_elements(coalesce(downstream.depends_on, '[]'::jsonb)) pin

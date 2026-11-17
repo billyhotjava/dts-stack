@@ -1171,6 +1171,13 @@ public class CatalogLineageResource {
         return ApiResponses.ok(result);
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/ingestion-tasks/{taskId}/receipt")
+    @PreAuthorize(INGESTION_SERVICE_EXPRESSION)
+    public ApiResponse<Void> removeDeletedIngestionTaskReceipt(@PathVariable long taskId) {
+        ingestionLineageDeliveryService.removeDeletedTaskReceipt(taskId);
+        return ApiResponses.ok((Void)null);
+    }
+
     @PostMapping("/ingestion-executions")
     @PreAuthorize("(" + CATALOG_MAINTAINER_EXPRESSION + ") or (" + INGESTION_SERVICE_EXPRESSION + ")")
     public ApiResponse<OdsTableMappingSyncService.SyncResult> syncIngestionExecutionLineage(@RequestBody Map<String, Object> payload) {

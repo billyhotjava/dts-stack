@@ -128,10 +128,6 @@ public class PlanExecutionDeploymentService {
             throw new PlanExecutionException("MODEL_TASK_OUTPUT_VERSION_ACTIVE",
                 "相同产出已有启用或运行中的任务，请先暂停并等待该任务结束，再启用本版本",Kind.CONFLICT);
         }
-        if (deployments.includesArchivedModel(tenant, plan, id)) {
-            throw new PlanExecutionException("MODEL_TASK_ARCHIVED_MODEL",
-                "任务包含已归档的模型，不能再启用；请重新部署不含该模型的任务", Kind.CONFLICT);
-        }
         if (!current.allowedActions().contains("ENABLE")) throw conflict();
         var actual = airflow.setDagPaused(binding.dagId(), false);
         if (actual.isEmpty() || !Boolean.FALSE.equals(actual.orElseThrow().get("is_paused"))) throw unavailable();

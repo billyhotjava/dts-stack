@@ -347,7 +347,7 @@ export function ModelFieldSourceDialog({ mode, draft, context, onApply, onClose,
 						</option>
 					))}
 					{context.models
-						.filter((model) => model.id !== draft.base?.id && model.status !== "ARCHIVED")
+						.filter((model) => model.id !== draft.base?.id)
 						.map((model) => (
 							<option key={model.id} value={`upstream:${model.id}`}>
 								{model.name} · r{model.revision}（上游模型）

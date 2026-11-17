@@ -45,7 +45,7 @@ export function ReverseImportRetirements({
 		if (!preview) return;
 		const reason = window.prompt("请填写下线原因（将记录审计）：", "按包内 dts_retire.yml 声明下线")?.trim();
 		if (!reason) return;
-		if (!window.confirm(`确认下线 ${preview.items.length} 个模型？模型将归档，历史版本保留。`)) return;
+		if (!window.confirm(`确认永久删除 ${preview.items.length} 个模型及其任务、运行和发布记录？数仓物理表和数据保留，操作不可恢复。`)) return;
 		setBusy(true);
 		setFailure("");
 		try {

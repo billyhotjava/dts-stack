@@ -105,7 +105,7 @@ export type ModelSpecFieldRole = "KEY" | "ATTRIBUTE" | "TIME" | "MEASURE";
 export type ModelSpecSourceKind = "TABLE" | "DBT_MODEL" | "DATASET";
 export type ModelSpecSourceRole = "PRIMARY" | "JOINED";
 export type ModelSpecJoinType = "INNER" | "LEFT" | "RIGHT" | "FULL";
-export type ModelSpecStatus = "DRAFT" | "DESIGNING" | "VALIDATING" | "READY_TO_PUBLISH" | "PUBLISHED" | "ARCHIVED";
+export type ModelSpecStatus = "DRAFT" | "DESIGNING" | "VALIDATING" | "READY_TO_PUBLISH" | "PUBLISHED";
 export type ModelSpecCompatibilityMode = "CANONICAL" | "LEGACY_READONLY";
 export type ModelSpecScdType = "NONE" | "TYPE1" | "TYPE2";
 export type ModelSpecReuseScope = "PLAN" | "DOMAIN" | "TENANT";
@@ -323,7 +323,6 @@ export type ModelSpecView = CanonicalModelSpecView | LegacyModelSpecView;
 export const isCanonicalModelSpecReferenceTarget = (candidate: ModelSpecView): candidate is CanonicalModelSpecView =>
 	candidate.contractVersion === MODEL_SPEC_CONTRACT_VERSION &&
 	candidate.compatibilityMode === "CANONICAL" &&
-	candidate.status !== "ARCHIVED" &&
 	MODEL_SPEC_TARGET_LAYER_BY_TYPE[candidate.modelType] === candidate.layer &&
 	candidate.sourceRefs.every((source) => isModelSpecDirectInputLayerAllowed(source.layer)) &&
 	!hasModelSpecTypeBoundaryMismatch(candidate);

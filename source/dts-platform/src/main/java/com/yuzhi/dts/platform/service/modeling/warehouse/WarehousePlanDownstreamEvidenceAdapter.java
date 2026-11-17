@@ -133,7 +133,6 @@ public class WarehousePlanDownstreamEvidenceAdapter implements WarehousePlanDown
         List<ModelSpecView> active = models
             .stream()
             .filter(Objects::nonNull)
-            .filter(model -> model.status() != ModelStatus.ARCHIVED)
             .toList();
         if (active.isEmpty()) {
             return blocked(StageCode.BUILD_QUALITY_RELEASE, "MODEL_SPEC_REQUIRED", "Create a model before build and release");

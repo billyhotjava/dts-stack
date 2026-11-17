@@ -54,7 +54,7 @@ public class OdsManagedTargetPolicy {
                 join modeling_model_release_candidate c on c.id=o.release_candidate_id and c.tenant_id=o.tenant_id
                 join modeling_model_spec m on m.id=o.model_spec_id and m.tenant_id=o.tenant_id
               where c.execution_target_key=:execution and o.verified=true and o.relation_exists=true
-                and m.model_type='SOURCE' and m.layer='ODS' and m.status is distinct from 'ARCHIVED'))
+                and m.model_type='SOURCE' and m.layer='ODS'))
             """.formatted(String.join(",",rows),
                 com.yuzhi.dts.platform.repository.modeling.OdsPreparationRepository.ownerDeleted("t")),parameters,Boolean.class);
         return new Decision(!Boolean.TRUE.equals(managed));

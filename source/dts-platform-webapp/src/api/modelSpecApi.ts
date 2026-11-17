@@ -508,10 +508,10 @@ export const deleteModelSpec = (expected: ModelSpecCasToken) =>
 		_skipErrorToast: true,
 	} as any);
 
-export const archiveModelSpec = (expected: ModelSpecCasToken) =>
-	api.post<CanonicalModelSpecView>({
-		url: `${MODEL_SPEC_RESOURCE}/${encodeURIComponent(expected.id)}/archive`,
-		headers: { "If-Match": toModelSpecEtag(expected) },
+export type ModelDeletionPreview = { modelCount: number; taskCount: number; runCount: number };
+export const previewModelDeletion = (id: string) =>
+	api.get<ModelDeletionPreview>({
+		url: `${MODEL_SPEC_RESOURCE}/${encodeURIComponent(id)}/deletion-preview`,
 		_skipErrorToast: true,
 	} as any);
 

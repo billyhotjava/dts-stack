@@ -76,13 +76,6 @@ class ModelIngestionTargetDeploymentTest {
         verifyNoInteractions(f.evidence);
     }
 
-    @Test
-    void archivingTheCurrentModelStillBlocksItsHistoricalBinding() {
-        var f = new Fixture();
-        when(f.current.status()).thenReturn(ModelSpecContract.ModelStatus.ARCHIVED);
-        f.reject("MODEL_INGESTION_TARGET_ARCHIVED");
-        verifyNoInteractions(f.evidence);
-    }
 
     @Test
     void aHistoricalSnapshotWithTheWrongChecksumCannotSupplyColumns() {

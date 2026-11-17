@@ -1,7 +1,7 @@
 (function(){
   'use strict';var M=window.DTS_M;if(!M)return;var d=M.data,ui=window.DTS_UI,e=M.e;
   M.modelDrafts={};M.batch=[];M.department='项目管理部';
-  M.modelPermission=function(){return !ui.isLocked()&&!M.historical&&M.model&&M.model.state!=='已归档';};
+  M.modelPermission=function(){return !ui.isLocked()&&!M.historical&&M.model;};
   M.syncDirty=function(){M.dirty=Object.values(M.modelDrafts).some(function(x){return x.dirty;})||Boolean(M.metricDirty);};
   M.openModel=function(id){
     if(!M.modelDrafts[id]){var original=d.models.find(function(x){return x.id===id;});if(!original)return;M.modelDrafts[id]={value:JSON.parse(JSON.stringify(original)),dirty:false};}
@@ -18,7 +18,7 @@
   M.modelCatalog=function(){
     var rows=M.filtered(d.models.filter(function(x){return x.department===M.department;}));
     var actions='<div class="m-toolbar">'+M.btn('刷新','refresh')+M.btn('新建模型','model-create','',false,true)+M.btn('来源数据','fp-sources')+M.btn('离线清洗示例','fp-create','',false,true)+M.btn('逆向导入','goto','dimensions-reverse',false,true)+M.btn('批量部署结构','model-build-batch','',M.batch.length===0,true)+M.btn('发布版本','model-release-batch','',M.batch.length===0,true)+'</div>';
-    return M.panel('模型列表',actions+M.search('搜索模型名称或编码',[['domain','数据域',['项目资金域']],['type','对象类型',['贴源表','维度','维度表','明细表','汇总表','应用表']],['layer','数仓分层',['ODS_RAW','ODS_STANDARDIZED','STG','DWD','DWS','ADS']],['state','状态',['草稿','已发布','已归档']]])+M.table(['选择','名称','编码','类型','数据域','分层','状态','修订','构建状态','已发布版本','操作'],M.pages(rows).map(function(r){return ['<input type="checkbox" data-m-batch="'+r.id+'" aria-label="选择'+e(r.name)+'"'+(M.batch.indexOf(r.id)>=0?' checked':'')+(r.type==='维度'||r.state==='已归档'?' disabled':'')+'>',M.btn(r.name,'model-open',r.id),e(r.code),e(r.type),e(r.domain),e(r.layer),e(r.state),'r'+r.revision,e(r.build),e(r.release),M.btn('打开','model-open',r.id)+M.btn('关系','model-relations',r.id)+M.btn('版本记录','model-versions',r.id)+M.btn('归档','model-archive',r.id,r.state==='已归档',true)+M.btn('删除','model-remove',r.id,r.state!=='草稿',true)];}))+M.pager(rows.length))+window.DTS_MODEL_DELIVERY_UI.catalogResults(rows);
+    return M.panel('模型列表',actions+M.search('搜索模型名称或编码',[['domain','数据域',['项目资金域']],['type','对象类型',['贴源表','维度','维度表','明细表','汇总表','应用表']],['layer','数仓分层',['ODS_RAW','ODS_STANDARDIZED','STG','DWD','DWS','ADS']],['state','状态',['草稿','已发布']]])+M.table(['选择','名称','编码','类型','数据域','分层','状态','修订','构建状态','已发布版本','操作'],M.pages(rows).map(function(r){return ['<input type="checkbox" data-m-batch="'+r.id+'" aria-label="选择'+e(r.name)+'"'+(M.batch.indexOf(r.id)>=0?' checked':'')+(r.type==='维度'?' disabled':'')+'>',M.btn(r.name,'model-open',r.id),e(r.code),e(r.type),e(r.domain),e(r.layer),e(r.state),'r'+r.revision,e(r.build),e(r.release),M.btn('打开','model-open',r.id)+M.btn('关系','model-relations',r.id)+M.btn('版本记录','model-versions',r.id)+M.btn('删除','model-remove',r.id,false,true)];}))+M.pager(rows.length))+window.DTS_MODEL_DELIVERY_UI.catalogResults(rows);
   };
   M.modelEditor=function(){
     var r=M.model,readonly=!M.modelPermission(),f=M.field;
@@ -68,7 +68,6 @@
   M.actions['model-versions']=function(id){var r=d.models.find(function(x){return x.id===id;})||M.model;ui.drawer('模型版本记录',M.table(['设计修订','状态','构建','发布','操作'],[['r'+r.revision,e(r.state),e(r.build),e(r.release),M.btn('打开当前设计','model-current',id)],['r'+Math.max(0,r.revision-1),'历史设计示例','未提供真实证据','未提供真实证据',M.btn('只读查看','model-history',id)]])+M.note);};
   M.actions['model-current']=function(id){ui.closeDrawer();delete M.modelDrafts[id];M.openModel(id);};
   M.actions['model-history']=function(id){ui.closeDrawer();M.openModel(id);M.historical=true;M.model=JSON.parse(JSON.stringify(M.model));M.model.revision=Math.max(0,M.model.revision-1);M.workbench();};
-  M.actions['model-archive']=function(id){if(!window.confirm('归档后模型只读，确认归档此本地示例？'))return;var r=d.models.find(function(x){return x.id===id;});r.state='已归档';delete M.modelDrafts[id];M.tabs=M.tabs.filter(function(x){return x!==id;});M.active='directory';M.model=null;M.syncDirty();M.workbench();};
   M.actions['model-remove']=function(id){var r=d.models.find(function(x){return x.id===id;});if(r.state!=='草稿')return;if(window.DTS_MODEL_FLOW.bindingRows().some(function(x){return x.modelId===id;}))return ui.drawer('模型存在引用','<p>示例模型存在标准映射引用，删除被阻止。请先处理引用关系。</p>');if(!window.confirm('确认删除本地草稿？'))return;d.models=d.models.filter(function(x){return x.id!==id;});delete M.modelDrafts[id];M.tabs=M.tabs.filter(function(x){return x!==id;});M.syncDirty();M.workbench();};
   M.actions['model-sharing']=function(){M.dialog('编辑共享',M.field('scope','共享范围',['本部门','指定用户'],'select',{value:'本部门'})+M.field('users','指定用户','示例协作者')+M.field('permission','权限',['只读','编辑'],'select',{value:'只读'}),function(){ui.closeDrawer();ui.toast('已保存本地共享范围示例；未授予实际权限');});};
   M.actions['dimension-record']=function(){M.dialog('维度成员',M.field('code','成员编码','DEMO_01','text',{required:true})+M.field('name','成员名称','项目编码成员','text',{required:true}),function(v){if(!/^[A-Za-z0-9_]+$/.test(v.code))return M.error('成员编码请使用稳定的字母、数字或下划线');ui.closeDrawer();ui.toast('维度成员已更新（本地示例）');});};

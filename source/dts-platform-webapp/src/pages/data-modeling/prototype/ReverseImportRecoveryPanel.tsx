@@ -54,22 +54,19 @@ export function ReverseImportRecoveryPanel({
 		}
 	}
 	return (
-		<section className="dmx-reverse-readiness" aria-label="重新导入已删除模型">
-			<strong>重新导入已删除模型</strong>
+		<section className="dmx-reverse-readiness" aria-label="删除模型后重新导入">
+			<strong>删除模型后重新导入</strong>
 			<Button
 				disabled={disabled || busy}
 				onClick={() => void check()}
-				title="检查并释放旧批次的导入关联，保留历史记录和已有数据表"
+				title="删除本次导入范围的模型及其任务、运行和发布记录，保留数仓物理表和数据"
 			>
 				{busy ? "处理中…" : "检查重新导入条件"}
 			</Button>
 			{message ? <p role="alert">{message}</p> : null}
 			{prepared ? (
 				<>
-					<p>
-						已删除模型 {prepared.scope.items.length} 个，需要取消的旧构建批次 {prepared.candidates.length} 个
-						{prepared.retiring ? `，已通过试算或已发布的旧批次 ${prepared.retiring} 个将标为已过期` : ""}。
-					</p>
+					<p>将永久删除 {prepared.scope.items.length} 个模型及其关联记录，数仓物理表和数据保留。</p>
 					{prepared.blockers.length ? (
 						<ul>
 							{prepared.blockers.map((blocker) => (
@@ -85,7 +82,7 @@ export function ReverseImportRecoveryPanel({
 									disabled={disabled || busy}
 									onChange={(event) => setConfirmed(event.target.checked)}
 								/>
-								确认重新导入上述已删除模型
+								确认永久删除上述模型及其任务、运行和发布记录，数仓物理表和数据保留
 							</label>
 							<Button disabled={disabled || busy || !confirmed} onClick={() => void recover()}>
 								准备重新导入

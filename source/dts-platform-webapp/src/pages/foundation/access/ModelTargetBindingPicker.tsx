@@ -16,7 +16,7 @@ import { type ModelFieldLabels, modelFieldLabels } from "./shared/modelTargetFil
 function bindingFailure(error: unknown): string {
 	const body = isAxiosError(error) ? error.response?.data : undefined;
 	const code = body?.errorCode || body?.error || body?.code;
-	if (code === "MODEL_INGESTION_TARGET_ARCHIVED") return "该模型已归档，请改选当前可用的模型表";
+	if (code === "MODEL_SPEC_NOT_FOUND") return "该模型已删除或不可读取，请改选当前可用的模型表";
 	if (code === "MODEL_INGESTION_TARGET_NOT_MATERIALIZED")
 		return "该模型还没有可用的贴源表构建记录，请先在数据建模中构建贴源表，并确认执行环境";
 	if (code === "MODEL_INGESTION_TARGET_FORBIDDEN") return "只能关联本部门的模型表；院级数据角色可以关联全部模型表";
@@ -98,11 +98,8 @@ export function ModelTargetBindingPicker({
 		}
 	};
 	const boundModel = models.find((model) => model.id === boundModelId);
-	const archivedBinding = boundModel?.status === "ARCHIVED";
 	const missingBinding = Boolean(binding && listState === "ready" && !boundModel);
-	const newerDefinition = Boolean(
-		binding && boundModel && !archivedBinding && boundModel.revision > binding.modelRevision,
-	);
+	const newerDefinition = Boolean(binding && boundModel && boundModel.revision > binding.modelRevision);
 	const bindingDescription = binding
 		? [
 				newerDefinition
@@ -113,12 +110,12 @@ export function ModelTargetBindingPicker({
 				.filter(Boolean)
 				.join(" ") || undefined
 		: undefined;
-	// Saving waits until an archived binding is rebound or dropped; the wizard reads this flag.
+	// The existing wizard validation flag also prevents saving a binding whose model has been deleted.
 	useEffect(() => {
 		if (listState !== "ready") return;
-		if (Boolean(form.getFieldValue("modelTargetArchived")) !== archivedBinding)
-			form.setFieldsValue({ modelTargetArchived: archivedBinding });
-	}, [form, listState, archivedBinding]);
+		if (Boolean(form.getFieldValue("modelTargetArchived")) !== missingBinding)
+			form.setFieldsValue({ modelTargetArchived: missingBinding });
+	}, [form, listState, missingBinding]);
 	const clearBinding = () => {
 		request.current++;
 		setBusy(false);
@@ -126,7 +123,7 @@ export function ModelTargetBindingPicker({
 		form.setFieldsValue({ modelTarget: undefined, modelTargetArchived: false });
 		onLabelsChange?.({});
 	};
-	const available = models.filter((model) => model.status !== "ARCHIVED");
+	const available = models;
 	const names = new Map<string, number>();
 	for (const model of available) names.set(model.name, (names.get(model.name) || 0) + 1);
 	const baseOptions = available.map((model) => ({
@@ -140,12 +137,10 @@ export function ModelTargetBindingPicker({
 		...option,
 		label: (labels.get(option.label) || 0) > 1 ? `${option.label} · 标识 ${option.value}` : option.label,
 	}));
-	if (binding && (archivedBinding || !boundModel)) {
+	if (binding && !boundModel) {
 		options.push({
 			value: binding.modelSpecId,
-			label: archivedBinding
-				? `${boundModel.name} · r${binding.modelRevision} · 已归档（当前绑定）`
-				: `${binding.schemaName}.${binding.tableName} · r${binding.modelRevision} · 当前绑定（模型信息${listState === "loading" ? "读取中" : "不可读取"}）`,
+			label: `${binding.schemaName}.${binding.tableName} · r${binding.modelRevision} · 当前绑定（模型信息${listState === "loading" ? "读取中" : "不可读取"}）`,
 			disabled: true,
 		});
 	}
@@ -184,17 +179,11 @@ export function ModelTargetBindingPicker({
 				/>
 			) : null}
 			{failure ? <Alert type="error" message={failure} /> : null}
-			{archivedBinding || missingBinding ? (
+			{missingBinding ? (
 				<Alert
 					type="warning"
 					showIcon
-					message={
-						archivedBinding
-							? compact
-								? "当前关联的模型已归档，请改选其他模型表，或把写入目标改为“新建目标表”；改好之前不能保存"
-								: "当前关联的模型已归档，请改选其他模型表，或清除关联后写入新表；改好之前不能保存"
-							: "当前绑定的模型不在可见列表中，可能已不可用或权限发生变化；原绑定已保留，请核对权限或选择其他模型"
-					}
+					message="当前绑定的模型已删除或不在可见范围内，请核对权限、选择其他模型或清除绑定后保存"
 				/>
 			) : null}
 			{binding ? (

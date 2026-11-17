@@ -34,8 +34,7 @@ export async function modelCreateDraftQuery(
 			source.modelType !== "SOURCE" ||
 			source.layer !== "ODS" ||
 			source.revision !== Number(revision) ||
-			source.checksum !== checksum ||
-			source.status === "ARCHIVED"
+			source.checksum !== checksum
 		) {
 			throw new Error("所选来源不是可引用的贴源模型修订，请重新核对来源版本。");
 		}

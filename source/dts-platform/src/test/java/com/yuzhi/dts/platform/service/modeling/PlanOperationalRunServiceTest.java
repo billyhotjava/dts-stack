@@ -144,6 +144,22 @@ class PlanOperationalRunServiceTest {
     }
 
     @Test
+    void deletedBindingIsRejectedBeforeLoadingTheTargetOrPreparingAnyWork() {
+        Fixture fixture=fixture();
+        var config=(DbtConfigService) org.springframework.test.util.ReflectionTestUtils.getField(fixture.service,"dbtConfig");
+        org.mockito.Mockito.reset(config);
+        when(fixture.runs.tenantForBinding(BINDING_ID)).thenThrow(new PlanExecutionException(
+            "MODEL_PLAN_BINDING_NOT_FOUND","Plan task was deleted",PlanExecutionException.Kind.NOT_FOUND));
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->fixture.service.openScheduled(
+            BINDING_ID,"scheduled__deleted",NOW,DEPLOYMENT_CHECKSUM))
+            .isInstanceOfSatisfying(PlanExecutionException.class,failure->{
+                assertThat(failure.code()).isEqualTo("MODEL_PLAN_BINDING_NOT_FOUND");
+                assertThat(failure.kind()).isEqualTo(PlanExecutionException.Kind.NOT_FOUND);
+            });
+        org.mockito.Mockito.verifyNoInteractions(config,fixture.scoped,fixture.tokens,fixture.airflow);
+    }
+
+    @Test
     void scheduledOpenPreparesDurableRunWithoutTriggeringAirflow() {
         Fixture fixture = fixture();
         Instant logicalDate =

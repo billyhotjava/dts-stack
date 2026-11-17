@@ -74,7 +74,7 @@ public class WarehouseLayerRepository {
 
     public long countActiveModelReferences(String code) {
         Long count = jdbcTemplate.queryForObject(
-            "select count(*) from modeling_model_spec where warehouse_layer_code = ? and status <> 'ARCHIVED'",
+            "select count(*) from modeling_model_spec where warehouse_layer_code = ?",
             Long.class,
             code
         );

@@ -114,7 +114,6 @@ class ModelImportReimportQueriesDbTest {
         UUID externalPlan = UUID.randomUUID();
         UUID otherPlan = model(TENANT, externalPlan, "other-plan", ModelStatus.DRAFT, 2, dependency);
         model("another-tenant", plan, "foreign", ModelStatus.PUBLISHED, 2, dependency);
-        model(TENANT, plan, "archived", ModelStatus.ARCHIVED, 2, dependency);
         model(TENANT, plan, "legacy", ModelStatus.DRAFT, 1, dependency);
         model(TENANT, plan, "unrelated", ModelStatus.DRAFT, 2, "[]");
         model(TENANT, plan, "empty", ModelStatus.DRAFT, 2, null);

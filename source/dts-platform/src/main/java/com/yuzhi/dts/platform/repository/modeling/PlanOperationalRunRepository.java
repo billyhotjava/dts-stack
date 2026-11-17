@@ -1372,7 +1372,7 @@ public class PlanOperationalRunRepository {
                    e.implementation_checksum,e.dbt_unique_id
               from modeling_execution_binding_entry_snapshot e
               join modeling_model_spec s on s.tenant_id=e.tenant_id and s.id=e.model_spec_id
-               and s.plan_id=? and s.status<>'ARCHIVED'
+               and s.plan_id=?
              where e.tenant_id=? and e.binding_id=?
              order by e.model_spec_id
             """,

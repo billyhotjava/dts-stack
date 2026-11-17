@@ -106,117 +106,6 @@ public class ModelSpecRepository {
             """.formatted(pairs), ModelSpecRepository::mapStored, args.toArray());
     }
 
-    /** Stamps a model and its implementation as retired by an import reset; returns 0 when already retired. */
-    public int markImportReset(String tenantId, UUID modelSpecId, UUID importResetId) {
-        int models = jdbcTemplate.update(
-            "update modeling_model_spec set import_reset_id = ? where tenant_id = ? and id = ? and import_reset_id is null",
-            importResetId,
-            tenantId,
-            modelSpecId
-        );
-        if (models == 0) return 0;
-        jdbcTemplate.update(
-            "update modeling_model_implementation set import_reset_id = ? where tenant_id = ? and model_spec_id = ? and import_reset_id is null",
-            importResetId,
-            tenantId,
-            modelSpecId
-        );
-        return models;
-    }
-
-    public boolean hasActiveModelReferences(String tenantId, UUID modelSpecId) {
-        Boolean referenced = jdbcTemplate.queryForObject(
-            """
-            select exists (
-                select 1
-                  from modeling_model_spec candidate
-                 where candidate.tenant_id = ?
-                   and candidate.id <> ?
-                   and candidate.contract_version = 2
-                   and candidate.status <> 'ARCHIVED'
-                   and (
-                       exists (
-                           select 1
-                             from jsonb_array_elements(coalesce(candidate.depends_on, '[]'::jsonb)) dependency
-                            where dependency ->> 'modelSpecId' = ?
-                       )
-                       or exists (
-                           select 1
-                             from jsonb_array_elements(coalesce(candidate.dimension_refs, '[]'::jsonb)) dimension_ref
-                            where dimension_ref ->> 'modelSpecId' = ?
-                       )
-                   )
-            )
-            """,
-            Boolean.class,
-            tenantId,
-            modelSpecId,
-            modelSpecId.toString(),
-            modelSpecId.toString()
-        );
-        return Boolean.TRUE.equals(referenced);
-    }
-
-    /**
-     * A model's release is still live when its latest release was not rolled back (a later draft revision keeps the
-     * published one running). Archiving such a model leaves a publication nobody can roll back.
-     */
-    public boolean hasLiveRelease(String tenantId, UUID modelSpecId) {
-        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-            """
-            select exists (
-                select 1
-                  from (
-                        select event.event_type, event.status
-                          from modeling_model_lifecycle_event event
-                         where event.tenant_id = ? and event.model_spec_id = ?
-                           and event.event_type in ('RELEASE', 'ROLLBACK')
-                         order by event.created_date desc, event.id desc
-                         limit 1
-                  ) latest
-                 where latest.event_type = 'RELEASE' and latest.status = 'PUBLISHED'
-            )
-            """,
-            Boolean.class,
-            tenantId,
-            modelSpecId
-        ));
-    }
-
-    /**
-     * Deployment entries are immutable history, so only a task that can still run the model blocks archiving: one that
-     * is not confirmed paused (an unobserved pause state counts as running), or one with an unfinished run or dispatch.
-     */
-    public boolean hasEffectiveSchedule(String tenantId, UUID modelSpecId) {
-        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-            """
-            select exists (
-                select 1
-                  from modeling_plan_execution_binding_entry entry
-                  join modeling_plan_execution_binding binding
-                    on binding.tenant_id = entry.tenant_id and binding.id = entry.binding_id
-                 where entry.tenant_id = ? and entry.model_spec_id = ?
-                   and (
-                        binding.airflow_paused is distinct from true
-                        or exists (
-                            select 1 from modeling_pipeline_run run
-                             where run.tenant_id = binding.tenant_id and run.execution_binding_id = binding.id
-                               and run.run_purpose = 'OPERATIONAL_RUN' and run.operational_active_claim_key is not null
-                        )
-                        or exists (
-                            select 1 from modeling_operational_run_dispatch dispatch
-                             where dispatch.tenant_id = binding.tenant_id and dispatch.binding_id = binding.id
-                               and dispatch.status not in ('COMPLETED', 'FAILED', 'BLOCKED')
-                        )
-                   )
-            )
-            """,
-            Boolean.class,
-            tenantId,
-            modelSpecId
-        ));
-    }
-
     /** Saved implementation drafts may be rebound; executed or candidate-bound models may not. */
     public boolean hasDomainCorrectionEvidence(String tenantId, UUID modelSpecId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
@@ -256,34 +145,6 @@ public class ModelSpecRepository {
             modelSpecId
         );
         return Boolean.TRUE.equals(exists);
-    }
-
-    /** An independently published definition retains its canonical history even without executable evidence. */
-    public boolean hasDefinitionRestoreHistory(String tenantId, UUID modelSpecId) {
-        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-            "select exists (select 1 from modeling_model_definition_restore where tenant_id=? and model_spec_id=?)",
-            Boolean.class, tenantId, modelSpecId));
-    }
-
-    public boolean hasDefinitionPublicationHistory(String tenantId, UUID modelSpecId) {
-        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
-            select exists (select 1 from modeling_model_definition_event where tenant_id = ? and model_spec_id = ?)
-            """,Boolean.class,tenantId,modelSpecId));
-    }
-
-    public boolean hasSelectableDefinitionPublications(String tenantId, UUID modelSpecId) {
-        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
-            select exists (
-                select 1 from modeling_model_definition_event publication
-                 where publication.tenant_id = ? and publication.model_spec_id = ? and publication.action = 'PUBLISH'
-                   and not exists (
-                       select 1 from modeling_model_definition_event withdrawal
-                        where withdrawal.tenant_id = publication.tenant_id
-                          and withdrawal.model_spec_id = publication.model_spec_id
-                          and withdrawal.publication_id = publication.id and withdrawal.action = 'WITHDRAW'
-                   )
-            )
-            """,Boolean.class,tenantId,modelSpecId));
     }
 
     public Optional<ReclassificationReplay> findReclassificationReplay(
@@ -821,7 +682,7 @@ public class ModelSpecRepository {
                    status = ?, current_checksum = ?, revision = ?, version = version + 1, last_modified_date = ?
              where tenant_id = ? and id = ? and contract_version = 2
                and revision = ? and current_checksum = ?
-            """ + (definitionOnly ? " and status <> 'ARCHIVED'" : " and status = 'DRAFT'"),
+            """ + (definitionOnly ? "" : " and status = 'DRAFT'"),
             replacement.domainId(),
             replacement.layer().name(),
             replacement.warehouseLayerCode(),
@@ -1092,48 +953,20 @@ public class ModelSpecRepository {
         );
     }
 
-    /**
-     * Permanently removes one unpublished draft and its disposable authoring state.
-     *
-     * <p>Committed implementations, lifecycle evidence, materialization records and serving
-     * projections are intentionally not deleted. Their foreign keys fail this statement so the
-     * caller can direct the user to archive the model instead.
-     */
+    public java.util.Set<UUID> existingIds(String tenantId, java.util.Collection<UUID> ids) {
+        return new java.util.HashSet<>(jdbcTemplate.query(
+            "select id from modeling_model_spec where tenant_id=? and id=any(?::uuid[])",
+            (row,n)->row.getObject(1,UUID.class),tenantId,(Object)ids.stream().map(UUID::toString).toArray(String[]::new)));
+    }
+
+    /** Admission is checked under plan/model locks; Airflow and other services act only after commit. */
     public boolean deleteDraft(String tenantId, UUID modelSpecId, int expectedRevision, String expectedChecksum) {
-        Integer deleted = jdbcTemplate.queryForObject(
-            """
-            with candidate as (
-                select id
-                  from modeling_model_spec
-                 where tenant_id = ? and id = ? and contract_version = 2
-                   and status = 'DRAFT' and revision = ? and current_checksum = ?
-                 for update
-            ), deleted_authoring_drafts as (
-                delete from modeling_dbt_implementation_draft draft
-                 using candidate
-                 where draft.tenant_id = ? and draft.model_spec_id = candidate.id
-                   and draft.status in ('DRAFT', 'VALIDATED')
-            ), deleted_revisions as (
-                delete from modeling_model_spec_revision revision
-                 using candidate
-                 where revision.tenant_id = ? and revision.model_spec_id = candidate.id
-            ), deleted_head as (
-                delete from modeling_model_spec model
-                 using candidate
-                 where model.id = candidate.id
-                 returning 1
-            )
-            select count(*) from deleted_head
-            """,
-            Integer.class,
-            tenantId,
-            modelSpecId,
-            expectedRevision,
-            expectedChecksum,
-            tenantId,
-            tenantId
-        );
-        return deleted != null && deleted == 1;
+        var matching=jdbcTemplate.query("""
+            select id from modeling_model_spec where tenant_id=? and id=? and revision=? and current_checksum=? for update
+            """,(row,n) -> row.getObject(1,UUID.class),tenantId,modelSpecId,expectedRevision,expectedChecksum);
+        if (matching.isEmpty()) return false;
+        jdbcTemplate.queryForObject("select modeling_delete_models(?,array[?]::uuid[])::text",String.class,tenantId,modelSpecId);
+        return true;
     }
 
     public boolean hasCompiledArtifact(String tenantId, UUID modelSpecId, int revision, String artifactType) {
@@ -1349,7 +1182,6 @@ public class ModelSpecRepository {
                    and coalesce(data_mart_id, '00000000-0000-0000-0000-000000000000'::uuid)
                        = coalesce(?::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
                    and coalesce(variant_code, 'DEFAULT') = coalesce(?, 'DEFAULT')
-                   and status <> 'ARCHIVED'
                    and (?::uuid is null or id <> ?::uuid)
                  order by created_date, id
                  limit 1

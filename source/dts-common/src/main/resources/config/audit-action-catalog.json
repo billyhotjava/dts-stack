@@ -1558,6 +1558,12 @@
               "supportsFlow": false
             },
             {
+              "code": "MODELING_MODEL_SPEC_DELETE",
+              "display": "删除模型及关联记录",
+              "phases": ["SUCCESS"],
+              "supportsFlow": false
+            },
+            {
               "code": "MODELING_MODEL_SPEC_DELETE_DRAFT",
               "display": "删除模型草稿",
               "phases": [

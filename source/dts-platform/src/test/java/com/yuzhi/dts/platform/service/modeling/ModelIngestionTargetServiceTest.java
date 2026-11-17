@@ -85,26 +85,6 @@ class ModelIngestionTargetServiceTest {
         verifyNoInteractions(candidates, snapshots);
     }
 
-    @Test
-    void bindingAnArchivedModelNamesTheArchiveInsteadOfAPermissionProblem() {
-        var access = mock(ModelSpecPlanWriteAccessPort.class);
-        var candidates = mock(ModelReleaseCandidateRepository.class);
-        var snapshots = mock(ModelSpecReader.class);
-        var model = mock(ModelSpecContract.ModelSpecView.class);
-        var id = UUID.randomUUID();
-        when(access.ingestionBindable("tenant", List.of(id), "writer")).thenReturn(java.util.Set.of(id));
-        when(snapshots.get("tenant", id)).thenReturn(model);
-        when(model.status()).thenReturn(ModelSpecContract.ModelStatus.ARCHIVED);
-        var service = new ModelIngestionTargetService(mock(ModelSpecApplicationService.class), mock(ModelLifecycleRepository.class), candidates,
-            mock(CandidatePublicationEvidenceRepository.class), mock(ModelExecutionTargetCatalogResolver.class), access);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "snapshots", snapshots);
-        assertThatThrownBy(() -> service.resolveForUser("tenant", "writer", id, "dev"))
-            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, error -> {
-                assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_ARCHIVED");
-                assertThat(error.getMessage()).contains("已归档");
-            });
-        verifyNoInteractions(candidates);
-    }
 
     @Test
     void listsOnlyTheSourceModelsTheActorMayBindAndKeepsArchivedOnesForDisplay() {
@@ -162,18 +142,6 @@ class ModelIngestionTargetServiceTest {
                 error -> assertThat(error.kind()).isEqualTo(ModelReleaseCandidateException.Kind.CONFLICT));
     }
 
-    @Test
-    void executionRejectsAnArchivedModelEvenWhenAllSavedBindingPinsStillMatch() {
-        var fixture = new BoundTargetFixture();
-        assertThat(fixture.service.validateForExecution("tenant", fixture.binding)).isEqualTo(fixture.binding);
-        when(fixture.model.status()).thenReturn(ModelSpecContract.ModelStatus.ARCHIVED);
-        clearInvocations(fixture.candidates);
-
-        assertThatThrownBy(() -> fixture.service.validateForExecution("tenant", fixture.binding))
-            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
-                error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_ARCHIVED"));
-        verifyNoInteractions(fixture.candidates);
-    }
 
     /** The physical table and model pins are unchanged; only a later release identity differs. */
     private static final class BoundTargetFixture {

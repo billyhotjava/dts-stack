@@ -282,9 +282,6 @@ public class ModelSpecImportApplyPreflightService {
             if (current != null && !Objects.equals(current.maintainedBy(), ModelImportMaintenanceExpectation.expected(candidate))) {
                 throw stale("预览之后模型的维护方式有变化，请重新预览");
             }
-            if (current != null && "ARCHIVED".equals(current.currentModelStatus())) {
-                throw conflict("MODEL_IMPORT_MODEL_ARCHIVED", "模型已删除或归档，请重置导入记录后重新预览。");
-            }
             if (retrySource != null && !activeClosure.contains(uniqueId)) {
                 requireRetryDependencyFacts(planId, retryResults.get(uniqueId), current);
                 continue;

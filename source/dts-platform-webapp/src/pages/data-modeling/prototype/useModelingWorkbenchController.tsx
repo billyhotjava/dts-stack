@@ -636,7 +636,7 @@ export function useModelingWorkbenchController() {
 			params.delete("step");
 		});
 	};
-	const { goToGraph, removeModel, archiveModel, goToDimensionGraph, cloneDimension, removeDimension } =
+	const { goToGraph, removeModel, goToDimensionGraph, cloneDimension, removeDimension } =
 		useCatalogActions({
 			canMaintain,
 			confirmDiscard,
@@ -717,7 +717,6 @@ export function useModelingWorkbenchController() {
 		contextReady,
 		canMaintain,
 		materializationRefreshKey,
-		archiveModel,
 		cloneDimension,
 		chooseDimension,
 		chooseModel,

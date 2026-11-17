@@ -2014,7 +2014,7 @@ public class ModelMaterializationBuildRepository
                        and revision.revision = ?
                        and revision.content_checksum = ?
                      where s.tenant_id = ? and s.id = ?
-                       and s.contract_version = 2 and revision.contract_version=2 and s.status<>'ARCHIVED'
+                       and s.contract_version = 2 and revision.contract_version=2
                        and s.plan_id=?
                        and exists (
                            select 1

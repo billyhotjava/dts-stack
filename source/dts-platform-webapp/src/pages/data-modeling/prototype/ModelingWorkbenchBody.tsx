@@ -54,7 +54,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		contextReady,
 		canMaintain,
 		materializationRefreshKey,
-		archiveModel,
 		cloneDimension,
 		chooseDimension,
 		chooseModel,
@@ -189,7 +188,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					key="model-list"
 					refreshKey={materializationRefreshKey}
 					models={listContext.models}
-					onArchiveModel={(item) => void archiveModel(item)}
 					onCloneDimension={(item) => void cloneDimension(item)}
 					onChooseDimension={chooseDimension}
 					onChooseModel={(item) => void chooseModel(item)}
