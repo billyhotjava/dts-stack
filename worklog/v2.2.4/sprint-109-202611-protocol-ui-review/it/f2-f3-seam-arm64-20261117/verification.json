@@ -1,0 +1,181 @@
+{
+  "verifiedAt": "2026-11-17T05:34:32.133823+00:00",
+  "hostArch": "aarch64",
+  "branch": "v2.2.4",
+  "sourceCommit": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+  "worktreeClean": true,
+  "buildTimestamp": "20261117132314",
+  "buildManifest": "/opt/prod/s10/v2.2.4/builds/legacy-dist/build-manifest-20261117132314.conf",
+  "buildManifestSha256": "a00f698e7770e846bfeb13d5d7a21926bec80a38f98d49151be3f0a74f3a008e",
+  "imgversionSha256": "8bee06f80137e55e58746828b6d9c5e925315c82298455dfb8ef1697f7e530ef",
+  "images": [
+    {
+      "configKey": "IMAGE_DTS_ADMIN",
+      "tag": "dts-admin:1.0.0",
+      "imageId": "sha256:cb4d4887e21748fd5810e788630e12430c2e38cae4dfe0231cf91d8a31441169",
+      "shortId": "cb4d4887e217",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:26:02.244012187Z",
+      "sizeBytes": 591694420,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_DTS_PLATFORM",
+      "tag": "dts-platform:1.0.0",
+      "imageId": "sha256:f1e169fb4d6eef36b789a766aa9fe51fb4e903676400f13d650a0ff66b236bcf",
+      "shortId": "f1e169fb4d6e",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:26:46.325949529Z",
+      "sizeBytes": 893434299,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_DTS_INGESTION",
+      "tag": "dts-ingestion:1.0.0",
+      "imageId": "sha256:91881b21b665fb97c9e514013f6b935024c38786c4cb8127634c2154b8b15d99",
+      "shortId": "91881b21b665",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:27:12.192550995Z",
+      "sizeBytes": 485187950,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_DTS_DATASERVICE",
+      "tag": "dts-dataservice:1.0.0",
+      "imageId": "sha256:d4a76635201ac23e8985ef3bc1be047688ecc24f27e3363d51507ad5e5ef1c18",
+      "shortId": "d4a76635201a",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:27:36.510914977Z",
+      "sizeBytes": 376014668,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_DTS_ANALYTICS",
+      "tag": "dts-analytics:1.0.0",
+      "imageId": "sha256:281827df554cf659cc6651538bfb87c8314e65ebb5e9f9d620118a75031fbd53",
+      "shortId": "281827df554c",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:28:03.843133582Z",
+      "sizeBytes": 492383436,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_DTS_ADMIN_WEBAPP",
+      "tag": "dts-admin-webapp:1.0.0",
+      "imageId": "sha256:e4bbf6e4ec98e538a3ee1345daf14eaccfedacd337b96d2e667994cef1b36a2f",
+      "shortId": "e4bbf6e4ec98",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:28:26.712603151Z",
+      "sizeBytes": 49043658,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_DTS_PLATFORM_WEBAPP",
+      "tag": "dts-platform-webapp:1.0.0",
+      "imageId": "sha256:b5922c3b7eaf2ff2ca119c1f9bcd2c3a305b2f5e94cd7f1f445441daa14c7040",
+      "shortId": "b5922c3b7eaf",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:31:26.351477125Z",
+      "sizeBytes": 97967194,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_AIRFLOW",
+      "tag": "dts-airflow-om:2.9.3-om",
+      "imageId": "sha256:d9fbb1ba1635de1c3a11b1c8c63e31b42a2f425714148a0d4e6ff3d23e5e2b6c",
+      "shortId": "d9fbb1ba1635",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:31:27.218286188Z",
+      "sizeBytes": 1609480104,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": "en_core_web_md-3.7.1-py3-none-any.whl@sha256:6a0f857a2b4d219c6fa17d455f82430b365bf53171a2d919b9376e5dc9be032e",
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_DBT",
+      "tag": "dts-dbt:1.10.0",
+      "imageId": "sha256:beef0a3694214f19555e6aa42c8cbd7be8f08525e7286385ba94feeab805c803",
+      "shortId": "beef0a369421",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:31:27.619962777Z",
+      "sizeBytes": 261152716,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": null,
+      "runtimeContract": null
+    },
+    {
+      "configKey": "IMAGE_ADDAX",
+      "tag": "dts-addax:6.0.8",
+      "imageId": "sha256:8e8c94da0f4c8eea1d2e5faabcfcaeda59e98da2db205b37f466fed6b233b288",
+      "shortId": "8e8c94da0f4c",
+      "architecture": "arm64",
+      "created": "2026-11-17T05:31:37.721521557Z",
+      "sizeBytes": 1128796792,
+      "revision": "3dd535b48f80c9cd8cba9e5b46bb1763ea97a759",
+      "buildTimestamp": "20261117132314",
+      "offlineDeps": "addax-6.0.8.tar.gz@sha256:52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd54775",
+      "runtimeContract": "1"
+    }
+  ],
+  "preBuildRollbackImageIds": {
+    "dts-admin:1.0.0": "sha256:0407ed1bfefee531d4ca4b935d677eea6f7d38bca45aa8accc4241beb01f2981",
+    "dts-platform:1.0.0": "sha256:17dd4715a3b6e5f8f0ba9e1534c96d3c1525edcceb7beceb7680f032ea7a39d7",
+    "dts-ingestion:1.0.0": "sha256:7de8623588176a8858e81cbcf17cd154b319f06ecea0cc94474b2234f6a47892",
+    "dts-dataservice:1.0.0": "sha256:65d31a43b581507f44d86dafbba58e2ebd173ad7b8663145801450d8e07849c8",
+    "dts-analytics:1.0.0": "sha256:20ed250a42193aca5bac787426c5a7c7e9b9f1720a1aa53fc098d76e2007b864",
+    "dts-admin-webapp:1.0.0": "sha256:f6b46a5e7f90747ca3f4597d17f554b6d9e028e77f2a4a36ee8a39c9944917ec",
+    "dts-platform-webapp:1.0.0": "sha256:15eaceb15ed10ca1f035260b93e9f331ec555a25f56e71b4daecb4fa82c3dedf",
+    "dts-airflow-om:2.9.3-om": "sha256:1d51a9ab1587575c770d8f1f24342b52c688f4ac6faee256e34153acb0d58edf",
+    "dts-dbt:1.10.0": "sha256:714325b433ac5e5c4a0f36f63892d90e299bee0e3fb962e9169a0b067be5520c",
+    "dts-addax:6.0.8": "sha256:b72e00a9208867b104ab873619a19418e13a88c9ecec89289b59e276e356322f"
+  },
+  "artifactBytecodeChecks": {
+    "dtsIngestionJarSha256": "9948f87d38edd006f624983a5555baddebbc158bcd35dbd2f69f35e9ad2acb6e",
+    "dtsPlatformJarSha256": "6ceaea326bb03248539f7add34446b3e39bcbab1082c3a2fa1b7440767a9d23b",
+    "apiLandingTaskIdPresent": true,
+    "sourceManagedFactsResolutionPresent": true,
+    "callerHeaderForwardingAndMultiTableGuardPresent": true,
+    "previewPollingSingleAuditAndThrottlePresent": true,
+    "liquibaseConcurrentIndexRecoveryCount": 6
+  },
+  "runtimePackage": {
+    "path": "/tmp/dts-runtime-3dd535b48.tar.gz",
+    "sizeBytes": 101584003,
+    "sha256": "4d1841b3cfe6fcf7f155282640b7c547ec582e479da2a559f218987add84fbfb",
+    "includesImageTars": false,
+    "releaseManifestSha256": null
+  },
+  "upgradePlanPreview": {
+    "reportHtml": "/tmp/dts-upgrade-plan-3dd535b48/report.html",
+    "riskList": "",
+    "summaryExcerpt": "# DTS Upgrade Lite Summary\n\n- timestamp: 20261117-133425\n- action: plan\n- target: /data/dts-stack\n- source: /tmp/dts-release-review-3dd535b48/dts-stack\n- checksums: skipped (assumed preloaded)\n- mode: legacy\n- compose file: docker-compose.legacy.yml\n- postgres compatibility: ok (17 -> 17)\n\n## Runtime\n- docker: 18.09.0\n- docker-compose: docker-compose version 1.29.2, build unknown\n\n## Images\n- image tar directory: empty (/tmp/dts-release-review-3dd535b48/images); images assumed preloaded\n\n## Runtime files\n- KEEP_SITE: .dockerignore\n- BACKUP_AND_UPDATE: services/dts-airflow/extra/dts_runtime/dbt_task_factory.py\n- BACKUP_AND_UPDATE: services/dts-airflow/extra/dts_runtime/ingestion_operator.py\n- KEEP_SITE: services/dts-airflow/extra/tests/test_dbt_failure_reporting.py\n- KEEP_SITE: services/dts-airflow/extra/tests/test_dbt_task_factory.py\n- KEEP_SITE: services/dts-airflow/extra/tests/test_ingestion_operator.py"
+  },
+  "deploymentStatus": {
+    "stackDeployed": false,
+    "runningContainersUnchanged": true,
+    "runningContainerCount": 21
+  }
+}
