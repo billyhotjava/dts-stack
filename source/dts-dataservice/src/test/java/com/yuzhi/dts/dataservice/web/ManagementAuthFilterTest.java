@@ -25,14 +25,27 @@ class ManagementAuthFilterTest {
     }
 
     @Test
-    void userWithoutOpAdminIs403() throws Exception {
+    void instituteAdministratorsPassWithoutTheBuiltInOpAdminRole() throws Exception {
+        for (String roles : new String[] { "ROLE_INST_DATA_OWNER", "ROLE_USER, ROLE_INST_LEADER", "ROLE_ADMIN", "inst_data_owner" }) {
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/apps");
+            request.addHeader("X-DTS-User", "xiezm");
+            request.addHeader("X-DTS-Roles", roles);
+            MockFilterChain chain = new MockFilterChain();
+            filter.doFilter(request, new MockHttpServletResponse(), chain);
+            assertThat(chain.getRequest()).as(roles).isNotNull();
+        }
+    }
+
+    @Test
+    void userWithoutInstituteAdminRoleIs403() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/apps");
         request.addHeader("X-DTS-User", "alice");
-        request.addHeader("X-DTS-Roles", "ROLE_USER,ROLE_DEPT_DATA_OWNER");
+        request.addHeader("X-DTS-Roles", "ROLE_USER,ROLE_DEPT_DATA_OWNER,ROLE_DEPT_LEADER,ROLE_EMPLOYEE");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         filter.doFilter(request, response, chain);
         assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentAsString()).contains("所级管理员");
         assertThat(chain.getRequest()).isNull();
     }
 

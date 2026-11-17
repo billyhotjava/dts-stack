@@ -8,7 +8,7 @@ import { actionColumn, CompactTable } from "@/components/table";
 import { useUserRoles } from "@/store/userStore";
 import { writeTextToClipboard } from "@/utils/clipboard";
 import { ExternalAppsPanel } from "./external-apps/ExternalAppsPanel";
-import { hasOpAdminRole } from "./external-apps/labels";
+import { hasInstituteAdminRole } from "./external-apps/labels";
 
 const { Text } = Typography;
 
@@ -29,7 +29,7 @@ const formatDate = (value?: string) => {
 
 export default function Page() {
 	const roles = useUserRoles();
-	const isOpAdmin = useMemo(() => hasOpAdminRole(roles as unknown[]), [roles]);
+	const isInstituteAdmin = useMemo(() => hasInstituteAdminRole(roles as unknown[]), [roles]);
 	const [activeTab, setActiveTab] = useState("mine");
 	const [tokens, setTokens] = useState<TokenInfo[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -150,7 +150,7 @@ export default function Page() {
 							</Card>
 						),
 					},
-					...(isOpAdmin ? [{ key: "external-apps", label: "外部应用", children: <ExternalAppsPanel /> }] : []),
+					...(isInstituteAdmin ? [{ key: "external-apps", label: "外部应用", children: <ExternalAppsPanel /> }] : []),
 				]}
 			/>
 

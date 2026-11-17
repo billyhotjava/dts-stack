@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExternalAppsApiError } from "./externalAppsApi";
-import { hasOpAdminRole } from "./labels";
+import { hasInstituteAdminRole } from "./labels";
 
 const list = vi.fn();
 vi.mock("./externalAppsApi", async (importOriginal) => {
@@ -87,10 +87,12 @@ describe("ExternalAppsPanel (Sprint110 F3/T04)", () => {
 		expect(container.textContent).toContain("还没有外部应用");
 	});
 
-	it("does not offer a retry when the user is not OP_ADMIN", async () => {
-		list.mockRejectedValue(new ExternalAppsApiError("forbidden", "仅运维管理员（OP_ADMIN）可以管理外部应用。"));
+	it("does not offer a retry when the user is not an institute administrator", async () => {
+		list.mockRejectedValue(
+			new ExternalAppsApiError("forbidden", "仅所级管理员（所级数据管理员、所级领导或运维管理员）可以管理外部应用。"),
+		);
 		await render();
-		expect(container.textContent).toContain("OP_ADMIN");
+		expect(container.textContent).toContain("所级管理员");
 		expect(Array.from(container.querySelectorAll("button")).some((b) => isRetry(b))).toBe(false);
 	});
 
@@ -123,11 +125,18 @@ describe("ExternalAppsPanel (Sprint110 F3/T04)", () => {
 	});
 });
 
-describe("hasOpAdminRole", () => {
-	it("accepts the OP_ADMIN role spellings only", () => {
-		expect(hasOpAdminRole(["ROLE_USER", "ROLE_OP_ADMIN"])).toBe(true);
-		expect(hasOpAdminRole(["opadmin"])).toBe(true);
-		expect(hasOpAdminRole(["ROLE_SYS_ADMIN", "ROLE_DEPT_DATA_OWNER"])).toBe(false);
-		expect(hasOpAdminRole([])).toBe(false);
+describe("hasInstituteAdminRole", () => {
+	it("accepts institute-level administrators, not only the built-in opadmin", () => {
+		expect(hasInstituteAdminRole(["ROLE_DEFAULT_ROLES_S10", "ROLE_INST_DATA_OWNER"])).toBe(true);
+		expect(hasInstituteAdminRole(["ROLE_INST_LEADER"])).toBe(true);
+		expect(hasInstituteAdminRole(["ROLE_USER", "ROLE_OP_ADMIN"])).toBe(true);
+		expect(hasInstituteAdminRole(["opadmin"])).toBe(true);
+		expect(hasInstituteAdminRole(["ROLE_ADMIN"])).toBe(true);
+	});
+
+	it("rejects department roles, ordinary staff and the governance triad", () => {
+		expect(hasInstituteAdminRole(["ROLE_DEPT_DATA_OWNER", "ROLE_DEPT_LEADER", "ROLE_EMPLOYEE"])).toBe(false);
+		expect(hasInstituteAdminRole(["ROLE_SYS_ADMIN", "ROLE_AUTH_ADMIN", "ROLE_SECURITY_AUDITOR"])).toBe(false);
+		expect(hasInstituteAdminRole([])).toBe(false);
 	});
 });

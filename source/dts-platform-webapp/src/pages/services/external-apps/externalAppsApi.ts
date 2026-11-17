@@ -122,7 +122,12 @@ export function toExternalAppsError(error: unknown): ExternalAppsApiError {
 		return new ExternalAppsApiError("unauthenticated", "登录已失效，请刷新页面后重新登录。", code, status);
 	}
 	if (status === 403) {
-		return new ExternalAppsApiError("forbidden", "仅运维管理员（OP_ADMIN）可以管理外部应用。", code, status);
+		return new ExternalAppsApiError(
+			"forbidden",
+			"仅所级管理员（所级数据管理员、所级领导或运维管理员）可以管理外部应用。",
+			code,
+			status,
+		);
 	}
 	if (status === 404) {
 		return new ExternalAppsApiError("notFound", message ?? "外部应用不存在或已被删除。", code, status);

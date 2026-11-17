@@ -9,12 +9,18 @@ export function statusTag(status?: string) {
 	return status === "ACTIVE" ? <Tag color="green">启用</Tag> : <Tag>停用</Tag>;
 }
 
-/** Sprint110: the 外部应用 tab is for OP_ADMIN only (same role as platform service tokens). */
-export function hasOpAdminRole(roles: unknown[]): boolean {
+/**
+ * Sprint110: the 外部应用 tab is for institute-level administrators, the same set as platform
+ * INSTITUTE_PRIVILEGED_ROLES and dataservice ManagementAuthFilter, not only the built-in opadmin account.
+ */
+const INSTITUTE_ADMIN_ROLES = new Set(["ADMIN", "OP_ADMIN", "OPADMIN", "INST_DATA_OWNER", "INST_LEADER"]);
+
+export function hasInstituteAdminRole(roles: unknown[]): boolean {
 	return (roles || []).some((role) => {
 		const value = String(role || "")
 			.trim()
-			.toUpperCase();
-		return value === "ROLE_OP_ADMIN" || value === "OPADMIN" || value === "OP_ADMIN";
+			.toUpperCase()
+			.replace(/^ROLE_/, "");
+		return INSTITUTE_ADMIN_ROLES.has(value);
 	});
 }

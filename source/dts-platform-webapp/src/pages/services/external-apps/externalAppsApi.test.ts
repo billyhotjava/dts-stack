@@ -63,7 +63,7 @@ describe("externalAppsApi (Sprint110 F3/T04)", () => {
 		expect(toExternalAppsError(httpError(401)).kind).toBe("unauthenticated");
 		const forbidden = toExternalAppsError(httpError(403, { status: -1, code: "FORBIDDEN" }));
 		expect(forbidden.kind).toBe("forbidden");
-		expect(forbidden.message).toContain("OP_ADMIN");
+		expect(forbidden.message).toContain("所级管理员");
 	});
 
 	it("sends the chosen token lifetime and never caches the token itself", async () => {

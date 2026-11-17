@@ -7,7 +7,7 @@
 | dts-dataservice | 新服务，新镜像 `dts-dataservice:1.0.0`，独立库 `dts_dataservice` |
 | dts-admin | 内部导出接口、审计分类登记（Liquibase `20261116_02`）、接收 dataservice 审计；审计时间改为保留推送方给出的时间 |
 | dts-platform | forward-auth 识别 `/dataservice/api` |
-| dts-platform-webapp | 访问令牌页新增"外部应用"页签（仅运维管理员可见） |
+| dts-platform-webapp | 访问令牌页新增"外部应用"页签（所级管理员可见） |
 | compose | 新增 `dts-dataservice` 服务段；`dts-admin` 新增环境变量和内部接口拦截路由；`dts-pg` 新增建库变量 |
 | .env | 新增 `IMAGE_DTS_DATASERVICE`、`PG_DB/USER/PWD_DATASERVICE`、`DTS_DATASERVICE_TO_ADMIN_TOKEN` |
 
@@ -76,7 +76,7 @@ TS=$(date +%Y%m%d%H%M%S)
 - admin 库 `databasechangelog` 有 `20261116-02-dataservice-audit-catalog`；
 - dataservice 日志出现 `event=mdm_sync_replaced`；首次同步前接口返回 503 属正常；
 - `https://<HOST_API>/openapi/mdm/v1/ping` 返回 200；`https://<HOST_ADMIN_UI>/api/internal/open-mdm/v1/depts` 返回 403；
-- 运维管理员登录后，数据服务中心 → 访问令牌 下能看到"外部应用"页签。
+- 所级管理员（如所级数据管理员）登录后，数据服务中心 → 访问令牌 下能看到"外部应用"页签；部门角色和普通员工看不到。
 
 ## 回滚
 

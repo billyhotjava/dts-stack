@@ -3,7 +3,7 @@
 ## 基本信息
 
 - 容器：`dts-dataservice`，端口 8084，只在 `dts-core` 网络内，不映射宿主机端口；**只运行一个实例**（见 `nfr-budget.md`）。
-- 对外路由：`https://<HOST_API>/openapi/mdm/v1/{depts,users,ping}`；管理路由：`https://<HOST_PLATFORM_UI>/dataservice/api/**`（需登录，运维管理员）。
+- 对外路由：`https://<HOST_API>/openapi/mdm/v1/{depts,users,ping}`；管理路由：`https://<HOST_PLATFORM_UI>/dataservice/api/**`（需登录，所级管理员：所级数据管理员、所级领导或运维管理员）。
 - 数据库：`dts_dataservice`；日志：`/data/dts-stack/logs/dts-dataservice/` 和 `docker logs`。
 - 依赖：只依赖 dts-pg 启动；admin 不可用时继续用最后一份快照，审计留在本地待发送表。
 

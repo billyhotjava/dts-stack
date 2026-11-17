@@ -23,7 +23,7 @@ type LoadState =
 	| { phase: "error"; error: ExternalAppsApiError }
 	| { phase: "ready"; page: PageResult<ExternalAppListItem> };
 
-/** 数据服务中心 → 访问令牌 → 外部应用 (Sprint110 F3/T04). Visible to OP_ADMIN only. */
+/** 数据服务中心 → 访问令牌 → 外部应用 (Sprint110 F3/T04). Visible to institute-level administrators only. */
 export function ExternalAppsPanel() {
 	const [state, setState] = useState<LoadState>({ phase: "loading" });
 	const [keyword, setKeyword] = useState("");

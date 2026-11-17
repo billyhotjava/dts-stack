@@ -22,15 +22,17 @@ import org.springframework.web.util.UrlPathHelper;
  * trusts the identity headers injected by Traefik {@code platform-forward-auth}. The Traefik route
  * clears client-supplied X-DTS-* headers first, and this container publishes no host port.
  *
- * <p>Permission: same as platform internal-service tokens (ROLE_OP_ADMIN). The permission matrix is
- * still coarse read/write/export (D4); this is a known dependency.</p>
+ * <p>Permission: institute-level administrators, the same set as the platform's
+ * {@code AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES} (ADMIN, OP_ADMIN, INST_DATA_OWNER, INST_LEADER), so the
+ * feature is not tied to the built-in opadmin account. The permission matrix is still coarse read/write/export (D4).</p>
  */
 public class ManagementAuthFilter extends OncePerRequestFilter {
 
     static final String USER_HEADER = "X-DTS-User";
     static final String DISPLAY_NAME_HEADER = "X-DTS-Display-Name";
     static final String ROLES_HEADER = "X-DTS-Roles";
-    static final Set<String> MANAGER_ROLES = Set.of("ROLE_OP_ADMIN", "OP_ADMIN", "OPADMIN");
+    /** Role codes without the ROLE_ prefix; keep in line with platform INSTITUTE_PRIVILEGED_ROLES. */
+    static final Set<String> MANAGER_ROLES = Set.of("ADMIN", "OP_ADMIN", "OPADMIN", "INST_DATA_OWNER", "INST_LEADER");
 
     private final ObjectMapper objectMapper;
 
@@ -53,8 +55,8 @@ public class ManagementAuthFilter extends OncePerRequestFilter {
             return;
         }
         List<String> roles = roles(request.getHeader(ROLES_HEADER));
-        if (roles.stream().noneMatch(role -> MANAGER_ROLES.contains(role.toUpperCase(Locale.ROOT)))) {
-            JsonResponses.write(response, objectMapper, 403, ApiEnvelope.error("FORBIDDEN", "需要运维管理员权限"));
+        if (roles.stream().noneMatch(ManagementAuthFilter::isManagerRole)) {
+            JsonResponses.write(response, objectMapper, 403, ApiEnvelope.error("FORBIDDEN", "需要所级管理员权限"));
             return;
         }
         String displayName = decodeDisplayName(request.getHeader(DISPLAY_NAME_HEADER));
@@ -101,5 +103,10 @@ public class ManagementAuthFilter extends OncePerRequestFilter {
             }
         }
         return identity(value);
+    }
+
+    static boolean isManagerRole(String role) {
+        String code = role.trim().toUpperCase(Locale.ROOT);
+        return MANAGER_ROLES.contains(code.startsWith("ROLE_") ? code.substring("ROLE_".length()) : code);
     }
 }

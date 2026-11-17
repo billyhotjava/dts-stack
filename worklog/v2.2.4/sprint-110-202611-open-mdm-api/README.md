@@ -93,7 +93,7 @@
 - Q4 部门 type：组织就是部门，固定输出"部门"。
 
 **开放问题**：无。
-- Q7（2026-11-16 实现时确定）：外部应用管理要求 `ROLE_OP_ADMIN`，与平台"服务间令牌"管理的 `@PreAuthorize(OP_ADMIN)` 一致；仍属 D4 粗粒度。
+- Q7（2026-11-16 实现时确定，2026-11-17 用户更正）：外部应用管理开放给所级管理员（`ROLE_INST_DATA_OWNER` 所级数据管理员、`ROLE_INST_LEADER` 所级领导、`ROLE_OP_ADMIN`、`ROLE_ADMIN`，与平台 `INSTITUTE_PRIVILEGED_ROLES` 相同）。原定只限 `ROLE_OP_ADMIN`，但那是内置的特殊账号，功能不能只限于它。仍属 D4 粗粒度。
 
 ## Gate Registry
 
