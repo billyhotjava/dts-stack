@@ -1,0 +1,126 @@
+{
+  "recordedAt": "2026-11-17T06:19:14.489643+00:00",
+  "owner": "Current session owns F2 and F3, including migrations, following user takeover",
+  "initialTestBase": "b65103ec5",
+  "integratedRepairCommit": "42975e4247fdbf69e0ebeaa1d4a4f89dc56717ca",
+  "commitParent": "2bc1103c67cf76ad95cac395b19fea84c7cf3588",
+  "sourceEquivalence": "42975e424 and commitParent have identical source/builds/services/bin/imgversion.conf trees before this overlay",
+  "summary": {
+    "dts-common/surefire": {
+      "suites": 9,
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dts-ingestion/surefire": {
+      "suites": 115,
+      "tests": 907,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dts-ingestion/failsafe": {
+      "suites": 13,
+      "tests": 156,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dts-platform/surefire": {
+      "suites": 4,
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dts-platform/failsafe": {
+      "suites": 3,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "logs": [
+    {
+      "path": "/tmp/f2-third-fix-final-ingestion-verify.log",
+      "sha256": "bc68f21176bc8acd378e9374bd29b8a9f2f570762294fd5c93f61a3c91c8c9a4",
+      "exitCode": 0
+    },
+    {
+      "path": "/tmp/f2-third-fix-integrated-platform.log",
+      "sha256": "2da267f64b62b5f25aa91f35b96750cdfb79c728103a52ea3dc7baf430d94401",
+      "exitCode": 0
+    },
+    {
+      "path": "/tmp/f2-third-fix-integrated-ingestion.log",
+      "sha256": "ac8433eb83c937383b2b47e49012414f665e4b7f4fdd956ba4c2e096f0be6fae",
+      "exitCode": 0
+    },
+    {
+      "path": "/tmp/f2-third-fix-red-ingestion.log",
+      "sha256": "99d8dbfb3f7fbf4280f213c693ab79432000727e2a26363b70df0e312b504ae1",
+      "exitCode": 1
+    },
+    {
+      "path": "/tmp/f2-third-fix-red-platform.log",
+      "sha256": "a7a5c3af507ed5c893cfdb2a48d63cd4eb80df110d5324bfd94235407cca1078",
+      "exitCode": 1
+    },
+    {
+      "path": "/tmp/f2-third-fix-migration-candidate.log",
+      "sha256": "1991db4a922d9a043bc3760b4409308024c3e87178a2c3bdb8c81219b34c5ff2",
+      "exitCode": 0
+    }
+  ],
+  "redResults": "Ready-table publication failed under an ordinary reader; deployed checksum validation failed for six changes; recorded-invalid-index recovery and early missing-column errors failed before the fixes. The first parallel platform invocation failed while copying common resources and is not counted as product evidence. All final Maven verification was serialized in the isolated worktree.",
+  "migrationProbe": [
+    "PROBE_DEPLOYED_CHECKSUM_UPGRADE=PASS",
+    "PROBE_RECORDED_INVALID_INDEX=PASS",
+    "PROBE_INTERRUPTED_INDEX=PASS"
+  ],
+  "sourceFiles": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingService.java": "ecc164c4c2c27fb4d5b1459e24fc1a62e31f2cc53b3adb17f1bdaa3863be8b80",
+    "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/api/ApiRawLandingServiceTest.java": "9069cd909fabf9568fb40bf1ec53a04325b7b6c2949f86dd44d4a9a912206920",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimator.java": "9b158df977ce831ab057c1721a8cf3d7a69fd40530ebbcc2406443ffeeafa176",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanEstimatorPostgresIT.java": "95ccf098dc35272550d9e472a9733d7623b2988ad272b7bf3f9727bacd816842",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelRunPlanMigrationPostgresIT.java": "5205ad5946bb78a0d1482d23b484d22ec1717fd7c4d38ddc9da2dc34fb3b2552"
+  },
+  "scopeLimits": [
+    "MQ/JSON/log ingestion deferred by user",
+    "Platform results are targeted integration, not a claim that the full repository is green",
+    "No deployment, init, or business-data changes performed"
+  ],
+  "preEditGraph": {
+    "repository": "/opt/prod/s10/s10-stack",
+    "impactEvidence": "/tmp/f2-third-fix-impact.json",
+    "risk": {
+      "ApiRawLandingService": "MEDIUM",
+      "ensureLandingTable": "LOW",
+      "requireInputTarget": "LOW",
+      "estimate": "LOW",
+      "migrationXML": "UNKNOWN; master/fixtures and real Liquibase entrypoints confirmed"
+    }
+  },
+  "stages": {
+    "localVerification": "PASS",
+    "newArm64Build": "NOT_RUN",
+    "newRuntimePackage": "NOT_RUN",
+    "deployment": "NOT_RUN",
+    "wholeStackFunctional": "NOT_RUN"
+  },
+  "finalGraph": {
+    "scope": "all",
+    "repository": "/opt/prod/s10/s10-stack",
+    "summary": {
+      "changed_count": 31,
+      "affected_count": 0,
+      "changed_files": 9,
+      "risk_level": "low"
+    },
+    "partial": null,
+    "truncated": null,
+    "sha256": "b3eda073f5acbe4f61e15c919571759e9ea9d37c9a9efdc338b5ec6c901dd0ad"
+  }
+}

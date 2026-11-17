@@ -166,6 +166,25 @@ class ApiRawLandingServiceTest {
         assertThat(customerMatches).isEqualTo(1L);
     }
 
+    @Test void publicationToAReadyTableDoesNotWaitForOrdinaryReaders() throws Exception {
+        var setup = execution(); setup.setId(99L); setup.setBatchId("setup-orders");
+        service.land(plan(), task(), setup, List.of(page("orders", 1, objectMapper.readTree("{\"id\":99}"))));
+        var properties = new ApiProperties();
+        properties.setReadTimeout(java.time.Duration.ofSeconds(1));
+        var landing = new ApiRawLandingService(metadata, objectMapper, properties);
+        try (var reader = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+            reader.setAutoCommit(false);
+            try {
+                try (var statement = reader.createStatement(); var rows = statement.executeQuery("SELECT count(*) FROM ods_api_crm_orders")) {
+                    assertThat(rows.next()).isTrue();
+                }
+                assertThat(landing.land(plan(), task(), execution(),
+                    List.of(page("orders", 1, objectMapper.readTree("{\"id\":1}")))).rowsWritten()).isEqualTo(1);
+            } finally { reader.rollback(); }
+        }
+        assertThat(count("ods_api_crm_orders")).isEqualTo(2);
+    }
+
     private boolean tableExists(String name) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass(?) IS NOT NULL", Boolean.class, name)); }
     private long count(String table) { return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class); }
 

@@ -26,6 +26,16 @@ public class ModelRunPlanEstimator {
     public void requireInputTarget(InputFact fact) {
         var target = targets.resolveRuntimeTarget();
         if (!target.dataSourceId().toString().equals(fact.dataSourceId())) throw invalid("接入任务与模型运行目标不一致");
+        try (Connection connection=targets.open(target)) {
+            connection.setReadOnly(true);
+            if (target.database()!=null && !target.database().equals(connection.getCatalog())) throw invalid("查询预算连接与任务数据库不一致");
+            requireBatchColumns(connection,fact,System.nanoTime()+5_000_000_000L);
+        } catch (SQLException failure) {
+            var translated=new ModelSpecException("MODEL_RUN_INPUT_METADATA_UNAVAILABLE",
+                "无法检查输入批次的来源结构，请稍后重试",ModelSpecException.Kind.UNPROCESSABLE);
+            translated.initCause(failure);
+            throw translated;
+        }
     }
     public Result estimate(List<ModelRunPlanSqlCompiler.Query> queries,List<InputFact> facts,Budget budget) {
         return estimate(queries,facts,budget,List.of());
@@ -54,6 +64,7 @@ public class ModelRunPlanEstimator {
                 List<Estimate> result=new ArrayList<>();
                 // Input copies are part of the cost, not hidden behind the model's final LIMIT or output filter.
                 for (var fact : facts) {
+                    requireBatchColumns(connection,fact,deadline);
                     String sql="select * from "+ModelRunPlanSqlCompiler.quote(fact.schemaName())+"."
                         +ModelRunPlanSqlCompiler.quote(fact.tableName())+" where \"_dts_task_id\"::text='"+fact.taskId()
                         +"' and \"_dts_batch_id\"::text='"+fact.batchId()+"'";
@@ -78,6 +89,27 @@ public class ModelRunPlanEstimator {
                 "无法完成受控查询计划估算，请检查来源字段、数据库状态及预算",ModelSpecException.Kind.UNPROCESSABLE);
             translated.initCause(failure);
             throw translated;
+        }
+    }
+
+    private void requireBatchColumns(Connection connection,InputFact fact,long deadline) throws SQLException {
+        long remaining=deadline-System.nanoTime();
+        if (remaining<=0) throw invalid("来源结构检查超时，请稍后重新选择批次");
+        try (var statement=connection.prepareStatement("""
+            select count(*) from pg_catalog.pg_attribute column_meta
+              join pg_catalog.pg_class relation on relation.oid=column_meta.attrelid
+              join pg_catalog.pg_namespace namespace on namespace.oid=relation.relnamespace
+             where namespace.nspname=? and relation.relname=? and column_meta.attnum>0
+               and not column_meta.attisdropped and column_meta.attname in ('_dts_task_id','_dts_batch_id')
+            """)) {
+            statement.setQueryTimeout((int)Math.max(1,Math.min(5,(remaining+999_999_999L)/1_000_000_000L)));
+            statement.setString(1,fact.schemaName());statement.setString(2,fact.tableName());
+            try (var rows=statement.executeQuery()) {
+                if (!rows.next() || rows.getInt(1)!=2) {
+                    throw new ModelSpecException("MODEL_RUN_INPUT_BATCH_COLUMNS_REQUIRED",
+                        "所选来源缺少任务与批次标识，请先更新模型表结构并重新采集数据",ModelSpecException.Kind.UNPROCESSABLE);
+                }
+            }
         }
     }
 

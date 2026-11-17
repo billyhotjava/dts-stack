@@ -484,12 +484,38 @@ public class ApiRawLandingService {
 
     private void ensureLandingTable(Connection connection, String targetTable) throws Exception {
         TableId table = TableId.parse(targetTable);
+        boolean exists;
+        boolean taskColumn;
+        boolean publicationIndex;
+        try (PreparedStatement query = connection.prepareStatement("""
+            WITH target AS (SELECT to_regclass(?) AS relation_id)
+            SELECT relation.oid IS NOT NULL AS table_exists,
+                   EXISTS (SELECT 1 FROM pg_catalog.pg_attribute column_meta
+                           WHERE column_meta.attrelid=relation.oid AND column_meta.attname='_dts_task_id'
+                             AND column_meta.attnum>0 AND NOT column_meta.attisdropped) AS task_column,
+                   EXISTS (SELECT 1 FROM pg_catalog.pg_index index_meta
+                           JOIN pg_catalog.pg_class index_relation ON index_relation.oid=index_meta.indexrelid
+                           WHERE index_meta.indrelid=relation.oid AND index_meta.indisvalid AND index_meta.indisunique
+                             AND index_relation.relnamespace=relation.relnamespace AND index_relation.relname=?) AS publication_index
+              FROM target LEFT JOIN pg_catalog.pg_class relation ON relation.oid=target.relation_id
+            """)) {
+            query.setQueryTimeout(queryTimeoutSeconds());
+            query.setString(1, table.qualifiedName());
+            query.setString(2, indexName(table));
+            try (ResultSet result = query.executeQuery()) {
+                result.next();
+                exists = result.getBoolean("table_exists");
+                taskColumn = result.getBoolean("task_column");
+                publicationIndex = result.getBoolean("publication_index");
+            }
+        }
+        if (taskColumn && publicationIndex) return;
         try (Statement statement = connection.createStatement()) {
             statement.setQueryTimeout(queryTimeoutSeconds());
-            if (StringUtils.hasText(table.schema()) && !"public".equalsIgnoreCase(table.schema())) {
+            if (!exists && StringUtils.hasText(table.schema()) && !"public".equalsIgnoreCase(table.schema())) {
                 statement.execute("CREATE SCHEMA IF NOT EXISTS " + quoteIdentifier(table.schema()));
             }
-            statement.execute(
+            if (!exists) statement.execute(
                 "CREATE TABLE IF NOT EXISTS "
                     + table.qualifiedName()
                     + " (id BIGSERIAL PRIMARY KEY, _dts_raw_record JSONB NOT NULL, _dts_source_system TEXT, "
@@ -497,8 +523,10 @@ public class ApiRawLandingService {
                     + "_dts_batch_id TEXT, _dts_execution_id TEXT, _dts_task_id TEXT, _dts_page_no INTEGER, _dts_record_no INTEGER, "
                     + "_dts_cursor_value TEXT, _dts_record_hash TEXT NOT NULL)"
             );
-            statement.execute("ALTER TABLE " + table.qualifiedName() + " ADD COLUMN IF NOT EXISTS _dts_task_id TEXT");
-            statement.execute(
+            if (exists && !taskColumn) {
+                statement.execute("ALTER TABLE " + table.qualifiedName() + " ADD COLUMN IF NOT EXISTS _dts_task_id TEXT");
+            }
+            if (!publicationIndex) statement.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS "
                     + quoteIdentifier(indexName(table))
                     + " ON "
