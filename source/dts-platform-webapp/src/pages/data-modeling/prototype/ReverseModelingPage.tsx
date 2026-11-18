@@ -170,8 +170,10 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 		};
 	}, [restoredRunId]);
 
+	const [deliveryRunId, setDeliveryRunId] = useState("");
+	const needPlanContext = Boolean(planId && (inspection || deliveryRunId));
 	useEffect(() => {
-		if (!planId || !inspection) {
+		if (!needPlanContext || !planId) {
 			setPlanContext(EMPTY_PLAN_CONTEXT);
 			return;
 		}
@@ -187,7 +189,7 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 				setFailure(normalizeModelingRequestFailure(error, "数据域或来源基线读取失败。"));
 			});
 		return () => { active = false; };
-	}, [inspection, planId]);
+	}, [needPlanContext, planId]);
 
 	const packageDomains = useMemo(
 		() =>
@@ -236,7 +238,6 @@ export function ReverseModelingPage({ route: _route }: { route: DataModelingRout
 			active = false;
 		};
 	}, [applyRunning, previewRunId]);
-	const [deliveryRunId, setDeliveryRunId] = useState("");
 	const resolvedSourceMappings = useMemo(
 		() =>
 			inspection

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	getReleaseProgress,
-	startReleaseProgressBuild,
 	type ReleaseProgress,
 	type ReleaseProgressStructureState,
+	startReleaseProgressBuild,
 } from "@/api/modelReleaseProgressApi";
 import { checkModels, type ModelCheckResult } from "@/api/modelSpecApi";
 import { CompactTable } from "@/components/table";
@@ -13,6 +13,7 @@ import { IN_FLIGHT_REFRESH_MS } from "./ModelBuildProgressNotice";
 import { ModelCheckSummary } from "./ModelCheckSummary";
 import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { ModelModuleFactsPanel } from "./ModelModuleFactsPanel";
+import { ModelWorkbenchPrimaryActions } from "./ModelWorkbenchHeader";
 import { Button, RequestState } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -32,9 +33,7 @@ export function releaseSelectionProblem(models: ModelSpecView[]): string {
 	return "";
 }
 export const progressRefreshDelay = (progress: Pick<ReleaseProgress, "models"> | null) =>
-	progress?.models.some((row) => row.progress?.state === "PROCESSING")
-		? IN_FLIGHT_REFRESH_MS
-		: 0;
+	progress?.models.some((row) => row.progress?.state === "PROCESSING") ? IN_FLIGHT_REFRESH_MS : 0;
 
 type Props = {
 	models: ModelSpecView[];
@@ -134,48 +133,60 @@ export function ModelReleaseProgressDialog({
 		}
 		if (accepted) onChanged?.();
 	};
+	const actionButtons = (
+		<>
+			<Button disabled={busy || loading} onClick={() => void load()}>
+				刷新进度
+			</Button>
+			<Button disabled={!canMaintain || busy || !environment.trim()} onClick={() => void runCheck()}>
+				检查模型
+			</Button>
+			<Button
+				primary
+				disabled={
+					!canMaintain || busy || loading || !progress || progress.primary.action !== "BUILD" || !environment.trim()
+				}
+				onClick={() => void build()}
+			>
+				{busy ? "处理中" : progress?.primary.label || "创建表结构"}
+			</Button>
+		</>
+	);
 	return (
 		<DeliveryContainer embedded={embedded} onClose={onClose} title="构建">
 			{problem ? (
 				<RequestState kind="error" title="当前选择不能构建" description={problem} />
 			) : (
 				<>
-					<p>创建或核验模型表结构。数据运行、质量检测分别处理。</p>
-					<label>
-						目标环境{" "}
-						<input
-							aria-label="目标环境"
-							value={environment}
-							disabled={busy}
-							onChange={(event) => {
-								const next = event.target.value;
-								setEnvironment(next);
-								onEnvironmentChange?.(next);
-							}}
-						/>
-					</label>
-					<div className="dmx-dialog-actions">
-						<Button disabled={busy || loading} onClick={() => void load()}>
-							刷新进度
-						</Button>
-						<Button disabled={!canMaintain || busy || !environment.trim()} onClick={() => void runCheck()}>
-							检查模型
-						</Button>
-						<Button
-							primary
-							disabled={
-								!canMaintain ||
-								busy ||
-								loading ||
-								!progress ||
-								progress.primary.action !== "BUILD" ||
-								!environment.trim()
-							}
-							onClick={() => void build()}
-						>
-							{busy ? "处理中" : progress?.primary.label || "创建表结构"}
-						</Button>
+					{embedded ? (
+						<ModelWorkbenchPrimaryActions>
+							<div className="dmx-editor-toolbar" role="toolbar" aria-label="结构与运行操作">
+								{actionButtons}
+							</div>
+						</ModelWorkbenchPrimaryActions>
+					) : null}
+					<div className="dmx-release-env-bar">
+						<div className="dmx-release-env-bar__desc">
+							<strong>物理表结构构建与核验</strong>
+							<span>
+								基于已提交的模型设计与加工配置在目标环境创建或同步物理表结构；数据调度运行与质量检测独立管理。
+							</span>
+						</div>
+						<label className="dmx-release-env-bar__field">
+							<span>目标环境</span>
+							<input
+								aria-label="目标环境"
+								value={environment}
+								disabled={busy}
+								onChange={(event) => {
+									const next = event.target.value;
+									setEnvironment(next);
+									onEnvironmentChange?.(next);
+								}}
+							/>
+						</label>
 					</div>
+					{!embedded ? <div className="dmx-dialog-actions">{actionButtons}</div> : null}
 					{loading && !progress ? <RequestState kind="loading" title="正在读取构建进度" description="" /> : null}
 					{failure ? <p role="alert">{failure}</p> : null}
 					{notice ? <p role="status">{notice}</p> : null}

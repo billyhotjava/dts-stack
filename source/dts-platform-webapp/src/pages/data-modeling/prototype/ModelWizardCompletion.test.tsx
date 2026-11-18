@@ -25,7 +25,7 @@ afterEach(() => {
 
 const model = { id: "model-1", revision: 3, name: "贴源订单" } as ModelSpecView;
 
-function Wizard({ canMaintain }: { canMaintain: boolean }) {
+function Wizard({ canMaintain, uncommittedDraft = false }: { canMaintain: boolean; uncommittedDraft?: boolean }) {
 	const [params] = useSearchParams();
 	return (
 		<ModelWizardFrame
@@ -36,17 +36,18 @@ function Wizard({ canMaintain }: { canMaintain: boolean }) {
 			onRefresh={vi.fn()}
 			canMaintain={canMaintain}
 			commandsBlocked={false}
+			uncommittedDraft={uncommittedDraft}
 		>
 			<div>模型编辑内容</div>
 		</ModelWizardFrame>
 	);
 }
 
-function mount(step = "", canMaintain = false) {
+function mount(step = "", canMaintain = false, uncommittedDraft = false) {
 	act(() =>
 		root.render(
 			<MemoryRouter initialEntries={[`/?modelSpecId=model-1&step=${step}&environment=dev`]}>
-				<Wizard canMaintain={canMaintain} />
+				<Wizard canMaintain={canMaintain} uncommittedDraft={uncommittedDraft} />
 			</MemoryRouter>,
 		),
 	);
@@ -77,4 +78,13 @@ it("exposes build commands to a maintainer on a legacy deep link", () => {
 	mount("delivery", true);
 	const operation = [...container.querySelectorAll("button")].find((button) => button.textContent === "构建操作");
 	expect(operation?.disabled).toBe(false);
+});
+
+it("warns about uncommitted processing draft on verification step and navigates back to implementation", () => {
+	mount("verification", true, true);
+	expect(container.textContent).toContain("当前加工配置草稿尚未提交");
+	const cta = [...container.querySelectorAll("button")].find((button) => button.textContent === "前往加工配置提交");
+	expect(cta).toBeDefined();
+	act(() => cta?.click());
+	expect(container.querySelector("nav button[aria-current]")?.textContent).toContain("加工配置");
 });

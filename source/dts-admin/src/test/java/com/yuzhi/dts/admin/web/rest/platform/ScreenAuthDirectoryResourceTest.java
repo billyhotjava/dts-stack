@@ -1,0 +1,154 @@
+package com.yuzhi.dts.admin.web.rest.platform;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.yuzhi.dts.admin.domain.AdminKeycloakUser;
+import com.yuzhi.dts.admin.domain.AdminRoleAssignment;
+import com.yuzhi.dts.admin.domain.AdminRoleMember;
+import com.yuzhi.dts.admin.domain.OrganizationNode;
+import com.yuzhi.dts.admin.domain.PersonProfile;
+import com.yuzhi.dts.admin.domain.enumeration.PersonLifecycleStatus;
+import com.yuzhi.dts.admin.repository.AdminKeycloakUserRepository;
+import com.yuzhi.dts.admin.repository.AdminRoleAssignmentRepository;
+import com.yuzhi.dts.admin.repository.AdminRoleMemberRepository;
+import com.yuzhi.dts.admin.repository.OrganizationRepository;
+import com.yuzhi.dts.admin.repository.PersonProfileRepository;
+import com.yuzhi.dts.admin.security.AdminInboundServiceAuthenticator;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.server.ResponseStatusException;
+
+class ScreenAuthDirectoryResourceTest {
+
+    private AdminInboundServiceAuthenticator authenticator;
+    private AdminKeycloakUserRepository userRepository;
+    private PersonProfileRepository profileRepository;
+    private OrganizationRepository organizationRepository;
+    private AdminRoleMemberRepository roleMemberRepository;
+    private AdminRoleAssignmentRepository roleAssignmentRepository;
+    private ScreenAuthDirectoryResource resource;
+
+    @BeforeEach
+    void setUp() {
+        authenticator = mock(AdminInboundServiceAuthenticator.class);
+        userRepository = mock(AdminKeycloakUserRepository.class);
+        profileRepository = mock(PersonProfileRepository.class);
+        organizationRepository = mock(OrganizationRepository.class);
+        roleMemberRepository = mock(AdminRoleMemberRepository.class);
+        roleAssignmentRepository = mock(AdminRoleAssignmentRepository.class);
+        resource = new ScreenAuthDirectoryResource(
+            authenticator,
+            userRepository,
+            profileRepository,
+            organizationRepository,
+            roleMemberRepository,
+            roleAssignmentRepository
+        );
+    }
+
+    @Test
+    void mergesRealmRolesAndLocalRoleBindingsWithoutExternalCalls() {
+        HttpServletRequest request = new MockHttpServletRequest();
+        when(authenticator.authenticate(request, "dts-platform"))
+            .thenReturn(new AdminInboundServiceAuthenticator.Decision(true, "dts-platform", "accepted"));
+
+        AdminKeycloakUser snapshot = new AdminKeycloakUser();
+        snapshot.setKeycloakId("kc-001");
+        snapshot.setUsername("zhangsan");
+        snapshot.setFullName("张三");
+        snapshot.setDeptCode("D02");
+        snapshot.setDeptName("财务部");
+        snapshot.setRealmRoles(List.of("employee", "offline_access", "default-roles-dts"));
+        snapshot.setEnabled(true);
+        snapshot.setMdmEnabled(1);
+        snapshot.setAccessState("ACTIVE");
+        snapshot.setSyncState("SYNCED");
+        snapshot.setPersonSecurityLevel("GENERAL");
+        when(userRepository.findByUsernameIgnoreCase("zhangsan")).thenReturn(Optional.of(snapshot));
+        when(profileRepository.findByAnyIdentifierLowerIn(Set.of("kc-001", "zhangsan"))).thenReturn(List.of());
+
+        OrganizationNode org = new OrganizationNode();
+        org.setId(20L);
+        org.setDeptCode("D02");
+        org.setName("财务部");
+        org.setRoot(false);
+        org.setStatus(1);
+        when(organizationRepository.findFirstByDeptCodeIgnoreCase("D02")).thenReturn(Optional.of(org));
+
+        AdminRoleMember customMember = new AdminRoleMember();
+        customMember.setRole("planning-screen-reader");
+        customMember.setUsername("zhangsan");
+        when(roleMemberRepository.findByUsernameIgnoreCase("zhangsan")).thenReturn(List.of(customMember));
+        when(roleMemberRepository.findByKeycloakId("kc-001")).thenReturn(List.of());
+
+        AdminRoleAssignment dataOwner = new AdminRoleAssignment();
+        dataOwner.setRole("ROLE_DEPT_LEADER");
+        dataOwner.setUsername("zhangsan");
+        when(roleAssignmentRepository.findByUsernameIgnoreCase("zhangsan")).thenReturn(List.of(dataOwner));
+        when(roleAssignmentRepository.findByKeycloakId("kc-001")).thenReturn(List.of());
+
+        var response = resource.authSnapshot("zhangsan", request);
+        var data = response.getData();
+        assertThat(data).isNotNull();
+        assertThat(data.username()).isEqualTo("zhangsan");
+        assertThat(data.deptCode()).isEqualTo("D02");
+        assertThat(data.deptName()).isEqualTo("财务部");
+        assertThat(data.active()).isTrue();
+        assertThat(data.roles()).containsExactly("ROLE_EMPLOYEE", "ROLE_PLANNING_SCREEN_READER", "ROLE_DEPT_LEADER");
+    }
+
+    @Test
+    void marksInactiveWhenProfileRetiredOrSuspended() {
+        HttpServletRequest request = new MockHttpServletRequest();
+        when(authenticator.authenticate(request, "dts-platform"))
+            .thenReturn(new AdminInboundServiceAuthenticator.Decision(true, "dts-platform", "accepted"));
+
+        AdminKeycloakUser snapshot = new AdminKeycloakUser();
+        snapshot.setKeycloakId("kc-002");
+        snapshot.setUsername("lisi");
+        snapshot.setDeptCode("D01");
+        snapshot.setEnabled(true);
+        snapshot.setMdmEnabled(1);
+        snapshot.setAccessState("ACTIVE");
+        snapshot.setPersonSecurityLevel("GENERAL");
+        when(userRepository.findByUsernameIgnoreCase("lisi")).thenReturn(Optional.of(snapshot));
+
+        PersonProfile retired = new PersonProfile();
+        retired.setId(99L);
+        retired.setAccount("lisi");
+        retired.setDeptCode("D03");
+        retired.setDeptName("研发一部");
+        retired.setLifecycleStatus(PersonLifecycleStatus.RETIRED);
+        when(profileRepository.findByAnyIdentifierLowerIn(Set.of("kc-002", "lisi"))).thenReturn(List.of(retired));
+        when(organizationRepository.findFirstByDeptCodeIgnoreCase("D03")).thenReturn(Optional.empty());
+        when(roleMemberRepository.findByUsernameIgnoreCase("lisi")).thenReturn(List.of());
+        when(roleMemberRepository.findByKeycloakId("kc-002")).thenReturn(List.of());
+        when(roleAssignmentRepository.findByUsernameIgnoreCase("lisi")).thenReturn(List.of());
+        when(roleAssignmentRepository.findByKeycloakId("kc-002")).thenReturn(List.of());
+
+        var data = resource.authSnapshot("lisi", request).getData();
+        assertThat(data.active()).isFalse();
+        assertThat(data.deptCode()).isEqualTo("D03");
+    }
+
+    @Test
+    void rejectsNonPlatformCallerWithForbidden() {
+        HttpServletRequest request = new MockHttpServletRequest();
+        when(authenticator.authenticate(request, "dts-platform"))
+            .thenReturn(new AdminInboundServiceAuthenticator.Decision(false, null, "service_unknown"));
+
+        assertThatThrownBy(() -> resource.authSnapshot("zhangsan", request))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+            .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+}

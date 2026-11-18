@@ -55,6 +55,42 @@ public class AdminDirectoryGateway {
     public record ModelingUser(String id, String username, String displayName, String deptCode, String deptName,
         List<String> roles, Boolean enabled, String personnelLevel) {}
     public record ModelingDepartment(String code, String name) {}
+    public record UserAuthSnapshot(
+        String id,
+        String username,
+        String displayName,
+        String deptCode,
+        String deptName,
+        List<String> roles,
+        boolean active,
+        boolean enabled,
+        String accessState,
+        String syncState,
+        String personnelLevel
+    ) {}
+
+    public Optional<UserAuthSnapshot> fetchUserAuthSnapshot(String username) {
+        if (!properties.isEnabled() || !StringUtils.hasText(username)) {
+            return Optional.empty();
+        }
+        String path = UriComponentsBuilder.fromPath("/platform/directory/users/auth-snapshot")
+            .queryParam("username", username.trim())
+            .build()
+            .encode()
+            .toUriString();
+        try {
+            UserAuthSnapshot snapshot = transport.currentDirectory(
+                path,
+                new ParameterizedTypeReference<AdminGatewayEnvelope<UserAuthSnapshot>>() {}
+            );
+            return Optional.ofNullable(snapshot);
+        } catch (AdminGatewayException ex) {
+            if (Integer.valueOf(404).equals(ex.getUpstreamStatus())) {
+                return Optional.empty();
+            }
+            throw ex;
+        }
+    }
 
     public ModelingUser currentModelingUser(String id) {
         if (!properties.isEnabled()) throw new IllegalStateException("Directory is disabled");

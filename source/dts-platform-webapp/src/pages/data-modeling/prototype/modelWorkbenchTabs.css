@@ -3,16 +3,11 @@
 .dmx-workspace-tabbar>div{display:flex;align-items:center;flex:0 0 auto;border-right:1px solid #d8e1ef}
 .dmx-workspace-tabbar button{font:inherit;color:inherit;border:0;background:transparent;padding:10px 12px;white-space:nowrap;cursor:pointer}
 .dmx-workspace-tabbar .is-active{background:#fff;color:#245fe7;box-shadow:inset 0 -2px #245fe7}
-.dmx-workspace-with-directory{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:start}
+.dmx-workspace-with-directory{display:grid;grid-template-columns:256px minmax(0,1fr);align-items:start}
 .dmx-workspace-tabpanes{min-width:0}
-.dmx-object-directory{padding:12px;border-right:1px solid #d8e1ef;max-height:calc(100vh - 220px);overflow:auto;background:#fff}
-.dmx-object-directory input,.dmx-object-directory select{width:100%;margin-bottom:8px;min-height:32px}
+.dmx-object-directory{padding:12px;border-right:1px solid #d8e1ef;max-height:calc(100vh - 200px);overflow-y:auto;overflow-x:hidden;background:#fafbfd}
 .dmx-object-directory ul{list-style:none;margin:0;padding:0}
-.dmx-object-directory li{padding:6px 0;border-bottom:1px solid #edf1f7}
-.dmx-object-directory li button{white-space:normal;text-align:left;word-break:break-all}
-.dmx-object-directory small{display:block;color:#64748b;padding-left:8px}
-.dmx-object-directory>div{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .dmx-ods-preparation article{border:1px solid #d8e1ef;border-radius:6px;padding:12px;margin:8px 0}
 .dmx-ods-preparation p{word-break:break-all}
-@media(max-width:1366px){.dmx-workspace-with-directory{grid-template-columns:210px minmax(0,1fr)}}
-@media(max-width:900px){.dmx-workspace-with-directory{grid-template-columns:minmax(0,1fr)}.dmx-object-directory{max-height:240px;border-right:0;border-bottom:1px solid #d8e1ef}}
+@media(max-width:1366px){.dmx-workspace-with-directory{grid-template-columns:228px minmax(0,1fr)}}
+@media(max-width:900px){.dmx-workspace-with-directory{grid-template-columns:minmax(0,1fr)}.dmx-object-directory{max-height:280px;border-right:0;border-bottom:1px solid #d8e1ef}}

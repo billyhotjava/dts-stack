@@ -118,11 +118,12 @@ public class ForwardAuthResource {
         Map<String, Object> claimsMap = extractClaims(authentication);
         Optional<OAuth2AuthenticatedPrincipal> principalOpt = extractPrincipal(authentication);
 
-        optionalString(claimsMap.get("dept_code"))
+        String resolvedDeptCode = optionalString(claimsMap.get("dept_code"))
             .or(() -> optionalString(claimsMap.get("deptCode")))
             .or(() -> principalOpt.flatMap(p -> optionalString(p.getAttribute("dept_code"))))
             .or(() -> principalOpt.flatMap(p -> optionalString(p.getAttribute("deptCode"))))
-            .ifPresent(v -> headers.add("X-DTS-Dept-Code", v));
+            .orElse("");
+        headers.add("X-DTS-Dept-Code", resolvedDeptCode);
 
         optionalString(claimsMap.get("person_security_level"))
             .or(() -> optionalString(claimsMap.get("personnel_level")))

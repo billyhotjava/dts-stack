@@ -164,6 +164,10 @@ function DialogContent({
 	payload: DialogPayload | null;
 	onOpenRevision?: (revision: number) => void;
 }) {
+	const [eventFilter, setEventFilter] = useState<"all" | "releases" | "operations">("all");
+	useEffect(() => {
+		setEventFilter(dialog === "releases" ? "releases" : "all");
+	}, [dialog]);
 	if (!payload) return <RequestState description="服务端未返回该能力的数据。" kind="empty" title="暂无数据" />;
 	if (dialog === "association" && payload.dependencies) {
 		const graph = payload.dependencies;
@@ -215,10 +219,13 @@ function DialogContent({
 		return <ModelQualityConstraintPanel gates={payload.gates} modelName={model.name} />;
 	if (dialog === "gates" && payload.gates) return <ModelStageGatePanel gates={payload.gates} targetStage="DESIGNED" />;
 	if ((dialog === "versions" || dialog === "releases" || dialog === "logs") && payload.lifecycle) {
+		const activeFilter = dialog === "releases" ? "releases" : dialog === "versions" ? eventFilter : "all";
 		const events =
-			dialog === "releases"
+			activeFilter === "releases"
 				? payload.lifecycle.events.filter((event) => event.eventType === "RELEASE" || event.eventType === "ROLLBACK")
-				: payload.lifecycle.events;
+				: activeFilter === "operations"
+					? payload.lifecycle.events.filter((event) => event.eventType !== "RELEASE" && event.eventType !== "ROLLBACK")
+					: payload.lifecycle.events;
 		const lifecycleColumns: CompactColumns<ModelLifecycleTimeline["events"][number]> = [
 			{
 				title: "事件",
@@ -266,6 +273,35 @@ function DialogContent({
 		];
 		return (
 			<>
+				{dialog === "versions" ? (
+					<nav className="dmx-history-filter-bar" aria-label="生命周期事件筛选">
+						<strong>操作与发布动态</strong>
+						<div className="dmx-history-filter-pills">
+							{(
+								[
+									["all", `全部记录 (${payload.lifecycle.events.length})`],
+									[
+										"releases",
+										`发布记录 (${payload.lifecycle.events.filter((e) => e.eventType === "RELEASE" || e.eventType === "ROLLBACK").length})`,
+									],
+									[
+										"operations",
+										`编译与运行 (${payload.lifecycle.events.filter((e) => e.eventType !== "RELEASE" && e.eventType !== "ROLLBACK").length})`,
+									],
+								] as const
+							).map(([key, label]) => (
+								<button
+									key={key}
+									type="button"
+									className={`dmx-history-filter-pill${eventFilter === key ? " active" : ""}`}
+									onClick={() => setEventFilter(key)}
+								>
+									{label}
+								</button>
+							))}
+						</div>
+					</nav>
+				) : null}
 				{!events.length ? <RequestState kind="empty" title="暂无记录" /> : null}
 				<CompactTable<ModelLifecycleTimeline["events"][number]>
 					columns={lifecycleColumns}

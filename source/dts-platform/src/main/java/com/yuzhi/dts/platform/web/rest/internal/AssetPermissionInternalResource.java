@@ -16,9 +16,13 @@ import com.yuzhi.dts.platform.service.permission.AssetPermissionService.GrantCom
 import com.yuzhi.dts.platform.service.permission.AssetPermissionService.PermissionCheckCommand;
 import com.yuzhi.dts.platform.service.permission.AssetPermissionService.PermissionDecision;
 import com.yuzhi.dts.platform.service.permission.AssetPermissionService.PermissionResult;
+import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenScopeCommand;
+import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenScopeDecision;
 import com.yuzhi.dts.platform.service.permission.dto.AssetGrantDto;
 import com.yuzhi.dts.platform.service.permission.AssetPermissionAuditService;
+import com.yuzhi.dts.platform.security.session.PortalSessionRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.lang.Nullable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +53,7 @@ public class AssetPermissionInternalResource {
     private final CatalogMaskingRuleRepository maskingRuleRepository;
     private final MeterRegistry meterRegistry;
     private final AssetAccessRegistrationService registrationService;
+    private final PortalSessionRegistry sessionRegistry;
 
     public AssetPermissionInternalResource(
         AssetPermissionService permissionService,
@@ -65,6 +70,28 @@ public class AssetPermissionInternalResource {
             rowFilterRuleRepository,
             maskingRuleRepository,
             meterRegistry,
+            null,
+            null
+        );
+    }
+
+    public AssetPermissionInternalResource(
+        AssetPermissionService permissionService,
+        AssetPermissionAuditService auditService,
+        CatalogDatasetRepository datasetRepository,
+        CatalogRowFilterRuleRepository rowFilterRuleRepository,
+        CatalogMaskingRuleRepository maskingRuleRepository,
+        MeterRegistry meterRegistry,
+        AssetAccessRegistrationService registrationService
+    ) {
+        this(
+            permissionService,
+            auditService,
+            datasetRepository,
+            rowFilterRuleRepository,
+            maskingRuleRepository,
+            meterRegistry,
+            registrationService,
             null
         );
     }
@@ -77,7 +104,8 @@ public class AssetPermissionInternalResource {
         CatalogRowFilterRuleRepository rowFilterRuleRepository,
         CatalogMaskingRuleRepository maskingRuleRepository,
         MeterRegistry meterRegistry,
-        AssetAccessRegistrationService registrationService
+        @Nullable AssetAccessRegistrationService registrationService,
+        @Nullable PortalSessionRegistry sessionRegistry
     ) {
         this.permissionService = permissionService;
         this.auditService = auditService;
@@ -86,6 +114,7 @@ public class AssetPermissionInternalResource {
         this.maskingRuleRepository = maskingRuleRepository;
         this.meterRegistry = meterRegistry;
         this.registrationService = registrationService;
+        this.sessionRegistry = sessionRegistry;
     }
 
     @PostMapping("/check")
@@ -140,19 +169,20 @@ public class AssetPermissionInternalResource {
             .map(value -> new AssetRefDto("DATASET", value.getId().toString(),
                 firstText(request.asset().key(), request.asset().id())))
             .orElse(request.asset());
-        PermissionDecision decision = permissionService.checkAction(
-            new PermissionCheckCommand(
-                request.username(),
-                request.userRoles(),
-                request.userDeptCode(),
-                request.userClassification(),
-                permissionAsset != null ? permissionAsset.type() : null,
-                permissionAsset != null ? permissionAsset.id() : null,
-                permissionAsset != null ? permissionAsset.key() : null,
-                request.action(),
-                request.assetClassification()
-            )
+        PermissionCheckCommand policyCommand = new PermissionCheckCommand(
+            request.username(),
+            request.userRoles(),
+            request.userDeptCode(),
+            request.userClassification(),
+            permissionAsset != null ? permissionAsset.type() : null,
+            permissionAsset != null ? permissionAsset.id() : null,
+            permissionAsset != null ? permissionAsset.key() : null,
+            request.action(),
+            request.assetClassification()
         );
+        PermissionDecision decision = isAnalyticsPolicyAuthorizationOnly(request)
+            ? permissionService.checkAuthorization(policyCommand)
+            : permissionService.checkAction(policyCommand);
         auditService.recordDecision(decision, request.username(), currentActor());
         if (!decision.allowed()) {
             if (forbiddenOnDenied) {
@@ -285,9 +315,49 @@ public class AssetPermissionInternalResource {
             request.validFrom(),
             request.validTo(),
             request.grantReason(),
-            request.grantedBy()
+            request.grantedBy(),
+            request.extraDeptCodes(),
+            request.mergeExtraDepts()
         ));
         return ResponseEntity.ok(AssetGrantDto.from(grant));
+    }
+
+    @DeleteMapping("/grants/{grantId}/depts/{deptCode}")
+    public ResponseEntity<AssetGrantDto> removeGrantExtraDept(
+        @PathVariable Long grantId,
+        @PathVariable String deptCode,
+        @RequestParam String assetType,
+        @RequestParam String assetId
+    ) {
+        return permissionService.removeGrantExtraDept(assetType, assetId, grantId, deptCode)
+            .map(AssetGrantDto::from)
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/screen-scope")
+    public ResponseEntity<ScreenScopeDecision> resolveScreenScope(@RequestBody ScreenScopeRequest request) {
+        ScreenScopeDecision decision = permissionService.resolveScreenDataScope(new ScreenScopeCommand(
+            request.username(),
+            request.userRoles(),
+            request.userDeptCode(),
+            request.screenId(),
+            request.creatorUsername(),
+            request.fallbackCanRead(),
+            request.localExtraDeptCodes()
+        ));
+        return ResponseEntity.ok(decision);
+    }
+
+    @PostMapping("/sessions/revoke-user")
+    public ResponseEntity<Map<String, Object>> revokeUserSession(@RequestBody RevokeUserSessionRequest request) {
+        String username = request != null ? trimToNull(request.username()) : null;
+        if (username == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "username is required"));
+        }
+        permissionService.evictUserAuthSnapshot(username);
+        boolean revoked = sessionRegistry != null && sessionRegistry.invalidateByUsername(username);
+        return ResponseEntity.ok(Map.of("username", username, "revoked", revoked));
     }
 
     @DeleteMapping("/grants/{grantId}")
@@ -401,8 +471,48 @@ public class AssetPermissionInternalResource {
         java.time.Instant validFrom,
         java.time.Instant validTo,
         String grantReason,
-        String grantedBy
+        String grantedBy,
+        List<String> extraDeptCodes,
+        Boolean mergeExtraDepts
+    ) {
+        public GrantRequest(
+            String assetType,
+            String assetId,
+            String granteeType,
+            String granteeId,
+            String permission,
+            Boolean levelOverride,
+            java.time.Instant validFrom,
+            java.time.Instant validTo,
+            String grantReason,
+            String grantedBy
+        ) {
+            this(
+                assetType,
+                assetId,
+                granteeType,
+                granteeId,
+                permission,
+                levelOverride,
+                validFrom,
+                validTo,
+                grantReason,
+                grantedBy,
+                null,
+                false
+            );
+        }
+    }
+    public record ScreenScopeRequest(
+        String username,
+        List<String> userRoles,
+        String userDeptCode,
+        String screenId,
+        String creatorUsername,
+        Boolean fallbackCanRead,
+        List<String> localExtraDeptCodes
     ) {}
+    public record RevokeUserSessionRequest(String username) {}
     public record OwnershipRegistrationRequest(
         String assetType,
         String assetId,
@@ -431,6 +541,13 @@ public class AssetPermissionInternalResource {
         String type = request.asset().type();
         return "service:dts-analytics".equalsIgnoreCase(actor)
             && ("CARD".equalsIgnoreCase(type) || "DASHBOARD".equalsIgnoreCase(type));
+    }
+
+    private boolean isAnalyticsPolicyAuthorizationOnly(CheckRequest request) {
+        if (request == null || !Boolean.TRUE.equals(request.authorizationOnly())) {
+            return false;
+        }
+        return "service:dts-analytics".equalsIgnoreCase(currentActor());
     }
 
     private Optional<CatalogDataset> resolveDataset(AssetRefDto asset) {

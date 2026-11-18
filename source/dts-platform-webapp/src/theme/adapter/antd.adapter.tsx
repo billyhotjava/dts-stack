@@ -63,6 +63,12 @@ export const AntdAdapter: UILibraryAdapter = ({ mode, children }) => {
 		colorWarning: colorTokens.palette.warning.default,
 		colorError: colorTokens.palette.error.default,
 		colorInfo: colorTokens.palette.info.default,
+		// Explicit high-contrast accessible link palette (prevents Antd v5 from falling back to pale #00B8D9 colorInfo)
+		colorLink: isDark ? "#60A5FA" : "#1D4ED8",
+		colorLinkHover: isDark ? "#93C5FD" : "#1E3A8A",
+		colorLinkActive: isDark ? "#BFDBFE" : "#172554",
+		linkDecoration: "underline",
+		linkHoverDecoration: "underline",
 
 		colorBgLayout: colorTokens.background.default,
 		colorBgContainer: colorTokens.background.paper,

@@ -34,7 +34,33 @@ export function ModelReferenceMaintenanceProvider({children,title,revision,activ
   </Modal>:null}
  </Context.Provider>;
 }
-export function ModelReferenceMaintenanceButton({area="planning",fieldName}:{area?:"planning"|"standards";fieldName?:string}){
- const open=useContext(Context);
- return open?<Button type="link" onClick={()=>open({area,view:area==="planning"?"business-domains":"fields",fieldName})}>{area==="planning"?"维护规划与刷新候选":"维护字段标准"}</Button>:null;
+export function ModelReferenceMaintenanceButton({
+	area = "planning",
+	fieldName,
+	menuStyle = false,
+}: {
+	area?: "planning" | "standards";
+	fieldName?: string;
+	menuStyle?: boolean;
+}) {
+	const open = useContext(Context);
+	if (!open) return null;
+	return (
+		<Button
+			className={menuStyle ? "dmx-more-menu__item" : undefined}
+			data-model-menu-close={menuStyle || undefined}
+			type={menuStyle ? undefined : "link"}
+			onClick={() => open({ area, view: area === "planning" ? "business-domains" : "fields", fieldName })}
+		>
+			{menuStyle ? (
+				<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none">
+					<rect x="2.5" y="2.8" width="4.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+					<rect x="9" y="2.8" width="4.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+					<rect x="2.5" y="9.2" width="4.5" height="4.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+					<path d="M11.2 9.4v4M9.2 11.4h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+				</svg>
+			) : null}
+			<span>{area === "planning" ? "维护规划与刷新候选" : "维护字段标准"}</span>
+		</Button>
+	);
 }

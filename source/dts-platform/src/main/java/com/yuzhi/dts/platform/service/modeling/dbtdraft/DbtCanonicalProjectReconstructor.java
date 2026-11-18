@@ -3,9 +3,9 @@ package com.yuzhi.dts.platform.service.modeling.dbtdraft;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.platform.service.modeling.ImportedDbtSourceDefinitions;
+import org.yaml.snakeyaml.DumperOptions;
+import org.yaml.snakeyaml.Yaml;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.Resolution;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.ModelInput;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.PhysicalSource;
@@ -230,7 +230,7 @@ final class DbtCanonicalProjectReconstructor {
             });
         if (sql.isEmpty() || !structured.keySet().equals(sql.keySet())) throw unavailable();
 
-        ArrayNode schemaModels = objectMapper.createArrayNode();
+        List<Map<String, Object>> schemaModels = new ArrayList<>();
         LinkedHashMap<String, List<String>> dependencies = new LinkedHashMap<>();
         Set<String> modelNames = new LinkedHashSet<>();
         for (Map.Entry<String, ArtifactEvidence> entry : sql.entrySet()) {
@@ -245,11 +245,7 @@ final class DbtCanonicalProjectReconstructor {
 
             String name = modelName(path);
             if (!modelNames.add(name)) throw unavailable();
-            ObjectNode schemaModel = objectMapper.createObjectNode();
-            schemaModel.put("name", name);
-            schemaModel.set("columns", schema.path("columns").deepCopy());
-            schemaModel.set("tests", schema.path("tests").deepCopy());
-            schemaModels.add(schemaModel);
+            schemaModels.add(reconstructedSchemaModel(name, schema));
             List<String> expected = textArray(dependency);
             if ("dts_schema_only".equals(config.path("materialized").asText())) {
                 // The registered materialization is supplied by the runtime, not a model/source input.
@@ -272,15 +268,94 @@ final class DbtCanonicalProjectReconstructor {
         sql.forEach((path, artifact) -> files.put(path, artifact.artifactContent()));
         importedSources.forEach(files::put);
         addSameProjectDependencyStubs(implementation.projectKey(), modelNames, dependencies, files);
-        ObjectNode schemaRoot = objectMapper.createObjectNode();
+        LinkedHashMap<String, Object> schemaRoot = new LinkedHashMap<>();
         schemaRoot.put("version", 2);
-        schemaRoot.set("models", schemaModels);
-        try {
-            files.put(modelPaths.getFirst() + "/schema.yml", objectMapper.writeValueAsString(schemaRoot) + "\n");
-        } catch (JsonProcessingException exception) {
-            throw unavailable();
-        }
+        schemaRoot.put("models", schemaModels);
+        files.put(modelPaths.getFirst() + "/schema.yml", dumpSchemaYaml(schemaRoot));
         return canonical(implementation.projectKey(), files, dependencies);
+    }
+
+    private static Map<String, Object> reconstructedSchemaModel(String name, JsonNode schema) {
+        Set<String> supportedRoles = Set.of("KEY", "ATTRIBUTE", "TIME", "MEASURE");
+        List<Map<String, Object>> columns = new ArrayList<>();
+        LinkedHashMap<String, String> fieldRoles = new LinkedHashMap<>();
+        Set<String> seenNames = new LinkedHashSet<>();
+        boolean verifiableContract = !schema.path("columns").isEmpty();
+        for (JsonNode column : schema.path("columns")) {
+            if (column == null || !column.isObject()) {
+                verifiableContract = false;
+                continue;
+            }
+            String columnName = optionalText(column, "name");
+            String dataType = optionalText(column, "dataType");
+            if (dataType == null) dataType = optionalText(column, "data_type");
+            if (columnName == null) {
+                verifiableContract = false;
+                continue;
+            }
+            if (dataType == null || !seenNames.add(columnName.toLowerCase(Locale.ROOT))) {
+                verifiableContract = false;
+            }
+            LinkedHashMap<String, Object> yamlColumn = new LinkedHashMap<>();
+            yamlColumn.put("name", columnName);
+            String description = optionalText(column, "description");
+            if (description != null) yamlColumn.put("description", description);
+            if (dataType != null) yamlColumn.put("data_type", dataType);
+            List<String> columnTests = optionalStringList(column.get("tests"));
+            if (!columnTests.isEmpty()) yamlColumn.put("tests", columnTests);
+            columns.add(yamlColumn);
+
+            String role = optionalText(column, "role");
+            if (role != null) {
+                String normalizedRole = role.toUpperCase(Locale.ROOT);
+                if (supportedRoles.contains(normalizedRole)) {
+                    fieldRoles.putIfAbsent(columnName, normalizedRole);
+                }
+            }
+        }
+        LinkedHashMap<String, Object> model = new LinkedHashMap<>();
+        model.put("name", name);
+        if (verifiableContract && !columns.isEmpty()) {
+            model.put("config", Map.of("contract", Map.of("enforced", true)));
+            if (!fieldRoles.isEmpty()) {
+                model.put("meta", Map.of("dts", Map.of("fieldRoles", fieldRoles)));
+            }
+        }
+        model.put("columns", columns);
+        List<String> modelTests = optionalStringList(schema.get("tests"));
+        if (!modelTests.isEmpty()) {
+            model.put("tests", modelTests);
+        }
+        return model;
+    }
+
+    private static String optionalText(JsonNode object, String field) {
+        JsonNode value = object == null ? null : object.get(field);
+        if (value == null || !value.isTextual()) return null;
+        String trimmed = value.asText().trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static List<String> optionalStringList(JsonNode values) {
+        if (values == null || !values.isArray()) return List.of();
+        List<String> items = new ArrayList<>();
+        for (JsonNode value : values) {
+            if (value != null && value.isTextual() && !value.asText().isBlank()) {
+                items.add(value.asText().trim());
+            }
+        }
+        return List.copyOf(items);
+    }
+
+    private static String dumpSchemaYaml(Map<String, Object> root) {
+        DumperOptions options = new DumperOptions();
+        options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        options.setPrettyFlow(true);
+        options.setSplitLines(false);
+        options.setIndent(2);
+        options.setIndicatorIndent(0);
+        String rendered = new Yaml(options).dump(root);
+        return rendered.endsWith("\n") ? rendered : rendered + "\n";
     }
 
     private static void addSameProjectDependencyStubs(

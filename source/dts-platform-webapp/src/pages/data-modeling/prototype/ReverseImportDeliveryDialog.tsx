@@ -5,12 +5,44 @@ import { commandImportDelivery, getImportDelivery } from "@/api/modelImportDeliv
 import { getModelSpec } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelPublishDialog } from "./ModelPublishDialog";
-import { statusLabel } from "@/utils/customerDisplayLabels";
+import { classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
 import { dataModelingPath } from "../navigation";
 import { Button, Modal, RequestState } from "./PrototypePrimitives";
 import { exportImportDelivery } from "./ReverseImportDeliveryExport";
 import { ReverseImportDeliveryReview } from "./ReverseImportDeliveryReview";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
+
+function importStatusDisplay(status?: string | null): { label: string; tone: string } {
+	const normalized = String(status || "").trim().toUpperCase();
+	switch (normalized) {
+		case "CREATED":
+			return { label: "新增", tone: "success" };
+		case "UPDATED":
+			return { label: "已更新", tone: "info" };
+		case "SKIPPED":
+			return { label: "已跳过", tone: "neutral" };
+		case "FAILED":
+		case "BLOCKED":
+			return { label: statusLabel(normalized), tone: "danger" };
+		default:
+			return { label: normalized ? statusLabel(normalized) : "待处理", tone: "neutral" };
+	}
+}
+
+function buildStatusDisplay(status?: string | null): { label: string; tone: string } {
+	const normalized = String(status || "").trim().toUpperCase();
+	if (!normalized) return { label: "待构建", tone: "neutral" };
+	if (["BUILT", "STRUCTURE_READY", "COMPLETED", "SUCCEEDED", "SUCCESS", "READY"].includes(normalized)) {
+		return { label: statusLabel(normalized), tone: "success" };
+	}
+	if (["FAILED", "BUILD_FAILED", "STRUCTURE_FAILED", "BLOCKED", "ERROR"].includes(normalized)) {
+		return { label: statusLabel(normalized), tone: "danger" };
+	}
+	if (["BUILDING", "RUNNING", "QUEUED", "IN_PROGRESS"].includes(normalized)) {
+		return { label: statusLabel(normalized), tone: "info" };
+	}
+	return { label: statusLabel(normalized, normalized), tone: "warning" };
+}
 
 export function ReverseImportDeliveryDialog({
 	runId,
@@ -138,8 +170,8 @@ export function ReverseImportDeliveryDialog({
 		}
 	};
 	const counts = (view?.rows || []).reduce<Record<string, number>>((result, row) => {
-		const key = row.buildStatus || "待构建";
-		result[key] = (result[key] || 0) + 1;
+		const label = buildStatusDisplay(row.buildStatus).label;
+		result[label] = (result[label] || 0) + 1;
 		return result;
 	}, {});
 	return (
@@ -153,224 +185,288 @@ export function ReverseImportDeliveryDialog({
 				</Button>
 			}
 		>
-			<div className="dmx-toolbar">
-				<label>
-					目标环境
-					<input
-						maxLength={64}
-						value={environment}
-						disabled={busy}
-						onChange={(event) => {
-							setEnvironment(event.target.value);
-							selectModels([]);
-							setView(null);
-						}}
-					/>
-				</label>
-				<Button disabled={busy || loading} onClick={() => void load()}>
-					刷新进度
-				</Button>
-				<Button disabled={!filtered.length} onClick={() => exportImportDelivery(filtered)}>
-					导出当前列表
-				</Button>
-			</div>
-			{failure ? (
-				<RequestState kind="error" title="批次操作未完成" description={failure} onRetry={() => void load()} />
-			) : null}
-			{loading && !view ? (
-				<RequestState kind="loading" title="读取批次进度" description="正在核对导入、构建与发布记录。" />
-			) : null}
-			{view && !view.rows.length ? (
-				<RequestState kind="empty" title="暂无可展示模型" description="本次导入尚未产生可读取的模型结果。" />
-			) : null}
-			{view?.rows.length ? (
-				<>
-					<p>
-						{view.rows.length} 个模型；
-						{Object.entries(counts)
-							.map(([key, count]) => `${statusLabel(key)} ${count}`)
-							.join("，")}
-					</p>
-					<div className="dmx-toolbar">
-						<label>
-							分层
-							<select
-								value={layer}
+			<div className="dmx-delivery-dialog">
+				<div className="dmx-toolbar dmx-delivery-dialog__top">
+					<div className="dmx-delivery-dialog__env-group">
+						<label className="dmx-delivery-dialog__field">
+							<span>目标环境</span>
+							<input
+								className="dmx-delivery-dialog__env-input"
+								maxLength={64}
+								value={environment}
+								disabled={busy}
 								onChange={(event) => {
-									setLayer(event.target.value);
-									setPage(0);
+									setEnvironment(event.target.value);
+									selectModels([]);
+									setView(null);
 								}}
-							>
-								<option value="">全部</option>
-								{Array.from(new Set(view.rows.map((row) => row.layer).filter(Boolean))).map((value) => (
-									<option key={value} value={value}>
-										{value}
-									</option>
+							/>
+						</label>
+						{view?.rows.length ? (
+							<div className="dmx-delivery-dialog__summary" aria-label="批次模型统计">
+								<span className="dmx-status dmx-status--info">{view.rows.length} 个模型</span>
+								{Object.entries(counts).map(([label, count]) => (
+									<span key={label} className="dmx-status">
+										{label} {count}
+									</span>
 								))}
-							</select>
-						</label>
-						<label>
-							数据域
-							<select
-								value={domain}
-								onChange={(event) => {
-									setDomain(event.target.value);
-									setPage(0);
-								}}
-							>
-								<option value="">全部</option>
-								{domains.map((value) => (
-									<option key={value} value={value}>
-										{domainLabels.get(value) || "已停用或不可读取的数据域"}
-									</option>
-								))}
-							</select>
-						</label>
-						<label>
-							状态
-							<select
-								value={filter}
-								onChange={(event) => {
-									setFilter(event.target.value);
-									setPage(0);
-								}}
-							>
-								<option value="">全部</option>
-								<option value="FAILED">历史构建失败或被阻断</option>
-								<option value="UNPUBLISHED">历史记录未发布</option>
-								<option value="CHANGED">本次新增或更新</option>
-							</select>
-						</label>
-						<Button
-							disabled={busy || !canMaintain}
-							onClick={() =>
-								selectModels(
-									Array.from(
-										new Set(
-											filtered
-												.filter((row) => ["CREATED", "UPDATED"].includes(row.importStatus))
-												.map((row) => row.modelSpecId)
-												.filter((id): id is string => Boolean(id)),
-										),
-									),
-								)
-							}
-						>
-							选择筛选结果
-						</Button>
-						<Button onClick={() => selectModels([])}>清空选择</Button>
+							</div>
+						) : null}
 					</div>
-					<div className="dmx-table-scroll">
-						<table className="dmx-table">
-							<thead>
-								<tr>
-									<th>选择</th>
-									<th>模型</th>
-									<th>分层 / 数据域</th>
-									<th>密级</th>
-									<th>导入</th>
-									<th>历史构建</th>
-									<th>历史发布</th>
-								</tr>
-							</thead>
-							<tbody>
-								{visible.map((row) => (
-									<tr key={row.uniqueId}>
-										<td>
-											<input
-												type="checkbox"
-												aria-label={`选择 ${row.name || row.uniqueId}`}
-												checked={Boolean(row.modelSpecId && selected.includes(row.modelSpecId))}
-												disabled={
-													busy || !canMaintain || !row.modelSpecId || !["CREATED", "UPDATED"].includes(row.importStatus)
-												}
-												onChange={(event) => {
-													const id = row.modelSpecId;
-													if (id)
-														selectModels(
-															event.target.checked ? [...selected, id] : selected.filter((value) => value !== id),
-														);
-												}}
-											/>
-										</td>
-										<td>
-											{row.modelSpecId ? (
-												<Link
-													to={
-														dataModelingPath("dimensions", "workbench") +
-														"?modelSpecId=" +
-														encodeURIComponent(row.modelSpecId)
-													}
-												>
-													{row.name || row.uniqueId}
-												</Link>
-											) : (
-												row.uniqueId
-											)}
-										</td>
-										<td>
-											{row.layer || "—"} /{" "}
-											{row.domainId ? domainLabels.get(row.domainId) || "已停用或不可读取的数据域" : "未绑定"}
-										</td>
-										<td>{row.classification ? statusLabel(row.classification) : "未确认"}</td>
-										<td>{statusLabel(row.importStatus)}</td>
-										<td title={row.buildMessage || ""}>
-											{row.buildStatus ? statusLabel(row.buildStatus) : "待构建"}
-											{row.builtRevision && row.builtRevision !== row.currentRevision ? "（历史版本）" : ""}
-										</td>
-										<td>
-											{row.excluded
-												? "本批已剔除"
-												: row.publishedRevision === row.currentRevision && row.publishedRevision
-													? "当前版本已发布"
-													: row.publishedRevision
-														? "历史版本已发布"
-														: "待发布"}
-										</td>
+					<div className="dmx-delivery-dialog__top-actions">
+						<Button disabled={busy || loading} onClick={() => void load()}>
+							刷新进度
+						</Button>
+						<Button disabled={!filtered.length} onClick={() => exportImportDelivery(filtered)}>
+							导出当前列表
+						</Button>
+					</div>
+				</div>
+				{failure ? (
+					<RequestState kind="error" title="批次操作未完成" description={failure} onRetry={() => void load()} />
+				) : null}
+				{loading && !view ? (
+					<RequestState kind="loading" title="读取批次进度" description="正在核对导入、构建与发布记录。" />
+				) : null}
+				{view && !view.rows.length ? (
+					<RequestState kind="empty" title="暂无可展示模型" description="本次导入尚未产生可读取的模型结果。" />
+				) : null}
+				{view?.rows.length ? (
+					<>
+						<div className="dmx-toolbar dmx-delivery-dialog__filters">
+							<div className="dmx-delivery-dialog__filter-selects">
+								<label className="dmx-delivery-dialog__field">
+									<span>分层</span>
+									<select
+										value={layer}
+										onChange={(event) => {
+											setLayer(event.target.value);
+											setPage(0);
+										}}
+									>
+										<option value="">全部</option>
+										{Array.from(new Set(view.rows.map((row) => row.layer).filter(Boolean))).map((value) => (
+											<option key={value} value={value}>
+												{value}
+											</option>
+										))}
+									</select>
+								</label>
+								<label className="dmx-delivery-dialog__field">
+									<span>数据域</span>
+									<select
+										value={domain}
+										onChange={(event) => {
+											setDomain(event.target.value);
+											setPage(0);
+										}}
+									>
+										<option value="">全部</option>
+										{domains.map((value) => (
+											<option key={value} value={value}>
+												{domainLabels.get(value) || "已停用或不可读取的数据域"}
+											</option>
+										))}
+									</select>
+								</label>
+								<label className="dmx-delivery-dialog__field">
+									<span>状态</span>
+									<select
+										value={filter}
+										onChange={(event) => {
+											setFilter(event.target.value);
+											setPage(0);
+										}}
+									>
+										<option value="">全部</option>
+										<option value="FAILED">历史构建失败或被阻断</option>
+										<option value="UNPUBLISHED">历史记录未发布</option>
+										<option value="CHANGED">本次新增或更新</option>
+									</select>
+								</label>
+							</div>
+							<div className="dmx-delivery-dialog__select-actions">
+								<Button
+									disabled={busy || !canMaintain}
+									onClick={() =>
+										selectModels(
+											Array.from(
+												new Set(
+													filtered
+														.filter((row) => ["CREATED", "UPDATED"].includes(row.importStatus))
+														.map((row) => row.modelSpecId)
+														.filter((id): id is string => Boolean(id)),
+												),
+											),
+										)
+									}
+								>
+									选择筛选结果
+								</Button>
+								<Button disabled={!selected.length} onClick={() => selectModels([])}>
+									清空选择
+								</Button>
+							</div>
+						</div>
+						<div className="dmx-table-scroll dmx-delivery-dialog__table-wrap">
+							<table className="dmx-table dmx-delivery-table">
+								<thead>
+									<tr>
+										<th className="is-center" style={{ width: 52 }}>
+											选择
+										</th>
+										<th style={{ minWidth: 210 }}>模型</th>
+										<th style={{ minWidth: 180 }}>分层 / 数据域</th>
+										<th style={{ width: 92 }}>密级</th>
+										<th style={{ width: 96 }}>导入</th>
+										<th style={{ width: 120 }}>历史构建</th>
+										<th style={{ width: 128 }}>历史发布</th>
 									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-					<div className="dmx-toolbar">
-						<Button disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
-							上一页
-						</Button>
-						<span>
-							{page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))} · 已选 {selected.length} 个模型
-						</span>
-						<Button disabled={(page + 1) * 50 >= filtered.length} onClick={() => setPage((value) => value + 1)}>
-							下一页
-						</Button>
-						<Button
-							disabled={!canMaintain || busy || !selected.length || selected.length > 100}
-							onClick={() => void prepare()}
-						>
-							打开表结构构建
-						</Button>
-					</div>
-					{selected.length > 100 ? <p role="alert">单次构建最多选择 100 个模型，请按分层或数据域缩小范围。</p> : null}
-					{buildModels.length ? (
-						<ModelPublishDialog
-							models={buildModels}
-							step="verification"
-							canMaintain={canMaintain}
-							initialEnvironment={environment}
-							onEnvironmentChange={setEnvironment}
-							onChanged={() => void load(true)}
-							onClose={invalidatePlan}
-						/>
-					) : null}
-				</>
-			) : null}
-			{view?.candidates.map((candidate) => (
-				<ReverseImportDeliveryReview
-					key={`${candidate.id}:${candidate.version}`}
-					candidate={candidate}
-					busy={busy}
-					onCommand={(action, reason, excluded) => command(candidate, action, reason, excluded)}
-				/>
-			))}
+								</thead>
+								<tbody>
+									{visible.map((row) => {
+										const isRowSelected = Boolean(row.modelSpecId && selected.includes(row.modelSpecId));
+										const importMeta = importStatusDisplay(row.importStatus);
+										const buildMeta = buildStatusDisplay(row.buildStatus);
+										const publishState = row.excluded
+											? { label: "本批已剔除", tone: "danger" }
+											: row.publishedRevision === row.currentRevision && row.publishedRevision
+												? { label: "当前版本已发布", tone: "success" }
+												: row.publishedRevision
+													? { label: "历史版本已发布", tone: "warning" }
+													: { label: "待发布", tone: "neutral" };
+										const domainText = row.domainId
+											? domainLabels.get(row.domainId) || "已停用或不可读取的数据域"
+											: "未绑定";
+										return (
+											<tr key={row.uniqueId} className={isRowSelected ? "selected" : ""}>
+												<td className="is-center">
+													<input
+														type="checkbox"
+														aria-label={`选择 ${row.name || row.uniqueId}`}
+														checked={isRowSelected}
+														disabled={
+															busy ||
+															!canMaintain ||
+															!row.modelSpecId ||
+															!["CREATED", "UPDATED"].includes(row.importStatus)
+														}
+														onChange={(event) => {
+															const id = row.modelSpecId;
+															if (id)
+																selectModels(
+																	event.target.checked
+																		? [...selected, id]
+																		: selected.filter((value) => value !== id),
+																);
+														}}
+													/>
+												</td>
+												<td className="dmx-delivery-table__model-cell">
+													{row.modelSpecId ? (
+														<Link
+															to={
+																dataModelingPath("dimensions", "workbench") +
+																"?modelSpecId=" +
+																encodeURIComponent(row.modelSpecId)
+															}
+														>
+															{row.name || row.uniqueId}
+														</Link>
+													) : (
+														<span>{row.uniqueId}</span>
+													)}
+												</td>
+												<td>
+													<div className="dmx-delivery-table__scope">
+														{row.layer ? (
+															<span className="dmx-delivery-layer-badge" data-layer={row.layer}>
+																{row.layer}
+															</span>
+														) : (
+															<span className="dmx-table-muted">—</span>
+														)}
+														<span className="dmx-delivery-domain-text" title={domainText}>
+															{domainText}
+														</span>
+													</div>
+												</td>
+												<td>
+													<span className="dmx-delivery-classification">
+														{row.classification ? classificationLabel(row.classification, row.classification) : "未确认"}
+													</span>
+												</td>
+												<td>
+													<span className={`dmx-status${importMeta.tone !== "neutral" ? ` dmx-status--${importMeta.tone}` : ""}`}>
+														{importMeta.label}
+													</span>
+												</td>
+												<td title={row.buildMessage || ""}>
+													<span className={`dmx-status${buildMeta.tone !== "neutral" ? ` dmx-status--${buildMeta.tone}` : ""}`}>
+														{buildMeta.label}
+													</span>
+													{row.builtRevision && row.builtRevision !== row.currentRevision ? (
+														<small className="dmx-delivery-table__note">历史版本</small>
+													) : null}
+												</td>
+												<td>
+													<span className={`dmx-status${publishState.tone !== "neutral" ? ` dmx-status--${publishState.tone}` : ""}`}>
+														{publishState.label}
+													</span>
+												</td>
+											</tr>
+										);
+									})}
+								</tbody>
+							</table>
+						</div>
+						<div className="dmx-toolbar dmx-delivery-dialog__bottom">
+							<div className="dmx-delivery-dialog__pager">
+								<Button disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
+									上一页
+								</Button>
+								<span className="dmx-delivery-dialog__page-info">
+									{page + 1} / {Math.max(1, Math.ceil(filtered.length / 50))} · 已选 <strong>{selected.length}</strong> 个模型
+								</span>
+								<Button disabled={(page + 1) * 50 >= filtered.length} onClick={() => setPage((value) => value + 1)}>
+									下一页
+								</Button>
+							</div>
+							<Button
+								primary
+								disabled={!canMaintain || busy || !selected.length || selected.length > 100}
+								onClick={() => void prepare()}
+							>
+								打开表结构构建
+							</Button>
+						</div>
+						{selected.length > 100 ? (
+							<p className="dmx-inline-error" role="alert">
+								单次构建最多选择 100 个模型，请按分层或数据域缩小范围。
+							</p>
+						) : null}
+						{buildModels.length ? (
+							<ModelPublishDialog
+								models={buildModels}
+								step="verification"
+								canMaintain={canMaintain}
+								initialEnvironment={environment}
+								onEnvironmentChange={setEnvironment}
+								onChanged={() => void load(true)}
+								onClose={invalidatePlan}
+							/>
+						) : null}
+					</>
+				) : null}
+				{view?.candidates.map((candidate) => (
+					<ReverseImportDeliveryReview
+						key={`${candidate.id}:${candidate.version}`}
+						candidate={candidate}
+						busy={busy}
+						onCommand={(action, reason, excluded) => command(candidate, action, reason, excluded)}
+					/>
+				))}
+			</div>
 		</Modal>
 	);
 }

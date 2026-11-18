@@ -130,6 +130,16 @@ class DbtCanonicalProjectReconstructorTest {
             .orElseThrow();
         assertThat(target.dependencies())
             .containsExactly("model.pm_analytics_v3.biz_dws_progress_monthly_v2");
+        assertThat(canonical.files().get("models/schema.yml"))
+            .contains("enforced: true")
+            .contains("data_type: numeric")
+            .doesNotContain("\"dataType\"");
+        var projected = DbtModelFieldProjector.project(objectMapper, target.schema(), List.of());
+        assertThat(projected).singleElement().satisfies(field -> {
+            assertThat(field.name()).isEqualTo("project_total_cnt");
+            assertThat(field.dataType()).isEqualTo("numeric");
+            assertThat(field.role()).isEqualTo(com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FieldRole.MEASURE);
+        });
     }
 
     @Test

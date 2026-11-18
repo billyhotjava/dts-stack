@@ -135,4 +135,55 @@ class DbtModelFieldProjectorTest {
             assertThat(field.dataType()).isEqualTo("text");
         });
     }
+
+    @Test
+    void preservesExistingModelSpecFieldsWhenSourceOnlySqlHasNoEnforcedSchemaContract() {
+        ModelField existing = new ModelField(
+            "patent_key",
+            "专利稳定键",
+            "STRING",
+            false,
+            "stg_patent.patent_key",
+            FieldRole.KEY,
+            "INTERNAL",
+            null,
+            false,
+            null
+        );
+
+        List<ModelField> projected = DbtModelFieldProjector.project(
+            objectMapper,
+            "{\"columns\":[],\"tests\":[]}",
+            List.of(existing)
+        );
+
+        assertThat(projected).containsExactly(existing);
+    }
+
+    @Test
+    void rejectsEmptySchemaColumnsWhenModelSpecAlsoHasNoFields() {
+        assertThatThrownBy(() -> DbtModelFieldProjector.project(objectMapper, "{\"columns\":[],\"tests\":[]}", List.of()))
+            .isInstanceOf(DbtImplementationDraftContract.DraftException.class)
+            .extracting(error -> ((DbtImplementationDraftContract.DraftException) error).code())
+            .isEqualTo("DBT_DRAFT_SCHEMA_INVALID");
+    }
+
+    @Test
+    void recognizesCompiledNotNullTestNamesAndSnakeCaseDataType() {
+        String schema =
+            """
+            {"columns":[
+              {"name":"patent_key","description":"专利稳定键","data_type":"text","role":"KEY","tests":["not_null_biz_dwd_patent_register_patent_key"]}
+            ],"tests":[]}
+            """;
+
+        List<ModelField> projected = DbtModelFieldProjector.project(objectMapper, schema, List.of());
+
+        assertThat(projected).singleElement().satisfies(field -> {
+            assertThat(field.name()).isEqualTo("patent_key");
+            assertThat(field.dataType()).isEqualTo("text");
+            assertThat(field.nullable()).isFalse();
+            assertThat(field.role()).isEqualTo(FieldRole.KEY);
+        });
+    }
 }

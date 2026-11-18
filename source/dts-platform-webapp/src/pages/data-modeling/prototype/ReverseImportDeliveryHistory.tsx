@@ -8,7 +8,7 @@ import { normalizeModelingRequestFailure } from "./services/planningProjectionSe
 
 // The history endpoint returns the preview run state, not the apply attempt outcome.
 const previewStates: Record<string, { label: string; tone: string }> = {
-	PREVIEWED: { label: "已生成预览", tone: "neutral" },
+	PREVIEWED: { label: "已生成预览", tone: "info" },
 	BLOCKED: { label: "已阻断", tone: "danger" },
 	EXPIRED: { label: "已过期", tone: "warning" },
 };
@@ -47,15 +47,33 @@ export function ReverseImportDeliveryHistory({ planId, onOpen }: { planId: strin
 		{
 			title: "导入时间",
 			dataIndex: "createdAt",
-			width: 180,
-			render: (value: string) => (dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "—"),
+			width: 185,
+			align: "left",
+			render: (value: string) => (
+				<span className="dmx-history-time">
+					{dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "—"}
+				</span>
+			),
 		},
-		{ title: "批次编号", dataIndex: "runId", width: 230 },
-		{ title: "模型数", dataIndex: "modelCount", width: 90, align: "right" },
+		{
+			title: "批次编号",
+			dataIndex: "runId",
+			width: 320,
+			align: "left",
+			render: (value: string) => <code className="dmx-history-run-id">{value}</code>,
+		},
+		{
+			title: "模型数",
+			dataIndex: "modelCount",
+			width: 100,
+			align: "right",
+			render: (value: number) => <span className="dmx-history-count">{value}</span>,
+		},
 		{
 			title: "预览状态",
 			dataIndex: "status",
-			width: 120,
+			width: 130,
+			align: "left",
 			render: (value: string) => (
 				<Status tone={previewStates[value]?.tone}>{previewStates[value]?.label || "未知状态"}</Status>
 			),
@@ -63,9 +81,10 @@ export function ReverseImportDeliveryHistory({ planId, onOpen }: { planId: strin
 		{
 			title: "操作",
 			key: "actions",
-			width: 140,
+			width: 150,
+			align: "left",
 			render: (_, row) => (
-				<Button type="link" onClick={() => onOpen(row.runId)}>
+				<Button className="dmx-history-open-btn" onClick={() => onOpen(row.runId)}>
 					查看批次进度
 				</Button>
 			),
@@ -75,7 +94,12 @@ export function ReverseImportDeliveryHistory({ planId, onOpen }: { planId: strin
 	return (
 		<section className="dmx-panel dmx-import-history" aria-label="导入历史与批次进度">
 			<header>
-				<h2>导入历史与批次进度</h2>
+				<div className="dmx-import-history__heading">
+					<h2>导入历史与批次进度</h2>
+					{!loading && !failure && rows.length > 0 ? (
+						<span className="dmx-status dmx-status--info">共 {rows.length} 批</span>
+					) : null}
+				</div>
 				<div className="dmx-import-history__actions">
 					{open ? (
 						<Button type="text" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>

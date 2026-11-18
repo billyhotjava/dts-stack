@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+        Sprint109 F5: 在 asset_grant 上新增 extra_dept_codes 列（逗号分隔的精确 deptCode 列表），
+        用于记录大屏级跨部门数据查看授权（同时支持 USER 与 ROLE 两种主体）。
+        可空，对历史授权与非 SCREEN 资产完全向后兼容。
+    -->
+    <changeSet id="20261118-03-asset-grant-extra-dept-codes" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="asset_grant"/>
+                <not>
+                    <columnExists tableName="asset_grant" columnName="extra_dept_codes"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="asset_grant">
+            <column name="extra_dept_codes" type="varchar(2048)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="asset_grant" columnName="extra_dept_codes"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -36,6 +36,7 @@ type DraftFormProps = { section?: ModelDesignSection } & Pick<
 	| "onStandardChange"
 	| "onSourcesChanged"
 	| "onViewChange"
+	| "onImportExcelFields"
 >;
 
 type ModelSpecFormProps = Omit<DraftFormProps, "draft"> & { draft: ModelSpecDraft };
@@ -87,6 +88,7 @@ function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
 				onDelete={onDeleteField}
 				onOpenAssociation={() => setFieldDialog("association")}
 				onOpenImport={draft.codeAuthoritative ? undefined : () => setFieldDialog("import")}
+				onImportExcelFields={draft.codeAuthoritative ? undefined : props.onImportExcelFields}
 				onOpenCode={() => undefined}
 				onRemoveBlankFields={onRemoveBlankFields}
 				onStandardChange={onStandardChange}

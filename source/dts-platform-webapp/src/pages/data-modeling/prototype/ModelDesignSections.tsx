@@ -10,19 +10,10 @@ const SECTION_NAMES: Record<ModelDesignSection, string> = {
 	fields: "字段设计",
 };
 
-const SECTION_META: Record<ModelDesignSection, { title: string; subtitle: string }> = {
-	fields: {
-		title: "字段列表",
-		subtitle: "维护模型输出列、数据类型、主键非空约束与数据标准关联",
-	},
-	business: {
-		title: "业务定义",
-		subtitle: "配置模型所属数据域、集市主题、命名规范与生命周期语义",
-	},
-	upstream: {
-		title: "上游模型",
-		subtitle: "声明平台设计期上游模型血缘依赖与版本锁定",
-	},
+const SECTION_TITLES: Record<ModelDesignSection, string> = {
+	fields: "字段列表",
+	business: "业务定义",
+	upstream: "上游模型",
 };
 
 function SectionHeaderIcon({ section }: { section: ModelDesignSection }) {
@@ -93,10 +84,7 @@ export function ModelDesignSections({
 								<span className="dmx-design-section__icon">
 									<SectionHeaderIcon section={section} />
 								</span>
-								<div className="dmx-design-section__titles">
-									<strong className="dmx-design-section__title">{SECTION_META[section].title}</strong>
-									<span className="dmx-design-section__subtitle">{SECTION_META[section].subtitle}</span>
-								</div>
+								<strong className="dmx-design-section__title">{SECTION_TITLES[section]}</strong>
 							</div>
 							{editing ? (
 								<span className="dmx-design-section__badge dmx-design-section__badge--editing">可编辑</span>

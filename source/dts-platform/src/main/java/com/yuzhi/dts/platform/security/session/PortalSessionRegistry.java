@@ -182,6 +182,21 @@ public class PortalSessionRegistry {
             .orElse(null);
     }
 
+    public boolean invalidateByUsername(String username) {
+        String normalized = normalizeUsername(username);
+        if (normalized == null) {
+            return false;
+        }
+        Instant now = Instant.now();
+        return sessionRepository
+            .findActiveForUpdate(normalized)
+            .map(entity -> {
+                revokeSession(entity, PortalSessionCloseReason.LOGOUT, null, now);
+                return true;
+            })
+            .orElse(false);
+    }
+
     public boolean hasActiveSession(String username) {
         return hasActiveSession(username, null);
     }

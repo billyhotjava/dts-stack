@@ -24,16 +24,24 @@ final class DbtModelFieldProjector {
         try {
             root = objectMapper.readTree(schema);
         } catch (JsonProcessingException exception) {
-            throw invalidSchema("The validated dbt schema projection is not valid JSON");
+            throw invalidSchema("dbt 字段契约投影 JSON 格式无效，请重新校验后重试。");
         }
+        List<ModelField> fallback = existingFields == null
+            ? List.of()
+            : existingFields.stream().filter(java.util.Objects::nonNull).toList();
         JsonNode columns = root == null ? null : root.get("columns");
         if (columns == null || !columns.isArray() || columns.isEmpty()) {
-            throw invalidSchema("The validated dbt model must declare at least one contract column");
+            if (!fallback.isEmpty()) {
+                return List.copyOf(fallback);
+            }
+            throw invalidSchema(
+                "当前模型未在 schema.yml 声明强制字段契约（config.contract.enforced: true 且含字段 data_type），且「字段」页尚未定义任何字段，请先补充字段后再提交。"
+            );
         }
 
         Map<String, ModelField> existing = new LinkedHashMap<>();
-        for (ModelField field : existingFields == null ? List.<ModelField>of() : existingFields) {
-            if (field != null && field.name() != null) existing.put(field.name(), field);
+        for (ModelField field : fallback) {
+            if (field.name() != null) existing.put(field.name(), field);
         }
         Set<String> normalizedNames = new LinkedHashSet<>();
         List<ModelField> projected = new ArrayList<>();
@@ -41,10 +49,17 @@ final class DbtModelFieldProjector {
             String name = requiredText(column, "name");
             String normalizedName = name.toLowerCase(Locale.ROOT);
             if (!normalizedNames.add(normalizedName)) {
-                throw invalidSchema("The validated dbt model contains duplicate contract columns");
+                throw invalidSchema("schema.yml 中存在重复的字段契约声明：" + name);
             }
-            String dataType = requiredText(column, "dataType");
             ModelField previous = existing.get(name);
+            String dataType = optionalText(column, "dataType");
+            if (dataType == null) dataType = optionalText(column, "data_type");
+            if (dataType == null && previous != null && previous.dataType() != null && !previous.dataType().isBlank()) {
+                dataType = previous.dataType().trim();
+            }
+            if (dataType == null) {
+                throw invalidSchema("schema.yml 中字段 " + name + " 缺少 data_type 类型声明。");
+            }
             String description = optionalText(column, "description");
             FieldRole role = role(column, previous);
             boolean notNull = hasTest(column.get("tests"), "not_null");
@@ -111,21 +126,24 @@ final class DbtModelFieldProjector {
         try {
             return FieldRole.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw invalidSchema("The validated dbt schema contains an unsupported field role: " + value);
+            throw invalidSchema("schema.yml 中包含不支持的字段角色：" + value);
         }
     }
 
     private static boolean hasTest(JsonNode tests, String expected) {
         if (tests == null || !tests.isArray()) return false;
+        String prefix = expected.toLowerCase(Locale.ROOT) + "_";
         for (JsonNode test : tests) {
-            if (test.isTextual() && expected.equalsIgnoreCase(test.asText().trim())) return true;
+            if (!test.isTextual()) continue;
+            String normalized = test.asText().trim().toLowerCase(Locale.ROOT);
+            if (normalized.equals(expected.toLowerCase(Locale.ROOT)) || normalized.startsWith(prefix)) return true;
         }
         return false;
     }
 
     private static String requiredText(JsonNode node, String field) {
         String value = optionalText(node, field);
-        if (value == null) throw invalidSchema("The validated dbt schema column is missing " + field);
+        if (value == null) throw invalidSchema("schema.yml 中字段声明缺少必填属性：" + field);
         return value;
     }
 

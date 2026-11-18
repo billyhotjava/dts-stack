@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ImportDeliveryCandidate } from "@/api/modelImportDeliveryApi";
-import { statusLabel } from "@/utils/customerDisplayLabels";
+import { classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
 import { Button } from "./PrototypePrimitives";
 import { RELEASE_ACTION_LABELS } from "./releaseActions";
 
@@ -25,8 +25,8 @@ export function ReverseImportDeliveryReview({
 	const changed = candidate.review.filter((row) => row.changed).map((row) => row.modelSpecId);
 	const removed = Array.from(new Set([...excluded, ...changed]));
 	const classification = candidate.review.reduce<Record<string, number>>((result, row) => {
-		const key = row.classification || "未确认";
-		result[key] = (result[key] || 0) + 1;
+		const label = row.classification ? classificationLabel(row.classification, row.classification) : "未确认";
+		result[label] = (result[label] || 0) + 1;
 		return result;
 	}, {});
 	return (
@@ -53,7 +53,7 @@ export function ReverseImportDeliveryReview({
 			<p>
 				密级分布：
 				{Object.entries(classification)
-					.map(([key, count]) => `${statusLabel(key)} ${count}`)
+					.map(([label, count]) => `${label} ${count}`)
 					.join("，")}
 			</p>
 			{reviewOpen ? (
@@ -94,7 +94,7 @@ export function ReverseImportDeliveryReview({
 										</td>
 										<td>{row.name}</td>
 										<td>{row.layer || "—"}</td>
-										<td>{row.classification ? statusLabel(row.classification) : "未确认"}</td>
+										<td>{row.classification ? classificationLabel(row.classification, row.classification) : "未确认"}</td>
 										<td>
 											{row.submittedRevision} / {row.currentRevision || "已不可用"}
 											{row.changed ? "（已修改）" : ""}

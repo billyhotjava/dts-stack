@@ -1,0 +1,269 @@
+package com.yuzhi.dts.platform.service.permission;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.yuzhi.dts.platform.domain.permission.AssetGrant;
+import com.yuzhi.dts.platform.repository.permission.AssetGrantRepository;
+import com.yuzhi.dts.platform.repository.permission.AssetOwnershipRepository;
+import com.yuzhi.dts.platform.security.session.PortalSessionRegistry;
+import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
+import com.yuzhi.dts.platform.service.permission.AssetPermissionService.GrantCommand;
+import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenScopeCommand;
+import com.yuzhi.dts.platform.service.permission.AssetPermissionService.ScreenScopeDecision;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ScreenScopeAndExtraDeptGrantTest {
+
+    private AssetOwnershipRepository ownershipRepository;
+    private AssetGrantRepository grantRepository;
+    private AdminDirectoryGateway directoryGateway;
+    private PortalSessionRegistry sessionRegistry;
+    private AssetPermissionService service;
+
+    @BeforeEach
+    void setUp() {
+        ownershipRepository = mock(AssetOwnershipRepository.class);
+        grantRepository = mock(AssetGrantRepository.class);
+        directoryGateway = mock(AdminDirectoryGateway.class);
+        sessionRegistry = mock(PortalSessionRegistry.class);
+        service = new AssetPermissionService(
+            ownershipRepository,
+            grantRepository,
+            null,
+            directoryGateway,
+            sessionRegistry
+        );
+    }
+
+    @Test
+    void upsertGrantMergesExtraDeptsAndPreservesManagerRank() {
+        AdminDirectoryGateway.OrgNode d1 = orgNode(1L, "D01", "规划部");
+        AdminDirectoryGateway.OrgNode d2 = orgNode(2L, "D02", "财务部");
+        when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(d1, d2));
+
+        AssetGrant existing = new AssetGrant();
+        existing.setId(42L);
+        existing.setAssetType("SCREEN");
+        existing.setAssetId("71");
+        existing.setGranteeType("USER");
+        existing.setGranteeId("zhangsan");
+        existing.setPermission("MANAGE");
+        existing.setGrantReason("analytics_screen_permission:OWNER");
+        existing.setExtraDeptCodesList(List.of("D02"));
+        when(grantRepository.findByAssetTypeAndAssetId("SCREEN", "71")).thenReturn(List.of(existing));
+        when(grantRepository.save(any(AssetGrant.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AssetGrant saved = service.upsertGrant(new GrantCommand(
+            "SCREEN",
+            "71",
+            "USER",
+            "zhangsan",
+            "READ",
+            false,
+            null,
+            null,
+            "analytics_screen_permission:VIEWER",
+            "leader01",
+            List.of("D01", "D02"),
+            true
+        ));
+
+        assertThat(saved.getPermission()).isEqualTo("MANAGE");
+        assertThat(saved.getGrantReason()).isEqualTo("analytics_screen_permission:OWNER");
+        assertThat(saved.getExtraDeptCodesList()).containsExactly("D02", "D01");
+    }
+
+    @Test
+    void upsertGrantRejectsUnknownDeptCodeWhenOrgDirectoryPresent() {
+        when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(orgNode(1L, "D01", "规划部")));
+
+        assertThatThrownBy(() -> service.upsertGrant(new GrantCommand(
+            "SCREEN",
+            "71",
+            "USER",
+            "zhangsan",
+            "READ",
+            false,
+            null,
+            null,
+            null,
+            "admin",
+            List.of("UNKNOWN_DEPT"),
+            true
+        ))).isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("unknown department code");
+    }
+
+    @Test
+    void removeGrantExtraDeptRemovesSingleDeptAndRetainsReadGrant() {
+        AssetGrant existing = new AssetGrant();
+        existing.setId(55L);
+        existing.setAssetType("SCREEN");
+        existing.setAssetId("71");
+        existing.setGranteeType("USER");
+        existing.setGranteeId("zhangsan");
+        existing.setPermission("READ");
+        existing.setExtraDeptCodesList(List.of("D01", "D03"));
+        when(grantRepository.findById(55L)).thenReturn(Optional.of(existing));
+        when(grantRepository.save(any(AssetGrant.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Optional<AssetGrant> updated = service.removeGrantExtraDept("SCREEN", "71", 55L, "D01");
+
+        assertThat(updated).isPresent();
+        assertThat(updated.orElseThrow().getPermission()).isEqualTo("READ");
+        assertThat(updated.orElseThrow().getExtraDeptCodesList()).containsExactly("D03");
+    }
+
+    @Test
+    void resolveScreenScopeComputesUnionOfUserDeptUserGrantAndRoleGrantWithoutOrgRecursion() {
+        AdminDirectoryGateway.OrgNode parent = orgNode(10L, "D01", "规划部");
+        AdminDirectoryGateway.OrgNode child = orgNode(11L, "D01_SUB", "规划一室");
+        parent.setChildren(List.of(child));
+        AdminDirectoryGateway.OrgNode finance = orgNode(20L, "D02", "财务部");
+        AdminDirectoryGateway.OrgNode rd = orgNode(30L, "D03", "研发一部");
+        when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(parent, finance, rd));
+        when(directoryGateway.fetchUserAuthSnapshot("zhangsan")).thenReturn(Optional.of(
+            new AdminDirectoryGateway.UserAuthSnapshot(
+                "kc-1",
+                "zhangsan",
+                "张三",
+                "D02",
+                "财务部",
+                List.of("ROLE_EMPLOYEE", "ROLE_PLANNING_READER"),
+                true,
+                true,
+                "ACTIVE",
+                "SYNCED",
+                "GENERAL"
+            )
+        ));
+
+        AssetGrant userGrant = new AssetGrant();
+        userGrant.setGranteeType("USER");
+        userGrant.setGranteeId("zhangsan");
+        userGrant.setPermission("READ");
+        userGrant.setExtraDeptCodesList(List.of("D01"));
+
+        AssetGrant roleGrant = new AssetGrant();
+        roleGrant.setGranteeType("ROLE");
+        roleGrant.setGranteeId("ROLE_PLANNING_READER");
+        roleGrant.setPermission("READ");
+        roleGrant.setExtraDeptCodesList(List.of("D03"));
+
+        when(grantRepository.findActiveGrantsForUser(
+            eq("SCREEN"), eq("71"), eq("zhangsan"), anyList(), eq("D02"), any(Instant.class)
+        )).thenReturn(List.of(userGrant, roleGrant));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "zhangsan",
+            List.of("ROLE_EMPLOYEE"),
+            "D02",
+            "71",
+            null,
+            false,
+            List.of()
+        ));
+
+        assertThat(decision.screenReadAllowed()).isTrue();
+        assertThat(decision.authContextStale()).isFalse();
+        assertThat(decision.scope()).isEqualTo("DEPTS");
+        assertThat(decision.deptCodes()).containsExactly("D02", "D01", "D03");
+        assertThat(decision.deptCodes()).doesNotContain("D01_SUB");
+        assertThat(decision.deptLabels()).containsEntry("D01", "规划部").containsEntry("D02", "财务部").containsEntry("D03", "研发一部");
+    }
+
+    @Test
+    void resolveScreenScopeGrantsAllToInstituteLeaderWithScreenReadGrant() {
+        when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(orgNode(1L, "D01", "规划部")));
+        when(directoryGateway.fetchUserAuthSnapshot("leader_inst")).thenReturn(Optional.of(
+            new AdminDirectoryGateway.UserAuthSnapshot(
+                "kc-leader",
+                "leader_inst",
+                "所领导",
+                "D01",
+                "规划部",
+                List.of("ROLE_INST_LEADER"),
+                true,
+                true,
+                "ACTIVE",
+                "SYNCED",
+                "IMPORTANT"
+            )
+        ));
+        AssetGrant viewerGrant = new AssetGrant();
+        viewerGrant.setGranteeType("USER");
+        viewerGrant.setGranteeId("leader_inst");
+        viewerGrant.setPermission("READ");
+        when(grantRepository.findActiveGrantsForUser(
+            eq("SCREEN"), eq("71"), eq("leader_inst"), anyList(), eq("D01"), any(Instant.class)
+        )).thenReturn(List.of(viewerGrant));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "leader_inst",
+            List.of("ROLE_INST_LEADER"),
+            "D01",
+            "71",
+            null,
+            false,
+            List.of()
+        ));
+
+        assertThat(decision.screenReadAllowed()).isTrue();
+        assertThat(decision.scope()).isEqualTo("ALL");
+    }
+
+    @Test
+    void resolveScreenScopeRevokesSessionWhenDepartmentChangedInDirectory() {
+        when(directoryGateway.fetchUserAuthSnapshot("moved_user")).thenReturn(Optional.of(
+            new AdminDirectoryGateway.UserAuthSnapshot(
+                "kc-moved",
+                "moved_user",
+                "调岗员工",
+                "D03",
+                "研发一部",
+                List.of("ROLE_EMPLOYEE"),
+                true,
+                true,
+                "ACTIVE",
+                "SYNCED",
+                "GENERAL"
+            )
+        ));
+
+        ScreenScopeDecision decision = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "moved_user",
+            List.of("ROLE_EMPLOYEE"),
+            "D01",
+            "71",
+            null,
+            true,
+            List.of()
+        ));
+
+        assertThat(decision.authContextStale()).isTrue();
+        assertThat(decision.screenReadAllowed()).isFalse();
+        assertThat(decision.reason()).isEqualTo("dept_changed");
+        verify(sessionRegistry).invalidateByUsername("moved_user");
+    }
+
+    private static AdminDirectoryGateway.OrgNode orgNode(Long id, String code, String name) {
+        AdminDirectoryGateway.OrgNode node = new AdminDirectoryGateway.OrgNode();
+        node.setId(id);
+        node.setDeptCode(code);
+        node.setName(name);
+        node.setIsRoot(false);
+        node.setDisabled(false);
+        return node;
+    }
+}

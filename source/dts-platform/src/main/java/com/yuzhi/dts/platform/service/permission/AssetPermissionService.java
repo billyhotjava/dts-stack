@@ -8,11 +8,20 @@ import com.yuzhi.dts.platform.repository.permission.AssetGrantRepository;
 import com.yuzhi.dts.platform.repository.permission.AssetOwnershipRepository;
 import com.yuzhi.dts.platform.repository.visualization.BiReportLinkRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.session.PortalSessionRegistry;
+import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
+import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
@@ -70,23 +79,57 @@ public class AssetPermissionService {
         "READ", 1
     );
 
+    private static final Set<String> BUILTIN_SYSTEM_ACCOUNTS = Set.of(
+        "opadmin", "sysadmin", "authadmin", "auditadmin"
+    );
+
+    private static final Set<String> PRIVILEGED_GOVERNANCE_ROLES = Set.of(
+        AuthoritiesConstants.ADMIN,
+        AuthoritiesConstants.OP_ADMIN,
+        AuthoritiesConstants.INST_DATA_OWNER,
+        AuthoritiesConstants.INST_LEADER,
+        AuthoritiesConstants.DEPT_DATA_OWNER,
+        AuthoritiesConstants.DEPT_LEADER
+    );
+
+    private static final Duration USER_SNAPSHOT_TTL = Duration.ofSeconds(60);
+    private static final Duration ORG_LABELS_TTL = Duration.ofMinutes(5);
+    private static final int USER_SNAPSHOT_MAX_ENTRIES = 5000;
+
     private final AssetOwnershipRepository ownershipRepository;
     private final AssetGrantRepository grantRepository;
     private final BiReportLinkRepository reportLinkRepository;
+    private final AdminDirectoryGateway directoryGateway;
+    private final PortalSessionRegistry sessionRegistry;
+
+    private final ConcurrentHashMap<String, CachedUserSnapshot> userSnapshotCache = new ConcurrentHashMap<>();
+    private volatile CachedOrgLabels cachedOrgLabels;
 
     public AssetPermissionService(AssetOwnershipRepository ownershipRepository, AssetGrantRepository grantRepository) {
-        this(ownershipRepository, grantRepository, null);
+        this(ownershipRepository, grantRepository, null, null, null);
+    }
+
+    public AssetPermissionService(
+        AssetOwnershipRepository ownershipRepository,
+        AssetGrantRepository grantRepository,
+        BiReportLinkRepository reportLinkRepository
+    ) {
+        this(ownershipRepository, grantRepository, reportLinkRepository, null, null);
     }
 
     @Autowired
     public AssetPermissionService(
         AssetOwnershipRepository ownershipRepository,
         AssetGrantRepository grantRepository,
-        BiReportLinkRepository reportLinkRepository
+        @Nullable BiReportLinkRepository reportLinkRepository,
+        @Nullable AdminDirectoryGateway directoryGateway,
+        @Nullable PortalSessionRegistry sessionRegistry
     ) {
         this.ownershipRepository = ownershipRepository;
         this.grantRepository = grantRepository;
         this.reportLinkRepository = reportLinkRepository;
+        this.directoryGateway = directoryGateway;
+        this.sessionRegistry = sessionRegistry;
     }
 
     public PermissionResult check(String username, List<String> roles, String deptCode, String assetType, String assetId) {
@@ -476,6 +519,8 @@ public class AssetPermissionService {
             throw new IllegalArgumentException("granteeType must be USER, ROLE, or DEPT");
         }
 
+        List<String> incomingExtraDepts = normalizeExtraDeptCodes(command.extraDeptCodes(), assetType, granteeType);
+
         List<AssetGrant> existing = grantRepository.findByAssetTypeAndAssetId(assetType, assetId)
             .stream()
             .filter(g -> granteeType.equalsIgnoreCase(g.getGranteeType()) && granteeId.equalsIgnoreCase(g.getGranteeId()))
@@ -491,17 +536,195 @@ public class AssetPermissionService {
             grantRepository.flush();
         }
 
+        boolean mergeExtraDepts = Boolean.TRUE.equals(command.mergeExtraDepts());
+        String effectivePermission = permission;
+        String effectiveGrantReason = trimToNull(command.grantReason());
+        boolean existingRow = grant.getId() != null || grant.getPermission() != null;
+        if (mergeExtraDepts && existingRow && grant.getPermission() != null) {
+            int existingRank = PERMISSION_RANK.getOrDefault(grant.getPermission(), 0);
+            int incomingRank = PERMISSION_RANK.getOrDefault(permission, 0);
+            if (existingRank > incomingRank) {
+                effectivePermission = grant.getPermission();
+                if (trimToNull(grant.getGrantReason()) != null) {
+                    effectiveGrantReason = grant.getGrantReason();
+                }
+            }
+        }
+
         grant.setAssetType(assetType);
         grant.setAssetId(assetId);
         grant.setGranteeType(granteeType);
         grant.setGranteeId(granteeId);
-        grant.setPermission(permission);
-        grant.setLevelOverride(Boolean.TRUE.equals(command.levelOverride()) && "READ".equals(permission));
+        grant.setPermission(effectivePermission);
+        grant.setLevelOverride(
+            (Boolean.TRUE.equals(command.levelOverride()) || (mergeExtraDepts && grant.isLevelOverride()))
+                && "READ".equals(effectivePermission)
+        );
         grant.setValidFrom(command.validFrom());
         grant.setValidTo(command.validTo());
         grant.setGrantedBy(trimToNull(command.grantedBy()) != null ? command.grantedBy().trim() : "system");
-        grant.setGrantReason(trimToNull(command.grantReason()));
+        grant.setGrantReason(effectiveGrantReason);
+
+        if (mergeExtraDepts) {
+            Set<String> mergedDepts = new LinkedHashSet<>(grant.getExtraDeptCodesList());
+            if (incomingExtraDepts != null) {
+                mergedDepts.addAll(incomingExtraDepts);
+            }
+            grant.setExtraDeptCodesList(mergedDepts);
+        } else if (command.extraDeptCodes() != null) {
+            grant.setExtraDeptCodesList(incomingExtraDepts);
+        }
+
         return grantRepository.save(grant);
+    }
+
+    @Transactional
+    public Optional<AssetGrant> removeGrantExtraDept(String assetType, String assetId, Long grantId, String deptCode) {
+        if (grantId == null || trimToNull(deptCode) == null) {
+            return Optional.empty();
+        }
+        String normalizedAssetType = normalizeAssetType(assetType);
+        String normalizedAssetId = trimToNull(assetId);
+        String targetDept = deptCode.trim();
+        return grantRepository.findById(grantId)
+            .filter(g -> Objects.equals(normalizedAssetType, g.getAssetType()) && Objects.equals(normalizedAssetId, g.getAssetId()))
+            .map(g -> {
+                List<String> updated = g.getExtraDeptCodesList()
+                    .stream()
+                    .filter(code -> !targetDept.equalsIgnoreCase(code))
+                    .toList();
+                g.setExtraDeptCodesList(updated);
+                return grantRepository.save(g);
+            });
+    }
+
+    public void evictUserAuthSnapshot(String username) {
+        String key = trimToNull(username);
+        if (key != null) {
+            userSnapshotCache.remove(key.toLowerCase(Locale.ROOT));
+        }
+    }
+
+    /**
+     * Resolves viewer's effective department scope on a published screen:
+     * ALL (institute privilege), DEPTS (exact union of viewer deptCode + USER/ROLE grant extraDeptCodes),
+     * NONE (missing department scope or screen read denied), or STALE (directory snapshot mismatch / disabled).
+     * Data classification is intentionally NOT applied here (D-F5-06).
+     */
+    @Transactional(noRollbackFor = Exception.class)
+    public ScreenScopeDecision resolveScreenDataScope(ScreenScopeCommand command) {
+        if (command == null || trimToNull(command.username()) == null || trimToNull(command.screenId()) == null) {
+            return ScreenScopeDecision.denied("request_required");
+        }
+        String username = command.username().trim();
+        String screenId = command.screenId().trim();
+        List<String> effectiveRoles = normalizeRoleTokens(command.userRoles());
+        String effectiveDeptCode = trimToNull(command.userDeptCode());
+
+        if (!BUILTIN_SYSTEM_ACCOUNTS.contains(username.toLowerCase(Locale.ROOT)) && directoryGateway != null) {
+            Optional<AdminDirectoryGateway.UserAuthSnapshot> snapshotOpt = loadCachedUserSnapshot(username);
+            if (snapshotOpt.isPresent()) {
+                AdminDirectoryGateway.UserAuthSnapshot snapshot = snapshotOpt.orElseThrow();
+                if (!snapshot.active()) {
+                    revokeStaleUserSession(username);
+                    return ScreenScopeDecision.stale("account_inactive");
+                }
+                String snapshotDept = trimToNull(snapshot.deptCode());
+                if (!equalsIgnoreCaseNullable(effectiveDeptCode, snapshotDept)) {
+                    revokeStaleUserSession(username);
+                    return ScreenScopeDecision.stale("dept_changed");
+                }
+                List<String> snapshotRoles = normalizeRoleTokens(snapshot.roles());
+                if (hasDowngradedGovernanceRole(effectiveRoles, snapshotRoles)) {
+                    revokeStaleUserSession(username);
+                    return ScreenScopeDecision.stale("role_downgraded");
+                }
+                effectiveRoles = snapshotRoles;
+                effectiveDeptCode = snapshotDept;
+            }
+        }
+
+        boolean isCreator = trimToNull(command.creatorUsername()) != null
+            && command.creatorUsername().trim().equalsIgnoreCase(username);
+        PermissionResult screenCheck = checkScreen(username, effectiveRoles, effectiveDeptCode, screenId, null);
+        boolean canReadScreen = screenCheck.allowed() || isCreator || Boolean.TRUE.equals(command.fallbackCanRead());
+        if (!canReadScreen) {
+            return ScreenScopeDecision.denied("screen_access_denied");
+        }
+
+        Map<String, String> orgLabels = loadActiveOrgLabels();
+        if (hasAny(effectiveRoles, GLOBAL_ACCESS_ROLES)) {
+            String policyVersion = sha256Hex("ALL|" + username.toLowerCase(Locale.ROOT) + "|" + screenId);
+            return new ScreenScopeDecision(
+                true,
+                false,
+                "ALL",
+                List.of(),
+                orgLabels,
+                policyVersion,
+                "institute_privilege"
+            );
+        }
+
+        LinkedHashSet<String> deptCodes = new LinkedHashSet<>();
+        if (effectiveDeptCode != null) {
+            deptCodes.add(effectiveDeptCode);
+        }
+        List<AssetGrant> activeGrants = grantRepository.findActiveGrantsForUser(
+            SCREEN_ASSET_TYPE,
+            screenId,
+            username,
+            safeRoles(effectiveRoles),
+            effectiveDeptCode != null ? effectiveDeptCode : "",
+            Instant.now()
+        );
+        for (AssetGrant grant : activeGrants) {
+            if ("USER".equalsIgnoreCase(grant.getGranteeType()) || "ROLE".equalsIgnoreCase(grant.getGranteeType())) {
+                for (String extra : grant.getExtraDeptCodesList()) {
+                    if (extra != null && !extra.isBlank()) {
+                        deptCodes.add(extra.trim());
+                    }
+                }
+            }
+        }
+        if (command.localExtraDeptCodes() != null) {
+            for (String extra : command.localExtraDeptCodes()) {
+                if (extra != null && !extra.isBlank()) {
+                    deptCodes.add(extra.trim());
+                }
+            }
+        }
+
+        if (deptCodes.isEmpty()) {
+            String policyVersion = sha256Hex("NONE|" + username.toLowerCase(Locale.ROOT) + "|" + screenId);
+            return new ScreenScopeDecision(
+                true,
+                false,
+                "NONE",
+                List.of(),
+                Map.of(),
+                policyVersion,
+                "missing_department_scope"
+            );
+        }
+
+        List<String> finalCodes = List.copyOf(deptCodes);
+        Map<String, String> scopedLabels = new LinkedHashMap<>();
+        for (String code : finalCodes) {
+            scopedLabels.put(code, resolveOrgLabel(orgLabels, code));
+        }
+        String policyVersion = sha256Hex(
+            "DEPTS|" + username.toLowerCase(Locale.ROOT) + "|" + screenId + "|" + String.join(",", finalCodes)
+        );
+        return new ScreenScopeDecision(
+            true,
+            false,
+            "DEPTS",
+            finalCodes,
+            Map.copyOf(scopedLabels),
+            policyVersion,
+            "department_scoped"
+        );
     }
 
     @Transactional
@@ -771,15 +994,206 @@ public class AssetPermissionService {
                 continue;
             }
             String trimmed = role.trim();
+            String upper = trimmed.toUpperCase(Locale.ROOT);
             expanded.add(trimmed);
-            if (trimmed.toUpperCase(Locale.ROOT).startsWith("ROLE_") && trimmed.length() > 5) {
+            expanded.add(upper);
+            if (upper.startsWith("ROLE_") && trimmed.length() > 5) {
                 expanded.add(trimmed.substring(5));
+                expanded.add(upper.substring(5));
             } else {
                 expanded.add("ROLE_" + trimmed);
+                expanded.add("ROLE_" + upper);
             }
         }
         return expanded.isEmpty() ? List.of(NO_ROLE_PLACEHOLDER) : List.copyOf(expanded);
     }
+
+    private List<String> normalizeExtraDeptCodes(List<String> rawCodes, String assetType, String granteeType) {
+        if (rawCodes == null) {
+            return null;
+        }
+        if (rawCodes.isEmpty()) {
+            return List.of();
+        }
+        if (!SCREEN_ASSET_TYPE.equals(assetType)) {
+            throw new IllegalArgumentException("extraDeptCodes is only supported on SCREEN grants");
+        }
+        if (!"USER".equalsIgnoreCase(granteeType) && !"ROLE".equalsIgnoreCase(granteeType)) {
+            throw new IllegalArgumentException("extraDeptCodes is only supported on USER or ROLE grants");
+        }
+        Map<String, String> knownOrgs = loadActiveOrgLabels();
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String raw : rawCodes) {
+            String code = trimToNull(raw);
+            if (code == null) {
+                continue;
+            }
+            if (code.length() > 64 || code.contains(",") || code.contains(";") || code.contains("'") || code.contains("\"")) {
+                throw new IllegalArgumentException("invalid department code: " + code);
+            }
+            if (!knownOrgs.isEmpty()) {
+                String canonical = matchKnownOrgCode(knownOrgs, code);
+                if (canonical == null) {
+                    throw new IllegalArgumentException("unknown department code: " + code);
+                }
+                normalized.add(canonical);
+            } else {
+                normalized.add(code);
+            }
+        }
+        return List.copyOf(normalized);
+    }
+
+    private Optional<AdminDirectoryGateway.UserAuthSnapshot> loadCachedUserSnapshot(String username) {
+        String key = username.toLowerCase(Locale.ROOT);
+        Instant now = Instant.now();
+        CachedUserSnapshot cached = userSnapshotCache.get(key);
+        if (cached != null && cached.expiresAt().isAfter(now)) {
+            return Optional.ofNullable(cached.snapshot());
+        }
+        try {
+            Optional<AdminDirectoryGateway.UserAuthSnapshot> fetched = directoryGateway.fetchUserAuthSnapshot(username);
+            if (userSnapshotCache.size() >= USER_SNAPSHOT_MAX_ENTRIES) {
+                userSnapshotCache.clear();
+            }
+            userSnapshotCache.put(key, new CachedUserSnapshot(fetched.orElse(null), now.plus(USER_SNAPSHOT_TTL)));
+            return fetched;
+        } catch (AdminGatewayException ex) {
+            log.warn("event=screen_scope_snapshot_unavailable username={} message={}", username, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private void revokeStaleUserSession(String username) {
+        userSnapshotCache.remove(username.toLowerCase(Locale.ROOT));
+        if (sessionRegistry != null) {
+            try {
+                sessionRegistry.invalidateByUsername(username);
+            } catch (RuntimeException ex) {
+                log.warn("event=screen_scope_session_revoke_failed username={} message={}", username, ex.getMessage());
+            }
+        }
+    }
+
+    private Map<String, String> loadActiveOrgLabels() {
+        if (directoryGateway == null) {
+            return Map.of();
+        }
+        Instant now = Instant.now();
+        CachedOrgLabels local = cachedOrgLabels;
+        if (local != null && local.expiresAt().isAfter(now)) {
+            return local.labels();
+        }
+        try {
+            List<AdminDirectoryGateway.OrgNode> tree = directoryGateway.fetchOrgTreeReadOnly();
+            Map<String, String> labels = new LinkedHashMap<>();
+            collectOrgLabels(tree, labels);
+            Map<String, String> immutable = Map.copyOf(labels);
+            cachedOrgLabels = new CachedOrgLabels(immutable, now.plus(ORG_LABELS_TTL));
+            return immutable;
+        } catch (RuntimeException ex) {
+            log.debug("Failed to load org labels for screen scope: {}", ex.getMessage());
+            return local != null ? local.labels() : Map.of();
+        }
+    }
+
+    private static void collectOrgLabels(List<AdminDirectoryGateway.OrgNode> nodes, Map<String, String> out) {
+        if (nodes == null) {
+            return;
+        }
+        for (AdminDirectoryGateway.OrgNode node : nodes) {
+            if (node == null) {
+                continue;
+            }
+            if (!Boolean.TRUE.equals(node.getIsRoot()) && !Boolean.TRUE.equals(node.getDisabled())) {
+                String code = trimToNull(node.getDeptCode());
+                if (code == null && node.getId() != null) {
+                    code = String.valueOf(node.getId());
+                }
+                String name = trimToNull(node.getName());
+                if (code != null) {
+                    out.putIfAbsent(code, name != null ? name : code);
+                }
+            }
+            collectOrgLabels(node.getChildren(), out);
+        }
+    }
+
+    private static String matchKnownOrgCode(Map<String, String> knownOrgs, String candidate) {
+        if (knownOrgs.containsKey(candidate)) {
+            return candidate;
+        }
+        for (String code : knownOrgs.keySet()) {
+            if (code.equalsIgnoreCase(candidate)) {
+                return code;
+            }
+        }
+        return null;
+    }
+
+    private static String resolveOrgLabel(Map<String, String> knownOrgs, String code) {
+        String exact = knownOrgs.get(code);
+        if (exact != null) {
+            return exact;
+        }
+        for (Map.Entry<String, String> entry : knownOrgs.entrySet()) {
+            if (entry.getKey().equalsIgnoreCase(code)) {
+                return entry.getValue();
+            }
+        }
+        return code;
+    }
+
+    private static List<String> normalizeRoleTokens(List<String> roles) {
+        if (roles == null || roles.isEmpty()) {
+            return List.of();
+        }
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String role : roles) {
+            String text = trimToNull(role);
+            if (text == null) {
+                continue;
+            }
+            String upper = text.replace('-', '_').replace(' ', '_').toUpperCase(Locale.ROOT);
+            normalized.add(upper.startsWith("ROLE_") ? upper : "ROLE_" + upper);
+        }
+        return List.copyOf(normalized);
+    }
+
+    private static boolean hasDowngradedGovernanceRole(List<String> sessionRoles, List<String> snapshotRoles) {
+        if (sessionRoles == null || sessionRoles.isEmpty()) {
+            return false;
+        }
+        Set<String> currentSet = new HashSet<>(snapshotRoles == null ? List.of() : snapshotRoles);
+        for (String role : sessionRoles) {
+            if (PRIVILEGED_GOVERNANCE_ROLES.contains(role) && !currentSet.contains(role)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean equalsIgnoreCaseNullable(String a, String b) {
+        if (a == null && b == null) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
+        return a.equalsIgnoreCase(b);
+    }
+
+    private static String sha256Hex(String input) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest).substring(0, 32);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
+    }
+
+    private record CachedUserSnapshot(AdminDirectoryGateway.UserAuthSnapshot snapshot, Instant expiresAt) {}
+    private record CachedOrgLabels(Map<String, String> labels, Instant expiresAt) {}
 
     private static boolean hasAny(List<String> userRoles, Set<String> targetRoles) {
         if (userRoles == null || userRoles.isEmpty()) {
@@ -1013,8 +1427,66 @@ public class AssetPermissionService {
         Instant validFrom,
         Instant validTo,
         String grantReason,
-        String grantedBy
+        String grantedBy,
+        List<String> extraDeptCodes,
+        Boolean mergeExtraDepts
+    ) {
+        public GrantCommand(
+            String assetType,
+            String assetId,
+            String granteeType,
+            String granteeId,
+            String permission,
+            Boolean levelOverride,
+            Instant validFrom,
+            Instant validTo,
+            String grantReason,
+            String grantedBy
+        ) {
+            this(
+                assetType,
+                assetId,
+                granteeType,
+                granteeId,
+                permission,
+                levelOverride,
+                validFrom,
+                validTo,
+                grantReason,
+                grantedBy,
+                null,
+                false
+            );
+        }
+    }
+
+    public record ScreenScopeCommand(
+        String username,
+        List<String> userRoles,
+        String userDeptCode,
+        String screenId,
+        String creatorUsername,
+        Boolean fallbackCanRead,
+        List<String> localExtraDeptCodes
     ) {}
+
+    public record ScreenScopeDecision(
+        boolean screenReadAllowed,
+        boolean authContextStale,
+        String scope,
+        List<String> deptCodes,
+        Map<String, String> deptLabels,
+        String policyVersion,
+        String reason
+    ) {
+        public static ScreenScopeDecision denied(String reason) {
+            return new ScreenScopeDecision(false, false, "NONE", List.of(), Map.of(), "", reason);
+        }
+
+        public static ScreenScopeDecision stale(String reason) {
+            return new ScreenScopeDecision(false, true, "NONE", List.of(), Map.of(), "", reason);
+        }
+    }
 
     public record AccessibleAssetsResult(List<String> assetIds, long total, String scope) {
         public static AccessibleAssetsResult all() {

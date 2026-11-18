@@ -17,7 +17,7 @@
   --text-muted: rgba(71, 85, 105, 0.60);
   --text-disabled: rgba(100, 116, 139, 0.45);
   --text-inverse: rgba(255, 255, 255, 0.94);
-  --text-link: var(--color-brand);
+  --text-link: #1D4ED8;
   --sidebar-text-primary: rgba(255, 255, 255, 0.94);
   --sidebar-text-muted: rgba(255, 255, 255, 0.62);
   --border-subtle: rgba(148, 163, 184, 0.24);

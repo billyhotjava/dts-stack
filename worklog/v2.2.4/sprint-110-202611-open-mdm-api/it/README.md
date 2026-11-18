@@ -187,8 +187,3 @@ apply 在启动阶段失败：dts-platform 迁移 `20261116_20_model_run_plan.xm
 审计核对（admin `audit_entry`，`source_system=dataservice`、`module_name=外部应用`）：新建、授权、白名单、发放令牌、作废均以真实操作人 `xiezm` 记录，结果 SUCCESS；两次开放接口调用记为“S110走查应用 调用 mdm.depts / mdm.users”（`_system:open-api`，来源 192.168.32.1）。另有 2 条 10:32 的“未识别的调用方”失败记录，是升级后不带令牌的探测请求。走查脚本的第 3、4 步因定位问题重跑过，所以授权和白名单各有 2～3 条重复的保存记录。
 
 四个阶段：源码/测试 PASS（本机单测，见前几节）；正式构建/运行文件包 PASS；容器部署 PASS（中途按上文处理迁移前置条件）；真实页面验收：F3 第 1～7 步 PASS，四态截图、Chrome 95、admin 审计页面未做。
-
-
-## F8 同一大屏按部门显示数据
-
-[首轮源码评审与本机测试](f8-review-20261118.md) · [25 项验收用例](f8-test-plan.md)。F8 正式包、部署与真实页面验收待执行。

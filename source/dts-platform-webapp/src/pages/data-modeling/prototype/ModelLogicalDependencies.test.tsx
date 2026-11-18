@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelLogicalDependencies } from "./ModelLogicalDependencies";
+import { ModelWorkbenchTabScope, type WorkbenchTabScopeValue } from "./ModelWorkbenchTabScope";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 
 let root: Root;
@@ -94,4 +95,24 @@ it("renders structured badges and filters larger upstream candidate lists by key
 	});
 	expect(container.querySelectorAll(".dmx-logical-deps__item")).toHaveLength(1);
 	expect(container.textContent).toContain("biz_dws_patent_monthly");
+});
+
+it("renders upstream candidates as a table and opens a candidate in a new workbench tab without toggling selection", () => {
+	const openModel = vi.fn();
+	const onChange = vi.fn();
+	const scope = { openModel } as unknown as WorkbenchTabScopeValue;
+	const value = draft({ createKind: "application", dependsOn: [{ modelSpecId: "dwd-1", revision: 2 }] });
+	const candidate = source({ id: "dwd-1", modelType: "FACT", layer: "DWD", name: "biz_dwd_patent_register" });
+	act(() =>
+		root.render(
+			<ModelWorkbenchTabScope.Provider value={scope}>
+				<ModelLogicalDependencies draft={value} modelType="APPLICATION" models={[candidate]} onChange={onChange} embedded />
+			</ModelWorkbenchTabScope.Provider>,
+		),
+	);
+	expect(container.querySelector('table[aria-label="候选上游模型列表"]')).not.toBeNull();
+	const openBtn = container.querySelector<HTMLAnchorElement>(".dmx-logical-deps__open-btn")!;
+	act(() => openBtn.click());
+	expect(openModel).toHaveBeenCalledWith("dwd-1");
+	expect(onChange).not.toHaveBeenCalled();
 });

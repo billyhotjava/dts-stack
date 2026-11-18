@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type MouseEvent, useMemo, useState } from "react";
 import {
 	isModelSpecReferenceTargetAllowed,
 	type ModelSpecType,
@@ -7,6 +7,7 @@ import {
 import { reconcileModelInputIdentity } from "./services/modelInputIdentity";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 import { ModelRelationshipIntentEditor } from "./ModelRelationshipIntentEditor";
+import { useWorkbenchTabScope } from "./ModelWorkbenchTabScope";
 
 type Props = {
 	draft: ModelSpecDraft;
@@ -25,7 +26,7 @@ const MODEL_TYPE_LABELS: Record<ModelSpecType, string> = {
 	APPLICATION: "应用表",
 };
 
-const UPSTREAM_SCOPE_HINTS: Partial<Record<ModelSpecType, { required: boolean; hint: string }>> = {
+export const UPSTREAM_SCOPE_HINTS: Partial<Record<ModelSpecType, { required: boolean; hint: string }>> = {
 	FACT: {
 		required: false,
 		hint: "可选关联 ODS 贴源表或 DWD 明细表设计版本，用于逻辑血缘与字段引用；直接读取外部物理源表时可不配置。",
@@ -44,6 +45,15 @@ const UPSTREAM_SCOPE_HINTS: Partial<Record<ModelSpecType, { required: boolean; h
 export function ModelLogicalDependencies({ draft, modelType, models, readOnly, onChange, embedded = false }: Props) {
 	const [keyword, setKeyword] = useState("");
 	const [scopeFilter, setScopeFilter] = useState("ALL");
+	const tabScope = useWorkbenchTabScope();
+
+	const openUpstreamTab = (event: MouseEvent<HTMLAnchorElement>, modelId: string) => {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+		if (tabScope) {
+			event.preventDefault();
+			tabScope.openModel(modelId);
+		}
+	};
 
 	const candidates = useMemo(
 		() =>
@@ -99,11 +109,6 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 	);
 	const scopeMeta = UPSTREAM_SCOPE_HINTS[modelType];
 	const selectedCount = draft.dependsOn.length;
-	const dbtManaged = Boolean(
-		draft.codeAuthoritative ||
-			draft.implementationMode === "DBT_MANAGED" ||
-			draft.implementationBase?.ownership === "DBT_MANAGED",
-	);
 
 	return (
 		<section
@@ -113,29 +118,21 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 			{!embedded ? <h3>上游模型设计</h3> : null}
 
 			<div className="dmx-logical-deps__header">
-				<div className="dmx-logical-deps__summary">
-					<div className="dmx-logical-deps__summary-line">
-						<strong>上游模型依赖</strong>
-						<span
-							className={`dmx-logical-deps__badge ${
-								scopeMeta?.required && selectedCount === 0
-									? "dmx-logical-deps__badge--warn"
-									: "dmx-logical-deps__badge--count"
-							}`}
-						>
-							已选 {selectedCount} / {candidates.length}
+				<div className="dmx-logical-deps__summary-line">
+					{!embedded ? <strong>上游模型依赖</strong> : null}
+					<span
+						className={`dmx-logical-deps__badge ${
+							scopeMeta?.required && selectedCount === 0
+								? "dmx-logical-deps__badge--warn"
+								: "dmx-logical-deps__badge--count"
+						}`}
+					>
+						已选 {selectedCount} / {candidates.length}
+					</span>
+					{scopeMeta ? (
+						<span className="dmx-logical-deps__rule-tag">
+							{scopeMeta.required ? "派生模型必选" : "可选配置"}
 						</span>
-						{scopeMeta ? (
-							<span className="dmx-logical-deps__rule-tag">
-								{scopeMeta.required ? "派生模型必选" : "可选配置"}
-							</span>
-						) : null}
-					</div>
-					{scopeMeta ? <p className="dmx-logical-deps__hint">{scopeMeta.hint}</p> : null}
-					{dbtManaged ? (
-						<p className="dmx-logical-deps__hint dmx-logical-deps__hint--code">
-							当前模型采用 SQL / dbt 代码加工，此处维护平台设计期血缘与版本锁定，实际执行表引用与 SQL 中的 ref 保持一致。
-						</p>
 					) : null}
 				</div>
 
@@ -170,79 +167,134 @@ export function ModelLogicalDependencies({ draft, modelType, models, readOnly, o
 			</div>
 
 			{visibleCandidates.length > 0 ? (
-				<div className="dmx-logical-deps__list">
-					{visibleCandidates.map((model) => {
-						const pinned = draft.dependsOn.find((reference) => reference.modelSpecId === model.id);
-						const isSelected = Boolean(pinned);
-						const hasNewerRevision = Boolean(pinned && pinned.revision !== model.revision);
-						const fieldCount = Array.isArray(model.fields) ? model.fields.length : null;
-						const typeLabel = MODEL_TYPE_LABELS[model.modelType] || model.modelType;
-						return (
-							<div
-								key={model.id}
-								className={`dmx-logical-deps__item${isSelected ? " is-selected" : ""}${
-									hasNewerRevision ? " has-drift" : ""
-								}`}
-							>
-								<label className="dmx-logical-deps__choice">
-									<input
-										type="checkbox"
-										disabled={readOnly}
-										checked={isSelected}
-										onChange={(event) => replace(model.id, event.target.checked ? model.revision : null)}
-									/>
-									<div className="dmx-logical-deps__main">
-										<div className="dmx-logical-deps__title-row">
-											<strong className="dmx-logical-deps__name">{model.name}</strong>
+				<div className="dmx-logical-deps__table-wrap">
+					<table className="dmx-logical-deps__table" aria-label="候选上游模型列表">
+						<thead>
+							<tr>
+								<th className="is-center" style={{ width: 56 }}>
+									选择
+								</th>
+								<th style={{ minWidth: 220 }}>模型名称</th>
+								<th style={{ width: 92 }}>分层</th>
+								<th style={{ width: 96 }}>类型</th>
+								<th style={{ width: 200 }}>状态与锁定版本</th>
+								<th style={{ width: 96 }}>字段数</th>
+								<th>说明</th>
+								<th style={{ width: 112 }}>操作</th>
+							</tr>
+						</thead>
+						<tbody>
+							{visibleCandidates.map((model) => {
+								const pinned = draft.dependsOn.find((reference) => reference.modelSpecId === model.id);
+								const isSelected = Boolean(pinned);
+								const hasNewerRevision = Boolean(pinned && pinned.revision !== model.revision);
+								const fieldCount = Array.isArray(model.fields) ? model.fields.length : null;
+								const typeLabel = MODEL_TYPE_LABELS[model.modelType] || model.modelType;
+								const modelHref = `/data-modeling/dimensions/workbench?${new URLSearchParams({ modelSpecId: model.id }).toString()}`;
+								return (
+									<tr
+										key={model.id}
+										className={`dmx-logical-deps__item${isSelected ? " is-selected" : ""}${
+											hasNewerRevision ? " has-drift" : ""
+										}`}
+									>
+										<td className="is-center">
+											<input
+												type="checkbox"
+												aria-label={`选择上游模型 ${model.name}`}
+												disabled={readOnly}
+												checked={isSelected}
+												onChange={(event) => replace(model.id, event.target.checked ? model.revision : null)}
+											/>
+										</td>
+										<td>
+											<a
+												className="dmx-logical-deps__name-link"
+												href={modelHref}
+												title={`在新页签查看模型 ${model.name}`}
+												onClick={(event) => openUpstreamTab(event, model.id)}
+											>
+												<span>{model.name}</span>
+												<svg
+													className="dmx-logical-deps__link-icon"
+													viewBox="0 0 14 14"
+													width="13"
+													height="13"
+													fill="none"
+													aria-hidden="true"
+												>
+													<path
+														d="M5.2 3.2h5.6v5.6M10.5 3.5L3.6 10.4"
+														stroke="currentColor"
+														strokeWidth="1.45"
+														strokeLinecap="round"
+														strokeLinejoin="round"
+													/>
+												</svg>
+											</a>
+										</td>
+										<td>
 											<span className="dmx-logical-deps__badge dmx-logical-deps__badge--layer" data-layer={model.layer}>
 												{model.layer}
 											</span>
+										</td>
+										<td>
 											{typeLabel ? (
 												<span className="dmx-logical-deps__badge dmx-logical-deps__badge--type">{typeLabel}</span>
-											) : null}
-											{model.status ? (
-												<span
-													className={`dmx-logical-deps__badge ${
-														model.status === "PUBLISHED"
-															? "dmx-logical-deps__badge--published"
-															: "dmx-logical-deps__badge--draft"
-													}`}
-												>
-													{model.status === "PUBLISHED" ? "已发布" : "草稿"}
+											) : (
+												"—"
+											)}
+										</td>
+										<td>
+											<div className="dmx-logical-deps__version-cell">
+												{model.status ? (
+													<span
+														className={`dmx-logical-deps__badge ${
+															model.status === "PUBLISHED"
+																? "dmx-logical-deps__badge--published"
+																: "dmx-logical-deps__badge--draft"
+														}`}
+													>
+														{model.status === "PUBLISHED" ? "已发布" : "草稿"}
+													</span>
+												) : null}
+												<span className="dmx-logical-deps__rev-text">
+													设计版本 r{pinned?.revision ?? model.revision}
 												</span>
-											) : null}
-										</div>
-										<div className="dmx-logical-deps__meta">
-											<span>
-												{model.layer} · 设计版本 r{pinned?.revision ?? model.revision}
-											</span>
-											{fieldCount !== null ? <span>· {fieldCount} 个字段</span> : null}
-											{model.description?.trim() ? (
-												<span className="dmx-logical-deps__desc" title={model.description.trim()}>
-													· {model.description.trim()}
-												</span>
-											) : null}
-										</div>
-									</div>
-								</label>
-
-								<div className="dmx-logical-deps__actions">
-									{pinned && pinned.revision !== model.revision ? (
-										<button
-											type="button"
-											className="dmx-logical-deps__upgrade-btn"
-											disabled={readOnly}
-											onClick={() => replace(model.id, model.revision)}
-										>
-											更新引用至 r{model.revision}
-										</button>
-									) : isSelected ? (
-										<span className="dmx-logical-deps__pinned-pill">已锁定 r{pinned?.revision}</span>
-									) : null}
-								</div>
-							</div>
-						);
-					})}
+												{pinned && pinned.revision !== model.revision ? (
+													<button
+														type="button"
+														className="dmx-logical-deps__upgrade-btn"
+														disabled={readOnly}
+														onClick={() => replace(model.id, model.revision)}
+													>
+														更新引用至 r{model.revision}
+													</button>
+												) : isSelected ? (
+													<span className="dmx-logical-deps__pinned-pill">已锁定 r{pinned?.revision}</span>
+												) : null}
+											</div>
+										</td>
+										<td className="dmx-logical-deps__count-cell">
+											{fieldCount !== null ? `${fieldCount} 个字段` : "—"}
+										</td>
+										<td className="dmx-logical-deps__desc-cell" title={model.description?.trim() || undefined}>
+											<span>{model.description?.trim() || "—"}</span>
+										</td>
+										<td>
+											<a
+												className="dmx-logical-deps__open-btn"
+												href={modelHref}
+												onClick={(event) => openUpstreamTab(event, model.id)}
+											>
+												查看模型
+											</a>
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
 				</div>
 			) : candidates.length > 0 ? (
 				<div className="dmx-logical-deps__empty">未找到符合当前筛选条件的候选上游模型</div>

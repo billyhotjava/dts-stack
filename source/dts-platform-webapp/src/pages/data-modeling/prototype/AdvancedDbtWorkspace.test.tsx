@@ -324,4 +324,20 @@ describe("AdvancedDbtWorkspace unified authoring view", () => {
 		);
 		expect(commit?.hasAttribute("disabled")).toBe(true);
 	});
+
+	it("enables one-click submit in code mode when unified onSubmit handler is wired", async () => {
+		const onSubmit = vi.fn();
+		const value = props({
+			dirty: true,
+			onSubmit,
+		});
+		await render(value);
+		const submit = Array.from(container.querySelectorAll("button")).find(
+			(item) => item.textContent?.replace(/\s/g, "") === "提交加工配置",
+		);
+		expect(submit).toBeDefined();
+		expect(submit?.hasAttribute("disabled")).toBe(false);
+		await act(async () => submit?.click());
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+	});
 });

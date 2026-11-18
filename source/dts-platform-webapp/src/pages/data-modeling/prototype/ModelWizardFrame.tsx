@@ -82,6 +82,7 @@ export function ModelWizardFrame({
 	onRefresh,
 	canMaintain,
 	commandsBlocked,
+	uncommittedDraft = false,
 	designSections = [],
 	activeSection,
 	onSectionChange,
@@ -98,6 +99,7 @@ export function ModelWizardFrame({
 	onRefresh: () => void;
 	canMaintain: boolean;
 	commandsBlocked: boolean;
+	uncommittedDraft?: boolean;
 }) {
 	const [params, setParams] = useWorkbenchSearchParams();
 	const environment = params.get("environment") || "dev";
@@ -170,6 +172,21 @@ export function ModelWizardFrame({
 				children
 			) : !model ? null : (
 				<>
+					{commandsBlocked || uncommittedDraft ? (
+						<aside className="dmx-verification-draft-banner" aria-label="未提交草稿提示">
+							<div className="dmx-verification-draft-banner__body">
+								<strong>{commandsBlocked ? "当前模型存在未保存的修改" : "当前加工配置草稿尚未提交"}</strong>
+								<span>
+									{commandsBlocked
+										? "请先返回设计或加工页保存并提交修改，再执行物理表结构检查与创建。"
+										: "物理表结构检查与建表均基于已提交的正式加工配置执行；您当前的加工草稿尚未提交生效。"}
+								</span>
+							</div>
+							<Button primary onClick={() => navigateStep("implementation")}>
+								前往加工配置提交
+							</Button>
+						</aside>
+					) : null}
 					<ModelCurrentProgressCard
 						modelSpecId={model.id}
 						revision={model.revision}

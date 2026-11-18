@@ -22,7 +22,8 @@ export type ModelingRequestFailure = {
 };
 
 export type ModelingOverviewProjection = {
-	stats: Array<{ label: string; value: number; meta: string; target: string }>; scopeNote?:string;
+	stats: Array<{ label: string; value: number; meta: string; target: string }>;
+	scopeNote?: string;
 	recentModels: Array<{
 		id: string;
 		name: string;
@@ -33,7 +34,7 @@ export type ModelingOverviewProjection = {
 		updatedAt: string;
 	}>;
 	delivery: Array<{ label: string; count: number; total: number; percent: number }>;
-	tasks: Array<{ id: string; task: string; object: string; stage: string; next: string; target?:string }>;
+	tasks: Array<{ id: string; task: string; object: string; stage: string; next: string; target?: string }>;
 };
 
 export type PlanningProjectionRow = {
@@ -132,9 +133,11 @@ export function normalizeModelingRequestFailure(error: unknown, fallback: string
 						const messages = Array.isArray(blockers)
 							? blockers
 									.slice(0, 6)
-									.map((blocker) => recordValue(blocker, "code") === "MODEL_SPEC_BUSINESS_PROCESS_REQUIRED"
-										? "明细事实模型尚未选择业务过程。请回到“模型设计”选择业务过程并保存模型，再保存加工配置后重试；若无可选项，请先在数仓规划中创建并确认本数据域的业务过程。"
-										: safeServerMessage(recordValue(blocker, "message")))
+									.map((blocker) =>
+										recordValue(blocker, "code") === "MODEL_SPEC_BUSINESS_PROCESS_REQUIRED"
+											? "明细事实模型尚未选择业务过程。请回到“模型设计”选择业务过程并保存模型，再保存加工配置后重试；若无可选项，请先在数仓规划中创建并确认本数据域的业务过程。"
+											: safeServerMessage(recordValue(blocker, "message")),
+									)
 									.filter(Boolean)
 							: [];
 						return messages.length
@@ -143,7 +146,7 @@ export function normalizeModelingRequestFailure(error: unknown, fallback: string
 					})()
 				: code === "MODEL_SPEC_SOURCE_BINDING_INVALID"
 					? "所选数据来源尚未确认，或来源版本已更新。请在数仓规划中确认来源，再重新选择该来源后保存。"
-					: code && (code.startsWith("MODEL_") || code.startsWith("IMPLEMENTATION_"))
+					: code && (code.startsWith("MODEL_") || code.startsWith("IMPLEMENTATION_") || code.startsWith("DBT_DRAFT_"))
 						? safeServerMessage(recordValue(response.data, "message"))
 						: null;
 		const dependencyDetail = dependencyGuidance(code, response.data);
@@ -162,7 +165,9 @@ export function normalizeModelingRequestFailure(error: unknown, fallback: string
 }
 
 const modelTypeLabel = (model: ModelSpecView): string =>
-	({ SOURCE: "贴源表", DIMENSION: "维度表", FACT: "明细表", SUMMARY: "汇总表", APPLICATION: "应用表" })[model.modelType];
+	({ SOURCE: "贴源表", DIMENSION: "维度表", FACT: "明细表", SUMMARY: "汇总表", APPLICATION: "应用表" })[
+		model.modelType
+	];
 
 const LAYER_GROUP_LABEL: Record<string, string> = {
 	STAGING: "贴源层",
@@ -188,38 +193,46 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 	const standards = arrayPayload<Record<string, unknown>>(standardsRaw);
 	const indicators = arrayPayload<Record<string, unknown>>(indicatorsRaw);
 	const businessCategories = catalogDomains.filter((item) => !item.parentId);
-    const domainLabels=new Map(catalogDomains.filter(item=>item.parentId).map(item=>[item.id,item.name]));
-    const reportedCount=(raw:unknown,rows:unknown[])=>{
-        const total=recordValue(raw,"totalElements")??recordValue(recordValue(raw,"data"),"totalElements");
-        return typeof total==="number"&&Number.isSafeInteger(total)&&total>=rows.length?total:rows.length;
-    };
-    const standardsCount=reportedCount(standardsRaw,standards),indicatorsCount=reportedCount(indicatorsRaw,indicators);
+	const domainLabels = new Map(catalogDomains.filter((item) => item.parentId).map((item) => [item.id, item.name]));
+	const reportedCount = (raw: unknown, rows: unknown[]) => {
+		const total = recordValue(raw, "totalElements") ?? recordValue(recordValue(raw, "data"), "totalElements");
+		return typeof total === "number" && Number.isSafeInteger(total) && total >= rows.length ? total : rows.length;
+	};
+	const standardsCount = reportedCount(standardsRaw, standards),
+		indicatorsCount = reportedCount(indicatorsRaw, indicators);
 
 	const recentSpecs = [...models]
 		.filter((model) => Boolean(model.updatedAt))
 		.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
 		.slice(0, 8);
-    const summaries = await getModelWorkbenchSummaries(recentSpecs.map(model => model.id));
-    const progressById = new Map(summaries.map(row => [row.modelSpecId, row.progress]));
-    const recentModels = recentSpecs.map((model) => ({
-			id: model.id,
-			name: model.name,
-			type: modelTypeLabel(model),
-			domain: model.domainId ? domainLabels.get(model.domainId)||"数据域未在当前目录中" : "未归属",
-			version: `r${model.revision}`,
-			progress: progressById.get(model.id) || null,
-			updatedAt: model.updatedAt,
-		}));
+	const summaries = await getModelWorkbenchSummaries(recentSpecs.map((model) => model.id));
+	const progressById = new Map(summaries.map((row) => [row.modelSpecId, row.progress]));
+	const recentModels = recentSpecs.map((model) => ({
+		id: model.id,
+		name: model.name,
+		type: modelTypeLabel(model),
+		domain: model.domainId ? domainLabels.get(model.domainId) || "数据域未在当前目录中" : "未归属",
+		version: `r${model.revision}`,
+		progress: progressById.get(model.id) || null,
+		updatedAt: model.updatedAt,
+	}));
 	const tasks = models
 		.filter((model) => model.status !== "PUBLISHED")
 		.slice(0, 8)
 		.map((model) => ({
 			id: model.id,
-task: (!model.domainId ? "完善数据域：" : model.modelType==="FACT"&&!model.businessProcessId ? "完善业务过程：" : "完善并发布模型：")+model.name,
+			task:
+				(!model.domainId
+					? "完善数据域："
+					: model.modelType === "FACT" && !model.businessProcessId
+						? "完善业务过程："
+						: "完善并发布模型：") + model.name,
 			object: model.name,
 			stage: model.status,
 			next: "打开模型设计",
-            target:"/data-modeling/dimensions/workbench?"+new URLSearchParams({modelSpecId:model.id,revision:String(model.revision)}),
+			target:
+				"/data-modeling/dimensions/workbench?" +
+				new URLSearchParams({ modelSpecId: model.id, revision: String(model.revision) }),
 		}));
 	const publishedModels = models.filter((model) => model.status === "PUBLISHED").length;
 	const delivery = [

@@ -143,32 +143,42 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 				? action === "EDIT_MODEL" || action === "FORK_DRAFT"
 				: action === "EDIT_IMPLEMENTATION" || action === "SAVE" || action === "VALIDATE" || action === "COMMIT",
 		);
+	const handleImportExcelFields =
+		draft && isModelSpecDraft(draft)
+			? (incoming: import("@/features/modeling/contracts/modelSpecV2Contract").ModelSpecField[]) => {
+					if (savingRef.current || editorAccess.readOnly || historical) throw new Error("当前模型不可编辑");
+					const fields = mergeImportedFields(draft.fields, incoming, "skip");
+					if (fields.length > 1000) throw new Error("模型字段总数最多1000");
+					const rowKeys = new Map(draft.fields.map((field, index) => [field.name, fieldRowIds[index]]));
+					setFieldRowIds(fields.map((field) => rowKeys.get(field.name) || crypto.randomUUID()));
+					setDraft({ ...draft, fields, implementationIdempotencyKey: crypto.randomUUID() });
+					setValidationErrors({});
+					invalidateValidation();
+				}
+			: undefined;
+	const hasUncommittedDraft = Boolean(authoringContext?.openDraft && authoringContext.openDraft.state !== "COMMITTED");
 	const auxiliaryActions = draft ? (
 		<div className="dmx-workbench-utilities" aria-label="模型辅助操作">
-			<ModelReferenceMaintenanceButton />
+			{compactHeader ? <span className="dmx-more-menu__label">规划与字典</span> : null}
+			<ModelReferenceMaintenanceButton menuStyle={compactHeader} />
 			{draft && isModelSpecDraft(draft) ? (
 				<ModelMetadataActions
 					portalDialogs={compactHeader}
+					menuStyle={compactHeader}
+					showImportFields={!compactHeader}
 					model={selectedModel}
 					canExport={selectedAccess?.canEdit === true}
 					canMaintain={canMaintain && !saving && !authoringBusy && !editorAccess.readOnly && !draft.codeAuthoritative}
-					onFields={(incoming) => {
-						if (savingRef.current || editorAccess.readOnly || historical) throw new Error("当前模型不可编辑");
-						const fields = mergeImportedFields(draft.fields, incoming, "skip");
-						if (fields.length > 1000) throw new Error("模型字段总数最多1000");
-						const rowKeys = new Map(draft.fields.map((field, index) => [field.name, fieldRowIds[index]]));
-						setFieldRowIds(fields.map((field) => rowKeys.get(field.name) || crypto.randomUUID()));
-						setDraft({ ...draft, fields, implementationIdempotencyKey: crypto.randomUUID() });
-						setValidationErrors({});
-						invalidateValidation();
-					}}
+					onFields={handleImportExcelFields}
 				/>
 			) : null}
 
 			{selectedModel?.modelType === "APPLICATION" && (
 				<Space wrap className="dmx-workbench-sharing">
 					<span>负责人：{selectedAccess?.ownerName || "暂无显示名称"}</span>
-					<AntButton onClick={() => setSharingOpen(true)}>编辑共享</AntButton>
+					<AntButton size="small" onClick={() => setSharingOpen(true)}>
+						编辑共享
+					</AntButton>
 				</Space>
 			)}
 		</div>
@@ -293,15 +303,14 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 								<ModelHeaderFactCards
 									model={selectedModel}
 									dirty={saveNeeded || authoringCodeDirty}
-									uncommittedDraft={Boolean(
-										authoringContext?.openDraft && authoringContext.openDraft.state !== "COMMITTED",
-									)}
+									uncommittedDraft={hasUncommittedDraft}
 									refreshKey={materializationRefreshKey}
 								/>
 							) : null}
 							{compactHeader && wizardStep === "verification" && selectedModel ? (
 								<ModelCompactSecondaryActions
 									persisted
+									saved={!unsavedChanges}
 									busy={saving || Boolean(authoringBusy)}
 									canMaintain={canMaintain}
 									readOnly={editorAccess.readOnly || authoringReadOnly}
@@ -323,6 +332,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 								onRefresh={() => setMaterializationRefreshKey((value) => value + 1)}
 								canMaintain={canMaintain}
 								commandsBlocked={unsavedChanges}
+								uncommittedDraft={hasUncommittedDraft}
 								designSections={designSections}
 								activeSection={designSection}
 								onSectionChange={setDesignSection}
@@ -395,6 +405,11 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 										materializationRefreshKey={materializationRefreshKey}
 										onViewChange={setWorkbenchView}
 										onAddFields={addFields}
+										onImportExcelFields={
+											canMaintain && !saving && !authoringBusy && !editorAccess.readOnly
+												? handleImportExcelFields
+												: undefined
+										}
 										onChange={(nextDraft) => {
 											if (savingRef.current) return;
 											setDraft(

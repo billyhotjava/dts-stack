@@ -13,6 +13,7 @@ import type { ModelSpecLayer, ModelSpecView } from "@/features/modeling/contract
 import { MODEL_CURRENT_PROGRESS_LABELS, type ModelCurrentProgressState } from "@/api/modelCurrentProgress";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { ModelWorkbenchCreateMenu } from "./ModelWorkbenchCreateMenu";
+import { ObjectTypeIcon, objectTypeTone } from "./ModelWorkbenchObjectDirectory";
 import { ModelBuildSummaryCell, ModelPublishedSummaryCell } from "./ModelWorkbenchSummaryCells";
 import { Button, RequestState } from "./PrototypePrimitives";
 import type { ModelCreateKind } from "./services/modelWorkbenchService";
@@ -448,12 +449,14 @@ export function ModelWorkbenchCatalogList({
 				title: "对象名称",
 				dataIndex: "name",
 				render: (value: string, row: CatalogRow) => (
-					<div className="dmx-model-list-cell">
+					<div
+						className="dmx-model-list-cell dmx-model-list-cell--inline"
+						title={[value, row.code !== "—" ? row.code : "", row.type, row.layer || ""].filter(Boolean).join(" · ")}
+					>
+						<span className={`dmx-dir-item__icon dmx-dir-item__icon--${objectTypeTone(row.objectType)}`}>
+							<ObjectTypeIcon objectType={row.objectType} />
+						</span>
 						<div className="dmx-model-list-cell__title">{value}</div>
-						<div className="dmx-model-list-cell__sub">
-							{row.code} · {row.type}
-							{row.layer ? ` · ${row.layer}` : ""}
-						</div>
 					</div>
 				),
 			},

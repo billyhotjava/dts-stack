@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 const HeaderTargets = createContext<{
 	primary: HTMLElement | null;
 	secondary: HTMLElement | null;
+	danger: HTMLElement | null;
 	status: HTMLElement | null;
 	closeMenu: () => void;
 } | null>(null);
@@ -79,11 +80,12 @@ export function ModelWorkbenchHeader({
 }) {
 	const [primary, setPrimary] = useState<HTMLDivElement | null>(null);
 	const [secondary, setSecondary] = useState<HTMLDivElement | null>(null);
+	const [danger, setDanger] = useState<HTMLDivElement | null>(null);
 	const [status, setStatus] = useState<HTMLDivElement | null>(null);
 	const menu = useRef<HTMLDetailsElement>(null);
 	const targets = useMemo(
-		() => ({ primary, secondary, status, closeMenu: () => menu.current?.removeAttribute("open") }),
-		[primary, secondary, status],
+		() => ({ primary, secondary, danger, status, closeMenu: () => menu.current?.removeAttribute("open") }),
+		[primary, secondary, danger, status],
 	);
 	return (
 		<section className="dmx-model-editor">
@@ -98,6 +100,7 @@ export function ModelWorkbenchHeader({
 						<ModelWorkbenchMoreActions menuRef={menu}>
 							<div className="dmx-workbench-secondary-slot" ref={setSecondary} />
 							{auxiliaryActions}
+							<div className="dmx-workbench-danger-slot" ref={setDanger} />
 						</ModelWorkbenchMoreActions>
 					</section>
 					{children}
@@ -126,6 +129,11 @@ export function ModelWorkbenchSecondaryActions({ children }: { children: ReactNo
 	) : (
 		<ModelWorkbenchMoreActions>{children}</ModelWorkbenchMoreActions>
 	);
+}
+
+export function ModelWorkbenchDangerActions({ children }: { children: ReactNode }) {
+	const targets = useContext(HeaderTargets);
+	return targets ? targets.danger ? createPortal(children, targets.danger) : null : <>{children}</>;
 }
 
 export function ModelWorkbenchStatus({ children }: { children: ReactNode }) {

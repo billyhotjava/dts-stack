@@ -23,6 +23,15 @@ import {
 } from "./services/modelWorkbenchService";
 import "./modelWorkbenchTabs.css";
 
+function tabDirectoryEntryKey(query: string): string {
+	const p = new URLSearchParams(query);
+	const dimensionId = p.get("dimensionDefinitionId");
+	if (dimensionId) return `DIMENSION_DEFINITION:${dimensionId}`;
+	const modelId = p.get("modelSpecId");
+	if (modelId) return `MODEL_SPEC:${modelId}`;
+	return "";
+}
+
 const directory: WorkbenchTab = { id: "directory", query: "" };
 export type WorkbenchGroupGuard = { dirty: boolean; busy: boolean; save: () => Promise<boolean>; discard: () => void };
 export function ModelWorkbenchTabs({
@@ -291,6 +300,16 @@ export function ModelWorkbenchTabs({
 			<div className={active !== "directory" && showDirectory ? "dmx-workspace-with-directory" : ""}>
 				{active !== "directory" && showDirectory ? (
 					<ModelWorkbenchObjectDirectory
+						activeEntryKey={tabDirectoryEntryKey(tabs.find((t) => t.id === active)?.query || "")}
+						openEntryKeys={new Set(tabs.map((t) => tabDirectoryEntryKey(t.query)).filter(Boolean))}
+						dirtyEntryKeys={
+							new Set(
+								tabs
+									.filter((t) => metadata[t.id]?.dirty)
+									.map((t) => tabDirectoryEntryKey(t.query))
+									.filter(Boolean),
+							)
+						}
 						onOpen={(e) =>
 							open(
 								new URLSearchParams({

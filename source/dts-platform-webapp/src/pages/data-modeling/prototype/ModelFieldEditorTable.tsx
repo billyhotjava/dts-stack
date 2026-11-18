@@ -1,5 +1,6 @@
-import {ModelReferenceMaintenanceButton} from "./ModelReferenceMaintenance";
+import { ModelReferenceMaintenanceButton } from "./ModelReferenceMaintenance";
 import { ModelFieldDisplaySettings, useModelFieldDisplay } from "./ModelFieldDisplayPreferences";
+import { ModelMetadataActions } from "./ModelMetadataActions";
 import { useMemo, useState } from "react";
 import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
 import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
@@ -34,6 +35,7 @@ export type ModelFieldEditorTableProps = {
 	onOpenCode: () => void;
 	onOpenAssociation: () => void;
 	onOpenImport?: () => void;
+	onImportExcelFields?: (fields: ModelSpecField[]) => void;
 };
 
 export const isBlankModelField = (field: ModelSpecField): boolean => !field.name.trim() && !field.displayName?.trim();
@@ -74,6 +76,7 @@ export function ModelFieldEditorTable({
 	onOpenCode,
 	onOpenAssociation,
 	onOpenImport,
+	onImportExcelFields,
 }: ModelFieldEditorTableProps) {
 	const [insertCount, setInsertCount] = useState("1");
 	const display=useModelFieldDisplay(dimensionMode);
@@ -326,6 +329,15 @@ export function ModelFieldEditorTable({
 				>
 					从表/视图导入
 				</Button>
+				{onImportExcelFields ? (
+					<ModelMetadataActions
+						portalDialogs
+						mode="FIELDS"
+						canMaintain={!readOnly}
+						showExport={false}
+						onFields={onImportExcelFields}
+					/>
+				) : null}
 				<Button
 					disabled={!canAssociate || readOnly || fields.length === 0}
 					onClick={onOpenAssociation}

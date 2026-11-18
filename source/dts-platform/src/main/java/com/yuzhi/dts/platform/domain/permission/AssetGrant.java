@@ -5,6 +5,11 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "asset_grant")
@@ -55,6 +60,13 @@ public class AssetGrant extends AbstractAuditingEntity<Long> implements Serializ
      */
     @Column(name = "level_override", nullable = false)
     private boolean levelOverride = false;
+
+    /**
+     * 大屏跨部门数据授权范围（逗号分隔的精确 deptCode 列表）。
+     * 同时支持 USER 与 ROLE 两种主体；为空时仅按观看者自身归属部门决策。
+     */
+    @Column(name = "extra_dept_codes", length = 2048)
+    private String extraDeptCodes;
 
     @Override
     public Long getId() {
@@ -143,6 +155,46 @@ public class AssetGrant extends AbstractAuditingEntity<Long> implements Serializ
 
     public void setLevelOverride(boolean levelOverride) {
         this.levelOverride = levelOverride;
+    }
+
+    public String getExtraDeptCodes() {
+        return extraDeptCodes;
+    }
+
+    public void setExtraDeptCodes(String extraDeptCodes) {
+        this.extraDeptCodes = extraDeptCodes;
+    }
+
+    public List<String> getExtraDeptCodesList() {
+        if (extraDeptCodes == null || extraDeptCodes.isBlank()) {
+            return List.of();
+        }
+        Set<String> codes = new LinkedHashSet<>();
+        for (String token : extraDeptCodes.split(",")) {
+            if (token != null && !token.isBlank()) {
+                codes.add(token.trim());
+            }
+        }
+        return codes.isEmpty() ? List.of() : List.copyOf(codes);
+    }
+
+    public void setExtraDeptCodesList(Collection<String> deptCodes) {
+        if (deptCodes == null || deptCodes.isEmpty()) {
+            this.extraDeptCodes = null;
+            return;
+        }
+        List<String> normalized = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (String code : deptCodes) {
+            if (code == null || code.isBlank()) {
+                continue;
+            }
+            String trimmed = code.trim();
+            if (seen.add(trimmed)) {
+                normalized.add(trimmed);
+            }
+        }
+        this.extraDeptCodes = normalized.isEmpty() ? null : String.join(",", normalized);
     }
 
     public boolean isValid() {
