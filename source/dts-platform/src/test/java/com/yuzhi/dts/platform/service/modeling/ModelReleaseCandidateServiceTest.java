@@ -373,8 +373,9 @@ class ModelReleaseCandidateServiceTest {
         CandidateView current = candidate(DeliveryStatus.DRAFT, 1, createdAudit(), List.of(locked));
         when(repository.findCommandByIdempotencyKey(TENANT, "build-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(current));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
-            Map.of(MODEL_ID, currentReference(2, "b".repeat(64)))
+        // A missing pinned revision invalidates the candidate; a newer editable head alone does not.
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
+            Map.of()
         );
         when(
             repository.transitionAndAppend(
@@ -402,8 +403,8 @@ class ModelReleaseCandidateServiceTest {
         assertThat(result.allowedActions()).containsExactly(DeliveryAction.CREATE_REPLACEMENT_CANDIDATE);
         assertThat(result.driftReasons()).singleElement().satisfies(reason -> {
             assertThat(reason.lockedRevision()).isEqualTo(1);
-            assertThat(reason.currentRevision()).isEqualTo(2);
-            assertThat(reason.code()).isEqualTo(ModelReleaseCandidateContract.STALE_ERROR_CODE);
+            assertThat(reason.currentRevision()).isNull();
+            assertThat(reason.code()).isEqualTo("MODEL_RELEASE_CANDIDATE_MODEL_MISSING");
         });
         ArgumentCaptor<CommandEventView> event = ArgumentCaptor.forClass(CommandEventView.class);
         verify(repository)
@@ -438,7 +439,7 @@ class ModelReleaseCandidateServiceTest {
         when(repository.findCommandByIdempotencyKey(TENANT, "final-commit-key"))
             .thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(publishing));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true)))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(retryDriftGate.detect(publishing)).thenReturn(List.of());
         when(
@@ -482,7 +483,7 @@ class ModelReleaseCandidateServiceTest {
         );
         when(repository.findCommandByIdempotencyKey(TENANT, "refresh-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(current));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
             Map.of(MODEL_ID, currentReference(1, CHECKSUM))
         );
 
@@ -568,7 +569,7 @@ class ModelReleaseCandidateServiceTest {
         when(repository.findCommandByIdempotencyKey(TENANT, "reset-retire-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(passed));
         // An archived model has no current reference.
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(Map.of());
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(Map.of());
         when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
 
         CommandResult result;
@@ -591,7 +592,7 @@ class ModelReleaseCandidateServiceTest {
             List.of(entry(DeliveryStatus.QUALITY_PASSED, 1, CHECKSUM)));
         when(repository.findCommandByIdempotencyKey(TENANT, "reset-retire-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(passed));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true)))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
 
         assertThatThrownBy(() -> service.retireForImportReset(TENANT, ACTOR, CANDIDATE_ID,
@@ -614,7 +615,7 @@ class ModelReleaseCandidateServiceTest {
         );
         when(repository.findCommandByIdempotencyKey(TENANT, "rematerialize-attempt-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(built));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
             Map.of(MODEL_ID, currentReference(1, CHECKSUM))
         );
         when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
@@ -640,7 +641,7 @@ class ModelReleaseCandidateServiceTest {
             receipt.capture()
         );
         assertThat(receipt.getValue().reason()).isEqualTo("rebuild selected relations");
-        verify(repository).findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID));
+        verify(repository).findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true));
     }
 
     @Test
@@ -687,7 +688,7 @@ class ModelReleaseCandidateServiceTest {
         );
         when(repository.findCommandByIdempotencyKey(TENANT, "quality-pin-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true)))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
 
@@ -745,7 +746,7 @@ class ModelReleaseCandidateServiceTest {
         CandidateView running = candidate(DeliveryStatus.QUALITY_RUNNING, 8, createdAudit(),
             List.of(entry(DeliveryStatus.QUALITY_RUNNING, 1, CHECKSUM)));
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true)))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
         var quality = org.mockito.Mockito.mock(CandidateGovernanceQualityEvidenceService.class);
@@ -801,7 +802,7 @@ class ModelReleaseCandidateServiceTest {
         when(repository.findCommandByIdempotencyKey(TENANT, "retry-drift-key"))
             .thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(current));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true)))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(retryDriftGate.detect(current)).thenReturn(List.of(implementationDrift));
         when(repository.transitionAndAppend(
@@ -879,7 +880,7 @@ class ModelReleaseCandidateServiceTest {
         when(repository.findByIdempotencyKey(TENANT, "quality-drift-key"))
             .thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(current));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true)))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(retryDriftGate.detect(current))
             .thenReturn(List.of(implementationDrift));
@@ -927,11 +928,7 @@ class ModelReleaseCandidateServiceTest {
             "MODEL_MATERIALIZATION_RETRY_SNAPSHOT_STALE",
             "Current dependency snapshot changed after build"
         );
-        when(repository.findCurrentModelReferencesForRead(
-            TENANT,
-            PLAN_ID,
-            List.of(MODEL_ID)
-        ))
+        when(repository.findPinnedModelReferences(TENANT, PLAN_ID, current.entries(), false))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(retryDriftGate.detectForRead(current))
             .thenReturn(List.of(implementationDrift));
@@ -951,7 +948,7 @@ class ModelReleaseCandidateServiceTest {
         );
         when(repository.findCommandByIdempotencyKey(TENANT, "publish-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(current));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
             Map.of(MODEL_ID, currentReference(1, CHECKSUM))
         );
 
@@ -982,7 +979,7 @@ class ModelReleaseCandidateServiceTest {
         when(repository.findCommandByIdempotencyKey(TENANT, "publish-intent-key")).thenReturn(Optional.empty());
         when(repository.findByIdempotencyKey(TENANT, "publish-intent-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(built));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
             Map.of(MODEL_ID, currentReference(1, CHECKSUM))
         );
         when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
@@ -1108,7 +1105,7 @@ class ModelReleaseCandidateServiceTest {
 
         assertThat(result.candidate().status()).isEqualTo(DeliveryStatus.CANCELLED);
         assertThat(result.driftReasons()).isEmpty();
-        verify(repository, never()).findCurrentModelReferences(anyString(), any(), anyList());
+        verify(repository, never()).findPinnedModelReferences(anyString(), any(), anyList(), org.mockito.ArgumentMatchers.anyBoolean());
     }
 
     @Test
@@ -1157,7 +1154,7 @@ class ModelReleaseCandidateServiceTest {
             Optional.ofNullable(committed.get())
         );
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(current));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
             Map.of(MODEL_ID, currentReference(1, CHECKSUM))
         );
         when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenAnswer(
@@ -1442,7 +1439,7 @@ class ModelReleaseCandidateServiceTest {
         );
         when(repository.findCommandByIdempotencyKey(TENANT, "approve-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(pending));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
             Map.of(MODEL_ID, currentReference(1, CHECKSUM))
         );
 
@@ -1485,7 +1482,7 @@ class ModelReleaseCandidateServiceTest {
             .thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID))
             .thenReturn(Optional.of(pending));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true)))
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(retryDriftGate.detect(pending)).thenReturn(List.of());
         when(
@@ -1540,7 +1537,7 @@ class ModelReleaseCandidateServiceTest {
         );
         when(repository.findCommandByIdempotencyKey(TENANT, "reject-key")).thenReturn(Optional.empty());
         when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(pending));
-        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(
+        when(repository.findPinnedModelReferences(eq(TENANT), eq(PLAN_ID), anyList(), eq(true))).thenReturn(
             Map.of(MODEL_ID, currentReference(1, CHECKSUM))
         );
 

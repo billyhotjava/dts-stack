@@ -6,7 +6,6 @@ import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository.StoredModelSpec;
 import com.yuzhi.dts.platform.service.audit.AuditService;
@@ -16,7 +15,6 @@ import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportAppl
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.*;
-import com.yuzhi.dts.platform.service.modeling.imports.dimension.DimensionDefinitionImportResolver;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.*;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.*;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewRepository.*;
@@ -57,10 +55,10 @@ class S10UnboundIntegratedImportTest {
         var service = org.springframework.beans.BeanUtils.instantiateClass(ModelSpecImportPreviewService.class.getDeclaredConstructor(
             ModelSpecImportPreviewRepository.class, CatalogDomainResolutionPort.class, SourceReferenceResolver.class,
             WarehousePlanActorProvider.class, WarehousePlanAuthorizationGuard.class, ObjectMapper.class,
-            ModelPackageCanonicalProjector.class, DimensionDefinitionImportResolver.class, ModelSpecImportApplyPayloadCodec.class,
+            ModelPackageCanonicalProjector.class, ModelSpecImportApplyPayloadCodec.class,
             String.class, Clock.class), repository, mock(CatalogDomainResolutionPort.class),
             mock(SourceReferenceResolver.class), actor, mock(WarehousePlanAuthorizationGuard.class), mapper,
-            projector, mock(DimensionDefinitionImportResolver.class), new ModelSpecImportApplyPayloadCodec(mapper),
+            projector, new ModelSpecImportApplyPayloadCodec(mapper),
             TENANT, Clock.systemUTC());
         var overrides = modelPackage.models().stream().map(model -> {
             ObjectNode node = mapper.createObjectNode().put("modelUniqueId", model.dbtUniqueId());
@@ -185,7 +183,7 @@ class S10UnboundIntegratedImportTest {
         var repository = mock(ModelSpecRepository.class);
         var rights = rights(repository);
         when(repository.findCurrent(TENANT, id)).thenReturn(Optional.of(stored));
-        when(repository.compareAndSetV2(eq(TENANT), eq("operator"), eq(1), eq(current.checksum()), any(), anyString())).thenReturn(1);
+        when(repository.compareAndSetDefinitionV2(eq(TENANT), eq("operator"), eq(1), eq(current.checksum()), any(), anyString())).thenReturn(1);
         var reader = mock(ModelSpecReader.class);
         when(reader.read(stored)).thenReturn(current);
         ObjectNode payload = mapper.valueToTree(command);
@@ -202,17 +200,18 @@ class S10UnboundIntegratedImportTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VISIBLE", "HIDDEN", "REPLACE_STORED"})
-    void completesAnUnboundDimensionOnReimportWithoutBypassingDefinitionVisibility(String scenario) throws Exception {
+    @ValueSource(strings = {"UNPINNED", "LEGACY_PIN", "REPLACE_STORED"})
+    void completesAnUnboundDimensionOnReimportWithoutSharedDefinitionLookup(String scenario) throws Exception {
         var model = inspect(false).models().stream().filter(x -> "DIMENSION".equals(x.semantics().modelType())).findFirst().orElseThrow();
         var command = new ModelPackageCanonicalProjector(mapper, codec, new ModelImplementationChecksumCodec(mapper))
             .project(new ModelPackageCanonicalProjector.ProjectRequest(PLAN, null, "pm_analytics_v3", model, true,
                 List.of(), List.of(), null, List.of(), null, null, null)).modelSpecCommand();
         UUID id = UUID.randomUUID(), domainId = UUID.randomUUID(), definitionId = UUID.randomUUID();
-        var reference = new DimensionDefinitionRef(definitionId, 1);
-        if (scenario.equals("REPLACE_STORED")) {
+        var reference = scenario.equals("UNPINNED") ? null : new DimensionDefinitionRef(definitionId, 1);
+        if (reference != null) {
             ObjectNode initial = mapper.valueToTree(command);
-            initial.set("dimensionDefinitionRef", mapper.valueToTree(new DimensionDefinitionRef(UUID.randomUUID(), 1)));
+            initial.set("dimensionDefinitionRef", mapper.valueToTree(scenario.equals("REPLACE_STORED")
+                ? new DimensionDefinitionRef(UUID.randomUUID(), 1) : reference));
             command = mapper.treeToValue(initial, CreateModelSpecCommand.class);
         }
         var current = codec.toCreatedView(id, command, Instant.now());
@@ -231,16 +230,7 @@ class S10UnboundIntegratedImportTest {
         var domainWrites = mock(ModelSpecDomainWriteAccessPort.class);
         when(domainWrites.canMaintain(domainId)).thenReturn(true);
         var domainReads = mock(ModelSpecDomainReadAccessPort.class);
-        when(domainReads.canRead(domainId)).thenReturn(!scenario.equals("HIDDEN"));
-        var definitions = mock(DimensionDefinitionRepository.class);
-        var definition = mock(DimensionDefinitionRepository.StoredDimensionDefinition.class);
-        when(definition.id()).thenReturn(definitionId);
-        when(definition.domainId()).thenReturn(domainId);
-        when(definition.revision()).thenReturn(1);
-        when(definition.status()).thenReturn(DimensionDefinitionContract.Status.CURRENT);
-        when(definition.attributes()).thenReturn(List.of());
-        when(definitions.findRevision(TENANT, definitionId, 1)).thenReturn(Optional.of(definition));
-        when(definitions.findCurrentForShare(TENANT, definitionId)).thenReturn(Optional.of(definition));
+        when(domainReads.canRead(domainId)).thenReturn(true);
         var application = new ModelSpecApplicationService(repository, codec, domains, domainWrites,
             domainReads, rights, mock(ModelSpecSourceValidationPort.class), reader, mock(AuditService.class),
             new WarehouseLayerApplicationService(null, null, null), Clock.systemUTC(), UUID::randomUUID);
@@ -253,7 +243,7 @@ class S10UnboundIntegratedImportTest {
         payload.remove(remove);
         var update = mapper.treeToValue(payload, UpdateModelSpecCommand.class);
         var expected = new ModelSpecApplicationService.ExpectedVersion(id, 1, current.checksum());
-        if (scenario.equals("VISIBLE")) {
+        if (!scenario.equals("REPLACE_STORED")) {
             var saved = application.updateImported(TENANT, "operator", id, expected, update, reference);
             assertThat(saved.domainId()).isEqualTo(domainId);
             assertThat(saved.dimensionDefinitionRef()).isEqualTo(reference);
@@ -262,7 +252,7 @@ class S10UnboundIntegratedImportTest {
         } else {
             assertThatThrownBy(() -> application.updateImported(TENANT, "operator", id, expected, update, reference))
                 .isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code())
-                .isEqualTo(scenario.equals("HIDDEN") ? "DIMENSION_DEFINITION_NOT_CURRENT" : "MODEL_SPEC_DIMENSION_DEFINITION_IMMUTABLE");
+                .isEqualTo("MODEL_SPEC_DIMENSION_DEFINITION_IMMUTABLE");
             verify(repository, never()).compareAndSetV2(any(), any(), anyInt(), any(), any(), any());
         }
     }

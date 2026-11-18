@@ -101,6 +101,8 @@ class ModelSchemaCandidateScopePostgresTest {
         }
         org.mockito.Mockito.when(codec.matchesStoredContentChecksum(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(checksum))).thenReturn(true);
         var adapter = new com.yuzhi.dts.platform.repository.modeling.ModelImplementationDependencyReadAdapter(jdbc, codec, new com.fasterxml.jackson.databind.ObjectMapper());
+        org.springframework.test.util.ReflectionTestUtils.setField(adapter, "sourceScope",
+            org.mockito.Mockito.mock(ModelingSourceScopeGuard.class));
         var facts = adapter.readPlanFacts("default", plan, java.util.List.of(root));
         assertThat(facts.dependencies().models()).extracting(fact -> fact.model().id()).containsExactly(root);
         assertThat(ModelSchemaOnlySupport.isSchemaOnly(facts.implementations().get(root))).isTrue();
@@ -129,6 +131,9 @@ class ModelSchemaCandidateScopePostgresTest {
         properties.setAdapter("postgres");
         var service = new ModelMaterializationPlanService((ModelImplementationDependencyService) proxy.getProxy(),
             org.mockito.Mockito.mock(ModelMaterializationPlanRelationPort.class), properties);
+        var access = org.mockito.Mockito.mock(ModelSpecPlanWriteAccessPort.class);
+        org.mockito.Mockito.when(access.canReadPlan("default", planId)).thenReturn(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "access", access);
         var command = new ModelMaterializationPlanContract.PreviewCommand(planId, "dev", java.util.List.of(modelId),
             ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS);
         new org.springframework.transaction.support.TransactionTemplate(manager).executeWithoutResult(status -> {

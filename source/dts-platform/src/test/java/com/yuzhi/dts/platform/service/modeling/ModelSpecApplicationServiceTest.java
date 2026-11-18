@@ -1268,7 +1268,7 @@ class ModelSpecApplicationServiceTest {
         UpdateModelSpecCommand changed = update(command("ignored", "customer_after"));
         when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
         when(compatibilityReader.read(any())).thenReturn(current);
-        when(repository.compareAndSetV2(eq(TENANT), eq(ACTOR), eq(1), eq(current.checksum()), any(), anyString())).thenReturn(1);
+        when(repository.compareAndSetDefinitionV2(eq(TENANT), eq(ACTOR), eq(1), eq(current.checksum()), any(), anyString())).thenReturn(1);
         ModelSpecView saved = service.updateDefinition(TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, 1, current.checksum()), changed);
         assertThat(saved.revision()).isEqualTo(2);
         assertThat(saved.name()).isEqualTo("customer_after");
@@ -1382,7 +1382,7 @@ class ModelSpecApplicationServiceTest {
                 new ExpectedVersion(MODEL_ID, current.revision(), current.checksum()), moved))
                 .isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code()).isEqualTo(errorCode);
         } else {
-            when(repository.compareAndSetV2(eq(TENANT), eq(ACTOR), eq(current.revision()), eq(current.checksum()), any(), any())).thenReturn(1);
+            when(repository.compareAndSetDefinitionV2(eq(TENANT), eq(ACTOR), eq(current.revision()), eq(current.checksum()), any(), any())).thenReturn(1);
             var result = service.updateDefinition(TENANT, ACTOR, MODEL_ID,
                 new ExpectedVersion(MODEL_ID, current.revision(), current.checksum()), moved);
             assertThat(result.domainId()).isEqualTo(targetId);

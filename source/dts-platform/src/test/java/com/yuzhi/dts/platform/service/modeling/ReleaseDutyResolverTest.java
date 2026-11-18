@@ -51,18 +51,23 @@ class ReleaseDutyResolverTest {
     }
 
     @Test
-    void doesNotPromoteDepartmentLeadersOrUnrelatedPlatformRoles() {
+    void doesNotPromoteUnrelatedPlatformRoles() {
         assertThat(
             ReleaseDutyResolver.resolveAuthorities(
                 List.of(
                     AuthoritiesConstants.ADMIN,
                     AuthoritiesConstants.AUTH_ADMIN,
-                    AuthoritiesConstants.AUDITOR_ADMIN,
-                    AuthoritiesConstants.DEPT_LEADER
+                    AuthoritiesConstants.AUDITOR_ADMIN
                 )
             )
         )
             .isEmpty();
+    }
+
+    @Test
+    void departmentLeaderKeepsScopedMaintenanceAndReleaseOperationWithoutReviewDuty() {
+        assertThat(ReleaseDutyResolver.resolveAuthorities(List.of(AuthoritiesConstants.DEPT_LEADER)))
+            .containsExactlyInAnyOrder(DeliveryActorRole.MODEL_MAINTAINER, DeliveryActorRole.RELEASE_OPERATOR);
     }
 
     @Test

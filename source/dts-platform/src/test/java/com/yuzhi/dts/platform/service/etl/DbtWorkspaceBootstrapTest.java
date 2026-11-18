@@ -11,8 +11,6 @@ import com.yuzhi.dts.platform.service.infra.InfraSecretService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -107,8 +105,6 @@ class DbtWorkspaceBootstrapTest {
         warehouse.setStatus("ACTIVE");
 
         when(dataSourceRepository.findByStatusIgnoreCase("ACTIVE")).thenReturn(List.of(warehouse));
-        when(dataSourceRepository.findById(warehouse.getId())).thenReturn(Optional.of(warehouse));
-        when(secretService.readSecrets(warehouse)).thenReturn(Map.of("password", ""));
 
         return new DbtConfigService(new ObjectMapper(), dataSourceRepository, secretService, properties);
     }

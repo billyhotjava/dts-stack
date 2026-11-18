@@ -22,6 +22,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 @IntegrationTest
 class IndustryModelingTemplateInstallerTest {
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean(name = "modelGovernanceJwtDecoder")
+    private org.springframework.security.oauth2.jwt.JwtDecoder modelGovernanceJwtDecoder;
+
     private final UUID domainId = UUID.randomUUID();
 
     @Autowired

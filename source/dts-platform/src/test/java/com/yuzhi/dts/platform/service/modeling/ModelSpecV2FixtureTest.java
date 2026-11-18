@@ -107,7 +107,8 @@ class ModelSpecV2FixtureTest {
         assertThat(required)
             .containsExactlyInAnyOrder("planId", "domainId", "modelType", "layer", "name", "implementationMode", "idempotencyKey");
         assertThat(required).doesNotContain(ModelSpecContract.COLLECTION_FIELDS.toArray(String[]::new));
-        assertThat(schema.path("$defs").path("grain").path("properties").path("keys").path("minItems").asInt()).isEqualTo(1);
+        // Saving an incomplete design may leave grain unknown; publication validates business grain separately.
+        assertThat(schema.path("$defs").path("grain").path("properties").path("keys").has("minItems")).isFalse();
         assertThat(schema.path("$defs").path("timeSemantics").path("properties").path("fields").path("minItems").asInt())
             .isEqualTo(1);
     }

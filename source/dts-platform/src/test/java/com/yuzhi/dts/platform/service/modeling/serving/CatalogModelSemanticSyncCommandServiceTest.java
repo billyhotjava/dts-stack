@@ -138,8 +138,9 @@ class CatalogModelSemanticSyncCommandServiceTest {
         AuditService audit = mock(AuditService.class);
         ModelSpecView model = mock(ModelSpecView.class);
         when(modelSpecs.get(TENANT, MODEL_ID)).thenReturn(model);
+        when(model.id()).thenReturn(MODEL_ID);
         when(model.planId()).thenReturn(PLAN_ID);
-        when(writeAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(canMaintain);
+        when(writeAccess.canEdit(TENANT, MODEL_ID, ACTOR)).thenReturn(canMaintain);
         CatalogModelSemanticSyncCommandService service = new CatalogModelSemanticSyncCommandService(
             repository,
             modelSpecs,

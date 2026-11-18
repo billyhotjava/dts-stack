@@ -43,6 +43,7 @@ class ModelSpecDomainCorrectionPostgresTest {
         var replacement = mock(ModelSpecContract.ModelSpecView.class);
         when(replacement.id()).thenReturn(id);
         when(replacement.domainId()).thenReturn(domain);
+        when(replacement.status()).thenReturn(ModelSpecContract.ModelStatus.DRAFT);
         when(replacement.layer()).thenReturn(ModelSpecContract.Layer.DWD);
         when(replacement.modelType()).thenReturn(ModelSpecContract.ModelType.FACT);
         when(replacement.implementationMode()).thenReturn(ModelSpecContract.ImplementationMode.DESIGNER_GENERATED);

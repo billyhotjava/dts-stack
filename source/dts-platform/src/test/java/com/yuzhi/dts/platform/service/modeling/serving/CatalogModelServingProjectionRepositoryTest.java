@@ -209,7 +209,7 @@ class CatalogModelServingProjectionRepositoryTest {
             .doesNotContain("o.release_candidate_version = ?")
             .doesNotContain("c.version = o.release_candidate_version");
         assertThat(arguments.getAllValues().get(1))
-            .containsSequence(TENANT, command().candidateId(), command().candidateVersion(), MODEL_ID);
+            .containsSequence(TENANT, command().candidateId(), command().candidateVersion(), command().candidateVersion(), MODEL_ID);
     }
 
     @Test

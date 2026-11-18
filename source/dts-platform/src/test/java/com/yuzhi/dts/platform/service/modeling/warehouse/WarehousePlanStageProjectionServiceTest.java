@@ -577,6 +577,8 @@ class WarehousePlanStageProjectionServiceTest {
         when(model.modelType()).thenReturn(ModelSpecContract.ModelType.DIMENSION);
         when(model.layer()).thenReturn(ModelSpecContract.Layer.DWD);
         when(model.name()).thenReturn("generic_dimension");
+        when(model.dimensionDefinitionRef()).thenReturn(new ModelSpecContract.DimensionDefinitionRef(
+            UUID.fromString("60000000-0000-0000-0000-000000000001"), 1));
         when(model.implementationMode()).thenReturn(ModelSpecContract.ImplementationMode.DESIGNER_GENERATED);
         when(model.grain()).thenReturn(new ModelSpecContract.Grain("one row per record", List.of("record_id")));
         when(model.fields()).thenReturn(

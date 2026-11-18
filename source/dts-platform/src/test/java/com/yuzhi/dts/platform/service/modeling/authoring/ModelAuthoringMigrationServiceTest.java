@@ -66,14 +66,14 @@ class ModelAuthoringMigrationServiceTest {
     @Test
     void springSelectsTheProductionConstructor() {
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.registerBean(DbtImplementationDraftRepository.class, () -> drafts);
-            context.registerBean(DbtImplementationDraftService.class, () -> draftService);
-            context.registerBean(ModelSpecApplicationService.class, () -> modelSpecs);
-            context.registerBean(ModelLifecycleService.class, () -> lifecycle);
-            context.registerBean(ModelAuthoringProjectionService.class, () -> projections);
-            context.registerBean(ModelAuthoringSnapshotFactory.class, () -> snapshots);
-            context.registerBean(JdbcTemplate.class, () -> jdbc);
-            context.registerBean(ObjectMapper.class, () -> objectMapper);
+            context.getBeanFactory().registerSingleton("drafts", drafts);
+            context.getBeanFactory().registerSingleton("draftService", draftService);
+            context.getBeanFactory().registerSingleton("modelSpecs", modelSpecs);
+            context.getBeanFactory().registerSingleton("lifecycle", lifecycle);
+            context.getBeanFactory().registerSingleton("projections", projections);
+            context.getBeanFactory().registerSingleton("snapshots", snapshots);
+            context.getBeanFactory().registerSingleton("jdbc", jdbc);
+            context.getBeanFactory().registerSingleton("objectMapper", objectMapper);
             context.registerBean(ModelAuthoringMigrationService.class);
 
             context.refresh();

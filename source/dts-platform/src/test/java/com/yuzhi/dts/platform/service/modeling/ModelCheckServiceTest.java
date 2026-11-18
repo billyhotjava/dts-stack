@@ -139,7 +139,7 @@ class ModelCheckServiceTest {
             new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE),
             new TargetView(DIM, "dim_patent_type", "dim_patent_type", TargetAction.REBUILD, TargetView.NOT_RECORDED)));
 
-        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS));
 
         assertThat(result.canBuild()).isFalse();
         assertThat(result.general()).singleElement().satisfies(issue -> {

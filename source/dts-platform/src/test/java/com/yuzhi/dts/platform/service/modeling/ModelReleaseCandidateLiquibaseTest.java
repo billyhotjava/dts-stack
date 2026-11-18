@@ -124,7 +124,7 @@ class ModelReleaseCandidateLiquibaseTest {
             .contains("ROLLBACK_BLOCKED_MODEL_RELEASE_CANDIDATE_DATA_EXISTS")
             .contains("IN ACCESS EXCLUSIVE MODE")
             .contains("IF EXISTS (SELECT 1 FROM modeling_model_release_candidate_entry)")
-            .contains("IF EXISTS (SELECT 1 FROM modeling_model_release_candidate)")
+            .contains("OR EXISTS (SELECT 1 FROM modeling_model_release_candidate)")
             .containsSubsequence(
                 "dropTable tableName=\"modeling_model_release_candidate_entry\"",
                 "dropTable tableName=\"modeling_model_release_candidate\"",

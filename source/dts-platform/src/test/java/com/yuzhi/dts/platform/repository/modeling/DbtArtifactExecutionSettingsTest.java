@@ -173,6 +173,8 @@ class DbtArtifactExecutionSettingsTest {
         when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<Object>>any(), any()))
             .thenAnswer(call -> mapped(call.getArgument(1), rows));
 
+        when(jdbc.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Integer.class), org.mockito.ArgumentMatchers.eq(MODEL)))
+            .thenReturn(1);
         var artifacts = new PlanOperationalRunRepository(jdbc).loadScope(MODEL).entries().getFirst().artifacts();
 
         assertThat(artifacts).hasSize(2);

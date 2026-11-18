@@ -59,7 +59,11 @@ class ModelingBuildReviewRegressionTest {
         when(plan.orderedEntries()).thenReturn(List.of(upstreamEntry));
         when(plan.blockers()).thenReturn(List.of());
         when(access.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(plan);
-        when(schemas.inspect(anyList())).thenReturn(Map.of());
+        when(schemas.inspect(anyList())).thenReturn(Map.of(
+            "dwd_review", new OdsTargetSchemaInspector.Observation("db", "public", "dwd_review", "root-empty", Instant.EPOCH,
+                new OdsSchemaDiff.Table(false, null, null, List.of(), List.of())),
+            "dim_review", new OdsTargetSchemaInspector.Observation("db", "public", "dim_review", "upstream-empty", Instant.EPOCH,
+                new OdsSchemaDiff.Table(false, null, null, List.of(), List.of()))));
         var draft = candidate(UUID.randomUUID(), DeliveryStatus.DRAFT);
         var drafted = result(draft);
         when(commands.createStructureBuild(eq(TENANT), eq(ACTOR), any())).thenReturn(drafted);
@@ -68,7 +72,7 @@ class ModelingBuildReviewRegressionTest {
         when(started.command()).thenReturn(startedResult);
         when(starts.startWithBuild(eq(TENANT), eq(ACTOR), any(), anyInt(), anyString(), anyString())).thenReturn(started);
 
-        var result = service.start(TENANT, ACTOR, PLAN, "include-upstreams", new StructureBuildCommand("dev", List.of(GOOD), null));
+        var result = service.start(TENANT, ACTOR, PLAN, "include-upstreams", new StructureBuildCommand("dev", List.of(GOOD), null, ModelMaterializationPlanContract.Strategy.WITH_MISSING_UPSTREAMS));
 
         var command = ArgumentCaptor.forClass(CreateCandidateCommand.class);
         verify(commands).createStructureBuild(eq(TENANT), eq(ACTOR), command.capture());

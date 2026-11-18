@@ -419,6 +419,8 @@ class DbtImplementationDraftServiceSecurityTest {
 
     @Test
     void visualSaveRecompilesManagedFilesAndPreservesCurrentUnmanagedFiles() throws Exception {
+        when(lifecycle.prepareAuthoringInputs(eq(TENANT), eq(ACTOR), eq(MODEL_ID), any(), any()))
+            .thenAnswer(call -> call.getArgument(4));
         ModelLifecycleCompilerPort visualCompiler = org.mockito.Mockito.mock(ModelLifecycleCompilerPort.class);
         ReflectionTestUtils.setField(service, "visualCompiler", visualCompiler);
         String projectFile = "name: sprint83\nversion: '1.0'\nconfig-version: 2\nmodel-paths:\n  - models\nmodels:\n  sprint83:\n    +materialized: table\n";
@@ -509,6 +511,8 @@ class DbtImplementationDraftServiceSecurityTest {
 
     @Test
     void visualSaveUpgradesUnchangedFrozenCompilerFilesWhenGeneratedContentHasEvolved() throws Exception {
+        when(lifecycle.prepareAuthoringInputs(eq(TENANT), eq(ACTOR), eq(MODEL_ID), any(), any()))
+            .thenAnswer(call -> call.getArgument(4));
         ModelLifecycleCompilerPort visualCompiler = org.mockito.Mockito.mock(ModelLifecycleCompilerPort.class);
         ReflectionTestUtils.setField(service, "visualCompiler", visualCompiler);
         String projectFile = "name: sprint83\nversion: '1.0'\nconfig-version: 2\nmodel-paths:\n  - models\nmodels:\n  sprint83:\n    +materialized: table\n";
@@ -591,6 +595,8 @@ class DbtImplementationDraftServiceSecurityTest {
 
     @Test
     void visualSaveUpgradesAProvenLegacySchemaAtTheCurrentVersionPath() throws Exception {
+        when(lifecycle.prepareAuthoringInputs(eq(TENANT), eq(ACTOR), eq(MODEL_ID), any(), any()))
+            .thenAnswer(call -> call.getArgument(4));
         ModelLifecycleCompilerPort visualCompiler = org.mockito.Mockito.mock(ModelLifecycleCompilerPort.class);
         ReflectionTestUtils.setField(service, "visualCompiler", visualCompiler);
         String projectFile = "name: sprint83\nmodel-paths: [models]\n";
@@ -677,6 +683,8 @@ class DbtImplementationDraftServiceSecurityTest {
 
     @Test
     void visualSaveRejectsAChangedCurrentLegacySchemaDespiteFrozenEvidence() throws Exception {
+        when(lifecycle.prepareAuthoringInputs(eq(TENANT), eq(ACTOR), eq(MODEL_ID), any(), any()))
+            .thenAnswer(call -> call.getArgument(4));
         ModelLifecycleCompilerPort visualCompiler = org.mockito.Mockito.mock(ModelLifecycleCompilerPort.class);
         ReflectionTestUtils.setField(service, "visualCompiler", visualCompiler);
         String previousSchemaPath = "models/dwd/orders/v2/i1/orders.yml";
@@ -905,7 +913,7 @@ class DbtImplementationDraftServiceSecurityTest {
             "{}"
         );
         when(repository.findOpenForActor(TENANT, MODEL_ID, ACTOR, NOW)).thenReturn(Optional.of(current));
-        when(writeAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
+        when(writeAccess.canEdit(TENANT, MODEL_ID, ACTOR)).thenReturn(true);
         when(repository.listFiles(DRAFT_ID)).thenReturn(
             List.of(
                 file("dbt_project.yml", "name: sprint83\nmodel-paths: [models]\n"),

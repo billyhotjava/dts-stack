@@ -128,7 +128,7 @@ class ModelReleaseReviewPolicyTest {
             ReflectionTestUtils.setField(commands, "modelAccess", mock(ModelSpecPlanWriteAccessPort.class));
             CandidateView approved = candidate(DeliveryStatus.APPROVED, true);
             when(repository.find("tenant", CANDIDATE)).thenReturn(Optional.of(approved));
-            when(repository.findCurrentModelReferences("tenant", PLAN, List.of(MODEL))).thenReturn(Map.of(MODEL,
+            when(repository.findPinnedModelReferences("tenant", PLAN, approved.entries(), true)).thenReturn(Map.of(MODEL,
                 new ModelReleaseCandidateContract.CurrentModelReference(MODEL, PLAN, 2, "b".repeat(64), ModelSpecContract.ImplementationMode.DBT_MANAGED)));
             when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
             CommandResult result = org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> commands.transition("tenant", actor, CANDIDATE,

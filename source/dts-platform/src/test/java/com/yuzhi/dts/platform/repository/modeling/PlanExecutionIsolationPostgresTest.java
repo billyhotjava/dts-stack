@@ -24,6 +24,7 @@ class PlanExecutionIsolationPostgresTest {
         var jdbc = new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
         var tx = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
         jdbc.execute("""
+            create table modeling_warehouse_plan (id uuid primary key, tenant_id text);
             create table modeling_model_spec (id uuid primary key, tenant_id text, plan_id uuid, contract_version int,
                 status text, revision int, current_checksum text);
             create table modeling_model_spec_revision (tenant_id text, model_spec_id uuid, revision int,
@@ -67,6 +68,7 @@ class PlanExecutionIsolationPostgresTest {
             """);
         UUID plan=UUID.randomUUID(), model=UUID.randomUUID(), release=UUID.randomUUID(), candidateId=UUID.randomUUID();
         String publishedChecksum="a".repeat(64), draftChecksum="b".repeat(64);
+        jdbc.update("insert into modeling_warehouse_plan values (?, 't')", plan);
         jdbc.update("insert into modeling_model_spec values (?, 't', ?, 2, 'DRAFT', 3, ?)", model, plan, draftChecksum);
         UUID implementation = UUID.randomUUID();
         jdbc.update("insert into modeling_model_spec_revision values ('t', ?, 2, ?, ?::jsonb)",
@@ -123,7 +125,7 @@ class PlanExecutionIsolationPostgresTest {
         // Replaying a request keeps its independent immutable deployment and control version.
         assertThat(deployments.replay("t", plan, deploymentId, "operator", java.util.List.of(release))).isPresent();
         assertThat(deployments.bindings("t", plan, false).getFirst().version()).isEqualTo(1);
-        jdbc.update("update modeling_plan_execution_binding set deployment_status='ACTIVE', deployed_checksum=desired_deployment_checksum");
+        jdbc.update("update modeling_plan_execution_binding set deployment_status='ACTIVE', deployed_checksum=desired_deployment_checksum, dependency_bundle_checksum=repeat('6',64)");
         binding=deployments.bindings("t", plan, false).getFirst();
         assertThat(deployments.enable("t", binding, "operator")).isTrue();
         assertThat(deployments.enable("t", binding, "operator")).isFalse();

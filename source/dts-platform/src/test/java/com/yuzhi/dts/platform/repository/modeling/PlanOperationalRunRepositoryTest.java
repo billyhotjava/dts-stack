@@ -59,7 +59,9 @@ class PlanOperationalRunRepositoryTest {
             .contains("lower(a.path) like '%.yml'")
             .contains("lower(a.path) like '%.yaml'")
             .contains("join modeling_plan_execution_binding b")
-            .contains("b.version = d.binding_version")
+            .contains("join modeling_execution_binding_entry_snapshot e")
+            .contains("pr.binding_version=d.binding_version")
+            .doesNotContain("b.version = d.binding_version")
             .contains("b.desired_deployment_checksum");
     }
 
@@ -89,6 +91,8 @@ class PlanOperationalRunRepositoryTest {
             .thenReturn("b".repeat(64));
         when(row.getString("deployed_checksum"))
             .thenReturn("b".repeat(64));
+        when(row.getString("dependency_bundle_checksum")).thenReturn("c".repeat(64));
+        when(row.getObject("airflow_paused", Boolean.class)).thenReturn(false);
         when(
             jdbc.query(
                 anyString(),
@@ -96,6 +100,7 @@ class PlanOperationalRunRepositoryTest {
                 any(Object[].class)
             )
         ).thenAnswer(invocation -> {
+            if (invocation.<String>getArgument(0).contains("from modeling_warehouse_plan plan")) return List.of(planId);
             if (!invocation.<String>getArgument(0).contains("from modeling_plan_execution_binding")) {
                 return List.of();
             }

@@ -1254,6 +1254,12 @@
           ],
           "pattern": "^[A-Z][A-Z0-9_]{0,31}$"
         },
+        "warehouseLayerCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "businessProcessId": {
           "type": [
             "string",
