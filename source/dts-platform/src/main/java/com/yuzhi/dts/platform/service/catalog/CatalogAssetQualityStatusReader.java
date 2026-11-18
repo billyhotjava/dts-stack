@@ -10,5 +10,7 @@ public interface CatalogAssetQualityStatusReader {
 
     Map<UUID, QualityStatusSnapshot> readLatest(Collection<UUID> datasetIds);
 
-    record QualityStatusSnapshot(UUID datasetId, UUID runId, String status, Instant observedAt) {}
+    enum QualityStatus { PASSED, FAILED, RUNNING, UNKNOWN }
+
+    record QualityStatusSnapshot(UUID datasetId, UUID runId, QualityStatus status, Instant observedAt) {}
 }

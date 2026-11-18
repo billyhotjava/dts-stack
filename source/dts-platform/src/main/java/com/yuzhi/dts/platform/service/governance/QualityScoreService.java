@@ -67,7 +67,7 @@ public class QualityScoreService {
         if (periodDays < 1 || periodDays > MAX_PERIOD_DAYS) {
             throw new IllegalArgumentException("统计周期必须在 1 到 " + MAX_PERIOD_DAYS + " 天之间");
         }
-        qualityDatasetReadGuard.requireReadable(datasetId, activeDeptHeader);
+        qualityDatasetReadGuard.requireReportReadable(datasetId, activeDeptHeader);
         Instant now = Instant.now();
         Instant periodStart = now.minus(java.time.Duration.ofDays(periodDays));
         Instant previousPeriodStart = periodStart.minus(java.time.Duration.ofDays(periodDays));

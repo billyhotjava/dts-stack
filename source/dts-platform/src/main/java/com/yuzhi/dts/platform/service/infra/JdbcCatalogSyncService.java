@@ -457,7 +457,7 @@ public class JdbcCatalogSyncService {
                     }
                 }
 
-                if (cleanupStale) {
+                if (cleanupStale && "%".equals(scopedPattern) && landingScope == null) {
                     StaleCleanupStats cleanupStats = cleanupStaleDatasets(
                         source.getId(),
                         normalizedSchema,

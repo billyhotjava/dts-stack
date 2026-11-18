@@ -26,16 +26,19 @@ public record QualityExecutionOutcome(
         catch (Exception error) { throw new IllegalStateException("质量结论保存失败", error); }
     }
     public static QualityExecutionOutcome read(GovQualityRun run) {
-        String json = run.getMetricsJson();
+        return read(run.getMetricsJson(), run.getStatus(), run.getErrorCategory(), run.getFailingRowCount(), run.getRowsTotal());
+    }
+
+    public static QualityExecutionOutcome read(String json, String status, String errorCategory, Integer failingRows, Integer totalRows) {
         if (json != null && json.stripLeading().startsWith("{")) {
             try { return JSON.readValue(json, QualityExecutionOutcome.class); }
             catch (Exception ignored) { return unknown("RESULT_CONTRACT_INVALID"); }
         }
-        boolean passed = "SUCCEEDED".equalsIgnoreCase(run.getStatus()) || "SUCCESS".equalsIgnoreCase(run.getStatus()) || "PASSED".equalsIgnoreCase(run.getStatus());
-        boolean violated = "FAILED".equalsIgnoreCase(run.getStatus()) && !QualityRunOutcomeSemantics.isExecutionFailure(run.getStatus(), run.getErrorCategory(), run.getFailingRowCount());
+        boolean passed = "SUCCEEDED".equalsIgnoreCase(status) || "SUCCESS".equalsIgnoreCase(status) || "PASSED".equalsIgnoreCase(status);
+        boolean violated = "FAILED".equalsIgnoreCase(status) && !QualityRunOutcomeSemantics.isExecutionFailure(status, errorCategory, failingRows);
         return new QualityExecutionOutcome(1, passed ? "PASSED" : violated ? "VIOLATION" : "UNKNOWN",
-            passed || violated ? "OK" : "FAILED", run.getFailingRowCount() != null && run.getRowsTotal() != null ? "EXACT" : "UNAVAILABLE",
-            run.getFailingRowCount() == null ? null : run.getFailingRowCount().longValue(), List.of());
+            passed || violated ? "OK" : "FAILED", failingRows != null && totalRows != null ? "EXACT" : "UNAVAILABLE",
+            failingRows == null ? null : failingRows.longValue(), List.of());
     }
     public static QualityExecutionOutcome unknown(String code) {
         return new QualityExecutionOutcome(1, "UNKNOWN", "FAILED", "UNAVAILABLE", null,

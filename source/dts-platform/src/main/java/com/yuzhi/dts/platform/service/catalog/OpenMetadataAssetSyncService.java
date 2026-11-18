@@ -106,9 +106,12 @@ public class OpenMetadataAssetSyncService {
                 continue;
             }
             try {
+                List<OpenMetadataColumnCache> observedColumns = parseColumns(table.get("columns"));
                 OpenMetadataAssetCache asset = upsertAsset(table);
-                upsertColumns(asset, table);
-                columns += Math.max(asset.getColumnCount() == null ? 0 : asset.getColumnCount(), 0);
+                if (observedColumns != null) {
+                    upsertColumns(asset, observedColumns);
+                    columns += observedColumns.size();
+                }
                 upsertMapping(asset);
                 CatalogAssetMapping mapping = mappingRepository.findFirstByFqnIgnoreCase(asset.getFqn()).orElse(null);
                 if (mapping != null && "MATCHED".equalsIgnoreCase(mapping.getMatchStatus())) {
@@ -207,8 +210,6 @@ public class OpenMetadataAssetSyncService {
         asset.setTagsJson(toJson(table.get("tags")));
         asset.setProfileJson(toJson(firstNonNull(table.get("profile"), table.get("tableProfile"))));
         asset.setRawJson(toJson(table));
-        List<?> columnList = table.get("columns") instanceof List<?> list ? list : List.of();
-        asset.setColumnCount(columnList.size());
         asset.setSyncStatus("SYNCED");
         asset.setSyncMessage(null);
         asset.setLastSyncedAt(Instant.now());
@@ -235,26 +236,20 @@ public class OpenMetadataAssetSyncService {
         return assetRepository.findFirstByFqnIgnoreCase(value);
     }
 
-    private void upsertColumns(OpenMetadataAssetCache asset, Map<String, Object> table) {
-        columnRepository.deleteByAsset(asset);
-        Object raw = table.get("columns");
-        if (!(raw instanceof List<?> columns)) {
-            return;
-        }
+    // A summary has no column snapshot. An explicit empty list is an authoritative snapshot.
+    private List<OpenMetadataColumnCache> parseColumns(Object raw) {
+        if (raw == null) return null;
+        if (!(raw instanceof List<?> columns)) throw new IllegalArgumentException("OpenMetadata columns must be a list");
         List<OpenMetadataColumnCache> payload = new ArrayList<>();
         int index = 0;
         for (Object item : columns) {
-            if (!(item instanceof Map<?, ?> map)) {
-                continue;
+            if (!(item instanceof Map<?, ?> map) || !(map.get("name") instanceof String name) || !StringUtils.hasText(name)) {
+                throw new IllegalArgumentException("OpenMetadata column is missing its name");
             }
-            String name = firstText(map.get("name"));
-            if (!StringUtils.hasText(name)) {
-                continue;
-            }
+            name = name.trim();
             OpenMetadataColumnCache column = new OpenMetadataColumnCache();
-            column.setAsset(asset);
             column.setName(name);
-            column.setOmColumnFqn(firstText(map.get("fullyQualifiedName"), asset.getFqn() + "." + name));
+            column.setOmColumnFqn(firstText(map.get("fullyQualifiedName")));
             column.setDataType(firstText(map.get("dataType"), map.get("dataTypeDisplay")));
             column.setDescription(firstText(map.get("description")));
             column.setOrdinalPosition(index++);
@@ -263,9 +258,19 @@ public class OpenMetadataAssetSyncService {
             column.setRawJson(toJson(map));
             payload.add(column);
         }
+        return payload;
+    }
+
+    private void upsertColumns(OpenMetadataAssetCache asset, List<OpenMetadataColumnCache> payload) {
+        for (OpenMetadataColumnCache column : payload) {
+            column.setAsset(asset);
+            if (column.getOmColumnFqn() == null) column.setOmColumnFqn(asset.getFqn() + "." + column.getName());
+        }
+        columnRepository.deleteByAsset(asset);
         if (!payload.isEmpty()) {
             columnRepository.saveAll(payload);
         }
+        asset.setColumnCount(payload.size());
     }
 
     private void upsertMapping(OpenMetadataAssetCache asset) {

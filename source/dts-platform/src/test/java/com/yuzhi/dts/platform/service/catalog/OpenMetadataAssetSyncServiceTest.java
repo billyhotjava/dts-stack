@@ -350,6 +350,53 @@ class OpenMetadataAssetSyncServiceTest {
         assertThat(claimed.getLegacyDatasetId()).isEqualTo(dataset.getId());
     }
 
+    @Test
+    void summaryPreservesCachedColumnsWhileAnExplicitEmptyListRemovesThem() {
+        var asset = new OpenMetadataAssetCache();
+        asset.setColumnCount(3);
+        when(assetRepository.findFirstByFqnIgnoreCase("svc.db.public.orders")).thenReturn(Optional.of(asset));
+        var summary = new java.util.HashMap<>(tablePayload());
+        summary.remove("columns");
+        when(client.listTables(anyInt(), anyString()))
+            .thenReturn(Optional.of(Map.of("data", List.of(summary))))
+            .thenReturn(Optional.of(Map.of("data", List.of(tablePayload()))));
+
+        var first = service.syncTables(50);
+        assertThat(first.failedCount()).isZero();
+        assertThat(first.columnCount()).isZero();
+        assertThat(asset.getColumnCount()).isEqualTo(3);
+        org.mockito.Mockito.verifyNoInteractions(columnRepository);
+
+        assertThat(service.syncTables(50).failedCount()).isZero();
+        assertThat(asset.getColumnCount()).isZero();
+        org.mockito.Mockito.verify(columnRepository).deleteByAsset(asset);
+    }
+
+    @Test
+    void fullColumnSnapshotWritesTheAssetAndQualifiedName() {
+        var full = new java.util.HashMap<>(tablePayload());
+        full.put("columns", List.of(Map.of("name", "id")));
+        when(client.listTables(anyInt(), anyString())).thenReturn(Optional.of(Map.of("data", List.of(full))));
+        var result = service.syncTables(50);
+        assertThat(result.failedCount()).isZero();
+        assertThat(result.columnCount()).isOne();
+        org.mockito.Mockito.verify(columnRepository).saveAll(org.mockito.ArgumentMatchers.argThat(columns -> {
+            var column = columns.iterator().next();
+            return "svc.db.public.orders.id".equals(column.getOmColumnFqn()) && column.getAsset().getColumnCount() == 1;
+        }));
+    }
+
+    @Test
+    void incompleteColumnEntryCannotEraseAPreviousSnapshot() {
+        var malformed = new java.util.HashMap<>(tablePayload());
+        malformed.put("columns", List.of(Map.of("name", "id"), Map.of("dataType", "TEXT")));
+        when(client.listTables(anyInt(), anyString())).thenReturn(Optional.of(Map.of("data", List.of(malformed))));
+        org.mockito.Mockito.reset(assetRepository, mappingRepository, extensionRepository);
+
+        assertThat(service.syncTables(50).failedCount()).isOne();
+        org.mockito.Mockito.verifyNoInteractions(assetRepository, columnRepository);
+    }
+
     private CatalogDataset dataset(String id, String sourceName) {
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(UUID.fromString(id));

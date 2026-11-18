@@ -43,7 +43,7 @@ class QualityReportExportServiceTest {
 
         when(scoreService.calculate(DATASET_ID, 30, "dept-a"))
             .thenReturn(new QualityScoreResult(88, null, List.of(), List.of()));
-        when(readGuard.requireReadable(DATASET_ID, "dept-a")).thenReturn(dataset);
+        when(readGuard.requireReportReadable(DATASET_ID, "dept-a")).thenReturn(dataset);
         when(accessChecker.canPerform(dataset, AssetAction.EXPORT)).thenReturn(true);
         when(ruleRepository.findByDatasetId(DATASET_ID)).thenReturn(List.of(succeededRule, failedRule));
         when(runRepository.findByDatasetId(eq(DATASET_ID), any(Pageable.class))).thenReturn(List.of(succeeded, failed));
@@ -83,7 +83,7 @@ class QualityReportExportServiceTest {
 
         when(scoreService.calculate(DATASET_ID, 30, "dept-a"))
             .thenReturn(new QualityScoreResult(0, null, List.of(), List.of()));
-        when(readGuard.requireReadable(DATASET_ID, "dept-a")).thenReturn(dataset);
+        when(readGuard.requireReportReadable(DATASET_ID, "dept-a")).thenReturn(dataset);
         when(accessChecker.canPerform(dataset, AssetAction.EXPORT)).thenReturn(true);
         when(ruleRepository.findByDatasetId(DATASET_ID)).thenReturn(List.of(failedRule));
         when(runRepository.findByDatasetId(eq(DATASET_ID), any(Pageable.class))).thenReturn(List.of(failed));
@@ -115,7 +115,7 @@ class QualityReportExportServiceTest {
         AccessChecker accessChecker = mock(AccessChecker.class);
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(DATASET_ID);
-        when(readGuard.requireReadable(DATASET_ID, "dept-a")).thenReturn(dataset);
+        when(readGuard.requireReportReadable(DATASET_ID, "dept-a")).thenReturn(dataset);
         when(accessChecker.canPerform(dataset, AssetAction.EXPORT)).thenReturn(false);
         QualityReportExportService service = new QualityReportExportService(
             scoreService,

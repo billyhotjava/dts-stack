@@ -301,6 +301,31 @@ class JdbcCatalogSyncLandingProvenanceIT {
         org.mockito.Mockito.verifyNoInteractions(datasetRepository, tableRepository, columnRepository, classificationService, assetObservation);
     }
 
+    @Test
+    void filteredHarvestLeavesOtherTablesAloneAndCompleteHarvestMarksMissingOnesStale() {
+        InfraDataSource lake = lake();
+        prepareLandingPersistence(lake, false);
+        CatalogDataset missing = new CatalogDataset();
+        missing.setId(UUID.randomUUID());
+        missing.setSourceId(lake.getId());
+        missing.setHiveTable("no_longer_present");
+        missing.setHarvestStatus("SYNCED");
+        JdbcCatalogSyncService service = service();
+
+        var filtered = service.synchronize(lake, null, true);
+        assertThat(filtered.status()).isEqualTo("SUCCESS");
+        assertThat(filtered.datasetsMarkedStale()).isZero();
+        org.mockito.Mockito.verify(datasetRepository, org.mockito.Mockito.never())
+            .findBySourceIdAndHiveDatabaseIgnoreCase(any(), any());
+
+        when(datasetRepository.findBySourceIdAndHiveDatabaseIgnoreCase(lake.getId(), "public")).thenReturn(List.of(missing));
+        lake.setProps("{\"schemas\":[\"public\"],\"tablePattern\":\"%\",\"classification\":\"SECRET\"}");
+        var complete = service.synchronize(lake, null, true);
+        assertThat(complete.status()).isEqualTo("SUCCESS");
+        assertThat(complete.datasetsMarkedStale()).isOne();
+        assertThat(missing.getHarvestStatus()).isEqualTo("STALE");
+    }
+
     private void prepareLandingPersistence(InfraDataSource lake, boolean preserveHigherField) {
         when(secretService.readSecrets(lake)).thenReturn(Map.of("password", POSTGRES.getPassword()));
         when(datasetRepository.save(any(CatalogDataset.class))).thenAnswer(invocation -> {

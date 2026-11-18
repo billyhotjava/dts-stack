@@ -60,7 +60,7 @@ public class QualityWorkflowQueryService {
             return mapReadable(candidates, readableIds);
         }
         if (datasetId != null) {
-            datasetReadGuard.requireReadable(datasetId, activeDeptHeader);
+            datasetReadGuard.requireReportReadable(datasetId, activeDeptHeader);
             List<GovQualityWorkflowRun> candidates = normalizedStatus == null
                 ? workflowRepository.findByDatasetIdOrderByCreatedDateDesc(datasetId, pageable)
                 : workflowRepository.findByDatasetIdAndStatusIgnoreCaseOrderByCreatedDateDesc(
@@ -74,7 +74,7 @@ public class QualityWorkflowQueryService {
         if (workflowDatasetIds.isEmpty()) {
             return List.of();
         }
-        Set<UUID> readableIds = datasetReadGuard.readableDatasetIds(
+        Set<UUID> readableIds = datasetReadGuard.readableReportDatasetIds(
             datasetRepository.findAllById(workflowDatasetIds),
             activeDeptHeader
         );
@@ -95,7 +95,7 @@ public class QualityWorkflowQueryService {
         GovQualityWorkflowRun workflow = workflowRepository
             .findById(workflowRunId)
             .orElseThrow(() -> new EntityNotFoundException("质量工作流不存在"));
-        datasetReadGuard.requireReadable(workflow.getDatasetId(), activeDeptHeader);
+        datasetReadGuard.requireReportReadable(workflow.getDatasetId(), activeDeptHeader);
         return QualityWorkflowMapper.toDto(
             workflow,
             qualityRunService.runsByWorkflow(workflowRunId, activeDeptHeader)
@@ -111,7 +111,7 @@ public class QualityWorkflowQueryService {
             return Set.of();
         }
         List<CatalogDataset> datasets = datasetRepository.findAllById(datasetIds);
-        return datasetReadGuard.readableDatasetIds(datasets, activeDeptHeader);
+        return datasetReadGuard.readableReportDatasetIds(datasets, activeDeptHeader);
     }
 
     private List<QualityWorkflowRunDto> mapReadable(

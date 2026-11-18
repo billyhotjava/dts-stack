@@ -453,7 +453,7 @@ class QualityRunServiceExecutableDefinitionTest {
 
         QualityRunDto dto = service.getRun(runId, "D01");
 
-        verify(qualityDatasetReadGuard).requireReadable(DATASET_ID, "D01");
+        verify(qualityDatasetReadGuard).requireReportReadable(DATASET_ID, "D01");
         assertThat(dto.getInputParamsJson()).isNull();
         assertThat(dto.getMetricsJson()).isNull();
         assertThat(dto.getMessage()).contains("质量检测未能完成", "暂无有效统计").doesNotContain("top-secret-token");
@@ -482,7 +482,7 @@ class QualityRunServiceExecutableDefinitionTest {
             new PageImpl<>(List.of(readable, denied))
         );
         when(datasetRepository.findAllById(any())).thenReturn(List.of(readableDataset, deniedDataset));
-        when(qualityDatasetReadGuard.readableDatasetIds(any(), eq("D01"))).thenReturn(Set.of(DATASET_ID));
+        when(qualityDatasetReadGuard.readableReportDatasetIds(any(), eq("D01"))).thenReturn(Set.of(DATASET_ID));
         when(metricRepository.findByRunIdIn(List.of(readable.getId()))).thenReturn(List.of());
 
         List<QualityRunDto> result = service.listRuns(null, null, null, null, null, null, 10, "D01");

@@ -1,6 +1,7 @@
-package com.yuzhi.dts.platform.repository.catalog;
+package com.yuzhi.dts.platform.repository.governance;
 
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetQualityStatusReader;
+import com.yuzhi.dts.platform.service.governance.QualityExecutionOutcome;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -37,7 +38,7 @@ public class JdbcCatalogAssetQualityStatusReader implements CatalogAssetQualityS
         String sql =
             """
             SELECT DISTINCT ON (dataset_id)
-                   dataset_id, id AS run_id, status,
+                   dataset_id, id AS run_id, status, metrics_json, error_category, failing_row_count, rows_total,
                    coalesce(finished_at, started_at, scheduled_at, created_date) AS observed_at
               FROM gov_quality_run
              WHERE dataset_id IN (
@@ -56,10 +57,20 @@ public class JdbcCatalogAssetQualityStatusReader implements CatalogAssetQualityS
             sql,
             (rs, rowNum) -> {
                 Timestamp observedAt = rs.getTimestamp("observed_at");
+                String status = rs.getString("status");
+                QualityStatus quality = switch (status == null ? "" : status.trim().toUpperCase(java.util.Locale.ROOT)) {
+                    case "QUEUED", "PENDING", "RUNNING" -> QualityStatus.RUNNING;
+                    default -> {
+                        var outcome = QualityExecutionOutcome.read(rs.getString("metrics_json"), status, rs.getString("error_category"),
+                            rs.getObject("failing_row_count", Integer.class), rs.getObject("rows_total", Integer.class));
+                        if (outcome.violated()) yield QualityStatus.FAILED;
+                        yield outcome.passed() ? QualityStatus.PASSED : QualityStatus.UNKNOWN;
+                    }
+                };
                 return new QualityStatusSnapshot(
                     rs.getObject("dataset_id", UUID.class),
                     rs.getObject("run_id", UUID.class),
-                    rs.getString("status"),
+                    quality,
                     observedAt == null ? null : observedAt.toInstant()
                 );
             },

@@ -132,8 +132,16 @@ class CatalogAssetStatusViewServiceTest {
         verify(qualityStatusReader).readLatest(Set.of(DATASET_ID));
     }
 
-    @Test
-    void overlaysLatestGovernanceQualityWithoutCopyingTheRunIntoSemanticProjection() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "PASSED, CONDITIONAL, ACCESS_EVIDENCE_MISSING",
+        "FAILED, BLOCKED, QUALITY_FAILED",
+        "UNKNOWN, CONDITIONAL, QUALITY_EVIDENCE_MISSING",
+        "RUNNING, CONDITIONAL, QUALITY_EVIDENCE_MISSING"
+    })
+    void overlaysLatestGovernanceQualityWithoutCopyingTheRunIntoSemanticProjection(
+        CatalogAssetQualityStatusReader.QualityStatus quality, String eligibility, String reason
+    ) {
         StatusAxes axes = new StatusAxes(
             DiscoveryState.VERIFIED,
             GovernanceReadiness.GOVERNED,
@@ -166,14 +174,14 @@ class CatalogAssetStatusViewServiceTest {
             .thenReturn(Map.of());
         UUID runId = UUID.fromString("55555555-5555-5555-5555-555555555555");
         when(qualityStatusReader.readLatest(Set.of(DATASET_ID)))
-            .thenReturn(Map.of(DATASET_ID, new QualityStatusSnapshot(DATASET_ID, runId, "SUCCEEDED", NOW.minusSeconds(5))));
+            .thenReturn(Map.of(DATASET_ID, new QualityStatusSnapshot(DATASET_ID, runId, quality, NOW.minusSeconds(5))));
 
         AssetDeliveryStatus status = service.read(List.of(new AssetRef("DATASET", REGISTERED_KEY)))
             .get(new AssetRef("DATASET", REGISTERED_KEY));
 
-        assertThat(status.qualityStatus()).isEqualTo("PASSED");
-        assertThat(status.consumptionEligibility()).isEqualTo("CONDITIONAL");
-        assertThat(status.eligibilityReasons()).containsExactly("ACCESS_EVIDENCE_MISSING");
+        assertThat(status.qualityStatus()).isEqualTo(quality.name());
+        assertThat(status.consumptionEligibility()).isEqualTo(eligibility);
+        assertThat(status.eligibilityReasons()).contains(reason);
         verify(qualityStatusReader).readLatest(Set.of(DATASET_ID));
     }
 }

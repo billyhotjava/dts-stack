@@ -169,7 +169,7 @@ public class CatalogAssetStatusViewService {
             ? semantic.qualityGatePassed() == null
             ? "UNKNOWN"
             : semantic.qualityGatePassed() ? "PASSED" : "FAILED"
-            : qualityStatus(quality.status());
+            : quality.status().name();
         return new AssetDeliveryStatus(
             semantic.statusAxes(),
             decision,
@@ -185,24 +185,11 @@ public class CatalogAssetStatusViewService {
         if (quality == null) {
             return projected;
         }
-        return switch (normalizedQualityRunStatus(quality.status())) {
-            case "SUCCEEDED" -> Boolean.TRUE;
-            case "FAILED" -> Boolean.FALSE;
+        return switch (quality.status()) {
+            case PASSED -> Boolean.TRUE;
+            case FAILED -> Boolean.FALSE;
             default -> null;
         };
-    }
-
-    private String qualityStatus(String status) {
-        return switch (normalizedQualityRunStatus(status)) {
-            case "SUCCEEDED" -> "PASSED";
-            case "FAILED" -> "FAILED";
-            case "QUEUED", "PENDING", "RUNNING" -> "RUNNING";
-            default -> "UNKNOWN";
-        };
-    }
-
-    private String normalizedQualityRunStatus(String status) {
-        return StringUtils.hasText(status) ? status.trim().toUpperCase(Locale.ROOT) : "UNKNOWN";
     }
 
     private ServingSync summarizeServing(List<ServingSyncState> states) {

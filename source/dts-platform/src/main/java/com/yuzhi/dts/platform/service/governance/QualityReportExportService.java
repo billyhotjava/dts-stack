@@ -65,7 +65,7 @@ public class QualityReportExportService {
     }
 
     public byte[] exportExcel(UUID datasetId, int periodDays, String activeDeptHeader) throws IOException {
-        var dataset = qualityDatasetReadGuard.requireReadable(datasetId, activeDeptHeader);
+        var dataset = qualityDatasetReadGuard.requireReportReadable(datasetId, activeDeptHeader);
         if (!accessChecker.canPerform(dataset, AssetAction.EXPORT)) {
             throw new AccessDeniedException("asset_action_not_allowed:" + AssetAction.EXPORT.code());
         }

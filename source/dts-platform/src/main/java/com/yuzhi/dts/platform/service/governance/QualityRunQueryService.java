@@ -45,7 +45,7 @@ final class QualityRunQueryService {
 
     QualityRunDto getRun(UUID runId, String activeDeptHeader) {
         GovQualityRun run = runRepository.findById(runId).orElseThrow(EntityNotFoundException::new);
-        requireReadableRun(run, activeDeptHeader);
+        datasetReadGuard.requireReportReadable(run.getDatasetId(), activeDeptHeader);
         return toSafeDto(run, metricRepository.findByRunId(runId));
     }
 
@@ -60,7 +60,7 @@ final class QualityRunQueryService {
     }
 
     List<QualityRunDto> recentByDataset(UUID datasetId, int limit, String activeDeptHeader) {
-        datasetReadGuard.requireReadable(datasetId, activeDeptHeader);
+        datasetReadGuard.requireReportReadable(datasetId, activeDeptHeader);
         Pageable pageable = PageRequest.of(0, limit, Sort.Direction.DESC, "createdDate");
         return toSafeDtos(runRepository.findByDatasetId(datasetId, pageable));
     }
@@ -87,7 +87,7 @@ final class QualityRunQueryService {
         if (ruleId != null) {
             candidates = runRepository.findByRuleId(ruleId, pageable);
         } else if (datasetId != null) {
-            datasetReadGuard.requireReadable(datasetId, activeDeptHeader);
+            datasetReadGuard.requireReportReadable(datasetId, activeDeptHeader);
             candidates = runRepository.findByDatasetId(datasetId, pageable);
         } else {
             candidates = runRepository.findAll(pageable).getContent();
@@ -159,7 +159,7 @@ final class QualityRunQueryService {
         if (datasetIds.isEmpty()) {
             return Collections.emptyList();
         }
-        Set<UUID> readableIds = datasetReadGuard.readableDatasetIds(
+        Set<UUID> readableIds = datasetReadGuard.readableReportDatasetIds(
             datasetRepository.findAllById(datasetIds),
             activeDeptHeader
         );

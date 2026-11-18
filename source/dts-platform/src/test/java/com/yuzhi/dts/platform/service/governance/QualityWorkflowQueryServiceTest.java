@@ -42,7 +42,7 @@ class QualityWorkflowQueryServiceTest {
         visibleWorkflow.setStatus("FAILED");
         when(workflowRepository.findDistinctDatasetIds()).thenReturn(List.of(hiddenId, readableId));
         when(datasetRepository.findAllById(List.of(hiddenId, readableId))).thenReturn(List.of(hidden, readable));
-        when(datasetReadGuard.readableDatasetIds(any(), eq("DEPT-A"))).thenReturn(Set.of(readableId));
+        when(datasetReadGuard.readableReportDatasetIds(any(), eq("DEPT-A"))).thenReturn(Set.of(readableId));
         when(
             workflowRepository.findByDatasetIdInAndStatusIgnoreCaseOrderByCreatedDateDesc(
                 eq(Set.of(readableId)),

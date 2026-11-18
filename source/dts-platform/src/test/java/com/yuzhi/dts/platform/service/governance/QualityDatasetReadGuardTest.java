@@ -9,7 +9,12 @@ import static org.mockito.Mockito.when;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.service.modeling.DataStandardSecurity;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
+import com.yuzhi.dts.platform.domain.governance.GovQualityRun;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.governance.GovQualityMetricRepository;
+import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,14 +32,12 @@ class QualityDatasetReadGuardTest {
         QualityEffectiveDepartmentResolver departmentResolver = mock(QualityEffectiveDepartmentResolver.class);
         CatalogDataset dataset = dataset(DATASET_ID);
         when(defaultLake.requireDefaultLakeDataset(DATASET_ID)).thenReturn(dataset);
-        when(defaultLake.requireDefaultLakeSourceId()).thenReturn(SOURCE_ID);
-        when(defaultLake.isDefaultLakeDataset(dataset, SOURCE_ID)).thenReturn(true);
         when(accessChecker.canRead(dataset)).thenReturn(true);
         when(departmentResolver.resolve("D01")).thenReturn("D01");
         when(security.hasDepartmentScope()).thenReturn(true);
         when(accessChecker.departmentAllowed(dataset, "D01")).thenReturn(true);
 
-        QualityDatasetReadGuard guard = new QualityDatasetReadGuard(defaultLake, accessChecker, security, departmentResolver);
+        QualityDatasetReadGuard guard = new QualityDatasetReadGuard(mock(CatalogDatasetRepository.class), defaultLake, accessChecker, security, departmentResolver);
 
         assertThat(guard.requireReadable(DATASET_ID, "D01")).isSameAs(dataset);
         verify(accessChecker).departmentAllowed(dataset, "D01");
@@ -48,11 +51,9 @@ class QualityDatasetReadGuardTest {
         QualityEffectiveDepartmentResolver departmentResolver = mock(QualityEffectiveDepartmentResolver.class);
         CatalogDataset dataset = dataset(DATASET_ID);
         when(defaultLake.requireDefaultLakeDataset(DATASET_ID)).thenReturn(dataset);
-        when(defaultLake.requireDefaultLakeSourceId()).thenReturn(SOURCE_ID);
-        when(defaultLake.isDefaultLakeDataset(dataset, SOURCE_ID)).thenReturn(true);
         when(accessChecker.canRead(dataset)).thenReturn(false);
 
-        QualityDatasetReadGuard guard = new QualityDatasetReadGuard(defaultLake, accessChecker, security, departmentResolver);
+        QualityDatasetReadGuard guard = new QualityDatasetReadGuard(mock(CatalogDatasetRepository.class), defaultLake, accessChecker, security, departmentResolver);
 
         assertThatThrownBy(() -> guard.requireReadable(DATASET_ID, "D01"))
             .isInstanceOf(AccessDeniedException.class)
@@ -74,9 +75,40 @@ class QualityDatasetReadGuardTest {
         when(accessChecker.canRead(denied)).thenReturn(false);
         when(security.hasInstituteScope()).thenReturn(true);
 
-        QualityDatasetReadGuard guard = new QualityDatasetReadGuard(defaultLake, accessChecker, security, departmentResolver);
+        QualityDatasetReadGuard guard = new QualityDatasetReadGuard(mock(CatalogDatasetRepository.class), defaultLake, accessChecker, security, departmentResolver);
 
         assertThat(guard.readableDatasetIds(List.of(readable, denied), null)).containsExactly(DATASET_ID);
+    }
+
+    @Test
+    void historicalRunRemainsVisibleOnlyToAuthorizedReadersWhenItsSourceIsNoLongerTheDefault() {
+        var datasets = mock(CatalogDatasetRepository.class);
+        var defaultLake = mock(DefaultLakeDatasetGuard.class);
+        var access = mock(AccessChecker.class);
+        var security = mock(DataStandardSecurity.class);
+        var departments = mock(QualityEffectiveDepartmentResolver.class);
+        var guard = new QualityDatasetReadGuard(datasets, defaultLake, access, security, departments);
+        CatalogDataset dataset = dataset(DATASET_ID);
+        when(datasets.findById(DATASET_ID)).thenReturn(Optional.of(dataset));
+        when(access.canRead(dataset)).thenReturn(true);
+        when(security.hasDepartmentScope()).thenReturn(true);
+        when(departments.resolve("D01")).thenReturn("D01");
+        when(departments.resolve("D02")).thenReturn("D02");
+        when(access.departmentAllowed(dataset, "D01")).thenReturn(true);
+
+        GovQualityRun run = new GovQualityRun();
+        run.setId(UUID.randomUUID());
+        run.setDatasetId(DATASET_ID);
+        run.setStatus("SUCCEEDED");
+        var runs = mock(GovQualityRunRepository.class);
+        when(runs.findById(run.getId())).thenReturn(Optional.of(run));
+        var reports = new QualityRunQueryService(runs, mock(GovQualityMetricRepository.class), datasets, guard);
+
+        assertThat(reports.getRun(run.getId(), "D01").getDatasetId()).isEqualTo(DATASET_ID);
+        assertThatThrownBy(() -> reports.getRun(run.getId(), "D02")).isInstanceOf(AccessDeniedException.class);
+        when(access.canRead(dataset)).thenReturn(false);
+        assertThatThrownBy(() -> reports.getRun(run.getId(), "D01")).isInstanceOf(AccessDeniedException.class);
+        org.mockito.Mockito.verifyNoInteractions(defaultLake);
     }
 
     private static CatalogDataset dataset(UUID id) {
