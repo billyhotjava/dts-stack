@@ -909,7 +909,11 @@ describe("model workbench draft validation", () => {
 		});
 	});
 
-	it.each(["plan-1", ""])("loads all visible models while keeping %s as the creation context", async (planId) => {
+	it.each([
+		{ planId: "plan-1", hasDepartment: true },
+		{ planId: "", hasDepartment: true },
+		{ planId: "", hasDepartment: false },
+	])("loads visible models with plan=$planId and department=$hasDepartment", async ({ planId, hasDepartment }) => {
 		vi.mocked(resolveDefaultModelingContextId).mockResolvedValue(planId);
 		vi.mocked(collectCurrentWarehousePlanSources).mockResolvedValue([physicalSource]);
 		vi.mocked(listWarehouseLayers).mockResolvedValue([customLayer]);
@@ -921,7 +925,8 @@ describe("model workbench draft validation", () => {
 		vi.mocked(listDataMarts).mockResolvedValue([]);
 		vi.mocked(listSubjectDomains).mockResolvedValue([]);
 
-		const context = await loadModelWorkbenchContext();
+		const context = await loadModelWorkbenchContext(undefined, hasDepartment);
+		expect(resolveDefaultModelingContextId).toHaveBeenCalledTimes(hasDepartment ? 1 : 0);
 		expect(catalogDomainService.list).toHaveBeenCalledWith({ activeOnly: true });
 		expect(context.warehouseLayers).toEqual([customLayer]);
 		expect(listModelSpecs).toHaveBeenCalledWith();

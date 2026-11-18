@@ -676,7 +676,7 @@ test("builds and submits a release candidate, then opens advanced dbt inside dat
 });
 
 /** Global-catalog fixture regression only; these responses do not prove deployed data or authorization. */
-async function installGlobalCatalogFixture(page: Page) {
+async function installGlobalCatalogFixture(page: Page, canSelectDepartment = false) {
 	await installMockAuthenticatedState(page);
 	await installControlledMaterializationProxy(page);
 	const otherPlan = "20000000-0000-0000-0000-000000000002";
@@ -715,8 +715,27 @@ async function installGlobalCatalogFixture(page: Page) {
 		});
 		if (path === "/api/modeling/authorization")
 			return send({
-				canModel: true, canReleaseModels: true, canSelectDepartment: false, departmentCode: "PATENT",
+				canModel: true, canReleaseModels: true, canSelectDepartment, departmentCode: "PATENT",
 				departments: [{ code: "PATENT", name: "专利部门" }, { code: "FINANCE", name: "财务部门" }],
+			});
+		if (path === `/api/modeling/plans/${CONTROLLED_PLAN_ID}/release-candidates/progress` && route.request().method() === "POST")
+			return send({
+				environment: "dev", summary: "尚未构建", primary: { action: "NONE", label: "尚未构建" },
+				models: [], candidates: [],
+			});
+		if (path === `/api/modeling/model-specs/${models[0].id}/authoring-context`)
+			return send({
+				model: models[0], allowedActions: ["EDIT_MODEL"], publishedForkRequired: false,
+				provenance: { origin: "SYSTEM_GENERATED", lossless: true },
+				projection: { coverage: "FULL", lossless: true, managedPaths: [], rawNodes: [], reasons: [] },
+			});
+		if (path === "/api/modeling/model-specs/implementation/capabilities")
+			return send({
+				adapter: "postgres",
+				inputModesByModelType: { DIMENSION: ["PHYSICAL_ASSET", "UPSTREAM_MODEL", "GENERATED"] },
+				loadStrategies: ["FULL", "INCREMENTAL"],
+				materializationsByLoadStrategy: { FULL: ["table", "view"], INCREMENTAL: ["incremental"] },
+				settingKeys: [], partitionFieldsSupported: false, incrementalKeyRequired: true,
 			});
 		if (path === "/api/modeling/model-specs/creation-context")
 			return send({ planId: CONTROLLED_PLAN_ID, departmentCode: "PATENT", writable: true });
@@ -751,6 +770,39 @@ async function installGlobalCatalogFixture(page: Page) {
 		return route.fallback();
 	});
 	return { models, otherDomain, network, errors };
+}
+
+for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+	test(`chooses department only for a new model at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
+		await page.setViewportSize(viewport);
+		const fixture = await installGlobalCatalogFixture(page, true);
+		await page.goto("/#/data-modeling/dimensions/workbench");
+		const list = page.getByRole("region", { name: "模型列表管理" });
+		await expect(list.getByText(fixture.models[0].name, { exact: true })).toBeVisible();
+		await expect(list.getByText(fixture.models[1].name, { exact: true })).toBeVisible();
+		await expect(page.getByRole("combobox", { name: "模型所属部门", exact: true })).toHaveCount(0);
+		const createButton = list.getByRole("button", { name: "新建模型", exact: true });
+		await expect(createButton).toBeEnabled();
+		await page.screenshot({ path: testInfo.outputPath("workbench.png") });
+		await list.getByRole("row").filter({ hasText: fixture.models[0].name }).getByRole("button", { name: /^编\s*辑$/ }).click();
+		await expect(page.getByRole("button", { name: "业务定义", exact: true })).toBeVisible();
+		await expect(page.getByRole("combobox", { name: "模型所属部门" })).toHaveCount(0);
+		await page.getByRole("tab", { name: "模型列表", exact: true }).click();
+		await createButton.click();
+		await list.getByRole("button", { name: "创建维度表", exact: true }).click();
+		const department = page.getByRole("combobox", { name: "模型所属部门", exact: true });
+		await expect(department).toBeVisible();
+		const contextPath = "/api/modeling/model-specs/creation-context";
+		expect(fixture.network.filter(request => request.path === contextPath)).toEqual([]);
+		await department.click();
+		await page.locator(".ant-select-dropdown:visible").getByText("专利部门", { exact: true }).click();
+		await expect.poll(() => fixture.network.filter(request => request.path === contextPath)
+			.map(request => new URLSearchParams(request.query).get("departmentCode"))).toContain("PATENT");
+		await page.getByRole("button", { name: "业务定义", exact: true }).click();
+		await expect(page.getByRole("textbox", { name: "表中文名", exact: true })).toBeEditable();
+		expect(fixture.network.filter(request => request.status && request.status >= 400)).toEqual([]);
+		expect(fixture.errors).toEqual([]);
+	});
 }
 
 for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {

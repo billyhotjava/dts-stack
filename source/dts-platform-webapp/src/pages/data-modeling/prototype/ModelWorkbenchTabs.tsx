@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createSearchParams, useSearchParams, type SetURLSearchParams } from "react-router";
 import type { DataModelingRoute } from "../types";
 import { ModelingWorkbenchBody } from "./ModelingWorkbenchBody";
@@ -38,9 +38,13 @@ export function ModelWorkbenchTabs({
 	route,
 	scopeKey,
 	onGuardChange,
+	hasCreationDepartment = true,
+	departmentField,
 }: {
 	route: DataModelingRoute;
 	scopeKey: string;
+	hasCreationDepartment?: boolean;
+	departmentField?: ReactNode;
 	onGuardChange?: (guard: WorkbenchGroupGuard | null) => void;
 }) {
 	const workspaceRef=useRef<HTMLElement|null>(null);
@@ -70,7 +74,7 @@ export function ModelWorkbenchTabs({
 	const contextPromise = useRef<Promise<ModelWorkbenchContext> | null>(null);
 	const loadContext = useCallback((onCatalog?: (catalog: ModelWorkbenchCatalogContext) => void) => {
 		if (!contextPromise.current)
-			contextPromise.current = loadModelWorkbenchContext(onCatalog).catch((error) => {
+			contextPromise.current = loadModelWorkbenchContext(onCatalog, hasCreationDepartment).catch((error) => {
 				contextPromise.current = null;
 				throw error;
 			});
@@ -78,7 +82,7 @@ export function ModelWorkbenchTabs({
 			onCatalog?.(context);
 			return context;
 		});
-	}, []);
+	}, [hasCreationDepartment]);
 	const invalidateContext = useCallback(() => {
 		contextPromise.current = null;
 	}, []);
@@ -232,7 +236,7 @@ export function ModelWorkbenchTabs({
 					const isDirectory = t.id === "directory";
 					const isActive = active === t.id;
 					const isDirty = Boolean(metadata[t.id]?.dirty);
-					const tabTitle = isDirectory ? "模型列表" : metadata[t.id]?.title || "正在打开模型";
+					const tabTitle = isDirectory ? "模型列表" : metadata[t.id]?.title || (new URLSearchParams(t.query).has("createKind") ? "新建模型" : "正在打开模型");
 					return (
 						<div
 							key={t.id}
@@ -324,6 +328,8 @@ export function ModelWorkbenchTabs({
 						<TabPane
 							key={t.id}
 							tab={t}
+							hasCreationDepartment={hasCreationDepartment}
+							departmentField={departmentField}
 							route={route}
 							active={active === t.id}
 							update={update}
@@ -360,6 +366,8 @@ export function ModelWorkbenchTabs({
 }
 function TabPane({
 	tab,
+	hasCreationDepartment,
+	departmentField,
 	route,
 	active,
 	update,
@@ -371,6 +379,8 @@ function TabPane({
 	directory: goDirectory,
 }: {
 	tab: WorkbenchTab;
+	hasCreationDepartment: boolean;
+	departmentField?: ReactNode;
 	route: DataModelingRoute;
 	active: boolean;
 	update: (id: string, next: Parameters<SetURLSearchParams>[0]) => void;
@@ -382,6 +392,7 @@ function TabPane({
 	invalidateContext: () => void;
 }) {
 	const params = useMemo(() => new URLSearchParams(tab.query), [tab.query]);
+	const creating = params.has("createKind") && !params.has("modelSpecId") && !params.has("dimensionDefinitionId");
 	const operations = useMemo(
 		() => ({
 			setParams: ((next) => update(tab.id, next)) as SetURLSearchParams,
@@ -408,9 +419,12 @@ function TabPane({
 	const value = useMemo(() => ({ ...operations, params, active }), [operations, params, active]);
 	return (
 		<div id={`model-tab-${tab.id}`} role="tabpanel" hidden={!active} style={{ display: active ? undefined : "none" }}>
-			<ModelWorkbenchTabScope.Provider value={value}>
-				<ModelingWorkbenchBody route={route} />
-			</ModelWorkbenchTabScope.Provider>
+			{active && creating && departmentField}
+			{(!creating || hasCreationDepartment) && (
+				<ModelWorkbenchTabScope.Provider value={value}>
+					<ModelingWorkbenchBody route={route} />
+				</ModelWorkbenchTabScope.Provider>
+			)}
 		</div>
 	);
 }

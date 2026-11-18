@@ -635,8 +635,9 @@ export type ModelWorkbenchCatalogContext = Pick<ModelWorkbenchContext, "domains"
 
 export async function loadModelWorkbenchContext(
 	onCatalogReady?: (catalog: ModelWorkbenchCatalogContext) => void,
+	hasCreationDepartment = true,
 ): Promise<ModelWorkbenchContext> {
-	const selectedPlan = resolveDefaultModelingContextId();
+	const selectedPlan = hasCreationDepartment ? resolveDefaultModelingContextId() : Promise.resolve("");
 	const catalog = Promise.all([
 		catalogDomainService.list({ activeOnly: true }),
 		listModelSpecs(),

@@ -1,24 +1,36 @@
-import { ModelUnsavedChangesDialog } from "./ModelUnsavedChangesDialog";
 import { Alert, Select, Space } from "antd";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { selectedModelingDepartment, selectModelingDepartment } from "@/api/modelingAccessApi";
-import type { DataModelingRoute } from "../types";
-import { ModelWorkbenchTabs, type WorkbenchGroupGuard } from "./ModelWorkbenchTabs";
 import { useUserInfo } from "@/store/userStore";
-import { useModelingAuthorization } from "./useModelingAccess";
+import type { DataModelingRoute } from "../types";
+import { ModelUnsavedChangesDialog } from "./ModelUnsavedChangesDialog";
+import { ModelWorkbenchTabs, type WorkbenchGroupGuard } from "./ModelWorkbenchTabs";
 import { RequestState } from "./PrototypePrimitives";
+import { useModelingAuthorization } from "./useModelingAccess";
+
 export { resolveRequestedModelSelection, shouldBlockWorkbenchNavigation } from "./modelingWorkbenchNavigation";
 
 export function ModelingWorkbenchPage({ route }: { route: DataModelingRoute }) {
 	const authorization = useModelingAuthorization();
-    const userInfo=useUserInfo();
-    const groupGuard=useRef<WorkbenchGroupGuard|null>(null);
-    const [pendingDepartment,setPendingDepartment]=useState<string|null>(null);
-    const changeDepartment=(value:string)=>{selectModelingDepartment(value);setDepartment(value);setPendingDepartment(null);};
-	const [department, setDepartment] = useState(selectedModelingDepartment() || "");
+	const userInfo = useUserInfo();
+	const groupGuard = useRef<WorkbenchGroupGuard | null>(null);
+	const [pendingDepartment, setPendingDepartment] = useState<string | null>(null);
+	const [department, setDepartment] = useState(() => selectedModelingDepartment() || "");
 	const current = authorization.data;
-	const validSelection = current?.departments.some((item) => item.code === department);
-	const selected = current?.canSelectDepartment ? (validSelection ? department : "") : current?.departmentCode || "";
+	const selected = current?.canSelectDepartment
+		? current.departments.find((item) => item.code === department)?.code || ""
+		: current?.departmentCode || "";
+
+	useLayoutEffect(() => {
+		if (current?.canModel && !authorization.isError) selectModelingDepartment(selected);
+	}, [current, authorization.isError, selected]);
+
+	function changeDepartment(value: string) {
+		selectModelingDepartment(value);
+		setDepartment(value);
+		setPendingDepartment(null);
+	}
+
 	if (authorization.isPending)
 		return <RequestState kind="loading" title="正在核验建模权限" description="正在读取当前用户和部门信息。" />;
 	if (authorization.isError || !current?.canModel)
@@ -29,36 +41,46 @@ export function ModelingWorkbenchPage({ route }: { route: DataModelingRoute }) {
 				description="请确认账号有效并具有建模角色；若刚完成权限调整，请重新登录。"
 			/>
 		);
+
+	const scopeKey = String(userInfo.id || "") + ":" + selected;
+	const departmentField = current.canSelectDepartment && current.departments.length ? (
+		<Space wrap style={{ marginBottom: 12 }}>
+			<label htmlFor="model-creation-department">模型所属部门</label>
+			<Select
+				id="model-creation-department"
+				placeholder="请选择新模型的所属部门"
+				value={selected || undefined}
+				style={{ width: 240, maxWidth: "100%" }}
+				options={current.departments.map((item) => ({ value: item.code, label: item.name }))}
+				onChange={(value) => {
+					if (groupGuard.current?.busy) return;
+					if (groupGuard.current?.dirty) setPendingDepartment(value);
+					else changeDepartment(value);
+				}}
+			/>
+		</Space>
+	) : selected ? (
+		<p>模型所属部门 · {current.departments.find((item) => item.code === selected)?.name || selected}</p>
+	) : (
+		<Alert type="info" showIcon message="当前账号没有可用于新建模型的部门，请联系管理员。" />
+	);
+
 	return (
 		<>
-			<Space wrap style={{ marginBottom: 12 }}>
-				<span>部门公共层：</span>
-				{current.canSelectDepartment ? (
-					<Select
-						aria-label="建模所属部门"
-						placeholder="请选择部门"
-						value={selected || undefined}
-						style={{ width: 240 }}
-						options={current.departments.map((item) => ({ value: item.code, label: item.name }))}
-						onChange={(value) => {
-                            if(groupGuard.current?.busy)return;
-                            if(groupGuard.current?.dirty){setPendingDepartment(value);return;}
-                            changeDepartment(value);
-						}}
-					/>
-				) : (
-					<strong>
-						{current.departments.find((item) => item.code === selected)?.name || selected || "尚未分配部门"}
-					</strong>
-				)}
-			</Space>
-			{selected ? (
-				<ModelWorkbenchTabs key={String(userInfo.id || "")+":"+selected} route={route} scopeKey={String(userInfo.id || "")+":"+selected} onGuardChange={guard=>{groupGuard.current=guard;}} />
-			) : (
-				<Alert type="info" showIcon message="请选择所属部门后继续；部门公共层将在首次保存时创建。" />
-			)}            {pendingDepartment?<ModelUnsavedChangesDialog onStay={()=>setPendingDepartment(null)}
-                onSave={()=>groupGuard.current?.save() || Promise.resolve(false)} onSaved={()=>changeDepartment(pendingDepartment)}
-                onDiscard={()=>{groupGuard.current?.discard();changeDepartment(pendingDepartment);}}/>:null}
-        </>
-    );
+			<ModelWorkbenchTabs
+				key={scopeKey}
+				scopeKey={scopeKey}
+				route={route}
+				hasCreationDepartment={Boolean(selected)}
+				departmentField={departmentField}
+				onGuardChange={(guard) => { groupGuard.current = guard; }}
+			/>
+			{pendingDepartment && <ModelUnsavedChangesDialog
+				onStay={() => setPendingDepartment(null)}
+				onSave={() => groupGuard.current?.save() || Promise.resolve(false)}
+				onSaved={() => changeDepartment(pendingDepartment)}
+				onDiscard={() => { groupGuard.current?.discard(); changeDepartment(pendingDepartment); }}
+			/>}
+		</>
+	);
 }
