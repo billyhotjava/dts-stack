@@ -68,3 +68,30 @@ it("keeps field source identity when an upstream design is removed", () => {
     expect(changed.implementationInputMode).toBe("UPSTREAM_MODEL");
     expect(value.fieldMappings[1].sourceField).toBe("src_1.amount");
 });
+
+it("renders structured badges and filters larger upstream candidate lists by keyword and layer", () => {
+	const models = [
+		source({ id: "dwd-1", modelType: "FACT", layer: "DWD", name: "biz_dwd_patent_register", fields: [{ name: "id", dataType: "BIGINT", nullable: false, role: "KEY" }] }),
+		source({ id: "dws-1", modelType: "SUMMARY", layer: "DWS", name: "biz_dws_patent_monthly", status: "PUBLISHED" }),
+		source({ id: "dim-1", modelType: "DIMENSION", layer: "DWD", name: "dim_patent_lifecycle_status" }),
+		source({ id: "dim-2", modelType: "DIMENSION", layer: "DWD", name: "dim_patent_type" }),
+	];
+	const value = draft({ createKind: "application", dependsOn: [{ modelSpecId: "dwd-1", revision: 2 }] });
+	act(() =>
+		root.render(
+			<ModelLogicalDependencies draft={value} modelType="APPLICATION" models={models} onChange={vi.fn()} embedded />,
+		),
+	);
+	expect(container.textContent).toContain("已选 1 / 4");
+	expect(container.textContent).toContain("派生模型必选");
+	expect(container.textContent).toContain("已锁定 r2");
+	expect(container.textContent).toContain("1 个字段");
+
+	const filter = container.querySelector<HTMLSelectElement>('select[aria-label="按范围筛选上游模型"]')!;
+	act(() => {
+		filter.value = "LAYER:DWS";
+		filter.dispatchEvent(new Event("change", { bubbles: true }));
+	});
+	expect(container.querySelectorAll(".dmx-logical-deps__item")).toHaveLength(1);
+	expect(container.textContent).toContain("biz_dws_patent_monthly");
+});

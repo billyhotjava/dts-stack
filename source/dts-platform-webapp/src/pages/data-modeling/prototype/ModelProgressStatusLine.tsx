@@ -127,9 +127,9 @@ export function ModelProgressStatusLine({
 		return () => clearTimeout(timer);
 	}, [refreshAfter, read, pollTick]);
 
-	if (!model) return <output className="dmx-progress-status">草稿 · 未保存</output>;
-	if (dirty) return <output className="dmx-progress-status">有修改未保存</output>;
-	if (uncommittedDraft) return <output className="dmx-progress-status">加工配置未提交</output>;
+	if (!model) return <output className="dmx-progress-status" data-tone="warning">草稿 · 未保存</output>;
+	if (dirty) return <output className="dmx-progress-status" data-tone="warning">有修改未保存</output>;
+	if (uncommittedDraft) return <output className="dmx-progress-status" data-tone="warning">加工配置未提交</output>;
 
 	const phrase = progressPhrase(row);
 	const openRelease = (text: string) => (
@@ -174,8 +174,10 @@ export function ModelProgressStatusLine({
 			</>
 		);
 	}
+	const tone =
+		check.kind === "error" || (check.kind === "done" && blockingCount(check.result) > 0) ? "danger" : "neutral";
 	return (
-		<div className="dmx-progress-status">
+		<div className="dmx-progress-status" data-tone={tone}>
 			<output aria-live="polite">{body}</output>
 			{showIssues && check.kind === "done" ? (
 				<div className="dmx-progress-status__issues">

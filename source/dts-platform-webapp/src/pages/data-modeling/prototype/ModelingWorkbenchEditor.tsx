@@ -21,7 +21,7 @@ import { isConceptDimensionDraft } from "./modelWorkbenchPresentation";
 import { Button } from "./PrototypePrimitives";
 import { isModelSpecDraft, type ModelDraft, type ModelDraftValidationErrors, type ModelWorkbenchContext } from "./services/modelWorkbenchService";
 import "./modeling-workbench.css";
-import { type ModelingWorkbenchView, modelingCapabilityReasonsText } from "./modelingWorkbenchMode";
+import { type ModelingWorkbenchView, modelingCapabilityReasonsText, rawNodeKindText } from "./modelingWorkbenchMode";
 
 const ignoreSectionChange = (_section: ModelDesignSection) => undefined;
 
@@ -144,7 +144,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					</Button>
 				</div>
 			) : null}
-			{!published && projectionReasons?.length ? (
+			{!published && projectionReasons?.length && !projection?.rawNodes.length ? (
 				<div className="dmx-capability-note">{modelingCapabilityReasonsText(projectionReasons)}</div>
 			) : null}
 
@@ -166,18 +166,29 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 			) : null}
 			<ModelAuthoringDiagnostics validation={authoringValidation} />
 			{projection?.rawNodes.length ? (
-				<section className="dmx-dbt-diagnostics" aria-label="原始代码节点">
-					<h3>原始代码节点</h3>
-					{projection.rawNodes.map((node) => (
-						<div key={node.nodeId}>
-							<b>{node.sourcePath || node.nodeId}</b>
-							<span>{node.kind}</span>
-
-							<Button onClick={() => onOpenRawNode(node)} type="link">
-								在代码视图定位
-							</Button>
-						</div>
-					))}
+				<section className="dmx-raw-nodes-card" aria-label="原始代码节点">
+					<div className="dmx-raw-nodes-card__header">
+						<h3>原始代码节点</h3>
+						<span>当前保留 SQL 代码实现，可跳转至代码视图查看或编辑</span>
+					</div>
+					<div className="dmx-raw-nodes-card__list">
+						{projection.rawNodes.map((node) => (
+							<div key={node.nodeId} className="dmx-raw-nodes-card__row">
+								<div className="dmx-raw-nodes-card__meta">
+									<code className="dmx-raw-nodes-card__path">{node.sourcePath || node.nodeId}</code>
+									<span className="dmx-raw-nodes-card__kind">{rawNodeKindText(node.kind)}</span>
+								</div>
+								<Button className="dmx-raw-nodes-card__locate" onClick={() => onOpenRawNode(node)}>
+									在代码视图定位
+								</Button>
+							</div>
+						))}
+					</div>
+					{!published && projectionReasons?.length ? (
+						<p className="dmx-raw-nodes-card__reasons">
+							可视化转换说明：{modelingCapabilityReasonsText(projectionReasons)}
+						</p>
+					) : null}
 				</section>
 			) : null}
 
