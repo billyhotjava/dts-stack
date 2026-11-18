@@ -1,0 +1,577 @@
+{
+  "summary": {
+    "changed_count": 67,
+    "affected_count": 8,
+    "changed_files": 58,
+    "risk_level": "high"
+  },
+  "changed_symbols": [
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.test.ts:apiMocks",
+      "name": "apiMocks",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts:loadModelingRelationshipGraph",
+      "name": "loadModelingRelationshipGraph",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts:classifyModelingRelationshipGraphFailure",
+      "name": "classifyModelingRelationshipGraphFailure",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts:classifyModelingRelationshipGraphFailure.kind@42:11",
+      "name": "kind",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts:classifyModelingRelationshipGraphFailure.message@42:31",
+      "name": "message",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts:classifyModelingRelationshipGraphFailure.kind@45:2",
+      "name": "kind",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts:classifyModelingRelationshipGraphFailure.message@46:2",
+      "name": "message",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList",
+      "name": "ModelWorkbenchCatalogList",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList.statusOptions@144:1",
+      "name": "statusOptions",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList.filteredLocalRows@185:1",
+      "name": "filteredLocalRows",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList.serverRows@244:1",
+      "name": "serverRows",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList.fn@294:11.timer@307:2",
+      "name": "timer",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList.catalogColumns@414:1",
+      "name": "catalogColumns",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx:ModelWorkbenchCatalogList.catalogColumns@415:2.render@470:4",
+      "name": "render",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.test.ts:graph",
+      "name": "graph",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.test.ts:fn@14:45.fn@90:73.nodes@91:2",
+      "name": "nodes",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.test.ts:fn@14:45.fn@90:73.edges@97:2",
+      "name": "edges",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.test.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.ts:projectModelingRelationshipGraph",
+      "name": "projectModelingRelationshipGraph",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.ts:projectModelingRelationshipGraph.fn@97:7.status@105:4",
+      "name": "status",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts:ModelingOverviewProjection.recentModels",
+      "name": "recentModels",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts:loadModelingOverviewProjection",
+      "name": "loadModelingOverviewProjection",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx:FileAccessStep",
+      "name": "FileAccessStep",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx:FileAccessStep.chooseLandingTarget@196:1",
+      "name": "chooseLandingTarget",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/FileAccessStep.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.tsx:ModelTargetBindingPicker",
+      "name": "ModelTargetBindingPicker",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.tsx:ModelTargetBindingPicker.clearBinding@118:1",
+      "name": "clearBinding",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/ModelTargetBindingPicker.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform-webapp/src/pages/foundation/access/accessPlan.types.ts:AccessPlanFormValues.modelTargetArchived",
+      "name": "modelTargetArchived",
+      "type": "Property",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/accessPlan.types.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts:useAccessPlanWizard",
+      "name": "useAccessPlanWizard",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts:useAccessPlanWizard.submit@656:1",
+      "name": "submit",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/foundation/access/useAccessPlanWizard.ts",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepository.java:ModelProgressObservationRepository.roots#2",
+      "name": "roots",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepository.java:ModelProgressObservationRepository.observations#3",
+      "name": "observations",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelWorkbenchCatalogRepository.java:ModelWorkbenchCatalogRepository.catalogSql#3",
+      "name": "catalogSql",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelWorkbenchCatalogRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsCurrentBatchSql.java:OdsCurrentBatchSql.LATEST",
+      "name": "LATEST",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsCurrentBatchSql.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsCurrentBatchSql.java:OdsCurrentBatchSql.RECEIPTED",
+      "name": "RECEIPTED",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsCurrentBatchSql.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsIngestionEvidenceRepository.java:OdsIngestionEvidenceRepository.next#1",
+      "name": "next",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsIngestionEvidenceRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsIngestionEvidenceRepository.java:OdsIngestionEvidenceRepository.record#3",
+      "name": "record",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsIngestionEvidenceRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsPreparationRepository.java:OdsPreparationRepository.unconfirmedIngestion#3",
+      "name": "unconfirmedIngestion",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsPreparationRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepository.java:PlanOperationalRunRepository.claimRecoverableManual#1",
+      "name": "claimRecoverableManual",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepository.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryService.java:ModelCurrentProgressQueryService.current#3",
+      "name": "current",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Enum:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecContract.java:ModelStatus",
+      "name": "ModelStatus",
+      "type": "Enum",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecContract.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java:ModelWorkbenchCatalogQueryService.STATUSES",
+      "name": "STATUSES",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java:ModelWorkbenchCatalogQueryService.plans",
+      "name": "plans",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java:ModelWorkbenchCatalogQueryService.repository",
+      "name": "repository",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java:ModelWorkbenchCatalogQueryService.query#2",
+      "name": "query",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java:ModelWorkbenchCatalogQueryService.normalize#1",
+      "name": "normalize",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java:ModelWorkbenchCatalogQueryService.trimToNull#1",
+      "name": "trimToNull",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryService.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java:OdsIngestionEvidenceClient.latest#3",
+      "name": "latest",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java:OdsIngestionReadinessReconciler.reconcile#0",
+      "name": "reconcile",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.CHECKSUM",
+      "name": "CHECKSUM",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.TENANT",
+      "name": "TENANT",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.prepare#0",
+      "name": "prepare",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.cleanup#0",
+      "name": "cleanup",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.successfulSealedCurrentBatchIsReady#0",
+      "name": "successfulSealedCurrentBatchIsReady",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.latestPartialBatchOverridesAnOlderSuccessfulReceipt#0",
+      "name": "latestPartialBatchOverridesAnOlderSuccessfulReceipt",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.unsealedOrChecksumMismatchIsNotReady#0",
+      "name": "unsealedOrChecksumMismatchIsNotReady",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.newSuccessWaitsForItsOwnReceiptAndCanBeReconciled#0",
+      "name": "newSuccessWaitsForItsOwnReceiptAndCanBeReconciled",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.execution#6",
+      "name": "execution",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java:ModelProgressObservationRepositoryPostgresIT.receipt#1",
+      "name": "receipt",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelProgressObservationRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelWorkbenchCatalogRepositoryPostgresIT.java:ModelWorkbenchCatalogRepositoryPostgresIT.pagesTheCombinedProjectionAndAppliesLiteralSearchAndDomainVisibility#0",
+      "name": "pagesTheCombinedProjectionAndAppliesLiteralSearchAndDomainVisibility",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelWorkbenchCatalogRepositoryPostgresIT.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryServiceTest.java:ModelCurrentProgressQueryServiceTest.unexpectedFailurePropagatesRatherThanBecomingEmpty#0",
+      "name": "unexpectedFailurePropagatesRatherThanBecomingEmpty",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryServiceTest.java:ModelCurrentProgressQueryServiceTest.changedRootRevisionCannotBorrowTheOldSuccess#0",
+      "name": "changedRootRevisionCannotBorrowTheOldSuccess",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCurrentProgressQueryServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleImportedDbtImplementationTest.java:ModelLifecycleImportedDbtImplementationTest.rejectsAStatusPinThatNoLongerMatchesTheCanonicalModel#0",
+      "name": "rejectsAStatusPinThatNoLongerMatchesTheCanonicalModel",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleImportedDbtImplementationTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidatePreflightServiceTest.java:ModelReleaseCandidatePreflightServiceTest.expandsSamePlanDependenciesAndKeepsPublishedCrossPlanDependencyAsSatisfied#0",
+      "name": "expandsSamePlanDependenciesAndKeepsPublishedCrossPlanDependencyAsSatisfied",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidatePreflightServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidatePreflightServiceTest.java:ModelReleaseCandidatePreflightServiceTest.reportsEveryBlockerAndFailsCandidateCreationWithoutSilentlyDroppingModels#0",
+      "name": "reportsEveryBlockerAndFailsCandidateCreationWithoutSilentlyDroppingModels",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidatePreflightServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryServiceTest.java:ModelWorkbenchCatalogQueryServiceTest.normalizesFiltersAndDelegatesOneVisibleDomainWindow#0",
+      "name": "normalizesFiltersAndDelegatesOneVisibleDomainWindow",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryServiceTest.java:ModelWorkbenchCatalogQueryServiceTest.rejectsAnUnboundedPageBeforeQueryingTheRepository#0",
+      "name": "rejectsAnUnboundedPageBeforeQueryingTheRepository",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryServiceTest.java:ModelWorkbenchCatalogQueryServiceTest.returnsAnEmptyPageWhenTheRequestedDomainIsNotVisible#0",
+      "name": "returnsAnEmptyPageWhenTheRequestedDomainIsNotVisible",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbenchCatalogQueryServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsPreparationPostgresIT.java:OdsPreparationPostgresIT.setup#0",
+      "name": "setup",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsPreparationPostgresIT.java",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_30_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → PushWithoutDataPrefix",
+      "process_type": "cross_community",
+      "step_count": 7,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_50_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → ResolveWrappedResponse",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_79_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → NormalizeText",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_80_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → InferAccessKind",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_403_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → Get",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_415_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → UseUserInfo",
+      "process_type": "cross_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_468_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → ApiGet",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_868_accessplanwizardpage",
+      "name": "AccessPlanWizardPage → Get",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "useAccessPlanWizard",
+          "step": 2
+        }
+      ]
+    }
+  ]
+}

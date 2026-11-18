@@ -1,0 +1,54 @@
+{
+  "sourceSha": "37628e99e0c9db8fa0c9e0a255038a3ef1015bea",
+  "databaseBackup": {
+    "path": "/var/tmp/dts-release/s109-f2f3-merged-20261118/preupgrade/dts_platform-preapply-20261118T014434Z.dump",
+    "sha256": "12c93f7b4bc818f14cbdaa22cdf64b5cd3517756f75e69ea9a195258fd2933f3",
+    "bytes": 296284430,
+    "fullDecodeVerified": true
+  },
+  "services": {
+    "dts-ingestion": {
+      "containerId": "40049f7fdd426d7d2bd336591f0f5dbd0aa095a6503a011aa555c6dbc6871de5",
+      "imageId": "sha256:76cdb03a06f4e53299634c97e194b2d3330bd9989834fd49187c168bbeca200a",
+      "revision": "37628e99e0c9db8fa0c9e0a255038a3ef1015bea",
+      "httpStatus": 200,
+      "dockerHealth": "starting",
+      "restartCount": 0,
+      "mountsPreserved": true
+    },
+    "dts-platform": {
+      "containerId": "93d219fa546659592aa58a49e3c31999eed4366bef0ed1579f943ebb03fdcb73",
+      "imageId": "sha256:8a90f3f7d8b07cf520b434010ce954aedf14a650b7de33c99523a567ea57fce8",
+      "revision": "37628e99e0c9db8fa0c9e0a255038a3ef1015bea",
+      "httpStatus": 200,
+      "dockerHealth": "starting",
+      "restartCount": 0,
+      "mountsPreserved": true
+    },
+    "dts-platform-webapp": {
+      "containerId": "763b9f4e035f455f75ce95e446c75f7cb10f7dde2042b80f787e55ed93372b17",
+      "imageId": "sha256:dae1c701534cd4e5a543772b1bee0d54e6e52042cea22b8a591dd79f6e3a2f34",
+      "revision": "37628e99e0c9db8fa0c9e0a255038a3ef1015bea",
+      "httpStatus": 200,
+      "dockerHealth": null,
+      "restartCount": 0,
+      "mountsPreserved": true
+    }
+  },
+  "startedAt": "2026-11-18T01:45:11Z",
+  "configurationPreserved": true,
+  "unrelatedContainersPreserved": true,
+  "observationApi": {
+    "serviceAuthenticatedStatus": 200,
+    "scopeCount": 1,
+    "hasLatest": true,
+    "unauthenticatedStatus": 403
+  },
+  "databasePostcheck": [
+    "1",
+    "CURRENT|18",
+    "DRAFT|25",
+    "PUBLISHED|46"
+  ],
+  "completedAt": "2026-11-18T01:46:24Z"
+}

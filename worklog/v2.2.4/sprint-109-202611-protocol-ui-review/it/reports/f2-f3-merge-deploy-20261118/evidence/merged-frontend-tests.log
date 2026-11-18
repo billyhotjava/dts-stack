@@ -1,0 +1,1389 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /tmp/s109-f2-f3-review-fix/source/dts-platform-webapp
+
+ ❯ src/pages/data-modeling/prototypeReplacement.source-contract.test.ts (9 tests | 2 failed) 179ms
+     × integrates the approved editor contract into the workbench orchestrator 23ms
+     × connects production pages to canonical owners and keeps unsupported actions disabled 44ms
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pages/data-modeling/prototypeReplacement.source-contract.test.ts > prototype-owned data modeling frontend > integrates the approved editor contract into the workbench orchestrator
+AssertionError: expected 'import { ModelWorkbenchHeader } from …' to match /saveDimensionDefinitionDraft/
+
+- Expected:
+/saveDimensionDefinitionDraft/
+
++ Received:
+"import { ModelWorkbenchHeader } from \"./ModelWorkbenchHeader\";
+import \"./modelWorkbenchLayout.css\";
+import {ModelMetadataActions} from \"./ModelMetadataActions\";
+import {mergeImportedFields} from \"./services/modelFieldSources\";
+import {ModelReferenceMaintenanceProvider,ModelReferenceMaintenanceButton} from \"./ModelReferenceMaintenance\";
+import { Button as AntButton, Space } from \"antd\";
+import {Link} from \"react-router\";
+
+import { ModelAccessDrawer } from \"./ModelAccessDrawer\";
+import { ModelWizardFrame } from \"./ModelWizardFrame\";
+import { ModelWorkbenchNavigationGuard } from \"./ModelWorkbenchNavigationGuard\";
+
+export { resolveRequestedModelSelection, shouldBlockWorkbenchNavigation } from \"./modelingWorkbenchNavigation\";
+
+import { statusLabel } from \"@/utils/customerDisplayLabels\";
+
+import type { DataModelingRoute } from \"../types\";
+import { AdvancedDbtWorkspace } from \"./AdvancedDbtWorkspace\";
+import { ModelingWorkbenchEditor } from \"./ModelingWorkbenchEditor\";
+import { ModelPublishDialog } from \"./ModelPublishDialog\";
+import { ModelWorkbenchCatalogList } from \"./ModelWorkbenchCatalogList\";
+import { ModelWorkbenchDialog } from \"./ModelWorkbenchDialog\";
+
+import { Button, PageHeader, RequestState, Status, Toast } from \"./PrototypePrimitives\";
+
+import {
+	isConceptDimensionDraft,
+	isModelSpecDraft,
+	MODEL_KIND_CONFIG,
+	reconcileModelDraftSources,
+} from \"./services/modelWorkbenchService\";
+
+import { useModelingWorkbenchController } from \"./useModelingWorkbenchController\";
+import { designSectionsFor } from \"./modelDesignSections\";
+export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
+	const {
+		historical,
+		tabManaged,
+		tabActive,
+		openRevision, refreshReferences,
+		selectedModel,
+		selectedAccess,
+		setSharingOpen,
+		sharingOpen,
+		loading,
+		showEarlyList,
+		failure,
+		listContext,
+		draft,
+		editorLoading,
+		saving,
+		context,
+		contextReady,
+		canMaintain,
+		materializationRefreshKey,
+		cloneDimension,
+		chooseDimension,
+		chooseModel,
+		createModel,
+		goToDimensionGraph,
+		goToGraph,
+		setListDialogMode,
+		setBatchMaterializationModels,
+		refresh,
+		removeDimension,
+		removeModel,
+		removeModels,
+		conceptDraft,
+		returnToList,
+		delivery,
+		setMaterializationRefreshKey,
+		dirty,
+		authoringCodeDirty,
+		setAssetGuard,
+		unsavedChanges,
+		wizardStep,
+		designSection,
+		setDesignSection,
+		requestedView,
+		authoringBusy,
+		authoringCommit,
+		authoringConflict,
+		authoringContext,
+		authoringFailure,
+		authoringFiles,
+		authoringFocusNode,
+		setWorkbenchView,
+		commitAuthoring,
+		authoring,
+		syncWorkbenchUrl,
+		createAuthoring,
+		setAuthoringFiles,
+		saveAuthoring,
+		validateAuthoring,
+		authoringValidation,
+		dimensionDefinitionFailure,
+		dimensionDefinitions,
+		saveNeeded,
+		editorAccess,
+		fieldRowIds, setFieldRowIds,
+		addFields,
+		savingRef,
+		setDraft,
+		setValidationErrors,
+		invalidateValidation,
+		deleteField,
+		setDialog,
+		setAuthoringFocusNode,
+		removeBlankFields,
+		save,
+		updateStandardBinding,
+		setEditorSources,
+		updateField,
+		validationErrors,
+		discardConfirmedRef,
+		assetGuard,
+		replaceDraft,
+		cleanDraftRef,
+		reloadAuthoring,
+		dialog,
+		batchMaterializationModels,
+		listDialogMode,
+		message,
+		load,
+		currentOwnerId,
+	} = useModelingWorkbenchController();
+	const compactHeader=tabManaged && !historical && !conceptDraft;
+	const designSections = draft && isModelSpecDraft(draft)
+		? designSectionsFor(MODEL_KIND_CONFIG[draft.createKind].modelType).map((key) => ({
+			key,
+			count: key === \"fields\" ? draft.fields.length : key === \"upstream\" ? draft.dependsOn.length : undefined,
+		}))
+		: [];
+	const auxiliaryActions=draft ? <div className=\"dmx-workbench-utilities\" aria-label=\"模型辅助操作\">
+            <ModelReferenceMaintenanceButton/>
+            {selectedModel && !historical && isModelSpecDraft(draft) ?
+                <Button data-model-menu-close disabled={saving}
+                    title=\"管理已保存设计的定义发布记录\" onClick={() => setDialog(\"definition-publication\")}>定义发布</Button> : null}
+            {draft&&isModelSpecDraft(draft)?<ModelMetadataActions portalDialogs={compactHeader} model={selectedModel} canExport={selectedAccess?.canEdit===true}
+                canMaintain={canMaintain&&!saving&&!authoringBusy&&!editorAccess.readOnly&&!draft.codeAuthoritative}
+                onFields={incoming=>{
+                    if(savingRef.current||editorAccess.readOnly||historical)throw new Error(\"当前模型不可编辑\");
+                    const fields=mergeImportedFields(draft.fields,incoming,\"skip\");
+                    if(fields.length>1000)throw new Error(\"模型字段总数最多1000\");
+                    const rowKeys=new Map(draft.fields.map((field,index)=>[field.name,fieldRowIds[index]]));
+                    setFieldRowIds(fields.map(field=>rowKeys.get(field.name)||crypto.randomUUID()));
+                    setDraft({...draft,fields,implementationIdempotencyKey:crypto.randomUUID()});
+                    setValidationErrors({});invalidateValidation();
+                }}/>:null}
+
+			{selectedModel?.modelType === \"APPLICATION\" && (
+				<Space wrap className=\"dmx-workbench-sharing\">
+					<span>负责人：{selectedAccess?.ownerName || \"暂无显示名称\"}</span>
+					<AntButton onClick={() => setSharingOpen(true)}>编辑共享</AntButton>
+				</Space>
+			)}
+			</div> : null;
+	return (
+		<ModelReferenceMaintenanceProvider title={draft?.name||\"\"} revision={selectedModel?.revision} active={tabActive} onRefresh={refreshReferences}><main className={`dmx-workbench-page${draft ? \" dmx-workbench-page--editing\" : \"\"}`}>
+			{!draft ? <PageHeader title=\"维度建模\" trail=\"数据建模 / 维度建模\" /> : null}
+            {draft && !compactHeader ? auxiliaryActions : null}
+
+			{historical ? (
+				<p role=\"status\">当前为历史设计修订，只读展示该修订定义；加工与构建结果请从版本记录查看。{selectedModel?<Link to={\"/data-modeling/dimensions/workbench?\"+new URLSearchParams({modelSpecId:selectedModel.id})}>打开当前设计</Link>:null}</p>
+			) : null}
+			{selectedModel?.modelType === \"APPLICATION\" && (
+				<ModelAccessDrawer
+					modelId={selectedModel.id}
+					access={selectedAccess}
+					open={sharingOpen && tabActive}
+					onClose={() => setSharingOpen(false)}
+				/>
+			)}
+			{loading && !showEarlyList ? (
+				<RequestState description=\"正在读取模型列表和数据域。\" kind=\"loading\" title=\"正在加载模型工作台\" />
+			) : failure?.kind === \"permission\" ? (
+				<RequestState description={failure.message} kind=\"permission\" title=\"无权访问模型工作台\" />
+			) : listContext && !draft && !editorLoading ? (
+				<ModelWorkbenchCatalogList
+					busy={saving}
+					detailsReady={contextReady}
+					canMaintain={canMaintain}
+					dimensions={listContext.dimensions}
+					domains={listContext.domains}
+					failureMessage={failure?.message || \"\"}
+					key=\"model-list\"
+					refreshKey={materializationRefreshKey}
+					models={listContext.models}
+					onCloneDimension={(item) => void cloneDimension(item)}
+					onChooseDimension={chooseDimension}
+					onChooseModel={(item) => void chooseModel(item)}
+					onCreate={createModel}
+					onGoToGraphDimension={goToDimensionGraph}
+					onGoToGraphModel={goToGraph}
+					onMaterialize={(items) => {
+						setListDialogMode(\"build\");
+						setBatchMaterializationModels(items);
+					}}
+					onPublishVersion={(items) => {
+						setListDialogMode(\"release\");
+						setBatchMaterializationModels(items);
+					}}
+					onRefresh={refresh}
+					onRemoveDimension={(item) => void removeDimension(item)}
+					onRemoveModel={(item) => void removeModel(item)}
+					onRemoveModels={(items) => void removeModels(items)}
+				/>
+			) : context && contextReady ? (
+				<div className=\"dmx-model-workbench dmx-model-workbench--editor-only\">
+					<ModelWorkbenchHeader enabled={compactHeader} auxiliaryActions={auxiliaryActions} heading={<div className=\"dmx-editor-tab\">
+							<span>▤</span>
+							<strong>
+								{draft?.name || (draft ? `新建${MODEL_KIND_CONFIG[draft.createKind].label}` : \"模型编辑器\")}
+							</strong>
+							{draft && isConceptDimensionDraft(draft) && draft.definitionBase ? (
+								<Status tone=\"warning\">{statusLabel(draft.definitionBase.status)}</Status>
+							) : selectedModel ? (
+								<Status tone={selectedModel.status === \"PUBLISHED\" ? \"success\" : \"warning\"}>
+									{statusLabel(selectedModel.status)} · r{selectedModel.revision}
+								</Status>
+							) : null}
+							<Button className=\"dmx-editor-tab__back dmx-table-action\" aria-label=\"返回模型列表\" title=\"返回模型列表\" onClick={returnToList} type=\"link\">
+								返回
+							</Button>
+						</div>}>
+
+						<ModelWizardFrame
+							compact={tabManaged && !historical}
+							model={selectedModel}
+							enabled={!conceptDraft && !historical}
+							delivery={delivery.data}
+							loading={delivery.loading}
+							failure={delivery.failure}
+							onRefresh={() => setMaterializationRefreshKey((value) => value + 1)}
+							canMaintain={canMaintain}
+							onBack={returnToList}
+							dirty={dirty || authoringCodeDirty}
+							onAssetGuardChange={setAssetGuard}
+							commandsBlocked={unsavedChanges}
+							designSections={designSections}
+							activeSection={designSection}
+							onSectionChange={setDesignSection}
+						>
+							{editorLoading ? (
+								<RequestState description=\"正在读取所选模型的版本与加工信息。\" kind=\"loading\" title=\"正在打开模型\" />
+							) : wizardStep === \"implementation\" && requestedView === \"code\" && selectedModel ? (
+								<AdvancedDbtWorkspace
+									busy={authoringBusy}
+									canMaintain={canMaintain}
+									commit={authoringCommit}
+									conflict={authoringConflict}
+									context={authoringContext}
+									dirty={authoringCodeDirty || dirty}
+									failure={authoringFailure}
+									files={authoringFiles}
+                                    savedFiles={authoring.savedFiles}
+									initialFocusNode={authoringFocusNode}
+									initialTargetPhysicalName={draft && isModelSpecDraft(draft) ? draft.physicalName : \"\"}
+									model={selectedModel}
+									onBack={() => setWorkbenchView(\"visual\")}
+									onCommit={() => void commitAuthoring()}
+									onSubmit={() =>
+										void authoring.submitImplementation(\"CODE\").then((ok) => {
+											if (ok) {
+												setMaterializationRefreshKey((value) => value + 1);
+												syncWorkbenchUrl((params) => params.set(\"step\", \"verification\"));
+											}
+										})
+									}
+									onNext={() => syncWorkbenchUrl((params) => params.set(\"step\", \"verification\"))}
+									onPrevious={() => syncWorkbenchUrl((params) => params.set(\"step\", \"definition\"))}
+									onCreate={(targetPhysicalName) => void createAuthoring(targetPhysicalName)}
+									onFilesChange={setAuthoringFiles}
+									onSave={() => void saveAuthoring(\"CODE\")}
+									onValidate={() => void validateAuthoring(\"CODE\")}
+									validation={authoringValidation}
+								/>
+							) : draft ? (
+								<ModelingWorkbenchEditor
+									compact={tabManaged && !historical}
+									designSection={designSection}
+									onDesignSectionChange={setDesignSection}
+									onEditDefinition={() => syncWorkbenchUrl((params) => params.set(\"step\", \"definition\"))}
+									onEditImplementation={() => syncWorkbenchUrl((params) => params.set(\"step\", \"implementation\"))}
+									definitionOnly={wizardStep === \"definition\" && isModelSpecDraft(draft)}
+									authoringBusy={authoringBusy}
+									authoringConflict={authoringConflict}
+									authoringContext={authoringContext}
+									authoringFailure={authoringFailure}
+									authoringValidation={authoringValidation}
+									canMaintain={canMaintain}
+									context={context}
+									currentOwnerId={currentOwnerId}
+									dimensionDefinitionFailure={dimensionDefinitionFailure}
+									dimensionDefinitions={dimensionDefinitions}
+									dirty={saveNeeded || authoringCodeDirty}
+									draft={draft}
+									editorAccessMessage={editorAccess.message}
+									failureMessage={failure?.message || \"\"}
+									fieldRowIds={fieldRowIds}
+									materializationRefreshKey={materializationRefreshKey}
+									onViewChange={setWorkbenchView}
+									onAddFields={addFields}
+									onChange={(nextDraft) => {
+										if (savingRef.current) return;
+										setDraft(
+											isModelSpecDraft(nextDraft)
+												? { ...nextDraft, implementationIdempotencyKey: crypto.randomUUID() }
+												: nextDraft,
+										);
+										setValidationErrors({});
+										invalidateValidation();
+									}}
+									onDeleteField={deleteField}
+									onCommitAuthoring={() => void commitAuthoring()}
+									onDialog={(nextDialog) => {
+										if (!savingRef.current) setDialog(nextDialog);
+									}}
+									onRefresh={refresh}
+									onForkPublished={() => void createAuthoring()}
+									onOpenRawNode={(node) => {
+										setAuthoringFocusNode(node);
+										setWorkbenchView(\"code\");
+									}}
+									onRemoveBlankFields={removeBlankFields}
+									onSave={() => void save(!tabManaged)}
+									onStash={() => void save(false)}
+									onSubmitImplementation={() =>
+										void authoring.submitImplementation(\"VISUAL\").then((ok) => {
+											if (ok) {
+												setMaterializationRefreshKey((value) => value + 1);
+												syncWorkbenchUrl((params) => params.set(\"step\", \"verification\"));
+											}
+										})
+									}
+									onNext={() => syncWorkbenchUrl((params) => params.set(\"step\", \"verification\"))}
+									onPrevious={() => syncWorkbenchUrl((params) => params.set(\"step\", \"definition\"))}
+									onStandardChange={updateStandardBinding}
+									onSourcesChanged={(sources, sourcePlanId) => {
+										if (savingRef.current) return;
+										setEditorSources(sources, sourcePlanId);
+										setDraft((current) => {
+											if (!current || !isModelSpecDraft(current)) return current;
+											const next = reconcileModelDraftSources(current, sourcePlanId, sources);
+											if (next.planId === current.planId && next.sourceRefs === current.sourceRefs) return current;
+											return { ...next, implementationIdempotencyKey: crypto.randomUUID() };
+										});
+										setValidationErrors({});
+										invalidateValidation();
+									}}
+									onUpdateField={updateField}
+									onValidateAuthoring={() => void validateAuthoring(\"VISUAL\")}
+									readOnly={
+										editorAccess.readOnly ||
+										Boolean(
+											selectedModel && delivery.data?.wizard.find((page) => page.key === wizardStep)?.canEdit === false,
+										)
+									}
+									saving={saving}
+									selectedModel={selectedModel}
+									validationErrors={validationErrors}
+									view={requestedView}
+								/>
+							) : (
+								<RequestState description=\"未能打开模型，请返回模型列表重试。\" kind=\"error\" title=\"模型打开失败\" />
+							)}
+						</ModelWizardFrame>
+					</ModelWorkbenchHeader>
+				</div>
+			) : (
+				<RequestState
+					description={failure?.message || \"服务端未返回模型工作台数据。\"}
+					kind=\"error\"
+					onRetry={() => void load()}
+					title=\"模型工作台加载失败\"
+				/>
+			)}
+			{!tabManaged ? (
+				<ModelWorkbenchNavigationGuard
+					dirty={unsavedChanges}
+					savingRef={savingRef}
+					discardConfirmedRef={discardConfirmedRef}
+					onSave={() =>
+						assetGuard?.dirty ? assetGuard.save() : requestedView === \"code\" ? saveAuthoring(\"CODE\") : save(false)
+					}
+					onDiscard={() => {
+						assetGuard?.discard();
+						replaceDraft(cleanDraftRef.current);
+						void reloadAuthoring();
+					}}
+				/>
+			) : null}
+
+			<ModelWorkbenchDialog definitionReadOnly={historical}
+                restoreBlockedReason={unsavedChanges ? \"请先保存或放弃工作台中尚未保存的修改。\" : saving || authoringBusy ? \"工作台正在保存，请稍后再创建草稿。\" : undefined}
+                onOpenCurrent={() => { setDialog(null); void refresh(); }}
+				onOpenRevision={openRevision}
+				canMaintain={canMaintain}
+				dialog={dialog}
+				model={selectedModel}
+				onClose={() => {
+					if (dialog === \"build\" || dialog === \"release\") setMaterializationRefreshKey((current) => current + 1);
+					setDialog(null);
+				}}
+			/>
+			{batchMaterializationModels.length ? (
+				<ModelPublishDialog
+					canMaintain={canMaintain}
+					mode={listDialogMode}
+					models={batchMaterializationModels}
+					onClose={() => {
+						setBatchMaterializationModels([]);
+						setMaterializationRefreshKey((current) => current + 1);
+					}}
+				/>
+			) : null}
+
+			<Toast message={message} />
+		</main></ModelReferenceMaintenanceProvider>
+	);
+}
+import { validateModelDraftSaveInput } from \"./services/modelDraftSaveValidation\";
+import { MODEL_KIND_CONFIG } from \"./services/modelWorkbenchService\";
+import { createModelDraftFromMenu, modelCreateDraftQuery } from \"./services/modelCreateDraftQuery\";
+import { getModelSpec, getModelSpecRevision } from \"@/api/modelSpecApi\";
+import { useWorkbenchSearchParams, useWorkbenchTabScope } from \"./ModelWorkbenchTabScope\";
+import { type ModelDesignSection, normalizeDesignSection } from \"./modelDesignSections\";
+
+import { normalizeModelWizardStep } from \"@/api/modelDeliveryStatusApi\";
+
+import type { UnsavedEditorHandle } from \"@/pages/catalog/CatalogDatasetGovernanceSummaryEditor\";
+import { confirmSimilarModel } from \"./confirmSimilarModel\";
+
+import { resolveRequestedModelSelection } from \"./modelingWorkbenchNavigation\";
+import { hydrateDefinitionInputs } from \"./services/modelFieldSources\";
+import { useModelDeliveryStatus } from \"./useModelDeliveryStatus\";
+import { useModelDraftFields } from \"./useModelDraftFields\";
+import { useModelAccess } from \"./useModelingAccess\";
+
+export { resolveRequestedModelSelection, shouldBlockWorkbenchNavigation } from \"./modelingWorkbenchNavigation\";
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from \"react\";
+import { useNavigate } from \"react-router\";
+import type { DimensionDefinitionView } from \"@/features/modeling/contracts/dimensionDefinitionContract\";
+import type { ModelSpecView } from \"@/features/modeling/contracts/modelSpecV2Contract\";
+import { useUserInfo } from \"@/store/userStore\";
+
+import { dataModelingPath } from \"../navigation\";
+
+import { type WorkbenchDialog } from \"./ModelWorkbenchDialog\";
+import { type ModelingWorkbenchView, normalizeWorkbenchView } from \"./modelingWorkbenchMode\";
+import { modelDraftFingerprint } from \"./modelWorkbenchPresentation\";
+import { useTransientMessage } from \"./PrototypePrimitives\";
+import {
+	saveExistingModelDefinition,
+	saveModelDefinitionDraft,
+	validateModelDefinitionInput,
+} from \"./services/modelDefinitionCreation\";
+import {
+	conceptDimensionDraftFromView,
+	isConceptDimensionDraft,
+	isModelSpecDraft,
+	loadModelWorkbenchContext,
+	loadModelWorkbenchDraft,
+	type ModelCreateKind,
+	type ModelDraft,
+	ModelDraftPartialSaveError,
+	type ModelDraftValidationErrors,
+	type ModelWorkbenchCatalogContext,
+	type ModelWorkbenchContext,
+	modelDraftFromView,
+	modelDraftNeedsImplementationRecovery,
+	normalizeModelDraftImplementation,
+	prepareModelDraftForSave,
+} from \"./services/modelWorkbenchService\";
+import { normalizeModelingRequestFailure } from \"./services/planningProjectionService\";
+import { useCatalogActions } from \"./useCatalogActions\";
+import { useDataModelingMenuGrant } from \"./useDataModelingMenuGrant\";
+import { useModelAuthoringSession } from \"./useModelAuthoringSession\";
+import { resolveWorkbenchEditorAccess } from \"./workbenchEditorAccess\";
+import { loadModelSourceContext, sourceContextFailure, SOURCE_CONTEXT_FAILURE, useModelSourceContext } from \"./useModelSourceContext\";
+
+const DISCARD_PROMPT = \"当前工作区有未保存修改，确认放弃吗？\";
+
+const ownerIdOf = (userInfo: unknown) => {
+	if (!userInfo || typeof userInfo !== \"object\") return \"\";
+	const value = (userInfo as Record<string, unknown>).id;
+	return value == null ? \"\" : String(value).trim();
+};
+
+export function useModelingWorkbenchController() {
+	const navigate = useNavigate();
+	const canModel = useDataModelingMenuGrant();
+	const userInfo = useUserInfo();
+	const requestEpoch = useRef(0);
+	const savingRef = useRef(false);
+	const [searchParams, setSearchParams] = useWorkbenchSearchParams();
+	const tabScope = useWorkbenchTabScope();
+	const loadContext = tabScope?.loadContext || loadModelWorkbenchContext;
+	const tabScopeRef = useRef(tabScope);
+	tabScopeRef.current = tabScope;
+	const requestedRevision = searchParams.get(\"revision\") || \"\";
+	const historical = Boolean(requestedRevision);
+	const setSearchParamsRef = useRef(setSearchParams);
+	setSearchParamsRef.current = setSearchParams;
+	const requestedModelId = searchParams.get(\"modelSpecId\") || \"\";
+	const requestedDimensionId = searchParams.get(\"dimensionDefinitionId\") || \"\";
+	const { view: requestedView, legacyAdvanced } = normalizeWorkbenchView(searchParams);
+	const requestedModelIdRef = useRef(requestedModelId);
+	const requestedDimensionIdRef = useRef(requestedDimensionId);
+	const searchParamsRef = useRef(searchParams);
+	requestedModelIdRef.current = requestedModelId;
+	requestedDimensionIdRef.current = requestedDimensionId;
+	searchParamsRef.current = searchParams;
+	const syncWorkbenchUrl = useCallback((mutate: (params: URLSearchParams) => void) => {
+		const normalized = new URLSearchParams(searchParamsRef.current);
+		mutate(normalized);
+		if (normalized.toString() === searchParamsRef.current.toString()) return;
+		searchParamsRef.current = normalized;
+		// The router setter changes with the query; keep the initial loader stable across wizard navigation.
+		setSearchParamsRef.current(normalized, { replace: true });
+	}, []);
+	const [context, setContext] = useState<ModelWorkbenchContext | null>(null);
+	const [catalogContext, setCatalogContext] = useState<ModelWorkbenchCatalogContext | null>(null);
+	const [draft, setDraft] = useState<ModelDraft | null>(null);
+	const cleanDraftRef = useRef<ModelDraft | null>(null);
+	const [cleanFingerprint, setCleanFingerprint] = useState<string | null>(null);
+	const [validationErrors, setValidationErrors] = useState<ModelDraftValidationErrors>({});
+	const [fieldRowIds, setFieldRowIds] = useState<string[]>([]);
+	const [dimensionDefinitions, setDimensionDefinitions] = useState<DimensionDefinitionView[]>([]);
+	const [dimensionDefinitionFailure, setDimensionDefinitionFailure] = useState(\"\");
+	const [selectedModelId, setSelectedModelId] = useState(\"\");
+	const modelAccess = useModelAccess(selectedModelId ? [selectedModelId] : []);
+	const selectedAccess = modelAccess.isError ? undefined : modelAccess.data?.[selectedModelId];
+	const canMaintain = !historical && canModel && (!selectedModelId || selectedAccess?.canEdit === true);
+	const [sharingOpen, setSharingOpen] = useState(false);
+	const [selectedDimensionId, setSelectedDimensionId] = useState(\"\");
+	const [dialog, setDialog] = useState<WorkbenchDialog>(null);
+	const [batchMaterializationModels, setBatchMaterializationModels] = useState<ModelSpecView[]>([]);
+	const [listDialogMode, setListDialogMode] = useState<\"build\" | \"release\">(\"build\");
+	const [materializationRefreshKey, setMaterializationRefreshKey] = useState(0);
+	const [loading, setLoading] = useState(true);
+	const [contextReady, setContextReady] = useState(false);
+	const [editorLoading, setEditorLoading] = useState(false);
+	const [saving, setSaving] = useState(false);
+	const [failure, setFailure] = useState<{ kind: \"permission\" | \"request\"; message: string } | null>(null);
+	const { message, show } = useTransientMessage();
+	const draftBase = draft && isModelSpecDraft(draft) ? draft.base : null;
+	const selectedModel = draftBase;
+	const delivery = useModelDeliveryStatus(
+		selectedModel,
+		searchParams.get(\"environment\") || \"\",
+		searchParams.get(\"candidateId\") || \"\",
+		materializationRefreshKey,
+	);
+	const wizardStep = historical
+		? \"definition\"
+		: normalizeModelWizardStep(searchParams.get(\"step\")) ||
+			(tabScope ? \"definition\" : delivery.data?.recommendedStep) ||
+			\"definition\";
+	// Design sections share the wizard's one tab row; the URL keeps the chosen section like the step.
+	const designSection = normalizeDesignSection(searchParams.get(\"section\"));
+	const setDesignSection = useCallback(
+		(section: ModelDesignSection) =>
+			syncWorkbenchUrl((params) => {
+				params.set(\"step\", \"definition\");
+				params.set(\"section\", section);
+			}),
+		[syncWorkbenchUrl],
+	);
+	const conceptDraft = draft && isConceptDimensionDraft(draft) ? draft : null;
+	const draftPlanId = draft && isModelSpecDraft(draft) ? draft.planId : \"\";
+	const { editorContext, setEditorSources, setModelSourceContext } = useModelSourceContext(context, draftPlanId, setContext);
+	const editorAccess = useMemo(
+		() => resolveWorkbenchEditorAccess(canMaintain, draft, wizardStep === \"definition\"),
+		[canMaintain, draft, wizardStep],
+	);
+	const dirty = draft !== null && cleanFingerprint !== null && modelDraftFingerprint(draft) !== cleanFingerprint;
+	const saveNeeded = dirty || modelDraftNeedsImplementationRecovery(draft, context?.implementationCapabilities);
+	const replaceDraft = useCallback((nextDraft: ModelDraft | null) => {
+		cleanDraftRef.current = nextDraft;
+		setDraft(nextDraft);
+		setCleanFingerprint(nextDraft ? modelDraftFingerprint(nextDraft) : null);
+		setFieldRowIds(nextDraft && isModelSpecDraft(nextDraft) ? nextDraft.fields.map(() => crypto.randomUUID()) : []);
+		setValidationErrors({});
+	}, []);
+
+
+	const load = useCallback(
+		async (preferredModelId?: string) => {
+			const epoch = ++requestEpoch.current;
+			setLoading(true);
+			setContextReady(false);
+			setEditorLoading(false);
+			setFailure(null);
+			try {
+				const next = await loadContext((catalog) => {
+					if (requestEpoch.current === epoch) setCatalogContext(catalog);
+				});
+				if (requestEpoch.current !== epoch) return null;
+				setContext(next);
+				setModelSourceContext(null);
+				setContextReady(true);
+				if (!preferredModelId && requestedDimensionIdRef.current) {
+                    requestedDimensionIdRef.current = \"\";
+                    syncWorkbenchUrl(params => params.delete(\"dimensionDefinitionId\"));
+                    setFailure({kind: \"request\", message: \"共享维度定义已停用，请创建或打开本部门的维度表。\"});
+                }
+				const createKind = searchParamsRef.current.get(\"createKind\") as ModelCreateKind | null;
+				if (
+					!preferredModelId &&
+					!requestedModelIdRef.current &&
+					createKind &&
+					Object.prototype.hasOwnProperty.call(MODEL_KIND_CONFIG, createKind)
+				) {
+					const nextDraft = await modelCreateDraftQuery(createKind, next, searchParamsRef.current);
+					if (requestEpoch.current !== epoch) return null;
+					replaceDraft(nextDraft);
+					setSelectedModelId(\"\");
+					setSelectedDimensionId(\"\");
+					return null;
+				}
+				const targetId = preferredModelId ?? requestedModelIdRef.current;
+				if (!targetId) {
+					setSelectedModelId(\"\");
+					setSelectedDimensionId(\"\");
+					replaceDraft(null);
+					return null;
+				}
+				let { selectedModel } = resolveRequestedModelSelection(next.models, targetId);
+				if (!selectedModel) selectedModel = await getModelSpec(targetId);
+				const revision = searchParamsRef.current.get(\"revision\");
+				if (revision) {
+					if (!/^[1-9][0-9]{0,8}$/.test(revision)) throw new Error(\"设计修订号无效，请从版本记录重新打开。\");
+					selectedModel = await getModelSpecRevision(targetId, Number(revision));
+				}
+				if (requestEpoch.current !== epoch) return null;
+				const normalizedModelId = selectedModel?.id || \"\";
+				setSelectedModelId(selectedModel?.id || \"\");
+				setSelectedDimensionId(\"\");
+				if (selectedModel) {
+					try {
+						let sourceFailure: unknown = null;
+						const [nextDraft, sourceContext] = await Promise.all([
+							revision ? modelDraftFromView(selectedModel) : loadModelWorkbenchDraft(selectedModel),
+							loadModelSourceContext(selectedModel.planId, next).catch((error: unknown) => {
+								sourceFailure = error;
+								return null;
+							}),
+						]);
+						if (requestEpoch.current !== epoch) return null;
+						setModelSourceContext(sourceContext);
+						replaceDraft(nextDraft);
+						if (sourceFailure) setFailure(sourceContextFailure(sourceFailure));
+					} catch (error) {
+						if (requestEpoch.current !== epoch) return null;
+						replaceDraft(modelDraftFromView(selectedModel));
+						setFailure(normalizeModelingRequestFailure(error, \"模型编辑信息读取失败。\"));
+					}
+				} else replaceDraft(null);
+				if (normalizedModelId !== requestedModelIdRef.current) {
+					requestedModelIdRef.current = normalizedModelId;
+					requestedDimensionIdRef.current = \"\";
+					syncWorkbenchUrl((params) => {
+						if (normalizedModelId) params.set(\"modelSpecId\", normalizedModelId);
+						else params.delete(\"modelSpecId\");
+						params.delete(\"dimensionDefinitionId\");
+					});
+				}
+				return selectedModel || null;
+			} catch (error) {
+				if (requestEpoch.current !== epoch) return null;
+				setContext(null);
+				setSelectedModelId(\"\");
+				setSelectedDimensionId(\"\");
+				replaceDraft(null);
+				setFailure(normalizeModelingRequestFailure(error, \"模型列表读取失败。\"));
+				return null;
+			} finally {
+				if (requestEpoch.current === epoch) setLoading(false);
+			}
+		},
+		[replaceDraft, syncWorkbenchUrl, loadContext],
+	);
+	const authoring = useModelAuthoringSession({
+		canMaintain,
+		context: editorContext,
+		dimensionDefinitions,
+		dirty,
+		draft,
+		loadWorkbench: async (preferredModelId) => {
+			await load(preferredModelId);
+		},
+		ownerId: ownerIdOf(userInfo),
+		replaceDraft,
+		selectedModel,
+		selectedModelId,
+		setContext,
+		setValidationErrors,
+		show,
+	});
+	const {
+		busy: authoringBusy,
+		changeFiles: setAuthoringFiles,
+		codeDirty: authoringCodeDirty,
+		commit: authoringCommit,
+		commitDraft: commitAuthoring,
+		conflict: authoringConflict,
+		context: authoringContext,
+		create: createAuthoring,
+		failure: authoringFailure,
+		files: authoringFiles,
+		focusNode: authoringFocusNode,
+		invalidateValidation,
+		reload: reloadAuthoring,
+		save: saveAuthoring,
+		setFocusNode: setAuthoringFocusNode,
+		validate: validateAuthoring,
+		validation: authoringValidation,
+	} = authoring;
+	const [assetGuard, setAssetGuard] = useState<UnsavedEditorHandle | null>(null);
+	const unsavedChanges = dirty || authoringCodeDirty || Boolean(assetGuard?.dirty);
+	// S10DC-108: once the user confirmed here, the route guard must not ask again for the same navigation.
+	const discardConfirmedRef = useRef(false);
+	const confirmDiscard = useCallback(() => {
+		if (!unsavedChanges) return true;
+		const confirmed = window.confirm(DISCARD_PROMPT);
+		discardConfirmedRef.current = confirmed;
+		return confirmed;
+	}, [unsavedChanges]);
+	useEffect(() => {
+		if (!unsavedChanges) discardConfirmedRef.current = false;
+	}, [unsavedChanges]);
+
+	const directoryActive = Boolean(
+		tabScope?.active && !requestedModelId && !requestedDimensionId && !searchParams.get(\"createKind\"),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reload the directory on activation without reloading mounted editors.
+	useEffect(() => {
+		void load();
+		return () => {
+			requestEpoch.current += 1;
+		};
+	}, [load, requestedModelId, requestedDimensionId, requestedRevision, directoryActive]);
+
+	useEffect(() => {
+		const activeModelId = selectedModelId;
+		if (!context || !requestedModelId || requestedModelId === activeModelId) return;
+		if (savingRef.current || !confirmDiscard()) {
+			const restored = new URLSearchParams(searchParams);
+			if (activeModelId) restored.set(\"modelSpecId\", activeModelId);
+			else restored.delete(\"modelSpecId\");
+			setSearchParams(restored, { replace: true });
+			return;
+		}
+		void load(requestedModelId);
+	}, [confirmDiscard, context, load, requestedModelId, searchParams, selectedModelId, setSearchParams]);
+
+	const chooseModel = async (model: ModelSpecView) => {
+		if (tabScope) {
+			tabScope.openModel(model.id);
+			return;
+		}
+		if (savingRef.current || !confirmDiscard()) return;
+		const epoch = ++requestEpoch.current;
+		setSelectedModelId(model.id);
+		setSelectedDimensionId(\"\");
+		setEditorLoading(true);
+		setModelSourceContext(null);
+		setFailure(null);
+		requestedModelIdRef.current = model.id;
+		requestedDimensionIdRef.current = \"\";
+		syncWorkbenchUrl((params) => {
+			params.set(\"modelSpecId\", model.id);
+			params.delete(\"dimensionDefinitionId\");
+		});
+		try {
+			let sourceFailure: unknown = null;
+			const [nextDraft, sourceContext] = await Promise.all([
+				loadModelWorkbenchDraft(model),
+				loadModelSourceContext(model.planId, context).catch((error: unknown) => {
+					sourceFailure = error;
+					return null;
+				}),
+			]);
+			if (requestEpoch.current === epoch) {
+				setModelSourceContext(sourceContext);
+				replaceDraft(nextDraft);
+				if (sourceFailure) setFailure(sourceContextFailure(sourceFailure));
+			}
+		} catch (error) {
+			if (requestEpoch.current === epoch) {
+				replaceDraft(modelDraftFromView(model));
+				setFailure(normalizeModelingRequestFailure(error, \"模型编辑信息读取失败。\"));
+			}
+		} finally {
+			if (requestEpoch.current === epoch) setEditorLoading(false);
+		}
+	};
+	const chooseDimension = (definition: DimensionDefinitionView) => {
+		if (tabScope) {
+			tabScope.openDimension(definition.id);
+			return;
+		}
+		if (savingRef.current || !confirmDiscard()) return;
+		requestEpoch.current += 1;
+		replaceDraft(conceptDimensionDraftFromView(definition));
+		setEditorLoading(false);
+		setSelectedModelId(\"\");
+		setSelectedDimensionId(definition.id);
+		setDialog(null);
+		requestedModelIdRef.current = \"\";
+		requestedDimensionIdRef.current = definition.id;
+		syncWorkbenchUrl((params) => {
+			params.set(\"dimensionDefinitionId\", definition.id);
+			params.delete(\"modelSpecId\");
+		});
+	};
+
+	const createModel = (kind: ModelCreateKind, categoryId = \"\") => createModelDraftFromMenu(kind, categoryId, {
+		createTab: tabScope?.create, context, busy: savingRef.current, confirmDiscard, replaceDraft,
+		clearSelection: () => { setSelectedModelId(\"\"); setSelectedDimensionId(\"\"); setDialog(null); }, syncWorkbenchUrl,
+	});
+
+	const save = async (advance = true): Promise<boolean> => {
+		if (savingRef.current || !draft || !context || !canMaintain) return false;
+		setFailure(null);
+		if (isConceptDimensionDraft(draft)) {
+            setFailure({kind: \"request\", message: \"共享维度定义已停用，请创建部门维度表。\"});
+            return false;
+        }
+		const preparedDraft = normalizeModelDraftImplementation(
+			prepareModelDraftForSave(draft, dimensionDefinitions),
+			context.implementationCapabilities,
+		);
+		const nextValidationErrors =
+			wizardStep === \"definition\" || !preparedDraft.base
+				? validateModelDefinitionInput(preparedDraft)
+				: validateModelDraftSaveInput(preparedDraft, context.implementationCapabilities);
+		setValidationErrors(nextValidationErrors);
+		if (Object.keys(nextValidationErrors).length) return false;
+		if (preparedDraft.base && wizardStep !== \"definition\") {
+			return await authoring.save(\"VISUAL\");
+		}
+		savingRef.current = true;
+		setSaving(true);
+		try {
+			if (!(await confirmSimilarModel(preparedDraft))) return false;
+			const persistDraft = !preparedDraft.base ? saveModelDefinitionDraft : saveExistingModelDefinition;
+			const saved = await persistDraft(preparedDraft, {
+				ownerId: ownerIdOf(userInfo),
+				dimensionDefinitions,
+				models: context.models,
+				implementationCapabilities: context.implementationCapabilities,
+			});
+			tabScopeRef.current?.invalidateContext();
+			const projectedDraft = hydrateDefinitionInputs(
+				modelDraftFromView(saved.model, saved.implementation),
+				saved.definitionInputs || null,
+			);
+			const savedDraft =
+				saved.model.implementationMode === \"DBT_MANAGED\" && !saved.implementation
+					? { ...projectedDraft, physicalName: preparedDraft.physicalName }
+					: projectedDraft;
+			replaceDraft(savedDraft);
+			setContext((current) =>
+				current
+					? { ...current, models: [...current.models.filter((item) => item.id !== saved.model.id), saved.model] }
+					: current,
+			);
+			setSelectedModelId(saved.model.id);
+			setSelectedDimensionId(\"\");
+			requestedModelIdRef.current = saved.model.id;
+			requestedDimensionIdRef.current = \"\";
+			syncWorkbenchUrl((params) => {
+				params.set(\"modelSpecId\", saved.model.id);
+				params.delete(\"dimensionDefinitionId\");
+				if (advance && (wizardStep === \"definition\" || !preparedDraft.base)) {
+					params.set(\"step\", \"implementation\");
+					params.set(\"view\", \"visual\");
+				}
+			});
+			show(`模型草稿已保存：r${saved.model.revision}`);
+			setMaterializationRefreshKey((value) => value + 1);
+			return true;
+		} catch (error) {
+			if (error instanceof ModelDraftPartialSaveError) {
+				const recovered = {
+					...preparedDraft,
+					base: error.savedModel,
+					implementationIdempotencyKey: crypto.randomUUID(),
+				};
+				replaceDraft(recovered);
+				setContext((current) =>
+					current
+						? {
+								...current,
+								models: [...current.models.filter((item) => item.id !== error.savedModel.id), error.savedModel],
+							}
+						: current,
+				);
+			}
+			setFailure(
+				normalizeModelingRequestFailure(
+					error instanceof ModelDraftPartialSaveError ? error.failure : error,
+					\"模型保存失败。\",
+				),
+			);
+			return false;
+		} finally {
+			savingRef.current = false;
+			setSaving(false);
+		}
+	};
+	const { updateField, addFields, removeBlankFields, deleteField, updateStandardBinding } = useModelDraftFields(
+		draft,
+		savingRef,
+		setDraft,
+		setFieldRowIds,
+	);
+	useEffect(() => {
+		if (!legacyAdvanced || !requestedModelId || selectedModel?.id !== requestedModelId) return;
+		syncWorkbenchUrl((params) => {
+			params.set(\"view\", \"code\");
+			params.delete(\"open\");
+		});
+	}, [legacyAdvanced, requestedModelId, selectedModel?.id, syncWorkbenchUrl]);
+	const setWorkbenchView = async (view: ModelingWorkbenchView) => {
+		if (view === requestedView || savingRef.current || authoringBusy) return;
+		savingRef.current = true;
+		try {
+			if ((dirty || authoringCodeDirty) && !(await authoring.save(requestedView === \"code\" ? \"CODE\" : \"VISUAL\")))
+				return;
+			syncWorkbenchUrl((params) => {
+				params.set(\"view\", view);
+				params.delete(\"open\");
+			});
+		} finally {
+			savingRef.current = false;
+		}
+	};
+	const refresh = async () => {
+		if (savingRef.current || !confirmDiscard()) return;
+		tabScope?.invalidateContext();
+		const refreshedModel = await load(selectedModelId || undefined);
+		if (
+			refreshedModel &&
+			selectedModelId &&
+			refreshedModel.revision === selectedModel?.revision &&
+			refreshedModel.checksum === selectedModel?.checksum
+		) {
+			await reloadAuthoring(selectedModelId);
+		}
+	};
+	const returnToList = () => {
+		if (tabScope) {
+			tabScope.directory();
+			return;
+		}
+		if (savingRef.current || !confirmDiscard()) return;
+		requestEpoch.current += 1;
+		setEditorLoading(false);
+		replaceDraft(null);
+		setSelectedModelId(\"\");
+		setSelectedDimensionId(\"\");
+		setDialog(null);
+		setFailure(null);
+		requestedModelIdRef.current = \"\";
+		requestedDimensionIdRef.current = \"\";
+		syncWorkbenchUrl((params) => {
+			params.delete(\"modelSpecId\");
+			params.delete(\"dimensionDefinitionId\");
+			params.delete(\"open\");
+			params.delete(\"view\");
+			params.delete(\"step\");
+		});
+	};
+	const { goToGraph, removeModel, removeModels, goToDimensionGraph, cloneDimension, removeDimension } =
+		useCatalogActions({
+			canMaintain,
+			confirmDiscard,
+			navigate,
+			ownerId: ownerIdOf(userInfo),
+			reload: async () => {
+				tabScopeRef.current?.invalidateContext();
+				await load();
+			},
+			replaceDraft,
+			requestedDimensionIdRef,
+			requestedModelIdRef,
+			savingRef,
+			selectedDimensionId,
+			selectedModelId,
+			setFailure,
+			setSaving,
+			show,
+			syncWorkbenchUrl,
+		});
+	const listContext = contextReady ? context : catalogContext;
+	const showEarlyList = Boolean(listContext && !draft && !editorLoading && !requestedModelId && !requestedDimensionId);
+	const refreshReferences = async () => {
+		const epoch = ++requestEpoch.current;
+		tabScopeRef.current?.invalidateContext();
+		const refreshed = await loadContext();
+		const sourceContext = await loadModelSourceContext(draftPlanId, refreshed);
+		if (requestEpoch.current !== epoch) return;
+		setContext(refreshed);
+		setModelSourceContext(sourceContext);
+		setFailure((current) => current?.kind === \"request\" && current.message === SOURCE_CONTEXT_FAILURE ? null : current);
+		setDimensionDefinitions(refreshed.dimensions);
+		setDimensionDefinitionFailure(\"\");
+	};
+	const openRevision = (revision: number) => {
+		if (!selectedModel || !Number.isSafeInteger(revision) || revision < 1) return;
+		setDialog(null);
+		if (tabScope) tabScope.openModel(selectedModel.id, revision);
+		else
+			navigate(
+				dataModelingPath(\"dimensions\", \"workbench\") +
+					\"?\" +
+					new URLSearchParams({ modelSpecId: selectedModel.id, revision: String(revision) }),
+			);
+	};
+	useLayoutEffect(() => {
+		tabScopeRef.current?.register({
+			title: draft?.name || (draft ? \"新建\" + MODEL_KIND_CONFIG[draft.createKind].label : \"模型\"),
+			dirty: unsavedChanges,
+			saving: saving || Boolean(authoringBusy),
+			save: () =>
+				assetGuard?.dirty ? assetGuard.save() : requestedView === \"code\" ? saveAuthoring(\"CODE\") : save(false),
+			discard: () => {
+				assetGuard?.discard();
+				replaceDraft(cleanDraftRef.current);
+				void reloadAuthoring();
+			},
+		});
+	});
+	useEffect(() => () => tabScopeRef.current?.unregister(), []);
+	return {
+		historical,
+		tabManaged: Boolean(tabScope),
+		tabActive: tabScope?.active !== false,
+		openRevision, refreshReferences,
+		selectedModel,
+		selectedAccess,
+		setSharingOpen,
+		sharingOpen,
+		loading,
+		showEarlyList,
+		failure,
+		listContext,
+		draft,
+		editorLoading,
+		saving,
+		context: editorContext,
+		contextReady,
+		canMaintain,
+		materializationRefreshKey,
+		cloneDimension,
+		chooseDimension,
+		chooseModel,
+		createModel,
+		goToDimensionGraph,
+		goToGraph,
+		setListDialogMode,
+		setBatchMaterializationModels,
+		refresh,
+		removeDimension,
+		removeModel,
+		removeModels,
+		conceptDraft,
+		returnToList,
+		delivery,
+		setMaterializationRefreshKey,
+		dirty,
+		authoringCodeDirty,
+		setAssetGuard,
+		unsavedChanges,
+		wizardStep,
+		designSection,
+		setDesignSection,
+		requestedView,
+		authoringBusy,
+		authoringCommit,
+		authoringConflict,
+		authoringContext,
+		authoringFailure,
+		authoringFiles,
+		authoringFocusNode,
+		setWorkbenchView,
+		commitAuthoring,
+		authoring,
+		syncWorkbenchUrl,
+		createAuthoring,
+		setAuthoringFiles,
+		saveAuthoring,
+		validateAuthoring,
+		authoringValidation,
+		dimensionDefinitionFailure,
+		dimensionDefinitions,
+		saveNeeded,
+		editorAccess,
+		fieldRowIds, setFieldRowIds,
+		addFields,
+		savingRef,
+		setDraft,
+		setValidationErrors,
+		invalidateValidation,
+		deleteField,
+		setDialog,
+		setAuthoringFocusNode,
+		removeBlankFields,
+		save,
+		updateStandardBinding,
+		setContext,
+		setEditorSources,
+		updateField,
+		validationErrors,
+		discardConfirmedRef,
+		assetGuard,
+		replaceDraft,
+		cleanDraftRef,
+		reloadAuthoring,
+		dialog,
+		batchMaterializationModels,
+		listDialogMode,
+		message,
+		load,
+		currentOwnerId: ownerIdOf(userInfo),
+	};
+}
+import { type RefObject, useCallback, useEffect } from \"react\";
+import { type BlockerFunction, useBlocker } from \"react-router\";
+import { ModelUnsavedChangesDialog } from \"./ModelUnsavedChangesDialog\";
+import { shouldBlockWorkbenchNavigation } from \"./modelingWorkbenchNavigation\";
+export function ModelWorkbenchNavigationGuard({
+	dirty,
+	savingRef,
+	discardConfirmedRef,
+	onSave,
+	onDiscard,
+    allowSamePath=false,
+}: {
+	dirty: boolean;
+    allowSamePath?:boolean;
+	savingRef: RefObject<boolean>;
+	/** Set when the editor already asked the user; lets exactly the next navigation through. */
+	discardConfirmedRef?: { current: boolean };
+	onSave: () => Promise<boolean>;
+	onDiscard: () => void;
+}) {
+	const blocker = useBlocker(
+		useCallback<BlockerFunction>(
+			({ currentLocation, nextLocation }) => {
+                if(allowSamePath && currentLocation.pathname===nextLocation.pathname)return false;
+				if (discardConfirmedRef?.current) {
+					discardConfirmedRef.current = false;
+					return false;
+				}
+				return (
+					!savingRef.current &&
+					shouldBlockWorkbenchNavigation(
+						dirty,
+						currentLocation.pathname + currentLocation.search,
+						nextLocation.pathname + nextLocation.search,
+					)
+				);
+			},
+			[dirty, savingRef, discardConfirmedRef,allowSamePath],
+		),
+	);
+	useEffect(() => {
+		if (!dirty) return;
+		const handle = (event: BeforeUnloadEvent) => {
+			event.preventDefault();
+			event.returnValue = \"\";
+		};
+		window.addEventListener(\"beforeunload\", handle);
+		return () => window.removeEventListener(\"beforeunload\", handle);
+	}, [dirty]);
+	return blocker.state === \"blocked\" ? (
+		<ModelUnsavedChangesDialog
+			onSave={onSave}
+			onDiscard={() => {
+				onDiscard();
+				blocker.proceed();
+			}}
+			onSaved={blocker.proceed}
+			onStay={blocker.reset}
+		/>
+	) : null;
+}
+"
+
+ ❯ src/pages/data-modeling/prototypeReplacement.source-contract.test.ts:149:20
+    147|   expect(modeling).toMatch(/import \{ ModelingWorkbenchEditor \} from …
+    148|   expect(modeling).toMatch(/import \{[^}]*modelDraftFingerprint[^}]*\}…
+    149|   expect(modeling).toMatch(/saveDimensionDefinitionDraft/);
+       |                    ^
+    150|   expect(modeling).toMatch(/useConceptDimensionWorkflow|confirmConcept…
+    151|   expect(modeling).toMatch(/ConceptDimensionRecordDialog/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/pages/data-modeling/prototypeReplacement.source-contract.test.ts > prototype-owned data modeling frontend > connects production pages to canonical owners and keeps unsupported actions disabled
+AssertionError: expected 'import { Search } from "lucide-react"…' to match /onCreate\("dimension"/
+
+- Expected:
+/onCreate\("dimension"/
+
++ Received:
+"import { Search } from \"lucide-react\";
+import { useState } from \"react\";
+import type { CatalogDomain } from \"@/api/services/catalogDomainService\";
+import { Button } from \"./PrototypePrimitives\";
+import type { ModelCreateKind } from \"./services/modelWorkbenchService\";
+
+const LOGICAL_CREATE_ENTRIES: Array<{
+	kind: ModelCreateKind | null;
+	label: string;
+	disabled: boolean;
+	title?: string;
+}> = [
+	{
+		kind: \"source\",
+		label: \"创建贴源表\",
+		disabled: false,
+	},
+	{ kind: \"dimension-table\", label: \"创建维度表\", disabled: false },
+	{ kind: \"fact\", label: \"创建明细表\", disabled: false },
+	{ kind: \"summary\", label: \"创建汇总表\", disabled: false },
+	{ kind: \"application\", label: \"创建应用表\", disabled: false },
+];
+
+export type ModelWorkbenchCreateMenuProps = {
+	categoryRoots: CatalogDomain[];
+	saving: boolean;
+	onCreate: (kind: ModelCreateKind, categoryId: string) => void;
+};
+
+export function ModelWorkbenchCreateMenu({ categoryRoots, saving, onCreate }: ModelWorkbenchCreateMenuProps) {
+	const [category, setCategory] = useState(\"\");
+	const [query, setQuery] = useState(\"\");
+	const normalized = query.trim().toLowerCase();
+	const visible = (label: string) => !normalized || label.toLowerCase().includes(normalized);
+
+	return (
+		<div className=\"dmx-create-menu\">
+			<div className=\"dmx-create-menu-head\">
+				<select aria-label=\"请选择业务分类\" onChange={(event) => setCategory(event.target.value)} value={category}>
+					<option value=\"\">请选择业务分类</option>
+					{categoryRoots.map((item) => (
+						<option key={item.id} value={item.id}>
+							{item.name}
+						</option>
+					))}
+				</select>
+				<div>
+					<Search size={13} />
+					<input
+						aria-label=\"搜索模型类型\"
+						onChange={(event) => setQuery(event.target.value)}
+						placeholder=\"搜索\"
+						value={query}
+					/>
+				</div>
+			</div>
+			<strong>模型类型</strong>
+			{LOGICAL_CREATE_ENTRIES.filter((entry) => visible(entry.label)).map((entry) =>
+				entry.disabled ? (
+					<Button disabled key={entry.label} title={entry.title}>
+						{entry.label}
+					</Button>
+				) : (
+					<Button disabled={saving} key={entry.label} onClick={() => entry.kind && onCreate(entry.kind, category)}>
+						{entry.label}
+					</Button>
+				),
+			)}
+		</div>
+	);
+}
+"
+
+ ❯ src/pages/data-modeling/prototypeReplacement.source-contract.test.ts:258:22
+    256|   expect(catalogList).toMatch(/ModelWorkbenchCreateMenu|新建模型/);
+    257|   expect(catalogList).not.toContain("进入目录编辑器");
+    258|   expect(createMenu).toMatch(/onCreate\("dimension"/);
+       |                      ^
+    259|   expect(createMenu).toContain('kind: "dimension-table"');
+    260|   expect(createMenu).toContain("创建贴源表");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 20 passed (21)
+      Tests  2 failed | 288 passed (290)
+   Start at  09:25:45
+   Duration  36.16s (transform 28.19s, setup 0ms, import 146.44s, tests 69.53s, environment 33.84s)

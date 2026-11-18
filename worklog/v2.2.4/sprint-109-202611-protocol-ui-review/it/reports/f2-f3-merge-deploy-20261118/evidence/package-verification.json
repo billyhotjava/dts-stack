@@ -1,0 +1,28 @@
+{
+  "sourceSha": "37628e99e0c9db8fa0c9e0a255038a3ef1015bea",
+  "package": "/var/tmp/dts-release/s109-f2f3-merged-20261118/dts-opmanager-upgrade-20261118-093404.tar.gz",
+  "packageSha256": "6e52d0ae78fac4d1c68337976efeefc021ed9907913dce6abc5d09dbcb2562aa",
+  "bytes": 1043340044,
+  "imgversionSha256": "8bee06f80137e55e58746828b6d9c5e925315c82298455dfb8ef1697f7e530ef",
+  "images": {
+    "dts-ingestion:1.0.0": {
+      "imageId": "sha256:76cdb03a06f4e53299634c97e194b2d3330bd9989834fd49187c168bbeca200a",
+      "archive": "/var/tmp/dts-release/s109-f2f3-merged-20261118/stage/images/dts-ingestion_1.0.0-20261118093404.tar",
+      "sha256": "8731181cc4daf5f603333c22d3321000a014b773cafcf9d9a219872e1f6a7417"
+    },
+    "dts-platform-webapp:1.0.0": {
+      "imageId": "sha256:dae1c701534cd4e5a543772b1bee0d54e6e52042cea22b8a591dd79f6e3a2f34",
+      "archive": "/var/tmp/dts-release/s109-f2f3-merged-20261118/stage/images/dts-platform-webapp_1.0.0-20261118093404.tar",
+      "sha256": "82fa14d095e23bbc749b2da101bf0fdb934e312f609168366e9f2a0892dcee22"
+    },
+    "dts-platform:1.0.0": {
+      "imageId": "sha256:8a90f3f7d8b07cf520b434010ce954aedf14a650b7de33c99523a567ea57fce8",
+      "archive": "/var/tmp/dts-release/s109-f2f3-merged-20261118/stage/images/dts-platform_1.0.0-20261118093404.tar",
+      "sha256": "5dce40c32a215d4802d309a83ac2847af88cd4547d15c76601f15546d217812d"
+    }
+  },
+  "checksumsVerified": true,
+  "upgradePlanPassed": true,
+  "runningContainersUnchanged": true,
+  "configurationUnchanged": true
+}

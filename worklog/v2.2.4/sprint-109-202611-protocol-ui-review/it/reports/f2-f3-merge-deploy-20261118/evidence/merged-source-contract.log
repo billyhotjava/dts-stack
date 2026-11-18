@@ -1,0 +1,10 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /tmp/s109-f2-f3-review-fix/source/dts-platform-webapp
+
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  09:30:03
+   Duration  673ms (transform 302ms, setup 0ms, import 384ms, tests 68ms, environment 0ms)
