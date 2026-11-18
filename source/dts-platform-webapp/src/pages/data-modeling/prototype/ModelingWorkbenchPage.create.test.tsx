@@ -122,34 +122,16 @@ it.each([
 	expect(mocks.loadContext).toHaveBeenCalledOnce();
 });
 
-it("reloads an existing dimension deep link and clears it when returning to the list", async () => {
-	mocks.loadContext.mockResolvedValue({
-		...context,
-		dimensions: [
-			{
-				id: "dimension-existing",
-				domainId: "domain-existing",
-				revision: 1,
-				name: "已有维度",
-				definition: "维度定义",
-				reuseScope: "DOMAIN",
-				attributes: [],
-				status: "DRAFT",
-			},
-		],
-	});
+it("retires legacy shared dimension deep links and clears dimensionDefinitionId from the URL", async () => {
 	const router = createMemoryRouter(
 		[{ path: "/model", element: <ModelingWorkbenchPage route={{ description: "模型测试" } as DataModelingRoute} /> }],
 		{ initialEntries: ["/model"] },
 	);
 	await act(async () => root.render(<RouterProvider router={router} />));
 	await act(async () => router.navigate("/model?dimensionDefinitionId=dimension-existing"));
-	expect(container.querySelector('[data-model-kind="dimension"]')).not.toBeNull();
-	expect(container.textContent).toContain("已有维度");
-	await act(async () => router.navigate("/model"));
-	expect(container.querySelector('[role="tabpanel"]:not([hidden]) [data-model-kind]')).toBeNull();
-    expect(container.querySelector('[role="tabpanel"][hidden] [data-model-kind="dimension"]')).not.toBeNull();
-	expect(container.textContent).toContain("创建明细表");
+	expect(new URLSearchParams(router.state.location.search).get("dimensionDefinitionId")).toBeNull();
+	expect(container.querySelectorAll('[role="tab"]')).toHaveLength(1);
+	expect(container.textContent).toContain("创建维度表");
 });
 
 it.each([1, 0, 2])("uses a child domain, never the selected category id (%s children)", async (count) => {

@@ -37,8 +37,14 @@ const factLabel = (fact: ModelFact<unknown>, empty: string) =>
 				: null;
 
 /** Embedded in the existing build card. Facts remain separate; this panel never enables an operation by inventing readiness. */
-export function ModelModuleFactsPanel({ model }: { model: ModelSpecView }) {
-	const [opened, setOpened] = useState(false);
+export function ModelModuleFactsPanel({
+	model,
+	defaultOpen = false,
+}: {
+	model: ModelSpecView;
+	defaultOpen?: boolean;
+}) {
+	const [opened, setOpened] = useState(defaultOpen);
 	const [scopes, setScopes] = useState<ModelFactScope[] | null>(null);
 	const [selected, setSelected] = useState("0");
 	const [facts, setFacts] = useState<ModelModuleFacts | null>(null);
@@ -108,7 +114,7 @@ export function ModelModuleFactsPanel({ model }: { model: ModelSpecView }) {
 		};
 	}, [opened, scope, load]);
 	return (
-		<details onToggle={(event) => setOpened(event.currentTarget.open)}>
+		<details open={opened} onToggle={(event) => setOpened(event.currentTarget.open)}>
 			<summary>各环节状态与版本记录</summary>
 			{opened ? (
 				<div>

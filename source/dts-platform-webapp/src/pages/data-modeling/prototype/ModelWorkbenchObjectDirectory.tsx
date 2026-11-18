@@ -104,17 +104,19 @@ export function ModelWorkbenchObjectDirectory({ onOpen }: { onOpen: (entry: Mode
 					))}
 				</ul>
 			)}
-			<div>
-				<Button disabled={loading || !page} onClick={() => setPage((v) => v - 1)}>
-					上一页
-				</Button>
-				<span>
-					{page + 1} / {view?.totalPages || 1}
-				</span>
-				<Button disabled={loading || !view || page + 1 >= view.totalPages} onClick={() => setPage((v) => v + 1)}>
-					下一页
-				</Button>
-			</div>
+			{(view?.totalPages || 0) > 1 || page > 0 ? (
+				<div>
+					<Button disabled={loading || !page} onClick={() => setPage((v) => v - 1)}>
+						上一页
+					</Button>
+					<span>
+						{page + 1} / {view?.totalPages || 1}
+					</span>
+					<Button disabled={loading || !view || page + 1 >= view.totalPages} onClick={() => setPage((v) => v + 1)}>
+						下一页
+					</Button>
+				</div>
+			) : null}
 		</aside>
 	);
 }

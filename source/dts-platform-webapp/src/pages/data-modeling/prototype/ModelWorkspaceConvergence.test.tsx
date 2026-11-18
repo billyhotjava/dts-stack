@@ -263,6 +263,42 @@ it("places visual commands and records in one header without duplicating the sav
 	expect(dialog).toHaveBeenCalledWith("versions");
 	expect(menu.open).toBe(false);
 });
+it("exposes relationship graph and delete actions inside the secondary menu", async () => {
+	const onGoToGraph = vi.fn(),
+		onRemoveModel = vi.fn();
+	const model = {
+		id: "model",
+		revision: 1,
+		checksum: "checksum",
+		status: "DRAFT",
+		planId: "",
+		compatibilityMode: "CANONICAL",
+	} as ModelSpecView;
+	await act(async () =>
+		root.render(
+			<ModelWorkbenchHeader enabled heading={<strong>模型名称</strong>} auxiliaryActions={null}>
+				<ModelingWorkbenchEditor
+					{...props({ selectedModel: model, onGoToGraph, onRemoveModel })}
+				/>
+			</ModelWorkbenchHeader>,
+		),
+	);
+	const header = container.querySelector('section[aria-label="模型统一操作栏"]')!;
+	const menu = header.querySelector("details")!;
+	await act(async () => menu.querySelector("summary")!.click());
+	await act(async () => button("查看关联").click());
+	expect(onGoToGraph).toHaveBeenCalledOnce();
+	expect(menu.open).toBe(false);
+	await act(async () => menu.querySelector("summary")!.click());
+	await act(async () => button("删除").click());
+	expect(onRemoveModel).toHaveBeenCalledOnce();
+	await act(async () => menu.querySelector("summary")!.click());
+	expect(menu.open).toBe(true);
+	await act(async () => {
+		document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+	});
+	expect(menu.open).toBe(false);
+});
 it("places code commands in the same header and keeps permission checks", async () => {
 	const save = vi.fn();
 	const code = {

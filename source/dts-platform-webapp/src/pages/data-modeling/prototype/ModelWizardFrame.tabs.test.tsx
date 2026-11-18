@@ -3,8 +3,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useSearchParams } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { normalizeModelWizardStep } from "@/api/modelDeliveryStatusApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { ModelWizardFrame } from "./ModelWizardFrame";
+
+vi.mock("./ModelPublishDialog", () => ({ ModelPublishDialog: () => null }));
+vi.mock("./ModelCurrentProgressCard", () => ({ ModelCurrentProgressCard: () => <section data-current-progress /> }));
 
 let root: Root,
 	container: HTMLDivElement,
@@ -20,36 +24,39 @@ afterEach(() => {
 	container.remove();
 });
 
-function QueryProbe() {
+function FrameHarness({
+	saved,
+	onSectionChange,
+}: {
+	saved: ModelSpecView | null;
+	onSectionChange: (section: "fields" | "business" | "upstream") => void;
+}) {
 	const [params] = useSearchParams();
 	query = params.toString();
-	return null;
+	return (
+		<ModelWizardFrame
+			compact
+			enabled
+			model={saved}
+			step={normalizeModelWizardStep(params.get("step")) ?? "definition"}
+			refreshKey={0}
+			onRefresh={vi.fn()}
+			canMaintain
+			commandsBlocked={false}
+			designSections={[{ key: "fields", count: 3 }, { key: "business" }, { key: "upstream", count: 0 }]}
+			activeSection="fields"
+			onSectionChange={onSectionChange}
+		>
+			<p>编辑内容</p>
+		</ModelWizardFrame>
+	);
 }
 const model = { id: "m1", revision: 1, checksum: "c", status: "DRAFT", planId: "p" } as ModelSpecView;
 function render(entry: string, saved: ModelSpecView | null, onSectionChange = vi.fn()) {
 	act(() =>
 		root.render(
 			<MemoryRouter initialEntries={[entry]}>
-				<QueryProbe />
-				<ModelWizardFrame
-					compact
-					enabled
-					model={saved}
-					delivery={null}
-					loading={false}
-					failure=""
-					onRefresh={vi.fn()}
-					canMaintain
-					onBack={vi.fn()}
-					dirty={false}
-					commandsBlocked={false}
-					onAssetGuardChange={vi.fn()}
-					designSections={[{ key: "fields", count: 3 }, { key: "business" }, { key: "upstream", count: 0 }]}
-					activeSection="fields"
-					onSectionChange={onSectionChange}
-				>
-					<p>编辑内容</p>
-				</ModelWizardFrame>
+				<FrameHarness saved={saved} onSectionChange={onSectionChange} />
 			</MemoryRouter>,
 		),
 	);
@@ -61,7 +68,7 @@ const tab = (label: string) => tabs().find((b) => text(b).replace(/\d+$/, "") ==
 
 it("shows design sections, processing and build in one tab row", () => {
 	render("/?step=definition", model);
-	expect(tabs().map(text)).toEqual(["字段3", "业务定义", "上游模型0", "加工配置", "构建与检查"]);
+	expect(tabs().map(text)).toEqual(["字段3", "业务定义", "上游模型0", "加工配置", "结构与运行"]);
 	expect(container.querySelector('nav[aria-label="建模步骤"]')).toBeNull();
 	expect(tab("字段").className).toContain("active");
 	expect(container.textContent).toContain("编辑内容");
@@ -81,6 +88,6 @@ it("marks no design section active outside the design step and keeps unsaved mod
 	expect(tab("加工配置").className).toContain("active");
 	render("/?step=definition", null);
 	expect(tab("加工配置").disabled).toBe(true);
-	expect(tab("构建与检查").disabled).toBe(true);
+	expect(tab("结构与运行").disabled).toBe(true);
 	expect(tab("字段").disabled).toBe(false);
 });

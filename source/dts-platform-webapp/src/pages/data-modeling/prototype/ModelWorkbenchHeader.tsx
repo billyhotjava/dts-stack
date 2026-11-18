@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, type RefObject, useContext, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, type RefObject, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const HeaderTargets = createContext<{
@@ -17,6 +17,26 @@ export function ModelWorkbenchMoreActions({
 }) {
 	const internalMenu = useRef<HTMLDetailsElement>(null);
 	const menu = menuRef || internalMenu;
+	useEffect(() => {
+		const onPointerDown = (event: MouseEvent | PointerEvent) => {
+			const details = menu.current;
+			if (!details?.open) return;
+			if (event.target instanceof Node && !details.contains(event.target)) {
+				details.removeAttribute("open");
+			}
+		};
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape" && menu.current?.open) {
+				menu.current.removeAttribute("open");
+			}
+		};
+		document.addEventListener("pointerdown", onPointerDown);
+		document.addEventListener("keydown", onKeyDown);
+		return () => {
+			document.removeEventListener("pointerdown", onPointerDown);
+			document.removeEventListener("keydown", onKeyDown);
+		};
+	}, [menu]);
 	return (
 		<details
 			className="dmx-workbench-more-actions"

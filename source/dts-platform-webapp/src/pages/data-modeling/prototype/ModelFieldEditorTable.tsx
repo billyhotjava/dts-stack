@@ -299,7 +299,7 @@ export function ModelFieldEditorTable({
 						value={insertCount}
 					/>
 				</span>
-				<Button disabled={readOnly} onClick={onRemoveBlankFields}>
+				<Button disabled={readOnly || fields.length === 0} onClick={onRemoveBlankFields}>
 					移除空白字段
 				</Button>
 				<Button
@@ -310,9 +310,15 @@ export function ModelFieldEditorTable({
 					从表/视图导入
 				</Button>
 				<Button
-					disabled={!canAssociate || readOnly}
+					disabled={!canAssociate || readOnly || fields.length === 0}
 					onClick={onOpenAssociation}
-					title={canAssociate && !readOnly ? undefined : "当前模型为只读或使用代码配置，请先创建可编辑草稿"}
+					title={
+						!canAssociate || readOnly
+							? "当前模型为只读或使用代码配置，请先创建可编辑草稿"
+							: fields.length === 0
+								? "请先新增或导入字段，再配置字段关联"
+								: undefined
+					}
 				>
 					字段关联
 				</Button>

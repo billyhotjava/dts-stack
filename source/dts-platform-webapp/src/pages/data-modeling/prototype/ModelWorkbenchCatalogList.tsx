@@ -444,12 +444,18 @@ export function ModelWorkbenchCatalogList({
 					);
 				},
 			},
-			{ title: "对象名称", dataIndex: "name" },
-			{ title: "编码 / 表名", dataIndex: "code" },
 			{
-				title: "对象类型",
-				dataIndex: "type",
-
+				title: "对象名称",
+				dataIndex: "name",
+				render: (value: string, row: CatalogRow) => (
+					<div className="dmx-model-list-cell">
+						<div className="dmx-model-list-cell__title">{value}</div>
+						<div className="dmx-model-list-cell__sub">
+							{row.code} · {row.type}
+							{row.layer ? ` · ${row.layer}` : ""}
+						</div>
+					</div>
+				),
 			},
 			{
 				title: "数据域",
