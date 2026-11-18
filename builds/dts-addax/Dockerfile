@@ -77,7 +77,7 @@ RUN mkdir -p /tmp/addax-patch/classes /tmp/addax-patch/test-classes \
       -cp "/tmp/addax-patch/test-classes:/opt/addax/lib/*:/opt/addax/shared/*:/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar:/opt/addax/plugin/writer/postgresqlwriter/postgresqlwriter-${ADDAX_VERSION}.jar" \
       com.yuzhi.dts.addax.patch.PostgresqlWriterTemporalLiteralTest
 
-FROM eclipse-temurin:17-jre-jammy
+FROM ${ADDAX_JDK_IMAGE}
 
 LABEL com.yuzhi.dts.ingestion.runtime-contract="1"
 
@@ -91,7 +91,7 @@ ENV TZ=Asia/Shanghai
 
 COPY --from=addax-builder /opt/addax /opt/addax
 COPY ${ADDAX_RUNNER_JAR} /opt/addax/addax-env-runner.jar
-RUN chmod 0644 /opt/addax/addax-env-runner.jar
+RUN java --list-modules | grep -q '^jdk.random@' && chmod 0644 /opt/addax/addax-env-runner.jar
 
 WORKDIR /opt/addax
 
