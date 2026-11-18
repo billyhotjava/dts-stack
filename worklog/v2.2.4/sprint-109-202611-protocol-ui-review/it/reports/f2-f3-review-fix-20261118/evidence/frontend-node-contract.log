@@ -1,0 +1,12 @@
+✔ offline file preview stays inside the existing horizontal field grid (0.904847ms)
+✔ preview row selection is presentation-only and bounded to the parsed sample (0.34978ms)
+✔ field mapping preview carries no per-field classification setting (S10DC-100) (0.156341ms)
+✔ switching a file target clears the model availability guard (0.130208ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108.379903

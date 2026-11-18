@@ -82,10 +82,10 @@ export async function loadAccessPlanEdit(editId: number, expectedKind: AccessKin
 type EditResult = Awaited<ReturnType<typeof loadAccessPlanEdit>>;
 
 /** S10DC-237: an archived model binding must be rebound or dropped before the task is saved. */
-export const MODEL_TARGET_ARCHIVED_MESSAGE = "当前关联的模型已归档，请改选其他模型表，或改为写入新表后再保存";
+export const MODEL_TARGET_UNAVAILABLE_MESSAGE = "当前关联的模型已删除或不可读取，请改选其他模型表，或改为写入新表后再保存";
 
 const SAFE_ACCESS_PLAN_MESSAGES = new Set([
-	MODEL_TARGET_ARCHIVED_MESSAGE,
+	MODEL_TARGET_UNAVAILABLE_MESSAGE,
 	"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
 	"目标表已被其他接入任务使用，一张落地表只能由一个任务写入。请更换新表名；如果这张表是模型贴源表，可把写入目标改为“追加写入已有模型表”。",
 	"接入配置不能包含明文凭据，请使用托管连接或密钥引用",
@@ -662,7 +662,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		if (state.uploadingFile) throw new Error("文件仍在上传解析，请等待完成后再保存");
 		await form.validateFields();
 		const values = form.getFieldsValue(true);
-		if (values.modelTarget && values.modelTargetArchived) throw new Error(MODEL_TARGET_ARCHIVED_MESSAGE);
+		if (values.modelTarget && values.modelTargetUnavailable) throw new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE);
 		if (
 			kind === "database" &&
 			values.tableSelectionMode === "manual" &&

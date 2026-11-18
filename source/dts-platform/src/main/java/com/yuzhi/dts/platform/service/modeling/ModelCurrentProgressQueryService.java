@@ -3,7 +3,6 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelProgressObservationRepository.Root;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
-import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelStatus;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.Layer;
 import java.util.ArrayList;
@@ -51,7 +50,7 @@ public class ModelCurrentProgressQueryService {
         // The owning endpoint has already authorized these roots. Upstreams below use the existing filtered graph reader.
         try {
             return read(tenantId, environment, requests);
-        } catch (DataAccessException unavailable) {
+        } catch (DataAccessException | org.springframework.web.client.RestClientException unavailable) {
             LOG.warn("event=model_current_progress_read_failed count={} failureType={}",
                 requests.size(), unavailable.getClass().getSimpleName(), unavailable);
             Map<UUID, ModelCurrentProgress> failures = new LinkedHashMap<>();

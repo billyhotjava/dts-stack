@@ -2,11 +2,11 @@ import { BarChart3, Boxes, Database, GitBranch, Ruler, Sparkles } from "lucide-r
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { type CompactColumns, CompactTable } from "@/components/table";
-import { statusLabel } from "@/utils/customerDisplayLabels";
+import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { dataModelingPath } from "../navigation";
 import type { DataModelingRoute } from "../types";
 import { resolveModelingOverviewTarget } from "./overviewNavigation";
-import { Button, PageHeader, RequestState, Status } from "./PrototypePrimitives";
+import { Button, PageHeader, RequestState } from "./PrototypePrimitives";
 import {
 	loadModelingOverviewProjection,
 	type ModelingOverviewProjection,
@@ -89,8 +89,8 @@ function OverviewContent({
 			{ title: "版本", dataIndex: "version" },
 			{
 				title: "状态",
-				dataIndex: "status",
-				render: (status: string) => <Status tone={status === "PUBLISHED" ? "success" : "warning"}>{statusLabel(status)}</Status>,
+				dataIndex: "progress",
+				render: (_: unknown, model) => <ModelCurrentProgressBadge progress={model.progress} compact />,
 			},
 			{ title: "更新时间", dataIndex: "updatedAt" },
 		],

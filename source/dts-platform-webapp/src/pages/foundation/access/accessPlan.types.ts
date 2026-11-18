@@ -18,8 +18,8 @@ export type AccessSyncMode = "full_refresh" | "incremental";
 
 export type AccessPlanFormValues = {
 	modelTarget?: ModelIngestionTarget;
-	/** Set by the model picker when the bound model has been archived; saving waits until it is rebound or dropped. */
-	modelTargetArchived?: boolean;
+	/** Set by the model picker when the bound model has been deleted or is unreadable; saving waits until it is rebound or dropped. */
+	modelTargetUnavailable?: boolean;
 	/** File kind, step 2: append to an existing model table instead of defining a new target table. */
 	fileAppendToModel?: boolean;
 	name: string;

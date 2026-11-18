@@ -1,3 +1,4 @@
+import { getModelWorkbenchSummaries } from "../modelDeliveryStatusApi";
 import {
 	getWarehousePlanRelationshipGraph,
 	listWarehousePlans,
@@ -29,13 +30,24 @@ export type ModelingRelationshipGraphNode = WarehousePlanRelationshipGraphNode;
 
 export const listModelingRelationshipPlans = (): Promise<ModelingRelationshipContextHeader[]> => listWarehousePlans();
 
-export const loadModelingRelationshipGraph = (
-	planId: string,
-	_query: ModelingRelationshipGraphQuery,
-): Promise<ModelingRelationshipGraph> =>
-	getWarehousePlanRelationshipGraph(planId, {
-		limit: GRAPH_PAGE_SIZE, cursor:_query.cursor,
-	});
+export const loadModelingRelationshipGraph = async (
+    planId: string,
+    query: ModelingRelationshipGraphQuery,
+): Promise<ModelingRelationshipGraph> => {
+    const graph = await getWarehousePlanRelationshipGraph(planId, { limit: GRAPH_PAGE_SIZE, cursor: query.cursor });
+    const modelIds = new Map(graph.nodes.filter(node => node.kind === "MODEL").map(node => {
+        const path = modelingRelationshipNodePath(node);
+        return [node.id, path ? new URL(path, "http://dts.local").searchParams.get("modelSpecId") : null];
+    }));
+    const ids = [...new Set([...modelIds.values()].filter((id): id is string => Boolean(id)))];
+    const progress = new Map<string, import("../modelCurrentProgress").ModelCurrentProgress | null>();
+    for (let offset = 0; offset < ids.length; offset += 100) {
+        const rows = await getModelWorkbenchSummaries(ids.slice(offset, offset + 100));
+        for (const row of rows) progress.set(row.modelSpecId, row.progress || null);
+    }
+    return { ...graph, nodes: graph.nodes.map(node => node.kind === "MODEL"
+        ? { ...node, progress: progress.get(modelIds.get(node.id) || "") || null } : node) };
+};
 
 export function classifyModelingRelationshipGraphFailure(error: unknown): ModelingRelationshipGraphFailure {
 	const status = Number((error as { response?: { status?: unknown } } | null)?.response?.status ?? 0);

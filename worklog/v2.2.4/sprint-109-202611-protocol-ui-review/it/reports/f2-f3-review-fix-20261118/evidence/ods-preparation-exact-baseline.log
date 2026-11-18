@@ -1,0 +1,937 @@
+Note: Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+Note: Hibernate compile-time tooling 6.6.13.Final
+SLF4J(W): Class path contains multiple SLF4J providers.
+SLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@409bf450]
+SLF4J(W): Found provider [org.slf4j.reload4j.Reload4jServiceProvider@38d8f54a]
+SLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J(I): Actual provider is of type [ch.qos.logback.classic.spi.LogbackServiceProvider@409bf450]
+Nov 18, 2026 2:45:42 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_13bfc1b58b614a7d832c045b21747b81.databasechangelog
+Nov 18, 2026 2:45:42 AM liquibase.changelog
+INFO: Reading from qa_f2_13bfc1b58b614a7d832c045b21747b81.databasechangelog
+Nov 18, 2026 2:45:42 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:42 AM liquibase.command
+INFO: Using deploymentId: 4941142497
+Nov 18, 2026 2:45:42 AM liquibase.changelog
+INFO: Reading from qa_f2_13bfc1b58b614a7d832c045b21747b81.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:42 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:42 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 32ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:42 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:42 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:42 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:42 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:42 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:42 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:42 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:42 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:42 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:42 AM liquibase.command
+INFO: Command execution complete
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build what is described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (/home/devops/.m2/repository/net/bytebuddy/byte-buddy-agent/1.15.11/byte-buddy-agent-1.15.11.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Nov 18, 2026 2:45:43 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_63a9848dffc349be86baf07655481481.databasechangelog
+Nov 18, 2026 2:45:43 AM liquibase.changelog
+INFO: Reading from qa_f2_63a9848dffc349be86baf07655481481.databasechangelog
+Nov 18, 2026 2:45:44 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Using deploymentId: 4941144026
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Reading from qa_f2_63a9848dffc349be86baf07655481481.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 26ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:44 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_dec05f150446452c91711325d100c551.databasechangelog
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Reading from qa_f2_dec05f150446452c91711325d100c551.databasechangelog
+Nov 18, 2026 2:45:44 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Using deploymentId: 4941144532
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Reading from qa_f2_dec05f150446452c91711325d100c551.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 14ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:44 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_d9468d70ab4540d8b0967ea8fa3d37be.databasechangelog
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Reading from qa_f2_d9468d70ab4540d8b0967ea8fa3d37be.databasechangelog
+Nov 18, 2026 2:45:44 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Using deploymentId: 4941144855
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Reading from qa_f2_d9468d70ab4540d8b0967ea8fa3d37be.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:44 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 13ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:44 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:44 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:44 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_2e880607c16e4d83ae018cad77639a46.databasechangelog
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Reading from qa_f2_2e880607c16e4d83ae018cad77639a46.databasechangelog
+Nov 18, 2026 2:45:45 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:45 AM liquibase.command
+INFO: Using deploymentId: 4941145330
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Reading from qa_f2_2e880607c16e4d83ae018cad77639a46.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 13ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:45 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:45 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:45 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_822cfe14097943c49a53ee95f6ce47e5.databasechangelog
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Reading from qa_f2_822cfe14097943c49a53ee95f6ce47e5.databasechangelog
+Nov 18, 2026 2:45:45 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:45 AM liquibase.command
+INFO: Using deploymentId: 4941145640
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Reading from qa_f2_822cfe14097943c49a53ee95f6ce47e5.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:45 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 12ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:45 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:45 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:45 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:45 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_7bab75a202c8465d91d8296ec05d9df6.databasechangelog
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Reading from qa_f2_7bab75a202c8465d91d8296ec05d9df6.databasechangelog
+Nov 18, 2026 2:45:46 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Using deploymentId: 4941146076
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Reading from qa_f2_7bab75a202c8465d91d8296ec05d9df6.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 12ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:46 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_4b2754bec0e944a1b138741c141d8e44.databasechangelog
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Reading from qa_f2_4b2754bec0e944a1b138741c141d8e44.databasechangelog
+Nov 18, 2026 2:45:46 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Using deploymentId: 4941146443
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Reading from qa_f2_4b2754bec0e944a1b138741c141d8e44.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 13ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:46 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_87e0dd21b1f14425a024978b21d1b9fc.databasechangelog
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Reading from qa_f2_87e0dd21b1f14425a024978b21d1b9fc.databasechangelog
+Nov 18, 2026 2:45:46 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Using deploymentId: 4941146703
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Reading from qa_f2_87e0dd21b1f14425a024978b21d1b9fc.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:46 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 11ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:46 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:46 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:46 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_9469eb8805444a6c86bdcfb9aa6177a7.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_9469eb8805444a6c86bdcfb9aa6177a7.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Using deploymentId: 4941147084
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_9469eb8805444a6c86bdcfb9aa6177a7.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 12ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_b1dbe56fd89e4baba7a2651496442cd2.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_b1dbe56fd89e4baba7a2651496442cd2.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Using deploymentId: 4941147347
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_b1dbe56fd89e4baba7a2651496442cd2.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 11ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_2510b931d0114df38ed0b4362ae775f5.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_2510b931d0114df38ed0b4362ae775f5.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Using deploymentId: 4941147607
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_2510b931d0114df38ed0b4362ae775f5.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 12ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_bb343f6657624177b1e25ef6de598e37.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_bb343f6657624177b1e25ef6de598e37.databasechangelog
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Using deploymentId: 4941147924
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Reading from qa_f2_bb343f6657624177b1e25ef6de598e37.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:47 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 11ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:47 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:47 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:47 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_d80c6a8118f4406aaecc3ccf1366be28.databasechangelog
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Reading from qa_f2_d80c6a8118f4406aaecc3ccf1366be28.databasechangelog
+Nov 18, 2026 2:45:48 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Using deploymentId: 4941148213
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Reading from qa_f2_d80c6a8118f4406aaecc3ccf1366be28.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 12ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:48 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_1cc7f63e361d4b3a935cf74e505ae1bc.databasechangelog
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Reading from qa_f2_1cc7f63e361d4b3a935cf74e505ae1bc.databasechangelog
+Nov 18, 2026 2:45:48 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Using deploymentId: 4941148472
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Reading from qa_f2_1cc7f63e361d4b3a935cf74e505ae1bc.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 10ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:48 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_e71af81f92fb49d89d4cdcf121c0ddda.databasechangelog
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Reading from qa_f2_e71af81f92fb49d89d4cdcf121c0ddda.databasechangelog
+Nov 18, 2026 2:45:48 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Using deploymentId: 4941148743
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Reading from qa_f2_e71af81f92fb49d89d4cdcf121c0ddda.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 10ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:48 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:48 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:48 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_974c9b3f7725445188711adadf353d80.databasechangelog
+Nov 18, 2026 2:45:48 AM liquibase.changelog
+INFO: Reading from qa_f2_974c9b3f7725445188711adadf353d80.databasechangelog
+Nov 18, 2026 2:45:49 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Using deploymentId: 4941149005
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Reading from qa_f2_974c9b3f7725445188711adadf353d80.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 10ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:49 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_dff07b617c9544649f9b38088aee3aa0.databasechangelog
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Reading from qa_f2_dff07b617c9544649f9b38088aee3aa0.databasechangelog
+Nov 18, 2026 2:45:49 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Using deploymentId: 4941149257
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Reading from qa_f2_dff07b617c9544649f9b38088aee3aa0.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 11ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:49 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Command execution complete
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Creating database history table with name: qa_f2_ea5fbcda550e4dd691285c7ff8d183d3.databasechangelog
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Reading from qa_f2_ea5fbcda550e4dd691285c7ff8d183d3.databasechangelog
+Nov 18, 2026 2:45:49 AM liquibase.lockservice
+INFO: Successfully acquired change log lock
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Using deploymentId: 4941149587
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Reading from qa_f2_ea5fbcda550e4dd691285c7ff8d183d3.databasechangelog
+Running Changeset: config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: Custom SQL executed
+Nov 18, 2026 2:45:49 AM liquibase.changelog
+INFO: ChangeSet config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml::20261102-01-modeling-ods-preparation::dts ran successfully in 11ms
+
+UPDATE SUMMARY
+Run:                          1
+Previously run:               0
+Filtered out:                 0
+-------------------------------
+Total change sets:            1
+
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: UPDATE SUMMARY
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Run:                          1
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Previously run:               0
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Filtered out:                 0
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: -------------------------------
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Total change sets:            1
+Nov 18, 2026 2:45:49 AM liquibase.util
+INFO: Update summary generated
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Update command completed successfully.
+Liquibase: Update has been successful. Rows affected: 1
+Nov 18, 2026 2:45:49 AM liquibase.lockservice
+INFO: Successfully released change log lock
+Nov 18, 2026 2:45:49 AM liquibase.command
+INFO: Command execution complete
+
+Test run finished after 8626 ms
+[         3 containers found      ]
+[         0 containers skipped    ]
+[         3 containers started    ]
+[         0 containers aborted    ]
+[         3 containers successful ]
+[         0 containers failed     ]
+[        19 tests found           ]
+[         0 tests skipped         ]
+[        19 tests started         ]
+[         0 tests aborted         ]
+[        11 tests successful      ]
+[         8 tests failed          ]
+
+
+Failures (8):
+  JUnit Jupiter:OdsPreparationPostgresIT:unboundPolicyUsesCanonicalOwnershipAndFailsClosedForUnresolvedSourceIdentity()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'unboundPolicyUsesCanonicalOwnershipAndFailsClosedForUnresolvedSourceIdentity', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be false but was true
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.unboundPolicyUsesCanonicalOwnershipAndFailsClosedForUnresolvedSourceIdentity(OdsPreparationPostgresIT.java:258)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:OdsPreparationPostgresIT:ownershipIsExclusiveAcrossTenantAndModelAndRetainsItsPhysicalVersion()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'ownershipIsExclusiveAcrossTenantAndModelAndRetainsItsPhysicalVersion', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be false but was true
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.ownershipIsExclusiveAcrossTenantAndModelAndRetainsItsPhysicalVersion(OdsPreparationPostgresIT.java:158)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:OdsPreparationPostgresIT:deletedModelNoLongerProtectsItsNameFromPlainLanding()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'deletedModelNoLongerProtectsItsNameFromPlainLanding', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be true but was false
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.deletedModelNoLongerProtectsItsNameFromPlainLanding(OdsPreparationPostgresIT.java:275)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:OdsPreparationPostgresIT:deletedModelHoldsNothingAndItsMissingTableFreesTheName()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'deletedModelHoldsNothingAndItsMissingTableFreesTheName', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be true but was false
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.deletedModelHoldsNothingAndItsMissingTableFreesTheName(OdsPreparationPostgresIT.java:179)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:OdsPreparationPostgresIT:anotherTenantTakingADeletedModelsNameStartsOver()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'anotherTenantTakingADeletedModelsNameStartsOver', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be true but was false
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.anotherTenantTakingADeletedModelsNameStartsOver(OdsPreparationPostgresIT.java:214)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:OdsPreparationPostgresIT:deletedModelsRemainingTablePassesWithItsDataToTheNextModel()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'deletedModelsRemainingTablePassesWithItsDataToTheNextModel', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be true but was false
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.deletedModelsRemainingTablePassesWithItsDataToTheNextModel(OdsPreparationPostgresIT.java:204)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:OdsPreparationPostgresIT:deletedModelEvidenceWithoutRegistrationProtectsNothing()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'deletedModelEvidenceWithoutRegistrationProtectsNothing', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be true but was false
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.deletedModelEvidenceWithoutRegistrationProtectsNothing(OdsPreparationPostgresIT.java:297)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:OdsPreparationPostgresIT:activeRebuildKeepsArchivedTargetProtectedUntilCompletion()
+    MethodSource [className = 'com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT', methodName = 'activeRebuildKeepsArchivedTargetProtectedUntilCompletion', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError:
+Expecting value to be true but was false
+       com.yuzhi.dts.platform.service.modeling.OdsPreparationPostgresIT.activeRebuildKeepsArchivedTargetProtectedUntilCompletion(OdsPreparationPostgresIT.java:291)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+EXACT_BASELINE_EXIT 1

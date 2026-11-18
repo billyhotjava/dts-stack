@@ -198,7 +198,7 @@ export function FileAccessStep({
 		if (append || !modelTarget) return;
 		_form.setFieldsValue({
 			modelTarget: undefined,
-			modelTargetArchived: false,
+			modelTargetUnavailable: false,
 			fileTargetTable: undefined,
 			fileAutoId: true,
 			fileStructureMode: "manual",

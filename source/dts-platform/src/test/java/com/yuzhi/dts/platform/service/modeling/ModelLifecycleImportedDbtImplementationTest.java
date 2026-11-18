@@ -269,7 +269,7 @@ class ModelLifecycleImportedDbtImplementationTest {
                 "alice",
                 MODEL_ID,
                 new ExpectedVersion(MODEL_ID, 7, MODEL_CHECKSUM),
-                ModelStatus.DESIGNING,
+                ModelStatus.PUBLISHED,
                 new ExpectedImplementationVersion(MODEL_ID, 0, null),
                 "pjm",
                 "model.pjm.budget",

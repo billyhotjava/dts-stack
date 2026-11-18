@@ -55,7 +55,7 @@ class OdsPreparationPostgresIT {
         jdbc.execute("create table modeling_ods_ingestion_evidence(target_id uuid,physical_version uuid,object_id bigint,execution_id bigint,task_revision_id bigint,effective_checksum text)");
         jdbc.update("insert into modeling_model_spec(id) values (?)",model);
         jdbc.update("insert into modeling_model_release_candidate(id) values (?)",candidate);
-        registry=new OdsPreparationRepository(jdbc);
+        registry=new OdsPreparationRepository(jdbc,org.mockito.Mockito.mock(OdsIngestionEvidenceClient.class));
         jdbc.execute("create table modeling_ods_rebuild(id uuid primary key,target_id uuid references modeling_ods_target(id),state text)");
         jdbc.execute("create table modeling_physical_relation_observation(model_spec_id uuid,release_candidate_id uuid,tenant_id text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean)");
         var factory=mock(DbtTargetConnectionFactory.class);

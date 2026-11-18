@@ -24,16 +24,17 @@ public class ModelWorkbenchCatalogQueryService {
         "SUMMARY",
         "APPLICATION"
     );
-    private static final Set<String> STATUSES = Set.of(
-        "DRAFT",
-        "DESIGNING",
-        "VALIDATING",
-        "READY_TO_PUBLISH",
-        "PUBLISHED"
-    );
+    private static final Set<String> STATUSES = Set.of("NOT_READY", "PROCESSING", "READY", "NEEDS_ATTENTION");
+    private static final int MAX_STATUS_MODELS = 500;
 
     @org.springframework.beans.factory.annotation.Autowired
     private ModelSpecPlanWriteAccessPort plans;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModelDeliveryStatusQueryService delivery;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModelCurrentProgressQueryService progress;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider actors;
     private final ModelWorkbenchCatalogRepository repository;
     private final ModelSpecDomainReadAccessPort domainReadAccess;
 
@@ -64,7 +65,38 @@ public class ModelWorkbenchCatalogQueryService {
         ) {
             return CatalogPage.empty(normalized.page(), normalized.size());
         }
-        return repository.page(effectiveTenantId, effectiveVisibleDomainIds, normalized);
+        if (normalized.status() == null) return repository.page(effectiveTenantId, effectiveVisibleDomainIds, normalized);
+        return filterProgress(effectiveTenantId, effectiveVisibleDomainIds, normalized);
+    }
+
+    private CatalogPage filterProgress(String tenant, Set<UUID> domains, CatalogQuery request) {
+        var matches = new java.util.ArrayList<ModelWorkbenchCatalogContract.CatalogEntry>();
+        var actor = actors.currentActor();
+        for (int page = 0; ; page++) {
+            var window = repository.page(tenant, domains, new CatalogQuery(page, MAX_SIZE, request.query(),
+                request.planId(), request.domainId(), request.objectType(), request.layer(), null));
+            if (window.totalElements() > MAX_STATUS_MODELS) throw new ModelSpecException(
+                "MODEL_PROGRESS_FILTER_WINDOW_TOO_LARGE", "按当前状态筛选最多支持 500 个模型，请先选择所属部门、数据域或搜索模型",
+                ModelSpecException.Kind.BAD_REQUEST);
+            var summaries = delivery.workbenchSummaries(tenant, actor == null ? null : actor.ownerId(),
+                window.content().stream().map(ModelWorkbenchCatalogContract.CatalogEntry::id).toList(), null);
+            var states = progress.current(tenant, null, summaries.stream().filter(row -> "OK".equals(row.readState()))
+                .map(ModelCurrentProgressQueryService::workbenchRequest).toList());
+            var byId = summaries.stream().collect(java.util.stream.Collectors.toMap(
+                ModelDeliveryStatusQueryService.WorkbenchSummaryView::modelSpecId,
+                row -> "FAILED".equals(row.readState()) ? ModelCurrentProgressResolver.readFailed()
+                    : states.getOrDefault(row.modelSpecId(), ModelCurrentProgressResolver.readFailed())));
+            for (var entry : window.content()) {
+                var state = byId.getOrDefault(entry.id(), ModelCurrentProgressResolver.readFailed());
+                if (request.status().equals(state.state().name())) matches.add(entry);
+            }
+            if (page + 1 >= window.totalPages()) break;
+        }
+        long start = (long) request.page() * request.size();
+        var content = start >= matches.size() ? java.util.List.<ModelWorkbenchCatalogContract.CatalogEntry>of()
+            : matches.subList((int) start, Math.min(matches.size(), (int) start + request.size()));
+        return new CatalogPage(content, matches.size(), request.page(), request.size(),
+            (matches.size() + request.size() - 1) / request.size());
     }
 
     private static CatalogQuery normalize(CatalogQuery request) {

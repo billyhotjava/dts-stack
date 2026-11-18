@@ -1,0 +1,13 @@
+
+Authorized users only. All activities may be monitored and reported.
+  status   | count
+-----------+-------
+ DRAFT     |    25
+ PUBLISHED |    46
+(2 rows)
+
+  status   | count
+-----------+-------
+ PUBLISHED |    67
+ DRAFT     |    42
+(2 rows)

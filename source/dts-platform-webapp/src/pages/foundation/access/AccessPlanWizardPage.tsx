@@ -14,7 +14,7 @@ import { FileAccessStep } from "./FileAccessStep";
 import { LandingScheduleStep } from "./LandingScheduleStep";
 import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
 import { ModelTargetColumnsError, modelTargetColumnIssues } from "./shared/modelTargetFileColumns";
-import { MODEL_TARGET_ARCHIVED_MESSAGE, safeAccessPlanErrorMessage, useAccessPlanWizard } from "./useAccessPlanWizard";
+import { MODEL_TARGET_UNAVAILABLE_MESSAGE, safeAccessPlanErrorMessage, useAccessPlanWizard } from "./useAccessPlanWizard";
 
 const STEP_ITEMS = [{ title: "来源连接" }, { title: "资源定义" }, { title: "落地策略" }];
 
@@ -89,7 +89,7 @@ export default function AccessPlanWizardPage() {
 				await form.validateFields(["apiMethod", "apiResourcePath"]);
 				requireSafeApiResourcePath(values.apiResourcePath);
 			}
-			if (values.modelTarget && values.modelTargetArchived) throw new Error(MODEL_TARGET_ARCHIVED_MESSAGE);
+			if (values.modelTarget && values.modelTargetUnavailable) throw new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE);
 			if (kind === "file" && (values.fileAppendToModel || values.modelTarget)) {
 				if (!values.modelTarget) throw new Error("请选择要追加写入的模型表");
 				const columns = wizard.fileUploadResult?.columns || [];
@@ -114,7 +114,7 @@ export default function AccessPlanWizardPage() {
 			}
 			return;
 		}
-		if (values.modelTarget && values.modelTargetArchived) throw new Error(MODEL_TARGET_ARCHIVED_MESSAGE);
+		if (values.modelTarget && values.modelTargetUnavailable) throw new Error(MODEL_TARGET_UNAVAILABLE_MESSAGE);
 		if (kind === "file" && values.modelTarget) {
 			// Checked in step 2 already; repeated before saving in case the file was re-parsed since.
 			const issues = modelTargetColumnIssues(wizard.fileUploadResult?.columns || [], values.modelTarget);

@@ -1,0 +1,17 @@
+{
+  "baseSha": "73365c42e0f08226e7491a072347662d53625ba8",
+  "suite": "OdsPreparationPostgresIT",
+  "baselineTests": 19,
+  "modifiedTests": 19,
+  "sameFailures": true,
+  "failures": [
+    "activeRebuildKeepsArchivedTargetProtectedUntilCompletion",
+    "anotherTenantTakingADeletedModelsNameStartsOver",
+    "deletedModelEvidenceWithoutRegistrationProtectsNothing",
+    "deletedModelHoldsNothingAndItsMissingTableFreesTheName",
+    "deletedModelNoLongerProtectsItsNameFromPlainLanding",
+    "deletedModelsRemainingTablePassesWithItsDataToTheNextModel",
+    "ownershipIsExclusiveAcrossTenantAndModelAndRetainsItsPhysicalVersion",
+    "unboundPolicyUsesCanonicalOwnershipAndFailsClosedForUnresolvedSourceIdentity"
+  ]
+}

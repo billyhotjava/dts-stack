@@ -1870,9 +1870,6 @@
         "status": {
           "enum": [
             "DRAFT",
-            "DESIGNING",
-            "VALIDATING",
-            "READY_TO_PUBLISH",
             "PUBLISHED"
           ]
         },

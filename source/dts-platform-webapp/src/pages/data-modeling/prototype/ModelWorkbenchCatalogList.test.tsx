@@ -260,6 +260,26 @@ describe("ModelWorkbenchCatalogList", () => {
 		if (!scopePlanId) expect(container.textContent).toContain("当前部门尚未建立部门公共层");
 	});
 
+    it("filters locally loaded unplanned drafts by backend readiness before paging", async () => {
+        apiMocks.getSummaries.mockImplementation(async (ids: string[]) => ids.map(id => summaryFor(id,id===draftModel.id?"SUCCEEDED":"FAILED")));
+        await act(async () => root.render(<ModelWorkbenchCatalogList
+            busy={false} scopePlanId={null} canMaintain dimensions={[]} domains={[]} failureMessage=""
+            models={[draftModel,publishedModel]} onCloneDimension={vi.fn()} onChooseDimension={vi.fn()}
+            onChooseModel={vi.fn()} onCreate={vi.fn()} onGoToGraphDimension={vi.fn()} onGoToGraphModel={vi.fn()}
+            onMaterialize={vi.fn()} onRefresh={vi.fn()} onRemoveDimension={vi.fn()} onRemoveModel={vi.fn()} onRemoveModels={vi.fn()}
+        />));
+        const select=container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]');
+        await act(async () => {
+            if(select){select.value="READY";select.dispatchEvent(new Event("change",{bubbles:true}));}
+            await new Promise(resolve=>setTimeout(resolve,20));
+        });
+        await act(async () => {await new Promise(resolve=>setTimeout(resolve,20));});
+        const rows=Array.from(container.querySelectorAll("tbody tr")).map(row=>row.textContent);
+        expect(rows.some(text=>text?.includes(draftModel.name))).toBe(true);
+        expect(rows.some(text=>text?.includes(publishedModel.name))).toBe(false);
+        expect(apiMocks.listWorkbenchCatalogPage).not.toHaveBeenCalled();
+    });
+
 	it("still reports a real paging outage for a department that has a public layer", async () => {
 		apiMocks.listWorkbenchCatalogPage.mockRejectedValueOnce(new Error("503"));
 		await act(async () =>
@@ -356,7 +376,14 @@ describe("ModelWorkbenchCatalogList", () => {
         expect(Array.from(publishedModelRow?.querySelectorAll("button") || []).map(label)).not.toContain("归档");
         const statusFilter = container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]');
         expect(statusFilter?.options[0]?.textContent).toBe("全部状态");
-        expect(Array.from(statusFilter?.options || []).map((option) => option.textContent)).not.toContain("已归档");
+        expect(Array.from(statusFilter?.options || []).map((option) => option.textContent)).toEqual(["全部状态","未就绪","处理中","已就绪","需处理"]);
+        await act(async () => {
+            if (statusFilter) { statusFilter.value="READY"; statusFilter.dispatchEvent(new Event("change",{bubbles:true})); }
+        });
+        expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({status:"READY",page:0}));
+        await act(async () => {
+            if (statusFilter) { statusFilter.value=""; statusFilter.dispatchEvent(new Event("change",{bubbles:true})); }
+        });
 
 		const search = container.querySelector<HTMLInputElement>('input[aria-label="搜索模型列表"]');
 		await act(async () => {

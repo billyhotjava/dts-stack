@@ -146,9 +146,9 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(fieldTable).toContain("disabled={readOnly || !onOpenImport}");
 		expect(modeling).toMatch(/import \{ ModelingWorkbenchEditor \} from "\.\/ModelingWorkbenchEditor"/);
 		expect(modeling).toMatch(/import \{[^}]*modelDraftFingerprint[^}]*\} from "\.\/modelWorkbenchPresentation"/s);
-		expect(modeling).toMatch(/saveDimensionDefinitionDraft/);
-		expect(modeling).toMatch(/useConceptDimensionWorkflow|confirmConceptVersion/);
-		expect(modeling).toMatch(/ConceptDimensionRecordDialog/);
+		expect(modeling).not.toMatch(/saveDimensionDefinitionDraft/);
+		expect(modeling).not.toMatch(/useConceptDimensionWorkflow|confirmConceptVersion/);
+		expect(modeling).not.toMatch(/ConceptDimensionRecordDialog/);
 		expect(modeling).toMatch(/saveModelDefinitionDraft|saveExistingModelDefinition/);
 		expect(modeling).toMatch(/ModelWorkbenchCatalogList/);
 		expect(modeling).not.toMatch(
@@ -250,24 +250,25 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(catalogList).toContain("全部状态");
 		expect(catalogList).toContain("全部数据域");
 		expect(catalogList).not.toContain("planId.slice(0, 8)");
-		expect(catalogList).toContain("statusLabel(status)");
+		expect(catalogList).toContain("MODEL_CURRENT_PROGRESS_LABELS[status]");
+        expect(catalogList).not.toContain("statusLabel(row.status)");
 		expect(modeling).not.toMatch(/ModelWorkbenchCatalogPanel|WorkbenchCatalogTree|buildWorkbenchCatalogGroups/);
 		expect(catalogList).toMatch(/ModelWorkbenchCreateMenu|新建模型/);
 		expect(catalogList).not.toContain("进入目录编辑器");
-		expect(createMenu).toMatch(/onCreate\("dimension"/);
+		expect(createMenu).not.toMatch(/onCreate\("dimension"/);
 		expect(createMenu).toContain('kind: "dimension-table"');
 		expect(createMenu).toContain("创建贴源表");
 		expect(createMenu).toContain('label: "创建维度表"');
 		expect(createMenu).toContain('label: "创建明细表"');
 		expect(createMenu).toContain('label: "创建汇总表"');
 		expect(createMenu).toContain('label: "创建应用表"');
-		expect(modeling).toMatch(/onConfirmDimension=\{\(\) => void confirmConceptVersion\(\)\}/);
+		expect(modeling).not.toMatch(/onConfirmDimension=/);
 		expect(modeling).toMatch(/fieldRowIds|key=\{fieldRowIds\[index\]\}/);
-		expect(createMenu).toContain("概念模型");
-		expect(createMenu).toContain("逻辑模型");
+		expect(createMenu).not.toContain("概念模型");
+		expect(createMenu).toContain("模型类型");
 		expect(createMenu).toContain("请选择业务分类");
 		expect(catalogList).toContain("关系图");
-		expect(catalogList).toContain("克隆");
+		expect(catalogList).toContain("当前状态");
 		expect(modeling).toMatch(/useCatalogActions/);
 		expect(catalogActions).toMatch(/deleteModelSpec|deleteDimensionDefinition|retireDimensionDefinition/);
 		expect(modeling).toMatch(

@@ -29,3 +29,8 @@ test("field mapping preview carries no per-field classification setting (S10DC-1
 	assert.doesNotMatch(STEP_SOURCE, /renderClassification/);
 	assert.doesNotMatch(STEP_SOURCE, /FileFieldClassificationSelect/);
 });
+
+test("switching a file target clears the model availability guard", () => {
+    assert.match(STEP_SOURCE, /modelTargetUnavailable: false/);
+    assert.doesNotMatch(STEP_SOURCE, /modelTargetArchived/);
+});

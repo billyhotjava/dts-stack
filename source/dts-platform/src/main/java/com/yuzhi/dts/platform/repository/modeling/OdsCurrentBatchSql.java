@@ -4,21 +4,27 @@ package com.yuzhi.dts.platform.repository.modeling;
 final class OdsCurrentBatchSql {
     private OdsCurrentBatchSql() {}
     static final String LATEST = """
-        select e.id,e.task_revision_id,e.effective_config_checksum,e.status,e.rows_read,e.rows_written,e.rows_failed,e.end_time,
-               r.effective_config_checksum as revision_checksum,
-               r.runtime_snapshot is not null and r.runtime_snapshot_iv is not null as sealed,
-               r.task_snapshot->>'syncMode' as sync_mode,
-               r.task_snapshot#>'{destinationConfig,modelTarget}' as binding
-          from ingestion_execution e join ingestion_task_revision r on r.id=e.task_revision_id and r.task_id=e.task_id
-         where r.task_snapshot#>>'{destinationConfig,modelTarget,modelSpecId}'=t.model_spec_id::text
-           and r.task_snapshot#>>'{destinationConfig,modelTarget,physicalVersion}'=t.physical_version::text
-           and r.task_snapshot#>>'{destinationConfig,modelTarget,objectId}'=t.object_id::text
-           and r.task_snapshot#>>'{destinationConfig,modelTarget,dataSourceId}'=t.data_source_id::text
-           and r.task_snapshot#>>'{destinationConfig,modelTarget,databaseName}'=t.database_name
-           and r.task_snapshot#>>'{destinationConfig,modelTarget,schemaName}'=t.schema_name
-           and r.task_snapshot#>>'{destinationConfig,modelTarget,tableName}'=t.identifier
-         order by e.id desc limit 1
+        select batch.*
+          from jsonb_to_recordset(cast(:observations as jsonb)) fact("scopeId" uuid,physical jsonb)
+          cross join lateral jsonb_to_record(fact.physical) batch(id bigint,task_revision_id bigint,
+              effective_config_checksum text,status text,rows_read bigint,rows_written bigint,rows_failed bigint,
+              end_time timestamptz,revision_checksum text,sealed boolean,sync_mode text,binding jsonb)
+         where fact."scopeId"=t.id and batch.id is not null
         """;
+
+    static com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient.ObservationScope scope(java.sql.ResultSet row)
+        throws java.sql.SQLException {
+        var target = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+        target.put("modelSpecId",row.getString("model_spec_id"));
+        target.put("physicalVersion",row.getString("physical_version"));
+        target.put("objectId",row.getLong("object_id"));
+        target.put("dataSourceId",row.getString("data_source_id"));
+        target.put("databaseName",row.getString("database_name"));
+        target.put("schemaName",row.getString("schema_name"));
+        target.put("tableName",row.getString("identifier"));
+        return new com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient.ObservationScope(
+            row.getObject("id",java.util.UUID.class),row.getObject("model_spec_id",java.util.UUID.class),null,target);
+    }
     static final String RECEIPTED = """
         batch.sealed and batch.effective_config_checksum=batch.revision_checksum
         and lower(batch.status)='success' and lower(batch.sync_mode)='full_refresh'
