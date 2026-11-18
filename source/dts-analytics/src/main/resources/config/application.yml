@@ -31,7 +31,7 @@ server:
 application:
   service:
     name: dts-analytics
-    version: 2.2.3-SNAPSHOT
+    version: 2.2.4-SNAPSHOT
     environment: dev
 
 analytics:

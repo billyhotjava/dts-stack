@@ -6,7 +6,7 @@
 
     <groupId>com.yuzhi.dts.dataservice</groupId>
     <artifactId>dts-dataservice</artifactId>
-    <version>2.2.3-SNAPSHOT</version>
+    <version>2.2.4-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>Dts Data Service</name>
     <description>Open data service for third-party systems (master data snapshot, external app access control)</description>
