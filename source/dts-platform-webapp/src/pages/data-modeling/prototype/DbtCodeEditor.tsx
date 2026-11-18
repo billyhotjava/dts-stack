@@ -1,6 +1,6 @@
 import Editor, { type OnMount, useMonaco } from "@monaco-editor/react";
-import { useEffect, useRef, useState } from "react";
 import type { editor as MonacoEditor } from "monaco-editor";
+import { useEffect, useRef, useState } from "react";
 import { configureMonacoLoader } from "@/components/monaco/configureMonaco";
 import { dbtEditorLanguage, isDbtSaveShortcut, toDbtMarkerData } from "./dbtCodeEditorContract";
 
@@ -46,6 +46,10 @@ export function DbtCodeEditor({
 	const handleMount: OnMount = (mountedEditor) => setEditor(mountedEditor);
 
 	useEffect(() => {
+		editor?.updateOptions({ readOnly });
+	}, [editor, readOnly]);
+
+	useEffect(() => {
 		const model = editor?.getModel();
 		if (!monaco || !model) return;
 		monaco.editor.setModelMarkers(
@@ -86,13 +90,21 @@ export function DbtCodeEditor({
 			<Editor
 				height="420px"
 				language={dbtEditorLanguage(path)}
-				options={{ automaticLayout: true, lineNumbers: "on", minimap: { enabled: false }, readOnly, scrollBeyondLastLine: false }}
+				options={{
+					automaticLayout: true,
+					lineNumbers: "on",
+					minimap: { enabled: false },
+					readOnly,
+					scrollBeyondLastLine: false,
+				}}
 				onChange={(value) => onChange(value || "")}
 				onMount={handleMount}
 				path={scopeId ? "dbt-draft://" + encodeURIComponent(scopeId) + "/" + path : "dbt-draft://" + path}
 				value={content}
 			/>
-			{diagnostics.length ? <output className="dmx-dbt-code-editor__diagnostics">当前文件有 {diagnostics.length} 条诊断</output> : null}
+			{diagnostics.length ? (
+				<output className="dmx-dbt-code-editor__diagnostics">当前文件有 {diagnostics.length} 条诊断</output>
+			) : null}
 		</div>
 	);
 }
