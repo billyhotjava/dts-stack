@@ -18,6 +18,22 @@ import { classificationLabel, statusLabel } from "@/utils/customerDisplayLabels"
 /** Sprint110 F6: the external address is fixed by the code and served by dts-dataservice. */
 const DATA_API_PATH_PREFIX = "/openapi/data/v1/";
 
+/** Same rule as the backend: the code becomes the external address and cannot change after creation. */
+const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
+
+/** Suggests a code from the dataset table name, e.g. v_svc_contract_subject → contract_subject. */
+export function suggestApiCode(datasetName?: string): string | undefined {
+	const code = (datasetName ?? "")
+		.trim()
+		.toLowerCase()
+		.replace(/^v_/, "")
+		.replace(/^svc_/, "")
+		.replace(/[^a-z0-9_.-]+/g, "_")
+		.replace(/^[^a-z0-9]+/, "")
+		.slice(0, 64);
+	return CODE_PATTERN.test(code) ? code : undefined;
+}
+
 const CLASSIFICATION_OPTIONS = [
 	{ label: "公开", value: "PUBLIC" },
 	{ label: "内部", value: "INTERNAL" },
@@ -67,16 +83,35 @@ export default function Page() {
 		void loadDatasets();
 	}, []);
 
-	const openModal = (item?: ApiServiceSummary) => {
+	const datasetName = (id?: string) => datasets.find((item) => item.id === id)?.name;
+
+	const openModal = async (item?: ApiServiceSummary) => {
+		let description = "";
+		if (item?.id) {
+			try {
+				// the list has no description; read it so saving the form does not clear it
+				description = (await apiServicesService.detail(item.id))?.description ?? "";
+			} catch {
+				return; // the shared request client shows the error
+			}
+		}
+		const datasetId = item?.datasetId || searchParams.get("datasetId") || undefined;
 		setEditing(item || null);
+		form.resetFields();
 		form.setFieldsValue({
-			code: item?.code || "",
+			code: item?.code || suggestApiCode(datasetName(datasetId)) || "",
 			name: item?.name || "",
 			classification: item?.classification || "INTERNAL",
-			datasetId: item?.datasetId || searchParams.get("datasetId") || undefined,
-			description: "",
+			datasetId,
+			description,
 		});
 		setModalOpen(true);
+	};
+
+	const onDatasetChange = (datasetId?: string) => {
+		if (editing || form.isFieldTouched("code")) return;
+		const suggested = suggestApiCode(datasetName(datasetId));
+		if (suggested) form.setFieldsValue({ code: suggested });
 	};
 
 	const saveService = async () => {
@@ -142,7 +177,7 @@ export default function Page() {
 		actionColumn<ApiServiceSummary>(
 			(record) => [
 				{ key: "invoke", label: "试查", onClick: () => tryInvoke(record) },
-				{ key: "edit", label: "编辑", onClick: () => openModal(record) },
+				{ key: "edit", label: "编辑", onClick: () => void openModal(record) },
 				record.status === "PUBLISHED"
 					? { key: "offline", label: "下线", danger: true, onClick: () => disableService(record.id) }
 					: { key: "publish", label: "发布", onClick: () => publishService(record.id) },
@@ -162,7 +197,7 @@ export default function Page() {
 			<PageHeader
 				title="数据服务中心 / 数据 API 管理"
 				actions={
-					<Button type="primary" onClick={() => openModal()}>
+					<Button type="primary" onClick={() => void openModal()}>
 						新建 API
 					</Button>
 				}
@@ -193,11 +228,30 @@ export default function Page() {
 					<Form.Item label="服务名称" name="name" rules={[{ required: true, message: "请输入名称" }]}>
 						<Input />
 					</Form.Item>
-					<Form.Item label="服务编码" name="code" rules={[{ required: true, message: "请输入编码" }]}>
-						<Input />
+					<Form.Item
+						label="服务编码"
+						name="code"
+						tooltip="编码就是对外地址的最后一段，也是外部应用授权的依据，创建后不能修改"
+						extra={editing ? undefined : "选择数据集后自动带出，可修改"}
+						rules={[
+							{ required: true, message: "请输入编码" },
+							{ pattern: CODE_PATTERN, message: "字母或数字开头，可含下划线、点和短横线，2～64 位" },
+						]}
+					>
+						<Input maxLength={64} disabled={Boolean(editing)} addonBefore={DATA_API_PATH_PREFIX} />
 					</Form.Item>
-					<Form.Item label="数据集" name="datasetId" tooltip="发布前必须绑定数据集；未指定返回字段时默认返回数据集全部字段">
-						<Select options={datasetOptions} allowClear />
+					<Form.Item
+						label="数据集"
+						name="datasetId"
+						tooltip="发布前必须绑定数据集；未指定返回字段时默认返回数据集全部字段"
+					>
+						<Select
+							options={datasetOptions}
+							allowClear
+							showSearch
+							optionFilterProp="label"
+							onChange={onDatasetChange}
+						/>
 					</Form.Item>
 					<Form.Item label="密级" name="classification">
 						<Select options={CLASSIFICATION_OPTIONS} />

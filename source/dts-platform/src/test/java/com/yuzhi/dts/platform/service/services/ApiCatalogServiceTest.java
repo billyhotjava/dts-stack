@@ -40,7 +40,7 @@ class ApiCatalogServiceTest {
     @Test
     void createSyncsApiServiceAsCodeAsset() {
         ApiCatalogService service = new ApiCatalogService(apiRepository, metricRepository, datasetRepository, new ObjectMapper(), codeAssetGrantWriter);
-        when(apiRepository.findByCode("contract_summary_api")).thenReturn(Optional.empty());
+        when(apiRepository.findFirstByCodeIgnoreCase("contract_summary_api")).thenReturn(Optional.empty());
         when(apiRepository.save(any(SvcApi.class))).thenAnswer(invocation -> {
             SvcApi api = invocation.getArgument(0);
             api.setId(UUID.fromString("11111111-2222-3333-4444-555555555555"));
@@ -97,5 +97,53 @@ class ApiCatalogServiceTest {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("绑定数据集");
         verify(apiRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void createRejectsMalformedOrTakenCodes() {
+        ApiCatalogService service = new ApiCatalogService(apiRepository, metricRepository, datasetRepository, new ObjectMapper(), codeAssetGrantWriter);
+        for (String bad : List.of("合同接口", "a", "contract/subjects", "_contract", "contract subjects")) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.create(request(bad), "sysadmin"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("格式不正确");
+        }
+        SvcApi existing = new SvcApi();
+        existing.setCode("contract.subjects");
+        existing.setName("合同课题主表对外查询服务");
+        when(apiRepository.findFirstByCodeIgnoreCase("Contract.Subjects")).thenReturn(Optional.of(existing));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.create(request("Contract.Subjects"), "sysadmin"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("合同课题主表对外查询服务");
+        verify(apiRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void updateKeepsTheCodeFixed() {
+        ApiCatalogService service = new ApiCatalogService(apiRepository, metricRepository, datasetRepository, new ObjectMapper(), codeAssetGrantWriter);
+        SvcApi api = new SvcApi();
+        UUID id = UUID.fromString("11111111-2222-3333-4444-555555555557");
+        api.setId(id);
+        api.setCode("contract.subjects");
+        api.setName("old");
+        when(apiRepository.findById(id)).thenReturn(Optional.of(api));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.update(id, request("contract.subject_v2"), "sysadmin"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("创建后不能修改");
+        verify(apiRepository, org.mockito.Mockito.never()).save(any());
+
+        when(apiRepository.save(any(SvcApi.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(metricRepository.sumCallsSince(any(), any())).thenReturn(0L);
+        when(metricRepository.sumMaskedSince(any(), any())).thenReturn(0L);
+        when(metricRepository.sumDeniesSince(any(), any())).thenReturn(0L);
+        service.update(id, request("contract.subjects"), "sysadmin");
+        org.assertj.core.api.Assertions.assertThat(api.getCode()).isEqualTo("contract.subjects");
+        org.assertj.core.api.Assertions.assertThat(api.getName()).isEqualTo("Contract Summary API");
+        org.assertj.core.api.Assertions.assertThat(api.getPath()).isEqualTo("/openapi/data/v1/contract.subjects");
+    }
+
+    private static ApiServiceUpsertRequest request(String code) {
+        return new ApiServiceUpsertRequest(code, "Contract Summary API", null, "POST", null, "INTERNAL", null, null, null, List.of(), List.of(), null, null);
     }
 }

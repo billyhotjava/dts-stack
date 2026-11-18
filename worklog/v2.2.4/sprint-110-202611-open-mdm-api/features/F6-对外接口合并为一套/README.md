@@ -30,6 +30,7 @@
 | D2 | “我的令牌” | **移除页签，个人令牌不能对外调用**。内部服务令牌（`service:<服务名>`）不受影响。 |
 | D3 | 旧入口 `/platform/openapi/<编码>` | **直接停用**：返回 410，并写明新地址；不保留兼容代码。 |
 | D4 | 限额放在哪一级 | **只按应用限**：保留外部应用的“每秒调用上限”，数据 API 表单去掉 QPS、日调用限制。 |
+| D5 | 服务编码手填还是自动生成（2026-11-18） | **系统按数据集表名带出默认编码，可改，创建后锁定**。编码就是对外地址最后一段和授权编码 `data.<编码>`，改了第三方调用和已有授权都会失效；纯自动生成（随机串/序号）第三方看不懂，中文名称也转不出好认的编码。 |
 
 ## 合并后的结构
 
@@ -59,6 +60,7 @@
 | T05 | webapp | “共享交换”去掉“我的令牌”页签，只保留外部应用（非所级管理员显示无权限提示）；外部应用表单加“最高密级（可选）”；接口授权按“主数据 / 数据 API”分组 | DONE（本机） |
 | T06 | 部署 | Traefik：dataservice 路由改为 `PathPrefix(/openapi)`；新增 `DTS_DATASERVICE_TO_PLATFORM_TOKEN`（platform 信任、dataservice 携带）；两份 compose 与升级说明 | DONE（本机，未部署） |
 | T07 | 验证 | 本机单测/集成测试；84.99 正式构建、部署、真实调用（含旧入口 410、个人令牌被拒、密级上限、platform 停机时数据接口 503 而主数据仍 200） | 本机 PASS；84.99 NOT_RUN |
+| T09 | dts-platform + webapp | 服务编码（D5）：新建时按数据集表名带出（如 `v_svc_contract_subject` → `contract_subject`），可修改；格式“字母或数字开头，可含下划线、点和短横线，2～64 位”（与 dataservice 授权编码规则兼容）；查重不分大小写，提示被哪个 API 占用；编辑时编码不可改，后端拒绝修改。顺带修正：编辑表单原来把描述清空、保存后描述丢失，现在打开编辑时读取详情回填 | DONE（本机） |
 | T08 | 文档 | 接入指南补“数据接口”章节（指南由用户维护，先给出修改清单）、运维手册、S110 ADR-5 状态更新 | 运维手册、ADR-5 已更新；指南修改清单见下，指南正文待用户修改 |
 
 ## 验收
@@ -100,6 +102,7 @@
 | dts-dataservice `DataservicePostgresIT`（本机 postgres:17.6，含 Liquibase 新列、同一令牌调主数据与数据接口、密级上限、platform 不可用 503、审计 `OPEN_DATA_QUERY`） | PASS（3） |
 | dts-admin 审计接收相关 29 个 | PASS |
 | webapp `tsc --noEmit`、external-apps vitest 20 个、`ServiceCenter.sprint45-actions` node:test 3 个 | PASS |
+| T09（2026-11-18）：`ApiCatalogServiceTest` 4 个（格式、查重不分大小写、编辑不能改编码）、`PlatformAuditObservedCoverageTest` 85 个；webapp `tsc --noEmit`、`ApiServicesPage.test.ts` 2 个、`ServiceCenter.sprint45-actions` node:test | PASS |
 
 84.99 正式构建、部署、真实调用：NOT_RUN（需用户确认后执行）。
 
@@ -107,7 +110,8 @@
 
 1. 现场 `.env` 需新增 `DTS_DATASERVICE_TO_PLATFORM_TOKEN=<随机值>`（升级工具只补源 `.env` 中缺的键时，确认该键已带入）；platform 与 dataservice 都要重建。
 2. 旧入口 `/platform/openapi/<编码>` 与个人令牌升级后立即失效（D3）；第三方须改为在“共享交换 → 外部应用”登记并使用 `/openapi/data/v1/<编码>`。
-3. dataservice 新增 Liquibase `20261117_01_external_app_max_level`，admin 新增 `20261117_02_dataservice_open_data_audit`，均为加列/加字典，无数据迁移。
+3. T09 只检查新建的编码；已有编码即使不符合新格式也保持原样（改编码会让对外地址失效），需要换编码时新建 API 并下线原 API。
+4. dataservice 新增 Liquibase `20261117_01_external_app_max_level`，admin 新增 `20261117_02_dataservice_open_data_audit`，均为加列/加字典，无数据迁移。
 
 ### 接入指南修改清单（指南由用户维护）
 

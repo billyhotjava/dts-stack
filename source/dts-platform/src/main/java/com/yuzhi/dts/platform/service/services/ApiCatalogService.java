@@ -33,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -51,6 +52,9 @@ public class ApiCatalogService {
     public static final String DATA_API_PATH_PREFIX = "/openapi/data/v1/";
 
     /** A published data API as offered to dts-dataservice for granting to external applications. */
+    /** Same shape as the dataservice data-API code, limited to 64 characters. */
+    static final Pattern API_CODE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$");
+
     public record PublishedApi(String code, String name, String classification, String description) {}
 
     private final SvcApiRepository apiRepository;
@@ -183,8 +187,11 @@ public class ApiCatalogService {
         if (!StringUtils.hasText(code)) {
             throw new IllegalArgumentException("API编码不能为空");
         }
-        apiRepository.findByCode(code).ifPresent(existing -> {
-            throw new IllegalArgumentException("API编码已存在");
+        if (!API_CODE.matcher(code).matches()) {
+            throw new IllegalArgumentException("API编码格式不正确：字母或数字开头，可含下划线、点和短横线，2～64 位");
+        }
+        apiRepository.findFirstByCodeIgnoreCase(code).ifPresent(existing -> {
+            throw new IllegalArgumentException("API编码已被「" + existing.getName() + "」使用");
         });
         SvcApi api = new SvcApi();
         applyUpsert(api, request, username);
@@ -204,10 +211,9 @@ public class ApiCatalogService {
         }
         SvcApi api = apiRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("API not found"));
         String code = org.apache.commons.lang3.StringUtils.trimToNull(request.code());
-        if (StringUtils.hasText(code) && !code.equalsIgnoreCase(api.getCode())) {
-            apiRepository.findByCode(code).ifPresent(existing -> {
-                throw new IllegalArgumentException("API编码已存在");
-            });
+        // The code is the external address and the grant key of external apps; changing it would break callers.
+        if (code != null && !code.equals(api.getCode())) {
+            throw new IllegalArgumentException("API编码创建后不能修改；如需新编码，请新建 API 并下线原 API");
         }
         applyUpsert(api, request, username);
         SvcApi saved = apiRepository.save(api);

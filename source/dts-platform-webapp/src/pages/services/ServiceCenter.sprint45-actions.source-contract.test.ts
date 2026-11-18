@@ -20,6 +20,10 @@ test("Sprint-111 API service page publishes data APIs and previews real rows", (
 	assert.match(API_SOURCE, /apiServicesService\.tryInvoke/);
 	assert.match(API_SOURCE, /apiServicesService\.publish/);
 	assert.match(API_SOURCE, /apiServicesService\.disable/);
+	// The code is the external address and the grant key: format-checked and locked after creation.
+	assert.match(API_SOURCE, /CODE_PATTERN/);
+	assert.match(API_SOURCE, /disabled=\{Boolean\(editing\)\}/);
+	assert.match(API_SOURCE, /suggestApiCode/);
 	// D4: limits are per external application only; no fake or always-disabled actions remain.
 	for (const removed of [/QPS 限制/, /日调用限制/, /HTTP 方法/, /测试调用/, /查看审计/, /查看调用/, /新增 API/]) {
 		assert.doesNotMatch(API_SOURCE, removed);
