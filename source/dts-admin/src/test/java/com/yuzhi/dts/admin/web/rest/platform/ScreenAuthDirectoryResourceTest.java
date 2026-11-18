@@ -151,4 +151,73 @@ class ScreenAuthDirectoryResourceTest {
             .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
             .isEqualTo(HttpStatus.FORBIDDEN);
     }
+
+    @Test
+    void resolvesNumericIdFallbackForBlankDeptCodeAndClearsDisabledDepartment() {
+        HttpServletRequest request = new MockHttpServletRequest();
+        when(authenticator.authenticate(request, "dts-platform"))
+            .thenReturn(new AdminInboundServiceAuthenticator.Decision(true, "dts-platform", "accepted"));
+
+        AdminKeycloakUser xiezm = new AdminKeycloakUser();
+        xiezm.setKeycloakId("kc-xiezm");
+        xiezm.setUsername("xiezm");
+        xiezm.setFullName("规划部员工1");
+        xiezm.setDeptCode("1204");
+        xiezm.setDeptName("规划部");
+        xiezm.setEnabled(true);
+        xiezm.setMdmEnabled(1);
+        xiezm.setAccessState("ACTIVE");
+        when(userRepository.findByUsernameIgnoreCase("xiezm")).thenReturn(Optional.of(xiezm));
+        when(profileRepository.findByAnyIdentifierLowerIn(Set.of("kc-xiezm", "xiezm"))).thenReturn(List.of());
+        when(organizationRepository.findFirstByDeptCodeIgnoreCase("1204")).thenReturn(Optional.empty());
+
+        OrganizationNode planningOrg = new OrganizationNode();
+        planningOrg.setId(1204L);
+        planningOrg.setDeptCode("");
+        planningOrg.setName("规划部");
+        planningOrg.setRoot(false);
+        planningOrg.setStatus(null);
+        when(organizationRepository.findById(1204L)).thenReturn(Optional.of(planningOrg));
+
+        AdminRoleMember instOwner = new AdminRoleMember();
+        instOwner.setRole("ROLE_INST_DATA_OWNER");
+        instOwner.setUsername("xiezm");
+        when(roleMemberRepository.findByUsernameIgnoreCase("xiezm")).thenReturn(List.of(instOwner));
+        when(roleMemberRepository.findByKeycloakId("kc-xiezm")).thenReturn(List.of());
+        when(roleAssignmentRepository.findByUsernameIgnoreCase("xiezm")).thenReturn(List.of());
+        when(roleAssignmentRepository.findByKeycloakId("kc-xiezm")).thenReturn(List.of());
+
+        var xiezmData = resource.authSnapshot("xiezm", request).getData();
+        assertThat(xiezmData.active()).isTrue();
+        assertThat(xiezmData.deptCode()).isEqualTo("1204");
+        assertThat(xiezmData.deptName()).isEqualTo("规划部");
+        assertThat(xiezmData.roles()).containsExactly("ROLE_INST_DATA_OWNER");
+
+        AdminKeycloakUser disabledDeptUser = new AdminKeycloakUser();
+        disabledDeptUser.setKeycloakId("kc-u03");
+        disabledDeptUser.setUsername("it110u03");
+        disabledDeptUser.setDeptCode("IT11002");
+        disabledDeptUser.setDeptName("S110已停用部");
+        disabledDeptUser.setEnabled(true);
+        disabledDeptUser.setMdmEnabled(1);
+        disabledDeptUser.setAccessState("ACTIVE");
+        when(userRepository.findByUsernameIgnoreCase("it110u03")).thenReturn(Optional.of(disabledDeptUser));
+        when(profileRepository.findByAnyIdentifierLowerIn(Set.of("kc-u03", "it110u03"))).thenReturn(List.of());
+
+        OrganizationNode disabledOrg = new OrganizationNode();
+        disabledOrg.setId(1653L);
+        disabledOrg.setDeptCode("IT11002");
+        disabledOrg.setName("S110已停用部");
+        disabledOrg.setRoot(false);
+        disabledOrg.setStatus("0");
+        when(organizationRepository.findFirstByDeptCodeIgnoreCase("IT11002")).thenReturn(Optional.of(disabledOrg));
+        when(roleMemberRepository.findByUsernameIgnoreCase("it110u03")).thenReturn(List.of());
+        when(roleMemberRepository.findByKeycloakId("kc-u03")).thenReturn(List.of());
+        when(roleAssignmentRepository.findByUsernameIgnoreCase("it110u03")).thenReturn(List.of());
+        when(roleAssignmentRepository.findByKeycloakId("kc-u03")).thenReturn(List.of());
+
+        var disabledData = resource.authSnapshot("it110u03", request).getData();
+        assertThat(disabledData.deptCode()).isNull();
+        assertThat(disabledData.deptName()).isNull();
+    }
 }

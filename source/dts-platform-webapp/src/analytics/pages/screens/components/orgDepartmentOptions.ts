@@ -16,12 +16,14 @@ export function flattenPlatformOrgDepartments(nodes: PlatformOrgNode[] | undefin
 
 	const visit = (list: PlatformOrgNode[]) => {
 		for (const node of list) {
-			if (!node || node.disabled) {
+			if (!node) {
 				continue;
 			}
-			const code = String(node.deptCode || '').trim();
+			const rawCode = String(node.deptCode || '').trim();
+			const fallbackId = node.id != null && String(node.id).trim() ? String(node.id).trim() : '';
+			const code = rawCode || fallbackId;
 			const rawName = sanitizeDisplayText(node.name) || String(node.name || '').trim();
-			if (!node.isRoot && code && !seen.has(code)) {
+			if (!node.disabled && !node.isRoot && code && !seen.has(code)) {
 				seen.add(code);
 				const name = rawName || code;
 				result.push({
@@ -38,6 +40,23 @@ export function flattenPlatformOrgDepartments(nodes: PlatformOrgNode[] | undefin
 
 	visit(nodes);
 	return result;
+}
+
+export function resolveSelectableDepartmentOptions(
+	orgDepts: OrgDepartmentOption[],
+	grantScopeMode?: string | null,
+	allowedDeptCodes?: string[] | null,
+): Array<{ value: string; label: string }> {
+	const rawAllowed = Array.isArray(allowedDeptCodes)
+		? allowedDeptCodes.map((c) => String(c || '').trim()).filter(Boolean)
+		: [];
+	const unrestricted = grantScopeMode === 'ALL_DEPTS' || rawAllowed.includes('*');
+	const allowedSet = !unrestricted && rawAllowed.length > 0 ? new Set(rawAllowed) : null;
+	const filtered = allowedSet ? orgDepts.filter((item) => allowedSet.has(item.code)) : orgDepts;
+	return filtered.map((item) => ({
+		value: item.code,
+		label: item.label,
+	}));
 }
 
 export function buildDepartmentLabelMap(options: OrgDepartmentOption[]): Map<string, string> {

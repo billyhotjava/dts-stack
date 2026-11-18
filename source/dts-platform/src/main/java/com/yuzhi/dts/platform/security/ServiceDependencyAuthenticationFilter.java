@@ -158,6 +158,9 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
         if ("dts-dataservice".equals(service)) {
             return isGet(method, path, DATA_API_PREFIX + "catalog") || isDataApiQuery(method, path);
         }
+        if ("dts-admin".equals(service)) {
+            return isPost(method, path, "/api/internal/asset-permission/sessions/revoke-user");
+        }
         return false;
     }
 
@@ -313,6 +316,7 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
             || isPost(method, path, "/api/internal/asset-permission/batch-check")
             || isPost(method, path, "/api/internal/asset-permission/accessible-ids")
             || isPost(method, path, "/api/internal/asset-permission/ownership")
+            || isPost(method, path, "/api/internal/asset-permission/screen-scope")
             || isGet(method, path, "/api/internal/asset-permission/grants")
             || isPost(method, path, "/api/internal/asset-permission/grants")
             || isDelete(method, path, "/api/internal/asset-permission/grants/by-asset")

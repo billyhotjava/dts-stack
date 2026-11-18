@@ -608,6 +608,42 @@ class ServiceDependencyAuthenticationFilterTest {
         assertAdminAuthenticated("PUT", "/api/internal/modeling/governance-policy", "airflow-secret", false);
     }
 
+    @Test
+    void analyticsAndAdminPairwiseTokensCoverSprint109F5ScreenScopeAndSessionRevoke() throws Exception {
+        ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+
+        SecurityContextHolder.clearContext();
+        MockHttpServletRequest scopeReq = new MockHttpServletRequest("POST", "/api/internal/asset-permission/screen-scope");
+        scopeReq.addHeader(SERVICE_HEADER, "dts-analytics");
+        scopeReq.addHeader(TOKEN_HEADER, "analytics-secret");
+        filter.doFilter(scopeReq, new MockHttpServletResponse(), chain);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal()).isEqualTo("service:dts-analytics");
+
+        SecurityContextHolder.clearContext();
+        MockHttpServletRequest revokeDeptReq = new MockHttpServletRequest(
+            "DELETE",
+            "/api/internal/asset-permission/grants/340/depts/1204"
+        );
+        revokeDeptReq.addHeader(SERVICE_HEADER, "dts-analytics");
+        revokeDeptReq.addHeader(TOKEN_HEADER, "analytics-secret");
+        filter.doFilter(revokeDeptReq, new MockHttpServletResponse(), chain);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+
+        SecurityContextHolder.clearContext();
+        MockHttpServletRequest analyticsSessionRevoke = new MockHttpServletRequest(
+            "POST",
+            "/api/internal/asset-permission/sessions/revoke-user"
+        );
+        analyticsSessionRevoke.addHeader(SERVICE_HEADER, "dts-analytics");
+        analyticsSessionRevoke.addHeader(TOKEN_HEADER, "analytics-secret");
+        filter.doFilter(analyticsSessionRevoke, new MockHttpServletResponse(), chain);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+
+        assertAdminAuthenticated("POST", "/api/internal/asset-permission/sessions/revoke-user", "admin-secret", true);
+        assertAdminAuthenticated("POST", "/api/internal/asset-permission/screen-scope", "admin-secret", false);
+    }
+
     private void assertAdminAuthenticated(String method, String path, String token, boolean expected) throws Exception {
         SecurityContextHolder.clearContext();
         ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);

@@ -6,7 +6,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataSourceConfig } from "./types";
 import { formatViewerScopeBadgeText, isDepartmentVariableKey } from "./ScreenRuntimeContext";
-import { buildDepartmentLabelMap, flattenPlatformOrgDepartments } from "./components/orgDepartmentOptions";
+import {
+	buildDepartmentLabelMap,
+	flattenPlatformOrgDepartments,
+	resolveSelectableDepartmentOptions,
+} from "./components/orgDepartmentOptions";
 
 const runDatasetQuery = vi.fn();
 
@@ -162,20 +166,41 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 	it("flattens non-root active org departments by exact deptCode and formats viewer scope badges", () => {
 		const options = flattenPlatformOrgDepartments([
 			{
-				id: 1,
-				name: "全所根节点",
-				deptCode: "ROOT",
+				id: 1201,
+				name: "S10",
+				deptCode: "1201",
 				isRoot: true,
 				children: [
-					{ id: 2, name: "规划部", deptCode: "D01" },
-					{ id: 3, name: "财务部", deptCode: "D02" },
+					{ id: 1202, name: "财务部", deptCode: "" },
+					{ id: 1204, name: "规划部", deptCode: "1204" },
 					{ id: 4, name: "已停用部门", deptCode: "D99", disabled: true },
 				],
 			},
+			{
+				id: 1651,
+				name: "已停用上级节点但含启用子部门",
+				deptCode: "IT110",
+				isRoot: true,
+				disabled: true,
+				children: [
+					{ id: 1652, name: "S110测试一部", deptCode: "IT11001" },
+				],
+			},
 		]);
-		expect(options.map((o) => o.code)).toEqual(["D01", "D02"]);
+		expect(options.map((o) => o.code)).toEqual(["1202", "1204", "IT11001"]);
 		const labelMap = buildDepartmentLabelMap(options);
-		expect(labelMap.get("D01")).toBe("规划部");
+		expect(labelMap.get("1204")).toBe("规划部");
+
+		// Regression for xiezm (institute admin): grant-capabilities returns ALL_DEPTS + allowedDeptCodes=["*"]
+		const allSelectable = resolveSelectableDepartmentOptions(options, "ALL_DEPTS", ["*"]);
+		expect(allSelectable).toEqual([
+			{ value: "1202", label: "财务部（1202）" },
+			{ value: "1204", label: "规划部（1204）" },
+			{ value: "IT11001", label: "S110测试一部（IT11001）" },
+		]);
+
+		const selfSelectable = resolveSelectableDepartmentOptions(options, "SELF_DEPT", ["1204"]);
+		expect(selfSelectable).toEqual([{ value: "1204", label: "规划部（1204）" }]);
 
 		expect(isDepartmentVariableKey("deptId")).toBe(true);
 		expect(isDepartmentVariableKey("dept_code")).toBe(true);

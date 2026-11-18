@@ -80,13 +80,23 @@ public class ScreenAuthDirectoryResource {
 
         PersonProfile profile = resolveProfile(user);
         String rawDept = firstNonBlank(profile == null ? null : profile.getDeptCode(), user.getDeptCode());
-        OrganizationNode orgNode = resolveOrganization(rawDept);
+        OrganizationNode matchedOrgNode = findOrganizationNode(rawDept);
+        OrganizationNode activeOrgNode = matchedOrgNode != null && activeDepartment(matchedOrgNode)
+            ? matchedOrgNode
+            : null;
 
-        String resolvedDeptCode = orgNode != null ? canonicalOrgCode(orgNode) : rawDept;
+        String resolvedDeptCode;
+        if (activeOrgNode != null) {
+            resolvedDeptCode = canonicalOrgCode(activeOrgNode);
+        } else if (matchedOrgNode != null) {
+            resolvedDeptCode = null;
+        } else {
+            resolvedDeptCode = rawDept;
+        }
         String resolvedDeptName = firstNonBlank(
-            orgNode == null ? null : orgNode.getName(),
-            profile == null ? null : profile.getDeptName(),
-            user.getDeptName()
+            activeOrgNode == null ? null : activeOrgNode.getName(),
+            matchedOrgNode != null ? null : (profile == null ? null : profile.getDeptName()),
+            matchedOrgNode != null ? null : user.getDeptName()
         );
 
         Set<String> mergedRoles = collectRoles(user);
@@ -135,21 +145,18 @@ public class ScreenAuthDirectoryResource {
         return matches.size() == 1 ? matches.getFirst() : null;
     }
 
-    private OrganizationNode resolveOrganization(String rawDept) {
+    private OrganizationNode findOrganizationNode(String rawDept) {
         if (!StringUtils.hasText(rawDept)) {
             return null;
         }
         String code = rawDept.trim();
-        Optional<OrganizationNode> byCode = organizationRepository.findFirstByDeptCodeIgnoreCase(code)
-            .filter(this::activeDepartment);
+        Optional<OrganizationNode> byCode = organizationRepository.findFirstByDeptCodeIgnoreCase(code);
         if (byCode.isPresent()) {
             return byCode.orElseThrow();
         }
         try {
             long numericId = Long.parseLong(code);
-            return organizationRepository.findById(numericId)
-                .filter(this::activeDepartment)
-                .orElse(null);
+            return organizationRepository.findById(numericId).orElse(null);
         } catch (NumberFormatException ignored) {
             return null;
         }
@@ -159,7 +166,15 @@ public class ScreenAuthDirectoryResource {
         return node != null
             && node.getId() != null
             && !node.isRoot()
-            && DirectoryCandidateProjection.availableDepartmentStatus(node.getStatus());
+            && availableDepartmentStatus(node.getStatus());
+    }
+
+    private static boolean availableDepartmentStatus(String status) {
+        if (DirectoryCandidateProjection.availableDepartmentStatus(status)) {
+            return true;
+        }
+        String normalized = status.trim().toUpperCase(Locale.ROOT);
+        return "ACTIVE".equals(normalized) || "ENABLED".equals(normalized) || "TRUE".equals(normalized);
     }
 
     private static String canonicalOrgCode(OrganizationNode node) {

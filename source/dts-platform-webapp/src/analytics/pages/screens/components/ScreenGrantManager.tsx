@@ -14,6 +14,7 @@ import { sanitizeDisplayText } from '../../../utils/displayText';
 import {
 	buildDepartmentLabelMap,
 	flattenPlatformOrgDepartments,
+	resolveSelectableDepartmentOptions,
 	type OrgDepartmentOption,
 } from './orgDepartmentOptions';
 
@@ -90,7 +91,6 @@ function isCurrentGrantUser(user: PlatformUser, currentUser: CurrentUser | null)
 }
 
 function isInstituteFullScopeGrant(row: ScreenAclEntry): boolean {
-	if (row.perm === 'OWNER') return true;
 	if (row.subjectType === 'ROLE') {
 		return INSTITUTE_ROLE_CODES.has(String(row.subjectId || '').trim().toUpperCase());
 	}
@@ -188,13 +188,24 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 
 	useEffect(() => {
 		analyticsApi.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null));
+	}, []);
+
+	useEffect(() => {
+		let cancelled = false;
 		if (typeof analyticsApi.listPlatformOrgs === 'function') {
 			analyticsApi
 				.listPlatformOrgs()
-				.then((nodes) => setOrgDepts(flattenPlatformOrgDepartments(nodes)))
-				.catch(() => setOrgDepts([]));
+				.then((nodes) => {
+					if (!cancelled) setOrgDepts(flattenPlatformOrgDepartments(nodes));
+				})
+				.catch(() => {
+					if (!cancelled) setOrgDepts([]);
+				});
 		}
-	}, []);
+		return () => {
+			cancelled = true;
+		};
+	}, [screenId]);
 
 	// ── Load platform users ──
 	const loadUsers = useCallback(async (keyword: string) => {
@@ -274,17 +285,10 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 		[operatorDeptCode, resolveDeptName],
 	);
 
-	const selectableDeptOptions = useMemo(() => {
-		const allowedSet =
-			Array.isArray(effectiveCapabilities?.allowedDeptCodes) && effectiveCapabilities.allowedDeptCodes.length > 0
-				? new Set(effectiveCapabilities.allowedDeptCodes.map((c) => String(c || '').trim()).filter(Boolean))
-				: null;
-		const filtered = allowedSet ? orgDepts.filter((item) => allowedSet.has(item.code)) : orgDepts;
-		return filtered.map((item) => ({
-			value: item.code,
-			label: item.label,
-		}));
-	}, [effectiveCapabilities?.allowedDeptCodes, orgDepts]);
+	const selectableDeptOptions = useMemo(
+		() => resolveSelectableDepartmentOptions(orgDepts, grantScopeMode, effectiveCapabilities?.allowedDeptCodes),
+		[effectiveCapabilities?.allowedDeptCodes, grantScopeMode, orgDepts],
+	);
 
 	const effectiveExtraDeptCodes = useMemo(() => {
 		if (addPerm !== 'READ') return [] as string[];
@@ -549,12 +553,17 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 		if (isInstituteFullScopeGrant(row)) {
 			return (
 				<span className="inline-flex items-center px-2 py-0.5 rounded bg-brand/10 text-brand text-xs font-medium">
-					全所（按角色/创建者）
+					全所（所级角色）
 				</span>
 			);
 		}
 		const extraCodes = Array.isArray(row.extraDeptCodes) ? row.extraDeptCodes : [];
-		const baseText = row.subjectType === 'ROLE' ? '角色成员本部门' : '本部门';
+		const baseText =
+			row.subjectType === 'ROLE'
+				? '角色成员本部门'
+				: row.perm === 'OWNER'
+					? '本部门（所级角色为全所）'
+					: '本部门';
 		const rowBusy = savingRowId != null && String(savingRowId) === String(row.id);
 		const isEditingThisRow = editingRowId != null && String(editingRowId) === String(row.id);
 		const canAppendSelfDept =
