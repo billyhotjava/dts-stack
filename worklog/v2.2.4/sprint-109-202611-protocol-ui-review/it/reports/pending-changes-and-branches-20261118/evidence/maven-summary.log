@@ -1,0 +1,48 @@
+[INFO] Compiling 1759 source files with javac [debug parameters release 21] to target/classes
+[INFO] Compiling 990 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] Running com.yuzhi.dts.platform.repository.modeling.DbtArtifactExecutionSettingsTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.954 s -- in com.yuzhi.dts.platform.repository.modeling.DbtArtifactExecutionSettingsTest
+[INFO] Running com.yuzhi.dts.platform.repository.modeling.PlanExecutionIsolationPostgresTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.531 s -- in com.yuzhi.dts.platform.repository.modeling.PlanExecutionIsolationPostgresTest
+[INFO] Running com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepositoryTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.095 s -- in com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepositoryTest
+[INFO] Running com.yuzhi.dts.platform.service.etl.DbtWorkspaceBootstrapTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.232 s -- in com.yuzhi.dts.platform.service.etl.DbtWorkspaceBootstrapTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelCheckServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.600 s -- in com.yuzhi.dts.platform.service.modeling.ModelCheckServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateLiquibaseTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.266 s -- in com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateLiquibaseTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest
+[INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.411 s -- in com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelReleaseReviewPolicyTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.699 s -- in com.yuzhi.dts.platform.service.modeling.ModelReleaseReviewPolicyTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSchemaCandidateScopePostgresTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.633 s -- in com.yuzhi.dts.platform.service.modeling.ModelSchemaCandidateScopePostgresTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest
+[INFO] Tests run: 90, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.497 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecDomainCorrectionPostgresTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.704 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecDomainCorrectionPostgresTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelSpecV2FixtureTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.168 s -- in com.yuzhi.dts.platform.service.modeling.ModelSpecV2FixtureTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ModelingBuildReviewRegressionTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.485 s -- in com.yuzhi.dts.platform.service.modeling.ModelingBuildReviewRegressionTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.ReleaseDutyResolverTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.yuzhi.dts.platform.service.modeling.ReleaseDutyResolverTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.S10UnboundIntegratedImportTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.031 s -- in com.yuzhi.dts.platform.service.modeling.S10UnboundIntegratedImportTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.authoring.ModelAuthoringMigrationServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.459 s -- in com.yuzhi.dts.platform.service.modeling.authoring.ModelAuthoringMigrationServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest
+[INFO] Tests run: 43, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.673 s -- in com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.serving.CatalogModelSemanticSyncCommandServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.143 s -- in com.yuzhi.dts.platform.service.modeling.serving.CatalogModelSemanticSyncCommandServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.serving.CatalogModelServingProjectionRepositoryTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in com.yuzhi.dts.platform.service.modeling.serving.CatalogModelServingProjectionRepositoryTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanStageProjectionServiceTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.215 s -- in com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanStageProjectionServiceTest
+[INFO] Running com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 66.37 s -- in com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest
+[INFO] Tests run: 294, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:54 min
+[INFO] Finished at: 2026-11-18T09:54:36+08:00

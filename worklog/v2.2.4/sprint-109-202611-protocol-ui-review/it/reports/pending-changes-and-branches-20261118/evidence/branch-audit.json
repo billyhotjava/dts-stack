@@ -1,0 +1,409 @@
+{
+  "target": "v2.2.4",
+  "targetCommit": "29055f7f7d6e8067ef559c1646c8e6df00acd741",
+  "localBranchCount": 92,
+  "remoteBranchCount": 12,
+  "unmergedDistinctTips": 7,
+  "unmergedRefs": 9,
+  "groups": [
+    {
+      "tip": "b91205bdc661efb255948a21b941aa728b5f06c1",
+      "refs": [
+        "refs/heads/backup/local-b91205bdc"
+      ],
+      "unmergedCommitCount": 1,
+      "nonEquivalentNonMergeCommits": [
+        {
+          "sha": "b91205bdc661efb255948a21b941aa728b5f06c1",
+          "subject": "enhance:sprint109 & 110"
+        }
+      ],
+      "nonEquivalentCount": 1,
+      "assessment": "快照，逐块核对",
+      "reason": "116 个变更文件中，审查时 72 个文件与主线相同，其余已经演进或移除，不能由快照差异直接推断功能遗漏。ModelBuildPlanPreview.tsx 已由主线 1f90957c1 删除，不能作为漏合文件恢复。"
+    },
+    {
+      "tip": "ab1be2eeb1221b60bb320b48bbd4ad78d64929f0",
+      "refs": [
+        "refs/heads/docs/git-relay-dev-flow",
+        "refs/remotes/origin/docs/git-relay-dev-flow"
+      ],
+      "unmergedCommitCount": 1,
+      "nonEquivalentNonMergeCommits": [
+        {
+          "sha": "ab1be2eeb1221b60bb320b48bbd4ad78d64929f0",
+          "subject": "docs: adopt local development with Git relay to 84.99 validation"
+        }
+      ],
+      "nonEquivalentCount": 1,
+      "assessment": "旧流程已替代",
+      "reason": "只修改 AGENTS.md/CLAUDE.md；其中远程跑开发测试、本机主目录只读等要求已由现行本机开发规则替代，不建议再合入。"
+    },
+    {
+      "tip": "ea4a88514a6e8a2c87f91d1d221bded2d0a7f070",
+      "refs": [
+        "refs/heads/feat/s105-f8-t05-test-compile"
+      ],
+      "unmergedCommitCount": 1,
+      "nonEquivalentNonMergeCommits": [
+        {
+          "sha": "ea4a88514a6e8a2c87f91d1d221bded2d0a7f070",
+          "subject": "build(platform): compile every dts-platform test and guard owned exemptions (S105 F8-T05)"
+        }
+      ],
+      "nonEquivalentCount": 1,
+      "assessment": "改进版已在主线",
+      "reason": "主线已有 84cb163c6 改进实现；当前 tests/test_platform_tests_compiled.sh 通过，保留 5 个有明确归属的编译豁免。旧版重复 testExcludes 等内容不应回合。"
+    },
+    {
+      "tip": "d4fdc584285544e7ba617b3c6c83848c2b9053dc",
+      "refs": [
+        "refs/heads/wip/84-99-snapshot-20261116",
+        "refs/remotes/origin/wip/84-99-snapshot-20261116"
+      ],
+      "unmergedCommitCount": 1,
+      "nonEquivalentNonMergeCommits": [
+        {
+          "sha": "d4fdc584285544e7ba617b3c6c83848c2b9053dc",
+          "subject": "wip: snapshot of uncommitted work in 84.99 shared tree (2026-11-16)"
+        }
+      ],
+      "nonEquivalentCount": 1,
+      "assessment": "快照，逐块核对",
+      "reason": "94 个变更文件中，审查时 43 个文件与主线相同，51 个已存在后续差异。包含接入、建模、运维和文档，需逐块核对，不能整体覆盖主线。"
+    },
+    {
+      "tip": "4942c7c4cd9ca0e33f5dfcacaa7e3b8553a862a2",
+      "refs": [
+        "refs/remotes/origin/06patch"
+      ],
+      "unmergedCommitCount": 51,
+      "nonEquivalentNonMergeCommits": [
+        {
+          "sha": "4942c7c4cd9ca0e33f5dfcacaa7e3b8553a862a2",
+          "subject": "fix(permission): require explicit sharing for every screen classification"
+        },
+        {
+          "sha": "d8ff123c64387fb3801433c4459b7a69692a457c",
+          "subject": "test(permission): reproduce unshared public screen exposure"
+        },
+        {
+          "sha": "591f9a9aa2606acff1bb7a7d38b741cd234b1303",
+          "subject": "fix(permission): only admins see every screen in the dashboard guard"
+        },
+        {
+          "sha": "51fecc6951760fa4ca3fe883cc9bd899c2204861",
+          "subject": "fix(workbench): hide screens the viewer can no longer open"
+        },
+        {
+          "sha": "e16ef956965696b8710bd9be801d341c491da318",
+          "subject": "test(06patch): add a 20-channel research fund case for the channel radar"
+        },
+        {
+          "sha": "fc0e3754d699d9423efb618a4944d54360e71099",
+          "subject": "fix(screens): use the database day for equipment delays and risks"
+        },
+        {
+          "sha": "155dfdf61d672f9ede18d513e3edf50e7df39228",
+          "subject": "feat(06patch): add a second research fund screen with the channel record share radar"
+        },
+        {
+          "sha": "286ed1947a63cf2938214551b76e221b7464c29c",
+          "subject": "fix(06patch): fit the equipment gantt toolbar on one row"
+        },
+        {
+          "sha": "218dfd33830defdf8bfb94147b592637133be319",
+          "subject": "fix(06patch): show total and received funds per channel on the finance radar"
+        },
+        {
+          "sha": "a0987fde7bbebf37a02c6985c96f023391f69db9",
+          "subject": "fix(06patch): tighten the finance screens and give the equipment gantt more height"
+        },
+        {
+          "sha": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+          "subject": "chore(06patch): make the 06patch screens the single source for v2.2.3"
+        },
+        {
+          "sha": "9ac339eda93cc49fcfdf97301c5aaaae5aada635",
+          "subject": "feat(06patch): honour the gantt detailHideEmptyInfo setting from v2.2.3"
+        },
+        {
+          "sha": "c546cf96ad4efd1544442705c1855b6728738774",
+          "subject": "docs: record ARM64 deployment and Chrome 95 acceptance for S10DC-199-205"
+        },
+        {
+          "sha": "437f432e08375702278cd3c6ab015d916ae8ba53",
+          "subject": "fix(screens): update equipment and finance boards for S10DC-201-205"
+        },
+        {
+          "sha": "f7042eead18b5074fd58ceccdafee34e12d6d98e",
+          "subject": "fix(06patch): keep shared dbt files when a batch import cleans old files"
+        },
+        {
+          "sha": "0d57d48b8dc636bb64fb04366cddb2194006a3af",
+          "subject": "fix(screens): stop hidden components blocking clicks; gantt rows fold from the left grid (S10DC-190)"
+        },
+        {
+          "sha": "96e065afa42a2dde5c32f9b67ab516dc66495f87",
+          "subject": "feat(eqp06): re-lay the tracking screen and add the contract detail popup (S10DC-190)"
+        },
+        {
+          "sha": "106f3d2baa4ee682eacfac45e95002113db61841",
+          "subject": "feat(eqp06): add the equipment risk ledger and screen from v2.2.3 (S10DC-191)"
+        },
+        {
+          "sha": "d59fc791f1a1324848a8b7b5a451b0d365201865",
+          "subject": "chore(06patch): reseal the finance contract workbook changed in 23e265b92"
+        },
+        {
+          "sha": "6724ffcdb754ae35d2bd157b828679973f16f2ea",
+          "subject": "test(eqp06): deliver the S10DC-190 equipment screen 20261026"
+        },
+        {
+          "sha": "553b732d4876c7676abfca2670b11f967952011b",
+          "subject": "feat(eqp06): port the S10DC-190 gantt and table changes from v2.2.3"
+        },
+        {
+          "sha": "23e265b92122ed4d3c000331904bec4cdc2c9fbe",
+          "subject": "fix(06patch): import the contract workbook without dropping empty cells"
+        },
+        {
+          "sha": "0fe5bb97bddfd99d02afdb43b28b4ab00eac5e9d",
+          "subject": "fix(ui): bundle icons for offline Chrome 95 (S10DC-200)"
+        },
+        {
+          "sha": "15215c58f5040617e98056515d914d1434cc6aa2",
+          "subject": "fix:refact the it dir"
+        },
+        {
+          "sha": "85537e245bf17b131e1aaa8edb6019d5e3f37958",
+          "subject": "fix(06patch): build the finance models on tables made by Excel ingestion"
+        },
+        {
+          "sha": "e84de79959552050a609a6035e14079335dede02",
+          "subject": "fix(06patch): make the finance ODS DDL match ingestion and explain old tables"
+        },
+        {
+          "sha": "6aa1b7bf68d458a8539dd16f132bad8181124a88",
+          "subject": "fix(06patch): overwrite the retired finance YAML when importing the package"
+        },
+        {
+          "sha": "101b05dc9447a41133582efff7265b1725ae94f3",
+          "subject": "feat(06patch): sync the finance delivery with v2.2.3 3548e9cb3"
+        },
+        {
+          "sha": "c017f4f0788186bfa5d8f351950ba5ef0df854d6",
+          "subject": "feat(06patch): deliver the S10DC-195..198 finance screens adapted from v2.2.3"
+        },
+        {
+          "sha": "07562cbd2ca7ed6552d849cc3413ce1b90af6e00",
+          "subject": "fix:remove worklog of v2.x"
+        },
+        {
+          "sha": "abc1b8462e48d449679f2980594de49959d3c975",
+          "subject": "chore(content): consolidate 06patch screen and model test assets"
+        },
+        {
+          "sha": "7cef37d7958861d6925b1920256d5288618dc0fc",
+          "subject": "add ui demo"
+        },
+        {
+          "sha": "1cdd81610d6e301213ad874b7a992fc1199a4804",
+          "subject": "fix(06patch): encode forwarded display names for screen imports"
+        },
+        {
+          "sha": "4186fc464f1ea9b6e0aa6502309bfea5530860c7",
+          "subject": "docs(screens): record 06patch S10DC-189 acceptance evidence"
+        },
+        {
+          "sha": "53c9a75b552917b9f2fc9d8ae2a83e28b43f208d",
+          "subject": "fix(screens): preserve legacy numeric field fallback"
+        },
+        {
+          "sha": "218e9a968e29887beb0608c034fbb322cecc659b",
+          "subject": "fix(screens): align 06patch node completion KPI and data states"
+        },
+        {
+          "sha": "4113df4f0fdac46b6fbb740f355f3c05a125e77e",
+          "subject": "fix(06patch): provision Keycloak realm S10 on a clean install"
+        },
+        {
+          "sha": "113b6facc83a3c8f8f52fd70bbbb1d9b22361ef8",
+          "subject": "fix(06patch): give the equipment detail gantt timeline most of the width"
+        },
+        {
+          "sha": "879a8dbaff25cb95cee316503d6176f9a95e99e3",
+          "subject": "feat(06patch): let the screen editor style the hierarchical gantt"
+        },
+        {
+          "sha": "b0c43cf7b9195bcd340446ccfd9eb8d30b6baa36",
+          "subject": "chore(eqp): consolidate offline delivery into one package"
+        },
+        {
+          "sha": "f8e8a5434e38ff0cd5f5eb7c5d2a9f1fc1944bdf",
+          "subject": "fix(eqp): package offline first install with warning checks"
+        },
+        {
+          "sha": "a8782f08db4e0c54d71f93f6e4d5cd5f25b4f62c",
+          "subject": "fix\"docker ignore"
+        },
+        {
+          "sha": "86b93022c25b85086db2bd08a7ea111f2a117c43",
+          "subject": "fix(eqp): align detail gantt with completion dates"
+        },
+        {
+          "sha": "74b56a45edf44ef17d7f2c3282a64102ab195f2b",
+          "subject": "chore(06patch): remove unused Gantt timeline imports"
+        },
+        {
+          "sha": "b3f50a0649811048b9b033c42b0bd876f25818dc",
+          "subject": "feat(06patch): add equipment tree and Gantt risk legend"
+        },
+        {
+          "sha": "04eeecb6159a82917ef42d3b73f908f8358115b6",
+          "subject": "fix(06patch): enlarge Gantt text and keep columns aligned"
+        },
+        {
+          "sha": "0f16f02f8cd4817e5aab43f13b34964b966c06af",
+          "subject": "fix:new eqp to 06patch"
+        }
+      ],
+      "nonEquivalentCount": 47,
+      "assessment": "独立补丁线，需单独评审",
+      "reason": "远端有 51 个尚不在主线祖先中的提交，其中 47 个非等价非合并补丁，涉及权限、工作台等。该分支属于独立补丁线，不能直接作为 v2.2.4 功能分支整体合并。"
+    },
+    {
+      "tip": "bc5d74e3a8b750ba104fd3e4b185a3ac40fc85c7",
+      "refs": [
+        "refs/remotes/origin/fix/remove-explanatory-text"
+      ],
+      "unmergedCommitCount": 2,
+      "nonEquivalentNonMergeCommits": [
+        {
+          "sha": "bc5d74e3a8b750ba104fd3e4b185a3ac40fc85c7",
+          "subject": "fix(webapp): refine explanatory-copy cleanup after review"
+        },
+        {
+          "sha": "4662b7e09bd424ac904050c06608913ab5707056",
+          "subject": "refactor(webapp): remove explanatory copy from page and section headings"
+        }
+      ],
+      "nonEquivalentCount": 2,
+      "assessment": "页面文案差异，需单独评审",
+      "reason": "2 个非等价提交；涉及 88 个文件（相对共同祖先），其中 23 份当前文件与分支相同、65 份存在后续差异。应按现行页面核对需要保留的文案修改。"
+    },
+    {
+      "tip": "d56332ef000b765409001261438f631f8a1029c9",
+      "refs": [
+        "refs/remotes/origin/release/1107-quality-dim-recovery"
+      ],
+      "unmergedCommitCount": 2,
+      "nonEquivalentNonMergeCommits": [
+        {
+          "sha": "d56332ef000b765409001261438f631f8a1029c9",
+          "subject": "fix(dbt): synchronize reviewed numeric and date helpers for the 1107 runtime"
+        }
+      ],
+      "nonEquivalentCount": 1,
+      "assessment": "修复内容已覆盖",
+      "reason": "c996eabda 已有 patch-id 等价补丁；d56332ef0 修改的 6 个日期/数值宏文件与当前主线完全相同。历史祖先关系未合并，不代表修复代码缺失。"
+    }
+  ],
+  "mergedOrAncestorRefs": [
+    "refs/heads/06patch",
+    "refs/heads/backup/v2.2.4-local-38d2fbf5d",
+    "refs/heads/docs/s106-handover",
+    "refs/heads/feat/dbt-vendored-packages",
+    "refs/heads/feat/gantt-detail-columns",
+    "refs/heads/feat/s106-apply-selection",
+    "refs/heads/feat/s106-asset-key",
+    "refs/heads/feat/s106-async-apply",
+    "refs/heads/feat/s106-authoring-guard",
+    "refs/heads/feat/s106-check-dist",
+    "refs/heads/feat/s106-conventions",
+    "refs/heads/feat/s106-domain-security",
+    "refs/heads/feat/s106-excel",
+    "refs/heads/feat/s106-import-build",
+    "refs/heads/feat/s106-import-limits",
+    "refs/heads/feat/s106-key-mapping",
+    "refs/heads/feat/s106-kit-staleness",
+    "refs/heads/feat/s106-maintained-by",
+    "refs/heads/feat/s106-meta-spec",
+    "refs/heads/feat/s106-offline-check",
+    "refs/heads/feat/s106-offline-kit",
+    "refs/heads/feat/s106-package-staging",
+    "refs/heads/feat/s106-q5-defaults",
+    "refs/heads/feat/s106-reimport-diff",
+    "refs/heads/feat/s106-remaining",
+    "refs/heads/feat/s106-retire",
+    "refs/heads/feat/s106-scale-baseline",
+    "refs/heads/feat/s106-source-mapping-csv",
+    "refs/heads/feat/s106-virtual-list",
+    "refs/heads/feat/s110-inst-admin-access",
+    "refs/heads/feat/s110-open-mdm",
+    "refs/heads/feat/s110-t02-mdm-original",
+    "refs/heads/fix/compose-legacy-regression",
+    "refs/heads/fix/contract-model-checker-lib",
+    "refs/heads/fix/eqp-ods-varchar",
+    "refs/heads/fix/fork-imported-source-pins",
+    "refs/heads/fix/import-published-dimension-pins",
+    "refs/heads/fix/import-source-yaml-artifacts",
+    "refs/heads/fix/read-set-false-positives",
+    "refs/heads/fix/reverse-import-plan-bootstrap",
+    "refs/heads/fix/route-403",
+    "refs/heads/fix/route-403-b",
+    "refs/heads/fix/route-403-c",
+    "refs/heads/fix/s106-readset-parse-timeout",
+    "refs/heads/fix/s106-review",
+    "refs/heads/fix/s10dc-142-screen-sql-sources",
+    "refs/heads/fix/s10dc-152-recordas",
+    "refs/heads/fix/s10dc-158-reimport-idempotency",
+    "refs/heads/fix/s10dc-163",
+    "refs/heads/fix/s10dc-164-165",
+    "refs/heads/fix/s10dc-166",
+    "refs/heads/fix/s10dc-167",
+    "refs/heads/fix/s10dc-168",
+    "refs/heads/fix/s10dc-168-liquibase",
+    "refs/heads/fix/s10dc-169-170",
+    "refs/heads/fix/s10dc-171",
+    "refs/heads/fix/s10dc-172-173",
+    "refs/heads/fix/s10dc-174",
+    "refs/heads/fix/s10dc-175",
+    "refs/heads/fix/s10dc-176",
+    "refs/heads/fix/s10dc-178",
+    "refs/heads/fix/s10dc-179",
+    "refs/heads/fix/s10dc-180",
+    "refs/heads/fix/s110-publication-access-bean",
+    "refs/heads/fix/s110-review",
+    "refs/heads/fix/screen-gantt-light-text",
+    "refs/heads/fix/screen-section-panel",
+    "refs/heads/fix/screen-section-panel-render",
+    "refs/heads/main",
+    "refs/heads/review/s106",
+    "refs/heads/review/s106-null",
+    "refs/heads/test/x86-runtime-permissions",
+    "refs/heads/v2.2.3",
+    "refs/heads/worktree-agent-a067fb91b89a14afa",
+    "refs/heads/worktree-agent-a24a2c86c6b262e1a",
+    "refs/heads/worktree-agent-a3dd5c0f5ba99065a",
+    "refs/heads/worktree-agent-a47ae19d1a370f8a3",
+    "refs/heads/worktree-agent-a5b2ff51d39ed12b6",
+    "refs/heads/worktree-agent-a5cf52c84bcc403f3",
+    "refs/heads/worktree-agent-a6dc491e542436292",
+    "refs/heads/worktree-agent-a825f9e657443eae6",
+    "refs/heads/worktree-agent-a840811a3456ec288",
+    "refs/heads/worktree-agent-a975eabb2ba3cd77d",
+    "refs/heads/worktree-agent-aa7097194f9ea1ff5",
+    "refs/heads/worktree-agent-aab314c40be3306c3",
+    "refs/heads/worktree-agent-ac4462f40905428b1",
+    "refs/heads/worktree-agent-acf5502566ff98271",
+    "refs/remotes/origin/feat/s110-open-mdm",
+    "refs/remotes/origin/fix/s10dc-125-data-mart-save",
+    "refs/remotes/origin/fix/s10dc-51-field-sources",
+    "refs/remotes/origin/main",
+    "refs/remotes/origin/release/1107-quality-recovery",
+    "refs/remotes/origin/v2.2.3"
+  ],
+  "checkedAtUtc": "2026-11-18T02:00:55.858802+00:00",
+  "interpretation": "祖先判定和 patch-id 判定分别记录；非等价提交数不等于缺失功能数。快照和独立补丁线均未自动合并或删除。"
+}

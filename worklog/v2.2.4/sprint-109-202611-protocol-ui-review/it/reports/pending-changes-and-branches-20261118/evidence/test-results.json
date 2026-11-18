@@ -1,0 +1,157 @@
+{
+  "classes": [
+    {
+      "name": "com.yuzhi.dts.platform.repository.modeling.DbtArtifactExecutionSettingsTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.repository.modeling.PlanExecutionIsolationPostgresTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.repository.modeling.PlanOperationalRunRepositoryTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.etl.DbtWorkspaceBootstrapTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelCheckServiceTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateLiquibaseTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+      "tests": "39",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseReviewPolicyTest",
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSchemaCandidateScopePostgresTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+      "tests": "90",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecDomainCorrectionPostgresTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecV2FixtureTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelingBuildReviewRegressionTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ReleaseDutyResolverTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.S10UnboundIntegratedImportTest",
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.authoring.ModelAuthoringMigrationServiceTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftServiceSecurityTest",
+      "tests": "43",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.serving.CatalogModelSemanticSyncCommandServiceTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.serving.CatalogModelServingProjectionRepositoryTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.template.IndustryModelingTemplateInstallerTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanStageProjectionServiceTest",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "totals": {
+    "tests": 294,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

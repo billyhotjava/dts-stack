@@ -1,0 +1,508 @@
+{
+  "summary": {
+    "changed_count": 71,
+    "affected_count": 0,
+    "changed_files": 22,
+    "risk_level": "low"
+  },
+  "changed_symbols": [
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/DbtArtifactExecutionSettingsTest.java:DbtArtifactExecutionSettingsTest",
+      "name": "DbtArtifactExecutionSettingsTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/DbtArtifactExecutionSettingsTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/DbtArtifactExecutionSettingsTest.java:DbtArtifactExecutionSettingsTest.actualOperationalMapperRestoresWholeBundleSettingsForEachSqlNode#0",
+      "name": "actualOperationalMapperRestoresWholeBundleSettingsForEachSqlNode",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/DbtArtifactExecutionSettingsTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionIsolationPostgresTest.java:PlanExecutionIsolationPostgresTest",
+      "name": "PlanExecutionIsolationPostgresTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionIsolationPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionIsolationPostgresTest.java:PlanExecutionIsolationPostgresTest.explicitDeploymentLocksPublishedRevisionAndActivationBeforeRunningAnOlderRevision#0",
+      "name": "explicitDeploymentLocksPublishedRevisionAndActivationBeforeRunningAnOlderRevision",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanExecutionIsolationPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepositoryTest.java:PlanOperationalRunRepositoryTest",
+      "name": "PlanOperationalRunRepositoryTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepositoryTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepositoryTest.java:PlanOperationalRunRepositoryTest.loadScopeOnlySelectsRunnableSqlAndYamlArtifacts#0",
+      "name": "loadScopeOnlySelectsRunnableSqlAndYamlArtifacts",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepositoryTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepositoryTest.java:PlanOperationalRunRepositoryTest.rejectsLegacyReleaseDagBeforeCreatingAnOperationalDispatch#0",
+      "name": "rejectsLegacyReleaseDagBeforeCreatingAnOperationalDispatch",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/PlanOperationalRunRepositoryTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/etl/DbtWorkspaceBootstrapTest.java:DbtWorkspaceBootstrapTest",
+      "name": "DbtWorkspaceBootstrapTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/etl/DbtWorkspaceBootstrapTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/etl/DbtWorkspaceBootstrapTest.java:DbtWorkspaceBootstrapTest.newService#2",
+      "name": "newService",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/etl/DbtWorkspaceBootstrapTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCheckServiceTest.java:ModelCheckServiceTest",
+      "name": "ModelCheckServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCheckServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCheckServiceTest.java:ModelCheckServiceTest.checksTheUpstreamsThePlanWouldBuildAndNamesTheirUnsafeTargets#0",
+      "name": "checksTheUpstreamsThePlanWouldBuildAndNamesTheirUnsafeTargets",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelCheckServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateLiquibaseTest.java:ModelReleaseCandidateLiquibaseTest",
+      "name": "ModelReleaseCandidateLiquibaseTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateLiquibaseTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateLiquibaseTest.java:ModelReleaseCandidateLiquibaseTest.permitsEmptyRollbackButRejectsSilentDataLoss#0",
+      "name": "permitsEmptyRollbackButRejectsSilentDataLoss",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateLiquibaseTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest",
+      "name": "ModelReleaseCandidateServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.atomicallyMarksTheCandidateAndEntriesStaleWhenTheModelRevisionDrifts#0",
+      "name": "atomicallyMarksTheCandidateAndEntriesStaleWhenTheModelRevisionDrifts",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.finalCommitTransitionLeavesTheSingleSpecializedAuditToItsOrchestrator#0",
+      "name": "finalCommitTransitionLeavesTheSingleSpecializedAuditToItsOrchestrator",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.explicitDriftRefreshCannotMarkACurrentCandidateStale#0",
+      "name": "explicitDriftRefreshCannotMarkACurrentCandidateStale",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.anImportResetEndsAPassedTrialOfAnArchivedModelUnderTheCancellationAccessRule#0",
+      "name": "anImportResetEndsAPassedTrialOfAnArchivedModelUnderTheCancellationAccessRule",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.anImportResetCannotEndATrialWhoseModelIsStillCurrent#0",
+      "name": "anImportResetCannotEndATrialWhoseModelIsStillCurrent",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.explicitRematerializationRestartsTheBuiltCandidateWithoutInventingCanonicalDrift#0",
+      "name": "explicitRematerializationRestartsTheBuiltCandidateWithoutInventingCanonicalDrift",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.qualityPassPinsEvidenceInTheAppendOnlySnapshotAndStillReplaysAsCommandResult#0",
+      "name": "qualityPassPinsEvidenceInTheAppendOnlySnapshotAndStillReplaysAsCommandResult",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.backgroundQualityUsesInitiatorThroughRealTransitionService#1",
+      "name": "backgroundQualityUsesInitiatorThroughRealTransitionService",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.retrySnapshotDriftUsesTheOriginalCommandReceiptToTransitionStale#0",
+      "name": "retrySnapshotDriftUsesTheOriginalCommandReceiptToTransitionStale",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.postBuildTransitionBecomesStaleWhenMaterializationSnapshotDrifts#0",
+      "name": "postBuildTransitionBecomesStaleWhenMaterializationSnapshotDrifts",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.readProjectionIncludesMaterializationSnapshotDriftWithoutTakingWriteLocks#0",
+      "name": "readProjectionIncludesMaterializationSnapshotDriftWithoutTakingWriteLocks",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.rejectsAnIllegalTransitionWithoutWritingAnEvent#0",
+      "name": "rejectsAnIllegalTransitionWithoutWritingAnEvent",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.publicationRequestIsTheSingleAtomicLedgerEventForStartingQuality#0",
+      "name": "publicationRequestIsTheSingleAtomicLedgerEventForStartingQuality",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.cancelDoesNotTurnIntoStaleWhenCanonicalScopeHasDrifted#0",
+      "name": "cancelDoesNotTurnIntoStaleWhenCanonicalScopeHasDrifted",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.convergesAConcurrentSamePayloadCommandToTheCommittedReplay#0",
+      "name": "convergesAConcurrentSamePayloadCommandToTheCommittedReplay",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.submitterCannotApproveTheSameCandidate#0",
+      "name": "submitterCannotApproveTheSameCandidate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.submitterCanPublishTheSameCandidateWithoutInventingApprovalEvidence#0",
+      "name": "submitterCanPublishTheSameCandidateWithoutInventingApprovalEvidence",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java:ModelReleaseCandidateServiceTest.submitterCannotRejectTheSameCandidate#0",
+      "name": "submitterCannotRejectTheSameCandidate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseReviewPolicyTest.java:ModelReleaseReviewPolicyTest",
+      "name": "ModelReleaseReviewPolicyTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseReviewPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseReviewPolicyTest.java:ModelReleaseReviewPolicyTest.reviewerCanEnterPublishingAndCompleteItWithoutLosingApprovalAudit#0",
+      "name": "reviewerCanEnterPublishingAndCompleteItWithoutLosingApprovalAudit",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseReviewPolicyTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaCandidateScopePostgresTest.java:ModelSchemaCandidateScopePostgresTest",
+      "name": "ModelSchemaCandidateScopePostgresTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaCandidateScopePostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaCandidateScopePostgresTest.java:ModelSchemaCandidateScopePostgresTest.compiledSchemaPlanDoesNotRequireAnImplementationForLogicalUpstream#0",
+      "name": "compiledSchemaPlanDoesNotRequireAnImplementationForLogicalUpstream",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaCandidateScopePostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaCandidateScopePostgresTest.java:ModelSchemaCandidateScopePostgresTest.previewReturnsBusinessBlockerWithoutPoisoningCallerTransaction#0",
+      "name": "previewReturnsBusinessBlockerWithoutPoisoningCallerTransaction",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSchemaCandidateScopePostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest",
+      "name": "ModelSpecApplicationServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.savedDefinitionAdvancesWithMetadataWhileLiveSourceChecksRemainSeparate#0",
+      "name": "savedDefinitionAdvancesWithMetadataWhileLiveSourceChecksRemainSeparate",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java:ModelSpecApplicationServiceTest.assertDomainCorrection#2",
+      "name": "assertDomainCorrection",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecApplicationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecDomainCorrectionPostgresTest.java:ModelSpecDomainCorrectionPostgresTest",
+      "name": "ModelSpecDomainCorrectionPostgresTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecDomainCorrectionPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecDomainCorrectionPostgresTest.java:ModelSpecDomainCorrectionPostgresTest.persistsCorrectedDomainWithRevisionFenceAndDetectsExecutionEvidence#0",
+      "name": "persistsCorrectedDomainWithRevisionFenceAndDetectsExecutionEvidence",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecDomainCorrectionPostgresTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecV2FixtureTest.java:ModelSpecV2FixtureTest",
+      "name": "ModelSpecV2FixtureTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecV2FixtureTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecV2FixtureTest.java:ModelSpecV2FixtureTest.createSchemaRequiresOnlyCoreScalarsAndKeepsCollectionsStructurallyOptional#0",
+      "name": "createSchemaRequiresOnlyCoreScalarsAndKeepsCollectionsStructurallyOptional",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelSpecV2FixtureTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java:ModelingBuildReviewRegressionTest",
+      "name": "ModelingBuildReviewRegressionTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java:ModelingBuildReviewRegressionTest.includesMissingUpstreamsWithoutSchedulingDataRuns#0",
+      "name": "includesMissingUpstreamsWithoutSchedulingDataRuns",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ReleaseDutyResolverTest.java:ReleaseDutyResolverTest",
+      "name": "ReleaseDutyResolverTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ReleaseDutyResolverTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ReleaseDutyResolverTest.java:ReleaseDutyResolverTest.doesNotPromoteUnrelatedPlatformRoles#0",
+      "name": "doesNotPromoteUnrelatedPlatformRoles",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ReleaseDutyResolverTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ReleaseDutyResolverTest.java:ReleaseDutyResolverTest.departmentLeaderKeepsScopedMaintenanceAndReleaseOperationWithoutReviewDuty#0",
+      "name": "departmentLeaderKeepsScopedMaintenanceAndReleaseOperationWithoutReviewDuty",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ReleaseDutyResolverTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java:S10UnboundIntegratedImportTest",
+      "name": "S10UnboundIntegratedImportTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java:S10UnboundIntegratedImportTest.previewsAndCreatesAll67DraftsWithoutAnyDomainOrMart#1",
+      "name": "previewsAndCreatesAll67DraftsWithoutAnyDomainOrMart",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java:S10UnboundIntegratedImportTest.anUnboundDraftRemainsEditableInsideItsAuthorizedPlan#1",
+      "name": "anUnboundDraftRemainsEditableInsideItsAuthorizedPlan",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java:S10UnboundIntegratedImportTest.completesAnUnboundDimensionOnReimportWithoutBypassingDefinitionVisibility#1",
+      "name": "completesAnUnboundDimensionOnReimportWithoutBypassingDefinitionVisibility",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java:S10UnboundIntegratedImportTest.completesAnUnboundDimensionOnReimportWithoutBypassingDefinitionVisibility.definitionId@210:8",
+      "name": "definitionId",
+      "type": "Variable",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Variable:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java:S10UnboundIntegratedImportTest.completesAnUnboundDimensionOnReimportWithoutBypassingDefinitionVisibility.domainId@210:8",
+      "name": "domainId",
+      "type": "Variable",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/S10UnboundIntegratedImportTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringMigrationServiceTest.java:ModelAuthoringMigrationServiceTest",
+      "name": "ModelAuthoringMigrationServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringMigrationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringMigrationServiceTest.java:ModelAuthoringMigrationServiceTest.springSelectsTheProductionConstructor#0",
+      "name": "springSelectsTheProductionConstructor",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringMigrationServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java:DbtImplementationDraftServiceSecurityTest",
+      "name": "DbtImplementationDraftServiceSecurityTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java:DbtImplementationDraftServiceSecurityTest.visualSaveRecompilesManagedFilesAndPreservesCurrentUnmanagedFiles#0",
+      "name": "visualSaveRecompilesManagedFilesAndPreservesCurrentUnmanagedFiles",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java:DbtImplementationDraftServiceSecurityTest.visualSaveUpgradesUnchangedFrozenCompilerFilesWhenGeneratedContentHasEvolved#0",
+      "name": "visualSaveUpgradesUnchangedFrozenCompilerFilesWhenGeneratedContentHasEvolved",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java:DbtImplementationDraftServiceSecurityTest.visualSaveUpgradesAProvenLegacySchemaAtTheCurrentVersionPath#0",
+      "name": "visualSaveUpgradesAProvenLegacySchemaAtTheCurrentVersionPath",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java:DbtImplementationDraftServiceSecurityTest.visualSaveRejectsAChangedCurrentLegacySchemaDespiteFrozenEvidence#0",
+      "name": "visualSaveRejectsAChangedCurrentLegacySchemaDespiteFrozenEvidence",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java:DbtImplementationDraftServiceSecurityTest.reopeningAuthoringReturnsTheLatestSavedWorkingFiles#0",
+      "name": "reopeningAuthoringReturnsTheLatestSavedWorkingFiles",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/dbtdraft/DbtImplementationDraftServiceSecurityTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelSemanticSyncCommandServiceTest.java:CatalogModelSemanticSyncCommandServiceTest",
+      "name": "CatalogModelSemanticSyncCommandServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelSemanticSyncCommandServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelSemanticSyncCommandServiceTest.java:CatalogModelSemanticSyncCommandServiceTest.fixture#1",
+      "name": "fixture",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelSemanticSyncCommandServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelServingProjectionRepositoryTest.java:CatalogModelServingProjectionRepositoryTest",
+      "name": "CatalogModelServingProjectionRepositoryTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelServingProjectionRepositoryTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelServingProjectionRepositoryTest.java:CatalogModelServingProjectionRepositoryTest.missingCurrentBuildEvidenceCannotChangeExistingServing#0",
+      "name": "missingCurrentBuildEvidenceCannotChangeExistingServing",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/serving/CatalogModelServingProjectionRepositoryTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/template/IndustryModelingTemplateInstallerTest.java:IndustryModelingTemplateInstallerTest",
+      "name": "IndustryModelingTemplateInstallerTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/template/IndustryModelingTemplateInstallerTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Property:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/template/IndustryModelingTemplateInstallerTest.java:IndustryModelingTemplateInstallerTest.modelGovernanceJwtDecoder",
+      "name": "modelGovernanceJwtDecoder",
+      "type": "Property",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/template/IndustryModelingTemplateInstallerTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanStageProjectionServiceTest.java:WarehousePlanStageProjectionServiceTest",
+      "name": "WarehousePlanStageProjectionServiceTest",
+      "type": "Class",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanStageProjectionServiceTest.java",
+      "change_type": "touched"
+    },
+    {
+      "id": "Method:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanStageProjectionServiceTest.java:WarehousePlanStageProjectionServiceTest.canonicalModel#0",
+      "name": "canonicalModel",
+      "type": "Method",
+      "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanStageProjectionServiceTest.java",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": []
+}
