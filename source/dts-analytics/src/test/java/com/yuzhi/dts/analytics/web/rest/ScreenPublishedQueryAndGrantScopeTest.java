@@ -261,4 +261,208 @@ class ScreenPublishedQueryAndGrantScopeTest {
         ResponseEntity<?> hybridResp = resource.run(hybridTamper, req);
         assertThat(hybridResp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
+
+    @Test
+    void publishedScreenQueryCoversLeadDeptFilterDeptAliasedDropdownsAndDerivedSubqueries() throws Exception {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(19L);
+        screen.setArchived(false);
+
+        AnalyticsScreenVersion published = new AnalyticsScreenVersion();
+        published.setScreenId(19L);
+        published.setVersionNo(2);
+        published.setCurrentPublished(true);
+        published.setComponentsJson("""
+            [
+              {
+                "id": "risk-kpi-total",
+                "type": "number-card",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.lead_dept = {{leadDept}}]]",
+                    "parameterBindings": [{"name": "leadDept", "variableKey": "leadDept"}]
+                  }
+                }
+              },
+              {
+                "id": "eqp-filter-unit",
+                "type": "filter-select",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT DISTINCT resp_unit AS label, resp_unit AS value FROM public.biz_ads_eqp_tracking_board WHERE resp_unit IS NOT NULL ORDER BY resp_unit"
+                  }
+                }
+              },
+              {
+                "id": "pat-filter-patentType",
+                "type": "filter-select",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT patent_type_name AS label, patent_type_code AS value FROM public.dim_patent_type WHERE patent_type_code IN (SELECT patent_type_code FROM public.biz_ads_patent_board) ORDER BY type_order"
+                  }
+                }
+              },
+              {
+                "id": "fr-filter-filterYear",
+                "type": "filter-select",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": "{{DATABASE_ID}}",
+                    "query": "SELECT y::text AS label, y::text AS value FROM (SELECT DISTINCT GENERATE_SERIES(EXTRACT(YEAR FROM d.cycle_start_date)::int, EXTRACT(YEAR FROM d.cycle_end_date)::int) AS y FROM public.biz_ads_research_fund_status d WHERE d.cycle_start_date IS NOT NULL AND d.cycle_end_date IS NOT NULL) years ORDER BY y DESC"
+                  }
+                }
+              },
+              {
+                "id": "unscoped-inst-kpi",
+                "type": "number-card",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT COALESCE(SUM(q.new_issue_cnt), 0) AS v FROM biz_ads_quality_kpi_v2 q"
+                  }
+                }
+              }
+            ]
+            """);
+
+        AnalyticsScreenRepository screenRepo = mock(AnalyticsScreenRepository.class);
+        AnalyticsScreenVersionRepository versionRepo = mock(AnalyticsScreenVersionRepository.class);
+        PublicLinkService publicLinkService = mock(PublicLinkService.class);
+        ScreenPermissionService permService = mock(ScreenPermissionService.class);
+        ScreenOwnershipService ownershipService = mock(ScreenOwnershipService.class);
+        NativeQueryTemplateService templateService = new NativeQueryTemplateService();
+        QueryExecutionFacade facade = new QueryExecutionFacade(
+                mock(DatasetQueryService.class),
+                mock(MbqlToSqlService.class),
+                templateService,
+                mock(ScreenComplianceService.class));
+        AnalysisQueryGateway gateway = mock(AnalysisQueryGateway.class);
+
+        when(screenRepo.findById(19L)).thenReturn(Optional.of(screen));
+        when(versionRepo.findFirstByScreenIdAndCurrentPublishedTrue(19L)).thenReturn(Optional.of(published));
+        when(permService.snapshot(any(), any(), any(PlatformContext.class))).thenReturn(PermissionSnapshot.readOnly());
+
+        ScreenDataScope deptsScope = new ScreenDataScope(
+                true,
+                false,
+                "DEPTS",
+                List.of("1202", "2201"),
+                Map.of("1202", "财务部", "2201", "动力室"),
+                "policy-v2",
+                "department_scoped");
+        when(ownershipService.resolveScreenDataScope(any(), any(), any(), any(Boolean.class))).thenReturn(deptsScope);
+
+        QueryExecutionFacade.PreparedQuery[] capturedPrepared = new QueryExecutionFacade.PreparedQuery[1];
+        when(gateway.executePreparedWithPolicy(any(), any(), any(), any(), any(Integer.class), any(), any(Boolean.class)))
+                .thenAnswer(inv -> {
+                    capturedPrepared[0] = inv.getArgument(1);
+                    DatasetQueryService.DatasetResult ds = new DatasetQueryService.DatasetResult(
+                            List.of(List.of(3)), List.of(Map.of("name", "v")), List.of(), "Asia/Shanghai");
+                    AnalysisQueryGateway.AnalysisQueryResult qr = new AnalysisQueryGateway.AnalysisQueryResult(
+                            "q2", List.of(Map.of("name", "v")), List.of(List.of(3)), 1, false, false, 2L, "chk");
+                    return new AnalysisQueryGateway.GatewayExecution(qr, ds);
+                });
+
+        ScreenPublishedQueryService service = new ScreenPublishedQueryService(
+                screenRepo, versionRepo, publicLinkService, permService, ownershipService, templateService, facade, gateway, objectMapper);
+
+        AnalyticsUser viewer = new AnalyticsUser();
+        viewer.setId(23L);
+        viewer.setPlatformUsername("test1");
+        viewer.setActive(true);
+
+        MockHttpServletRequest httpReq = new MockHttpServletRequest("POST", "/api/dataset");
+        httpReq.addHeader("X-DTS-Dept-Code", "1202");
+        httpReq.addHeader("X-DTS-Roles", "ROLE_EMPLOYEE");
+
+        // 1. Screen 19 leadDept optional block is recognized and expanded to IN (?, ?, ?, ?)
+        JsonNode leadDeptReq = objectMapper.readTree("""
+            {
+              "type": "screen-component",
+              "queryContext": {
+                "source": "screen-component",
+                "componentId": "risk-kpi-total",
+                "globalVariables": {"leadDept": ""},
+                "runtimeMeta": {"screenId": 19, "screenMode": "published"}
+              }
+            }
+            """);
+        var leadOutcome = service.execute(viewer, leadDeptReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(leadOutcome.succeeded()).isTrue();
+        assertThat(capturedPrepared[0].sql()).contains("AND b.lead_dept IN (?, ?, ?, ?)");
+        assertThat(capturedPrepared[0].bindings()).containsExactly("1202", "2201", "财务部", "动力室");
+
+        // 2. Screen 17 resp_unit AS label/value dropdown injects WHERE predicate before ORDER BY (no _dts_scoped alias error)
+        JsonNode unitDropdownReq = objectMapper.readTree("""
+            {
+              "type": "screen-component",
+              "queryContext": {
+                "source": "screen-component",
+                "componentId": "eqp-filter-unit",
+                "runtimeMeta": {"screenId": 19, "screenMode": "published"}
+              }
+            }
+            """);
+        var unitOutcome = service.execute(viewer, unitDropdownReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(unitOutcome.succeeded()).isTrue();
+        assertThat(capturedPrepared[0].sql())
+                .contains("WHERE resp_unit IS NOT NULL AND (resp_unit IN (?, ?, ?, ?)) ORDER BY resp_unit")
+                .doesNotContain("_dts_scoped");
+
+        // 3. Screen 53 dim_patent_type dictionary lookup with IN subquery is allowed
+        JsonNode dictReq = objectMapper.readTree("""
+            {
+              "type": "screen-component",
+              "queryContext": {
+                "source": "screen-component",
+                "componentId": "pat-filter-patentType",
+                "runtimeMeta": {"screenId": 19, "screenMode": "published"}
+              }
+            }
+            """);
+        var dictOutcome = service.execute(viewer, dictReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(dictOutcome.succeeded()).isTrue();
+
+        // 4. Screen 48 {{DATABASE_ID}} placeholder + EXTRACT(YEAR FROM ...) inside derived subquery scopes inner base table
+        JsonNode yearReq = objectMapper.readTree("""
+            {
+              "type": "screen-component",
+              "queryContext": {
+                "source": "screen-component",
+                "componentId": "fr-filter-filterYear",
+                "runtimeMeta": {"screenId": 19, "screenMode": "published"}
+              }
+            }
+            """);
+        var yearOutcome = service.execute(viewer, yearReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(yearOutcome.succeeded()).isTrue();
+        assertThat(capturedPrepared[0].databaseId()).isEqualTo(2L);
+        assertThat(capturedPrepared[0].sql())
+                .contains("EXTRACT(YEAR FROM d.cycle_start_date)")
+                .contains("FROM (SELECT * FROM public.biz_ads_research_fund_status WHERE dept_name IN (?, ?, ?, ?)) d");
+
+        // 5. Unscoped summary table without department column fails closed for DEPTS viewer
+        JsonNode unscopedReq = objectMapper.readTree("""
+            {
+              "type": "screen-component",
+              "queryContext": {
+                "source": "screen-component",
+                "componentId": "unscoped-inst-kpi",
+                "runtimeMeta": {"screenId": 19, "screenMode": "published"}
+              }
+            }
+            """);
+        var unscopedOutcome = service.execute(viewer, unscopedReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(unscopedOutcome.succeeded()).isFalse();
+        assertThat(unscopedOutcome.errorStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(unscopedOutcome.errorCode()).isEqualTo("SEC_SCOPE_COLUMN_UNRESOLVED");
+    }
 }

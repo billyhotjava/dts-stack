@@ -41,17 +41,33 @@ public class ScreenPublishedQueryService {
         "deptcode",
         "dept_code",
         "dept",
+        "deptname",
+        "dept_name",
         "department",
         "departmentcode",
         "department_code",
+        "departmentname",
+        "department_name",
+        "filterdept",
+        "filter_dept",
+        "leaddept",
+        "lead_dept",
         "respunit",
         "resp_unit",
         "ownerdept",
         "owner_dept",
+        "ownerdeptcode",
+        "owner_dept_code",
         "orgcode",
         "org_code",
+        "orgname",
+        "org_name",
         "unitcode",
-        "unit_code"
+        "unit_code",
+        "unitname",
+        "unit_name",
+        "researchlab",
+        "research_lab"
     );
 
     private static final Set<String> STRICT_CODE_COLUMNS = Set.of(
@@ -67,32 +83,58 @@ public class ScreenPublishedQueryService {
         "dept_code",
         "dept_id",
         "dept",
+        "dept_name",
         "department",
+        "department_code",
+        "department_name",
+        "lead_dept",
         "resp_unit",
         "owner_dept",
+        "owner_dept_code",
         "org_code",
-        "unit_code"
+        "org_name",
+        "unit_code",
+        "unit_name",
+        "research_lab"
     );
 
-    private static final Map<String, String> KNOWN_TABLE_DEPT_COLUMN = Map.of(
-        "biz_dwd_project_node_v2", "dept",
-        "ods_project_subject_domain_v2", "dept",
-        "biz_dwd_project_node_enriched", "dept"
+    private static final Map<String, String> KNOWN_TABLE_DEPT_COLUMN = Map.ofEntries(
+        Map.entry("biz_dwd_project_node_v2", "dept"),
+        Map.entry("ods_project_subject_domain_v2", "dept"),
+        Map.entry("biz_dwd_project_node_enriched", "dept"),
+        Map.entry("biz_dws_risk_monthly_v2", "dept"),
+        Map.entry("biz_dwd_risk_info_v2", "dept"),
+        Map.entry("biz_dws_quality_monthly_v2", "dept"),
+        Map.entry("biz_dwd_quality_issue_v2", "dept"),
+        Map.entry("biz_ads_eqp_tracking_board", "resp_unit"),
+        Map.entry("biz_dwd_eqp_milestone", "resp_unit"),
+        Map.entry("biz_dwd_eqp_payment", "resp_unit"),
+        Map.entry("biz_ads_eqp_risk_board", "lead_dept"),
+        Map.entry("biz_dws_eqp_risk_monthly", "lead_dept"),
+        Map.entry("biz_ads_patent_board", "department_name"),
+        Map.entry("biz_dws_patent_monthly", "department_name"),
+        Map.entry("biz_dwd_budget", "dept_name"),
+        Map.entry("biz_dwd_budget_v2", "research_lab"),
+        Map.entry("biz_ads_research_fund_status", "dept_name")
     );
 
     private static final Pattern TEMPLATE_TAG =
         Pattern.compile("\\{\\{\\s*([A-Za-z0-9_\\-]+)\\s*\\}\\}|\\$\\{\\s*([A-Za-z0-9_\\-]+)\\s*\\}");
 
-    private static final Pattern FROM_TABLE_ALIAS = Pattern.compile(
-        "(?i)\\bfrom\\s+(?:[A-Za-z_][A-Za-z0-9_]*\\.)?([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(?:as\\s+)?([A-Za-z_][A-Za-z0-9_]*))?"
+    private static final Pattern FROM_OR_JOIN_TABLE_ALIAS = Pattern.compile(
+        "(?i)\\b(from|join)\\s+((?:[A-Za-z_][A-Za-z0-9_]*\\.)?([A-Za-z_][A-Za-z0-9_]*))(?:\\s+(?:as\\s+)?([A-Za-z_][A-Za-z0-9_]*))?"
+    );
+
+    private static final Pattern CTE_DEFINITION = Pattern.compile(
+        "(?i)(?:\\bwith(?:\\s+recursive)?|,)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s+as\\s*\\("
     );
 
     private static final Set<String> SQL_CLAUSE_KEYWORDS = Set.of(
-        "where", "group", "order", "having", "limit", "offset", "join", "left", "right", "inner", "full", "cross", "union"
+        "where", "group", "order", "having", "limit", "offset", "join", "left", "right", "inner", "full", "cross", "union", "on", "using", "natural", "lateral"
     );
 
     private static final Pattern QUALIFIED_DEPT_REF = Pattern.compile(
-        "(?i)\\b([A-Za-z_][A-Za-z0-9_]*)\\.(dept_code|dept_id|dept|department|resp_unit|owner_dept|org_code|unit_code)\\b"
+        "(?i)\\b([A-Za-z_][A-Za-z0-9_]*)\\.(dept_code|dept_id|dept_name|dept|department_code|department_name|department|lead_dept|resp_unit|owner_dept_code|owner_dept|org_code|org_name|unit_code|unit_name|research_lab)\\b"
     );
 
     private final AnalyticsScreenRepository screenRepository;
@@ -326,7 +368,7 @@ public class ScreenPublishedQueryService {
                 PublishedQueryOutcome.error(HttpStatus.BAD_REQUEST, "REQ_INVALID_ARGUMENT", "Component sqlConfig missing")
             );
         }
-        long databaseId = sqlConfig.path("databaseId").asLong(sqlConfig.path("connectionId").asLong(0));
+        long databaseId = resolvePublishedDatabaseId(sqlConfig, publishedVersion);
         String sqlTemplate = firstText(sqlConfig.path("query").asText(null));
         if (databaseId <= 0 || sqlTemplate == null) {
             return PreparedComponentSql.rejected(
@@ -423,64 +465,72 @@ public class ScreenPublishedQueryService {
         String sql = stripTrailingSemicolon(base.sql());
         String lowerSql = sql.toLowerCase(Locale.ROOT);
         if (!lowerSql.contains(" from ")) {
-            // Table-less constant / clock query (e.g. SELECT CURRENT_DATE)
+            // Table-less constant / clock query (e.g. SELECT CURRENT_DATE or UNION ALL static options)
             return PreparedComponentSql.ready(base);
         }
+        Set<String> cteNames = collectCteNames(sql);
         String scopeExempt = firstText(dataSource.path("scopeExempt").asText(null));
-        if ("DICTIONARY".equalsIgnoreCase(scopeExempt) && isDictionaryOnlySql(lowerSql)) {
+        if (isTopLevelDictionaryTableOnly(sql, cteNames)
+            || ("DICTIONARY".equalsIgnoreCase(scopeExempt) && isDictionaryOnlySql(sql, cteNames))) {
             return PreparedComponentSql.ready(base);
         }
 
-        DetectedDeptColumn deptColumn = detectDeptColumn(sql, dataSource);
-        if (deptColumn == null) {
-            return PreparedComponentSql.rejected(
-                PublishedQueryOutcome.error(
-                    HttpStatus.FORBIDDEN,
-                    "SEC_SCOPE_COLUMN_UNRESOLVED",
-                    "组件查询未声明部门范围字段，已拒绝跨部门读取"
-                )
-            );
-        }
-
-        List<String> effectiveValues = scope.narrowToRequestedDept(requestedDept, deptColumn.strictCodeOnly());
-        if (effectiveValues.isEmpty()) {
-            return PreparedComponentSql.rejected(
-                PublishedQueryOutcome.error(
-                    HttpStatus.FORBIDDEN,
-                    "SEC_DEPT_OUT_OF_SCOPE",
-                    "所选部门不在当前账号允许查看的部门范围内"
-                )
-            );
-        }
-
-        String placeholders = String.join(", ", java.util.Collections.nCopies(effectiveValues.size(), "?"));
-        String scopedSql;
-        List<Object> combinedBindings = new ArrayList<>();
-        if (deptColumn.injectInWhere()) {
-            ScopedInjection injection = injectTopLevelWherePredicate(
-                sql,
-                base.bindings(),
-                deptColumn.expression() + " IN (" + placeholders + ")",
-                effectiveValues
-            );
-            scopedSql = injection.sql();
-            combinedBindings.addAll(injection.bindings());
-        } else {
-            scopedSql = "SELECT * FROM (" + sql + ") _dts_scoped WHERE _dts_scoped." + deptColumn.expression() + " IN (" + placeholders + ")";
-            if (base.bindings() != null) {
-                combinedBindings.addAll(base.bindings());
+        DetectedDeptColumn deptColumn = detectDeptColumn(sql, dataSource, cteNames);
+        if (deptColumn != null) {
+            List<String> effectiveValues = scope.narrowToRequestedDept(requestedDept, deptColumn.strictCodeOnly());
+            if (effectiveValues.isEmpty()) {
+                return PreparedComponentSql.rejected(
+                    PublishedQueryOutcome.error(
+                        HttpStatus.FORBIDDEN,
+                        "SEC_DEPT_OUT_OF_SCOPE",
+                        "所选部门不在当前账号允许查看的部门范围内"
+                    )
+                );
             }
-            combinedBindings.addAll(effectiveValues);
+
+            String placeholders = String.join(", ", java.util.Collections.nCopies(effectiveValues.size(), "?"));
+            String scopedSql;
+            List<Object> combinedBindings = new ArrayList<>();
+            if (deptColumn.injectInWhere()) {
+                ScopedInjection injection = injectTopLevelWherePredicate(
+                    sql,
+                    base.bindings(),
+                    deptColumn.expression() + " IN (" + placeholders + ")",
+                    effectiveValues
+                );
+                scopedSql = injection.sql();
+                combinedBindings.addAll(injection.bindings());
+            } else {
+                scopedSql = "SELECT * FROM (" + sql + ") _dts_scoped WHERE _dts_scoped." + deptColumn.expression() + " IN (" + placeholders + ")";
+                if (base.bindings() != null) {
+                    combinedBindings.addAll(base.bindings());
+                }
+                combinedBindings.addAll(effectiveValues);
+            }
+
+            return PreparedComponentSql.ready(new QueryExecutionFacade.PreparedQuery(
+                base.databaseId(),
+                "native",
+                scopedSql,
+                List.copyOf(combinedBindings),
+                null,
+                base.constraints()
+            ));
         }
 
-        return PreparedComponentSql.ready(new QueryExecutionFacade.PreparedQuery(
-            base.databaseId(),
-            "native",
-            scopedSql,
-            List.copyOf(combinedBindings),
-            null,
-            base.constraints()
-        ));
+        PreparedComponentSql subqueryScoped =
+            tryRewriteKnownBaseTablesInSubqueries(base, sql, scope, requestedDept, cteNames);
+        if (subqueryScoped != null) {
+            return subqueryScoped;
+        }
+
+        return PreparedComponentSql.rejected(
+            PublishedQueryOutcome.error(
+                HttpStatus.FORBIDDEN,
+                "SEC_SCOPE_COLUMN_UNRESOLVED",
+                "组件查询未声明部门范围字段，已拒绝跨部门读取"
+            )
+        );
     }
 
     private ScopedInjection injectTopLevelWherePredicate(
@@ -519,6 +569,120 @@ public class ScreenPublishedQueryService {
         return Pattern.compile("\\bwhere\\b").matcher(lower).find();
     }
 
+    private static boolean hasTopLevelUnion(String topLevelMasked) {
+        return Pattern.compile("\\bunion\\b").matcher(topLevelMasked).find();
+    }
+
+    private static boolean hasTopLevelDerivedFrom(String sql) {
+        String quotesMasked = maskQuotesOnly(sql);
+        int depth = 0;
+        for (int i = 0; i < quotesMasked.length(); i++) {
+            char ch = quotesMasked.charAt(i);
+            if (ch == '(') {
+                depth++;
+            } else if (ch == ')') {
+                depth = Math.max(0, depth - 1);
+            } else if (depth == 0 && (ch == 'f' || ch == 'F') && i + 4 <= quotesMasked.length()) {
+                boolean prevBoundary = i == 0 || !Character.isLetterOrDigit(quotesMasked.charAt(i - 1)) && quotesMasked.charAt(i - 1) != '_';
+                String word = quotesMasked.substring(i, i + 4);
+                boolean nextBoundary = i + 4 == quotesMasked.length()
+                    || (!Character.isLetterOrDigit(quotesMasked.charAt(i + 4)) && quotesMasked.charAt(i + 4) != '_');
+                if (prevBoundary && nextBoundary && "from".equalsIgnoreCase(word)) {
+                    int j = i + 4;
+                    while (j < quotesMasked.length() && Character.isWhitespace(quotesMasked.charAt(j))) {
+                        j++;
+                    }
+                    if (j < quotesMasked.length() && quotesMasked.charAt(j) == '(') {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String maskQuotesOnly(String sql) {
+        StringBuilder out = new StringBuilder(sql.length());
+        boolean singleQuote = false;
+        boolean doubleQuote = false;
+        for (int i = 0; i < sql.length(); i++) {
+            char ch = sql.charAt(i);
+            if (singleQuote) {
+                if (ch == '\'' && (i + 1 >= sql.length() || sql.charAt(i + 1) != '\'')) {
+                    singleQuote = false;
+                } else if (ch == '\'') {
+                    out.append(' ');
+                    i++;
+                }
+                out.append(' ');
+                continue;
+            }
+            if (doubleQuote) {
+                if (ch == '"') {
+                    doubleQuote = false;
+                }
+                out.append(' ');
+                continue;
+            }
+            if (ch == '\'') {
+                singleQuote = true;
+                out.append(' ');
+            } else if (ch == '"') {
+                doubleQuote = true;
+                out.append(' ');
+            } else {
+                out.append(ch);
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Masks string/identifier quotes AND non-query parenthesized expressions (such as
+     * {@code EXTRACT(YEAR FROM d.col)} or {@code TRIM(BOTH ' ' FROM x)}), while keeping
+     * subquery blocks {@code (SELECT ...)} / {@code (WITH ...)} intact for table scanning.
+     */
+    private static String maskQuotesAndScalarParens(String sql) {
+        String quotesMasked = maskQuotesOnly(sql);
+        StringBuilder out = new StringBuilder(quotesMasked);
+        java.util.ArrayDeque<Boolean> parenIsSubquery = new java.util.ArrayDeque<>();
+        int scalarDepth = 0;
+        for (int i = 0; i < out.length(); i++) {
+            char ch = out.charAt(i);
+            if (ch == '(') {
+                boolean isSubquery = scalarDepth == 0 && startsWithSelectOrWith(out, i + 1);
+                parenIsSubquery.push(isSubquery);
+                if (!isSubquery) {
+                    scalarDepth++;
+                    out.setCharAt(i, ' ');
+                }
+            } else if (ch == ')') {
+                boolean wasSubquery = parenIsSubquery.isEmpty() || parenIsSubquery.pop();
+                if (!wasSubquery) {
+                    scalarDepth = Math.max(0, scalarDepth - 1);
+                    out.setCharAt(i, ' ');
+                }
+            } else if (scalarDepth > 0) {
+                out.setCharAt(i, ' ');
+            }
+        }
+        return out.toString();
+    }
+
+    private static boolean startsWithSelectOrWith(CharSequence text, int startIdx) {
+        int i = startIdx;
+        while (i < text.length() && (Character.isWhitespace(text.charAt(i)) || text.charAt(i) == '(')) {
+            i++;
+        }
+        if (i + 6 <= text.length() && "select".equalsIgnoreCase(text.subSequence(i, i + 6).toString())) {
+            return i + 6 == text.length() || !Character.isLetterOrDigit(text.charAt(i + 6)) && text.charAt(i + 6) != '_';
+        }
+        if (i + 4 <= text.length() && "with".equalsIgnoreCase(text.subSequence(i, i + 4).toString())) {
+            return i + 4 == text.length() || !Character.isLetterOrDigit(text.charAt(i + 4)) && text.charAt(i + 4) != '_';
+        }
+        return false;
+    }
+
     private static String maskQuotesAndParens(String sql) {
         StringBuilder out = new StringBuilder(sql.length());
         int depth = 0;
@@ -530,6 +694,7 @@ public class ScreenPublishedQueryService {
                 if (ch == '\'' && (i + 1 >= sql.length() || sql.charAt(i + 1) != '\'')) {
                     singleQuote = false;
                 } else if (ch == '\'') {
+                    out.append(' ');
                     i++;
                 }
                 out.append(' ');
@@ -594,55 +759,279 @@ public class ScreenPublishedQueryService {
         return count;
     }
 
-    private DetectedDeptColumn detectDeptColumn(String sql, JsonNode dataSource) {
+    private static Set<String> collectCteNames(String sql) {
+        Set<String> out = new LinkedHashSet<>();
+        Matcher m = CTE_DEFINITION.matcher(maskQuotesOnly(sql));
+        while (m.find()) {
+            String cte = firstText(m.group(1));
+            if (cte != null) {
+                out.add(cte.toLowerCase(Locale.ROOT));
+            }
+        }
+        return out;
+    }
+
+    private static boolean isPrecededByDistinct(String text, int keywordStart) {
+        int end = keywordStart;
+        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) {
+            end--;
+        }
+        int start = end;
+        while (start > 0 && (Character.isLetterOrDigit(text.charAt(start - 1)) || text.charAt(start - 1) == '_')) {
+            start--;
+        }
+        return end > start && "distinct".equalsIgnoreCase(text.substring(start, end));
+    }
+
+    private DetectedDeptColumn detectDeptColumn(String sql, JsonNode dataSource, Set<String> cteNames) {
+        String topLevelMasked = maskQuotesAndParens(sql);
+        boolean topUnion = hasTopLevelUnion(topLevelMasked);
+        boolean topDerived = hasTopLevelDerivedFrom(sql);
+
         String explicitField = firstText(dataSource.path("securityField").asText(null));
         if (explicitField != null && explicitField.matches("[A-Za-z_][A-Za-z0-9_.]*")) {
             String bare = explicitField.contains(".")
                 ? explicitField.substring(explicitField.lastIndexOf('.') + 1)
                 : explicitField;
-            return new DetectedDeptColumn(explicitField, STRICT_CODE_COLUMNS.contains(bare.toLowerCase(Locale.ROOT)), true);
+            return new DetectedDeptColumn(
+                explicitField,
+                STRICT_CODE_COLUMNS.contains(bare.toLowerCase(Locale.ROOT)),
+                !topUnion && !topDerived
+            );
         }
 
-        Matcher qualified = QUALIFIED_DEPT_REF.matcher(sql);
-        if (qualified.find()) {
-            String alias = qualified.group(1);
-            String col = qualified.group(2);
-            return new DetectedDeptColumn(alias + "." + col, STRICT_CODE_COLUMNS.contains(col.toLowerCase(Locale.ROOT)), true);
+        if (topUnion || topDerived) {
+            return null;
         }
 
-        Matcher tableMatcher = FROM_TABLE_ALIAS.matcher(sql);
+        boolean topReferencesCte = false;
+        Matcher tableMatcher = FROM_OR_JOIN_TABLE_ALIAS.matcher(topLevelMasked);
         while (tableMatcher.find()) {
-            String table = tableMatcher.group(1).toLowerCase(Locale.ROOT);
-            String alias = tableMatcher.group(2);
-            if (alias != null && SQL_CLAUSE_KEYWORDS.contains(alias.toLowerCase(Locale.ROOT))) {
-                alias = null;
+            if (isPrecededByDistinct(topLevelMasked, tableMatcher.start())) {
+                continue;
+            }
+            String table = tableMatcher.group(3).toLowerCase(Locale.ROOT);
+            if (cteNames.contains(table)) {
+                topReferencesCte = true;
+                continue;
+            }
+            String origAlias = tableMatcher.group(4) == null
+                ? null
+                : sql.substring(tableMatcher.start(4), tableMatcher.end(4));
+            if (origAlias != null && SQL_CLAUSE_KEYWORDS.contains(origAlias.toLowerCase(Locale.ROOT))) {
+                origAlias = null;
             }
             String knownCol = KNOWN_TABLE_DEPT_COLUMN.get(table);
             if (knownCol != null) {
-                String expr = (alias != null && !alias.isBlank()) ? alias + "." + knownCol : knownCol;
+                String expr = (origAlias != null && !origAlias.isBlank()) ? origAlias + "." + knownCol : knownCol;
                 return new DetectedDeptColumn(expr, STRICT_CODE_COLUMNS.contains(knownCol), true);
             }
         }
 
+        if (topReferencesCte) {
+            return null;
+        }
+
+        Matcher qualified = QUALIFIED_DEPT_REF.matcher(topLevelMasked);
+        if (qualified.find()) {
+            String origAlias = sql.substring(qualified.start(1), qualified.end(1));
+            String origCol = sql.substring(qualified.start(2), qualified.end(2));
+            return new DetectedDeptColumn(
+                origAlias + "." + origCol,
+                STRICT_CODE_COLUMNS.contains(origCol.toLowerCase(Locale.ROOT)),
+                true
+            );
+        }
+
         for (String col : KNOWN_DEPT_COLUMNS) {
-            if (Pattern.compile("(?i)\\b" + Pattern.quote(col) + "\\b").matcher(sql).find()) {
-                return new DetectedDeptColumn(col, STRICT_CODE_COLUMNS.contains(col), false);
+            if (Pattern.compile("(?i)\\b" + Pattern.quote(col) + "\\b").matcher(topLevelMasked).find()) {
+                return new DetectedDeptColumn(col, STRICT_CODE_COLUMNS.contains(col), true);
             }
         }
         return null;
     }
 
-    private static boolean isDictionaryOnlySql(String lowerSql) {
-        Matcher m = FROM_TABLE_ALIAS.matcher(lowerSql);
+    private PreparedComponentSql tryRewriteKnownBaseTablesInSubqueries(
+        QueryExecutionFacade.PreparedQuery base,
+        String sql,
+        ScreenDataScope scope,
+        String requestedDept,
+        Set<String> cteNames
+    ) {
+        String scanText = maskQuotesAndScalarParens(sql);
+        Matcher m = FROM_OR_JOIN_TABLE_ALIAS.matcher(scanText);
+        record TableMatch(int start, int end, String keyword, String fullTable, String bareTable, String alias, String deptCol) {}
+        List<TableMatch> matches = new ArrayList<>();
+        while (m.find()) {
+            if (isPrecededByDistinct(scanText, m.start())) {
+                continue;
+            }
+            String bareLower = m.group(3).toLowerCase(Locale.ROOT);
+            if (cteNames.contains(bareLower) || isDictionaryTableName(bareLower)) {
+                continue;
+            }
+            String deptCol = KNOWN_TABLE_DEPT_COLUMN.get(bareLower);
+            if (deptCol == null) {
+                // Unknown physical table without declared department column: fail closed
+                return null;
+            }
+            String keyword = sql.substring(m.start(1), m.end(1));
+            String fullTable = sql.substring(m.start(2), m.end(2));
+            String bareOrig = sql.substring(m.start(3), m.end(3));
+            String rawAlias = m.group(4) == null ? null : sql.substring(m.start(4), m.end(4));
+            int matchEnd = m.end();
+            if (rawAlias != null && SQL_CLAUSE_KEYWORDS.contains(rawAlias.toLowerCase(Locale.ROOT))) {
+                matchEnd = m.end(2);
+                rawAlias = null;
+            }
+            matches.add(new TableMatch(m.start(), matchEnd, keyword, fullTable, bareOrig, rawAlias, deptCol));
+        }
+        if (matches.isEmpty()) {
+            return null;
+        }
+
+        List<Object> safeExisting = base.bindings() == null ? List.of() : base.bindings();
+        List<Object> mergedBindings = new ArrayList<>();
+        StringBuilder rewritten = new StringBuilder(sql.length() + matches.size() * 64);
+        int cursor = 0;
+        int bindingCursor = 0;
+
+        for (TableMatch tm : matches) {
+            String segment = sql.substring(cursor, tm.start());
+            int segPlaceholders = countPlaceholdersOutsideQuotes(segment);
+            int nextBindingCursor = Math.min(bindingCursor + segPlaceholders, safeExisting.size());
+            mergedBindings.addAll(safeExisting.subList(bindingCursor, nextBindingCursor));
+            bindingCursor = nextBindingCursor;
+
+            boolean strictCodeOnly = STRICT_CODE_COLUMNS.contains(tm.deptCol().toLowerCase(Locale.ROOT));
+            List<String> effectiveValues = scope.narrowToRequestedDept(requestedDept, strictCodeOnly);
+            if (effectiveValues.isEmpty()) {
+                return PreparedComponentSql.rejected(
+                    PublishedQueryOutcome.error(
+                        HttpStatus.FORBIDDEN,
+                        "SEC_DEPT_OUT_OF_SCOPE",
+                        "所选部门不在当前账号允许查看的部门范围内"
+                    )
+                );
+            }
+            String placeholders = String.join(", ", java.util.Collections.nCopies(effectiveValues.size(), "?"));
+            String effectiveAlias = (tm.alias() != null && !tm.alias().isBlank()) ? tm.alias() : tm.bareTable();
+
+            rewritten.append(segment)
+                .append(tm.keyword())
+                .append(" (SELECT * FROM ")
+                .append(tm.fullTable())
+                .append(" WHERE ")
+                .append(tm.deptCol())
+                .append(" IN (")
+                .append(placeholders)
+                .append(")) ")
+                .append(effectiveAlias);
+            mergedBindings.addAll(effectiveValues);
+            cursor = tm.end();
+        }
+
+        rewritten.append(sql.substring(cursor));
+        if (bindingCursor < safeExisting.size()) {
+            mergedBindings.addAll(safeExisting.subList(bindingCursor, safeExisting.size()));
+        }
+
+        return PreparedComponentSql.ready(new QueryExecutionFacade.PreparedQuery(
+            base.databaseId(),
+            "native",
+            rewritten.toString(),
+            List.copyOf(mergedBindings),
+            null,
+            base.constraints()
+        ));
+    }
+
+    private static boolean isTopLevelDictionaryTableOnly(String sql, Set<String> cteNames) {
+        if (hasTopLevelDerivedFrom(sql)) {
+            return false;
+        }
+        String topLevelMasked = maskQuotesAndParens(sql);
+        if (hasTopLevelUnion(topLevelMasked)) {
+            return false;
+        }
+        Matcher m = FROM_OR_JOIN_TABLE_ALIAS.matcher(topLevelMasked);
         boolean found = false;
         while (m.find()) {
-            found = true;
-            String table = m.group(1).toLowerCase(Locale.ROOT);
-            if (!(table.startsWith("dim_") || table.startsWith("std_") || table.startsWith("dict_"))) {
+            if (isPrecededByDistinct(topLevelMasked, m.start())) {
+                continue;
+            }
+            String table = m.group(3).toLowerCase(Locale.ROOT);
+            if (cteNames.contains(table) || !isDictionaryTableName(table)) {
                 return false;
             }
+            found = true;
         }
         return found;
+    }
+
+    private static boolean isDictionaryOnlySql(String sql, Set<String> cteNames) {
+        String scanText = maskQuotesAndScalarParens(sql);
+        Matcher m = FROM_OR_JOIN_TABLE_ALIAS.matcher(scanText);
+        boolean found = false;
+        while (m.find()) {
+            if (isPrecededByDistinct(scanText, m.start())) {
+                continue;
+            }
+            String table = m.group(3).toLowerCase(Locale.ROOT);
+            if (cteNames.contains(table)) {
+                continue;
+            }
+            if (!isDictionaryTableName(table)) {
+                return false;
+            }
+            found = true;
+        }
+        return found;
+    }
+
+    private static boolean isDictionaryTableName(String lowerTable) {
+        return lowerTable.startsWith("dim_") || lowerTable.startsWith("std_") || lowerTable.startsWith("dict_");
+    }
+
+    private long resolvePublishedDatabaseId(JsonNode sqlConfig, AnalyticsScreenVersion publishedVersion) {
+        long direct = sqlConfig.path("databaseId").asLong(sqlConfig.path("connectionId").asLong(0));
+        if (direct > 0) {
+            return direct;
+        }
+        String rawDb = firstText(sqlConfig.path("databaseId").asText(null), sqlConfig.path("connectionId").asText(null));
+        if (rawDb == null || !rawDb.toUpperCase(Locale.ROOT).contains("DATABASE_ID") || publishedVersion == null) {
+            return 0;
+        }
+        Set<Long> siblingDbIds = new LinkedHashSet<>();
+        collectComponentDatabaseIds(publishedVersion.getComponentsJson(), siblingDbIds);
+        if (siblingDbIds.size() == 1) {
+            return siblingDbIds.iterator().next();
+        }
+        return 0;
+    }
+
+    private void collectComponentDatabaseIds(String componentsJson, Set<Long> out) {
+        if (componentsJson == null || componentsJson.isBlank()) {
+            return;
+        }
+        try {
+            JsonNode arr = objectMapper.readTree(componentsJson);
+            if (arr != null && arr.isArray()) {
+                for (JsonNode item : arr) {
+                    JsonNode ds = item == null ? null : item.get("dataSource");
+                    JsonNode sc = ds != null && ds.has("sqlConfig") ? ds.get("sqlConfig")
+                        : (ds != null ? ds.get("databaseConfig") : null);
+                    if (sc != null && sc.isObject()) {
+                        long id = sc.path("databaseId").asLong(sc.path("connectionId").asLong(0));
+                        if (id > 0) {
+                            out.add(id);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // ignore malformed JSON
+        }
     }
 
     private static Set<String> detectDepartmentTags(Set<String> templateTags, JsonNode parameterBindings) {

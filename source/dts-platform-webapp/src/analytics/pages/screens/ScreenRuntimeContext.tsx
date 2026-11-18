@@ -10,22 +10,38 @@ const DEPT_VARIABLE_KEYS = new Set([
     'deptcode',
     'dept_code',
     'dept',
+    'deptname',
+    'dept_name',
     'department',
     'departmentcode',
     'department_code',
+    'departmentname',
+    'department_name',
+    'filterdept',
+    'filter_dept',
+    'leaddept',
+    'lead_dept',
     'respunit',
     'resp_unit',
     'ownerdept',
     'owner_dept',
+    'ownerdeptcode',
+    'owner_dept_code',
     'orgcode',
     'org_code',
+    'orgname',
+    'org_name',
     'unitcode',
     'unit_code',
+    'unitname',
+    'unit_name',
+    'researchlab',
+    'research_lab',
 ]);
 
 export function isDepartmentVariableKey(key?: string | null): boolean {
     if (!key) return false;
-    return DEPT_VARIABLE_KEYS.has(String(key).trim().toLowerCase());
+    return DEPT_VARIABLE_KEYS.has(String(key).trim().toLowerCase().replace(/-/g, '_'));
 }
 
 export function formatViewerScopeBadgeText(viewerScope?: ScreenViewerScope | null): string | null {

@@ -204,6 +204,10 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 
 		expect(isDepartmentVariableKey("deptId")).toBe(true);
 		expect(isDepartmentVariableKey("dept_code")).toBe(true);
+		expect(isDepartmentVariableKey("leadDept")).toBe(true);
+		expect(isDepartmentVariableKey("filterDept")).toBe(true);
+		expect(isDepartmentVariableKey("respUnit")).toBe(true);
+		expect(isDepartmentVariableKey("department_name")).toBe(true);
 		expect(isDepartmentVariableKey("majorProjectId")).toBe(false);
 
 		expect(formatViewerScopeBadgeText({ scope: "ALL", deptCodes: [], deptLabels: {} })).toBe("数据范围：全所");
