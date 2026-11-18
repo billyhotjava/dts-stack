@@ -85,6 +85,12 @@ class ModelIngestionTargetPostgresIT {
             create table modeling_ods_generation_fence (tenant_id text,model_spec_id uuid,execution_target_key text,
               suspended boolean,invalidated_before timestamptz)
             """);
+        jdbc.execute("""
+            create table modeling_model_implementation (tenant_id text, id uuid, model_spec_id uuid, status text,
+                model_revision int, model_checksum text, implementation_revision int, current_implementation_checksum text)
+            """);
+        jdbc.update("insert into modeling_model_implementation values (?,?,?,'ACTIVE',1,?,1,?)",
+            TENANT, implementationId, modelId, MODEL, IMPLEMENTATION);
         candidates = new ModelReleaseCandidateRepository(jdbc);
         evidence = new CandidatePublicationEvidenceRepository(jdbc, new ObjectMapper());
         var models = mock(ModelSpecApplicationService.class);
@@ -182,6 +188,35 @@ class ModelIngestionTargetPostgresIT {
         addEntry(structureCandidate, UUID.randomUUID(), "STRUCTURE_READY");
         assertThat(service.resolveForUser(TENANT, "writer", modelId, "dev").candidateId()).isEqualTo(structureCandidate);
         assertThatThrownBy(() -> evidence.requireCurrent(candidates.find(TENANT, structureCandidate).orElseThrow(), false))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                failure -> assertThat(failure.code()).isEqualTo("MODEL_RELEASE_CURRENT_PHYSICAL_OBSERVATION_REQUIRED"));
+    }
+
+    @Test
+    void registrationCanResolveOneVerifiedViewAndRejectsAnUnverifiedResult() {
+        addEntry(structureCandidate, UUID.randomUUID(), "STRUCTURE_READY");
+        jdbc.update("update modeling_physical_relation_observation set actual_type='VIEW' where model_spec_id=?", modelId);
+        var candidate = candidates.find(TENANT, structureCandidate).orElseThrow();
+
+        assertThat(evidence.requireRegistrationOutput(candidate, modelId).relationType().name()).isEqualTo("VIEW");
+        assertThatThrownBy(() -> evidence.requireCurrentForModel(candidate, modelId, false))
+            .isInstanceOf(ModelReleaseCandidateException.class);
+
+        var run = jdbc.queryForMap(
+            "select id, pipeline_run_group_id, dbt_invocation_id from modeling_pipeline_run where model_spec_id=?", modelId);
+        addObservation(structureCandidate, (UUID) run.get("pipeline_run_group_id"), (UUID) run.get("id"),
+            (UUID) run.get("dbt_invocation_id"), 2, false);
+        assertThatThrownBy(() -> evidence.requireRegistrationOutput(candidate, modelId))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                failure -> assertThat(failure.code()).isEqualTo("MODEL_RELEASE_CURRENT_PHYSICAL_OBSERVATION_REQUIRED"));
+    }
+
+    @Test
+    void registrationRejectsBuildEvidenceAfterTheProcessingRevisionChanges() {
+        var candidate = candidates.find(TENANT, structureCandidate).orElseThrow();
+        assertThat(evidence.requireRegistrationOutput(candidate, modelId).modelSpecId()).isEqualTo(modelId);
+        jdbc.update("update modeling_model_implementation set implementation_revision=2");
+        assertThatThrownBy(() -> evidence.requireRegistrationOutput(candidate, modelId))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
                 failure -> assertThat(failure.code()).isEqualTo("MODEL_RELEASE_CURRENT_PHYSICAL_OBSERVATION_REQUIRED"));
     }

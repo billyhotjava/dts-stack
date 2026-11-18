@@ -1,46 +1,58 @@
 import { useState } from "react";
-import type { ModelDeliveryStatus } from "@/api/modelDeliveryStatusApi";
+import { useQuery } from "@tanstack/react-query";
 import { getModelServingSyncStatus, retryModelServingSync } from "@/api/modelSpecApi";
 import { Button } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
 export function ModelAnalysisPreparationAction({
-	delivery,
+	modelSpecId,
+	revision,
+	checksum,
+	datasetId,
 	canMaintain,
-	onChanged,
 }: {
-	delivery: ModelDeliveryStatus;
+	modelSpecId: string;
+	revision: number;
+	checksum: string;
+	datasetId: string;
 	canMaintain: boolean;
-	onChanged: () => void;
 }) {
 	const [busy, setBusy] = useState(false);
 	const [failure, setFailure] = useState("");
-	const analysis = delivery.steps.find((item) => item.key === "analysis");
+	const query = useQuery({
+		queryKey: ["model-serving-sync", modelSpecId, revision, checksum, datasetId],
+		queryFn: () => getModelServingSyncStatus(modelSpecId),
+		retry: false,
+	});
+	const current = query.data;
+	const published = current?.latestPublishedRef;
+	const matches =
+		current?.modelSpecId === modelSpecId &&
+		published?.modelSpecId === modelSpecId &&
+		published.modelRevision === revision &&
+		published.modelChecksum === checksum &&
+		published.physicalAssetId === datasetId;
 	const retry = async () => {
-		if (busy || !canMaintain) return;
+		if (busy || !canMaintain || !matches || !current) return;
 		setBusy(true);
 		setFailure("");
 		try {
-			const current = await getModelServingSyncStatus(delivery.modelSpecId);
-			const published = current.latestPublishedRef;
-			if (
-				current.modelSpecId !== delivery.modelSpecId ||
-				published?.modelSpecId !== delivery.modelSpecId ||
-				published?.modelRevision !== delivery.modelRevision ||
-				published?.modelChecksum !== delivery.modelChecksum ||
-				(delivery.candidate && published?.candidateId !== delivery.candidate.id)
-			) {
-				throw new Error("发布版本已变化，请刷新后重试");
-			}
 			await retryModelServingSync(current);
-			onChanged();
+			await query.refetch();
 		} catch (error) {
 			setFailure(normalizeModelingRequestFailure(error, "分析准备重试失败").message);
 		} finally {
 			setBusy(false);
 		}
 	};
-	if (analysis?.state !== "FAILED" || !analysis.matchesCurrentTarget) return null;
+	if (query.isError) {
+		return (
+			<div role="status">
+				分析状态读取失败 <Button onClick={() => void query.refetch()}>刷新分析状态</Button>
+			</div>
+		);
+	}
+	if (!matches || current?.syncStatus !== "SYNC_FAILED") return null;
 	return (
 		<div>
 			{failure ? <div role="alert">{failure}</div> : null}

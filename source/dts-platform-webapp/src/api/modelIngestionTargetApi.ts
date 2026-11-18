@@ -36,7 +36,7 @@ export type ModelRegistrationTask = {
 export const listModelRegistrationTasks = (offset = 0) => api.get<{ items: ModelRegistrationTask[]; nextOffset: number | null }>({
 	url: "/modeling/model-specs/registration-tasks", params: { offset }, _skipErrorToast: true,
 } as any);
-export const retryModelRegistrationTask = (task: ModelRegistrationTask) => api.post<void>({
+export const retryModelRegistrationTask = (task: Pick<ModelRegistrationTask, "id" | "buildVersion">) => api.post<void>({
 	url: `/modeling/model-specs/registration-tasks/${encodeURIComponent(task.id)}/retry`,
 	data: { buildVersion: task.buildVersion }, _skipErrorToast: true,
 } as any);

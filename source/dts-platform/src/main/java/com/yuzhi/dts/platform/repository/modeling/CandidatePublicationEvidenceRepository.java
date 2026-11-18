@@ -46,7 +46,7 @@ public class CandidatePublicationEvidenceRepository {
            and pr.target=e.target_identifier
         """;
 
-    static final String INGESTION_OBSERVATION_SQL = """
+    private static final String SCOPED_OBSERVATION_SQL = """
         select observation.* from (
           select o.* from modeling_physical_relation_observation o
            where o.tenant_id=c.tenant_id and o.pipeline_run_id=pr.id
@@ -61,13 +61,15 @@ public class CandidatePublicationEvidenceRepository {
           and observation.model_checksum=e.checksum and observation.implementation_revision=e.implementation_revision
           and observation.implementation_checksum=e.implementation_checksum
           and observation.identifier=pr.target and observation.adapter=c.adapter
-          and observation.actual_type='TABLE' and observation.verified=true and observation.relation_exists=true
+          %s and observation.verified=true and observation.relation_exists=true
           and observation.metadata_checksum is not null
           and not exists(select 1 from modeling_ods_generation_fence f
             where f.tenant_id=observation.tenant_id and f.model_spec_id=observation.model_spec_id
               and f.execution_target_key=c.execution_target_key
               and (f.suspended or observation.created_date<=f.invalidated_before))
         """;
+
+    static final String INGESTION_OBSERVATION_SQL = SCOPED_OBSERVATION_SQL.formatted("and observation.actual_type='TABLE'");
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
@@ -84,20 +86,28 @@ public class CandidatePublicationEvidenceRepository {
 
     @Transactional
     public List<PublicationEntryEvidence> requireCurrent(CandidateView candidate, boolean lockRows) {
-        return currentEvidence(candidate, null, lockRows);
+        return currentEvidence(candidate, null, lockRows, false);
     }
 
     /** Ingestion owns one ODS target; unrelated entries in the same build do not form its binding. */
     @Transactional
     public PublicationEntryEvidence requireCurrentForModel(CandidateView candidate, UUID modelSpecId, boolean lockRows) {
         if (modelSpecId == null) throw new IllegalArgumentException("modelSpecId is required");
-        return currentEvidence(candidate, modelSpecId, lockRows).getFirst();
+        return currentEvidence(candidate, modelSpecId, lockRows, true).getFirst();
     }
 
-    private List<PublicationEntryEvidence> currentEvidence(CandidateView candidate, UUID modelSpecId, boolean lockRows) {
+    /** Registration reads a single output while retaining the completed-build evidence rules for tables and views. */
+    @Transactional
+    public PublicationEntryEvidence requireRegistrationOutput(CandidateView candidate, UUID modelSpecId) {
+        java.util.Objects.requireNonNull(modelSpecId, "modelSpecId is required");
+        return currentEvidence(candidate, modelSpecId, false, false).getFirst();
+    }
+
+    private List<PublicationEntryEvidence> currentEvidence(CandidateView candidate, UUID modelSpecId, boolean lockRows,
+        boolean ingestion) {
         if (candidate == null) throw new IllegalArgumentException("candidate is required");
         // Import publication scope belongs to the all-entry publication path, not a model's ingestion binding.
-        if (modelSpecId == null && importBatchScope != null) candidate = importBatchScope.selected(candidate);
+        if (!ingestion && importBatchScope != null) candidate = importBatchScope.selected(candidate);
         String pipelineEvidenceSql = modelSpecId == null ? """
                     select pr.id as pipeline_run_id,
                            pr.pipeline_run_group_id
@@ -149,7 +159,14 @@ public class CandidatePublicationEvidenceRepository {
                               observation.created_date desc,
                               observation.id desc
                      limit 1
-            """ : INGESTION_OBSERVATION_SQL;
+            """ : ingestion ? INGESTION_OBSERVATION_SQL : SCOPED_OBSERVATION_SQL.formatted("");
+        String currentRegistrationImplementation = modelSpecId != null && !ingestion ? """
+               and exists(select 1 from modeling_model_implementation i
+                    where i.tenant_id=e.tenant_id and i.model_spec_id=e.model_spec_id and i.id=e.implementation_id
+                      and i.status='ACTIVE' and i.model_revision=e.revision and i.model_checksum=e.checksum
+                      and i.implementation_revision=e.implementation_revision
+                      and i.current_implementation_checksum=e.implementation_checksum)
+            """ : "";
         List<PublicationEntryEvidence> evidence = jdbcTemplate.query(
             """
             select e.id as entry_id, e.model_spec_id, e.revision as model_revision,
@@ -180,9 +197,11 @@ public class CandidatePublicationEvidenceRepository {
                and c.version = ?
                and c.status = ?
                and (?::uuid is null or e.model_spec_id = ?::uuid)
+             %s
              order by e.sort_order, e.id
             %s
-            """.formatted(pipelineEvidenceSql, observationEvidenceSql, lockRows ? "for share of c, e, pr" : ""),
+            """.formatted(pipelineEvidenceSql, observationEvidenceSql, currentRegistrationImplementation,
+                lockRows ? "for share of c, e, pr" : ""),
             (row, rowNumber) ->
                 new PublicationEntryEvidence(
                     row.getObject("entry_id", UUID.class),
@@ -234,7 +253,8 @@ public class CandidatePublicationEvidenceRepository {
             throw new ModelReleaseCandidateException(
                 "MODEL_RELEASE_CURRENT_PHYSICAL_OBSERVATION_REQUIRED",
                 modelSpecId == null ? "Every Candidate entry requires one current verified physical relation observation"
-                    : "当前贴源表缺少成功建表与物理表核验记录，请先检查建表结果后再接入",
+                    : ingestion ? "当前贴源表缺少成功建表与物理表核验记录，请先检查建表结果后再接入"
+                        : "当前模型缺少已核验的物理产出，请检查构建结果",
                 Kind.UNPROCESSABLE,
                 Map.of(
                     "candidateId",

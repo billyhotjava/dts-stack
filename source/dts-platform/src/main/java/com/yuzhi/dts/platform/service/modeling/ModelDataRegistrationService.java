@@ -27,14 +27,17 @@ public class ModelDataRegistrationService {
         if (command == null || command.candidateId() == null || command.modelRevision() != model.revision() || !Objects.equals(command.modelChecksum(), model.checksum()))
             throw failure("MODEL_DATA_REGISTRATION_STALE", Kind.CONFLICT);
         candidates.lockPlanForCandidate(tenant, model.planId());
+        var current = models.get(tenant, modelId);
+        if (current.revision() != command.modelRevision() || !current.checksum().equals(command.modelChecksum())) {
+            throw failure("MODEL_DATA_REGISTRATION_STALE", Kind.CONFLICT);
+        }
         var candidate = candidates.find(tenant, command.candidateId()).orElseThrow(() -> failure("MODEL_DATA_REGISTRATION_NOT_FOUND", Kind.NOT_FOUND));
         if (!candidate.planId().equals(model.planId()) || candidate.version() != command.candidateVersion() ||
             candidate.entries().stream().noneMatch(entry -> entry.modelSpecId().equals(modelId) && entry.revision() == model.revision() && entry.checksum().equals(model.checksum())))
             throw failure("MODEL_DATA_REGISTRATION_STALE", Kind.CONFLICT);
-        access.requireOperation(tenant, candidate.entries().stream().map(entry -> entry.modelSpecId()).toList(), actor);
-        List<UUID> registered = registration.ensureRegistered(candidate);
-        // F15 K3: a manual retry from the data asset catalog completes the queued registration task as well.
-        registration.recordRegistered(candidate);
+        access.requireOperation(tenant, List.of(modelId), actor);
+        List<UUID> registered = registration.ensureRegisteredForModel(candidate, modelId);
+        if (candidate.entries().size() == 1) registration.recordRegistered(candidate);
         return registered;
     }
     /** F15 K3 read: the registration task of a model's build, so the catalog can show failures without a publication. */

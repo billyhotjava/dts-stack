@@ -154,15 +154,25 @@ public class CandidateQualityAssetRegistrationService {
     public void recordRegistered(CandidateView candidate) {
         if (tasks == null || candidate == null) return;
         tasks.findByCandidate(candidate.tenantId(), candidate.id())
+            .filter(task -> task.registrationPhase() == ModelAssetRegistrationTaskRepository.RegistrationPhase.PHYSICAL_DISCOVERY)
             .ifPresent(task -> tasks.markSucceeded(task, task.attempts(), clock.instant()));
     }
 
     @Transactional
     public List<UUID> ensureRegistered(CandidateView candidate) {
+        return ensureRegistered(candidate, null);
+    }
+
+    @Transactional
+    public List<UUID> ensureRegisteredForModel(CandidateView candidate, UUID modelId) {
+        return ensureRegistered(candidate, Objects.requireNonNull(modelId, "modelId is required"));
+    }
+
+    private List<UUID> ensureRegistered(CandidateView candidate, UUID modelId) {
         requireBuildVerified(candidate);
         try {
             ResolvedCatalogTarget target = targets.resolve(candidate);
-            PreparedScope scope = prepareScope(candidate);
+            PreparedScope scope = prepareScope(candidate, modelId);
             List<UUID> registered = new ArrayList<>();
             for (PublicationEntryEvidence physical : scope.physical()) {
                 ModelSpecView model = scope.models().get(physical.modelSpecId());
@@ -215,16 +225,17 @@ public class CandidateQualityAssetRegistrationService {
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public ModelReleaseCandidateContract.BlockerView previewBlocker(CandidateView candidate) {
         try {
-            prepareScope(candidate);
+            prepareScope(candidate, null);
             return null;
         } catch (ModelReleaseCandidateException blocked) {
             return new ModelReleaseCandidateContract.BlockerView(blocked.code(), blocked.getMessage());
         }
     }
 
-    private PreparedScope prepareScope(CandidateView candidate) {
+    private PreparedScope prepareScope(CandidateView candidate, UUID modelId) {
         requireBuildVerified(candidate);
-        List<PublicationEntryEvidence> physical = evidence.requireCurrent(candidate, false);
+        List<PublicationEntryEvidence> physical = modelId == null ? evidence.requireCurrent(candidate, false)
+            : List.of(evidence.requireRegistrationOutput(candidate, modelId));
         Map<UUID, ModelSpecView> modelViews = new LinkedHashMap<>();
         for (PublicationEntryEvidence item : physical) {
             ModelSpecView model = models.revision(candidate.tenantId(),
