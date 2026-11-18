@@ -98,7 +98,7 @@ export function ModelWorkbenchObjectDirectory({ onOpen }: { onOpen: (entry: Mode
 								{entry.name || entry.code}
 							</Button>
 							<small>
-								{entry.layer || "维度"} · r{entry.revision} · {entry.domainId ? "已归属" : "未归属草稿"}
+								{entry.layer || "维度"} · {entry.domainId ? "已归属" : "未归属草稿"}
 							</small>
 						</li>
 					))}

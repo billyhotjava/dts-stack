@@ -150,7 +150,7 @@ it("reads the progress of the open model and opens the dialog from the line", as
 
 	expect(api.progress).toHaveBeenCalledWith(PLAN, { environment: "dev", modelSpecIds: [ID] });
 	expect(api.check).not.toHaveBeenCalled();
-	await click("r3 · 处理中 · 数据运行中");
+	await click("处理中 · 数据运行中");
 	expect(props.onOpenRelease).toHaveBeenCalled();
 });
 
@@ -163,9 +163,9 @@ it("shows isolated trial success without calling it a production commit", async 
 
 it("says unsaved or unsubmitted changes before any progress", async () => {
 	await render({ dirty: true });
-	expect(text()).toContain("r3·有修改未保存");
+	expect(text()).toContain("有修改未保存");
 	await render({ uncommittedDraft: true });
-	expect(text()).toContain("r3·加工配置未提交");
+	expect(text()).toContain("加工配置未提交");
 	await render({ model: null });
 	expect(text()).toContain("草稿·未保存");
 });
@@ -175,14 +175,14 @@ it("checks on request and lists the problems behind a failed check", async () =>
 		check([{ category: "MODEL_CHANGE", code: "SQL_REFERENCE", message: "引用了不存在的表 ods_x", blocking: true }]),
 	);
 	await render();
-	expect(text()).toContain("r3·尚未创建表结构");
+	expect(text()).toContain("尚未创建表结构");
 
 	await click("检查");
 	expect(api.check).toHaveBeenCalledWith(PLAN, { environment: "dev", modelSpecIds: [ID] });
-	expect(text()).toContain("r3·检查未通过（1项）");
+	expect(text()).toContain("检查未通过（1项）");
 	expect(text()).not.toContain("引用了不存在的表");
 
-	await click("r3 · 检查未通过（1 项）");
+	await click("检查未通过（1 项）");
 	expect(text()).toContain("引用了不存在的表ods_x");
 });
 
@@ -192,12 +192,12 @@ it("checks a submitted processing by itself, but not a saved definition", async 
 
 	await render({ model: model(4), implementationRevision: 2 });
 	expect(api.check).toHaveBeenCalledTimes(1);
-	expect(text()).toContain("r4·已检查，尚未创建表结构");
+	expect(text()).toContain("已检查，尚未创建表结构");
 
 	// Saving the definition raises the model revision only, and makes the earlier check out of date.
 	await render({ model: model(5), implementationRevision: 2 });
 	expect(api.check).toHaveBeenCalledTimes(1);
-	expect(text()).toContain("r5·尚未创建表结构");
+	expect(text()).toContain("尚未创建表结构");
 
 	// While the context reloads the revision is unknown; that is not a submit.
 	await render({ model: model(5), implementationRevision: 0 });
@@ -210,14 +210,14 @@ it("checks a submitted processing by itself, but not a saved definition", async 
 
 it("does not offer the check to readers", async () => {
 	await render({ canMaintain: false });
-	expect(text()).toContain("r3·尚未创建表结构");
+	expect(text()).toContain("尚未创建表结构");
 	expect(button("检查")).toBeUndefined();
 });
 
 it("asks to build again after the model changed", async () => {
 	api.progress.mockResolvedValue(progress([row({ structure: "NONE", data: "NONE" })]));
 	await render();
-	expect(text()).toContain("r3·尚未创建表结构");
+	expect(text()).toContain("尚未创建表结构");
 });
 
 it("keeps reading while a trial runs", async () => {
@@ -232,7 +232,7 @@ it("keeps reading while a trial runs", async () => {
 	});
 	await flush();
 	expect(api.progress).toHaveBeenCalledTimes(2);
-	expect(text()).toContain("r3·已就绪·已提交并核验");
+	expect(text()).toContain("已就绪·已提交并核验");
 	await act(async () => {
 		vi.advanceTimersByTime(60000);
 	});

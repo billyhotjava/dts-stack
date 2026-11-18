@@ -86,7 +86,6 @@ function OverviewContent({
 			},
 			{ title: "模型类型", dataIndex: "type" },
 			{ title: "数据域", dataIndex: "domain" },
-			{ title: "版本", dataIndex: "version" },
 			{
 				title: "状态",
 				dataIndex: "progress",

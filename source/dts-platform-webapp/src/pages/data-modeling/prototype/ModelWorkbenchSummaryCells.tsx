@@ -1,12 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import type { ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
+import { getModelWorkbenchSummaries, type ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
 import { ModelCurrentProgressBadge } from "./ModelCurrentProgressBadge";
 import { Status } from "./PrototypePrimitives";
 
 /**
  * F15 K1 cells for the modeling workbench list: the latest build of the current design revision and the
  * latest published version. Registration, quality, analysis and runs are owned by their own pages and are
- * deliberately not shown here.
+ * deliberately not shown here. Revision numbers are shown only when the published one lags the current design.
  */
 
 const ENVIRONMENT_LABELS: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
@@ -36,7 +37,6 @@ export function ModelBuildSummaryCell({
 	const build = summary.build;
 	const facts = build
 		? [
-				`r${build.modelRevision}`,
 				environmentLabel(build.environment),
 				build.buildMode === "SCHEMA_ONLY" ? "仅结构" : "数据构建",
 				formatTime(build.observedAt),
@@ -52,6 +52,13 @@ export function ModelBuildSummaryCell({
 			details={facts}
 		/>
 	);
+}
+
+/** "当前设计 r5，已发布 r3" when the published revision lags the current design; otherwise null. */
+export function publishedRevisionGap(summary: ModelWorkbenchSummary): string | null {
+	const published = summary.published;
+	if (!published || published.modelRevision === summary.modelRevision) return null;
+	return `当前设计 r${summary.modelRevision}，已发布 r${published.modelRevision}`;
 }
 
 export function ModelPublishedSummaryCell({
@@ -73,7 +80,21 @@ export function ModelPublishedSummaryCell({
 				.filter(Boolean)
 				.join(" · ")}
 		>
-			<strong>r{published.modelRevision}</strong>
+			{publishedRevisionGap(summary) || "已发布"}
 		</Tip>
 	);
+}
+
+/** Editor header hint; renders nothing while the current design is the published one. */
+export function ModelPublishedRevisionHint({ modelSpecId, refreshKey }: { modelSpecId: string; refreshKey?: number }) {
+	const query = useQuery({
+		queryKey: ["model-published-revision", modelSpecId, refreshKey],
+		queryFn: async () =>
+			(await getModelWorkbenchSummaries([modelSpecId])).find((row) => row.modelSpecId === modelSpecId) || null,
+		retry: false,
+	});
+	if (query.isError || query.data?.publishedReadState === "FAILED")
+		return <span className="dmx-table-muted">发布记录读取失败</span>;
+	const gap = query.data ? publishedRevisionGap(query.data) : null;
+	return gap ? <span className="dmx-table-muted">{gap}</span> : null;
 }

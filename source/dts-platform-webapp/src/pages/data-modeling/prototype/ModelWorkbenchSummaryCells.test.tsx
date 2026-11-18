@@ -115,6 +115,12 @@ it("preserves published version independently of progress", async () => {
 		environment: "prod",
 		publishedAt: "2026-11-11T01:00:00Z",
 	};
-	await act(async () => root.render(<ModelPublishedSummaryCell loading={false} summary={value} />));
-	expect(container.textContent).toBe("r2");
+	await act(async () =>
+		root.render(<ModelPublishedSummaryCell loading={false} summary={{ ...value, modelRevision: 3 }} />),
+	);
+	expect(container.textContent).toBe("当前设计 r3，已发布 r2");
+	await act(async () =>
+		root.render(<ModelPublishedSummaryCell loading={false} summary={{ ...value, modelRevision: 2 }} />),
+	);
+	expect(container.textContent).toBe("已发布");
 });

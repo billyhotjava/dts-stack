@@ -92,9 +92,7 @@ export const visualTransformationInputAliases = (
 				},
 			];
 		if ("modelSpecId" in input)
-			return [
-				{ index, label: `${modelLabel(context, input.modelSpecId)} · r${input.revision}`, role: "上游模型" as const },
-			];
+			return [{ index, label: modelLabel(context, input.modelSpecId), role: "上游模型" as const }];
 		return [];
 	});
 };

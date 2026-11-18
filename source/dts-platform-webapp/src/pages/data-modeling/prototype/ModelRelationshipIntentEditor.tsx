@@ -302,7 +302,7 @@ export function ModelRelationshipIntentEditor({ draft, models, readOnly, onChang
 				<option value="">选择维度并声明逻辑关系</option>
 				{candidates.map((model) => (
 					<option key={model.id} value={model.id}>
-						{model.name} · r{model.revision}
+						{model.name}
 					</option>
 				))}
 			</select>

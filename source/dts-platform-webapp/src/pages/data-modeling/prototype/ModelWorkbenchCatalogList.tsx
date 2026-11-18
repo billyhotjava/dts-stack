@@ -467,11 +467,6 @@ export function ModelWorkbenchCatalogList({
 					]
 				: []),
 			{
-				title: "当前设计版本",
-				key: "design-revision",
-				render: (_, row) => <strong>r{row.revision}</strong>,
-			},
-			{
 				title: "当前状态",
 				key: "latest-build",
 				render: (_, row) =>
@@ -482,7 +477,7 @@ export function ModelWorkbenchCatalogList({
 					),
 			},
 			{
-				title: "已发布版本",
+				title: "发布情况",
 				key: "published-version",
 				render: (_, row) =>
 					row.model ? (

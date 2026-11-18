@@ -114,7 +114,7 @@ describe("MetricEditor stable business context", () => {
 		expect(container.querySelector<HTMLSelectElement>('select[aria-label="业务分类"]')?.value).toBe("category-1");
 		expect(container.querySelector<HTMLSelectElement>('select[aria-label="来源模型"]')?.value).toBe("model-1@r7");
 		expect(container.querySelector<HTMLSelectElement>('select[aria-label="度量字段"]')?.value).toBe("amount");
-		expect(container.textContent).toContain("预算事实表（DWD · r7）");
+		expect(container.textContent).toContain("预算事实表（DWD）");
 	});
 
 	it("keeps modifier identity while exposing only reusable scope fields", async () => {

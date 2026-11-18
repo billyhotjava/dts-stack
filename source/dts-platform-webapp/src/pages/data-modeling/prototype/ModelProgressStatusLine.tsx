@@ -126,14 +126,13 @@ export function ModelProgressStatusLine({
 	}, [refreshAfter, read, pollTick]);
 
 	if (!model) return <output className="dmx-progress-status">草稿 · 未保存</output>;
-	const prefix = `r${revision}`;
-	if (dirty) return <output className="dmx-progress-status">{prefix} · 有修改未保存</output>;
-	if (uncommittedDraft) return <output className="dmx-progress-status">{prefix} · 加工配置未提交</output>;
+	if (dirty) return <output className="dmx-progress-status">有修改未保存</output>;
+	if (uncommittedDraft) return <output className="dmx-progress-status">加工配置未提交</output>;
 
 	const phrase = progressPhrase(row);
 	const openRelease = (text: string) => (
 		<Button onClick={onOpenRelease} title="打开构建" type="link">
-			{prefix} · {text}
+			{text}
 		</Button>
 	);
 	let body: ReactNode;
@@ -142,21 +141,21 @@ export function ModelProgressStatusLine({
 	} else if (readState !== "ready" && check.kind === "none") {
 		body = (
 			<span title={readState === "error" ? "进度读取失败" : undefined}>
-				{readState === "loading" ? `${prefix} · 读取进度…` : prefix}
+				{readState === "loading" ? "读取进度…" : readState === "error" ? "进度读取失败" : null}
 			</span>
 		);
 	} else if (check.kind === "running") {
-		body = `${prefix} · 检查中…`;
+		body = "检查中…";
 	} else if (check.kind === "error") {
 		body = (
 			<Button onClick={() => void runCheck()} title={check.message} type="link">
-				{prefix} · 检查失败，点此重试
+				检查失败，点此重试
 			</Button>
 		);
 	} else if (check.kind === "done" && blockingCount(check.result) > 0) {
 		body = (
 			<Button aria-expanded={showIssues} onClick={() => setShowIssues((shown) => !shown)} type="link">
-				{prefix} · 检查未通过（{blockingCount(check.result)} 项）
+				检查未通过（{blockingCount(check.result)} 项）
 			</Button>
 		);
 	} else if (check.kind === "done") {
@@ -164,7 +163,7 @@ export function ModelProgressStatusLine({
 	} else {
 		body = (
 			<>
-				<span>{prefix} · 尚未创建表结构</span>
+				<span>尚未创建表结构</span>
 				{canMaintain ? (
 					<Button onClick={() => void runCheck()} type="link">
 						检查

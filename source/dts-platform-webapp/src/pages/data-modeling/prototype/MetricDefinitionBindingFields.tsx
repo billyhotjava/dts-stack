@@ -65,7 +65,7 @@ export function MetricDefinitionBindingFields({
 						<option value="">请选择已发布事实表、汇总表或应用表</option>
 						{availableModels.map((model) => (
 							<option key={metricModelKey(model)} value={metricModelKey(model)}>
-								{model.name}（{model.layer} · r{model.revision}）
+								{model.name}（{model.layer}）
 							</option>
 						))}
 					</select>
@@ -183,7 +183,7 @@ export function MetricDefinitionBindingFields({
 							<option value="">请选择已发布的指标加工模型</option>
 							{availableModels.map((model) => (
 								<option key={metricModelKey(model)} value={metricModelKey(model)}>
-									{model.name}（{model.layer} · r{model.revision}）
+									{model.name}（{model.layer}）
 								</option>
 							))}
 						</select>

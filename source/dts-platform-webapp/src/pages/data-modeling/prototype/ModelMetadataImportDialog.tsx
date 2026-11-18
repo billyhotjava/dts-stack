@@ -55,7 +55,7 @@ export function ModelMetadataImportDialog({mode,onClose,onFields}:{mode:"MODELS"
    if(!model){setFailure("尚未查到可访问的模型结果；申请可能仍在执行，请稍后再查询，勿更换申请标识重复创建。");return;}
    remember(id,false);
    setEntries(current=>current.map(e=>e.draft.creationOperationId===id?{...e,saved:model,unknown:false,error:""}:e));
-   setFailure("已找回模型："+model.name+"，当前修订 r"+model.revision+"。请在模型工作区继续。");
+   setFailure("已找回模型："+model.name+"。请在模型工作区继续。");
   }catch(e){if(captured===scopeRef.current)setFailure(normalizeModelingRequestFailure(e,"申请结果查询失败").message);}
   finally{if(captured===scopeRef.current)setBusy(false);}
  };

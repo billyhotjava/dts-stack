@@ -21,6 +21,7 @@ import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ModelWorkbenchCatalogList } from "./ModelWorkbenchCatalogList";
 import { ModelWorkbenchDialog } from "./ModelWorkbenchDialog";
 
+import { ModelPublishedRevisionHint } from "./ModelWorkbenchSummaryCells";
 import { Button, PageHeader, RequestState, Status, Toast } from "./PrototypePrimitives";
 
 import {
@@ -215,8 +216,11 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 								<Status tone="warning">{statusLabel(draft.definitionBase.status)}</Status>
 							) : selectedModel ? (
 								<Status tone={selectedModel.status === "PUBLISHED" ? "success" : "warning"}>
-									{statusLabel(selectedModel.status)} · r{selectedModel.revision}
+									{statusLabel(selectedModel.status)}
 								</Status>
+							) : null}
+							{selectedModel && !historical ? (
+								<ModelPublishedRevisionHint modelSpecId={selectedModel.id} refreshKey={materializationRefreshKey} />
 							) : null}
 							<Button className="dmx-editor-tab__back dmx-table-action" aria-label="返回模型列表" title="返回模型列表" onClick={returnToList} type="link">
 								返回

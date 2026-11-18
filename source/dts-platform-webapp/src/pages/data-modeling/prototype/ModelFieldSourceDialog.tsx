@@ -350,7 +350,7 @@ export function ModelFieldSourceDialog({ mode, draft, context, onApply, onClose,
 						.filter((model) => model.id !== draft.base?.id)
 						.map((model) => (
 							<option key={model.id} value={`upstream:${model.id}`}>
-								{model.name} · r{model.revision}（上游模型）
+								{model.name}（上游模型）
 							</option>
 						))}
 				</select>
