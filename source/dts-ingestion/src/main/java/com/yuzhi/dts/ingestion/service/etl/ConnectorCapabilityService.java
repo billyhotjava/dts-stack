@@ -61,7 +61,7 @@ public class ConnectorCapabilityService {
         seedConnector(
             "addax",
             List.of("FULL", "INCREMENTAL"),
-            "6.0.8",
+            "6.3.0",
             Map.of(
                 "contractVersion",
                 "1.0.0",

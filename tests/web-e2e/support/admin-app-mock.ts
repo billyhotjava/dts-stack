@@ -63,7 +63,7 @@ function buildInitialSettings(): Record<ServiceKey, IntegrationSettings> {
       settings: {
         enabled: true,
         jobDir: '/opt/airflow/dags',
-        image: 'quay.io/wgzhao/addax:6.0.8',
+        image: 'dts-addax:6.3.0',
       },
     },
     airflow: {

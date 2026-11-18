@@ -119,14 +119,14 @@ DEPS="${TMP_DIR}/deps"
 SRC="${TMP_DIR}/src"
 mkdir -p "${SRC}"
 printf 'fake model wheel\n' > "${SRC}/model.whl"
-printf 'fake addax release\n' > "${SRC}/addax-6.0.8.tar.gz"
+printf 'fake addax release\n' > "${SRC}/addax-6.3.0.tar.gz"
 sha_of() { sha256sum "$1" | awk '{print $1}'; }
 size_of() { wc -c <"$1" | tr -d ' '; }
 TEST_MANIFEST="${TMP_DIR}/offline-deps.manifest"
 cat > "${TEST_MANIFEST}" <<EOF_MANIFEST
 # test manifest
 dts-airflow-om model.whl $(sha_of "${SRC}/model.whl") $(size_of "${SRC}/model.whl") http://127.0.0.1:9/unreachable/model.whl TEST_MODEL_URL
-dts-addax addax-6.0.8.tar.gz $(sha_of "${SRC}/addax-6.0.8.tar.gz") $(size_of "${SRC}/addax-6.0.8.tar.gz") http://127.0.0.1:9/unreachable/addax.tgz TEST_ADDAX_URL
+dts-addax addax-6.3.0.tar.gz $(sha_of "${SRC}/addax-6.3.0.tar.gz") $(size_of "${SRC}/addax-6.3.0.tar.gz") http://127.0.0.1:9/unreachable/addax.tgz TEST_ADDAX_URL
 EOF_MANIFEST
 helper() {
   env -u DTS_OFFLINE_DEPS_ALLOW_DOWNLOAD -u TEST_MODEL_URL -u TEST_ADDAX_URL \
@@ -154,15 +154,15 @@ printf 'tampered\n' > "${TMP_DIR}/bad.tar.gz"
 if helper env TEST_ADDAX_URL="${TMP_DIR}/bad.tar.gz" bash "${HELPER}" fetch dts-addax >"${TMP_DIR}/bad.log" 2>&1; then
   fail "fetch must reject a source whose checksum does not match"
 fi
-[[ ! -e "${DEPS}/addax-6.0.8.tar.gz" ]] || fail "a rejected download must not become visible"
+[[ ! -e "${DEPS}/addax-6.3.0.tar.gz" ]] || fail "a rejected download must not become visible"
 ls -A "${DEPS}" | grep -q partial && fail "a rejected download must not leave partial files"
 
 helper bash "${HELPER}" import "${SRC}" >/dev/null 2>&1 || fail "import from a directory must succeed"
 helper bash "${HELPER}" verify >/dev/null 2>&1 || fail "verify must pass after import"
 
 staged="$(helper bash "${HELPER}" stage dts-addax "${TMP_DIR}/ctx/offline-deps" 2>/dev/null)"
-[[ "${staged}" == "addax-6.0.8.tar.gz $(sha_of "${SRC}/addax-6.0.8.tar.gz")" ]] || fail "stage must report the staged file and sha256"
-cmp -s "${SRC}/addax-6.0.8.tar.gz" "${TMP_DIR}/ctx/offline-deps/addax-6.0.8.tar.gz" || fail "stage must place the verified file"
+[[ "${staged}" == "addax-6.3.0.tar.gz $(sha_of "${SRC}/addax-6.3.0.tar.gz")" ]] || fail "stage must report the staged file and sha256"
+cmp -s "${SRC}/addax-6.3.0.tar.gz" "${TMP_DIR}/ctx/offline-deps/addax-6.3.0.tar.gz" || fail "stage must place the verified file"
 
 printf 'x' >> "${DEPS}/model.whl"
 if helper bash "${HELPER}" stage dts-airflow-om "${TMP_DIR}/ctx2/offline-deps" >"${TMP_DIR}/corrupt.log" 2>&1; then
@@ -186,7 +186,7 @@ sed -e 's/TEST_MODEL_URL$/AIRFLOW_MODEL_URL/' -e 's/TEST_ADDAX_URL$/ADDAX_RELEAS
 cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${TEST_REPO}/bin/lib/"
 printf 'IMAGE_AIRFLOW=dts-airflow-om:test\nIMAGE_ADDAX=dts-addax:test\n' > "${TEST_REPO}/imgversion.conf"
 printf 'FROM scratch\nCOPY offline-deps/model.whl /tmp/model.whl\n' > "${TEST_REPO}/source/dts-airflow-om/Dockerfile"
-printf 'FROM scratch\nCOPY offline-deps/addax-6.0.8.tar.gz /tmp/addax.tar.gz\n' > "${TEST_REPO}/builds/dts-addax/Dockerfile"
+printf 'FROM scratch\nCOPY offline-deps/addax-6.3.0.tar.gz /tmp/addax.tar.gz\n' > "${TEST_REPO}/builds/dts-addax/Dockerfile"
 : > "${TEST_REPO}/services/dts-airflow/runner/build/addax-env-runner.jar"
 printf '#!/usr/bin/env bash\nexit 0\n' > "${TEST_REPO}/services/dts-airflow/runner/build-runner.sh"
 chmod +x "${TEST_REPO}/builds/dts-build.sh" "${TEST_REPO}/services/dts-airflow/runner/build-runner.sh"
@@ -239,7 +239,7 @@ run_build DTS_OFFLINE_DEPS_DIR="${DEPS}" "${TEST_REPO}/builds/dts-build.sh" \
   --image dts-airflow-om dts-addax --legacy --no-save >"${TMP_DIR}/build.log" 2>&1 \
   || { cat "${TMP_DIR}/build.log" >&2; fail "dts-build.sh with prepared offline artifacts"; }
 grep -q "^staged:model.whl:$(sha_of "${SRC}/model.whl")$" "${DOCKER_LOG}" || fail "dts-airflow-om context must contain the verified model"
-grep -q "^staged:addax-6.0.8.tar.gz:$(sha_of "${SRC}/addax-6.0.8.tar.gz")$" "${DOCKER_LOG}" || fail "dts-addax context must contain the verified release"
+grep -q "^staged:addax-6.3.0.tar.gz:$(sha_of "${SRC}/addax-6.3.0.tar.gz")$" "${DOCKER_LOG}" || fail "dts-addax context must contain the verified release"
 grep -q "com.yuzhi.dts.offline-deps=model.whl@sha256:$(sha_of "${SRC}/model.whl")" "${DOCKER_LOG}" || fail "image must carry an offline-deps label"
 grep -q -- "--build-arg AIRFLOW_MODEL_URL\|--build-arg ADDAX_RELEASE_URL" "${DOCKER_LOG}" && fail "artifact URLs must not be build args"
 airflow_context="$(grep '^context:' "${DOCKER_LOG}" | head -n1 | cut -d: -f2-)"
@@ -249,7 +249,7 @@ airflow_context="$(grep '^context:' "${DOCKER_LOG}" | head -n1 | cut -d: -f2-)"
 manifest_file="${TEST_REPO}/builds/legacy-dist/build-manifest-20261015120000.conf"
 grep -qx "OFFLINE_DEP=dts-airflow-om|model.whl|$(sha_of "${SRC}/model.whl")" "${manifest_file}" \
   || { cat "${manifest_file}" >&2; fail "build manifest must record the baked offline artifacts"; }
-grep -qx "OFFLINE_DEP=dts-addax|addax-6.0.8.tar.gz|$(sha_of "${SRC}/addax-6.0.8.tar.gz")" "${manifest_file}" \
+grep -qx "OFFLINE_DEP=dts-addax|addax-6.3.0.tar.gz|$(sha_of "${SRC}/addax-6.3.0.tar.gz")" "${manifest_file}" \
   || fail "build manifest must record the Addax release"
 
 # Explicit override (the old AIRFLOW_MODEL_URL interface) is fetched on the host and verified.

@@ -10,8 +10,8 @@
 ARG ADDAX_JDK_IMAGE=eclipse-temurin:17-jdk-jammy@sha256:43f4431cc895d37ceb115e2e1f160545ec45caee9c1cb4246fc6bb879d58aeda
 FROM alpine:3.20 AS addax-source
 
-ARG ADDAX_VERSION=6.0.8
-ARG ADDAX_SHA256=52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd54775
+ARG ADDAX_VERSION=6.3.0
+ARG ADDAX_SHA256=3fa1000c5293c9c4c9ee06f78f5aa4e2bf590a107ab0cbeb4a051c8f458fbf28
 
 # COPY, not ADD: ADD would unpack a local tarball before its checksum is verified.
 COPY offline-deps/addax-${ADDAX_VERSION}.tar.gz /tmp/addax.tar.gz
@@ -24,7 +24,7 @@ RUN echo "${ADDAX_SHA256}  /tmp/addax.tar.gz" | sha256sum -c - \
 # BusyBox extraction avoids GNU tar syscalls rejected by the legacy ARM64
 # seccomp profile. Only the validated engine tree crosses into the compiler.
 FROM ${ADDAX_JDK_IMAGE} AS addax-builder
-ARG ADDAX_VERSION=6.0.8
+ARG ADDAX_VERSION=6.3.0
 COPY --from=addax-source /opt/addax /opt/addax
 
 RUN chmod +x /opt/addax/bin/*.sh \

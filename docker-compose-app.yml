@@ -240,7 +240,7 @@ services:
       ADDAX_DOCKER_NETWORK: ${ADDAX_DOCKER_NETWORK:-dts-core}
       ADDAX_DRIVER_DIR: ${STACK_ROOT}/services/dts-platform/drivers
       ADDAX_DRIVER_JARS: ${ADDAX_DRIVER_JARS:-DmJdbcDriver11.jar,postgresql-42.7.9.jar}
-      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.0.8}
+      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
       DTS_INFRA_ENCRYPTION_KEY: ${DTS_INFRA_ENCRYPTION_KEY:-}
       DTS_INFRA_KEY_VERSION: ${DTS_INFRA_KEY_VERSION:-v1}
       ADDAX_JOB_DIR: ${STACK_ROOT}/services/dts-airflow/dags
@@ -329,7 +329,7 @@ services:
       ADDAX_DOCKER_NETWORK: ${ADDAX_DOCKER_NETWORK:-dts-core}
       ADDAX_DRIVER_DIR: ${STACK_ROOT}/services/dts-platform/drivers
       ADDAX_DRIVER_JARS: ${ADDAX_DRIVER_JARS:-DmJdbcDriver11.jar,postgresql-42.7.9.jar}
-      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.0.8}
+      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
       DTS_INFRA_ENCRYPTION_KEY: ${DTS_INFRA_ENCRYPTION_KEY:-}
       DTS_INFRA_KEY_VERSION: ${DTS_INFRA_KEY_VERSION:-v1}
       ADDAX_JOB_DIR: ${STACK_ROOT}/services/dts-airflow/dags
@@ -423,7 +423,7 @@ services:
       ADDAX_DOCKER_NETWORK: ${ADDAX_DOCKER_NETWORK:-dts-core}
       ADDAX_DRIVER_DIR: ${STACK_ROOT}/services/dts-platform/drivers
       ADDAX_DRIVER_JARS: ${ADDAX_DRIVER_JARS:-DmJdbcDriver11.jar,postgresql-42.7.9.jar}
-      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.0.8}
+      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
       DTS_INFRA_ENCRYPTION_KEY: ${DTS_INFRA_ENCRYPTION_KEY:-}
       DTS_INFRA_KEY_VERSION: ${DTS_INFRA_KEY_VERSION:-v1}
       ADDAX_JOB_DIR: ${STACK_ROOT}/services/dts-airflow/dags
@@ -507,7 +507,7 @@ services:
       ADDAX_DOCKER_NETWORK: ${ADDAX_DOCKER_NETWORK:-dts-core}
       ADDAX_DRIVER_DIR: ${STACK_ROOT}/services/dts-platform/drivers
       ADDAX_DRIVER_JARS: ${ADDAX_DRIVER_JARS:-DmJdbcDriver11.jar,postgresql-42.7.9.jar}
-      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.0.8}
+      ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
       DTS_INFRA_ENCRYPTION_KEY: ${DTS_INFRA_ENCRYPTION_KEY:-}
       DTS_INFRA_KEY_VERSION: ${DTS_INFRA_KEY_VERSION:-v1}
       ADDAX_JOB_DIR: ${STACK_ROOT}/services/dts-airflow/dags
@@ -835,7 +835,7 @@ services:
       DTS_ADDAX_ENABLED: ${DTS_ADDAX_ENABLED:-true}
       DTS_INGESTION_TO_PLATFORM: ${DTS_INGESTION_TO_PLATFORM:-}
       DTS_INGESTION_TO_ADMIN_TOKEN: ${DTS_INGESTION_TO_ADMIN_TOKEN:?Set DTS_INGESTION_TO_ADMIN_TOKEN for secret-restore audit}
-      DTS_ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.0.8}
+      DTS_ADDAX_IMAGE: ${IMAGE_ADDAX:-dts-addax:6.3.0}
       DTS_ADDAX_JOB_DIR: ${DTS_AIRFLOW_DAGS_DIR:-/opt/airflow/dags}
       DTS_AIRFLOW_API_PATH: ${DTS_AIRFLOW_API_PATH:-/api/v1}
       DTS_AIRFLOW_BASE_URL: ${DTS_AIRFLOW_BASE_URL:-http://dts-airflow-webserver:8080}

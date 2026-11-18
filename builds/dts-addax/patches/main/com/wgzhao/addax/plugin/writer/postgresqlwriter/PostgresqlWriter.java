@@ -29,6 +29,7 @@ import com.wgzhao.addax.core.spi.ErrorCode;
 import com.wgzhao.addax.core.spi.Writer;
 import com.wgzhao.addax.core.util.Configuration;
 import com.wgzhao.addax.rdbms.util.DataBaseType;
+import com.wgzhao.addax.rdbms.util.BitUtil;
 import com.wgzhao.addax.rdbms.writer.CommonRdbmsWriter;
 import org.postgresql.util.PGobject;
 import org.slf4j.Logger;
@@ -42,6 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -396,14 +398,7 @@ public class PostgresqlWriter
                         return preparedStatement;
                     }
                     if (columnSqlType == Types.BIT) {
-                        String v;
-                        if (column.getType() == Column.Type.BOOL) {
-                            v = column.asBoolean() ? "1" : "0";
-                        }
-                        else {
-                            v = bytes2Binary(column.asBytes());
-                        }
-                        preparedStatement.setString(columnIndex, v);
+                        preparedStatement.setString(columnIndex, bitString(column, bindingPrecisions[columnIndex]));
                         return preparedStatement;
                     }
                     else if (columnSqlType == Types.ARRAY || columnSqlType == Types.OTHER) {
@@ -413,6 +408,14 @@ public class PostgresqlWriter
                             return preparedStatement;
                         }
                         String columnTypeName = getColumnTypeName(columnIndex);
+                        if (("varbit".equalsIgnoreCase(columnTypeName) || "bit varying".equalsIgnoreCase(columnTypeName))
+                                && column.getType() == Column.Type.BYTES) {
+                            PGobject bits = new PGobject();
+                            bits.setType(columnTypeName);
+                            bits.setValue(bitString(column, -1));
+                            preparedStatement.setObject(columnIndex, bits, Types.OTHER);
+                            return preparedStatement;
+                        }
                         String pgObjectTypeName;
                         if (isArray(columnTypeName)) {
                             Optional<String> columnTypeOptional = extractArrayType(columnTypeName);
@@ -440,7 +443,7 @@ public class PostgresqlWriter
                         PGobject pgObject = new PGobject();
                         pgObject.setType(pgObjectTypeName);
                         pgObject.setValue((String) rawData);
-                        preparedStatement.setObject(columnIndex, pgObject);
+                        preparedStatement.setObject(columnIndex, pgObject, Types.OTHER);
                         return preparedStatement;
                     }
                     return super.fillPreparedStatementColumnType(preparedStatement, columnIndex, columnSqlType, column);
@@ -462,13 +465,14 @@ public class PostgresqlWriter
             this.hasZColumns = writerSliceConfig.getList(HAS_Z_COLUMN, Integer.class);
         }
 
-        private String bytes2Binary(byte[] bytes)
+        private String bitString(Column column, int precision) throws SQLException
         {
-            StringBuilder sb = new StringBuilder();
-            for (byte b : bytes) {
-                sb.append(String.format("%8s", Integer.toBinaryString(b & 0xFF)).replace(' ', '0'));
+            try {
+                BigInteger value = BitUtil.toValue(column);
+                return precision > 0 ? BitUtil.toBitString(value, precision) : BitUtil.toBitString(value);
+            } catch (AddaxException failure) {
+                throw new SQLException(failure.getMessage(), failure);
             }
-            return sb.toString();
         }
 
         private boolean isGeometry(String columnTypeName)

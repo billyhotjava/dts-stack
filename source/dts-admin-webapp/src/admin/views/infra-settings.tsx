@@ -202,7 +202,7 @@ export default function InfraSettingsView() {
 								rules={[{ required: true, message: "请输入镜像" }]}
 								className="xl:col-span-2"
 							>
-								<Input placeholder="quay.io/wgzhao/addax:6.0.8" />
+								<Input placeholder="dts-addax:6.3.0" />
 							</Form.Item>
 							<div className="xl:col-span-2 rounded-2xl border border-border/70 bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
 								Addax 作业目录需与 Airflow DAG 目录一致。写入器通用模板请在数据湖管理中维护，任务侧只填写表名与差异化参数。

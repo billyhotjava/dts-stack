@@ -959,7 +959,7 @@ generate_env_base(){
   : "${DTS_RUNTIME_PLATFORM:=$(detect_runtime_platform)}"
 
   # ---------- Addax ----------
-  : "${IMAGE_ADDAX:=dts-addax:6.0.8}"
+  : "${IMAGE_ADDAX:=dts-addax:6.3.0}"
   : "${ADDAX_DOCKER_NETWORK:=dts-core}"
 
   # Airflow

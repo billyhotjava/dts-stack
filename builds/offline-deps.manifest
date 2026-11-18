@@ -19,4 +19,4 @@
 # downloaded file must still match the sha256 and size pinned here.
 
 dts-airflow-om  en_core_web_md-3.7.1-py3-none-any.whl  6a0f857a2b4d219c6fa17d455f82430b365bf53171a2d919b9376e5dc9be032e  42778935   https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl  AIRFLOW_MODEL_URL
-dts-addax       addax-6.0.8.tar.gz                     52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd54775  776842872  https://github.com/wgzhao/Addax/releases/download/6.0.8/addax-6.0.8.tar.gz                                          ADDAX_RELEASE_URL
+dts-addax       addax-6.3.0.tar.gz                     3fa1000c5293c9c4c9ee06f78f5aa4e2bf590a107ab0cbeb4a051c8f458fbf28  873618249  https://github.com/wgzhao/Addax/releases/download/6.3.0/addax-6.3.0.tar.gz                                          ADDAX_RELEASE_URL

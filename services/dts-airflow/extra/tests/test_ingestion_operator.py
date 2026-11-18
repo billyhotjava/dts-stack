@@ -13,7 +13,7 @@ MODULE_PATH = Path(__file__).resolve().parents[1] / "dts_runtime" / "ingestion_o
 
 
 class FakeDockerOperator:
-    def __init__(self, task_id="writer", image="dts-addax:6.0.8", **kwargs):
+    def __init__(self, task_id="writer", image="dts-addax:6.3.0", **kwargs):
         self.task_id = task_id
         self.image = image
         self.force_pull = True
@@ -64,7 +64,7 @@ class RuntimeStopProtocolTest(unittest.TestCase):
         self.manifest = {
             "schemaVersion": 1, "dagId": "dag1", "runId": "run1",
             "nonce": "c" * 32, "writerTaskIds": ["writer"], "requiresCommitRecovery": False,
-            "runtimeImageContractVersion": 1, "runtimeImageRef": "dts-addax:6.0.8",
+            "runtimeImageContractVersion": 1, "runtimeImageRef": "dts-addax:6.3.0",
         }
         self.control_dir = self.module.control_directory(self.root / "ingest.py", "dag1", "run1")
         self.control_dir.mkdir(parents=True)

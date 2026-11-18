@@ -5,7 +5,7 @@
 # not part of the static contract suite. Run it on the build host after a build,
 # before packing, e.g.:
 #   bash tests/verify_offline_runtime_images.sh \
-#     --airflow dts-airflow-om:2.9.3-om --dbt dts-dbt:1.10.0 --addax dts-addax:6.0.8
+#     --airflow dts-airflow-om:2.9.3-om --dbt dts-dbt:1.10.0 --addax dts-addax:6.3.0
 # Defaults are read from imgversion.conf (IMAGE_AIRFLOW, IMAGE_DBT, IMAGE_ADDAX).
 set -euo pipefail
 

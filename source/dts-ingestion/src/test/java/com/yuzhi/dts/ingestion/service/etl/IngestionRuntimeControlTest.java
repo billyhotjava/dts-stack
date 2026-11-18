@@ -27,11 +27,11 @@ class IngestionRuntimeControlTest {
     @Test
     void imageBindingMustMatchEveryStartAndStopReceipt() throws Exception {
         ObjectNode snapshot = (ObjectNode) snapshot();
-        snapshot.put("runtimeImageContractVersion", 1).put("runtimeImageRef", "dts-addax:6.0.8");
+        snapshot.put("runtimeImageContractVersion", 1).put("runtimeImageRef", "dts-addax:6.3.0");
         control.publish(snapshot);
         control.requestCancellation(snapshot);
         var image = json.createObjectNode().put("schemaVersion", 1).put("nonce", snapshot.path("nonce").asText())
-            .put("imageRef", "dts-addax:6.0.8").put("imageId", "sha256:" + "b".repeat(64)).put("sourceRevision", "d".repeat(40));
+            .put("imageRef", "dts-addax:6.3.0").put("imageId", "sha256:" + "b".repeat(64)).put("sourceRevision", "d".repeat(40));
         write(directory(snapshot).resolve("image.json"), image);
         String id = "1".repeat(32);
         var attempt = start(snapshot, id).put("imageId", image.path("imageId").asText())
@@ -50,7 +50,7 @@ class IngestionRuntimeControlTest {
     @Test
     void anUnboundRunCanStopOnlyWhileItHasNoRegisteredAttempts() throws Exception {
         ObjectNode snapshot = (ObjectNode) snapshot();
-        snapshot.put("runtimeImageContractVersion", 1).put("runtimeImageRef", "dts-addax:6.0.8");
+        snapshot.put("runtimeImageContractVersion", 1).put("runtimeImageRef", "dts-addax:6.3.0");
         control.publish(snapshot);
         control.requestCancellation(snapshot);
         assertThat(control.stopped(snapshot)).isTrue();
