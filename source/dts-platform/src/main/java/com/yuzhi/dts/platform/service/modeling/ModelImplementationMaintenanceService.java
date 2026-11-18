@@ -259,4 +259,42 @@ public class ModelImplementationMaintenanceService {
         auditService.auditAction(TRANSFER_ACTION, AuditStage.SUCCESS, modelSpecId.toString(), payload);
         return PLATFORM;
     }
+
+    /**
+     * Automatically transitions an offline-imported dbt model to platform maintenance when an authorized
+     * maintainer commits online processing changes, recording an audit trail so future re-imports surface conflicts.
+     */
+    @Transactional
+    public boolean transferToPlatformIfOffline(String tenantId, String actorId, UUID modelSpecId, String reason) {
+        if (actorId == null || actorId.isBlank()) {
+            throw new ModelSpecException("MODEL_SPEC_ACTOR_REQUIRED", "Authenticated actor is required", ModelSpecException.Kind.FORBIDDEN);
+        }
+        writeAccess.requireEdit(tenantId, modelSpecId, actorId);
+        int updated = jdbcTemplate.update(
+            """
+            update modeling_model_implementation set maintained_by = 'PLATFORM'
+             where tenant_id = ? and model_spec_id = ? and import_reset_id is null and maintained_by = 'OFFLINE_DBT'
+            """,
+            tenantId,
+            modelSpecId
+        );
+        if (updated == 0) {
+            return false;
+        }
+        String normalizedReason = (reason == null || reason.isBlank())
+            ? "平台在线提交模型加工配置，自动转为平台维护"
+            : reason.trim();
+        if (normalizedReason.length() > MAX_REASON_LENGTH) {
+            normalizedReason = normalizedReason.substring(0, MAX_REASON_LENGTH);
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("actor", actorId);
+        payload.put("tenantId", tenantId);
+        payload.put("from", OFFLINE_DBT);
+        payload.put("to", PLATFORM);
+        payload.put("autoTransferred", true);
+        payload.put("reason", normalizedReason);
+        auditService.auditAction(TRANSFER_ACTION, AuditStage.SUCCESS, modelSpecId.toString(), payload);
+        return true;
+    }
 }

@@ -1,4 +1,3 @@
-import { validateModelDraftSaveInput } from "./services/modelDraftSaveValidation";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import type { DbtDraftFile, DbtImplementationDraft } from "@/api/dbtImplementationDraftApi";
 import {
@@ -17,6 +16,7 @@ import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Con
 import { shouldPersistBeforeAuthoringValidation } from "./modelAuthoringDraftLifecycle";
 import { newModelingIdempotencyKey } from "./modelingIdempotency";
 import { hasCurrentAuthoringValidation } from "./modelWorkflowAction";
+import { validateModelDraftSaveInput } from "./services/modelDraftSaveValidation";
 import {
 	isModelSpecDraft,
 	type ModelDraft,
@@ -119,7 +119,11 @@ export function useModelAuthoringSession({
 		setAuthoringFailure("");
 	}, []);
 
-	const createSession = async (targetPhysicalName = "", preserveEdits = false): Promise<AuthoringSession> => {
+	const createSession = async (
+		targetPhysicalName = "",
+		preserveEdits = false,
+		silent = false,
+	): Promise<AuthoringSession> => {
 		if (!draft || !isModelSpecDraft(draft) || !draft.base || !authoringContext) {
 			throw new Error("请先打开已保存的模型");
 		}
@@ -168,9 +172,11 @@ export function useModelAuthoringSession({
 			...(preserveEdits ? { ...draft, base: created.model } : hydrated),
 			physicalName: normalizedTarget || hydrated.physicalName,
 		});
-		show(
-			authoringContext.publishedForkRequired ? `已创建新草稿版本：r${created.model.revision}` : "模型创作草稿已创建",
-		);
+		if (!silent || authoringContext.publishedForkRequired) {
+			show(
+				authoringContext.publishedForkRequired ? `已创建新草稿版本：r${created.model.revision}` : "模型创作草稿已创建",
+			);
+		}
 		return { context: nextContext, draft: created.draft, files: nextFiles };
 	};
 
@@ -239,12 +245,12 @@ export function useModelAuthoringSession({
 		return nextOpen;
 	};
 
-	const create = async (targetPhysicalName = "") => {
+	const create = async (targetPhysicalName = "", options?: { silent?: boolean }) => {
 		if (busy || !canMaintain) return;
 		setBusy("create");
 		clearFailure();
 		try {
-			await createSession(targetPhysicalName);
+			await createSession(targetPhysicalName, Boolean(options?.silent), Boolean(options?.silent));
 		} catch (error) {
 			recordFailure(error, authoringContext?.publishedForkRequired ? "新草稿版本创建失败。" : "模型草稿创建失败。");
 		} finally {
@@ -321,19 +327,26 @@ export function useModelAuthoringSession({
 		setValidation(null);
 		setCodeDirty(false);
 		show(`模型代码已提交：模型 r${committed.receipt.modelRevision}`);
-        setAuthoringContext(current => current?.model.id === modelId ? {
-            ...current, openDraft:null,
-            allowedActions:current.allowedActions.filter(action => !["SAVE","VALIDATE","COMMIT","EDIT_IMPLEMENTATION"].includes(action))
-        } : current);
-        try {
-            await loadWorkbench(modelId);
-            const refreshed = await getModelAuthoringContext(modelId);
-            setAuthoringContext(refreshed);
-            setFiles(authoringFilesOf(refreshed.openDraft));
-            setSavedFiles(authoringFilesOf(refreshed.openDraft));
-        } catch {
-            throw new Error("模型代码已提交，但页面状态刷新失败。请刷新后继续。");
-        }
+		setAuthoringContext((current) =>
+			current?.model.id === modelId
+				? {
+						...current,
+						openDraft: null,
+						allowedActions: current.allowedActions.filter(
+							(action) => !["SAVE", "VALIDATE", "COMMIT", "EDIT_IMPLEMENTATION"].includes(action),
+						),
+					}
+				: current,
+		);
+		try {
+			await loadWorkbench(modelId);
+			const refreshed = await getModelAuthoringContext(modelId);
+			setAuthoringContext(refreshed);
+			setFiles(authoringFilesOf(refreshed.openDraft));
+			setSavedFiles(authoringFilesOf(refreshed.openDraft));
+		} catch {
+			throw new Error("模型代码已提交，但页面状态刷新失败。请刷新后继续。");
+		}
 	};
 	const commitDraft = async () => {
 		const open = authoringContext?.openDraft;

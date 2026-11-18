@@ -137,7 +137,7 @@ public class ModelAuthoringDraftService {
             provenance(model, open.orElse(null)),
             projection,
             open.orElse(null),
-            withoutLogicEditing(allowed, maintainedBy),
+            allowed,
             model.status() == ModelStatus.PUBLISHED,
             maintainedBy
         );
@@ -296,7 +296,7 @@ public class ModelAuthoringDraftService {
             .project(open.sourceBundle(), decoded.modelSpec().fields())
             .reasons()
             .stream()
-            .map(reason -> new Diagnostic(reason, "WARNING", null, null, "The implementation remains editable in the code view"))
+            .map(reason -> new Diagnostic(reason, "WARNING", null, null, "当前加工逻辑以 SQL 代码为准，可在代码模式中直接维护"))
             .toList();
         var validation = drafts.validate(
             tenantId,
@@ -319,8 +319,6 @@ public class ModelAuthoringDraftService {
         if (request == null || request.implementation() == null) {
             throw error("MODEL_AUTHORING_COMMIT_INVALID", "A validated authoring commit is required", ModelAuthoringException.Kind.BAD_REQUEST);
         }
-        // S106 F2-T04: the context withholds COMMIT from offline-maintained models; the server enforces the same.
-        if (maintenance != null) maintenance.requirePlatformMaintained(tenantId, modelSpecId);
         DraftView open = drafts
             .findOpenAuthoring(tenantId, actorId, modelSpecId)
             .filter(candidate -> candidate.draftId().equals(draftId))
@@ -335,23 +333,15 @@ public class ModelAuthoringDraftService {
             );
         }
         var receipt = drafts.commit(tenantId, actorId, modelSpecId, draftId, request.implementation());
-        return new CommitAuthoringDraftView(receipt, open.authoringOrigin());
-    }
-
-    /**
-     * S106 Q1: provenance still never limits editing (see the capability evaluator); maintenance is a separate,
-     * operator-assigned policy. Offline-maintained models keep business editing but not processing-logic actions.
-     */
-    static List<AuthoringAction> withoutLogicEditing(List<AuthoringAction> allowed, String maintainedBy) {
-        if (!ModelImplementationMaintenanceService.OFFLINE_DBT.equals(maintainedBy)) {
-            return allowed;
+        if (maintenance != null) {
+            maintenance.transferToPlatformIfOffline(
+                tenantId,
+                actorId,
+                modelSpecId,
+                "平台在线提交模型加工配置，自动转为平台维护"
+            );
         }
-        return allowed
-            .stream()
-            .filter(action ->
-                action != AuthoringAction.EDIT_IMPLEMENTATION && action != AuthoringAction.VALIDATE && action != AuthoringAction.COMMIT
-            )
-            .toList();
+        return new CommitAuthoringDraftView(receipt, open.authoringOrigin());
     }
 
     private AuthoringDraftView authoringView(ModelSpecView model, DraftView draft, boolean technicalAuthorized) {

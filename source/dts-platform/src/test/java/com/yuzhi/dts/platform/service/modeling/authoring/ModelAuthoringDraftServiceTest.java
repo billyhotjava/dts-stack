@@ -81,21 +81,101 @@ class ModelAuthoringDraftServiceTest {
     );
 
     @Test
-    void commitOfAnOfflineMaintainedModelIsRejectedBeforeTheDraftIsTouched() {
+    void contextAllowsOnlineSqlEditingForOfflineImportedModelsWhileRetainingMaintainerFact() {
         var maintenance = mock(com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService.class);
-        var offline = new com.yuzhi.dts.platform.service.modeling.ModelSpecException(
-            "MODEL_OFFLINE_MAINTAINED",
-            "offline",
-            com.yuzhi.dts.platform.service.modeling.ModelSpecException.Kind.CONFLICT
-        );
-        org.mockito.Mockito.doThrow(offline).when(maintenance).requirePlatformMaintained(TENANT, MODEL_ID);
+        when(maintenance.maintainedBy(TENANT, MODEL_ID))
+            .thenReturn(com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService.OFFLINE_DBT);
         service.setMaintenance(maintenance);
-        var request = new ModelAuthoringContract.CommitAuthoringDraftRequest(
-            new com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitDraftRequest("etag", CHECKSUM, "key")
+        ModelSpecView editable = model(ModelStatus.DRAFT, 2, CHECKSUM, ImplementationMode.DBT_MANAGED);
+        SourceBundleView source = new SourceBundleView(
+            "project",
+            "c".repeat(64),
+            "d".repeat(64),
+            SourceBundleKind.FROZEN_SOURCE_BUNDLE,
+            false,
+            List.of()
+        );
+        DraftView open = new DraftView(
+            DRAFT_ID,
+            PLAN_ID,
+            MODEL_ID,
+            2,
+            CHECKSUM,
+            null,
+            null,
+            DraftState.VALIDATED,
+            "etag-1",
+            Instant.parse("2026-08-20T00:00:00Z"),
+            source
+        );
+        when(modelSpecs.get(TENANT, MODEL_ID)).thenReturn(editable);
+        when(lifecycle.timeline(TENANT, MODEL_ID)).thenReturn(new TimelineView(null, List.of(), List.of()));
+        when(drafts.findOpenAuthoring(TENANT, ACTOR, MODEL_ID)).thenReturn(Optional.of(open));
+        when(projections.project(source, null))
+            .thenReturn(new AuthoringProjection(ProjectionCoverage.NONE, false, List.of(), List.of(), List.of()));
+        when(writeAccess.canEdit(TENANT, MODEL_ID, ACTOR)).thenReturn(true);
+
+        var ctx = service.context(TENANT, ACTOR, MODEL_ID, null, null, true);
+
+        assertThat(ctx.maintainedBy()).isEqualTo("OFFLINE_DBT");
+        assertThat(ctx.allowedActions()).contains(
+            com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationContract.AuthoringAction.EDIT_IMPLEMENTATION,
+            com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationContract.AuthoringAction.SAVE,
+            com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationContract.AuthoringAction.VALIDATE,
+            com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationContract.AuthoringAction.COMMIT
+        );
+    }
+
+    @Test
+    void commitOfAnOfflineMaintainedModelCommitsAndAutoTransfersToPlatformMaintenance() {
+        var maintenance = mock(com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService.class);
+        service.setMaintenance(maintenance);
+        UpdateModelSpecCommand command = modelCommand();
+        var snapshot = objectMapper.createObjectNode();
+        snapshot.put("schemaVersion", 1);
+        snapshot.set("modelSpec", objectMapper.valueToTree(command));
+        DraftView open = new DraftView(
+            DRAFT_ID,
+            PLAN_ID,
+            MODEL_ID,
+            2,
+            CHECKSUM,
+            null,
+            null,
+            DraftState.VALIDATED,
+            "etag-1",
+            Instant.parse("2026-08-20T00:30:00Z"),
+            null,
+            snapshot,
+            null,
+            AuthoringOrigin.DBT_ZIP_IMPORT
+        );
+        var commitReq = new com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitDraftRequest(
+            "etag-1",
+            CHECKSUM,
+            "key"
+        );
+        var receipt = mock(com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitView.class);
+        when(drafts.findOpenAuthoring(TENANT, ACTOR, MODEL_ID)).thenReturn(Optional.of(open));
+        when(drafts.commit(TENANT, ACTOR, MODEL_ID, DRAFT_ID, commitReq)).thenReturn(receipt);
+
+        var result = service.commit(
+            TENANT,
+            ACTOR,
+            MODEL_ID,
+            DRAFT_ID,
+            new ModelAuthoringContract.CommitAuthoringDraftRequest(commitReq)
         );
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.commit(TENANT, ACTOR, MODEL_ID, DRAFT_ID, request)).isSameAs(offline);
-        org.mockito.Mockito.verifyNoInteractions(drafts);
+        assertThat(result.receipt()).isSameAs(receipt);
+        var order = inOrder(drafts, maintenance);
+        order.verify(drafts).commit(TENANT, ACTOR, MODEL_ID, DRAFT_ID, commitReq);
+        order.verify(maintenance).transferToPlatformIfOffline(
+            TENANT,
+            ACTOR,
+            MODEL_ID,
+            "平台在线提交模型加工配置，自动转为平台维护"
+        );
     }
 
     @Test

@@ -89,6 +89,22 @@ class ModelImplementationMaintenanceServiceTest {
     }
 
     @Test
+    void autoTransfersIfOfflineAndSkipsSilentlyWhenAlreadyPlatformMaintained() {
+        when(jdbc.update(anyString(), eq("t"), eq(MODEL))).thenReturn(1, 0);
+
+        assertThat(service.transferToPlatformIfOffline("t", "alice", MODEL, "在线提交 SQL")).isTrue();
+        assertThat(service.transferToPlatformIfOffline("t", "alice", MODEL, "在线提交 SQL")).isFalse();
+
+        verify(writeAccess, org.mockito.Mockito.times(2)).requireEdit("t", MODEL, "alice");
+        verify(audit, org.mockito.Mockito.times(1)).auditAction(
+            eq(ModelImplementationMaintenanceService.TRANSFER_ACTION),
+            eq(AuditStage.SUCCESS),
+            eq(MODEL.toString()),
+            any()
+        );
+    }
+
+    @Test
     void recognisesOnlyImportedOdsStructuresAsBuiltFromThePackage() {
         var lifecycle = mock(com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository.class);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "lifecycle", lifecycle);

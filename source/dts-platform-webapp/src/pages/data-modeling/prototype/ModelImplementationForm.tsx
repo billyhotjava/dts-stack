@@ -11,9 +11,22 @@ export function ModelImplementationForm(props: ModelingWorkbenchEditorProps & { 
 	const patch = (next: Partial<ModelSpecDraft>) => onChange({ ...draft, ...next });
 	if (draft.implementationBase?.ownership === "DBT_MANAGED" && !draft.implementationInputMode) {
 		const implementation = draft.implementationBase;
+		const resourcePaths = implementation.inputs
+			.map((input) =>
+				"generatorType" in input && typeof input.config?.resourcePath === "string" ? input.config.resourcePath : "",
+			)
+			.filter(Boolean);
 		return (
-			<section className="dmx-editor-panel" aria-label="已导入的模型代码">
-				<h3>已导入的模型代码</h3>
+			<section className="dmx-editor-panel dmx-imported-sql-panel" aria-label="已导入的模型代码">
+				<div className="dmx-imported-sql-panel__header">
+					<div className="dmx-imported-sql-panel__title">
+						<h3>已导入的模型代码</h3>
+						<span className="dmx-imported-sql-panel__badge">dbt SQL 驱动</span>
+					</div>
+					<Button primary onClick={() => props.onViewChange("code")}>
+						编辑 SQL 代码
+					</Button>
+				</div>
 				<div className="dmx-workbench-editor__basic-grid">
 					<label>
 						产出表英文名
@@ -45,13 +58,26 @@ export function ModelImplementationForm(props: ModelingWorkbenchEditorProps & { 
 						数据来源与加工方式
 						<input aria-label="数据来源与加工方式" value="导入的 SQL 定义" readOnly />
 					</label>
+					{resourcePaths.length ? (
+						<div className="dmx-imported-sql-panel__file-field">
+							<span>主模型 SQL 文件</span>
+							<div className="dmx-imported-sql-panel__file-box">
+								{resourcePaths.map((resourcePath) => (
+									<button
+										key={resourcePath}
+										type="button"
+										className="dmx-imported-sql-panel__file-link"
+										onClick={() => props.onViewChange("code")}
+										title="点击在代码模式中打开并编辑"
+									>
+										<code>{resourcePath}</code>
+										<span>打开代码 →</span>
+									</button>
+								))}
+							</div>
+						</div>
+					) : null}
 				</div>
-				{implementation.inputs.map((input) =>
-					"generatorType" in input && typeof input.config?.resourcePath === "string" ? (
-						<p key={input.config.resourcePath}>模型文件：{input.config.resourcePath}</p>
-					) : null,
-				)}
-				<Button onClick={() => props.onViewChange("code")}>编辑 SQL 代码</Button>
 			</section>
 		);
 	}

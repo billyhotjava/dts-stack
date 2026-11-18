@@ -60,16 +60,10 @@ public class DbtImplementationDraftResource {
 
     private ModelImplementationMaintenanceService maintenance;
 
-    /** S106 Q1: offline-maintained models change their SQL only by re-importing the dbt package. */
+    /** S106 Q1 / v2.2.4: online commits automatically transition offline-imported dbt models to platform maintenance. */
     @Autowired(required = false)
     void setMaintenance(ModelImplementationMaintenanceService maintenance) {
         this.maintenance = maintenance;
-    }
-
-    private void requirePlatformMaintained(UUID modelSpecId) {
-        if (maintenance != null) {
-            maintenance.requirePlatformMaintained(tenantId, modelSpecId);
-        }
     }
 
     @PostMapping
@@ -77,8 +71,8 @@ public class DbtImplementationDraftResource {
         @PathVariable UUID modelSpecId,
         @Valid @RequestBody CreateDraftRequest request
     ) {
-        requirePlatformMaintained(modelSpecId);
-        DraftView created = service.create(tenantId, actorId(), modelSpecId, request);
+        String actor = actorId();
+        DraftView created = service.create(tenantId, actor, modelSpecId, request);
         return ResponseEntity.status(HttpStatus.CREATED).eTag(created.etag()).body(ApiResponses.ok(created));
     }
 
@@ -108,8 +102,16 @@ public class DbtImplementationDraftResource {
         @PathVariable UUID draftId,
         @Valid @RequestBody CommitDraftRequest request
     ) {
-        requirePlatformMaintained(modelSpecId);
-        CommitView committed = service.commit(tenantId, actorId(), modelSpecId, draftId, request);
+        String actor = actorId();
+        CommitView committed = service.commit(tenantId, actor, modelSpecId, draftId, request);
+        if (maintenance != null) {
+            maintenance.transferToPlatformIfOffline(
+                tenantId,
+                actor,
+                modelSpecId,
+                "平台在线提交 dbt 工程草稿，自动转为平台维护"
+            );
+        }
         return ResponseEntity.ok().eTag(committed.etag()).body(ApiResponses.ok(committed));
     }
 
