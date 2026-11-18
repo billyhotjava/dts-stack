@@ -14,8 +14,8 @@ const api = vi.hoisted(() => ({
 	serving: vi.fn(),
 	retryServing: vi.fn(),
 }));
-vi.mock("@/api/modelAssetOutputApi", () => ({ getModelAssetOutput: api.getOutput }));
-vi.mock("@/api/modelIngestionTargetApi", () => ({
+vi.mock("@/api/modelAssetOutputApi", () => ({
+	getModelAssetOutput: api.getOutput,
 	registerModelData: api.register,
 	retryModelRegistrationTask: api.retry,
 }));
@@ -46,7 +46,7 @@ const output: ModelAssetOutput = {
 	task: null,
 	registration: null,
 };
-const registration = { candidateId: "c-1", candidateVersion: 3, modelRevision: 2, modelChecksum: "sum" };
+const registration = { candidateId: "c-1", candidateVersion: 3, observationId: "obs-1", modelRevision: 2, modelChecksum: "sum" };
 const task = {
 	id: "task-1",
 	buildVersion: 3,

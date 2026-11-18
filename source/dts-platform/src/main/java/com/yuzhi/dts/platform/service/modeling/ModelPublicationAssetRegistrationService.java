@@ -23,13 +23,13 @@ public class ModelPublicationAssetRegistrationService {
     private static final int MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
     private final ObjectMapper mapper;
     private final ModelAssetRegistrationTaskRepository tasks;
-    private final ModelExecutionTargetCatalogResolver targets;
+    private final ModelRegistrationTargetService targets;
     private final CandidatePublicationRepository publications;
     private final CatalogModelServingService serving;
     private final ModelPublicationAssetObservationAdapter observations;
 
     public ModelPublicationAssetRegistrationService(ObjectMapper mapper, ModelAssetRegistrationTaskRepository tasks,
-        ModelExecutionTargetCatalogResolver targets, CandidatePublicationRepository publications,
+        ModelRegistrationTargetService targets, CandidatePublicationRepository publications,
         CatalogModelServingService serving, ModelPublicationAssetObservationAdapter observations) {
         this.mapper = mapper;
         this.tasks = tasks;
@@ -81,8 +81,9 @@ public class ModelPublicationAssetRegistrationService {
             throw new ModelReleaseCandidateException("MODEL_ASSET_PUBLICATION_SUPERSEDED",
                 "待登记的发布版本已撤回或被新版本替代", ModelReleaseCandidateException.Kind.CONFLICT);
         }
-        var target = targets.resolve(candidate);
+        targets.lock(candidate, payload.units().stream().map(unit -> unit.observation().modelSpecId()).toList());
         for (Publication unit : payload.units()) {
+            var target = targets.forPublication(candidate, unit.observation());
             var binding = publications.registerModel(candidate, target, unit.observation(), unit.model(),
                 unit.release(), payload.actorId(), payload.publishedAt());
             observations.observePublishedAsset(candidate, target, unit.observation(), unit.model(), binding, payload.publishedAt());

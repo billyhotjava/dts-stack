@@ -43,7 +43,7 @@ class CandidateQualityAssetRegistrationTaskStateTest {
     private CandidateQualityAssetRegistrationService service(ModelAssetRegistrationTaskRepository taskRepository) {
         return new CandidateQualityAssetRegistrationService(
             mock(CandidatePublicationEvidenceRepository.class),
-            mock(ModelExecutionTargetCatalogResolver.class),
+            mock(ModelRegistrationTargetService.class),
             mock(ModelSpecReader.class),
             mock(ModelClassificationPublishGate.class),
             mock(CandidatePublicationRepository.class),

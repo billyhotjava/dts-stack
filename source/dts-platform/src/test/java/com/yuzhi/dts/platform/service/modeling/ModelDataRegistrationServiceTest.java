@@ -15,7 +15,7 @@ class ModelDataRegistrationServiceTest {
         when(model.planId()).thenReturn(plan); when(model.revision()).thenReturn(4); when(models.get("tenant", id)).thenReturn(model);
         when(access.canMaintain("tenant", plan, "actor")).thenReturn(true);
         var service=new ModelDataRegistrationService(models, candidates, access, registration);
-        assertThatThrownBy(() -> service.register("tenant", "actor", id, new ModelDataRegistrationService.Command(UUID.randomUUID(), 1, 3, "a".repeat(64))))
+        assertThatThrownBy(() -> service.register("tenant", "actor", id, new ModelDataRegistrationService.Command(UUID.randomUUID(), 1, 3, "a".repeat(64), UUID.randomUUID())))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class, error -> assertThat(error.code()).isEqualTo("MODEL_DATA_REGISTRATION_STALE"));
         verifyNoInteractions(registration, candidates);
     }
@@ -26,7 +26,7 @@ class ModelDataRegistrationServiceTest {
         var candidates = mock(ModelReleaseCandidateRepository.class);
         var access = mock(ModelSpecPlanWriteAccessPort.class);
         var registration = mock(CandidateQualityAssetRegistrationService.class);
-        UUID id = UUID.randomUUID(), plan = UUID.randomUUID(), batchId = UUID.randomUUID(), datasetId = UUID.randomUUID();
+        UUID observationId = UUID.randomUUID(), id = UUID.randomUUID(), plan = UUID.randomUUID(), batchId = UUID.randomUUID(), datasetId = UUID.randomUUID();
         var model = mock(ModelSpecContract.ModelSpecView.class);
         when(model.planId()).thenReturn(plan);
         when(model.revision()).thenReturn(4);
@@ -42,13 +42,17 @@ class ModelDataRegistrationServiceTest {
         when(batch.planId()).thenReturn(plan);
         when(batch.version()).thenReturn(3);
         when(candidates.find("tenant", batchId)).thenReturn(Optional.of(batch));
-        when(registration.ensureRegisteredForModel(batch, id)).thenReturn(List.of(datasetId));
+        when(registration.ensureRegisteredForModel(batch, id, observationId)).thenReturn(List.of(datasetId));
 
         var service = new ModelDataRegistrationService(models, candidates, access, registration);
+        assertThatThrownBy(() -> service.register("tenant", "actor", id,
+            new ModelDataRegistrationService.Command(batchId, 3, 4, "checksum", null)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, e -> assertThat(e.code()).isEqualTo("MODEL_DATA_REGISTRATION_STALE"));
+        verifyNoInteractions(registration);
         assertThat(service.register("tenant", "actor", id,
-            new ModelDataRegistrationService.Command(batchId, 3, 4, "checksum"))).containsExactly(datasetId);
+            new ModelDataRegistrationService.Command(batchId, 3, 4, "checksum", observationId))).containsExactly(datasetId);
         verify(access).requireOperation("tenant", List.of(id), "actor");
-        verify(registration).ensureRegisteredForModel(batch, id);
+        verify(registration).ensureRegisteredForModel(batch, id, observationId);
         verifyNoMoreInteractions(registration);
     }
 }

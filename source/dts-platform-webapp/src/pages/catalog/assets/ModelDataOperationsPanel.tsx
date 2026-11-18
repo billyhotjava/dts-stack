@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { getModelAssetOutput, type ModelAssetOutput } from "@/api/modelAssetOutputApi";
-import { registerModelData, retryModelRegistrationTask } from "@/api/modelIngestionTargetApi";
+import { getModelAssetOutput, type ModelAssetOutput, registerModelData, retryModelRegistrationTask } from "@/api/modelAssetOutputApi";
 import {
 	CatalogDatasetGovernanceSummaryEditor,
 	type UnsavedEditorHandle,
@@ -16,7 +15,7 @@ import {
 
 const OUTPUT_LABELS: Record<ModelAssetOutput["state"], string> = {
 	UNVERIFIED: "当前模型版本尚无已核验的物理产出",
-	IDENTITY_UNAVAILABLE: "物理产出的数据源身份待确认",
+	IDENTITY_UNAVAILABLE: "请重新核验模型产出，确认数据源和物理表或视图",
 	UNREGISTERED: "物理产出已核验，资产尚未登记",
 	REGISTERED: "资产已登记",
 };

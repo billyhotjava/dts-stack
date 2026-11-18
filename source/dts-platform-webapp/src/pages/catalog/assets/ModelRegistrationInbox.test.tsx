@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), retry: vi.fn() }));
-vi.mock("@/api/modelIngestionTargetApi", () => ({
+vi.mock("@/api/modelAssetOutputApi", () => ({
 	listModelRegistrationTasks: api.list,
 	retryModelRegistrationTask: api.retry,
 }));

@@ -5,7 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationEvidenceRepository.PublicationEntryEvidence;
 import com.yuzhi.dts.platform.service.etl.DbtSqlProjectionParser;
-import com.yuzhi.dts.platform.service.modeling.CandidatePublicationAssetFactory;
+import com.yuzhi.dts.platform.repository.catalog.CatalogPhysicalDatasetRepository;
+import com.yuzhi.dts.platform.service.catalog.CatalogAssetSemanticConflictException;
 import com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetCatalogResolver.ResolvedCatalogTarget;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.LifecycleEventView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
@@ -44,7 +45,7 @@ public class CandidatePublicationRepository {
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
-    private final com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory ownerDirectory;
+    private final CatalogPhysicalDatasetRepository physicalDatasets;
 
     public CandidatePublicationRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
         this(jdbcTemplate, objectMapper, null);
@@ -55,32 +56,11 @@ public class CandidatePublicationRepository {
         com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory ownerDirectory) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
-        this.ownerDirectory = ownerDirectory;
+        this.physicalDatasets = new CatalogPhysicalDatasetRepository(jdbcTemplate, ownerDirectory);
     }
 
-    /** Reads the already-registered physical Catalog identity without creating or reconciling anything. */
     public Optional<UUID> findRegisteredQualityDataset(UUID sourceId, String schemaName, String identifier) {
-        if (sourceId == null || schemaName == null || identifier == null) {
-            return Optional.empty();
-        }
-        List<UUID> matches = jdbcTemplate.queryForList(
-            """
-            select id
-              from catalog_dataset
-             where source_id = ?
-               and lower(btrim(hive_database)) = lower(btrim(?))
-               and lower(btrim(hive_table)) = lower(btrim(?))
-             order by id
-            """,
-            UUID.class,
-            sourceId,
-            schemaName,
-            identifier
-        );
-        if (matches.size() > 1) {
-            throw new IllegalStateException("Catalog physical locator is ambiguous");
-        }
-        return matches.stream().findFirst();
+        return physicalDatasets.findRegisteredQualityDataset(sourceId, schemaName, identifier);
     }
 
     /**
@@ -518,190 +498,16 @@ public class CandidatePublicationRepository {
         String requestedClassification,
         String requestedLifecycle
     ) {
-        String canonicalClassification = SecurityLevelCatalog.requireDataLevel(
-            requestedClassification
-        ).code();
-        String lifecycle = requiredCatalogLifecycle(requestedLifecycle);
-        List<UUID> matching = lockCatalogAssetIds(
-            target.sourceId(),
-            evidence.schemaName(),
-            evidence.identifier()
-        );
-        if (matching.size() > 1) {
-            throw publicationConflict(
-                candidate,
-                "Catalog physical locator is ambiguous; merge the listed legacy asset before retry"
-            );
+        var dataset = new CatalogPhysicalDatasetRepository.Dataset(target.sourceId(), evidence.schemaName(),
+            evidence.identifier(), model.name(), model.domainId(), model.description(), model.layer().name(),
+            candidate.audit() == null ? null : candidate.audit().createdBy(), evidence.observedAt());
+        try {
+            return physicalDatasets.register(dataset, tags, actor, now, requestedClassification, requestedLifecycle);
+        } catch (CatalogAssetSemanticConflictException conflict) {
+            var failure = publicationConflict(candidate, conflict.getMessage());
+            failure.initCause(conflict);
+            throw failure;
         }
-        com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory.Assignment ownership =
-            new com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory.Assignment(null, null);
-        // An existing empty assignment may have been deliberately cleared by a maintainer.
-        // Only the first registration supplies a creator default; reconciliation never transfers ownership.
-        if (ownerDirectory != null && matching.isEmpty()) {
-            ownership = ownerDirectory.creator(candidate.audit().createdBy()).orElse(ownership);
-        }
-        UUID proposedId = CandidatePublicationAssetFactory.catalogDatasetId(
-            target.sourceId(),
-            evidence.schemaName(),
-            evidence.identifier()
-        );
-        if (matching.isEmpty()) {
-            jdbcTemplate.update(
-                """
-                insert into catalog_dataset (
-                    id, name, domain_id, type, source_id,
-                    classification, owner, owner_dept, hive_database, hive_table,
-                    tags, description, warehouse_layer, enabled,
-                    exposed_by, lifecycle_status, snapshot_time,
-                    created_by, created_date,
-                    last_modified_by, last_modified_date
-                ) values (
-                    ?, ?, ?, 'jdbc', ?, ?, ?, ?, ?, ?, ?, ?, ?, true,
-                    'VIEW', ?, ?, ?, ?, ?, ?
-                )
-                on conflict do nothing
-                """,
-                proposedId,
-                model.name(),
-                model.domainId(),
-                target.sourceId(),
-                canonicalClassification,
-                ownership.owner(),
-                ownership.department(),
-                evidence.schemaName(),
-                evidence.identifier(),
-                tags,
-                model.description(),
-                model.layer().name(),
-                lifecycle,
-                Timestamp.from(evidence.observedAt()),
-                actor,
-                Timestamp.from(now),
-                actor,
-                Timestamp.from(now)
-            );
-            matching = lockCatalogAssetIds(
-                target.sourceId(),
-                evidence.schemaName(),
-                evidence.identifier()
-            );
-        }
-        if (matching.size() != 1) {
-            throw publicationConflict(
-                candidate,
-                "Catalog physical locator could not be claimed uniquely"
-            );
-        }
-        UUID assetId = matching.getFirst();
-        Map<String, Object> current = jdbcTemplate.queryForMap(
-            "select classification, lifecycle_status from catalog_dataset where id = ? for update",
-            assetId
-        );
-        String currentClassification = current.get("classification") == null
-            ? null
-            : current.get("classification").toString();
-        String normalizedCurrent = SecurityLevelCatalog.normalizeDataCode(
-            currentClassification
-        );
-        String effectiveClassification = normalizedCurrent == null
-            ? canonicalClassification
-            : SecurityLevelCatalog.maxDataCode(
-                normalizedCurrent,
-                canonicalClassification
-            );
-        String effectiveLifecycle = advanceCatalogLifecycle(
-            current.get("lifecycle_status") == null
-                ? null
-                : current.get("lifecycle_status").toString(),
-            lifecycle
-        );
-        int assetWrites = jdbcTemplate.update(
-            """
-            update catalog_dataset
-               set name = ?,
-                   domain_id = ?,
-                   type = 'jdbc',
-                   source_id = ?,
-                   classification = ?,
-                   hive_database = ?,
-                   hive_table = ?,
-                   tags = (coalesce(cast(tags as jsonb), '{}'::jsonb) || cast(? as jsonb))::text,
-                   version = version + 1,
-                   warehouse_layer = ?,
-                   enabled = true,
-                   exposed_by = 'VIEW',
-                   lifecycle_status = ?,
-                   snapshot_time = ?,
-                   last_modified_by = ?,
-                   last_modified_date = ?
-             where id = ?
-            """,
-            model.name(),
-            model.domainId(),
-            target.sourceId(),
-            effectiveClassification,
-            evidence.schemaName(),
-            evidence.identifier(),
-            tags,
-            model.layer().name(),
-            effectiveLifecycle,
-            Timestamp.from(evidence.observedAt()),
-            actor,
-            Timestamp.from(now),
-            assetId
-        );
-        if (assetWrites != 1) {
-            throw publicationConflict(
-                candidate,
-                "Catalog dataset was not registered"
-            );
-        }
-        return assetId;
-    }
-
-    private static String requiredCatalogLifecycle(String value) {
-        if ("ACTIVE".equals(value) || "PENDING_GOVERNANCE".equals(value)) {
-            return value;
-        }
-        throw new IllegalArgumentException("Catalog lifecycle is invalid");
-    }
-
-    private static String advanceCatalogLifecycle(
-        String current,
-        String requested
-    ) {
-        if ("ACTIVE".equals(requested)) {
-            return "ACTIVE";
-        }
-        if (
-            "ACTIVE".equalsIgnoreCase(current) ||
-            "PUBLISHED".equalsIgnoreCase(current)
-        ) {
-            return current.toUpperCase(Locale.ROOT);
-        }
-        return "PENDING_GOVERNANCE";
-    }
-
-    private List<UUID> lockCatalogAssetIds(
-        UUID sourceId,
-        String schemaName,
-        String identifier
-    ) {
-        return jdbcTemplate.queryForList(
-            """
-            select id
-              from catalog_dataset
-             where lower(btrim(hive_database)) = lower(btrim(?))
-               and lower(btrim(hive_table)) = lower(btrim(?))
-               and (source_id = ? or source_id is null)
-             order by source_id nulls last, id
-             for update
-            """,
-            UUID.class,
-            schemaName,
-            identifier,
-            sourceId
-        );
     }
 
     private UUID registerCatalogTable(

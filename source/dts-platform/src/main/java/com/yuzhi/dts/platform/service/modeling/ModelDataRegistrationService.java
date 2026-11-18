@@ -24,7 +24,7 @@ public class ModelDataRegistrationService {
         var model = models.get(tenant, modelId);
         access.requireEdit(tenant, modelId, actor);
         if (!access.canMaintain(tenant, model.planId(), actor)) throw failure("MODEL_DATA_REGISTRATION_FORBIDDEN", Kind.FORBIDDEN);
-        if (command == null || command.candidateId() == null || command.modelRevision() != model.revision() || !Objects.equals(command.modelChecksum(), model.checksum()))
+        if (command == null || command.candidateId() == null || command.observationId() == null || command.modelRevision() != model.revision() || !Objects.equals(command.modelChecksum(), model.checksum()))
             throw failure("MODEL_DATA_REGISTRATION_STALE", Kind.CONFLICT);
         candidates.lockPlanForCandidate(tenant, model.planId());
         var current = models.get(tenant, modelId);
@@ -36,7 +36,7 @@ public class ModelDataRegistrationService {
             candidate.entries().stream().noneMatch(entry -> entry.modelSpecId().equals(modelId) && entry.revision() == model.revision() && entry.checksum().equals(model.checksum())))
             throw failure("MODEL_DATA_REGISTRATION_STALE", Kind.CONFLICT);
         access.requireOperation(tenant, List.of(modelId), actor);
-        List<UUID> registered = registration.ensureRegisteredForModel(candidate, modelId);
+        List<UUID> registered = registration.ensureRegisteredForModel(candidate, modelId, command.observationId());
         if (candidate.entries().size() == 1) registration.recordRegistered(candidate);
         return registered;
     }
@@ -53,5 +53,5 @@ public class ModelDataRegistrationService {
     private static ModelReleaseCandidateException failure(String code, Kind kind) {
         return new ModelReleaseCandidateException(code, "数据登记条件或版本已变化，请刷新当前模型产出后重试", kind);
     }
-    public record Command(UUID candidateId, int candidateVersion, int modelRevision, String modelChecksum) {}
+    public record Command(UUID candidateId, int candidateVersion, int modelRevision, String modelChecksum, UUID observationId) {}
 }

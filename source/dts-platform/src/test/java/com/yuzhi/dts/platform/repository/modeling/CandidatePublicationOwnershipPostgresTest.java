@@ -77,6 +77,17 @@ class CandidatePublicationOwnershipPostgresTest {
         assertThat(jdbc.queryForMap("select owner, owner_dept, created_by from catalog_dataset where id=?",id))
             .containsEntry("owner","gaoxin").containsEntry("owner_dept","1152").containsEntry("created_by","service:dts-platform-quality");
     }
+    @Test void aLegacyNameAloneCannotTransferAnAssetToTheObservedSource() {
+        UUID legacyId = UUID.randomUUID();
+        jdbc.update("insert into catalog_dataset(id, hive_database, hive_table, owner) values (?, 'public', 'owner_regression', 'maintainer')", legacyId);
+        assertThatThrownBy(this::register)
+            .isInstanceOf(com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.class)
+            .hasMessageContaining("同名历史资产缺少数据源");
+        assertThat(jdbc.queryForMap("select id, source_id, owner from catalog_dataset"))
+            .containsEntry("id", legacyId).containsEntry("source_id", null).containsEntry("owner", "maintainer");
+        jdbc.update("update catalog_dataset set source_id=? where id=?", sourceId, legacyId);
+        assertThat(register()).isEqualTo(legacyId);
+    }
     @Test void retriesPreserveMaintainedResponsibilityAndReuseOnePhysicalAsset() {
         UUID id = register();
         jdbc.update("update catalog_dataset set owner='xiezm',owner_dept='1153' where id=?",id);

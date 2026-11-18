@@ -45,7 +45,7 @@ public class CandidateQualityAssetRegistrationService {
     private static final String SERVICE_ACTOR = "service:dts-platform-quality";
 
     private final CandidatePublicationEvidenceRepository evidence;
-    private final ModelExecutionTargetCatalogResolver targets;
+    private final ModelRegistrationTargetService targets;
     private final ModelSpecReader models;
     private final ModelClassificationPublishGate classifications;
     private final CandidatePublicationRepository publications;
@@ -69,7 +69,7 @@ public class CandidateQualityAssetRegistrationService {
 
     public CandidateQualityAssetRegistrationService(
         CandidatePublicationEvidenceRepository evidence,
-        ModelExecutionTargetCatalogResolver targets,
+        ModelRegistrationTargetService targets,
         ModelSpecReader models,
         ModelClassificationPublishGate classifications,
         CandidatePublicationRepository publications,
@@ -82,7 +82,7 @@ public class CandidateQualityAssetRegistrationService {
     @Autowired
     public CandidateQualityAssetRegistrationService(
         CandidatePublicationEvidenceRepository evidence,
-        ModelExecutionTargetCatalogResolver targets,
+        ModelRegistrationTargetService targets,
         ModelSpecReader models,
         ModelClassificationPublishGate classifications,
         CandidatePublicationRepository publications,
@@ -95,7 +95,7 @@ public class CandidateQualityAssetRegistrationService {
 
     CandidateQualityAssetRegistrationService(
         CandidatePublicationEvidenceRepository evidence,
-        ModelExecutionTargetCatalogResolver targets,
+        ModelRegistrationTargetService targets,
         ModelSpecReader models,
         ModelClassificationPublishGate classifications,
         CandidatePublicationRepository publications,
@@ -108,7 +108,7 @@ public class CandidateQualityAssetRegistrationService {
 
     CandidateQualityAssetRegistrationService(
         CandidatePublicationEvidenceRepository evidence,
-        ModelExecutionTargetCatalogResolver targets,
+        ModelRegistrationTargetService targets,
         ModelSpecReader models,
         ModelClassificationPublishGate classifications,
         CandidatePublicationRepository publications,
@@ -160,21 +160,24 @@ public class CandidateQualityAssetRegistrationService {
 
     @Transactional
     public List<UUID> ensureRegistered(CandidateView candidate) {
-        return ensureRegistered(candidate, null);
+        return ensureRegistered(candidate, null, null);
     }
 
     @Transactional
-    public List<UUID> ensureRegisteredForModel(CandidateView candidate, UUID modelId) {
-        return ensureRegistered(candidate, Objects.requireNonNull(modelId, "modelId is required"));
+    public List<UUID> ensureRegisteredForModel(CandidateView candidate, UUID modelId, UUID observationId) {
+        return ensureRegistered(candidate, Objects.requireNonNull(modelId, "modelId is required"),
+            Objects.requireNonNull(observationId, "observationId is required"));
     }
 
-    private List<UUID> ensureRegistered(CandidateView candidate, UUID modelId) {
+    private List<UUID> ensureRegistered(CandidateView candidate, UUID modelId, UUID observationId) {
         requireBuildVerified(candidate);
         try {
-            ResolvedCatalogTarget target = targets.resolve(candidate);
+
             PreparedScope scope = prepareScope(candidate, modelId);
+            targets.lock(candidate, scope.physical().stream().map(PublicationEntryEvidence::modelSpecId).toList());
             List<UUID> registered = new ArrayList<>();
             for (PublicationEntryEvidence physical : scope.physical()) {
+                ResolvedCatalogTarget target = targets.forDiscovery(candidate, physical, observationId);
                 ModelSpecView model = scope.models().get(physical.modelSpecId());
                 Decision classification = classifications.admitAndSeal(
                     candidate.tenantId(), model.id(), model.revision(), model.checksum(),

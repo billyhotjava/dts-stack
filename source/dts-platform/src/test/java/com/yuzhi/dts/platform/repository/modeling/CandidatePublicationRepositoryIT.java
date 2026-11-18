@@ -253,7 +253,7 @@ class CandidatePublicationRepositoryIT {
         TransactionTemplate transaction = new TransactionTemplate(
             transactionManager
         );
-        UUID legacyAssetId = UUID.randomUUID();
+        UUID legacyAssetId = new CatalogPhysicalLocator(SOURCE_ID, "Finance", "FCT_PAYMENT").assetId();
         try {
             transaction.executeWithoutResult(status -> {
                 seedPlanAndCandidate(scope);

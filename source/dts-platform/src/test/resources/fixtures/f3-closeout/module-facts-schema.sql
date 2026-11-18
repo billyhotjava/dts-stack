@@ -37,7 +37,7 @@ create table modeling_physical_relation_observation (
  model_spec_id uuid, model_revision int, model_checksum text, implementation_revision int, implementation_checksum text,
  run_purpose text, dbt_invocation_id uuid, scoped_bundle_checksum text, adapter text, database_name text,
  schema_name text, identifier text, data_source_id uuid, object_id bigint, verified boolean, relation_exists boolean,
- actual_type text, columns_checksum text, error_code text, observed_at timestamp, created_date timestamp
+ actual_type text, columns_checksum text, error_code text, observed_at timestamp, created_date timestamp, metadata_checksum text
 );
 create table modeling_model_release_candidate (id uuid primary key, tenant_id text, execution_target_key text);
 create table modeling_model_lifecycle_event (
@@ -46,4 +46,7 @@ create table modeling_model_lifecycle_event (
 );
 create table modeling_run_plan (
  id uuid primary key, tenant_id text, checksum text, consumed_run_group_id uuid, document jsonb
+);
+create table modeling_ods_generation_fence (
+ tenant_id text, model_spec_id uuid, execution_target_key text, suspended boolean, invalidated_before timestamp
 );

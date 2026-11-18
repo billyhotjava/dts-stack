@@ -4,7 +4,7 @@ import {
 	listModelRegistrationTasks,
 	type ModelRegistrationTask,
 	retryModelRegistrationTask,
-} from "@/api/modelIngestionTargetApi";
+} from "@/api/modelAssetOutputApi";
 import { CompactTable } from "@/components/table";
 
 export function ModelRegistrationInbox() {

@@ -53,7 +53,7 @@ class CandidateQualityAssetRegistrationServiceTest {
     private CandidatePublicationEvidenceRepository evidence;
 
     @Mock
-    private ModelExecutionTargetCatalogResolver targets;
+    private ModelRegistrationTargetService targets;
 
     @Mock
     private ModelSpecReader models;
@@ -100,7 +100,7 @@ class CandidateQualityAssetRegistrationServiceTest {
         when(candidate.tenantId()).thenReturn(TENANT);
         when(candidate.version()).thenReturn(7);
         when(evidence.requireCurrent(candidate, false)).thenReturn(List.of(physical));
-        when(targets.resolve(candidate)).thenReturn(target);
+        when(targets.forDiscovery(candidate, physical, null)).thenReturn(target);
         when(models.revision(TENANT, new ModelRevisionRef(MODEL_ID, 3))).thenReturn(model);
         when(model.id()).thenReturn(MODEL_ID);
         when(model.revision()).thenReturn(3);

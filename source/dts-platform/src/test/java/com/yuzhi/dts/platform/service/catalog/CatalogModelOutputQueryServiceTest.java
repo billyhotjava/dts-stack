@@ -6,12 +6,10 @@ import static org.mockito.Mockito.*;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
-import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationEvidenceRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelAssetRegistrationTaskRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelModuleFactsRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelCatalogOutputEvidenceService;
-import com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetCatalogResolver;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
 import com.yuzhi.dts.platform.service.modeling.ModelModuleFactsContract.*;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
@@ -33,13 +31,12 @@ class CatalogModelOutputQueryServiceTest {
     private final ModelSpecPlanWriteAccessPort access = mock(ModelSpecPlanWriteAccessPort.class);
     private final ModelMaterializationProperties properties = new ModelMaterializationProperties();
     private final ModelReleaseCandidateRepository candidates = mock(ModelReleaseCandidateRepository.class);
-    private final CandidatePublicationEvidenceRepository evidence = mock(CandidatePublicationEvidenceRepository.class);
-    private final ModelExecutionTargetCatalogResolver targets = mock(ModelExecutionTargetCatalogResolver.class);
     private final ModelAssetRegistrationTaskRepository tasks = mock(ModelAssetRegistrationTaskRepository.class);
     private final CatalogModelOutputQueryService service =
         new CatalogModelOutputQueryService(
-            new ModelCatalogOutputEvidenceService(models, facts, access, properties, candidates, evidence, targets, tasks), datasets);
+            new ModelCatalogOutputEvidenceService(models, facts, access, properties, candidates, tasks), datasets);
     private final UUID modelId = UUID.randomUUID(), planId = UUID.randomUUID(), sourceId = UUID.randomUUID();
+    private final UUID observationId = UUID.randomUUID();
     private final UUID candidateId = UUID.randomUUID(), runGroup = UUID.randomUUID(), datasetId = UUID.randomUUID();
     private final ModelRef modelRef = new ModelRef(modelId, 2, "model-hash");
     private final ImplementationRef impl = new ImplementationRef(UUID.randomUUID(), 3, "impl-hash", "DBT_MANAGED");
@@ -53,7 +50,6 @@ class CatalogModelOutputQueryServiceTest {
         when(model.revision()).thenReturn(2);
         when(model.checksum()).thenReturn("model-hash");
         when(models.get("tenant", modelId)).thenReturn(model);
-        when(facts.implementation("tenant", scope)).thenReturn(Optional.of(new Implementation(impl, "table", Instant.now())));
     }
 
     @Test
@@ -65,44 +61,39 @@ class CatalogModelOutputQueryServiceTest {
 
         assertThat(result.state()).isEqualTo(CatalogModelOutputQueryService.OutputState.REGISTERED);
         assertThat(result.datasetId()).isEqualTo(datasetId);
-        verifyNoInteractions(candidates, evidence, targets, tasks);
+        verifyNoInteractions(candidates, tasks);
     }
 
     @Test
     void outdatedImplementationDoesNotExposeAnExistingAssetOrRegistrationAction() {
-        var older = new ImplementationRef(impl.id(), 2, "old", "DBT_MANAGED");
-        observe(candidateId, null, older);
-
         var result = service.current("tenant", "editor", modelId, "prod", candidateId);
 
         assertThat(result.state()).isEqualTo(CatalogModelOutputQueryService.OutputState.UNVERIFIED);
         assertThat(result.datasetId()).isNull();
         assertThat(result.registration()).isNull();
-        verifyNoInteractions(datasets, candidates, evidence, tasks);
+        verifyNoInteractions(datasets, candidates, tasks);
     }
 
     @Test
     void historicalAssetUsesOnlyTheObservedBuildAndThePinnedModel() {
         observe(candidateId, null, impl);
-        var candidate = candidate();
-        var output = mock(CandidatePublicationEvidenceRepository.PublicationEntryEvidence.class);
-        when(output.pipelineRunGroupId()).thenReturn(runGroup);
-        when(output.implementationRevision()).thenReturn(impl.revision());
-        when(output.implementationChecksum()).thenReturn(impl.checksum());
-        when(output.adapter()).thenReturn("postgres");
-        when(output.databaseName()).thenReturn("warehouse");
-        when(output.schemaName()).thenReturn("dwd");
-        when(output.identifier()).thenReturn("orders");
-        when(evidence.requireRegistrationOutput(candidate, modelId)).thenReturn(output);
-        when(targets.resolve(candidate)).thenReturn(
-            new ModelExecutionTargetCatalogResolver.ResolvedCatalogTarget(scope.executionTargetKey(), sourceId, "postgres"));
-        dataset(sourceId);
-
+        candidate();
         var result = service.current("tenant", "reader", modelId, "prod", candidateId);
-
-        assertThat(result.datasetId()).isEqualTo(datasetId);
+        assertThat(result.state()).isEqualTo(CatalogModelOutputQueryService.OutputState.IDENTITY_UNAVAILABLE);
         assertThat(result.registration()).isNull();
-        verify(evidence, never()).requireCurrent(candidate, false);
+        verifyNoInteractions(datasets);
+    }
+
+    @Test
+    void commandPinsTheObservationDisplayedToTheActor() {
+        observe(candidateId, PhysicalTarget.observed("tenant", "prod", "postgres", sourceId, "warehouse", "dwd", "orders", 42L), impl);
+        var candidate = candidate();
+        when(candidate.status()).thenReturn(DeliveryStatus.BUILT);
+        when(access.canEdit("tenant", modelId, "editor")).thenReturn(true);
+        when(access.canMaintain("tenant", planId, "editor")).thenReturn(true);
+        var result = service.current("tenant", "editor", modelId, "prod", candidateId);
+        assertThat(result.registration().observationId()).isEqualTo(observationId);
+        assertThat(result.state()).isEqualTo(CatalogModelOutputQueryService.OutputState.UNREGISTERED);
     }
 
     @Test
@@ -114,11 +105,11 @@ class CatalogModelOutputQueryServiceTest {
         assertThat(result.state()).isEqualTo(CatalogModelOutputQueryService.OutputState.IDENTITY_UNAVAILABLE);
         assertThat(result.datasetId()).isNull();
         assertThat(result.registration()).isNull();
-        verifyNoInteractions(datasets, candidates, evidence, tasks);
+        verifyNoInteractions(datasets, candidates, tasks);
     }
 
     private void observe(UUID deploymentId, PhysicalTarget physical, ImplementationRef implementation) {
-        when(facts.structure("tenant", scope)).thenReturn(Optional.of(new Structure(UUID.randomUUID(), deploymentId,
+        when(facts.currentOutput("tenant", scope)).thenReturn(Optional.of(new Structure(observationId, deploymentId,
             runGroup, modelRef, implementation, physical, "TABLE", true, true, true, "columns", null, Instant.now(), null)));
     }
 

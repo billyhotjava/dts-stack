@@ -103,7 +103,83 @@ public class ModelModuleFactsRepository {
 
     /** Select newest physical evidence first; a different version is evidence of replacement, not a reason to find an older match. */
     public Optional<Structure> structure(String tenant, Scope scope) {
+        return structure(tenant, scope, false, null, null);
+    }
+
+    public Optional<Structure> currentOutput(String tenant, Scope scope) {
+        return structure(tenant, scope, true, null, null);
+    }
+
+    /** Hold the model head through the catalog transaction. Both observations and rebuild fences
+     * reference this row by FK, so their inserts cannot commit between validation and registration. */
+    public void lockOutputModels(String tenant, List<UUID> modelIds) {
+        if (modelIds.isEmpty()) return;
+        var parameters = new ArrayList<Object>();
+        parameters.add(tenant);
+        parameters.addAll(modelIds);
+        String ids = String.join(",", java.util.Collections.nCopies(modelIds.size(), "?"));
+        jdbc.query("select id from modeling_model_spec where tenant_id=? and id in (" + ids + ") order by id for update",
+            (row, index) -> row.getObject(1, UUID.class), parameters.toArray());
+        jdbc.query("select id from modeling_model_implementation where tenant_id=? and model_spec_id in (" + ids
+            + ") and status='ACTIVE' order by id for share",
+            (row, index) -> row.getObject(1, UUID.class), parameters.toArray());
+    }
+
+    /** Publication follows its pinned definition. Physical discovery also requires the active model and processing head. */
+    public Optional<PhysicalTarget> registrationTarget(String tenant, Scope scope, boolean currentHead,
+        CandidatePublicationEvidenceRepository.PublicationEntryEvidence receipt, UUID observationId) {
+        var pinned = structure(tenant, scope, currentHead, receipt, observationId)
+            .filter(s -> s.verified() && s.relationExists() && s.matchesRequestedDefinition())
+            .map(Structure::physicalTarget).filter(t -> t.objectId() != null);
+        if (currentHead || pinned.isEmpty()) return pinned;
+        // A later run of the same published implementation may refresh data in the same object.
+        // Its success cannot supply an identity missing from the original publication receipt.
+        return structure(tenant, scope).filter(s -> s.verified() && s.relationExists() && s.matchesRequestedDefinition()
+                && s.implementation() != null && s.implementation().revision() == receipt.implementationRevision()
+                && receipt.implementationChecksum().equals(s.implementation().checksum()))
+            .map(Structure::physicalTarget).filter(pinned.get()::equals);
+    }
+
+    private Optional<Structure> structure(String tenant, Scope scope, boolean currentHead,
+        CandidatePublicationEvidenceRepository.PublicationEntryEvidence receipt, UUID observationId) {
+        var parameters = new ArrayList<Object>(List.of(tenant, scope.model().modelSpecId(), scope.environment(),
+            scope.executionTargetKey(), scope.executionTargetKey()));
+        String pipelineFilter = "";
+        if (!currentHead && receipt != null) {
+            pipelineFilter = " and o.pipeline_run_id=? ";
+            parameters.add(receipt.pipelineRunId());
+        }
+        parameters.add(scope.executionTargetKey());
+        String headCondition = currentHead ? """
+            and exists(select 1 from modeling_model_spec m join modeling_model_implementation i
+                        on i.tenant_id=m.tenant_id and i.model_spec_id=m.id and i.status='ACTIVE'
+                       where m.tenant_id=latest.tenant_id and m.id=latest.model_spec_id
+                         and m.revision=latest.model_revision and m.current_checksum=latest.model_checksum
+                         and i.model_revision=m.revision and i.model_checksum=m.current_checksum
+                         and i.implementation_revision=latest.implementation_revision
+                         and i.current_implementation_checksum=latest.implementation_checksum)
+            """ : "";
+        String receiptCondition = "";
+        if (receipt != null) {
+            // These immutable fields are present in already queued publication payloads as well.
+            receiptCondition = """
+                and latest.pipeline_run_group_id=? and latest.pipeline_run_id=? and latest.dbt_invocation_id=?
+                and latest.implementation_revision=? and latest.implementation_checksum=?
+                and latest.metadata_checksum=? and latest.observed_at=? and latest.adapter=?
+                and latest.database_name=? and latest.schema_name=? and latest.identifier=?
+                and latest.actual_type=?
+                """;
+            java.util.Collections.addAll(parameters, receipt.pipelineRunGroupId(), receipt.pipelineRunId(), receipt.dbtInvocationId(),
+                receipt.implementationRevision(), receipt.implementationChecksum(), receipt.metadataChecksum(),
+                Timestamp.from(receipt.observedAt()), receipt.adapter(), receipt.databaseName(), receipt.schemaName(),
+                receipt.identifier(), receipt.relationType().name());
+        }
+        if (observationId != null) {
+            receiptCondition += " and latest.id=?";
+            parameters.add(observationId);
+        }
         return jdbc.query("""
+            select latest.* from (
             select o.*, null::uuid as implementation_id, confirmation.id as confirmation_id,
                    coalesce(o.data_source_id,(confirmation.details_json #>> '{target,dataSourceId}')::uuid) as resolved_source_id,
                    coalesce(o.object_id,(confirmation.details_json #>> '{target,objectId}')::bigint) as resolved_object_id
@@ -133,8 +209,14 @@ public class ModelModuleFactsRepository {
              where o.tenant_id=? and o.model_spec_id=? and p.environment=?
                and ((o.run_purpose='RELEASE_BUILD' and c.execution_target_key=?)
                  or (o.run_purpose='OPERATIONAL_RUN' and d.execution_target_key=?))
+            %s
              order by o.observed_at desc, o.created_date desc, o.id desc limit 1
-            """, (row, n) -> {
+            ) latest
+            where not exists(select 1 from modeling_ods_generation_fence f
+                              where f.tenant_id=latest.tenant_id and f.model_spec_id=latest.model_spec_id
+                                and f.execution_target_key=? and (f.suspended or latest.created_date<=f.invalidated_before
+                                     or latest.observed_at<=f.invalidated_before))
+            """.formatted(pipelineFilter) + headCondition + receiptCondition, (row, n) -> {
                 ModelRef model = model(row);
                 return new Structure(row.getObject("id", UUID.class), row.getObject("release_candidate_id", UUID.class),
                     row.getObject("pipeline_run_group_id", UUID.class), model, implementation(row),
@@ -144,8 +226,7 @@ public class ModelModuleFactsRepository {
                     row.getString("actual_type"), row.getBoolean("relation_exists"), row.getBoolean("verified"),
                     scope.model().equals(model), row.getString("columns_checksum"), row.getString("error_code"),
                     instant(row, "observed_at"),row.getObject("confirmation_id",UUID.class));
-            }, tenant, scope.model().modelSpecId(), scope.environment(), scope.executionTargetKey(),
-            scope.executionTargetKey()).stream().findFirst();
+            }, parameters.toArray()).stream().findFirst();
     }
 
     public JobPage jobs(String tenant, Scope scope, UUID before, int limit) {

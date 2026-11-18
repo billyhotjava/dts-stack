@@ -21,7 +21,7 @@ import org.mockito.ArgumentCaptor;
 class ModelPublicationAssetRegistrationServiceTest {
     private final ObjectMapper mapper = mock(ObjectMapper.class);
     private final ModelAssetRegistrationTaskRepository tasks = mock(ModelAssetRegistrationTaskRepository.class);
-    private final ModelExecutionTargetCatalogResolver targets = mock(ModelExecutionTargetCatalogResolver.class);
+    private final ModelRegistrationTargetService targets = mock(ModelRegistrationTargetService.class);
     private final CandidatePublicationRepository publications = mock(CandidatePublicationRepository.class);
     private final CatalogModelServingService serving = mock(CatalogModelServingService.class);
     private final ModelPublicationAssetObservationAdapter observations = mock(ModelPublicationAssetObservationAdapter.class);
@@ -66,14 +66,14 @@ class ModelPublicationAssetRegistrationServiceTest {
         var payload = payload();
         var target = mock(ModelExecutionTargetCatalogResolver.ResolvedCatalogTarget.class);
         when(publications.isLatestPublication(candidate, List.of(releaseId))).thenReturn(true);
-        when(targets.resolve(candidate)).thenReturn(target);
+        when(targets.forPublication(candidate, evidence)).thenReturn(target);
         var binding = new PublishedModelBinding(modelId, releaseId, 2, "model.project.budget",
             "budget", "a".repeat(64), "b".repeat(64), assetId);
         when(publications.registerModel(candidate, target, evidence, model, release, "publisher", at)).thenReturn(binding);
         service.register(payload);
         var order = inOrder(publications, targets, observations, serving);
         order.verify(publications).isLatestPublication(candidate, List.of(releaseId));
-        order.verify(targets).resolve(candidate);
+        order.verify(targets).forPublication(candidate, evidence);
         order.verify(publications).registerModel(candidate, target, evidence, model, release, "publisher", at);
         order.verify(observations).observePublishedAsset(candidate, target, evidence, model, binding, at);
         order.verify(serving).projectLatestPublication(candidate, model, implementation, target, assetId);

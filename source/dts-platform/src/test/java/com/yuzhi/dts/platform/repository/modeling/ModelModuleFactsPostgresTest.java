@@ -155,6 +155,76 @@ class ModelModuleFactsPostgresTest {
         });
     }
 
+    @Test void registrationChecksTheLatestReceiptAndRebuildInvalidationBeforeReturningItsStoredSource() {
+        jdbc.execute("create table modeling_model_spec(id uuid primary key, tenant_id text, revision int, current_checksum text)");
+        jdbc.update("insert into modeling_model_spec values (?,'t',2,?)",model,modelHash);
+        jdbc.execute("alter table modeling_model_implementation add column model_revision int, add column model_checksum text, add column status text, add column implementation_revision int, add column current_implementation_checksum text");
+        jdbc.update("insert into modeling_model_implementation(id,tenant_id,model_spec_id,model_revision,model_checksum,status,implementation_revision,current_implementation_checksum) values (?,'t',?,2,?,'ACTIVE',4,?)",UUID.randomUUID(),model,modelHash,implementationHash);
+        jdbc.update("update modeling_physical_relation_observation set metadata_checksum='metadata'");
+        var receipt = new CandidatePublicationEvidenceRepository.PublicationEntryEvidence(
+            UUID.randomUUID(),model,2,modelHash,4,implementationHash,"model.dts.payments","payments",bundleHash,bundleHash,
+            group,pipeline,invocation,"postgres","warehouse","dwd","payments",
+            com.yuzhi.dts.platform.service.modeling.PhysicalRelationInspector.ExpectedRelationType.TABLE,"metadata",committedAt);
+        assertThat(facts.registrationTarget("t",scope,true,receipt,observation)).get()
+            .extracting(PhysicalTarget::dataSourceId).isEqualTo(source);
+        assertThat(facts.registrationTarget("t",scope,true,receipt,UUID.randomUUID())).isEmpty();
+        jdbc.update("update modeling_physical_relation_observation set data_source_id=null");
+        assertThat(facts.registrationTarget("t",scope,false,receipt,null)).isEmpty();
+        jdbc.update("update modeling_physical_relation_observation set data_source_id=?",source);
+
+        UUID refreshRun=UUID.randomUUID(),refreshInvocation=UUID.randomUUID(),refresh=UUID.randomUUID();
+        insertRun(refreshRun,group,refreshInvocation,3,"SUCCEEDED",committedAt.plusSeconds(1));
+        insertObservation(refresh,refreshRun,group,refreshInvocation,true,source,42L,committedAt.plusSeconds(1));
+        assertThat(facts.registrationTarget("t",scope,true,receipt,observation)).isEmpty();
+        assertThat(facts.registrationTarget("t",scope,false,receipt,null)).isPresent();
+        jdbc.update("update modeling_physical_relation_observation set object_id=43 where id=?",refresh);
+        assertThat(facts.registrationTarget("t",scope,false,receipt,null)).isEmpty();
+        jdbc.update("delete from modeling_physical_relation_observation where id=?",refresh);
+        jdbc.update("insert into modeling_ods_generation_fence values ('t',?,'warehouse',true,null)",model);
+        assertThat(facts.currentOutput("t",scope)).isEmpty();
+        jdbc.update("update modeling_ods_generation_fence set suspended=false,invalidated_before=?",Timestamp.from(committedAt));
+        assertThat(facts.registrationTarget("t",scope,false,receipt,null)).isEmpty();
+        jdbc.update("update modeling_physical_relation_observation set created_date=? where id=?",
+            Timestamp.from(committedAt.plusSeconds(2)), observation);
+        assertThat(facts.currentOutput("t",scope)).isEmpty();
+
+        UUID next=UUID.randomUUID();
+        insertObservation(next,pipeline,group,invocation,true,source,43L,committedAt.plusSeconds(1));
+        assertThat(facts.currentOutput("t",scope).orElseThrow().observationId()).isEqualTo(next);
+        assertThat(facts.registrationTarget("t",scope,true,receipt,observation)).isEmpty();
+        jdbc.update("update modeling_model_implementation set status='RETIRED'");
+        assertThat(facts.currentOutput("t",scope)).isEmpty();
+        jdbc.update("update modeling_model_implementation set status='ACTIVE'");
+        insertObservation(UUID.randomUUID(),pipeline,group,invocation,false,source,43L,committedAt.plusSeconds(2));
+        assertThat(facts.currentOutput("t",scope).orElseThrow().verified()).isFalse();
+        assertThat(facts.registrationTarget("t",scope,true,receipt,observation)).isEmpty();
+    }
+
+    @Test void registrationSerializesNewObservationsAndRebuildFencesOnTheModel() throws Exception {
+        jdbc.execute("create table modeling_model_spec(id uuid primary key, tenant_id text)");
+        jdbc.update("insert into modeling_model_spec values (?,'t')",model);
+        jdbc.execute("alter table modeling_model_implementation add column status text");
+        jdbc.execute("alter table modeling_physical_relation_observation add foreign key(model_spec_id) references modeling_model_spec(id)");
+        jdbc.execute("alter table modeling_ods_generation_fence add foreign key(model_spec_id) references modeling_model_spec(id)");
+        var tx = new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
+        try (var producer = jdbc.getDataSource().getConnection(); var statement = producer.createStatement()) {
+            statement.execute("set lock_timeout='200ms'");
+            String fence = "insert into modeling_ods_generation_fence values ('t','" + model + "','warehouse',true,null)";
+            String observationSql = "insert into modeling_physical_relation_observation(id,model_spec_id) values ('"
+                + UUID.randomUUID() + "','" + model + "')";
+            tx.executeWithoutResult(status -> {
+                facts.lockOutputModels("t",List.of(model));
+                for (String write : List.of(observationSql, fence)) {
+                    assertThatThrownBy(() -> statement.executeUpdate(write)).isInstanceOfSatisfying(
+                        java.sql.SQLException.class, error -> assertThat(error.getSQLState()).isEqualTo("55P03"));
+                }
+            });
+            assertThat(statement.executeUpdate(observationSql)).isOne();
+            assertThat(statement.executeUpdate(fence)).isOne();
+        }
+    }
+
     private void insertRun(UUID id,UUID runGroup,UUID invocationId,int bindingVersion,String status,Instant at) {
         jdbc.update("""
             insert into modeling_pipeline_run values (?,'t',?,?,2,?,4,?,?,'OPERATIONAL_RUN',?,?,'prod',?,?,?,
