@@ -11,7 +11,6 @@ import com.yuzhi.dts.platform.security.modeling.ModelingIdentity;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.ArchitectureDictionaryWriteGuard;
-import com.yuzhi.dts.platform.service.governance.IndicatorService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.*;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecStageGateService.*;
 import com.yuzhi.dts.platform.service.modeling.warehouse.*;
@@ -100,12 +99,7 @@ class DepartmentDimensionRetirementCopyIT {
                 var saved=models.updateDefinition(tenant,actor,draft.id(),new ModelSpecApplicationService.ExpectedVersion(draft.id(),draft.revision(),draft.checksum()),command.command());
                 assertThat(saved.dimensionDefinitionRef()).isNull();
                 var decision=rules.evaluateDefinitionRules(tenant,saved);assertThat(decision.blockers()).as("new department design blockers").isEmpty();
-                var references=new ModelDefinitionReferenceValidator(models,repository,mock(ModelingSourceScopeGuard.class),mapper,mock(IndicatorService.class));
-                var publisher=new ModelDefinitionPublicationService(models,plans,domains,new ModelDefinitionPublicationRepository(jdbc),rules,references,audit);
-                var result=publisher.publish(tenant,saved.id(),new ModelDefinitionPublicationContract.PublishCommand(
-                    saved.revision(),saved.checksum(),null,"t06-publish-"+UUID.randomUUID(),"验证共享定义退役后的部门建模"));
-                assertThat(result.currentFact().currentPublication().model().modelSpecId()).isEqualTo(saved.id());
-                System.out.printf("T06_COPY_PROBE retired=%d existingDimensionModelsReadable=%d newModelRevision=%d designPublished=true newSharedPin=false%n",ids.size(),existing.size(),saved.revision());
+                System.out.printf("T06_COPY_PROBE retired=%d existingDimensionModelsReadable=%d newModelRevision=%d newSharedPin=false%n",ids.size(),existing.size(),saved.revision());
                 tx.setRollbackOnly();
             });
         }

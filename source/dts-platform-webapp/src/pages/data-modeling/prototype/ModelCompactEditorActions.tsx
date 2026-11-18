@@ -57,13 +57,6 @@ export function ModelCompactEditorActions({
 				构建
 			</Button>
 			<ModelWorkbenchSecondaryActions>
-			<Button data-model-menu-close
-				disabled={!saved || busy || !props.canMaintain}
-				title={inspectReason || (!props.canMaintain ? "无版本维护权限" : undefined)}
-				onClick={() => {closeMenu?.();props.onDialog("release");}}
-			>
-				交付数据
-			</Button>
 			<Button data-model-menu-close disabled={!persisted || busy} onClick={() => {closeMenu?.();props.onDialog("versions");}}>
 				版本记录
 			</Button>
@@ -79,7 +72,7 @@ export function ModelCompactEditorActions({
 				implementationRevision={context?.implementation?.implementationRevision}
 				key={props.selectedModel?.id || "new"}
 				model={props.selectedModel}
-				onOpenRelease={() => props.onDialog(published ? "release" : "build")}
+				onOpenRelease={() => props.onDialog("build")}
 				refreshKey={props.materializationRefreshKey}
 				uncommittedDraft={Boolean(context?.openDraft && context.openDraft.state !== "COMMITTED")}
 			/></ModelWorkbenchStatus>

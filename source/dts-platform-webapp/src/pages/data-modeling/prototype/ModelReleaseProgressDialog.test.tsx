@@ -15,9 +15,6 @@ vi.mock("./DeliveryContainer", () => ({
 	DeliveryContainer: ({ children, embedded }: any) => <section data-embedded={String(embedded)}>{children}</section>,
 }));
 vi.mock("./ModelModuleFactsPanel", () => ({ ModelModuleFactsPanel: () => <span>独立运行事实</span> }));
-vi.mock("./ModelDefinitionPublicationPanel", () => ({
-	ModelDefinitionPublicationPanel: ({ modelId }: any) => <output>定义发布：{modelId}</output>,
-}));
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { releaseSelectionProblem } from "./ModelReleaseProgressDialog";
 const model = {
@@ -100,23 +97,6 @@ it("retains the same command identity when the first response is uncertain", asy
 	await clickBuild();
 	await clickBuild();
 	expect(api.build.mock.calls[0][1]).toBe(api.build.mock.calls[1][1]);
-});
-it("publishes independent definitions for all selected models without entering structure or quality workflows", async () => {
-	await act(async () =>
-		root.render(
-			<ModelPublishDialog
-				models={[model, { ...model, id: "model-2" }]}
-				mode="release"
-				canMaintain
-				onClose={() => {}}
-			/>,
-		),
-	);
-	expect(host.textContent).toContain("定义发布：model-1");
-	expect(host.textContent).toContain("定义发布：model-2");
-	expect(api.progress).not.toHaveBeenCalled();
-	expect(api.build).not.toHaveBeenCalled();
-	expect(api.check).not.toHaveBeenCalled();
 });
 it("shows a failed data run without offering another structure build when structures are ready", async () => {
 	const value = progress();

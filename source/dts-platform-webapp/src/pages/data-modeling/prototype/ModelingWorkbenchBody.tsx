@@ -59,7 +59,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		createModel,
 		goToDimensionGraph,
 		goToGraph,
-		setListDialogMode,
 		setBatchMaterializationModels,
 		refresh,
 		removeDimension,
@@ -119,7 +118,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		reloadAuthoring,
 		dialog,
 		batchMaterializationModels,
-		listDialogMode,
 		message,
 		load,
 		currentOwnerId,
@@ -133,9 +131,6 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		: [];
 	const auxiliaryActions=draft ? <div className="dmx-workbench-utilities" aria-label="模型辅助操作">
             <ModelReferenceMaintenanceButton/>
-            {selectedModel && !historical && isModelSpecDraft(draft) ?
-                <Button data-model-menu-close disabled={saving}
-                    title="管理已保存设计的定义发布记录" onClick={() => setDialog("definition-publication")}>定义发布</Button> : null}
             {draft&&isModelSpecDraft(draft)?<ModelMetadataActions portalDialogs={compactHeader} model={selectedModel} canExport={selectedAccess?.canEdit===true}
                 canMaintain={canMaintain&&!saving&&!authoringBusy&&!editorAccess.readOnly&&!draft.codeAuthoritative}
                 onFields={incoming=>{
@@ -192,14 +187,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 					onCreate={createModel}
 					onGoToGraphDimension={goToDimensionGraph}
 					onGoToGraphModel={goToGraph}
-					onMaterialize={(items) => {
-						setListDialogMode("build");
-						setBatchMaterializationModels(items);
-					}}
-					onPublishVersion={(items) => {
-						setListDialogMode("release");
-						setBatchMaterializationModels(items);
-					}}
+					onMaterialize={setBatchMaterializationModels}
 					onRefresh={refresh}
 					onRemoveDimension={(item) => void removeDimension(item)}
 					onRemoveModel={(item) => void removeModel(item)}
@@ -399,14 +387,13 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 				dialog={dialog}
 				model={selectedModel}
 				onClose={() => {
-					if (dialog === "build" || dialog === "release") setMaterializationRefreshKey((current) => current + 1);
+					if (dialog === "build") setMaterializationRefreshKey((current) => current + 1);
 					setDialog(null);
 				}}
 			/>
 			{batchMaterializationModels.length ? (
 				<ModelPublishDialog
 					canMaintain={canMaintain}
-					mode={listDialogMode}
 					models={batchMaterializationModels}
 					onClose={() => {
 						setBatchMaterializationModels([]);

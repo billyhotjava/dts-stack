@@ -1,7 +1,7 @@
 import { Alert, Button, Modal, Spin, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useState } from "react";
-import { getFixedTaskScope, type FixedTaskScopeEntry } from "@/api/modelDefinitionJobDeploymentApi";
+import { getFixedTaskScope, type FixedTaskScopeEntry } from "@/api/planExecutionScopeApi";
 import { CompactTable } from "@/components/table";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
 
@@ -10,8 +10,6 @@ const columns: ColumnsType<FixedTaskScopeEntry> = [
     { title: "定义修订", key: "definition", width: 100, render: (_, row) => "r" + row.modelRevision },
     { title: "加工修订", key: "implementation", width: 100, render: (_, row) => "r" + row.implementationRevision },
     { title: "产出表", dataIndex: "targetIdentifier", key: "target", ellipsis: true },
-    { title: "版本来源", key: "origin", width: 110, render: (_, row) =>
-        row.publicationKind === "DEFINITION_PUBLICATION" ? "定义发布" : "数据发布" },
     { title: "版本校验", key: "checksum", width: 100, render: (_, row) =>
         <Tooltip title={<><div>定义：{row.modelChecksum}</div><div>加工：{row.implementationChecksum}</div></>}>
             <span>固定引用</span>

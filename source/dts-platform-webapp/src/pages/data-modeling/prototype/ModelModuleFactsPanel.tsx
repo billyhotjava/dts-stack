@@ -11,7 +11,6 @@ import { CompactTable } from "@/components/table";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { Button } from "./PrototypePrimitives";
-import { ModelStructureChangePlanPanel } from "./ModelStructureChangePlanPanel";
 import { ModelOdsDraftEntry } from "./ModelOdsDraftEntry";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -120,7 +119,7 @@ export function ModelModuleFactsPanel({ model }: { model: ModelSpecView }) {
 							{scopeFailure} <Button onClick={() => void loadScopes()}>重新读取环境</Button>
 						</p>
 					) : scopes?.length === 0 ? (
-						<p>尚无结构部署或加工任务记录；定义发布可从“定义发布”查看。</p>
+						<p>尚无结构部署或加工任务记录。</p>
 					) : null}
 					{scope ? (
 						<label>
@@ -144,11 +143,6 @@ export function ModelModuleFactsPanel({ model }: { model: ModelSpecView }) {
 								<dt>设计修订</dt>
 								<dd>
 									r{facts.scope.model.revision} · {facts.scope.model.checksum.slice(0, 12)}
-								</dd>
-								<dt>定义发布</dt>
-								<dd>
-									{factLabel(facts.definition, "该修订尚未发布") ||
-										(facts.definition.value?.withdrawn ? "该次定义发布已撤回" : "已发布")}
 								</dd>
 								<dt>加工实现</dt>
 								<dd>
@@ -182,19 +176,6 @@ export function ModelModuleFactsPanel({ model }: { model: ModelSpecView }) {
 								structure={facts.structure.value}
 								environment={facts.scope.environment}
 							/>
-							{model.planId &&
-							facts.definition.value &&
-							!facts.definition.value.withdrawn &&
-							facts.implementation.value ? (
-								<ModelStructureChangePlanPanel
-									planId={model.planId}
-									environment={facts.scope.environment}
-									target={facts.scope.executionTargetKey}
-									publicationId={facts.definition.value.publicationId}
-									implementationRevision={facts.implementation.value.reference.revision}
-									implementationChecksum={facts.implementation.value.reference.checksum}
-								/>
-							) : null}
 							<h4>加工任务</h4>
 							{factLabel(facts.jobs, "尚无任务记录") || (
 								<CompactTable

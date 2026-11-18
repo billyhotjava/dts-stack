@@ -150,7 +150,7 @@ export function ModelReleaseProgressDialog({
 				<RequestState kind="error" title="当前选择不能构建" description={problem} />
 			) : (
 				<>
-					<p>创建或核验模型表结构。定义发布、数据运行、质量检测分别处理。</p>
+					<p>创建或核验模型表结构。数据运行、质量检测分别处理。</p>
 					<label>
 						目标环境{" "}
 						<input

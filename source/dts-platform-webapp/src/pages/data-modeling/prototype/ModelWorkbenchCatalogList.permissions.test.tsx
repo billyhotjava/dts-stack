@@ -39,7 +39,7 @@ const props = {
 	busy: false, canMaintain: true, models, dimensions: [], domains: [], failureMessage: "",
 	onArchiveModel: vi.fn(), onCloneDimension: vi.fn(), onChooseDimension: vi.fn(), onChooseModel: vi.fn(),
 	onCreate: vi.fn(), onGoToGraphDimension: vi.fn(), onGoToGraphModel: vi.fn(),
-	onMaterialize: materialize, onPublishVersion: vi.fn(), onRefresh: vi.fn(),
+	onMaterialize: materialize, onRefresh: vi.fn(),
 	onRemoveDimension: vi.fn(), onRemoveModel: vi.fn(), onRemoveModels: removeModels,
 };
 beforeAll(() => {
@@ -85,7 +85,7 @@ it("keeps editing available but disables delivery entry points without release d
 		expect(action("编辑").disabled).toBe(false);
 		expect(action("关系图").disabled).toBe(false);
 		expect(action("构建").disabled).toBe(true);
-		expect(action("查看发布单").disabled).toBe(true);
+		expect(action("查看发布单")).toBeUndefined();
 	}
 	// Without release duties the models can still be selected for deletion, but not for building.
 	await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择当前页"]')!.click());

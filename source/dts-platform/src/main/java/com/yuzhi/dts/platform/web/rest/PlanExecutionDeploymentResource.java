@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.DeployRequest;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionDeploymentService.Publication;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository.Deployment;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import java.util.List;
@@ -46,6 +47,11 @@ public class PlanExecutionDeploymentResource {
     public ResponseEntity<ApiResponse<Void>> pause(@PathVariable UUID planId, @PathVariable UUID bindingId, @RequestBody EnableRequest request) {
         service.pause(tenant, actors.currentActor().ownerId(), planId, bindingId, request.version());
         return ResponseEntity.accepted().body(ApiResponses.ok(null));
+    }
+    @GetMapping("/{bindingId}/scope")
+    @PreAuthorize("hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).MODEL_RELEASE_DUTIES)")
+    public ApiResponse<List<PlanExecutionDeploymentRepository.FixedScopeEntry>> scope(@PathVariable UUID planId, @PathVariable UUID bindingId) {
+        return ApiResponses.ok(service.fixedScope(tenant, actors.currentActor().ownerId(), planId, bindingId));
     }
     @ExceptionHandler(PlanExecutionException.class)
     public ResponseEntity<Map<String,String>> handle(PlanExecutionException failure) {

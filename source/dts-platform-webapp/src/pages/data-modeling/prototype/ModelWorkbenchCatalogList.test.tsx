@@ -761,53 +761,6 @@ it.each(["ready", "request_failed", "ingestion_failed"])(
 	},
 );
 
-it("opens the clicked model release without changing the batch selection", async () => {
-	const onPublishVersion = vi.fn();
-	const onMaterialize = vi.fn();
-	await act(async () =>
-		root.render(
-			<ModelWorkbenchCatalogList
-				busy={false}
-				canMaintain
-				dimensions={[currentDimension]}
-				domains={[]}
-				failureMessage=""
-				models={[draftModel, publishedModel]}
-				onCloneDimension={vi.fn()}
-				onChooseDimension={vi.fn()}
-				onChooseModel={vi.fn()}
-				onCreate={vi.fn()}
-				onGoToGraphDimension={vi.fn()}
-				onGoToGraphModel={vi.fn()}
-				onMaterialize={onMaterialize}
-				onPublishVersion={onPublishVersion}
-				onRefresh={vi.fn()}
-				onRemoveDimension={vi.fn()}
-				onRemoveModel={vi.fn()}
-				onRemoveModels={vi.fn()}
-			/>,
-		),
-	);
-	await act(async () => Promise.resolve());
-	const first = container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]');
-	const second = container.querySelector<HTMLInputElement>('input[aria-label="选择 订单明细表"]');
-	await act(async () => first?.click());
-	await act(async () => second?.click());
-	const row = Array.from(container.querySelectorAll("tbody tr")).find((item) =>
-		item.textContent?.includes(draftModel.name),
-	);
-	const openRelease = Array.from(row?.querySelectorAll("button") || []).find((item) =>
-		item.textContent?.includes("查看发布单"),
-	);
-	expect(openRelease).toBeDefined();
-	await act(async () => openRelease?.click());
-	expect(onPublishVersion).toHaveBeenCalledWith([draftModel]);
-	expect(onMaterialize).not.toHaveBeenCalled();
-	expect(first?.checked).toBe(true);
-	expect(second?.checked).toBe(true);
-	expect(container.textContent).toContain("生成构建发布单（2）");
-});
-
 it("distinguishes reusable dimension definitions from department-owned model tables", async () => {
 	await act(async () =>
 		root.render(
@@ -826,7 +779,6 @@ it("distinguishes reusable dimension definitions from department-owned model tab
 				onGoToGraphDimension={vi.fn()}
 				onGoToGraphModel={vi.fn()}
 				onMaterialize={vi.fn()}
-				onPublishVersion={vi.fn()}
 				onRefresh={vi.fn()}
 				onRemoveDimension={vi.fn()}
 				onRemoveModel={vi.fn()}
@@ -978,7 +930,6 @@ it("re-reads server rows after a model is removed from the refreshed context", a
 		onGoToGraphDimension: vi.fn(),
 		onGoToGraphModel: vi.fn(),
 		onMaterialize: vi.fn(),
-		onPublishVersion: vi.fn(),
 		onRefresh: vi.fn(),
 		onRemoveDimension: vi.fn(),
 		onRemoveModel: vi.fn(),

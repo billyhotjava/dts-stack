@@ -79,9 +79,9 @@ describe("single primary authoring action", () => {
 			const p = props({ authoringContext });
 			await render(p);
 			const delivery = Array.from(container.querySelectorAll("button")).filter((item) =>
-				["构建", "版本发布"].includes(item.textContent?.replace(/\s/g, "") ?? ""),
+				item.textContent?.replace(/\s/g, "") === "构建",
 			);
-			expect(delivery.length).toBeGreaterThanOrEqual(2);
+			expect(delivery.length).toBeGreaterThanOrEqual(1);
 			for (const button of delivery) {
 				expect(button.disabled).toBe(true);
 				act(() => button.click());

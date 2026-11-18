@@ -220,8 +220,6 @@ const row = () =>
 it.each([
 	["构建", "关闭弹窗"],
 	["构建", "底部关闭"],
-	["查看发布单", "关闭弹窗"],
-	["查看发布单", "底部关闭"],
 ])("%s / %s preserves page, filters and selection while refreshing current results", async (action, close) => {
 	await render();
 	await change('[aria-label="搜索模型列表"]', "Model");
@@ -250,7 +248,7 @@ it.each([
 it("returns to the last valid page when refreshed data removes the original page", async () => {
 	await render();
 	await fourth();
-	await click("查看发布单", row());
+	await click("构建", row());
 	mocks.total = 21;
 	await click("底部关闭");
 	await settle();

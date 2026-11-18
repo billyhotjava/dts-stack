@@ -59,6 +59,15 @@ public class PlanExecutionDeploymentService {
         return List.copyOf(result);
     }
 
+    @Transactional(readOnly=true)
+    public List<PlanExecutionDeploymentRepository.FixedScopeEntry> fixedScope(String tenant, String actor, UUID plan, UUID bindingId) {
+        health.requireReadAccess(tenant, actor, plan);
+        var scope = deployments.fixedScope(tenant, plan, bindingId);
+        // Read the entire fixed scope or fail; a partial list must not look like a complete task.
+        scope.forEach(entry -> models.get(tenant, entry.modelSpecId()));
+        return scope;
+    }
+
     @Transactional
     public PlanExecutionDeploymentRepository.Deployment deploy(String tenant, String actor, UUID plan, DeployRequest request) {
         requireOperator(tenant, actor, plan);

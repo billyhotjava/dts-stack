@@ -116,7 +116,6 @@ export function useModelingWorkbenchController() {
 	const [selectedDimensionId, setSelectedDimensionId] = useState("");
 	const [dialog, setDialog] = useState<WorkbenchDialog>(null);
 	const [batchMaterializationModels, setBatchMaterializationModels] = useState<ModelSpecView[]>([]);
-	const [listDialogMode, setListDialogMode] = useState<"build" | "release">("build");
 	const [materializationRefreshKey, setMaterializationRefreshKey] = useState(0);
 	const [loading, setLoading] = useState(true);
 	const [contextReady, setContextReady] = useState(false);
@@ -641,7 +640,6 @@ export function useModelingWorkbenchController() {
 		createModel,
 		goToDimensionGraph,
 		goToGraph,
-		setListDialogMode,
 		setBatchMaterializationModels,
 		refresh,
 		removeDimension,
@@ -702,7 +700,6 @@ export function useModelingWorkbenchController() {
 		reloadAuthoring,
 		dialog,
 		batchMaterializationModels,
-		listDialogMode,
 		message,
 		load,
 		currentOwnerId: ownerIdOf(userInfo),

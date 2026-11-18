@@ -120,9 +120,6 @@ export function ModelWorkflowToolbar(props: ModelWorkflowToolbarProps) {
 							构建
 						</Button>
 					) : null}
-					<Button disabled={busy || !deliverable} onClick={() => onDialog("release")}>
-						版本发布
-					</Button>
 					<Button disabled={busy} onClick={onRefresh}>
 						刷新状态
 					</Button>

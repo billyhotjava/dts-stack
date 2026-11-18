@@ -278,7 +278,7 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(`${modeling}\n${advancedDbtWorkspace}`).not.toMatch(/接管代码实现|当前由代码维护|转为可视化维护/);
 		expect(`${modelDialogs}\n${advancedDbtWorkspace}`).not.toMatch(/\/api\/etl\/dbt\/files|\/etl\/dbt\/files/);
 		expect(existsSync(new URL("./prototype/services/compileSelectedModels.ts", import.meta.url))).toBe(false);
-		expect(modelPublishDialog).toContain("ModelDefinitionPublicationPanel");
+		expect(modelPublishDialog).not.toContain("ModelDefinitionPublicationPanel");
 		expect(modelPublishDialog).toContain("ModelReleaseProgressDialog");
 		expect(read("./prototype/ModelReleaseProgressDialog.tsx")).toContain("startReleaseProgressBuild");
 		expect(modelPublishDialog).not.toMatch(

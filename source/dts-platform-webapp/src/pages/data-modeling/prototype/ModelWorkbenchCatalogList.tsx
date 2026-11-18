@@ -66,8 +66,6 @@ export type ModelWorkbenchCatalogListProps = {
 	onGoToGraphDimension: (dimension: DimensionDefinitionView) => void;
 	onGoToGraphModel: (model: ModelSpecView) => void;
 	onMaterialize: (models: ModelSpecView[]) => void;
-	/** F15: version publication is its own dialog, separate from building. */
-	onPublishVersion: (models: ModelSpecView[]) => void;
 	onRefresh: () => void;
 	onRemoveDimension: (dimension: DimensionDefinitionView) => void;
 	onRemoveModel: (model: ModelSpecView) => void;
@@ -91,7 +89,6 @@ export function ModelWorkbenchCatalogList({
 	onGoToGraphDimension,
 	onGoToGraphModel,
 	onMaterialize,
-	onPublishVersion,
 	onRefresh,
 	onRemoveDimension,
 	onRemoveModel,
@@ -522,13 +519,6 @@ export function ModelWorkbenchCatalogList({
 						onClick: () => onMaterialize([row.model as ModelSpecView]),
 					},
 					{
-						key: "publish-version",
-						label: "查看发布单",
-						hidden: !row.model,
-						disabled: busy || !detailsReady || !canReleaseModels,
-						onClick: () => onPublishVersion([row.model as ModelSpecView]),
-					},
-					{
 						key: "model-remove",
 						label: "删除",
 						hidden: !row.model,
@@ -558,7 +548,6 @@ export function ModelWorkbenchCatalogList({
 			onGoToGraphDimension,
 			onGoToGraphModel,
 			onMaterialize,
-			onPublishVersion,
 			onRemoveDimension,
 			onRemoveModel,
 			selectedIds,

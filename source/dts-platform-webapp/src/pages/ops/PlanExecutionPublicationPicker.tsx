@@ -8,7 +8,6 @@ import {
 } from "@/api/modelSpecApi";
 import type { WarehousePlanHeader } from "@/api/warehousePlanApi";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
-import { DefinitionJobDeploymentPicker } from "./DefinitionJobDeploymentPicker";
 
 type Choice = { plan: WarehousePlanHeader; publication: PlanExecutionPublication };
 const ENV: Record<string, string> = { dev: "开发环境", test: "测试环境", prod: "生产环境" };
@@ -22,7 +21,6 @@ export function PlanExecutionPublicationPicker({
 	onDeployed: () => Promise<void>;
 	refreshKey: unknown;
 }) {
-	const [sourceKind, setSourceKind] = useState<"DEFINITION" | "LEGACY">("DEFINITION");
 	const [choices, setChoices] = useState<Choice[]>([]);
 	const [selected, setSelected] = useState<string>();
 	const [releaseIds, setReleaseIds] = useState<string[]>([]);
@@ -38,10 +36,6 @@ export function PlanExecutionPublicationPicker({
 		setReleaseIds([]);
 		setChoices([]);
 		setConfirming(false);
-		if (sourceKind !== "LEGACY")
-			return () => {
-				current = false;
-			};
 		void Promise.all(
 			plans.map(async (plan) => {
 				try {
@@ -61,7 +55,7 @@ export function PlanExecutionPublicationPicker({
 		return () => {
 			current = false;
 		};
-	}, [plans, refreshKey, sourceKind]);
+	}, [plans, refreshKey]);
 	const choice = choices.find((value) => value.publication.candidateId === selected);
 	const selectedEntries = choice?.publication.entries.filter((entry) => releaseIds.includes(entry.releaseId)) || [];
 	const deploy = async () => {
@@ -88,26 +82,7 @@ export function PlanExecutionPublicationPicker({
 	};
 	return (
 		<section aria-label="部署已发布版本" style={{ marginBottom: 16 }}>
-			<Select<"DEFINITION" | "LEGACY">
-				aria-label="选择部署依据"
-				value={sourceKind}
-				disabled={busy}
-				onChange={setSourceKind}
-				style={{ width: 240, maxWidth: "100%" }}
-				options={[
-					{ value: "DEFINITION", label: "已发布模型定义" },
-					{ value: "LEGACY", label: "已发布数据版本" },
-				]}
-			/>
-			<div style={{ display: sourceKind === "DEFINITION" ? "block" : "none" }}>
-				<DefinitionJobDeploymentPicker
-					plans={plans}
-					onDeployed={onDeployed}
-					refreshKey={refreshKey}
-					active={sourceKind === "DEFINITION"}
-				/>
-			</div>
-			<div style={{ display: sourceKind === "LEGACY" ? "block" : "none", marginTop: 12 }}>
+			<div>
 				<div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
 					<Typography.Text strong>部署已发布版本</Typography.Text>
 					<Select

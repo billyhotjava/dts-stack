@@ -174,7 +174,7 @@ export function ModelDefinitionRestorePanel({
 					当前设计：r{head.revision} · {head.checksum.slice(0, 12)}
 				</p>
 			) : null}
-			<p>已有定义发布、表结构、任务和数据仍保留各自选定的版本。创建后请打开当前设计继续检查。</p>
+			<p>已有表结构、任务和数据仍保留各自选定的版本。创建后请打开当前设计继续检查。</p>
 			{loading ? <RequestState kind="loading" title="正在读取当前设计" /> : null}
 			{headError ? <RequestState kind="error" title="当前设计读取失败" description={headError} /> : null}
 			{blockedReason ? <p>{blockedReason}</p> : null}
