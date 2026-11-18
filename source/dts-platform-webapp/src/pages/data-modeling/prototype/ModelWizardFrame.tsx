@@ -79,7 +79,7 @@ export function ModelWizardFrame({
 							onClick={() => navigateStep(key)}
 							aria-current={step === key ? "page" : undefined}
 						>
-							{key === "implementation" ? "加工配置" : "构建与检查"}
+							{key === "implementation" ? "加工配置" : "结构与运行"}
 						</Button>
 					))}
 				</nav>

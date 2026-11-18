@@ -36,6 +36,7 @@ export function ModelProgressStatusLine({
 	implementationRevision = 0,
 	canMaintain,
 	refreshKey = 0,
+	showInlineCheck = true,
 	onOpenRelease,
 }: {
 	model: ModelSpecView | null;
@@ -46,6 +47,7 @@ export function ModelProgressStatusLine({
 	implementationRevision?: number;
 	canMaintain: boolean;
 	refreshKey?: number;
+	showInlineCheck?: boolean;
 	onOpenRelease: () => void;
 }) {
 	const id = model?.id || "";
@@ -164,7 +166,7 @@ export function ModelProgressStatusLine({
 		body = (
 			<>
 				<span>尚未创建表结构</span>
-				{canMaintain ? (
+				{canMaintain && showInlineCheck ? (
 					<Button onClick={() => void runCheck()} type="link">
 						检查
 					</Button>

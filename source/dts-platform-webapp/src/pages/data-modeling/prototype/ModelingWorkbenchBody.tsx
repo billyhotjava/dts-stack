@@ -1,4 +1,6 @@
 import { ModelWorkbenchHeader } from "./ModelWorkbenchHeader";
+import { ModelHeaderFactCards } from "./ModelHeaderFactCards";
+import { ModelCompactSecondaryActions } from "./ModelCompactEditorActions";
 import "./modelWorkbenchLayout.css";
 import {ModelMetadataActions} from "./ModelMetadataActions";
 import {mergeImportedFields} from "./services/modelFieldSources";
@@ -222,11 +224,35 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 							{selectedModel && !historical ? (
 								<ModelPublishedRevisionHint modelSpecId={selectedModel.id} refreshKey={materializationRefreshKey} />
 							) : null}
-							<Button className="dmx-editor-tab__back dmx-table-action" aria-label="返回模型列表" title="返回模型列表" onClick={returnToList} type="link">
-								返回
-							</Button>
+							{!compactHeader ? (
+								<Button className="dmx-editor-tab__back dmx-table-action" aria-label="返回模型列表" title="返回模型列表" onClick={returnToList} type="link">
+									返回
+								</Button>
+							) : null}
 						</div>}>
-
+						{compactHeader && selectedModel ? (
+							<ModelHeaderFactCards
+								model={selectedModel}
+								dirty={saveNeeded || authoringCodeDirty}
+								uncommittedDraft={Boolean(authoringContext?.openDraft && authoringContext.openDraft.state !== "COMMITTED")}
+								refreshKey={materializationRefreshKey}
+							/>
+						) : null}
+						{compactHeader && wizardStep === "verification" && selectedModel ? (
+							<ModelCompactSecondaryActions
+								persisted
+								busy={saving || Boolean(authoringBusy)}
+								canMaintain={canMaintain}
+								readOnly={editorAccess.readOnly || authoringReadOnly}
+								canonical={selectedModel.compatibilityMode === "CANONICAL"}
+								onGoToGraph={() => goToGraph(selectedModel)}
+								onDialog={(nextDialog) => {
+									if (!savingRef.current) setDialog(nextDialog);
+								}}
+								onRefresh={refresh}
+								onRemoveModel={() => void removeModel(selectedModel)}
+							/>
+						) : null}
 						<ModelWizardFrame
 							compact={tabManaged && !historical}
 							model={selectedModel}
@@ -315,6 +341,8 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 									onDialog={(nextDialog) => {
 										if (!savingRef.current) setDialog(nextDialog);
 									}}
+									onGoToGraph={selectedModel ? () => goToGraph(selectedModel) : undefined}
+									onRemoveModel={selectedModel ? () => void removeModel(selectedModel) : undefined}
 									onRefresh={refresh}
 									onForkPublished={() => void createAuthoring()}
 									onOpenRawNode={(node) => {

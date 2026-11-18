@@ -57,7 +57,7 @@ export function ModelWorkbenchTabs({
 	const handles = useRef(new Map<string, WorkbenchEditorHandle>());
 	const [closeId, setCloseId] = useState<string | null>(null),
 		[error, setError] = useState(""),
-		[showDirectory, setShowDirectory] = useState(true);
+		[showDirectory, setShowDirectory] = useState(false);
 	const contextPromise = useRef<Promise<ModelWorkbenchContext> | null>(null);
 	const loadContext = useCallback((onCatalog?: (catalog: ModelWorkbenchCatalogContext) => void) => {
 		if (!contextPromise.current)
@@ -108,25 +108,6 @@ export function ModelWorkbenchTabs({
 		},
 		[setParams],
 	);
-	const update = useCallback(
-		(id: string, next: Parameters<SetURLSearchParams>[0]) => {
-			const tab = tabsRef.current.find((t) => t.id === id);
-			if (!tab) return;
-			const changed = createSearchParams(typeof next === "function" ? next(new URLSearchParams(tab.query)) : next);
-			const query = safeWorkbenchQuery(changed);
-			setTabs((current) => current.map((t) => (t.id === id ? { ...t, query } : t)));
-			if (activeRef.current === id) setParams(new URLSearchParams(query), { replace: true });
-		},
-		[setParams],
-	);
-	const register = useCallback((id: string, handle: WorkbenchEditorHandle) => {
-		handles.current.set(id, handle);
-		setMetadata((current) => {
-			const old = current[id];
-			if (old?.title === handle.title && old?.dirty === handle.dirty && old?.saving === handle.saving) return current;
-			return { ...current, [id]: { title: handle.title, dirty: handle.dirty, saving: handle.saving } };
-		});
-	}, []);
 	const remove = useCallback(
 		(id: string) => {
 			if (id === "directory") return;
@@ -147,6 +128,34 @@ export function ModelWorkbenchTabs({
 		},
 		[setParams],
 	);
+	const update = useCallback(
+		(id: string, next: Parameters<SetURLSearchParams>[0]) => {
+			const tab = tabsRef.current.find((t) => t.id === id);
+			if (!tab) return;
+			const changed = createSearchParams(typeof next === "function" ? next(new URLSearchParams(tab.query)) : next);
+			const query = safeWorkbenchQuery(changed);
+			if (
+				id !== "directory" &&
+				workbenchObjectKey(tab.query) !== "directory" &&
+				workbenchObjectKey(query) === "directory" &&
+				!(new URLSearchParams(tab.query).has("createKind") && (changed.has("step") || changed.has("view")))
+			) {
+				remove(id);
+				return;
+			}
+			setTabs((current) => current.map((t) => (t.id === id ? { ...t, query } : t)));
+			if (activeRef.current === id) setParams(new URLSearchParams(query), { replace: true });
+		},
+		[remove, setParams],
+	);
+	const register = useCallback((id: string, handle: WorkbenchEditorHandle) => {
+		handles.current.set(id, handle);
+		setMetadata((current) => {
+			const old = current[id];
+			if (old?.title === handle.title && old?.dirty === handle.dirty && old?.saving === handle.saving) return current;
+			return { ...current, [id]: { title: handle.title, dirty: handle.dirty, saving: handle.saving } };
+		});
+	}, []);
 	const saveAll = async () => {
 		for (const handle of handles.current.values()) if (handle.dirty && !(await handle.save())) return false;
 		return true;

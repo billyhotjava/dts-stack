@@ -180,7 +180,7 @@ export function ModelReleaseProgressDialog({
 					{failure ? <p role="alert">{failure}</p> : null}
 					{notice ? <p role="status">{notice}</p> : null}
 					{check ? <ModelCheckSummary check={check} /> : null}
-					{progress ? (
+					{progress && !(embedded && selection.length === 1) ? (
 						<CompactTable
 							columns={[
 								{ title: "模型", dataIndex: "modelName", width: 180 },
@@ -208,7 +208,7 @@ export function ModelReleaseProgressDialog({
 						/>
 					) : null}
 					{selection.map((model) => (
-						<ModelModuleFactsPanel key={model.id} model={model} />
+						<ModelModuleFactsPanel key={model.id} model={model} defaultOpen={embedded && selection.length === 1} />
 					))}
 				</>
 			)}

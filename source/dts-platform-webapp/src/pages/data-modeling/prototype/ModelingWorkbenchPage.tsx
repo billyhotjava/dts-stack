@@ -1,5 +1,5 @@
 import { ModelUnsavedChangesDialog } from "./ModelUnsavedChangesDialog";
-import { Alert, Button as AntButton, Select, Space } from "antd";
+import { Alert, Select, Space } from "antd";
 import { useRef, useState } from "react";
 import { selectedModelingDepartment, selectModelingDepartment } from "@/api/modelingAccessApi";
 import type { DataModelingRoute } from "../types";
@@ -51,9 +51,6 @@ export function ModelingWorkbenchPage({ route }: { route: DataModelingRoute }) {
 						{current.departments.find((item) => item.code === selected)?.name || selected || "尚未分配部门"}
 					</strong>
 				)}
-				<AntButton disabled title="跨部门引用与共享审批尚未开放">
-					申请跨部门引用
-				</AntButton>
 			</Space>
 			{selected ? (
 				<ModelWorkbenchTabs key={String(userInfo.id || "")+":"+selected} route={route} scopeKey={String(userInfo.id || "")+":"+selected} onGuardChange={guard=>{groupGuard.current=guard;}} />
