@@ -29,6 +29,15 @@ def sha(path):
 def save(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
+def export_date_helper(projects, domains, output, sql):
+    for domain in domains:
+        project = yaml.safe_load((projects / domain / "dbt_project.yml").read_text())
+        if "{{ ensure_date_helpers() }}" in project.get("on-run-start", []):
+            definition = sql("SELECT pg_get_functiondef('public.dts_try_to_date(text)'::regprocedure);")
+            (output / "initialize-date-helper.sql").write_text(
+                "-- Execute once as the existing function owner before rebuilding models.\n" + definition + "\n")
+            return
+
 def main():
     sys.dont_write_bytecode = True
     parser = argparse.ArgumentParser(description=__doc__)
@@ -231,8 +240,7 @@ def main():
             save(output / "delivery-manifest.json", {"sourceCommit": commit, "architecture": "linux/arm64",
                  "dbtImage": image, "dbtImageId": image_info["Id"], "platformGuardJarSha256": sha(args.platform_jar),
                  "sqlPolicyModels": len(policy_files), "modelPackages": packages})
-        sql_definition = sql("SELECT pg_get_functiondef('public.dts_try_to_date(text)'::regprocedure);")
-        (output / "initialize-date-helper.sql").write_text("-- Execute once as the existing function owner before rebuilding models.\n" + sql_definition + "\n")
+        export_date_helper(projects, domains, output, sql)
         (output / "SHA256SUMS").write_text("".join(sha(p) + "  " + p.name + "\n" for p in sorted(output.glob("*.zip"))))
     finally:
         run(["docker", "rm", "-f", pg], stdout=subprocess.DEVNULL)

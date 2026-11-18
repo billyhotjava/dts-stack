@@ -212,6 +212,22 @@ class ModelIngestionTargetPostgresIT {
     }
 
     @Test
+    void excludingAModelFromPublicationKeepsItsPhysicalOutputReadable() throws Exception {
+        UUID selectedModel = UUID.randomUUID();
+        addEvidence(structureCandidate, addEntry(structureCandidate, selectedModel, "STRUCTURE_READY"));
+        var candidate = candidates.find(TENANT, structureCandidate).orElseThrow();
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var selection = new com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope(jdbc, mapper, null, null);
+        org.springframework.test.util.ReflectionTestUtils.setField(evidence, "importBatchScope", selection);
+        jdbc.update("update modeling_model_release_candidate set review_excluded_model_ids=?::jsonb where id=?",
+            mapper.writeValueAsString(List.of(modelId)), structureCandidate);
+        assertThat(evidence.requireCurrent(candidate, false))
+            .extracting(CandidatePublicationEvidenceRepository.PublicationEntryEvidence::modelSpecId)
+            .containsExactly(selectedModel);
+        assertThat(evidence.requireRegistrationOutput(candidate, modelId).modelSpecId()).isEqualTo(modelId);
+    }
+
+    @Test
     void registrationRejectsBuildEvidenceAfterTheProcessingRevisionChanges() {
         var candidate = candidates.find(TENANT, structureCandidate).orElseThrow();
         assertThat(evidence.requireRegistrationOutput(candidate, modelId).modelSpecId()).isEqualTo(modelId);

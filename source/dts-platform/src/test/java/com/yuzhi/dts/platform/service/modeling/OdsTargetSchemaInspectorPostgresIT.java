@@ -70,6 +70,15 @@ class OdsTargetSchemaInspectorPostgresIT {
             assertThat(r.next()).isFalse();
         }
     }
+    @Test void newCheckConstraintChangesFingerprintEvenWithAnExistingView() throws Exception {
+        sql("create view " + schema + ".consumer as select id from " + schema + ".ods_probe");
+        var before = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        sql("alter table " + schema + ".ods_probe add constraint name_required check (name is not null)");
+        var after = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        assertThat(after.structure().objectId()).isEqualTo(before.structure().objectId());
+        assertThat(after.structure().columns()).isEqualTo(before.structure().columns());
+        assertThat(after.fingerprint()).isNotEqualTo(before.fingerprint());
+    }
     @Test void approvedMigrationPreservesObjectIdRowsKeysAndNullHistoricalValues() throws Exception {
         var before = inspector.inspect(List.of("ods_probe")).get("ods_probe");
         var after = inspector.migrate("ods_probe", expected(), before.fingerprint());

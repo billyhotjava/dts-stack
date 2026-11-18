@@ -97,6 +97,25 @@ class CatalogModelOutputQueryServiceTest {
     }
 
     @Test
+    void failedRegistrationOnTheCurrentBuildRetainsItsRetryAndError() {
+        observe(candidateId, PhysicalTarget.observed("tenant", "prod", "postgres", sourceId, "warehouse", "dwd", "orders", 42L), impl);
+        candidate();
+        var task = mock(ModelAssetRegistrationTaskRepository.TaskView.class);
+        UUID taskId = UUID.randomUUID();
+        when(task.id()).thenReturn(taskId);
+        when(task.state()).thenReturn(ModelAssetRegistrationTaskRepository.State.FAILED);
+        when(task.lastErrorMessage()).thenReturn("登记失败");
+        when(tasks.findByCandidate("tenant", candidateId)).thenReturn(Optional.of(task));
+        when(access.canEdit("tenant", modelId, "editor")).thenReturn(true);
+        when(access.canMaintain("tenant", planId, "editor")).thenReturn(true);
+        var output = service.current("tenant", "editor", modelId, "prod", null);
+        assertThat(output.task().id()).isEqualTo(taskId);
+        assertThat(output.task().errorMessage()).isEqualTo("登记失败");
+        assertThat(output.task().canRetry()).isTrue();
+        assertThat(output.registration()).isNull();
+    }
+
+    @Test
     void historicalOperationalOutputWithoutSourceIdentityCannotAttachANameMatchedAsset() {
         observe(null, null, impl);
 

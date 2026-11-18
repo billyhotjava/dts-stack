@@ -17,6 +17,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageCont
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.TechnicalNode;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspectionContract.DbtCompatibilityView;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspectionContract.ImportProjectionCompatibility;
+import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspectionReportProjector;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtCompatibilityEvaluator;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService.ArchiveInspectionException;
@@ -164,6 +165,13 @@ public final class ModelPackageOfflineCheck {
         }
         // Compatibility notes (e.g. an uncertified materialization profile) inform; the blocked projection above decides.
         compatibility.issues().forEach(issue -> findings.add(new Finding("INFO", issue.code(), null, "[" + issue.stage() + "] " + issue.message())));
+        var inspection = new DbtArchiveInspectionReportProjector().project(modelPackage, compatibility);
+        for (var diagnostic : inspection.diagnostics()) {
+            if ("FIELD_ROLE_MISSING".equals(diagnostic.code())) {
+                findings.add(new Finding(diagnostic.severity().name(), diagnostic.code(), diagnostic.modelUniqueId(),
+                    diagnostic.message(), paths.get(diagnostic.modelUniqueId()), null, diagnostic.recoveryAction()));
+            }
+        }
         readSetFindings(modelPackage, findings);
         return new Evaluation(modelPackage, report(input, modelPackage, findings));
     }

@@ -106,8 +106,8 @@ public class CandidatePublicationEvidenceRepository {
     private List<PublicationEntryEvidence> currentEvidence(CandidateView candidate, UUID modelSpecId, boolean lockRows,
         boolean ingestion) {
         if (candidate == null) throw new IllegalArgumentException("candidate is required");
-        // Import publication scope belongs to the all-entry publication path, not a model's ingestion binding.
-        if (!ingestion && importBatchScope != null) candidate = importBatchScope.selected(candidate);
+        // Import publication scope belongs to the all-entry publication path, not single-model discovery or ingestion.
+        if (modelSpecId == null && importBatchScope != null) candidate = importBatchScope.selected(candidate);
         String pipelineEvidenceSql = modelSpecId == null ? """
                     select pr.id as pipeline_run_id,
                            pr.pipeline_run_group_id

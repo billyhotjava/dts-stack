@@ -55,6 +55,19 @@ class ModelPackageOfflineCheckTest {
         });
     }
 
+    @Test
+    void pjmFieldRoleFindingsMatchImportInspectionForBothPublishedArchives() throws Exception {
+        String prefix = "worklog/v2.2.4/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261113-";
+        var historical = ModelPackageOfflineCheck.check(archive(prefix + "r7-integrated.zip"));
+        assertThat(historical.errors()).isEqualTo(1);
+        assertThat(historical.findings()).filteredOn(f -> f.code().equals("FIELD_ROLE_MISSING"))
+            .singleElement().satisfies(f -> {
+                assertThat(f.model()).isEqualTo("model.pm_analytics_v3.biz_dwd_budget_v2");
+                assertThat(f.message()).contains("is_latest_snapshot");
+            });
+        assertThat(ModelPackageOfflineCheck.check(archive(prefix + "r8-integrated.zip")).errors()).isZero();
+    }
+
     private static Path archive(String relative) {
         Path path = Path.of(relative);
         return Files.isRegularFile(path) ? path : Path.of("../..").resolve(relative);
