@@ -134,10 +134,11 @@ public class ModelModuleFactsRepository {
         if (currentHead || pinned.isEmpty()) return pinned;
         // A later run of the same published implementation may refresh data in the same object.
         // Its success cannot supply an identity missing from the original publication receipt.
+        PhysicalTarget published = pinned.orElseThrow();
         return structure(tenant, scope).filter(s -> s.verified() && s.relationExists() && s.matchesRequestedDefinition()
                 && s.implementation() != null && s.implementation().revision() == receipt.implementationRevision()
                 && receipt.implementationChecksum().equals(s.implementation().checksum()))
-            .map(Structure::physicalTarget).filter(pinned.get()::equals);
+            .map(Structure::physicalTarget).filter(published::equals);
     }
 
     private Optional<Structure> structure(String tenant, Scope scope, boolean currentHead,
