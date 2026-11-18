@@ -1,9 +1,19 @@
 package com.yuzhi.dts.platform.repository.catalog;
 
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataProduct;
-import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface CatalogDataProductRepository extends JpaRepository<CatalogDataProduct, UUID> {
-	boolean existsByCode(String code);
+	boolean existsByCodeIgnoreCase(String code);
+
+	/** {@code keyword} is a lower-case LIKE pattern or null; {@code status} is an exact status or null. */
+	@Query(
+		"select p from CatalogDataProduct p where (:status is null or p.status = :status) " +
+		"and (:keyword is null or lower(p.name) like :keyword or lower(p.code) like :keyword)"
+	)
+	Page<CatalogDataProduct> search(String keyword, String status, Pageable pageable);
 }

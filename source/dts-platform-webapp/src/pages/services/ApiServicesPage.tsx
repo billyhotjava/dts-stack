@@ -15,7 +15,7 @@ import apiServicesService, {
 import { listDatasets } from "@/api/platformApi";
 import { classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
 
-/** Sprint111: the external address is fixed by the code and served by dts-dataservice. */
+/** Sprint110 F6: the external address is fixed by the code and served by dts-dataservice. */
 const DATA_API_PATH_PREFIX = "/openapi/data/v1/";
 
 const CLASSIFICATION_OPTIONS = [

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Sprint111: data APIs are called from outside only through dts-dataservice, which has already checked the external
+ * Sprint110 F6: data APIs are called from outside only through dts-dataservice, which has already checked the external
  * application's token, IP allowlist, grant and rate limit. This resource runs the query for that application.
  */
 @RestController

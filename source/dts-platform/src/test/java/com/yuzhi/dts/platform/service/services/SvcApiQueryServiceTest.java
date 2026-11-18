@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-/** Sprint111 T01: data API queries run for an external application with an optional highest data level (D1). */
+/** Sprint110 F6 T01: data API queries run for an external application with an optional highest data level (D1). */
 class SvcApiQueryServiceTest {
 
     private static final UUID API_ID = UUID.fromString("10000000-0000-0000-0000-000000000001");

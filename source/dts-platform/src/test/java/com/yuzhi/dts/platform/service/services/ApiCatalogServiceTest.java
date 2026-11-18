@@ -75,7 +75,7 @@ class ApiCatalogServiceTest {
         org.assertj.core.api.Assertions.assertThat(identity.type()).isEqualTo(CatalogAssetType.API_SERVICE);
         org.assertj.core.api.Assertions.assertThat(identity.assetId()).isEqualTo("11111111-2222-3333-4444-555555555555");
 
-        // Sprint111 D4/T03: the external address is fixed by the code; API-level QPS/daily limits are no longer kept.
+        // Sprint110 F6 D4/T03: the external address is fixed by the code; API-level QPS/daily limits are no longer kept.
         ArgumentCaptor<SvcApi> saved = ArgumentCaptor.forClass(SvcApi.class);
         verify(apiRepository).save(saved.capture());
         org.assertj.core.api.Assertions.assertThat(saved.getValue().getPath()).isEqualTo("/openapi/data/v1/contract_summary_api");

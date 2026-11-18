@@ -2,16 +2,20 @@ package com.yuzhi.dts.dataservice.access;
 
 import com.yuzhi.dts.dataservice.access.AccessModels.AppSummary;
 import com.yuzhi.dts.dataservice.access.AccessModels.AppToken;
+import com.yuzhi.dts.dataservice.access.AccessModels.DailyStat;
 import com.yuzhi.dts.dataservice.access.AccessModels.ExternalApp;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppCreateRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppDetail;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppListItem;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.ApiOption;
+import com.yuzhi.dts.dataservice.access.ManagementDtos.ApiUsage;
+import com.yuzhi.dts.dataservice.access.ManagementDtos.ApiUsageView;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.AppUpdateRequest;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.IssuedToken;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.PageResult;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.StatsView;
 import com.yuzhi.dts.dataservice.access.ManagementDtos.TokenView;
+import com.yuzhi.dts.dataservice.access.ManagementDtos.UsageApp;
 import com.yuzhi.dts.dataservice.audit.AuditActions;
 import com.yuzhi.dts.dataservice.audit.AuditEventWriter;
 import com.yuzhi.dts.dataservice.audit.AuditEventWriter.AuditEvent;
@@ -322,6 +326,42 @@ public class ExternalAppService {
         int d = days == null ? 7 : Math.max(1, Math.min(MAX_STAT_DAYS, days));
         callCounter.flush();
         return new StatsView(d, repository.stats(id, callCounter.today().minusDays(d - 1L)));
+    }
+
+    /**
+     * Which apps hold a grant on each API and how often it was called in the last {@code days} days (Sprint110 F7,
+     * shown on the data product page). Unknown codes simply have no apps and no calls.
+     */
+    public ApiUsageView apiUsage(List<String> apiCodes, Integer days) {
+        List<String> codes = apiCodes == null
+            ? List.of()
+            : apiCodes.stream().filter(code -> code != null && !code.isBlank()).map(String::trim).distinct().toList();
+        if (codes.size() > MAX_PAGE_SIZE) {
+            throw ManagementException.badRequest("API_CODE_INVALID", "一次最多查询 " + MAX_PAGE_SIZE + " 个接口");
+        }
+        for (String code : codes) {
+            if (!ApiCodes.isWellFormed(code)) {
+                throw ManagementException.badRequest("API_CODE_INVALID", "接口编码格式不正确：" + bounded(code, 64));
+            }
+        }
+        int d = days == null ? 7 : Math.max(1, Math.min(MAX_STAT_DAYS, days));
+        callCounter.flush();
+        Map<String, List<UsageApp>> apps = new LinkedHashMap<>();
+        for (ExternalAppRepository.GrantedApp row : repository.grantedApps(codes)) {
+            apps.computeIfAbsent(row.apiCode(), ignored -> new ArrayList<>()).add(new UsageApp(row.id(), row.appCode(), row.appName(), row.status()));
+        }
+        Map<String, DailyStat> totals = new LinkedHashMap<>();
+        for (DailyStat row : repository.callTotals(codes, callCounter.today().minusDays(d - 1L))) {
+            totals.put(row.apiCode(), row);
+        }
+        List<ApiUsage> items = codes
+            .stream()
+            .map(code -> {
+                DailyStat total = totals.get(code);
+                return new ApiUsage(code, apps.getOrDefault(code, List.of()), total == null ? 0 : total.calls(), total == null ? 0 : total.denied());
+            })
+            .toList();
+        return new ApiUsageView(d, items);
     }
 
     /**

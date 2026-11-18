@@ -163,7 +163,7 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
 
     private static final String DATA_API_PREFIX = "/api/internal/data-api/v1/";
 
-    /** {@code POST /api/internal/data-api/v1/<code>/query|batch} (Sprint111 T01). */
+    /** {@code POST /api/internal/data-api/v1/<code>/query|batch} (Sprint110 F6 T01). */
     private boolean isDataApiQuery(String method, String path) {
         if (!HttpMethod.POST.matches(method) || path == null || !path.startsWith(DATA_API_PREFIX)) {
             return false;

@@ -68,7 +68,7 @@ public class SvcApiQueryService {
     }
 
     /**
-     * External call forwarded by dts-dataservice (Sprint111). Authentication, IP allowlist, grants and rate limits are
+     * External call forwarded by dts-dataservice (Sprint110 F6). Authentication, IP allowlist, grants and rate limits are
      * enforced there; this only runs published APIs and counts the call on the API's hourly metrics.
      */
     @Transactional

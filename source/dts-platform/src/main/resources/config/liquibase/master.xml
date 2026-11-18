@@ -319,4 +319,5 @@
     <include file="config/liquibase/changelog/20261117_03_model_delete.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261117_04_archived_model_cleanup.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261118_01_department_dimension.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261118_02_catalog_data_product_member.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

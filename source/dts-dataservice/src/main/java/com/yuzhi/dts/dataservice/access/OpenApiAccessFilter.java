@@ -25,7 +25,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.UrlPathHelper;
 
 /**
- * F3/T02 + Sprint111: checks every {@code /openapi/**} call except ping, in this order:
+ * F3/T02 + Sprint110 F6: checks every {@code /openapi/**} call except ping, in this order:
  * token (401) → client IP allowlist (403) → API grant (403) → optional per-app rate cap (429).
  * Master data is answered locally; data APIs are forwarded to dts-platform by
  * {@link com.yuzhi.dts.dataservice.web.OpenDataResource}. Every call to a published path is counted and audited.

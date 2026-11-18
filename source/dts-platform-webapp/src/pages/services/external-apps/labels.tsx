@@ -5,12 +5,12 @@ export const API_LABELS: Record<string, string> = {
 	"mdm.users": "人员主数据",
 };
 
-/** Data API grants are {@code data.<code>}; their names come from the platform catalog (Sprint111). */
+/** Data API grants are {@code data.<code>}; their names come from the platform catalog (Sprint110 F6). */
 export function apiLabel(code: string, catalog?: Record<string, string>): string {
 	return catalog?.[code] ?? API_LABELS[code] ?? (code.startsWith("data.") ? code.slice("data.".length) : code);
 }
 
-/** Optional highest data level of an external application (Sprint111 D1); empty = not restricted. */
+/** Optional highest data level of an external application (Sprint110 F6 D1); empty = not restricted. */
 export const DATA_LEVEL_OPTIONS = [
 	{ value: "PUBLIC", label: "公开" },
 	{ value: "INTERNAL", label: "内部" },

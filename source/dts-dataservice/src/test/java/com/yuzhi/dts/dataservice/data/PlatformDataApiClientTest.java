@@ -21,7 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-/** Sprint111 T04: the dts-platform side of data API forwarding. */
+/** Sprint110 F6 T04: the dts-platform side of data API forwarding. */
 class PlatformDataApiClientTest {
 
     private static final String BASE = "http://dts-platform:8081/api/internal/data-api/v1/";

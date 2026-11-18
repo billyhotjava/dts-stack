@@ -6,7 +6,7 @@ import { ExternalAppsPanel } from "./external-apps/ExternalAppsPanel";
 import { hasInstituteAdminRole } from "./external-apps/labels";
 
 /**
- * 数据服务中心 → 共享交换. Sprint111 D2: third-party systems are registered as external applications by an
+ * 数据服务中心 → 共享交换. Sprint110 F6 D2: third-party systems are registered as external applications by an
  * institute-level administrator; personal tokens can no longer call data APIs, so the 我的令牌 tab is gone.
  */
 export default function Page() {

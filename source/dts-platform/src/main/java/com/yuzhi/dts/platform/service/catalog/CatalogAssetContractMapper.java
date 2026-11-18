@@ -203,6 +203,16 @@ public final class CatalogAssetContractMapper {
         return legacy != null ? "MATCHED" : "UNMATCHED";
     }
 
+    /** Asset key of a DTS-native dataset, the same value its asset contract carries (asset type DATASET). */
+    public static String legacyAssetKey(CatalogDataset dataset) {
+        return safeLegacyKey(dataset);
+    }
+
+    /** Asset key of an OpenMetadata cache row that has no DTS-native dataset (asset type DATASET). */
+    public static String openMetadataAssetKey(OpenMetadataAssetCache asset) {
+        return safeOpenMetadataKey(asset);
+    }
+
     private static String safeOpenMetadataKey(OpenMetadataAssetCache asset) {
         if (StringUtils.hasText(asset.getFqn())) {
             return CatalogAssetKey.openMetadataDataset(asset);

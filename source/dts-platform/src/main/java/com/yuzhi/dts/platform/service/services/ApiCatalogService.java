@@ -47,7 +47,7 @@ public class ApiCatalogService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ApiCatalogService.class);
 
-    /** Sprint111: the only external address of a data API, served by dts-dataservice. */
+    /** Sprint110 F6: the only external address of a data API, served by dts-dataservice. */
     public static final String DATA_API_PATH_PREFIX = "/openapi/data/v1/";
 
     /** A published data API as offered to dts-dataservice for granting to external applications. */
@@ -253,7 +253,7 @@ public class ApiCatalogService {
         if (StringUtils.hasText(request.name())) {
             api.setName(request.name().trim());
         }
-        // Sprint111: callers reach every data API the same way through dts-dataservice; limits live on the
+        // Sprint110 F6: callers reach every data API the same way through dts-dataservice; limits live on the
         // external application (D4), so method, path and per-API limits are no longer configurable.
         api.setMethod("POST");
         api.setPath(dataApiPath(api.getCode()));

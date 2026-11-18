@@ -237,7 +237,7 @@ public class CatalogAssetDirectoryReadAdapter {
     private List<OwnerAsset> loadDataProducts(int maxRows) {
         return jdbcTemplate.query(
             """
-            select id, code, name, description, owner_dept, classification, lifecycle_status, status, last_modified_date
+            select id, code, name, description, owner_dept, classification, status, last_modified_date
               from catalog_data_product
              where code is not null and btrim(code) <> ''
              order by last_modified_date desc nulls last, name, id
@@ -256,7 +256,7 @@ public class CatalogAssetDirectoryReadAdapter {
                 null,
                 null,
                 rs.getString("owner_dept"),
-                firstText(rs.getString("lifecycle_status"), rs.getString("status")),
+                rs.getString("status"),
                 governanceStatus(rs.getString("status")),
                 "UNKNOWN",
                 instant(rs, "last_modified_date"),

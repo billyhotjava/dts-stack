@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Grantable open APIs and their paths. Master data (F3/T02) is served locally; data APIs (Sprint111) are published in
+ * Grantable open APIs and their paths. Master data (F3/T02) is served locally; data APIs (Sprint110 F6) are published in
  * dts-platform "数据 API 管理" and granted as {@code data.<code>}.
  */
 public final class ApiCodes {

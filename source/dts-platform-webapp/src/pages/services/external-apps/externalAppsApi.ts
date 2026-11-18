@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type AxiosInstance } from "axios";
 
 /**
- * Sprint110 F3/T04 + Sprint111: client for the dts-dataservice management API (`/dataservice/api/apps`).
+ * Sprint110 F3/T04 + Sprint110 F6: client for the dts-dataservice management API (`/dataservice/api/apps`).
  *
  * It deliberately does not use the shared apiClient: that client treats 502/503/504 as "back end
  * down, go to login". dts-dataservice is an independent service, so when it is unavailable only this
@@ -79,6 +79,15 @@ export type IssuedToken = { id: string; token: string; tokenHint: string; expire
 
 export type DailyStat = { day: string; apiCode: string; calls: number; denied: number };
 export type StatsView = { days: number; items: DailyStat[] };
+
+/** Apps holding a grant on one API and its calls over the last `days` days (used by the data product page). */
+export type ApiUsage = {
+	apiCode: string;
+	apps: { id: string; appCode: string; appName: string; status: AppStatus }[];
+	calls: number;
+	denied: number;
+};
+export type ApiUsageView = { days: number; items: ApiUsage[] };
 
 export type AppCreateInput = {
 	appCode: string;
@@ -186,6 +195,10 @@ async function call<T>(run: (http: AxiosInstance) => Promise<{ data: Envelope<T>
 }
 
 export const externalAppsApi = {
+	apiUsage: (apiCodes: string[], days?: number) =>
+		call<ApiUsageView>((http) =>
+			http.get("/api-usage", { params: { codes: apiCodes, days }, paramsSerializer: { indexes: null } }),
+		),
 	list: (params: { keyword?: string; status?: string; page?: number; size?: number }) =>
 		call<PageResult<ExternalAppListItem>>((http) => http.get("/apps", { params })),
 	detail: (id: string) => call<ExternalAppDetail>((http) => http.get(`/apps/${encodeURIComponent(id)}`)),

@@ -25,14 +25,14 @@ test("Sprint-49 F2 keeps the asset table stable and delegates consumption to det
 	assert.doesNotMatch(ASSET_LEDGER_VIEW, /Dropdown|更多|catalog\/data-products\?assetId|services\/apis\?assetId/);
 });
 
-test("Sprint-49 F2 data products always have an enterprise consumption handoff", () => {
-	assert.match(DATA_PRODUCTS_SOURCE, /const DEFAULT_CONSUMER_ENTRY = "\/workbench\?section=consumption"/);
-	assert.match(DATA_PRODUCTS_SOURCE, /resolveConsumerEntryRoute/);
-	assert.match(DATA_PRODUCTS_SOURCE, /product\.consumerEntry \|\| DEFAULT_CONSUMER_ENTRY/);
-	assert.match(DATA_PRODUCTS_SOURCE, /productId=\$\{encodeURIComponent\(String\(product\.id\)\)\}/);
-	assert.match(DATA_PRODUCTS_SOURCE, /Tooltip[\s\S]*title=\{readiness\.ready/);
-	assert.match(DATA_PRODUCTS_SOURCE, /查看消费/);
-	assert.doesNotMatch(DATA_PRODUCTS_SOURCE, /disabled=\{!product\.consumerEntry\}/);
+test("Sprint-49 F2 data products hand consumption over to their real data APIs", () => {
+	// Sprint110 F7: the free-text consumer entry and the workbench jump were replaced by the data APIs that
+	// serve member assets, their external address and the apps granted in 共享交换 → 外部应用.
+	const DRAWER_SOURCE = readFileSync(new URL("./data-products/DataProductDetailDrawer.tsx", import.meta.url), "utf8");
+	assert.match(DRAWER_SOURCE, /对外接口/);
+	assert.match(DRAWER_SOURCE, /externalAppsApi[\s\S]*\.apiUsage\(/);
+	assert.match(DRAWER_SOURCE, /已授权应用/);
+	assert.doesNotMatch(DATA_PRODUCTS_SOURCE, /consumerEntry|DEFAULT_CONSUMER_ENTRY/);
 });
 
 test("Sprint-49 F2 routes business consumption into the single personalized workbench", () => {

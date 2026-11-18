@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The old public data API entry ({@code /openapi/<code>} with personal tokens). Sprint111 D3: stopped outright; data
+ * The old public data API entry ({@code /openapi/<code>} with personal tokens). Sprint110 F6 D3: stopped outright; data
  * APIs are now called through dts-dataservice with an external application token.
  */
 @RestController

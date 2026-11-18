@@ -45,7 +45,7 @@ const APP: ExternalAppDetail = {
 	dataCatalogAvailable: true,
 };
 
-describe("ExternalAppDetailDrawer grants (Sprint111)", () => {
+describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
 	let container: HTMLDivElement;
 	let root: Root;
 

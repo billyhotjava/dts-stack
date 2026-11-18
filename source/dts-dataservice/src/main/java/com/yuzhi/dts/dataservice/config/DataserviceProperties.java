@@ -85,7 +85,7 @@ public class DataserviceProperties {
         }
     }
 
-    /** Sprint111: data API queries run in dts-platform; credential shared with platform trusted-services.dts-dataservice. */
+    /** Sprint110 F6: data API queries run in dts-platform; credential shared with platform trusted-services.dts-dataservice. */
     public static class Platform {
 
         private String baseUrl = "http://dts-platform:8081";

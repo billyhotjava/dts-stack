@@ -1,7 +1,7 @@
 # Sprint-110：第三方主数据接口与独立数据服务
 
 **时间**：2026-11
-**状态**：IN_PROGRESS（2026-11-16 代码合入 v2.2.4，84.99 正式构建、部署、首轮联调完成，见 `it/README.md`；2026-11-17 按评审意见修复审计时间和被拒审计重试，补齐 G0/G1/G3/G4 文档；25.38 现场验收未开始）
+**状态**：IN_PROGRESS（2026-11-16 代码合入 v2.2.4，84.99 正式构建、部署、首轮联调完成，见 `it/README.md`；2026-11-17 按评审意见修复审计时间和被拒审计重试，补齐 G0/G1/G3/G4 文档；25.38 现场验收未开始；2026-11-18 原 Sprint111 取消并入为 F6，新增 F7 数据产品重构）
 **类型**：Implementation + Architecture
 **目标**：第三方系统使用 DTS 发放的令牌，从登记的服务器 IP 调用 `/openapi/mdm/v1/depts|users`，拿到的字段、过滤和错误返回与《DTS 主数据接口接入指南》一致；dts-admin 或 dts-platform 停机时，对外接口仍能用最后一份数据继续提供服务。
 
@@ -20,7 +20,7 @@
 | ADR-2 | 服务之间怎么交互 | **不跨服务读写数据库**。只通过带版本号的内部接口交互；消费方保存本地快照，提供方停机时继续用最后一份 | 用户要求低耦合；表结构变化不会波及别的服务 | dataservice 不读 `dts_admin`、`dts_platform` 库 |
 | ADR-3 | 组织、人员字段由谁换算 | **dts-admin**（数据的所有者）在内部接口里按对外文档的字段输出；dataservice 只保存和过滤，不做业务换算 | 换算规则跟着数据走，避免两处各写一套（A4） | admin 新增 `/api/internal/open-mdm/v1/*` |
 | ADR-4 | 内部调用认证 | 复用 admin 现有的服务间令牌：请求头 `X-DTS-Service` + `X-DTS-Service-Token`，按服务配置 `DTS_<SERVICE>_TO_ADMIN_TOKEN` | 已有机制，不另造（A4） | admin `trusted-services` 新增 `dts-dataservice`，令牌变量 `DTS_DATASERVICE_TO_ADMIN_TOKEN`（按现有 `<生产者>_TO_ADMIN_TOKEN` 命名） |
-| ADR-5 | 外部应用、令牌、授权归谁 | **dts-dataservice 自己管理**：外部应用、令牌、接口授权、IP 白名单、限额、调用统计 | 调用链路只依赖 dataservice 自己的库；platform 不在链路上 | platform 现有的 `svc_token`、`/openapi/{code}` **保留但不再扩展**，后续迁入 dataservice（另立 Sprint），避免长期两套令牌。**2026-11-17 已由 [Sprint111](../sprint-111-202611-unified-open-api/README.md) 合并**：数据接口改走 dataservice `/openapi/data/v1/<编码>`，旧入口返回 410，个人令牌不再能对外调用 |
+| ADR-5 | 外部应用、令牌、授权归谁 | **dts-dataservice 自己管理**：外部应用、令牌、接口授权、IP 白名单、限额、调用统计 | 调用链路只依赖 dataservice 自己的库；platform 不在链路上 | platform 现有的 `svc_token`、`/openapi/{code}` **保留但不再扩展**，后续迁入 dataservice（另立 Sprint），避免长期两套令牌。**2026-11-17 已由 [F6](features/F6-对外接口合并为一套/README.md) 合并**（原 Sprint111，2026-11-18 并入本 Sprint）：数据接口改走 dataservice `/openapi/data/v1/<编码>`，旧入口返回 410，个人令牌不再能对外调用 |
 | ADR-6 | 审计 | dataservice 先把审计事件写进本库的待发送表，后台任务补送 dts-admin `/api/audit-events`；新动作在 admin 审计资源字典登记（D2） | admin 宕机不阻塞调用，审计也不丢 | admin 增加审计字典 changelog |
 | ADR-7 | 身份证号 | **不提供**（2026-11-16 用户确认）。admin 内部接口不输出，dataservice 不保存；对外字段保留但固定为 `""` | 不对外传身份证号，从源头消除泄露面；保留字段方便第三方沿用院方格式的解析代码 | 接入指南已改 |
 | ADR-10 | 管理端登录 | 复用 DTS 统一登录（Keycloak 客户端 `dts-system`）。浏览器中保存的是 platform 签发的会话令牌，只有 platform 能验证，所以管理接口沿用 analytics 的做法：经 Traefik `platform-forward-auth` 验证，dataservice 读取 `X-DTS-User`、`X-DTS-Roles`、`X-DTS-Permissions` | 不另建登录；与现有模块一致 | 仅管理页面依赖 platform 在线；**对外接口不经过 forward-auth，不依赖 platform**。管理路由必须先清除客户端自带的 `X-DTS-*` 请求头，防止伪造 |
@@ -117,8 +117,10 @@
 | [F3](features/F3-外部应用接入控制/README.md) | 外部应用接入控制 | 4 | P0 | IN_PROGRESS |
 | [F4](features/F4-主数据对外接口/README.md) | 主数据快照与对外接口 | 3 | P0 | IN_PROGRESS |
 | [F5](features/F5-联调验收与文档定稿/README.md) | 联调验收与文档定稿 | 2 | P0 | IN_PROGRESS |
+| [F6](features/F6-对外接口合并为一套/README.md) | 对外接口合并为一套（原 Sprint111） | 8 | P0 | IN_PROGRESS（本机完成，84.99 未构建） |
+| [F7](features/F7-数据产品重构/README.md) | 数据产品重构 | 6 | P1 | IN_PROGRESS（T01～T05 本机完成，T06 待定） |
 
-**依赖顺序**：F1 与 F2 可并行 → F3/T01-T03 → F4 → F3/T04（界面）→ F5。
+**依赖顺序**：F1 与 F2 可并行 → F3/T01-T03 → F4 → F3/T04（界面）→ F5；F6 依赖 F3；F7 的“对外接口”页签依赖 F6。
 
 ## 追溯矩阵 (Traceability)
 
@@ -132,6 +134,8 @@
 | platform 停机时对外接口可用 | F2、F4 | F4/T01 | `it/` IT-06 |
 | 审计不丢 | F3 | F3/T03 | `it/` IT-07 |
 | PG-112 / S10DC-358 实际数据交换联调 | F5 | F5/T02 | `it/` |
+| 数据 API 与主数据共用外部应用接入（用户 2026-11-17） | F6 | F6/T01～T07 | F6 README §本机验证 |
+| 数据产品去原型化（用户 2026-11-18） | F7 | F7/T01～T05 | F7 README §本机验证 |
 
 ## 完成标准
 
@@ -143,7 +147,7 @@
 
 ## 非目标
 
-- 不迁移 platform 现有的 `/openapi/{code}` 和 `svc_token`（ADR-5，另立 Sprint）。
+- ~~不迁移 platform 现有的 `/openapi/{code}` 和 `svc_token`（ADR-5，另立 Sprint）。~~ 2026-11-17 用户要求合并，已由 F6 完成。
 - 不做业务主数据（物资、设备等）模块 dts-mdm。
 - 不做变更推送、增量接口、达梦备份。
 - 不提供身份证号（ADR-7）。

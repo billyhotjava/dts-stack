@@ -101,4 +101,12 @@ public final class ManagementDtos {
     public record IssuedToken(UUID id, String token, String tokenHint, Instant expiresAt) {}
 
     public record StatsView(int days, List<DailyStat> items) {}
+
+    /** An external application holding a grant, shown on the data product page (Sprint110 F7). */
+    public record UsageApp(UUID id, String appCode, String appName, String status) {}
+
+    /** Grants and call totals of one API over the last {@code days} days. */
+    public record ApiUsage(String apiCode, List<UsageApp> apps, long calls, long denied) {}
+
+    public record ApiUsageView(int days, List<ApiUsage> items) {}
 }

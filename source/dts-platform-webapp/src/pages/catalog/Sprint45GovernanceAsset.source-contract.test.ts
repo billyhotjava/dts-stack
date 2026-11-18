@@ -41,8 +41,13 @@ test("Sprint-45 asset directory delegates per-asset governance to the detail pag
 });
 
 test("Sprint-45 catalog data product page owns the customer lifecycle wording", () => {
-	for (const label of ["新建数据产品", "发布", "下线", "申请", "查看消费", "查看审计", "数据产品合同"]) {
+	// Sprint110 F7: the prototype 申请 / 查看消费 / 查看审计 / 合同 buttons led nowhere and were removed;
+	// consumption is shown in the detail drawer's 对外接口 tab.
+	for (const label of ["新建数据产品", "发布", "下线", "删除", "详情"]) {
 		assert.match(PRODUCTS_SOURCE, new RegExp(label));
+	}
+	for (const label of ["查看消费", "查看审计", "数据产品合同"]) {
+		assert.doesNotMatch(PRODUCTS_SOURCE, new RegExp(label));
 	}
 	assert.doesNotMatch(PRODUCTS_SOURCE, /Sprint|F\\d|artifact/);
 });

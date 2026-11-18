@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/** Internal service tokens ({@code service:<name>}). Personal tokens were removed in Sprint111 (D2). */
+/** Internal service tokens ({@code service:<name>}). Personal tokens were removed in Sprint110 F6 (D2). */
 @Service
 @Transactional(readOnly = true)
 public class SvcTokenService {

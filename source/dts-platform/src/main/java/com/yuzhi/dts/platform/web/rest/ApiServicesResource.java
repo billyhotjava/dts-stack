@@ -77,7 +77,7 @@ public class ApiServicesResource {
         return ApiResponses.ok(detail);
     }
 
-    /** Real preview of the first rows, with the signed-in user's highest data level (Sprint111 T03). */
+    /** Real preview of the first rows, with the signed-in user's highest data level (Sprint110 F6 T03). */
     @PostMapping("/{id}/try")
     public ApiResponse<Map<String, Object>> tryInvoke(@PathVariable UUID id, @RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> payload = new LinkedHashMap<>();

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import com.yuzhi.dts.common.audit.AuditStage;
 
 /**
- * Data API publishing. Calls go through dts-dataservice (Sprint111); preview is /api/services/apis/{id}/try.
+ * Data API publishing. Calls go through dts-dataservice (Sprint110 F6); preview is /api/services/apis/{id}/try.
  */
 @RestController
 @RequestMapping("/api/apis")

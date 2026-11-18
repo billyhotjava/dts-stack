@@ -606,7 +606,7 @@ public class AuditIngestResource {
                 "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("operationCode"))) &&
                 "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("buttonCode")));
             // Third-party open API calls have no DTS user; dts-dataservice records them under one machine actor and
-            // only for the two query actions: master data (Sprint110 F3/T03) and data APIs (Sprint111 T04).
+            // only for the two query actions: master data (Sprint110 F3/T03) and data APIs (Sprint110 F6 T04).
             String openApiOperation = text(body.get("operationCode"));
             boolean openMdmQuery = "dts-dataservice".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer)) &&
                 openApiOperation != null &&

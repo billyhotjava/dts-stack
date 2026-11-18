@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-/** Sprint111 T04: forwarding and error mapping of {@code /openapi/data/v1/<code>}. */
+/** Sprint110 F6 T04: forwarding and error mapping of {@code /openapi/data/v1/<code>}. */
 class OpenDataResourceTest {
 
     private PlatformDataApiClient platform;

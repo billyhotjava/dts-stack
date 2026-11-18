@@ -200,7 +200,7 @@ class DataservicePostgresIT {
         mvc.perform(get("/api/apps")).andExpect(status().isUnauthorized());
     }
 
-    /** Sprint111: one app token for master data and data APIs; the app's highest level travels to platform. */
+    /** Sprint110 F6: one app token for master data and data APIs; the app's highest level travels to platform. */
     @Test
     void dataApiFlowWithTheSameAppToken() throws Exception {
         jdbc.execute("truncate ds_call_counter_daily, ds_app_api_grant, ds_app_ip_allow, ds_app_token, ds_external_app, ds_audit_outbox");
@@ -248,6 +248,25 @@ class DataservicePostgresIT {
         assertThat(jdbc.queryForObject(
             "select sum(denied) from ds_call_counter_daily where api_code = 'data.contract_summary'", Long.class
         )).isEqualTo(1L);
+
+        // Sprint110 F7: the data product page reads grants and call totals per API.
+        Long calls = jdbc.queryForObject(
+            "select sum(calls) from ds_call_counter_daily where api_code = 'data.contract_summary'", Long.class
+        );
+        mvc
+            .perform(manage(get("/api/api-usage").param("codes", "data.contract_summary", "data.salary")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.days").value(7))
+            .andExpect(jsonPath("$.data.items[0].apiCode").value("data.contract_summary"))
+            .andExpect(jsonPath("$.data.items[0].apps[0].appCode").value("fin_it"))
+            .andExpect(jsonPath("$.data.items[0].calls").value(calls))
+            .andExpect(jsonPath("$.data.items[0].denied").value(1))
+            .andExpect(jsonPath("$.data.items[1].apiCode").value("data.salary"))
+            // not granted: no apps, and the refused call above still counts
+            .andExpect(jsonPath("$.data.items[1].apps").isEmpty())
+            .andExpect(jsonPath("$.data.items[1].denied").value(1));
+        mvc.perform(manage(get("/api/api-usage").param("codes", "bad code"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/api-usage").param("codes", "data.contract_summary")).andExpect(status().isUnauthorized());
     }
 
     private static MockHttpServletRequestBuilder open(String uri, String token, String ip, String body) {

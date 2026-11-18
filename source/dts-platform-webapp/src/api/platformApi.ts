@@ -1552,30 +1552,90 @@ export const deleteSubscription = (id: string) => api.delete({ url: `/governance
 export const updateSubscription = (id: string, data: { filterConfig?: string; displayOrder?: number }) =>
 	api.put({ url: `/governance/indicators/subscriptions/${id}`, data });
 
-// Data Products
-export type DataProduct = {
-	id?: string;
+// Data Products (Sprint110 F7): members are catalog assets and indicators; publish/offline are separate actions.
+export type DataProductStatus = "DRAFT" | "PUBLISHED" | "OFFLINE";
+
+export type DataProductSummary = {
+	id: string;
+	code?: string | null;
 	name: string;
-	code?: string;
-	ownerDept?: string;
-	description?: string;
-	datasetIds?: string;
-	indicatorCodes?: string;
-	classification?: string;
-	freshnessSla?: string;
-	lifecycleStatus?: string;
-	visibility?: string;
-	consumerEntry?: string;
-	status?: "DRAFT" | "PUBLISHED" | "OFFLINE";
+	ownerDept?: string | null;
+	classification?: string | null;
+	status: DataProductStatus;
+	freshnessSla?: string | null;
+	description?: string | null;
+	assetCount: number;
+	indicatorCount: number;
+	lastModifiedDate?: string | null;
 };
 
-export const listDataProducts = (page = 0, size = 20) =>
-	api.get({ url: "/catalog/data-products", params: { page, size } });
+/** `available` is false when the asset was deleted or the viewer may not see it. */
+export type DataProductAssetMember = {
+	id: string;
+	assetType: string;
+	name?: string | null;
+	warehouseLayer?: string | null;
+	classification?: string | null;
+	ownerDept?: string | null;
+	available: boolean;
+};
 
-export const createDataProduct = (data: Omit<DataProduct, "id">) => api.post({ url: "/catalog/data-products", data });
+export type DataProductIndicatorMember = {
+	id: string;
+	code?: string | null;
+	name?: string | null;
+	classification?: string | null;
+	status?: string | null;
+	available: boolean;
+};
 
-export const updateDataProduct = (id: string, data: Partial<DataProduct>) =>
-	api.put({ url: `/catalog/data-products/${id}`, data });
+/** A data API serving a member dataset; `externalPath` is its address for external applications. */
+export type DataProductApi = {
+	id: string;
+	code: string;
+	name: string;
+	status?: string | null;
+	classification?: string | null;
+	externalPath: string;
+	datasetName?: string | null;
+};
+
+export type DataProductDetail = {
+	product: DataProductSummary;
+	assets: DataProductAssetMember[];
+	indicators: DataProductIndicatorMember[];
+	/** Highest level among visible members, for reference only. */
+	memberMaxLevel?: string | null;
+	apis: DataProductApi[];
+};
+
+export type DataProductInput = {
+	code?: string;
+	name: string;
+	ownerDept?: string | null;
+	classification?: string | null;
+	freshnessSla?: string | null;
+	description?: string | null;
+	assetIds: string[];
+	indicatorIds: string[];
+};
+
+export const listDataProducts = (params: { keyword?: string; status?: string; page?: number; size?: number } = {}) =>
+	api.get<{ content: DataProductSummary[]; total: number }>({ url: "/catalog/data-products", params });
+
+export const getDataProduct = (id: string) => api.get<DataProductDetail>({ url: `/catalog/data-products/${id}` });
+
+export const createDataProduct = (data: DataProductInput) =>
+	api.post<DataProductDetail>({ url: "/catalog/data-products", data });
+
+export const updateDataProduct = (id: string, data: DataProductInput) =>
+	api.put<DataProductDetail>({ url: `/catalog/data-products/${id}`, data });
+
+export const publishDataProduct = (id: string) =>
+	api.post<DataProductDetail>({ url: `/catalog/data-products/${id}/publish` });
+
+export const offlineDataProduct = (id: string) =>
+	api.post<DataProductDetail>({ url: `/catalog/data-products/${id}/offline` });
 
 export const deleteDataProduct = (id: string) => api.delete({ url: `/catalog/data-products/${id}` });
 

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-/** Sprint111 D3: the old personal-token entry is stopped and points to the new address. */
+/** Sprint110 F6 D3: the old personal-token entry is stopped and points to the new address. */
 class OpenApiResourceTest {
 
     @Test

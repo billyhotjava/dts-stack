@@ -56,7 +56,7 @@ export type ApiServiceUpsert = {
 	description?: string;
 };
 
-/** Real preview (Sprint111): filters on response fields, first 10 rows at most. */
+/** Real preview (Sprint110 F6): filters on response fields, first 10 rows at most. */
 export type ApiPreviewRequest = {
 	filters?: Record<string, unknown>;
 	limit?: number;

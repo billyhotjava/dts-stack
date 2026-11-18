@@ -1345,7 +1345,7 @@ DTS_MODEL_RUNTIME_SPEC_SIGNING_KEY=${DTS_MODEL_RUNTIME_SPEC_SIGNING_KEY}
 DTS_ANALYTICS_TO_ADMIN_TOKEN=${DTS_ANALYTICS_TO_ADMIN_TOKEN}
 DTS_INGESTION_TO_ADMIN_TOKEN=${DTS_INGESTION_TO_ADMIN_TOKEN}
 DTS_DATASERVICE_TO_ADMIN_TOKEN=${DTS_DATASERVICE_TO_ADMIN_TOKEN}
-# Sprint111: data API queries from dts-dataservice to dts-platform (pairwise, both sides read this key).
+# Sprint110 F6: data API queries from dts-dataservice to dts-platform (pairwise, both sides read this key).
 DTS_DATASERVICE_TO_PLATFORM_TOKEN=${DTS_DATASERVICE_TO_PLATFORM_TOKEN}
 
 # ====== Admin password-login IP allowlist (triad only; PKI unaffected) ======

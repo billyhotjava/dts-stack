@@ -16,7 +16,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Sprint111: calls the dts-platform internal data API (catalog and queries) over HTTP only (ADR-2). The external
+ * Sprint110 F6: calls the dts-platform internal data API (catalog and queries) over HTTP only (ADR-2). The external
  * application has already passed token, IP, grant and rate checks here; platform runs the query and masking.
  */
 @Component

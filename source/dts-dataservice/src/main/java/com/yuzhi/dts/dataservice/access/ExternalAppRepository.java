@@ -211,6 +211,43 @@ public class ExternalAppRepository {
         );
     }
 
+    /** Rows of {apiCode, app} for the apps that hold a grant on any of {@code apiCodes}. */
+    public List<GrantedApp> grantedApps(Collection<String> apiCodes) {
+        if (apiCodes.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query(
+            "select g.api_code, a.id, a.app_code, a.app_name, a.status from ds_app_api_grant g " +
+            "join ds_external_app a on a.id = g.app_id where g.api_code in (" + placeholders(apiCodes.size()) + ") " +
+            "order by g.api_code, a.app_code",
+            (rs, n) -> new GrantedApp(
+                rs.getString("api_code"),
+                rs.getObject("id", UUID.class),
+                rs.getString("app_code"),
+                rs.getString("app_name"),
+                rs.getString("status")
+            ),
+            apiCodes.toArray()
+        );
+    }
+
+    /** Rows of {apiCode, calls, denied} summed over all apps since {@code from}. */
+    public List<DailyStat> callTotals(Collection<String> apiCodes, LocalDate from) {
+        if (apiCodes.isEmpty()) {
+            return List.of();
+        }
+        List<Object> args = new ArrayList<>(apiCodes);
+        args.add(Date.valueOf(from));
+        return jdbc.query(
+            "select api_code, sum(calls) as calls, sum(denied) as denied from ds_call_counter_daily " +
+            "where api_code in (" + placeholders(apiCodes.size()) + ") and day >= ? group by api_code",
+            (rs, n) -> new DailyStat(from, rs.getString("api_code"), rs.getLong("calls"), rs.getLong("denied")),
+            args.toArray()
+        );
+    }
+
+    public record GrantedApp(String apiCode, UUID id, String appCode, String appName, String status) {}
+
     public void addCounters(List<CounterDelta> deltas) {
         if (deltas.isEmpty()) {
             return;
@@ -273,6 +310,10 @@ public class ExternalAppRepository {
             rs.getString("created_by"),
             instant(rs.getTimestamp("created_at"))
         );
+    }
+
+    private static String placeholders(int count) {
+        return String.join(",", java.util.Collections.nCopies(count, "?"));
     }
 
     private static List<String> splitCodes(String joined) {

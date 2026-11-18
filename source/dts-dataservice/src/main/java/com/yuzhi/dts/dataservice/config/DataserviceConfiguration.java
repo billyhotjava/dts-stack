@@ -39,7 +39,7 @@ public class DataserviceConfiguration {
         return RestClient.builder().baseUrl(base).requestFactory(factory).build();
     }
 
-    /** Sprint111: data API queries forwarded to dts-platform, with connect and read timeouts (E2). */
+    /** Sprint110 F6: data API queries forwarded to dts-platform, with connect and read timeouts (E2). */
     @Bean
     RestClient platformRestClient(DataserviceProperties properties) {
         DataserviceProperties.Platform platform = properties.getPlatform();

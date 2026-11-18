@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
-/** Internal service tokens only; personal tokens cannot call data APIs any more (Sprint111 D2). */
+/** Internal service tokens only; personal tokens cannot call data APIs any more (Sprint110 F6 D2). */
 @RestController
 @RequestMapping("/api")
 @Transactional

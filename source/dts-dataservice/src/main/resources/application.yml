@@ -55,7 +55,7 @@ dts:
       connect-timeout: ${DTS_DATASERVICE_ADMIN_CONNECT_TIMEOUT:5s}
       read-timeout: ${DTS_DATASERVICE_ADMIN_READ_TIMEOUT:30s}
     platform:
-      # Sprint111: data API queries; pairwise credential shared with platform trusted-services.dts-dataservice.
+      # Sprint110 F6: data API queries; pairwise credential shared with platform trusted-services.dts-dataservice.
       base-url: ${DTS_PLATFORM_BASE_URL:http://dts-platform:8081}
       service-token: ${DTS_DATASERVICE_TO_PLATFORM_TOKEN:}
       connect-timeout: ${DTS_DATASERVICE_PLATFORM_CONNECT_TIMEOUT:5s}

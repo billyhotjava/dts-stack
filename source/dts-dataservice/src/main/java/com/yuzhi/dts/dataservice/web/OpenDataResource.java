@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Sprint111: data APIs published in "数据 API 管理", called with an external application token. Token, IP allowlist,
+ * Sprint110 F6: data APIs published in "数据 API 管理", called with an external application token. Token, IP allowlist,
  * grant ({@code data.<code>}) and rate cap are checked by {@link OpenApiAccessFilter}; the query itself runs in
  * dts-platform with the application's optional highest data level. Platform being down only affects these APIs.
  */

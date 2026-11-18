@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+  <!--
+    Sprint110 F7: data product members become rows anchored by the shared asset identity (asset_type, asset_key).
+    The prototype columns dataset_ids / indicator_codes / lifecycle_status / visibility / consumer_entry are kept
+    (no longer written) so an older image can still start after a rollback.
+  -->
+  <changeSet id="20261118_02_1" author="claude">
+    <createTable tableName="catalog_data_product_member">
+      <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="product_id" type="uuid">
+        <constraints nullable="false" foreignKeyName="fk_data_product_member_product"
+                     referencedTableName="catalog_data_product" referencedColumnNames="id" deleteCascade="true"/>
+      </column>
+      <column name="asset_type" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="asset_key" type="varchar(512)"><constraints nullable="false"/></column>
+      <column name="ref_id" type="uuid"><constraints nullable="false"/></column>
+      <column name="sort_order" type="int" defaultValueNumeric="0"><constraints nullable="false"/></column>
+    </createTable>
+    <addUniqueConstraint tableName="catalog_data_product_member"
+                         columnNames="product_id, asset_type, asset_key"
+                         constraintName="uk_data_product_member"/>
+    <createIndex tableName="catalog_data_product_member" indexName="idx_data_product_member_asset">
+      <column name="asset_type"/>
+      <column name="asset_key"/>
+    </createIndex>
+  </changeSet>
+  <changeSet id="20261118_02_2" author="claude">
+    <customChange class="com.yuzhi.dts.platform.config.liquibase.CatalogDataProductMemberBackfill"/>
+  </changeSet>
+</databaseChangeLog>
