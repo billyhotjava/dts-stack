@@ -87,8 +87,8 @@ class CandidateQualityAssetRegistrationServiceTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"DWD,DWD", "ODS_RAW,ODS", "ODS_STANDARDIZED,ODS"})
-    void preparesVerifiedUnpublishedPhysicalAssetForGovernanceQuality(String sublayer, String canonicalLayer) {
+    @org.junit.jupiter.params.provider.CsvSource({"DWD,DWD,QUALITY_RUNNING", "ODS_RAW,ODS,QUALITY_PASSED", "ODS_STANDARDIZED,ODS,APPROVED"})
+    void preparesVerifiedUnpublishedPhysicalAssetForGovernanceQuality(String sublayer, String canonicalLayer, DeliveryStatus status) {
         CandidateView candidate = mock(CandidateView.class);
         PublicationEntryEvidence physical = physicalEvidence();
         ModelSpecView model = mock(ModelSpecView.class);
@@ -96,7 +96,7 @@ class CandidateQualityAssetRegistrationServiceTest {
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(DATASET_ID);
 
-        when(candidate.status()).thenReturn(DeliveryStatus.QUALITY_RUNNING);
+        when(candidate.status()).thenReturn(status);
         when(candidate.tenantId()).thenReturn(TENANT);
         when(candidate.version()).thenReturn(7);
         when(evidence.requireCurrent(candidate, false)).thenReturn(List.of(physical));

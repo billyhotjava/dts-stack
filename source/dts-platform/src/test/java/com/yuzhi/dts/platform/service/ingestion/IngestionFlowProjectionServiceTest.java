@@ -295,6 +295,18 @@ class IngestionFlowProjectionServiceTest {
             .hasMessageContaining("TARGET_ASSET_UNRESOLVED");
     }
 
+    @Test
+    void qualityReferenceAloneCannotEstablishTheExecutionTarget() {
+        Map<String, Object> historical = new java.util.HashMap<>(execution());
+        historical.remove("targetDatasetId");
+        var projection = service.enrichExecution(historical, null);
+        var evidence = (Map<?, ?>) projection.get("qualityEvidence");
+        assertThat(evidence.get("trustedUsable")).isEqualTo(false);
+        var page = service.enrichExecutionPage(Map.of("content", List.of(historical)), null, "90");
+        assertThat(page.get("content")).isEqualTo(List.of(projection));
+        org.mockito.Mockito.verifyNoInteractions(datasetReadGuard, workflowRepository);
+    }
+
     private Map<String, Object> execution() {
         return Map.of(
             "id", 90,

@@ -57,3 +57,10 @@ test("a quality run without a frozen policy never falls back to the task draft",
 	expect(resolveQualityPolicyRef({ qualityPolicyRef: draftPolicy }, { qualityRunId: "quality-run-8" })).toBeUndefined();
 	expect(qualityRoute("/governance/quality", undefined, "quality-run-8")).toBe("/governance/rules/runs/quality-run-8");
 });
+
+test("pending execution stays on its captured policy when the draft changes", () => {
+	const draft = { qualityPolicyRef: "dataset:22222222-2222-2222-2222-222222222222" };
+	const execution = { qualityPolicyRef: "dataset:11111111-1111-1111-1111-111111111111" };
+	expect(resolveQualityPolicyRef(draft, execution)).toBe(execution.qualityPolicyRef);
+	expect(resolveQualityPolicyRef(draft, {})).toBeUndefined();
+});

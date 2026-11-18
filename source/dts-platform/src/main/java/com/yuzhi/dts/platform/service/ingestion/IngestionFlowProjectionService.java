@@ -65,7 +65,7 @@ public class IngestionFlowProjectionService {
 
     public Map<String, Object> enrichDesign(Map<String, Object> design, String activeDeptHeader) {
         Map<String, Object> result = copy(design);
-        UUID datasetId = designDatasetId(result);
+        UUID datasetId = destinationDatasetId(result);
         if (datasetId == null) {
             result.put("assetProjection", Map.of(
                 "resolutionState", "UNRESOLVED",
@@ -119,7 +119,7 @@ public class IngestionFlowProjectionService {
                 datasetIds.add(datasetId);
             }
             UUID workflowId = uuid(execution.get("qualityWorkflowId"));
-            if (workflowId != null) {
+            if (workflowId != null && datasetId != null && datasetId.equals(parseDatasetId(text(execution.get("qualityPolicyRef"))))) {
                 workflowIds.add(workflowId);
             }
         }
@@ -439,21 +439,7 @@ public class IngestionFlowProjectionService {
     }
 
     private UUID executionTargetDatasetId(Map<String, Object> execution) {
-        UUID explicit = uuid(execution.get("targetDatasetId"));
-        return explicit == null
-            ? parseDatasetId(text(execution.get("qualityPolicyRef")))
-            : explicit;
-    }
-
-    private UUID designDatasetId(Map<String, Object> design) {
-        Map<String, Object> destination = map(design.get("destination"));
-        Map<String, Object> assetRef = map(destination.get("assetRef"));
-        UUID direct = uuid(assetRef.get("datasetId"));
-        if (direct != null) {
-            return direct;
-        }
-        Map<String, Object> quality = map(design.get("postIngestionQuality"));
-        return parseDatasetId(text(quality.get("policyRef")));
+        return uuid(execution.get("targetDatasetId"));
     }
 
     private UUID destinationDatasetId(Map<String, Object> design) {

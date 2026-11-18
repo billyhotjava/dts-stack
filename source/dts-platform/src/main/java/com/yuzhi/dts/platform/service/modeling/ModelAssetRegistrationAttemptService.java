@@ -46,7 +46,7 @@ public class ModelAssetRegistrationAttemptService {
         candidates.lockPlanForCandidate(task.tenantId(), task.planId());
         if (!tasks.lockAttempt(task, attempt)) return;
         var candidate = candidates.find(task.tenantId(), task.candidateId()).orElseThrow(() -> failure("MODEL_ASSET_REGISTRATION_CANDIDATE_NOT_BUILT"));
-        if (!CandidateGovernanceQualityEvidenceService.supportsQualityEvidence(candidate.status())) {
+        if (!CandidateQualityAssetRegistrationService.supportsPhysicalDiscovery(candidate.status())) {
             throw failure("MODEL_ASSET_REGISTRATION_CANDIDATE_NOT_BUILT");
         }
         int initiatorVersion = tasks.findBuildInitiatorVersion(task.tenantId(), task.candidateId(), task.builtCandidateVersion())

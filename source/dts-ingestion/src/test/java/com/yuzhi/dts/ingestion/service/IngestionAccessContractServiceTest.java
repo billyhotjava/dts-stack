@@ -101,9 +101,7 @@ class IngestionAccessContractServiceTest {
             .doesNotContain("also-do-not-store");
         assertThat(revision.getRuntimeSnapshotKeyVersion()).isEqualTo("test-v1");
         assertThat(revision.getQualityPolicyRef()).isEqualTo("dataset:00000000-0000-0000-0000-000000000041");
-        assertThat(revision.getTargetDatasetId()).isEqualTo(
-            java.util.UUID.fromString("00000000-0000-0000-0000-000000000041")
-        );
+        assertThat(revision.getTargetDatasetId()).isNull();
         assertThat(revision.getEffectiveConfig().path("qualityPolicyRef").asText())
             .isEqualTo("dataset:00000000-0000-0000-0000-000000000041");
     }
@@ -359,6 +357,7 @@ class IngestionAccessContractServiceTest {
         IngestionTaskRevision active = revision(task, 301L, 7, "ACTIVE");
         active.setEffectiveConfigChecksum("checksum-7");
         active.setQualityPolicyRef("dataset:00000000-0000-0000-0000-000000000043");
+        active.setTargetDatasetId(java.util.UUID.fromString("00000000-0000-0000-0000-000000000044"));
         when(revisionRepository.findFirstByTaskIdAndStateOrderByRevisionNumberDesc(43L, "ACTIVE"))
             .thenReturn(Optional.of(active));
         IngestionExecution execution = new IngestionExecution();
@@ -370,8 +369,30 @@ class IngestionAccessContractServiceTest {
         assertThat(execution.getEffectiveConfigChecksum()).isEqualTo("checksum-7");
         assertThat(execution.getQualityPolicyRef()).isEqualTo("dataset:00000000-0000-0000-0000-000000000043");
         assertThat(execution.getTargetDatasetId()).isEqualTo(
-            java.util.UUID.fromString("00000000-0000-0000-0000-000000000043")
+            java.util.UUID.fromString("00000000-0000-0000-0000-000000000044")
         );
+    }
+
+    @Test
+    void fullRevisionSnapshotDistinguishesACopiedPolicyIdFromAnExplicitDestination() {
+        IngestionTask task = task(43L, "excelreader");
+        IngestionTaskRevision active = revision(task, 301L, 7, "ACTIVE");
+        var dataset = java.util.UUID.randomUUID();
+        active.setTargetDatasetId(dataset);
+        active.setQualityPolicyRef("dataset:" + dataset);
+        var snapshot = objectMapper.createObjectNode().put("sourceKind", "file");
+        active.setTaskSnapshot(snapshot);
+        when(revisionRepository.findFirstByTaskIdAndStateOrderByRevisionNumberDesc(43L, "ACTIVE"))
+            .thenReturn(Optional.of(active));
+
+        IngestionExecution execution = new IngestionExecution();
+        service.bindActiveRevision(execution, task);
+        assertThat(execution.getTargetDatasetId()).isNull();
+        assertThat(execution.getQualityPolicyRef()).isEqualTo("dataset:" + dataset);
+
+        snapshot.put("targetDatasetId", dataset.toString());
+        service.bindActiveRevision(execution, task);
+        assertThat(execution.getTargetDatasetId()).isEqualTo(dataset);
     }
 
     @Test

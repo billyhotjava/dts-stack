@@ -24,9 +24,7 @@ export const resolveQualityPolicyRef = (
 	task: Pick<IngestionTaskDTO, "qualityPolicyRef">,
 	latestExecution: Pick<IngestionExecutionDTO, "qualityPolicyRef" | "qualityRunId" | "qualityWorkflowId"> | null,
 ) =>
-	latestExecution?.qualityWorkflowId || latestExecution?.qualityRunId
-		? latestExecution.qualityPolicyRef
-		: task.qualityPolicyRef || latestExecution?.qualityPolicyRef;
+	latestExecution ? latestExecution.qualityPolicyRef : task.qualityPolicyRef;
 
 export const qualityRoute = (
 	path: "/governance/rules" | "/governance/quality",
@@ -53,6 +51,7 @@ export function AccessQualityPanel({
 }) {
 	const router = useRouter();
 	const kind = inferAccessKind(task);
+	const configuredDatasetId = qualityDatasetIdFromRef(task.qualityPolicyRef);
 	const datasetId = qualityDatasetIdFromRef(resolveQualityPolicyRef(task, latestExecution));
 	const runId = latestExecution?.qualityRunId;
 	const workflowId = latestExecution?.qualityWorkflowId;
@@ -224,10 +223,10 @@ export function AccessQualityPanel({
 			<Card title={kind === "file" ? "文件质量检测（可选）" : "异常数据与运行后检查"}>
 				<Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
 					<Descriptions.Item label="检查阶段">{stage}</Descriptions.Item>
-					<Descriptions.Item label="绑定状态">
-						<Tag color={datasetId ? "success" : "warning"}>{datasetId ? "已冻结" : "未绑定"}</Tag>
+					<Descriptions.Item label={latestExecution ? "最近执行的绑定状态" : "计划绑定状态"}>
+						<Tag color={datasetId ? "success" : "warning"}>{datasetId ? (latestExecution ? "已冻结" : "已绑定") : "未绑定"}</Tag>
 					</Descriptions.Item>
-					<Descriptions.Item label="质量数据集">{datasetId || "未记录"}</Descriptions.Item>
+					<Descriptions.Item label={latestExecution ? "最近执行的质量数据集" : "计划质量数据集"}>{datasetId || "未记录"}</Descriptions.Item>
 					<Descriptions.Item label="最近验证">
 						{workflowId || runId ? <Tag color="processing">已生成验证记录</Tag> : "尚无验证"}
 					</Descriptions.Item>
@@ -260,12 +259,12 @@ export function AccessQualityPanel({
 						}
 					/>
 				) : null}
-				{!datasetId ? <Alert style={{ marginTop: 12 }} type="info" showIcon message="质量规则未配置（可选）" /> : null}
+				{!configuredDatasetId ? <Alert style={{ marginTop: 12 }} type="info" showIcon message="质量规则未配置（可选）" /> : null}
 				<Space wrap style={{ marginTop: 16 }}>
-					<Button onClick={() => router.push(qualityRoute("/governance/rules", datasetId))}>配置数据质量规则</Button>
+					<Button onClick={() => router.push(qualityRoute("/governance/rules", configuredDatasetId))}>配置数据质量规则</Button>
 					<Button
 						type="primary"
-						disabled={!datasetId && !runId && !workflowId}
+						disabled={!runId && !workflowId}
 						onClick={() => router.push(qualityRoute("/governance/quality", datasetId, runId, workflowId))}
 					>
 						查看质量运行

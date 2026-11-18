@@ -750,16 +750,13 @@ class ModelReleaseCandidateServiceTest {
             .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
         when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
         var quality = org.mockito.Mockito.mock(CandidateGovernanceQualityEvidenceService.class);
-        var assets = org.mockito.Mockito.mock(CandidateQualityAssetRegistrationService.class);
-        org.mockito.Mockito.lenient().when(assets.registrationStatus(any())).thenReturn(new CandidateQualityAssetRegistrationService.RegistrationStatus(
-            CandidateQualityAssetRegistrationService.RegistrationState.UNTRACKED, null, null, 0));
         if (passed) {
             when(quality.evaluateLive(running)).thenReturn(new GovernanceQualitySummaryView(
                 false, EvidenceState.PASSED, null, null, 300, List.of()));
         }
         var reconciler = new ModelPublicationQualityReconciler(
             org.mockito.Mockito.mock(com.yuzhi.dts.platform.repository.modeling.ModelPublicationQualityEvidenceRepository.class),
-            repository, service, quality, assets, authorization);
+            repository, service, quality, authorization);
         UUID commandId = UUID.randomUUID();
         var previous = org.springframework.security.core.context.SecurityContextHolder.getContext();
 

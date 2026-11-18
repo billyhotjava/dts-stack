@@ -140,7 +140,7 @@ public class IngestionAccessContractService {
         revision.setFieldClassifications(snapshot.get("fieldClassifications"));
         captureRuntimeSnapshot(revision, task);
         revision.setQualityPolicyRef(resolvedQualityPolicyRef);
-        revision.setTargetDatasetId(resolveTargetDatasetId(task.getTargetDatasetId(), resolvedQualityPolicyRef));
+        revision.setTargetDatasetId(task.getTargetDatasetId());
         revision.setCreatedBy(currentOperator(task));
         revision.setCreatedAt(Instant.now());
         return revisionRepository.save(revision);
@@ -337,7 +337,7 @@ public class IngestionAccessContractService {
 
         draft.setSourceKind(sourceKind);
         draft.setTaskSnapshot(taskSnapshot);
-        draft.setTargetDatasetId(resolveTargetDatasetId(admittedPlan.getTargetDatasetId(), draft.getQualityPolicyRef()));
+        draft.setTargetDatasetId(admittedPlan.getTargetDatasetId());
         draft.setEffectiveConfig(canonicalEffectiveConfig);
         draft.setEffectiveConfigChecksum(checksum(canonicalEffectiveConfig));
         draft.setClassificationSeal(
@@ -766,16 +766,10 @@ public class IngestionAccessContractService {
     }
 
     private UUID resolveRevisionTargetDatasetId(IngestionTaskRevision revision) {
-        return revision == null
-            ? null
-            : resolveTargetDatasetId(revision.getTargetDatasetId(), revision.getQualityPolicyRef());
-    }
-
-    private UUID resolveTargetDatasetId(UUID explicitTargetDatasetId, String qualityPolicyRef) {
-        if (explicitTargetDatasetId != null) {
-            return explicitTargetDatasetId;
-        }
-        return StringUtils.hasText(qualityPolicyRef) ? parseQualityDatasetRef(qualityPolicyRef) : null;
+        JsonNode snapshot = revision.getTaskSnapshot();
+        // Full task snapshots record the explicit destination; older revision columns could be copied from qualityPolicyRef.
+        UUID fallback = snapshot != null && snapshot.has("sourceKind") ? null : revision.getTargetDatasetId();
+        return uuid(snapshot, "targetDatasetId", fallback);
     }
 
     private String currentOperator(IngestionTask task) {

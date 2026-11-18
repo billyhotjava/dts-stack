@@ -148,7 +148,7 @@ public class IngestionTaskDesignService {
     private IngestionTaskDesignDTO project(IngestionTaskDTO task) {
         String policyRef = trimToNull(task.getQualityPolicyRef());
         UUID qualityDatasetId = parseDatasetId(policyRef);
-        UUID datasetId = task.getTargetDatasetId() == null ? qualityDatasetId : task.getTargetDatasetId();
+        UUID datasetId = task.getTargetDatasetId();
         boolean qualityEnabled = qualityDatasetId != null;
         IngestionTaskDesignDTO.ValidationResult validation = validateTask(task, qualityEnabled, policyRef);
         IngestionTaskDesignDTO.TopologyProjection topology = topology(task, datasetId != null, qualityEnabled);
@@ -174,7 +174,7 @@ public class IngestionTaskDesignService {
                 new IngestionTaskDesignDTO.DestinationAssetRef(
                     datasetId,
                     policyRef,
-                    datasetId == null ? "UNRESOLVED" : "POLICY_REF"
+                    datasetId == null ? "UNRESOLVED" : "TARGET_DATASET"
                 )
             ),
             task.getSyncMode(),
@@ -198,9 +198,6 @@ public class IngestionTaskDesignService {
         boolean qualityEnabled,
         String policyRef
     ) {
-        UUID targetDatasetId = task.getTargetDatasetId() == null
-            ? parseDatasetId(policyRef)
-            : task.getTargetDatasetId();
         return validateValues(
             task.getName(),
             task.getSourceDataSourceId(),
@@ -208,7 +205,7 @@ public class IngestionTaskDesignService {
             task.getSourceConfig(),
             task.getDestinationType(),
             task.getDestinationConfig(),
-            targetDatasetId,
+            task.getTargetDatasetId(),
             task.getSyncMode(),
             task.getSyncSchedule(),
             task.getTableMapping(),

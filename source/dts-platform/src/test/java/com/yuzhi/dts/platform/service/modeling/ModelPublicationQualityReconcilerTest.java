@@ -66,9 +66,6 @@ class ModelPublicationQualityReconcilerTest {
     private CandidateGovernanceQualityEvidenceService governanceQuality;
 
     @Mock
-    private CandidateQualityAssetRegistrationService qualityAssets;
-
-    @Mock
     private ModelingExecutionAuthorization executionAuthorization;
 
     private ModelPublicationQualityReconciler reconciler;
@@ -84,16 +81,11 @@ class ModelPublicationQualityReconcilerTest {
         org.mockito.Mockito.lenient().when(directory.currentModelingUser("publisher-id")).thenReturn(user);
         org.mockito.Mockito.lenient().when(executionAuthorization.candidate(any(), any(), org.mockito.ArgumentMatchers.anyInt(), any()))
             .thenAnswer(invocation -> identities.openCurrentUser("publisher-id"));
-        // Candidates without a registration task keep the inline registration path.
-        org.mockito.Mockito.lenient().when(qualityAssets.registrationStatus(any())).thenReturn(registration(
-            CandidateQualityAssetRegistrationService.RegistrationState.UNTRACKED, null
-        ));
         reconciler = new ModelPublicationQualityReconciler(
             evidence,
             candidates,
             commands,
             governanceQuality,
-            qualityAssets,
             executionAuthorization
         );
     }
@@ -102,7 +94,7 @@ class ModelPublicationQualityReconcilerTest {
     void temporaryReleaseEnablesBypassByDefaultAndSupportsRestoringTheOriginalChecks() {
         var runner = new org.springframework.boot.test.context.runner.ApplicationContextRunner()
             .withBean(ModelPublicationQualityReconciler.class, () -> new ModelPublicationQualityReconciler(
-                evidence, candidates, commands, governanceQuality, qualityAssets, executionAuthorization));
+                evidence, candidates, commands, governanceQuality, executionAuthorization));
         runner.run(context -> assertThat(org.springframework.test.util.ReflectionTestUtils.getField(
             context.getBean(ModelPublicationQualityReconciler.class), "qualityBypass")).isEqualTo(true));
         runner.withPropertyValues("dts.modeling.publication.quality-bypass=false")
@@ -129,7 +121,7 @@ class ModelPublicationQualityReconcilerTest {
         assertThat(snapshot.getValue().governanceQualityRequired()).isFalse();
         assertThat(snapshot.getValue().governanceQualityCode()).isEqualTo("MODEL_RELEASE_QUALITY_BYPASSED");
         assertThat(snapshot.getValue().engineeringEvidence().candidateEntryCount()).isEqualTo(modelCount);
-        org.mockito.Mockito.verifyNoInteractions(qualityAssets, governanceQuality);
+        org.mockito.Mockito.verifyNoInteractions(governanceQuality);
         assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional()).isEmpty();
     }
 
@@ -155,7 +147,7 @@ class ModelPublicationQualityReconcilerTest {
         assertThat(transition.getValue().reason()).isEqualTo("FAILED".equals(dispatch)
             ? "MODEL_RELEASE_QUALITY_EXECUTION_FAILED" : "MODEL_RELEASE_QUALITY_EVIDENCE_MISSING");
         verify(commands, never()).transitionWithQualityEvidence(any(), any(), any(), any(), any());
-        org.mockito.Mockito.verifyNoInteractions(qualityAssets, governanceQuality);
+        org.mockito.Mockito.verifyNoInteractions(governanceQuality);
     }
 
     @Test
@@ -195,7 +187,6 @@ class ModelPublicationQualityReconcilerTest {
 
         assertThat(result.outcome())
             .isEqualTo(QualityReconcileOutcome.PASSED);
-        verify(qualityAssets).ensureRegistered(running);
         ArgumentCaptor<TransitionCommand> command =
             ArgumentCaptor.forClass(TransitionCommand.class);
         verify(commands).transitionWithQualityEvidence(
@@ -298,9 +289,21 @@ class ModelPublicationQualityReconcilerTest {
         verify(commands, never()).transition(any(), any(), any(), any());
     }
 
+    @Test
+    void advisoryQualityWithoutAReportAllowsAVerifiedBuildToProceed() {
+        CandidateView running = candidate(DeliveryStatus.QUALITY_RUNNING, 8);
+        when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
+        when(governanceQuality.evaluateLive(running)).thenReturn(new GovernanceQualitySummaryView(
+            false, EvidenceState.UNAVAILABLE, "QUALITY_REPORT_MISSING", "暂无质量报告", 300, List.of()));
+        when(commands.transitionWithQualityEvidence(any(), any(), any(), any(), any()))
+            .thenReturn(new CommandResult(candidate(DeliveryStatus.QUALITY_PASSED, 9), false, List.of(), List.of()));
+        assertThat(reconciler.reconcile(work("COMPLETED", null, 1, 1, 1)).outcome())
+            .isEqualTo(QualityReconcileOutcome.PASSED);
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
-    void restoresPublicationInitiatorAndClearsIdentityAfterSuccessOrFailure(boolean registrationFails) {
+    void restoresPublicationInitiatorAndClearsIdentityAfterSuccessOrFailure(boolean qualityFails) {
         var directory = org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.class);
         var identities = new com.yuzhi.dts.platform.security.modeling.ModelingIdentityService(directory);
         var user = new com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser(
@@ -314,25 +317,19 @@ class ModelPublicationQualityReconcilerTest {
         when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
         org.mockito.Mockito.doAnswer(invocation -> identities.openCurrentUser("publisher-id"))
             .when(executionAuthorization).candidate(TENANT, CANDIDATE_ID, 8, "QUALITY_RUNNING");
-        when(qualityAssets.ensureRegistered(running)).thenAnswer(invocation -> {
+        when(governanceQuality.evaluateLive(running)).thenAnswer(invocation -> {
             assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id()).isEqualTo("publisher-id");
-            if (registrationFails) {
-                throw new ModelReleaseCandidateException("REGISTRATION_FAILED", "登记失败", ModelReleaseCandidateException.Kind.UNPROCESSABLE);
-            }
-            return List.of();
+            if (qualityFails) throw new ModelReleaseCandidateException("QUALITY_UNAVAILABLE", "质量结果不可用", ModelReleaseCandidateException.Kind.UNPROCESSABLE);
+            return passingGovernance();
         });
-        if (!registrationFails) {
-            when(governanceQuality.evaluateLive(running)).thenAnswer(invocation -> {
-                assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id()).isEqualTo("publisher-id");
-                return passingGovernance();
-            });
+        if (!qualityFails) {
             when(commands.transitionWithQualityEvidence(any(), any(), any(), any(), any()))
                 .thenReturn(new CommandResult(candidate(DeliveryStatus.QUALITY_PASSED, 9), false, List.of(), List.of()));
         }
 
         var result = reconciler.reconcile(work("COMPLETED", null, 1, 1, 1));
 
-        assertThat(result.outcome()).isEqualTo(registrationFails ? QualityReconcileOutcome.BLOCKED : QualityReconcileOutcome.PASSED);
+        assertThat(result.outcome()).isEqualTo(qualityFails ? QualityReconcileOutcome.BLOCKED : QualityReconcileOutcome.PASSED);
         assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional()).isEmpty();
         assertThat(org.springframework.security.core.context.SecurityContextHolder.getContext()).isSameAs(previous);
     }
@@ -350,7 +347,7 @@ class ModelPublicationQualityReconcilerTest {
 
         assertThat(result.outcome()).isEqualTo(QualityReconcileOutcome.BLOCKED);
         assertThat(result.blockerCode()).isEqualTo("MODEL_EXECUTION_AUTHORIZATION_REVOKED");
-        org.mockito.Mockito.verifyNoInteractions(qualityAssets, governanceQuality, commands);
+        org.mockito.Mockito.verifyNoInteractions(governanceQuality, commands);
     }
 
     @Test
@@ -506,55 +503,4 @@ class ModelPublicationQualityReconcilerTest {
         );
     }
 
-    @Test
-    void waitsForAPendingRegistrationTaskWithoutRegisteringInline() {
-        CandidateView running = candidate(DeliveryStatus.QUALITY_RUNNING, 8);
-        when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
-        when(qualityAssets.registrationStatus(running)).thenReturn(registration(
-            CandidateQualityAssetRegistrationService.RegistrationState.PENDING, null
-        ));
-
-        var result = reconciler.reconcile(work("COMPLETED", null, 1, 1, 1));
-
-        assertThat(result.outcome()).isEqualTo(QualityReconcileOutcome.WAITING);
-        verify(qualityAssets, never()).ensureRegistered(any());
-        verify(governanceQuality, never()).evaluateLive(any());
-    }
-
-    @Test
-    void queuesRegistrationWhenTheBuiltCandidateHasNoTask() {
-        CandidateView running = candidate(DeliveryStatus.QUALITY_RUNNING, 8);
-        when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
-        when(qualityAssets.registrationStatus(running)).thenReturn(registration(
-            CandidateQualityAssetRegistrationService.RegistrationState.MISSING, null
-        ));
-
-        var result = reconciler.reconcile(work("COMPLETED", null, 1, 1, 1));
-
-        assertThat(result.outcome()).isEqualTo(QualityReconcileOutcome.WAITING);
-        verify(qualityAssets).requestRegistration(running);
-        verify(qualityAssets, never()).ensureRegistered(any());
-    }
-
-    @Test
-    void blocksWithTheTaskCodeWhenRegistrationFailed() {
-        CandidateView running = candidate(DeliveryStatus.QUALITY_RUNNING, 8);
-        when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
-        when(qualityAssets.registrationStatus(running)).thenReturn(registration(
-            CandidateQualityAssetRegistrationService.RegistrationState.FAILED, "CATALOG_UNAVAILABLE"
-        ));
-
-        var result = reconciler.reconcile(work("COMPLETED", null, 1, 1, 1));
-
-        assertThat(result.outcome()).isEqualTo(QualityReconcileOutcome.BLOCKED);
-        assertThat(result.blockerCode()).isEqualTo("CATALOG_UNAVAILABLE");
-        verify(governanceQuality, never()).evaluateLive(any());
-    }
-
-    private static CandidateQualityAssetRegistrationService.RegistrationStatus registration(
-        CandidateQualityAssetRegistrationService.RegistrationState state,
-        String errorCode
-    ) {
-        return new CandidateQualityAssetRegistrationService.RegistrationStatus(state, errorCode, null, 0);
-    }
 }

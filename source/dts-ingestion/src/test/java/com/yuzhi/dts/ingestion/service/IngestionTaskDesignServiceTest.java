@@ -189,9 +189,10 @@ class IngestionTaskDesignServiceTest {
 
         IngestionTaskDesignDTO design = service.getDesign(13L);
 
-        assertThat(design.destination().assetRef().datasetId())
-            .isEqualTo(UUID.fromString("00000000-0000-0000-0000-000000000013"));
-        assertThat(design.validation().valid()).isTrue();
+        assertThat(design.destination().assetRef().datasetId()).isNull();
+        assertThat(design.postIngestionQuality().policyRef()).isEqualTo(task.getQualityPolicyRef());
+        assertThat(design.validation().issues()).extracting(IngestionTaskDesignDTO.ValidationIssue::code)
+            .contains("TARGET_ASSET_UNRESOLVED");
     }
 
     @Test

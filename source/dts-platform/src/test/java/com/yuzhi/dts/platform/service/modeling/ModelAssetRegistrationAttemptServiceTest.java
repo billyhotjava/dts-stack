@@ -29,13 +29,15 @@ class ModelAssetRegistrationAttemptServiceTest {
         order.verify(tasks).lockAttempt(task, 1);
         verifyNoInteractions(registration, authorization, publicationRegistration);
     }
-    @Test void successfulRegistrationUsesTheBuildInitiatorAndClosesTheSameAttempt() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = DeliveryStatus.class, names = {"BUILT", "QUALITY_PASSED"})
+    void successfulRegistrationUsesTheBuildInitiatorAndClosesTheSameAttempt(DeliveryStatus status) {
         var candidate = mock(CandidateView.class);
         var identity = mock(ModelingIdentityService.Scope.class);
         when(tasks.lockAttempt(task, 1)).thenReturn(true);
         when(tasks.findBuildInitiatorVersion("tenant", task.candidateId(), 6)).thenReturn(Optional.of(5));
         when(candidates.find("tenant", task.candidateId())).thenReturn(Optional.of(candidate));
-        when(candidate.status()).thenReturn(DeliveryStatus.BUILT);
+        when(candidate.status()).thenReturn(status);
         when(authorization.candidate("tenant", task.candidateId(), 5, "BUILDING")).thenReturn(identity);
         when(tasks.markSucceeded(eq(task), eq(1), any())).thenReturn(true);
         service.register(task, 1);

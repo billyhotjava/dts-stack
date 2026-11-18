@@ -33,7 +33,6 @@ public class ModelPublicationQualityReconciler {
     private final ModelReleaseCandidateRepository candidates;
     private final ModelReleaseCandidateService commands;
     private final CandidateGovernanceQualityEvidenceService governanceQuality;
-    private final CandidateQualityAssetRegistrationService qualityAssets;
     private final ModelingExecutionAuthorization executionAuthorization;
     private UUID cursor;
 
@@ -42,7 +41,6 @@ public class ModelPublicationQualityReconciler {
         ModelReleaseCandidateRepository candidates,
         ModelReleaseCandidateService commands,
         CandidateGovernanceQualityEvidenceService governanceQuality,
-        CandidateQualityAssetRegistrationService qualityAssets,
         ModelingExecutionAuthorization executionAuthorization
     ) {
         this.evidence = Objects.requireNonNull(
@@ -60,10 +58,6 @@ public class ModelPublicationQualityReconciler {
         this.governanceQuality = Objects.requireNonNull(
             governanceQuality,
             "governanceQuality is required"
-        );
-        this.qualityAssets = Objects.requireNonNull(
-            qualityAssets,
-            "qualityAssets is required"
         );
         this.executionAuthorization = Objects.requireNonNull(
             executionAuthorization,
@@ -164,25 +158,6 @@ public class ModelPublicationQualityReconciler {
                         List.of()
                     );
                 } else {
-                    // F15 K3: registration runs on its own task after the build; publication checks only read it.
-                    CandidateQualityAssetRegistrationService.RegistrationStatus registration = qualityAssets.registrationStatus(candidate);
-                    switch (registration.state()) {
-                        case UNTRACKED -> qualityAssets.ensureRegistered(candidate);
-                        case SUCCEEDED -> { }
-                        case MISSING -> {
-                            qualityAssets.requestRegistration(candidate);
-                            return new QualityReconcileResult(candidate.id(), QualityReconcileOutcome.WAITING, null, false);
-                        }
-                        case PENDING -> {
-                            return new QualityReconcileResult(candidate.id(), QualityReconcileOutcome.WAITING, null, false);
-                        }
-                        case FAILED -> {
-                            return blocked(
-                                candidate.id(),
-                                registration.errorCode() == null ? "MODEL_ASSET_REGISTRATION_FAILED" : registration.errorCode()
-                            );
-                        }
-                    }
                     governance = governanceQuality.evaluateLive(candidate);
                     if (governance.required() && !governance.passed()) {
                         return blocked(

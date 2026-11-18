@@ -57,11 +57,7 @@ public class ModelAssetRegistrationTaskRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    /**
-     * Queues (or re-queues after a rebuild) registration for a candidate that has just become BUILT. Joins the
-     * BUILT transaction when there is one; the quality reconciler calls it without one, and the pool does not
-     * auto-commit.
-     */
+    /** Queues discovery in the transaction that confirms the build, replacing a previous attempt after a rebuild. */
     @Transactional
     public void enqueue(String tenantId, UUID candidateId, int builtCandidateVersion, UUID planId, String environment, Instant now) {
         Timestamp at = Timestamp.from(now);

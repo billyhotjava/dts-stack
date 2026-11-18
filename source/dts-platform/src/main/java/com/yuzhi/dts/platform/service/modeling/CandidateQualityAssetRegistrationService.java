@@ -224,17 +224,6 @@ public class CandidateQualityAssetRegistrationService {
         }
     }
 
-    /** Read the same registration prerequisites used by the reconciler, without writing assets. */
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
-    public ModelReleaseCandidateContract.BlockerView previewBlocker(CandidateView candidate) {
-        try {
-            prepareScope(candidate, null);
-            return null;
-        } catch (ModelReleaseCandidateException blocked) {
-            return new ModelReleaseCandidateContract.BlockerView(blocked.code(), blocked.getMessage());
-        }
-    }
-
     private PreparedScope prepareScope(CandidateView candidate, UUID modelId) {
         requireBuildVerified(candidate);
         List<PublicationEntryEvidence> physical = modelId == null ? evidence.requireCurrent(candidate, false)
@@ -258,12 +247,17 @@ public class CandidateQualityAssetRegistrationService {
     private record PreparedScope(List<PublicationEntryEvidence> physical, Map<UUID, ModelSpecView> models,
         Map<String, String> levels) {}
 
+    static boolean supportsPhysicalDiscovery(DeliveryStatus status) {
+        if (status == null) return false;
+        return switch (status) {
+            case BUILT, QUALITY_RUNNING, QUALITY_FAILED, QUALITY_PASSED, REVIEW_PENDING,
+                REJECTED, APPROVED, PUBLISHING -> true;
+            default -> false;
+        };
+    }
+
     private static void requireBuildVerified(CandidateView candidate) {
-        if (
-            candidate == null ||
-            (candidate.status() != DeliveryStatus.BUILT &&
-                candidate.status() != DeliveryStatus.QUALITY_RUNNING)
-        ) {
+        if (candidate == null || !supportsPhysicalDiscovery(candidate.status())) {
             throw new ModelReleaseCandidateException(
                 "MODEL_RELEASE_BUILT_REQUIRED",
                 "Candidate must have verified physical outputs before governance assets are prepared",
