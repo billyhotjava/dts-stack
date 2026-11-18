@@ -111,7 +111,7 @@ class ModelIngestionTargetDeploymentTest {
         assertThatThrownBy(() -> f.service.validateForExecution("tenant", f.binding)).isSameAs(failure);
     }
 
-    private static final class Fixture {
+    static final class Fixture {
         final UUID id = UUID.randomUUID(), plan = UUID.randomUUID(), source = UUID.randomUUID();
         final UUID candidateId = UUID.randomUUID(), run = UUID.randomUUID(), generation = UUID.randomUUID();
         final ModelSpecReader snapshots = mock(ModelSpecReader.class);

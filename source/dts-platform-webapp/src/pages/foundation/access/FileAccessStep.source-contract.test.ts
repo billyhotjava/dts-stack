@@ -13,6 +13,7 @@ test("offline file preview stays inside the existing horizontal field grid", () 
 	assert.match(STEP_SOURCE, /key=\{fileUploadResult\.fileId\}/);
 	assert.match(STEP_SOURCE, /preview=\{fileUploadResult\.preview\}/);
 	assert.doesNotMatch(STEP_SOURCE, /<FileDataPreview/);
+	assert.doesNotMatch(STEP_SOURCE, /fileUploadResult\.rowCount\s*(\|\||\?\?)\s*0/);
 });
 
 test("preview row selection is presentation-only and bounded to the parsed sample", () => {

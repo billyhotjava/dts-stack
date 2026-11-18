@@ -6,9 +6,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.service.etl.DbtTargetConnectionFactory;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,6 +88,37 @@ class OdsTargetSchemaInspectorPostgresIT {
         assertThat(inspector.inspect(List.of("ods_probe")).get("ods_probe").structure().columns())
             .extracting(OdsSchemaDiff.Column::name).containsExactly("id","name","external");
     }
+    @Test void addingACascadingForeignKeyBlocksSelectionAndExecutionWithALegacyRegistration() throws Exception {
+        sql("create view " + schema + ".consumer as select id, name from " + schema + ".ods_probe");
+        var observed = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        var legacyTable = new OdsSchemaDiff.Table(true, "TABLE", observed.structure().objectId(),
+            observed.structure().columns(), List.of("存在视图、外键或其他约束，需人工核对"));
+        String oldInput = observed.dataSourceId() + "|test-credential-version|f2_ods_probe|" + schema + "|ods_probe|" + legacyTable;
+        String legacy = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(oldInput.getBytes(StandardCharsets.UTF_8)));
+
+        var f = new ModelIngestionTargetDeploymentTest.Fixture();
+        when(f.registration.objectId()).thenReturn(observed.structure().objectId());
+        when(f.registration.fingerprint()).thenReturn(observed.fingerprint());
+        when(f.schemas.inspect(List.of("orders"))).thenReturn(Map.of("orders", observed));
+        var binding = f.service.resolveForUser("tenant", "writer", f.id, "dev");
+
+        sql("create table " + schema + ".child (order_id bigint references " + schema + ".ods_probe(id) on delete cascade)");
+        var changed = inspector.inspect(List.of("ods_probe")).get("ods_probe");
+        assertThat(changed.structure().objectId()).isEqualTo(observed.structure().objectId());
+        assertThat(changed.structure().columns()).isEqualTo(observed.structure().columns());
+        assertThat(changed.structure().dependencies()).contains("FOREIGN_KEY:" + schema + ".child");
+        assertThat(changed.fingerprint()).isNotEqualTo(observed.fingerprint());
+        when(f.schemas.inspect(List.of("orders"))).thenReturn(Map.of("orders", changed));
+        when(f.registration.fingerprint()).thenReturn(legacy);
+
+        assertThatThrownBy(() -> f.service.resolveForUser("tenant", "writer", f.id, "dev"))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_STALE"));
+        assertThatThrownBy(() -> f.service.validateForExecution("tenant", binding))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_STALE"));
+    }
+
     private String query(String sql) throws Exception {
         try (var c = open(); var s = c.createStatement(); var r = s.executeQuery(sql)) {
             assertThat(r.next()).isTrue();

@@ -98,6 +98,15 @@ describe("FileAccessStep worksheet selection", () => {
 		expect(html).toContain("项目节点计划-导入（2 行）");
 	});
 
+	it("shows a row count in the target step only when the count is known", () => {
+		const render = (rowCount?: number) =>
+			renderToStaticMarkup(<Harness phase="resource" fileUploadResult={{ ...workbook, rowCount }} />);
+
+		expect(render()).toContain("工作表 项目节点计划-导入 · 2 列");
+		expect(render(0)).toContain("工作表 项目节点计划-导入 · 0 行 · 2 列");
+		expect(render(2)).toContain("工作表 项目节点计划-导入 · 2 行 · 2 列");
+	});
+
 	it("does not render a selector for single-sheet workbooks or CSV files", () => {
 		const single = renderToStaticMarkup(
 			<Harness

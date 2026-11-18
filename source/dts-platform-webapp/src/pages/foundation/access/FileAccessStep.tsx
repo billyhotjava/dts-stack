@@ -426,7 +426,7 @@ export function FileAccessStep({
 							message={[
 								fileUploadResult.originalName,
 								fileUploadResult.sheetName ? `工作表 ${fileUploadResult.sheetName}` : null,
-								`${fileUploadResult.rowCount || 0} 行`,
+								typeof fileUploadResult.rowCount === "number" ? `${fileUploadResult.rowCount} 行` : null,
 								`${fileUploadResult.columns.length} 列`,
 							]
 								.filter(Boolean)
