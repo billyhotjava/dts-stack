@@ -31,4 +31,15 @@ class PlatformContextTest {
 
         assertThat(context.classification()).isEqualTo("INTERNAL");
     }
+
+    @Test
+    void canonical_dept_code_header_takes_precedence_over_legacy_dept_header() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-DTS-Dept", "SPOOFED_DEPT");
+        request.addHeader("X-DTS-Dept-Code", "D01");
+
+        PlatformContext context = PlatformContext.from(request);
+
+        assertThat(context.dept()).isEqualTo("D01");
+    }
 }

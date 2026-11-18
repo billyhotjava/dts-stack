@@ -15,6 +15,9 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
 	ANALYSIS_DATASOURCE_UNAVAILABLE: "数据源暂不可用，请稍后重试或联系管理员检查数据库连接",
 	ANALYSIS_QUERY_LIMIT_EXCEEDED: "同时执行的查询过多，请稍后重试",
 	ANALYSIS_QUERY_TIMEOUT: "查询超时，请缩小查询范围后重试",
+	SEC_AUTH_CONTEXT_STALE: "登录态部门或角色已变更，请重新登录后再查看大屏",
+	SEC_DEPT_OUT_OF_SCOPE: "所选部门不在当前账号允许查看的部门范围内",
+	SEC_FORBIDDEN: "当前账号无权访问所请求的大屏或部门数据范围",
 };
 
 export function resolveAnalyticsErrorCodeMessage(code?: string | null): string | undefined {

@@ -1,7 +1,7 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
 import { memo, useMemo, useEffect, useRef, useState, useCallback, type MouseEvent as ReactMouseEvent } from 'react';
 import type { ScreenComponent } from '../types';
-import { useScreenRuntime } from '../ScreenRuntimeContext';
+import { isDepartmentVariableKey, useScreenRuntime } from '../ScreenRuntimeContext';
 import { useComponentData } from '../renderers/DataLayer';
 import { getThemeTokens } from '../screenThemes';
 import { isSafeSrcUrl } from '../sanitize';
@@ -316,14 +316,37 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
     const filterSelectOptions = useMemo(() => {
         if (type !== 'filter-select') return [] as Array<{ label: string; value: string }>;
         const sourceMode = String(effectiveConfig.optionSourceMode ?? 'manual').trim().toLowerCase();
+        let baseOptions: Array<{ label: string; value: string }> = [];
         if (sourceMode === 'data') {
             const dynamicOptions = resolveFilterOptionsFromData(cardData, effectiveConfig);
             if (dynamicOptions.length > 0) {
-                return dynamicOptions;
+                baseOptions = dynamicOptions;
             }
         }
-        return resolveFilterOptions(effectiveConfig.options);
-    }, [cardData, effectiveConfig, type]);
+        if (baseOptions.length === 0) {
+            baseOptions = resolveFilterOptions(effectiveConfig.options);
+        }
+        const viewerScope = runtime.runtimeMeta?.viewerScope;
+        if (mode === 'preview' && viewerScope?.scope === 'DEPTS' && isDepartmentVariableKey(filterSelectVariableKey)) {
+            const allowedTokens = new Set<string>(
+                [
+                    ...(viewerScope.deptCodes || []),
+                    ...Object.values(viewerScope.deptLabels || {}),
+                ]
+                    .map((item) => String(item || '').trim())
+                    .filter(Boolean),
+            );
+            const constrained = baseOptions.filter((opt) => allowedTokens.has(String(opt.value || '').trim()));
+            if (constrained.length > 0) {
+                return constrained;
+            }
+            return (viewerScope.deptCodes || []).map((code) => ({
+                value: code,
+                label: viewerScope.deptLabels?.[code] || code,
+            }));
+        }
+        return baseOptions;
+    }, [cardData, effectiveConfig, filterSelectVariableKey, mode, runtime.runtimeMeta?.viewerScope, type]);
     const filterSelectRuntimeValue = filterSelectVariableKey ? String(runtime.values[filterSelectVariableKey] ?? '') : '';
     const filterSelectDefaultValue = String(effectiveConfig.defaultValue ?? '').trim();
 

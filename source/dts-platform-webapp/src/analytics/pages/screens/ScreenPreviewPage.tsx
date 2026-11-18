@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { analyticsApi } from '../../api/analyticsApi';
+import { analyticsApi, HttpError, type ScreenViewerScope } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
+import { GlobalVariablePanel } from './components/GlobalVariablePanel';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
+import { formatViewerScopeBadgeText, ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import { SharedStoreProvider } from './hooks/useSharedStore';
 import type { ScreenConfig, ScreenTheme } from './types';
@@ -160,9 +161,23 @@ function previewStateMessageColor(isDark: boolean): string {
 
 export default function ScreenPreviewPage() {
 	const { id } = useParams<{ id: string }>();
-	const runtimeMeta = useMemo(() => screenRuntimeMetaFor(id), [id]);
 	const [runtimeParams] = useSearchParams();
-	const previewMode = runtimeParams.get('mode') === 'published' ? 'published' : 'draft';
+	const explicitModeParam = runtimeParams.get('mode');
+	const requestMode = explicitModeParam === 'draft' ? 'draft' : explicitModeParam === 'published' ? 'published' : 'preview';
+	const [previewMode, setPreviewMode] = useState<'draft' | 'published'>(
+		explicitModeParam === 'published' ? 'published' : 'draft',
+	);
+	const [viewerScope, setViewerScope] = useState<ScreenViewerScope | null>(null);
+	const runtimeMeta = useMemo(() => {
+		const base = screenRuntimeMetaFor(id);
+		if (!base) return undefined;
+		return {
+			...base,
+			accessMode: 'private' as const,
+			screenMode: previewMode,
+			...(viewerScope ? { viewerScope } : {}),
+		};
+	}, [id, previewMode, viewerScope]);
 	const isEmbedded = runtimeParams.get('embed') === '1';
 	const [screen, setScreen] = useState<ScreenConfig | null>(null);
 	const runtimeDefinitions = useMemo(() => (screen?.globalVariables ?? []).map((definition) => ({
@@ -202,25 +217,54 @@ export default function ScreenPreviewPage() {
 			return;
 		}
 
-		analyticsApi
-			.getScreen(id, {
-				mode: previewMode,
-				fallbackDraft: previewMode !== 'published',
-			})
-				.then((data) => {
-					const normalized = normalizeScreenConfig(data, { id: data.id });
-					if (normalized.warnings.length > 0) {
-						console.warn('[screen-spec] normalized with warnings:', normalized.warnings);
-					}
-					setScreen(normalized.config);
+		let cancelled = false;
+		setLoading(true);
+		setError(null);
+		(async () => {
+			try {
+				const data = await analyticsApi.getScreen(id, {
+					mode: requestMode,
+					fallbackDraft: explicitModeParam !== 'published',
+				});
+				if (cancelled) return;
+				const actualMode: 'draft' | 'published' =
+					data.sourceMode === 'published' || explicitModeParam === 'published' ? 'published' : 'draft';
+				let resolvedScope: ScreenViewerScope | null = data.viewerScope ?? null;
+				if (actualMode === 'published' && !resolvedScope && typeof analyticsApi.getScreenViewerScope === 'function') {
+					resolvedScope = await analyticsApi.getScreenViewerScope(id);
+				}
+				if (cancelled) return;
+				if (actualMode === 'published' && resolvedScope?.scope === 'NONE') {
+					setError('当前账号在此大屏无可用部门数据范围，请联系管理员授权');
 					setLoading(false);
-				})
-				.catch((err) => {
+					return;
+				}
+				const normalized = normalizeScreenConfig(data, { id: data.id });
+				if (normalized.warnings.length > 0) {
+					console.warn('[screen-spec] normalized with warnings:', normalized.warnings);
+				}
+				setPreviewMode(actualMode);
+				setViewerScope(resolvedScope);
+				setScreen(normalized.config);
+				setLoading(false);
+			} catch (err) {
+				if (cancelled) return;
+				if (err instanceof HttpError && err.status === 401 && err.code === 'SEC_AUTH_CONTEXT_STALE') {
+					setError('登录态部门或角色已变更，请重新登录后再查看此大屏');
+				} else if (err instanceof HttpError && err.status === 403) {
+					setError('当前账号无权查看此大屏或无可用部门数据范围');
+				} else {
 					console.error('Failed to load screen:', err);
 					setError('加载大屏失败');
-					setLoading(false);
-				});
-	}, [id, previewMode]);
+				}
+				setLoading(false);
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [explicitModeParam, id, requestMode]);
 
 	// Multi-page carousel support
 	const carousel = useScreenCarousel(screen?.pages, screen?.components || [], screen?.carouselConfig);
@@ -686,6 +730,14 @@ export default function ScreenPreviewPage() {
 								>
 									{previewMode === 'published' ? 'Published' : 'Draft preview'}
 								</span>
+								{viewerScope ? (
+									<span
+										className="inline-flex items-center rounded-full text-xs font-semibold"
+										style={{ minHeight: 34, padding: '0 12px', border: '1px solid', ...badgeStyle(isDark, 'info') }}
+									>
+										{formatViewerScopeBadgeText(viewerScope)}
+									</span>
+								) : null}
 								<span
 									className="inline-flex items-center rounded-full text-xs font-semibold"
 									style={{ minHeight: 34, padding: '0 12px', border: '1px solid', ...badgeStyle(isDark) }}
@@ -728,6 +780,20 @@ export default function ScreenPreviewPage() {
 								}}
 							/>
 						</div>
+						{runtimeDefinitions.length > 0 && (
+							<>
+								<div className="h-px" style={{ background: fabDividerBg(isDark) }} />
+								<div>
+									<div
+										className="text-[11px] font-bold uppercase tracking-wide mb-1.5"
+										style={{ letterSpacing: '0.06em', color: fabSectionTitleColor(isDark) }}
+									>
+										运行时变量
+									</div>
+									<GlobalVariablePanel />
+								</div>
+							</>
+						)}
 					</div>
 				)}
 				</div>

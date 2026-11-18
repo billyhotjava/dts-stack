@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams } from 'react-router';
-import { analyticsApi, HttpError } from '../../api/analyticsApi';
+import { analyticsApi, HttpError, type ScreenViewerScope } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { formatViewerScopeBadgeText, ScreenRuntimeProvider } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import type { ScreenConfig, ScreenTheme } from './types';
 import { resolveScreenTheme } from './screenThemes';
@@ -116,6 +116,8 @@ export default function PublicScreenPage() {
 	const [deviceMode, setDeviceMode] = useState<DeviceMode>('pc');
 	const [fabOpen, setFabOpen] = useState(false);
 	const [authError, setAuthError] = useState<'not-authenticated' | 'forbidden' | null>(null);
+	const [staleAuthContext, setStaleAuthContext] = useState(false);
+	const [viewerScope, setViewerScope] = useState<ScreenViewerScope | null>(null);
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 	const fabRef = useRef<HTMLDivElement | null>(null);
 
@@ -145,15 +147,23 @@ export default function PublicScreenPage() {
 
 		analyticsApi.getPublicScreen(uuid)
 			.then((data) => {
+				const resolvedScope = data.viewerScope ?? null;
+				if (resolvedScope?.scope === 'NONE') {
+					setError('当前账号在此大屏无可用部门数据范围，请联系管理员授权');
+					setLoading(false);
+					return;
+				}
 				const normalized = normalizeScreenConfig(data, { id: data.id });
 				if (normalized.warnings.length > 0) {
 					console.warn('[screen-spec] normalized with warnings:', normalized.warnings);
 				}
+				setViewerScope(resolvedScope);
 				setScreen(normalized.config);
 				setLoading(false);
 			})
 			.catch((err) => {
 				if (err instanceof HttpError && err.status === 401) {
+					setStaleAuthContext(err.code === 'SEC_AUTH_CONTEXT_STALE');
 					setAuthError('not-authenticated');
 					setLoading(false);
 				} else if (err instanceof HttpError && err.status === 403) {
@@ -349,6 +359,16 @@ export default function PublicScreenPage() {
 	const screenTheme = resolveScreenTheme(rawTheme, screen?.backgroundColor);
 	const screenFontFamily = resolveScreenFontFamily(screen?.fontFamily ?? screen?.customTheme?.fontFamily);
 	useScreenFontFaces();
+	const publicRuntimeMeta = useMemo(
+		() => ({
+			accessMode: 'public' as const,
+			...(uuid ? { publicScreenUuid: uuid } : {}),
+			...(screen?.id ? { screenId: Number(screen.id) || undefined } : {}),
+			screenMode: 'published' as const,
+			...(viewerScope ? { viewerScope } : {}),
+		}),
+		[screen?.id, uuid, viewerScope],
+	);
 	const publicCanvasRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		if (!publicCanvasRef.current) return;
@@ -366,8 +386,10 @@ export default function PublicScreenPage() {
 		return (
 			<div className="flex flex-col items-center justify-center min-h-screen gap-4 p-8 text-center">
 				<div className="text-4xl opacity-30">&#x1f512;</div>
-				<h2 className="text-xl font-semibold">需要登录</h2>
-				<p className="text-text-secondary">请先登录后再查看此大屏</p>
+				<h2 className="text-xl font-semibold">{staleAuthContext ? '登录态已变更，请重新登录' : '需要登录'}</h2>
+				<p className="text-text-secondary">
+					{staleAuthContext ? '您的所属部门或角色权限刚刚发生调整，请重新登录后再查看此大屏' : '请先登录后再查看此大屏'}
+				</p>
 				<a href="/bi" className="px-4 py-2 rounded-md bg-brand text-white">返回登录</a>
 			</div>
 		);
@@ -451,7 +473,7 @@ export default function PublicScreenPage() {
 	return (
 		<ScreenRuntimeProvider
 			definitions={effectiveGlobalVars}
-			runtimeMeta={uuid ? { accessMode: 'public', publicScreenUuid: uuid } : { accessMode: 'public' }}
+			runtimeMeta={publicRuntimeMeta}
 			onDrillViewChange={handleDrillViewChange}
 		>
 			<div
@@ -604,6 +626,14 @@ export default function PublicScreenPage() {
 										>
 											公开访问
 										</span>
+										{viewerScope ? (
+											<span
+												className="inline-flex items-center rounded-full text-xs font-semibold"
+												style={{ minHeight: 34, padding: '0 12px', border: '1px solid', ...badgeStyle(isDark, 'info') }}
+											>
+												{formatViewerScopeBadgeText(viewerScope)}
+											</span>
+										) : null}
 										<span
 											className="inline-flex items-center rounded-full text-xs font-semibold"
 											style={{ minHeight: 34, padding: '0 12px', border: '1px solid', ...badgeStyle(isDark) }}

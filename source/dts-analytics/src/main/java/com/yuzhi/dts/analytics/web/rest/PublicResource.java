@@ -21,6 +21,7 @@ import com.yuzhi.dts.analytics.service.PublicLinkService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
 import com.yuzhi.dts.analytics.service.QueryMetricsService;
 import com.yuzhi.dts.analytics.service.QueryTraceService;
+import com.yuzhi.dts.analytics.service.ScreenOwnershipService;
 import com.yuzhi.dts.analytics.service.ScreenPermissionService;
 import com.yuzhi.dts.analytics.service.semantic.SemanticQueryService;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
@@ -34,11 +35,16 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,6 +68,7 @@ public class PublicResource {
     private final QueryTraceService queryTraceService;
     private final ProjectCockpitService projectCockpitService;
     private final ScreenPermissionService screenPermissionService;
+    private final ScreenOwnershipService screenOwnershipService;
     private final SemanticQueryService semanticQueryService;
     private final ObjectMapper objectMapper;
     private final AnalysisQueryGateway analysisQueryGateway;
@@ -82,6 +89,43 @@ public class PublicResource {
             SemanticQueryService semanticQueryService,
             ObjectMapper objectMapper,
             AnalysisQueryGateway analysisQueryGateway) {
+        this(
+                sessionService,
+                publicLinkService,
+                cardRepository,
+                dashboardRepository,
+                dashboardCardRepository,
+                screenRepository,
+                screenVersionRepository,
+                queryExecutionFacade,
+                queryMetricsService,
+                queryTraceService,
+                projectCockpitService,
+                screenPermissionService,
+                null,
+                semanticQueryService,
+                objectMapper,
+                analysisQueryGateway);
+    }
+
+    @Autowired
+    public PublicResource(
+            AnalyticsSessionService sessionService,
+            PublicLinkService publicLinkService,
+            AnalyticsCardRepository cardRepository,
+            AnalyticsDashboardRepository dashboardRepository,
+            AnalyticsDashboardCardRepository dashboardCardRepository,
+            AnalyticsScreenRepository screenRepository,
+            AnalyticsScreenVersionRepository screenVersionRepository,
+            QueryExecutionFacade queryExecutionFacade,
+            QueryMetricsService queryMetricsService,
+            QueryTraceService queryTraceService,
+            ProjectCockpitService projectCockpitService,
+            ScreenPermissionService screenPermissionService,
+            @Nullable ScreenOwnershipService screenOwnershipService,
+            SemanticQueryService semanticQueryService,
+            ObjectMapper objectMapper,
+            AnalysisQueryGateway analysisQueryGateway) {
         this.sessionService = sessionService;
         this.publicLinkService = publicLinkService;
         this.cardRepository = cardRepository;
@@ -94,6 +138,7 @@ public class PublicResource {
         this.queryTraceService = queryTraceService;
         this.projectCockpitService = projectCockpitService;
         this.screenPermissionService = screenPermissionService;
+        this.screenOwnershipService = screenOwnershipService;
         this.semanticQueryService = semanticQueryService;
         this.objectMapper = objectMapper;
         this.analysisQueryGateway = analysisQueryGateway;
@@ -218,12 +263,24 @@ public class PublicResource {
                 objectMapper.createObjectNode().put("error", "You do not have permission to view this screen"));
         }
 
+        ScreenOwnershipService.ScreenDataScope viewerScope = resolvePublicViewerScope(screen, user.get(), ctx);
+        if (viewerScope.authContextStale()) {
+            return ResponseEntity.status(401).contentType(MediaType.APPLICATION_JSON).body(
+                objectMapper.createObjectNode().put("code", "SEC_AUTH_CONTEXT_STALE").put("error", "登录态部门或角色已变更，请重新登录"));
+        }
+
         AnalyticsScreenVersion publishedVersion =
                 screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
         if (publishedVersion == null) {
             return ResponseEntity.status(409).contentType(MediaType.TEXT_PLAIN).body("No published version");
         }
-        return ResponseEntity.ok(toPublicScreen(screen, publishedVersion, link.getPublicUuid()));
+        Map<String, Object> payload = toPublicScreen(screen, publishedVersion, link.getPublicUuid());
+        payload.put("viewerScope", Map.of(
+                "scope", viewerScope.scope(),
+                "deptCodes", viewerScope.deptCodes(),
+                "deptLabels", viewerScope.deptLabels(),
+                "policyVersion", viewerScope.policyVersion() == null ? "" : viewerScope.policyVersion()));
+        return ResponseEntity.ok(payload);
     }
 
     @GetMapping(path = "/screen/{uuid}/project-cockpit/overview", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -235,11 +292,11 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        ResponseEntity<?> access = authorizePublicScreen(uuid, request);
-        if (access != null) {
-            return access;
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        if (access.errorResponse() != null) {
+            return access.errorResponse();
         }
-        return ResponseEntity.ok(projectCockpitService.screenOverview(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        return ResponseEntity.ok(projectCockpitService.screenOverview(scopedFilters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access.scope())));
     }
 
     @GetMapping(path = "/screen/{uuid}/project-cockpit/execution", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -251,11 +308,11 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        ResponseEntity<?> access = authorizePublicScreen(uuid, request);
-        if (access != null) {
-            return access;
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        if (access.errorResponse() != null) {
+            return access.errorResponse();
         }
-        return ResponseEntity.ok(projectCockpitService.screenExecution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        return ResponseEntity.ok(projectCockpitService.screenExecution(scopedFilters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access.scope())));
     }
 
     @GetMapping(path = "/screen/{uuid}/project-cockpit/risk", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -267,11 +324,11 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        ResponseEntity<?> access = authorizePublicScreen(uuid, request);
-        if (access != null) {
-            return access;
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        if (access.errorResponse() != null) {
+            return access.errorResponse();
         }
-        return ResponseEntity.ok(projectCockpitService.screenRisk(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        return ResponseEntity.ok(projectCockpitService.screenRisk(scopedFilters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access.scope())));
     }
 
     @GetMapping(path = "/screen/{uuid}/project-cockpit/tree", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -283,11 +340,11 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        ResponseEntity<?> access = authorizePublicScreen(uuid, request);
-        if (access != null) {
-            return access;
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        if (access.errorResponse() != null) {
+            return access.errorResponse();
         }
-        return ResponseEntity.ok(projectCockpitService.screenTree(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        return ResponseEntity.ok(projectCockpitService.screenTree(scopedFilters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access.scope())));
     }
 
     @GetMapping(path = "/screen/{uuid}/project-cockpit/metrics-compare", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -299,11 +356,11 @@ public class PublicResource {
             @org.springframework.web.bind.annotation.RequestParam(value = "deptId", required = false) String deptId,
             @org.springframework.web.bind.annotation.RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        ResponseEntity<?> access = authorizePublicScreen(uuid, request);
-        if (access != null) {
-            return access;
+        AuthorizedPublicScreenAccess access = authorizePublicScreenWithScope(uuid, deptId, request);
+        if (access.errorResponse() != null) {
+            return access.errorResponse();
         }
-        return ResponseEntity.ok(projectCockpitService.screenMetricsCompare(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        return ResponseEntity.ok(projectCockpitService.screenMetricsCompare(scopedFilters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access.scope())));
     }
 
     @PostMapping(
@@ -840,12 +897,23 @@ public class PublicResource {
         return trimmed.isBlank() ? null : trimmed;
     }
 
-    private ResponseEntity<?> authorizePublicScreen(String uuid, HttpServletRequest request) {
+    private AuthorizedPublicScreenAccess authorizePublicScreenWithScope(
+            String uuid,
+            String requestedDeptId,
+            HttpServletRequest request) {
         Optional<ResponseEntity<String>> authenticationFailure = MetabaseAuth.requireUser(sessionService, request);
-        if (authenticationFailure.isPresent()) return authenticationFailure.orElseThrow();
+        if (authenticationFailure.isPresent()) {
+            return new AuthorizedPublicScreenAccess(authenticationFailure.orElseThrow(), null);
+        }
+        AnalyticsUser user = MetabaseAuth.currentUser(sessionService, request).orElse(null);
+        if (user == null) {
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthorized"),
+                    null);
+        }
         AnalyticsPublicLink link = publicLinkService.findByPublicUuid(uuid).orElse(null);
         if (link == null || !PublicLinkService.MODEL_SCREEN.equals(link.getModel())) {
-            return ResponseEntity.notFound().build();
+            return new AuthorizedPublicScreenAccess(ResponseEntity.notFound().build(), null);
         }
         PlatformContext ctx = PlatformContext.from(request);
         if (!publicLinkService.canAccess(
@@ -854,19 +922,102 @@ public class PublicResource {
                 ctx.classification(),
                 resolveClientIp(request),
                 resolveSharePassword(request))) {
-            return ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden");
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
+                    null);
         }
         AnalyticsScreen screen = screenRepository.findById(link.getModelId()).orElse(null);
         if (screen == null || screen.isArchived()) {
-            return ResponseEntity.notFound().build();
+            return new AuthorizedPublicScreenAccess(ResponseEntity.notFound().build(), null);
+        }
+        if (!screenPermissionService.snapshot(screen, user, ctx).canRead()) {
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(
+                            objectMapper.createObjectNode().put("error", "You do not have permission to view this screen")),
+                    null);
+        }
+        ScreenOwnershipService.ScreenDataScope scope = resolvePublicViewerScope(screen, user, ctx);
+        if (scope.authContextStale()) {
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(401).contentType(MediaType.APPLICATION_JSON).body(
+                            objectMapper.createObjectNode()
+                                    .put("code", "SEC_AUTH_CONTEXT_STALE")
+                                    .put("error", "登录态部门或角色已变更，请重新登录")),
+                    null);
+        }
+        if (!scope.screenReadAllowed() || "NONE".equalsIgnoreCase(scope.scope())) {
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(
+                            objectMapper.createObjectNode().put("error", "当前账号在此大屏无可用部门数据范围")),
+                    null);
+        }
+        if ("DEPTS".equalsIgnoreCase(scope.scope())
+                && requestedDeptId != null
+                && !requestedDeptId.isBlank()
+                && scope.narrowToRequestedDept(requestedDeptId, false).isEmpty()) {
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(
+                            objectMapper.createObjectNode().put("error", "所选部门不在当前账号允许查看的部门范围内")),
+                    null);
         }
         AnalyticsScreenVersion publishedVersion =
                 screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
         if (publishedVersion == null) {
-            return ResponseEntity.status(409).contentType(MediaType.TEXT_PLAIN).body("No published version");
+            return new AuthorizedPublicScreenAccess(
+                    ResponseEntity.status(409).contentType(MediaType.TEXT_PLAIN).body("No published version"),
+                    null);
         }
-        return null;
+        return new AuthorizedPublicScreenAccess(null, scope);
     }
+
+    private ScreenOwnershipService.ScreenDataScope resolvePublicViewerScope(
+            AnalyticsScreen screen,
+            AnalyticsUser user,
+            PlatformContext ctx) {
+        if (screenOwnershipService != null) {
+            return screenOwnershipService.resolveScreenDataScope(screen, user, ctx, true);
+        }
+        if (user.isSuperuser()) {
+            return new ScreenOwnershipService.ScreenDataScope(true, false, "ALL", List.of(), Map.of(), "", "superuser");
+        }
+        Set<String> instRoles = Set.of("ROLE_ADMIN", "ROLE_OP_ADMIN", "ROLE_INST_LEADER", "ROLE_INST_DATA_OWNER");
+        for (String role : ctx.rolesList()) {
+            String normalized = role.trim().toUpperCase(Locale.ROOT);
+            if (!normalized.startsWith("ROLE_")) {
+                normalized = "ROLE_" + normalized;
+            }
+            if (instRoles.contains(normalized)) {
+                return new ScreenOwnershipService.ScreenDataScope(true, false, "ALL", List.of(), Map.of(), "", "institute_privilege");
+            }
+        }
+        if (ctx.dept() != null && !ctx.dept().isBlank()) {
+            String d = ctx.dept().trim();
+            return new ScreenOwnershipService.ScreenDataScope(true, false, "DEPTS", List.of(d), Map.of(d, d), "", "dept");
+        }
+        if (ctx.rolesList().isEmpty()) {
+            return new ScreenOwnershipService.ScreenDataScope(true, false, "ALL", List.of(), Map.of(), "", "local_session");
+        }
+        return new ScreenOwnershipService.ScreenDataScope(true, false, "NONE", List.of(), Map.of(), "", "missing_dept");
+    }
+
+    private ProjectCockpitService.Filters scopedFilters(
+            String majorProjectId,
+            String dateFrom,
+            String dateTo,
+            String deptId,
+            String riskLevel,
+            ScreenOwnershipService.ScreenDataScope scope) {
+        return new ProjectCockpitService.Filters(
+                blankToNull(majorProjectId),
+                parseDate(dateFrom),
+                parseDate(dateTo),
+                blankToNull(deptId),
+                blankToNull(riskLevel),
+                scope == null ? "ALL" : scope.scope(),
+                scope == null ? Set.of() : scope.matchingTokensForColumn(false));
+    }
+
+    private record AuthorizedPublicScreenAccess(ResponseEntity<?> errorResponse, ScreenOwnershipService.ScreenDataScope scope) {}
 
     private ProjectCockpitService.Filters filters(
             String majorProjectId,

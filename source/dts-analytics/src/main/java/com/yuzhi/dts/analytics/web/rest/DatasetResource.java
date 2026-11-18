@@ -1,12 +1,16 @@
 package com.yuzhi.dts.analytics.web.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
 import com.yuzhi.dts.analytics.service.QueryCacheService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
 import com.yuzhi.dts.analytics.service.QueryPermissionService;
+import com.yuzhi.dts.analytics.service.ScreenPermissionService;
+import com.yuzhi.dts.analytics.service.ScreenPublishedQueryService;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisDependencyException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryRejectedException;
@@ -15,6 +19,7 @@ import com.yuzhi.dts.analytics.service.analysis.AnalysisRateLimitException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisRequestContext;
 import com.yuzhi.dts.analytics.web.rest.errors.ApiError;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import com.yuzhi.dts.analytics.web.support.RequestContextUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
@@ -24,12 +29,16 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,11 +53,21 @@ public class DatasetResource {
     private static final String ERROR_CODE_HEADER = "X-Error-Code";
     private static final String ERROR_RETRYABLE_HEADER = "X-Error-Retryable";
 
+    private static final Set<String> ADHOC_AUTHORING_ROLES = Set.of(
+            "ROLE_ADMIN",
+            "ROLE_OP_ADMIN",
+            "ROLE_INST_DATA_OWNER",
+            "ROLE_DEPT_DATA_OWNER"
+    );
+
     private final AnalyticsSessionService sessionService;
     private final QueryCacheService queryCacheService;
     private final QueryPermissionService queryPermissionService;
     private final QueryExecutionFacade queryExecutionFacade;
     private final AnalysisQueryGateway analysisQueryGateway;
+    private final ScreenPublishedQueryService screenPublishedQueryService;
+    private final ScreenPermissionService screenPermissionService;
+    private final AnalyticsScreenRepository screenRepository;
 
     public DatasetResource(
             AnalyticsSessionService sessionService,
@@ -56,11 +75,35 @@ public class DatasetResource {
             QueryPermissionService queryPermissionService,
             QueryExecutionFacade queryExecutionFacade,
             AnalysisQueryGateway analysisQueryGateway) {
+        this(
+                sessionService,
+                queryCacheService,
+                queryPermissionService,
+                queryExecutionFacade,
+                analysisQueryGateway,
+                null,
+                null,
+                null);
+    }
+
+    @Autowired
+    public DatasetResource(
+            AnalyticsSessionService sessionService,
+            QueryCacheService queryCacheService,
+            QueryPermissionService queryPermissionService,
+            QueryExecutionFacade queryExecutionFacade,
+            AnalysisQueryGateway analysisQueryGateway,
+            @Nullable ScreenPublishedQueryService screenPublishedQueryService,
+            @Nullable ScreenPermissionService screenPermissionService,
+            @Nullable AnalyticsScreenRepository screenRepository) {
         this.sessionService = sessionService;
         this.queryCacheService = queryCacheService;
         this.queryPermissionService = queryPermissionService;
         this.queryExecutionFacade = queryExecutionFacade;
         this.analysisQueryGateway = analysisQueryGateway;
+        this.screenPublishedQueryService = screenPublishedQueryService;
+        this.screenPermissionService = screenPermissionService;
+        this.screenRepository = screenRepository;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -94,6 +137,56 @@ public class DatasetResource {
             }
         }
 
+        DatasetQueryService.DatasetConstraints constraints = parseConstraints(body);
+        boolean skipCache = body.path("cache").path("skip").asBoolean(false);
+        AnalyticsUser actor = sessionService.resolveUser(request).orElse(null);
+
+        if ("screen-component".equalsIgnoreCase(type)) {
+            if (body.has("native") || body.has("query")) {
+                return buildApiError(
+                        HttpStatus.FORBIDDEN,
+                        "SEC_FORBIDDEN",
+                        "screen-component queries must not supply client SQL or MBQL",
+                        false,
+                        request);
+            }
+            if (screenPublishedQueryService == null || actor == null) {
+                return buildApiError(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "ANALYSIS_DEPENDENCY_UNAVAILABLE",
+                        "Published screen query service unavailable",
+                        true,
+                        request);
+            }
+            try {
+                ScreenPublishedQueryService.PublishedQueryOutcome outcome =
+                        screenPublishedQueryService.execute(actor, body, request, constraints, skipCache);
+                if (!outcome.succeeded()) {
+                    return buildApiError(outcome.errorStatus(), outcome.errorCode(), outcome.errorMessage(), false, request);
+                }
+                return ResponseEntity.ok(outcome.payload());
+            } catch (IllegalArgumentException e) {
+                return buildApiError(HttpStatus.BAD_REQUEST, "REQ_INVALID_ARGUMENT", e.getMessage(), false, request);
+            } catch (AnalysisQueryRejectedException e) {
+                return buildApiError(HttpStatus.BAD_REQUEST, e.getErrorCode(), e.getReason(), false, request);
+            } catch (AnalysisRateLimitException e) {
+                return buildApiError(HttpStatus.TOO_MANY_REQUESTS, "ANALYSIS_QUERY_LIMIT_EXCEEDED", e.getMessage(), true, request);
+            } catch (AnalysisQueryTimeoutException e) {
+                return buildApiError(HttpStatus.GATEWAY_TIMEOUT, "ANALYSIS_QUERY_TIMEOUT", e.getMessage(), true, request);
+            } catch (AnalysisDependencyException e) {
+                return buildApiError(HttpStatus.SERVICE_UNAVAILABLE, e.getErrorCode(), dependencyFailureMessage(e), true, request);
+            }
+        }
+
+        if (!isClockProbeQuery(body) && isRestrictedViewerAdhocBlocked(actor, body, request)) {
+            return buildApiError(
+                    HttpStatus.FORBIDDEN,
+                    "SEC_FORBIDDEN",
+                    "当前角色不允许直接提交原始查询，请通过已发布大屏或授权分析入口访问",
+                    false,
+                    request);
+        }
+
         if (databaseId <= 0) {
             return buildApiError(
                     HttpStatus.BAD_REQUEST,
@@ -116,12 +209,8 @@ public class DatasetResource {
                     request);
         }
 
-        DatasetQueryService.DatasetConstraints constraints = parseConstraints(body);
         OffsetDateTime startedAt = OffsetDateTime.now();
         long startedMillis = System.currentTimeMillis();
-
-        // Check if caching should be skipped
-        boolean skipCache = body.path("cache").path("skip").asBoolean(false);
 
         try {
             QueryExecutionFacade.PreparedQuery prepared =
@@ -142,7 +231,9 @@ public class DatasetResource {
                 jsonQuery.put("query", prepared.mbql());
             }
 
-            AnalyticsUser actor = sessionService.resolveUser(request).orElseThrow(() -> new IllegalArgumentException("Authentication required"));
+            if (actor == null) {
+                throw new IllegalArgumentException("Authentication required");
+            }
             AnalysisQueryGateway.GatewayExecution gatewayExecution = analysisQueryGateway.executePrepared(
                 actor,
                 prepared,
@@ -408,6 +499,45 @@ public class DatasetResource {
         response.put("failed", queries.size() - success);
         response.put("items", items);
         return ResponseEntity.ok(response);
+    }
+
+    private boolean isClockProbeQuery(JsonNode body) {
+        String sql = body.path("native").path("query").asText("");
+        String normalized = sql.trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
+        return "SELECT CURRENT_DATE AS EQUIPMENT_TODAY".equals(normalized);
+    }
+
+    private boolean isRestrictedViewerAdhocBlocked(AnalyticsUser actor, JsonNode body, HttpServletRequest request) {
+        JsonNode runtimeMeta = body.path("queryContext").path("runtimeMeta");
+        String accessMode = runtimeMeta.path("accessMode").asText("");
+        String screenMode = runtimeMeta.path("screenMode").asText("");
+        if ("public".equalsIgnoreCase(accessMode) || "published".equalsIgnoreCase(screenMode)) {
+            return true;
+        }
+        if (actor != null && actor.isSuperuser()) {
+            return false;
+        }
+        PlatformContext context = PlatformContext.from(request);
+        List<String> roles = context.rolesList();
+        if (roles.isEmpty()) {
+            // Local non-forwarded session (e.g. integration tests without ForwardAuth headers)
+            return false;
+        }
+        for (String role : roles) {
+            if (ADHOC_AUTHORING_ROLES.contains(role.trim().toUpperCase(Locale.ROOT))) {
+                return false;
+            }
+        }
+        // Allow draft/designer preview if caller explicitly holds canEdit on the target screen
+        long draftScreenId = runtimeMeta.path("screenId").asLong(0);
+        if (draftScreenId > 0 && actor != null && screenRepository != null && screenPermissionService != null) {
+            AnalyticsScreen screen = screenRepository.findById(draftScreenId).orElse(null);
+            if (screen != null && !screen.isArchived()
+                    && screenPermissionService.snapshot(screen, actor, context).canEdit()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String dependencyFailureMessage(AnalysisDependencyException e) {

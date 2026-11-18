@@ -162,6 +162,29 @@ public class AnalysisQueryGateway {
         );
     }
 
+    public GatewayExecution executePreparedWithPolicy(
+        AnalyticsUser actor,
+        QueryExecutionFacade.PreparedQuery prepared,
+        AnalysisRequestContext requestContext,
+        String contractChecksum,
+        int requestedLimit,
+        String policyContextHash,
+        boolean skipCache
+    ) {
+        requireActor(actor);
+        return executePrepared(
+            actor,
+            prepared,
+            requestContext,
+            contractChecksum,
+            requestedLimit,
+            policyContextHash == null || policyContextHash.isBlank()
+                ? policyPlanner.legacyPolicyHash(actor, requestContext)
+                : policyContextHash,
+            skipCache
+        );
+    }
+
     private GatewayExecution executePrepared(
         AnalyticsUser actor,
         QueryExecutionFacade.PreparedQuery prepared,

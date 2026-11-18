@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -70,6 +71,11 @@ public class PlatformPermissionClient {
     /** Read policies are not cached: revocation and source restrictions must apply to this read. */
     public SourcePolicy sourceReadPolicy(String username, String roles, String deptCode,
             String userClassification, String assetKey, String assetClassification) {
+        return sourceReadPolicy(username, roles, deptCode, userClassification, assetKey, assetClassification, false);
+    }
+
+    public SourcePolicy sourceReadPolicy(String username, String roles, String deptCode,
+            String userClassification, String assetKey, String assetClassification, boolean authorizationOnly) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", username);
         body.put("userRoles", parseRoles(roles));
@@ -77,6 +83,9 @@ public class PlatformPermissionClient {
         body.put("userClassification", userClassification);
         body.put("assetClassification", assetClassification);
         body.put("action", "READ");
+        if (authorizationOnly) {
+            body.put("authorizationOnly", true);
+        }
         body.put("asset", Map.of("type", "DATASET", "id", assetKey, "key", assetKey));
         try {
             Map<?, ?> response = restTemplate.exchange(buildUri("/api/internal/v1/asset-permission/policy"),
@@ -372,6 +381,32 @@ public class PlatformPermissionClient {
         String grantedBy,
         String grantReason
     ) {
+        return upsertGrant(
+            assetType,
+            assetId,
+            granteeType,
+            granteeId,
+            permission,
+            levelOverride,
+            grantedBy,
+            grantReason,
+            null,
+            false
+        );
+    }
+
+    public Map<String, Object> upsertGrant(
+        String assetType,
+        String assetId,
+        String granteeType,
+        String granteeId,
+        String permission,
+        boolean levelOverride,
+        String grantedBy,
+        String grantReason,
+        List<String> extraDeptCodes,
+        boolean mergeExtraDepts
+    ) {
         try {
             URI uri = buildUri("/api/internal/asset-permission/grants");
             Map<String, Object> body = new LinkedHashMap<>();
@@ -383,6 +418,12 @@ public class PlatformPermissionClient {
             body.put("levelOverride", levelOverride);
             body.put("grantedBy", grantedBy);
             body.put("grantReason", grantReason);
+            if (extraDeptCodes != null) {
+                body.put("extraDeptCodes", extraDeptCodes);
+            }
+            if (mergeExtraDepts) {
+                body.put("mergeExtraDepts", true);
+            }
             ResponseEntity<Map> response = restTemplate.exchange(
                 uri,
                 HttpMethod.POST,
@@ -395,9 +436,97 @@ public class PlatformPermissionClient {
                 return Map.of();
             }
             return objectMapper.convertValue(responseBody, new TypeReference<Map<String, Object>>() {});
+        } catch (org.springframework.web.client.HttpClientErrorException.BadRequest ex) {
+            throw new IllegalArgumentException(ex.getResponseBodyAsString(), ex);
         } catch (Exception ex) {
             LOG.warn("Upsert platform grant failed type={} id={} grantee={}: {}", assetType, assetId, granteeId, ex.getMessage());
             throw new PlatformPermissionException("upsert platform grant failed", ex);
+        }
+    }
+
+    public Optional<Map<String, Object>> removeGrantExtraDept(
+        String assetType,
+        String assetId,
+        Long grantId,
+        String deptCode
+    ) {
+        try {
+            URI uri = UriComponentsBuilder.fromUri(buildUri("/api/internal/asset-permission/grants/" + grantId + "/depts"))
+                .pathSegment(deptCode)
+                .queryParam("assetType", assetType)
+                .queryParam("assetId", assetId)
+                .encode()
+                .build()
+                .toUri();
+            ResponseEntity<Map> response = restTemplate.exchange(
+                uri,
+                HttpMethod.DELETE,
+                new HttpEntity<>(buildHeaders()),
+                Map.class
+            );
+            clearAllPermissionCaches();
+            Map<?, ?> responseBody = response.getBody();
+            if (responseBody == null) {
+                return Optional.of(Map.of());
+            }
+            return Optional.of(objectMapper.convertValue(responseBody, new TypeReference<Map<String, Object>>() {}));
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound ex) {
+            return Optional.empty();
+        } catch (Exception ex) {
+            LOG.warn("Remove platform grant dept failed type={} id={} grantId={} dept={}: {}",
+                assetType, assetId, grantId, deptCode, ex.getMessage());
+            throw new PlatformPermissionException("remove platform grant dept failed", ex);
+        }
+    }
+
+    public ScreenScopeResult resolveScreenScope(
+        String username,
+        String roles,
+        String deptCode,
+        String screenId,
+        String creatorUsername,
+        boolean fallbackCanRead,
+        List<String> localExtraDeptCodes
+    ) {
+        try {
+            URI uri = buildUri("/api/internal/asset-permission/screen-scope");
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("username", username);
+            body.put("userRoles", parseRoles(roles));
+            body.put("userDeptCode", deptCode);
+            body.put("screenId", screenId);
+            body.put("creatorUsername", creatorUsername);
+            body.put("fallbackCanRead", fallbackCanRead);
+            body.put("localExtraDeptCodes", localExtraDeptCodes == null ? List.of() : localExtraDeptCodes);
+            ResponseEntity<Map> response = restTemplate.exchange(
+                uri,
+                HttpMethod.POST,
+                new HttpEntity<>(body, buildHeaders()),
+                Map.class
+            );
+            Map<?, ?> responseBody = response.getBody();
+            if (responseBody == null) {
+                return ScreenScopeResult.ERROR;
+            }
+            List<String> deptCodes = responseBody.get("deptCodes") instanceof List<?> list
+                ? list.stream().filter(java.util.Objects::nonNull).map(Object::toString).toList()
+                : List.of();
+            Map<String, String> deptLabels = responseBody.get("deptLabels") instanceof Map<?, ?> map
+                ? objectMapper.convertValue(map, new TypeReference<Map<String, String>>() {})
+                : Map.of();
+            return new ScreenScopeResult(
+                Boolean.TRUE.equals(responseBody.get("screenReadAllowed")),
+                Boolean.TRUE.equals(responseBody.get("authContextStale")),
+                stringVal(responseBody.get("scope")) != null ? stringVal(responseBody.get("scope")) : "NONE",
+                deptCodes,
+                deptLabels,
+                stringVal(responseBody.get("policyVersion")),
+                stringVal(responseBody.get("reason")),
+                false
+            );
+        } catch (Exception ex) {
+            LOG.warn("Resolve screen scope failed screenId={} user={}: {}", screenId, username, ex.getMessage());
+            return ScreenScopeResult.ERROR;
         }
     }
 
@@ -586,6 +715,21 @@ public class PlatformPermissionClient {
         public boolean isError() {
             return "ERROR".equals(scope);
         }
+    }
+
+    public record ScreenScopeResult(
+        boolean screenReadAllowed,
+        boolean authContextStale,
+        String scope,
+        List<String> deptCodes,
+        Map<String, String> deptLabels,
+        String policyVersion,
+        String reason,
+        boolean error
+    ) {
+        public static final ScreenScopeResult ERROR = new ScreenScopeResult(
+            false, false, "NONE", List.of(), Map.of(), "", "client_error", true
+        );
     }
 
     public static class PlatformPermissionException extends RuntimeException {

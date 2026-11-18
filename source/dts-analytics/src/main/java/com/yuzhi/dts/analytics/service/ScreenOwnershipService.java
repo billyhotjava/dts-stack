@@ -1,17 +1,25 @@
 package com.yuzhi.dts.analytics.service;
 
+import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenAccess;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenAccessRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -33,6 +41,12 @@ public class ScreenOwnershipService {
     private static final Logger LOG = LoggerFactory.getLogger(ScreenOwnershipService.class);
     private static final String SCREEN_ASSET_TYPE = "SCREEN";
     private static final String GRANT_REASON_PREFIX = "analytics_screen_permission:";
+    private static final Set<String> INSTITUTE_SCOPE_ROLES = Set.of(
+        "ROLE_ADMIN",
+        "ROLE_OP_ADMIN",
+        "ROLE_INST_LEADER",
+        "ROLE_INST_DATA_OWNER"
+    );
 
     private final AnalyticsScreenAccessRepository accessRepository;
     private final AnalyticsUserRepository userRepository;
@@ -171,19 +185,47 @@ public class ScreenOwnershipService {
     @Transactional
     public AnalyticsScreenAccess createGrant(Long screenId, String granteeType, String granteeId,
                                               String permission, Long grantedBy, boolean levelOverride) {
+        return createGrant(screenId, granteeType, granteeId, permission, grantedBy, levelOverride, null, false);
+    }
+
+    @Transactional
+    public AnalyticsScreenAccess createGrant(
+        Long screenId,
+        String granteeType,
+        String granteeId,
+        String permission,
+        Long grantedBy,
+        boolean levelOverride,
+        List<String> extraDeptCodes,
+        boolean mergeExtraDepts
+    ) {
+        List<String> sanitizedExtraDepts = sanitizeExtraDeptCodes(extraDeptCodes);
         if (platformEnabled()) {
             try {
                 String analyticsPermission = normalizeAnalyticsPermission(permission);
-                Map<String, Object> row = platformClient.upsertGrant(
-                    SCREEN_ASSET_TYPE,
-                    String.valueOf(screenId),
-                    normalizeGranteeType(granteeType),
-                    granteeId,
-                    toPlatformPermission(analyticsPermission),
-                    levelOverride && "VIEWER".equals(analyticsPermission),
-                    grantedBy == null ? null : String.valueOf(grantedBy),
-                    GRANT_REASON_PREFIX + analyticsPermission
-                );
+                Map<String, Object> row = (sanitizedExtraDepts == null && !mergeExtraDepts)
+                    ? platformClient.upsertGrant(
+                        SCREEN_ASSET_TYPE,
+                        String.valueOf(screenId),
+                        normalizeGranteeType(granteeType),
+                        granteeId,
+                        toPlatformPermission(analyticsPermission),
+                        levelOverride && "VIEWER".equals(analyticsPermission),
+                        grantedBy == null ? null : String.valueOf(grantedBy),
+                        GRANT_REASON_PREFIX + analyticsPermission
+                    )
+                    : platformClient.upsertGrant(
+                        SCREEN_ASSET_TYPE,
+                        String.valueOf(screenId),
+                        normalizeGranteeType(granteeType),
+                        granteeId,
+                        toPlatformPermission(analyticsPermission),
+                        levelOverride && "VIEWER".equals(analyticsPermission),
+                        grantedBy == null ? null : String.valueOf(grantedBy),
+                        GRANT_REASON_PREFIX + analyticsPermission,
+                        sanitizedExtraDepts,
+                        mergeExtraDepts
+                    );
                 return platformGrantToAccess(screenId, row, granteeType, granteeId, analyticsPermission, grantedBy);
             } catch (PlatformPermissionClient.PlatformPermissionException ex) {
                 if (!localWriteEnabled) {
@@ -193,27 +235,164 @@ public class ScreenOwnershipService {
                     screenId, granteeType, granteeId);
             }
         }
-        return createLocalGrant(screenId, granteeType, granteeId, permission, grantedBy, levelOverride);
+        return createLocalGrant(screenId, granteeType, granteeId, permission, grantedBy, levelOverride, sanitizedExtraDepts, mergeExtraDepts);
     }
 
-    private AnalyticsScreenAccess createLocalGrant(Long screenId, String granteeType, String granteeId,
-                                                   String permission, Long grantedBy, boolean levelOverride) {
+    private AnalyticsScreenAccess createLocalGrant(
+        Long screenId,
+        String granteeType,
+        String granteeId,
+        String permission,
+        Long grantedBy,
+        boolean levelOverride,
+        List<String> extraDeptCodes,
+        boolean mergeExtraDepts
+    ) {
         String analyticsPermission = normalizeAnalyticsPermission(permission);
         String normalizedGranteeType = normalizeGranteeType(granteeType);
         Optional<AnalyticsScreenAccess> existing =
                 accessRepository.findByScreenIdAndGranteeTypeAndGranteeId(screenId, normalizedGranteeType, granteeId);
 
         AnalyticsScreenAccess record = existing.orElseGet(AnalyticsScreenAccess::new);
+        String effectivePermission = analyticsPermission;
+        if (mergeExtraDepts && existing.isPresent() && record.getPermission() != null) {
+            if (localPermissionRank(record.getPermission()) > localPermissionRank(analyticsPermission)) {
+                effectivePermission = record.getPermission();
+            }
+        }
         record.setScreenId(screenId);
         record.setGranteeType(normalizedGranteeType);
         record.setGranteeId(granteeId);
-        record.setPermission(analyticsPermission);
+        record.setPermission(effectivePermission);
         record.setGrantedBy(grantedBy);
-        record.setLevelOverride(levelOverride && "VIEWER".equals(analyticsPermission));
+        record.setLevelOverride(
+            (levelOverride || (mergeExtraDepts && record.isLevelOverride())) && "VIEWER".equals(effectivePermission)
+        );
+        if (mergeExtraDepts) {
+            LinkedHashSet<String> merged = new LinkedHashSet<>(record.getExtraDeptCodesList());
+            if (extraDeptCodes != null) {
+                merged.addAll(extraDeptCodes);
+            }
+            record.setExtraDeptCodesList(merged);
+        } else if (extraDeptCodes != null) {
+            record.setExtraDeptCodesList(extraDeptCodes);
+        }
         if (record.getGrantedAt() == null) {
             record.setGrantedAt(Instant.now());
         }
         return accessRepository.save(record);
+    }
+
+    @Transactional
+    public Optional<AnalyticsScreenAccess> removeGrantExtraDeptForScreen(Long grantId, Long screenId, String deptCode) {
+        String normalizedDept = stringVal(deptCode);
+        if (grantId == null || screenId == null || normalizedDept == null) {
+            return Optional.empty();
+        }
+        if (platformEnabled()) {
+            try {
+                Optional<Map<String, Object>> updated = platformClient.removeGrantExtraDept(
+                    SCREEN_ASSET_TYPE,
+                    String.valueOf(screenId),
+                    grantId,
+                    normalizedDept
+                );
+                if (updated.isPresent()) {
+                    Map<String, Object> row = updated.orElseThrow();
+                    return Optional.of(platformGrantToAccess(
+                        screenId,
+                        row,
+                        stringVal(row.get("granteeType")) != null ? stringVal(row.get("granteeType")) : "USER",
+                        stringVal(row.get("granteeId")),
+                        "VIEWER",
+                        longVal(row.get("grantedBy"))
+                    ));
+                }
+                if (!localFallbackEnabled) {
+                    return Optional.empty();
+                }
+            } catch (PlatformPermissionClient.PlatformPermissionException ex) {
+                if (!localWriteEnabled) {
+                    throw new IllegalStateException("platform permission service unavailable", ex);
+                }
+                LOG.warn("event=analytics_permission_fallback action=remove_grant_dept screenId={} grantId={} dept={}",
+                    screenId, grantId, normalizedDept);
+            }
+        }
+        return accessRepository.findById(grantId)
+            .filter(a -> Objects.equals(screenId, a.getScreenId()))
+            .map(a -> {
+                List<String> remaining = a.getExtraDeptCodesList().stream()
+                    .filter(code -> !normalizedDept.equalsIgnoreCase(code))
+                    .toList();
+                a.setExtraDeptCodesList(remaining);
+                return accessRepository.save(a);
+            });
+    }
+
+    public ScreenDataScope resolveScreenDataScope(
+        AnalyticsScreen screen,
+        AnalyticsUser viewer,
+        PlatformContext context,
+        boolean fallbackCanRead
+    ) {
+        if (screen == null || viewer == null || !viewer.isActive()) {
+            return ScreenDataScope.denied("auth_required");
+        }
+        String viewerUsername = firstNonBlank(viewer.getPlatformUsername(), viewer.getEmail(), viewer.getId());
+        List<String> roles = context == null ? List.of() : context.rolesList();
+        String deptCode = context == null ? null : stringVal(context.dept());
+
+        if (viewer.isSuperuser()) {
+            return new ScreenDataScope(
+                true,
+                false,
+                "ALL",
+                List.of(),
+                Map.of(),
+                sha256Short("ALL|superuser|" + viewer.getId() + "|" + screen.getId()),
+                "superuser"
+            );
+        }
+
+        String creatorUsername = null;
+        if (screen.getCreatorId() != null && userRepository != null) {
+            creatorUsername = userRepository.findById(screen.getCreatorId())
+                .map(u -> firstNonBlank(u.getPlatformUsername(), u.getEmail(), u.getId()))
+                .orElse(null);
+        }
+
+        List<String> localExtraDepts = localFallbackEnabled
+            ? collectLocalExtraDepts(screen.getId(), viewerUsername, roles)
+            : List.of();
+
+        if (platformEnabled()) {
+            PlatformPermissionClient.ScreenScopeResult remote = platformClient.resolveScreenScope(
+                viewerUsername,
+                context == null ? "" : (context.roles() == null ? "" : context.roles()),
+                deptCode,
+                String.valueOf(screen.getId()),
+                creatorUsername,
+                fallbackCanRead,
+                localExtraDepts
+            );
+            if (!remote.error()) {
+                return new ScreenDataScope(
+                    remote.screenReadAllowed(),
+                    remote.authContextStale(),
+                    remote.scope(),
+                    remote.deptCodes() == null ? List.of() : List.copyOf(remote.deptCodes()),
+                    remote.deptLabels() == null ? Map.of() : Map.copyOf(remote.deptLabels()),
+                    remote.policyVersion() == null ? "" : remote.policyVersion(),
+                    remote.reason()
+                );
+            }
+            if (!localFallbackEnabled) {
+                return ScreenDataScope.denied("scope_provider_unavailable");
+            }
+        }
+
+        return resolveLocalScreenDataScope(screen, viewer, viewerUsername, roles, deptCode, fallbackCanRead, localExtraDepts);
     }
 
     /**
@@ -284,6 +463,7 @@ public class ScreenOwnershipService {
         map.put("granteeId", stringVal(row.get("granteeId")));
         map.put("permission", fromPlatformPermission(stringVal(row.get("permission")), stringVal(row.get("grantReason"))));
         map.put("levelOverride", booleanVal(row.get("levelOverride")));
+        map.put("extraDeptCodes", stringListVal(row.get("extraDeptCodes")));
         map.put("grantedBy", stringVal(row.get("grantedBy")));
         map.put("grantedAt", row.get("grantedAt"));
         map.put("grantSource", "platform");
@@ -310,6 +490,7 @@ public class ScreenOwnershipService {
             access.setPermission(fallbackPermission);
         }
         access.setLevelOverride(booleanVal(row.get("levelOverride")) && "VIEWER".equals(access.getPermission()));
+        access.setExtraDeptCodesList(stringListVal(row.get("extraDeptCodes")));
         access.setGrantedBy(fallbackGrantedBy);
         Instant grantedAt = instantVal(row.get("grantedAt"));
         access.setGrantedAt(grantedAt != null ? grantedAt : Instant.now());
@@ -408,6 +589,7 @@ public class ScreenOwnershipService {
         map.put("granteeId", a.getGranteeId());
         map.put("permission", a.getPermission());
         map.put("levelOverride", a.isLevelOverride());
+        map.put("extraDeptCodes", a.getExtraDeptCodesList());
         map.put("grantedBy", a.getGrantedBy());
         map.put("grantedAt", a.getGrantedAt());
         map.put("grantSource", "local");
@@ -536,6 +718,232 @@ public class ScreenOwnershipService {
     private void putIfMissing(Map<String, Object> map, String key, Object value) {
         if (stringVal(map.get(key)) == null) {
             putIfPresent(map, key, value);
+        }
+    }
+
+    private List<String> stringListVal(Object value) {
+        if (value instanceof List<?> list) {
+            Set<String> out = new LinkedHashSet<>();
+            for (Object item : list) {
+                String text = stringVal(item);
+                if (text != null) {
+                    out.add(text);
+                }
+            }
+            return List.copyOf(out);
+        }
+        String csv = stringVal(value);
+        if (csv == null) {
+            return List.of();
+        }
+        Set<String> out = new LinkedHashSet<>();
+        for (String part : csv.split(",")) {
+            String text = stringVal(part);
+            if (text != null) {
+                out.add(text);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private List<String> sanitizeExtraDeptCodes(List<String> raw) {
+        if (raw == null) {
+            return null;
+        }
+        Set<String> out = new LinkedHashSet<>();
+        for (String code : raw) {
+            String text = stringVal(code);
+            if (text == null) {
+                continue;
+            }
+            if (text.length() > 64 || text.contains(",") || text.contains(";") || text.contains("'") || text.contains("\"")) {
+                throw new IllegalArgumentException("invalid department code: " + text);
+            }
+            out.add(text);
+        }
+        return List.copyOf(out);
+    }
+
+    private int localPermissionRank(String permission) {
+        return switch (normalizeToken(permission)) {
+            case "OWNER" -> 3;
+            case "MANAGER", "MANAGE", "EDIT" -> 2;
+            case "VIEWER", "VIEW", "READ" -> 1;
+            default -> 0;
+        };
+    }
+
+    private List<String> collectLocalExtraDepts(Long screenId, String username, List<String> roles) {
+        if (accessRepository == null || screenId == null) {
+            return List.of();
+        }
+        Set<String> expandedRoles = expandRoleVariants(roles);
+        Set<String> depts = new LinkedHashSet<>();
+        for (AnalyticsScreenAccess row : accessRepository.findByScreenId(screenId)) {
+            String type = normalizeToken(row.getGranteeType());
+            String grantee = stringVal(row.getGranteeId());
+            if (grantee == null) {
+                continue;
+            }
+            boolean matched = ("USER".equals(type) && username != null && grantee.equalsIgnoreCase(username))
+                || ("ROLE".equals(type) && expandedRoles.contains(grantee.toUpperCase(Locale.ROOT)));
+            if (matched) {
+                depts.addAll(row.getExtraDeptCodesList());
+            }
+        }
+        return List.copyOf(depts);
+    }
+
+    private ScreenDataScope resolveLocalScreenDataScope(
+        AnalyticsScreen screen,
+        AnalyticsUser viewer,
+        String viewerUsername,
+        List<String> roles,
+        String deptCode,
+        boolean fallbackCanRead,
+        List<String> localExtraDepts
+    ) {
+        boolean isCreator = screen.getCreatorId() != null && Objects.equals(screen.getCreatorId(), viewer.getId());
+        if (!fallbackCanRead && !isCreator) {
+            return ScreenDataScope.denied("screen_access_denied");
+        }
+        Set<String> normalizedRoles = expandRoleVariants(roles);
+        for (String instRole : INSTITUTE_SCOPE_ROLES) {
+            if (normalizedRoles.contains(instRole)) {
+                return new ScreenDataScope(
+                    true,
+                    false,
+                    "ALL",
+                    List.of(),
+                    Map.of(),
+                    sha256Short("ALL|" + viewerUsername + "|" + screen.getId()),
+                    "institute_privilege"
+                );
+            }
+        }
+        // In local/test mode without X-DTS-Roles or X-DTS-Dept-Code headers, screen creators keep full local preview
+        if ((roles == null || roles.isEmpty()) && deptCode == null && isCreator) {
+            return new ScreenDataScope(
+                true,
+                false,
+                "ALL",
+                List.of(),
+                Map.of(),
+                sha256Short("ALL|local_creator|" + viewer.getId() + "|" + screen.getId()),
+                "local_creator"
+            );
+        }
+        LinkedHashSet<String> deptCodes = new LinkedHashSet<>();
+        if (deptCode != null) {
+            deptCodes.add(deptCode);
+        }
+        if (localExtraDepts != null) {
+            deptCodes.addAll(localExtraDepts);
+        }
+        if (deptCodes.isEmpty()) {
+            return new ScreenDataScope(
+                true,
+                false,
+                "NONE",
+                List.of(),
+                Map.of(),
+                sha256Short("NONE|" + viewerUsername + "|" + screen.getId()),
+                "missing_department_scope"
+            );
+        }
+        List<String> finalCodes = List.copyOf(deptCodes);
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (String c : finalCodes) {
+            labels.put(c, c);
+        }
+        return new ScreenDataScope(
+            true,
+            false,
+            "DEPTS",
+            finalCodes,
+            Map.copyOf(labels),
+            sha256Short("DEPTS|" + viewerUsername + "|" + screen.getId() + "|" + String.join(",", finalCodes)),
+            "department_scoped"
+        );
+    }
+
+    private static Set<String> expandRoleVariants(List<String> roles) {
+        if (roles == null || roles.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> out = new LinkedHashSet<>();
+        for (String raw : roles) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String upper = raw.trim().replace('-', '_').replace(' ', '_').toUpperCase(Locale.ROOT);
+            out.add(upper);
+            if (upper.startsWith("ROLE_") && upper.length() > 5) {
+                out.add(upper.substring(5));
+            } else {
+                out.add("ROLE_" + upper);
+            }
+        }
+        return out;
+    }
+
+    private static String sha256Short(String input) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest).substring(0, 32);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
+    }
+
+    public record ScreenDataScope(
+        boolean screenReadAllowed,
+        boolean authContextStale,
+        String scope,
+        List<String> deptCodes,
+        Map<String, String> deptLabels,
+        String policyVersion,
+        String reason
+    ) {
+        public static ScreenDataScope denied(String reason) {
+            return new ScreenDataScope(false, false, "NONE", List.of(), Map.of(), "", reason);
+        }
+
+        public Set<String> matchingTokensForColumn(boolean strictCodeOnly) {
+            if (deptCodes == null || deptCodes.isEmpty()) {
+                return Set.of();
+            }
+            LinkedHashSet<String> tokens = new LinkedHashSet<>(deptCodes);
+            if (!strictCodeOnly && deptLabels != null) {
+                for (String code : deptCodes) {
+                    String label = deptLabels.get(code);
+                    if (label != null && !label.isBlank()) {
+                        tokens.add(label.trim());
+                    }
+                }
+            }
+            return java.util.Collections.unmodifiableSet(tokens);
+        }
+
+        public List<String> narrowToRequestedDept(String requestedDept, boolean strictCodeOnly) {
+            if (requestedDept == null || requestedDept.isBlank()) {
+                return List.copyOf(matchingTokensForColumn(strictCodeOnly));
+            }
+            String req = requestedDept.trim();
+            for (String code : deptCodes) {
+                String label = deptLabels == null ? null : deptLabels.get(code);
+                boolean matched = code.equalsIgnoreCase(req)
+                    || (!strictCodeOnly && label != null && label.trim().equalsIgnoreCase(req));
+                if (matched) {
+                    LinkedHashSet<String> narrowed = new LinkedHashSet<>();
+                    narrowed.add(code);
+                    if (!strictCodeOnly && label != null && !label.isBlank()) {
+                        narrowed.add(label.trim());
+                    }
+                    return List.copyOf(narrowed);
+                }
+            }
+            return List.of();
         }
     }
 }

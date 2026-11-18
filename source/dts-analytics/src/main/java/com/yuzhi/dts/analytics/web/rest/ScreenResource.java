@@ -77,6 +77,14 @@ public class ScreenResource {
 
     private static final Logger LOG = LoggerFactory.getLogger(ScreenResource.class);
     private static final String SCREEN_VERSION_STATUS_PUBLISHED = "PUBLISHED";
+    private static final Set<String> INSTITUTE_GRANT_ROLES = Set.of(
+            "ROLE_ADMIN",
+            "ROLE_OP_ADMIN",
+            "ROLE_INST_DATA_OWNER",
+            "ROLE_INST_LEADER");
+    private static final Set<String> DEPT_SHARE_ROLES = Set.of(
+            "ROLE_DEPT_DATA_OWNER",
+            "ROLE_DEPT_LEADER");
 
     private final AnalyticsSessionService sessionService;
     private final AnalyticsScreenRepository screenRepository;
@@ -194,6 +202,13 @@ public class ScreenResource {
                         return null;
                     }
                     ObjectNode item = toListResponse(screen, currentPublished, permissions);
+                    GrantCapabilities grantCaps = resolveGrantCapabilities(
+                            screen,
+                            currentPublished != null,
+                            user.orElseThrow(),
+                            context,
+                            permissions);
+                    appendGrantCapabilities(item, grantCaps);
                     appendCreator(item, screen, creatorsById.get(screen.getCreatorId()));
                     return item;
                 })
@@ -275,16 +290,26 @@ public class ScreenResource {
 
         AnalyticsScreenVersion publishedVersion =
                 screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
+        GrantCapabilities grantCaps = resolveGrantCapabilities(
+                screen,
+                publishedVersion != null,
+                user.orElseThrow(),
+                context,
+                permissions);
         if (usePublished) {
             if (publishedVersion != null) {
-                return ResponseEntity.ok(toDetailResponse(screen, publishedVersion, publishedVersion, "published", permissions));
+                ObjectNode detail = toDetailResponse(screen, publishedVersion, publishedVersion, "published", permissions);
+                appendGrantCapabilities(detail, grantCaps);
+                return ResponseEntity.ok(detail);
             }
             if (!fallbackDraft) {
                 return ResponseEntity.status(409).contentType(MediaType.TEXT_PLAIN).body("No published version");
             }
         }
 
-        return ResponseEntity.ok(toDetailResponse(screen, null, publishedVersion, "draft", permissions));
+        ObjectNode detail = toDetailResponse(screen, null, publishedVersion, "draft", permissions);
+        appendGrantCapabilities(detail, grantCaps);
+        return ResponseEntity.ok(detail);
     }
 
     @GetMapping(path = "/{id}/versions", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -1474,7 +1499,9 @@ public class ScreenResource {
 
         PlatformContext context = PlatformContext.from(request);
         ScreenPermissionService.PermissionSnapshot perms = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
-        if (!perms.isOwner()) return forbidden();
+        boolean hasPublished = screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).isPresent();
+        GrantCapabilities capabilities = resolveGrantCapabilities(screen, hasPublished, user.orElseThrow(), context, perms);
+        if (!capabilities.canManageGrants()) return forbidden();
 
         // H3：把异常按类型映射到合适的状态码，避免 raw message 泄露内部信息。
         try {
@@ -1487,6 +1514,63 @@ public class ScreenResource {
             LOG.error("Unexpected error listing grants screenId={}", screen.getId(), ex);
             return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
         }
+    }
+
+    @GetMapping(path = "/{id}/grant-capabilities", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> getGrantCapabilities(@PathVariable("id") long id, HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) return unauthorized();
+
+        AnalyticsScreen screen = screenRepository.findById(id).orElse(null);
+        if (screen == null || screen.isArchived()) return ResponseEntity.notFound().build();
+
+        PlatformContext context = PlatformContext.from(request);
+        ScreenPermissionService.PermissionSnapshot perms = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
+        boolean hasPublished = screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).isPresent();
+        GrantCapabilities capabilities = resolveGrantCapabilities(screen, hasPublished, user.orElseThrow(), context, perms);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("screenId", screen.getId());
+        payload.put("published", hasPublished);
+        payload.put("canManageGrants", capabilities.canManageGrants());
+        payload.put("canManageScreenAcl", capabilities.canManageScreenAcl());
+        payload.put("canEditClassification", capabilities.canEditClassification());
+        payload.put("grantScopeMode", capabilities.grantScopeMode());
+        payload.put("allowedDeptCodes", capabilities.allowedDeptCodes());
+        payload.put("operatorDeptCode", capabilities.operatorDeptCode() == null ? "" : capabilities.operatorDeptCode());
+        return ResponseEntity.ok(payload);
+    }
+
+    @GetMapping(path = "/{id}/viewer-scope", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> getViewerScope(@PathVariable("id") long id, HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) return unauthorized();
+
+        AnalyticsScreen screen = screenRepository.findById(id).orElse(null);
+        if (screen == null || screen.isArchived()) return ResponseEntity.notFound().build();
+
+        PlatformContext context = PlatformContext.from(request);
+        ScreenPermissionService.PermissionSnapshot perms = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
+        if (!perms.canRead()) {
+            return forbidden();
+        }
+        ScreenOwnershipService.ScreenDataScope scope =
+                screenOwnershipService.resolveScreenDataScope(screen, user.orElseThrow(), context, perms.canRead());
+        if (scope.authContextStale()) {
+            return ResponseEntity.status(401).body(Map.of(
+                    "code", "SEC_AUTH_CONTEXT_STALE",
+                    "error", "登录态部门或角色已变更，请重新登录"));
+        }
+        if (!scope.screenReadAllowed()) {
+            return forbidden();
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("screenId", screen.getId());
+        payload.put("scope", scope.scope());
+        payload.put("deptCodes", scope.deptCodes());
+        payload.put("deptLabels", scope.deptLabels());
+        payload.put("policyVersion", scope.policyVersion());
+        return ResponseEntity.ok(payload);
     }
 
     @PutMapping(path = "/{id}/grants", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -1502,18 +1586,19 @@ public class ScreenResource {
 
         PlatformContext context = PlatformContext.from(request);
         ScreenPermissionService.PermissionSnapshot perms = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
-        if (!perms.isOwner()) return forbidden();
+        boolean hasPublished = screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).isPresent();
+        GrantCapabilities capabilities = resolveGrantCapabilities(screen, hasPublished, user.orElseThrow(), context, perms);
+        if (!capabilities.canManageGrants()) return forbidden();
 
-        // Parse body: {
-        //   granteeType: "USER"|"ROLE",
-        //   granteeId: "...",
-        //   permission: "VIEWER"|"MANAGER"|"READ"|"EDIT",
-        //   levelOverride: boolean (optional, only meaningful for VIEWER)
-        // }
         String granteeType = body != null ? trimToNull(body.path("granteeType").asText(null)) : null;
         String granteeId = body != null ? trimToNull(body.path("granteeId").asText(null)) : null;
         String permission = body != null ? trimToNull(body.path("permission").asText(null)) : null;
         boolean levelOverride = body != null && body.path("levelOverride").asBoolean(false);
+        boolean hasExtraDeptsField = body != null && body.has("extraDeptCodes") && !body.get("extraDeptCodes").isNull();
+        List<String> extraDeptCodes = hasExtraDeptsField ? parseExtraDeptCodes(body.get("extraDeptCodes")) : null;
+        boolean mergeExtraDepts = body != null && body.has("mergeExtraDepts")
+                ? body.path("mergeExtraDepts").asBoolean(false)
+                : (extraDeptCodes != null && !extraDeptCodes.isEmpty());
 
         if (granteeType == null || granteeId == null || permission == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "granteeType, granteeId, and permission are required"));
@@ -1537,23 +1622,38 @@ public class ScreenResource {
         if (isSelfGrantTarget(user.orElseThrow(), granteeType, granteeId)) {
             return ResponseEntity.badRequest().body(Map.of("error", "cannot modify your own screen permission"));
         }
-        // 仅 VIEWER 类 grant 才能携带 level_override；MANAGER 本就豁免密级。
-        // service 层也会兜底强制（双重保险）；这里直接拒绝以给前端清晰错误信息。
         if (levelOverride && !"VIEWER".equals(resolvedPermission)) {
             return ResponseEntity.badRequest().body(Map.of("error", "levelOverride is only allowed on VIEWER grants"));
         }
-        // H2：MANAGER 不再传递。授 MANAGER 仅大屏真 owner 或 superuser 可以做，
-        // 与 dts-platform 端 DashboardAccessGuard.canGrant 的策略 1 对齐——避免
-        // 被授权的 MANAGER 互相提权造帝国。VIEWER 仍然允许任何 MANAGER/owner 授予。
+        if (levelOverride && !perms.isOwner() && !"ALL_DEPTS".equals(capabilities.grantScopeMode())) {
+            return ResponseEntity.status(403).body(Map.of("error", "levelOverride requires screen owner or institute admin"));
+        }
         if ("MANAGER".equals(resolvedPermission) && !isManagerGrantAllowed(screen, user.orElseThrow())) {
             return ResponseEntity
                 .status(403)
                 .body(Map.of("error", "only screen owner or superuser may grant MANAGER permission"));
         }
+
+        ResponseEntity<?> deptPolicyError = validateExtraDeptGrantPolicy(
+                capabilities,
+                perms,
+                resolvedPermission,
+                extraDeptCodes);
+        if (deptPolicyError != null) {
+            return deptPolicyError;
+        }
+
         try {
             Long grantedById = user.orElseThrow().getId();
             AnalyticsScreenAccess grant = screenOwnershipService.createGrant(
-                screen.getId(), granteeType.toUpperCase(), granteeId, resolvedPermission, grantedById, levelOverride);
+                screen.getId(),
+                granteeType.toUpperCase(),
+                granteeId,
+                resolvedPermission,
+                grantedById,
+                levelOverride,
+                extraDeptCodes,
+                mergeExtraDepts);
             java.util.LinkedHashMap<String, Object> grantMap = new java.util.LinkedHashMap<>();
             grantMap.put("id", grant.getId());
             grantMap.put("screenId", grant.getScreenId());
@@ -1561,19 +1661,127 @@ public class ScreenResource {
             grantMap.put("granteeId", grant.getGranteeId());
             grantMap.put("permission", grant.getPermission());
             grantMap.put("levelOverride", grant.isLevelOverride());
+            grantMap.put("extraDeptCodes", grant.getExtraDeptCodesList());
             grantMap.put("grantedBy", grant.getGrantedBy() != null ? grant.getGrantedBy() : "");
             grantMap.put("grantedAt", grant.getGrantedAt() != null ? grant.getGrantedAt().toString() : "");
             screenAuditService.log(screen.getId(), user.orElseThrow().getId(), "grant.add", null,
                 objectMapper.valueToTree(grantMap), requestIdFrom(request));
             return ResponseEntity.ok(grantMap);
         } catch (IllegalArgumentException ex) {
-            // H3：业务校验类异常应当 400 而不是 503，且不暴露内部细节。
             return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
         } catch (DataAccessException ex) {
             LOG.warn("DB error creating grant screenId={}: {}", screen.getId(), ex.getMessage());
             return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
         } catch (Exception ex) {
             LOG.error("Unexpected error creating grant screenId={}", screen.getId(), ex);
+            return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
+        }
+    }
+
+    @PostMapping(path = "/batch-grants", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> batchAddGrants(
+            @RequestBody(required = false) JsonNode body,
+            HttpServletRequest request) {
+        Optional<AnalyticsUser> userOpt = MetabaseAuth.currentUser(sessionService, request);
+        if (userOpt.isEmpty()) return unauthorized();
+        AnalyticsUser caller = userOpt.orElseThrow();
+
+        if (body == null || !body.isObject()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "request body is required"));
+        }
+
+        List<Long> screenIds = parseScreenIds(body.get("screenIds"));
+        List<BatchGrantTarget> targets = parseBatchGrantTargets(body.get("targets"));
+        List<String> extraDeptCodes = body.has("extraDeptCodes") && !body.get("extraDeptCodes").isNull()
+                ? parseExtraDeptCodes(body.get("extraDeptCodes"))
+                : List.of();
+        String rawPerm = trimToNull(body.path("permission").asText("VIEWER"));
+        String resolvedPermission = "READ".equalsIgnoreCase(rawPerm) ? "VIEWER" : (rawPerm == null ? "VIEWER" : rawPerm.toUpperCase());
+        if (!"VIEWER".equals(resolvedPermission)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "batch grants only support VIEWER permission"));
+        }
+        if (screenIds.isEmpty() || screenIds.size() > 100) {
+            return ResponseEntity.badRequest().body(Map.of("error", "screenIds must contain 1..100 screen IDs"));
+        }
+        if (targets.isEmpty() || targets.size() > 200) {
+            return ResponseEntity.badRequest().body(Map.of("error", "targets must contain 1..200 grantees"));
+        }
+
+        PlatformContext context = PlatformContext.from(request);
+        Map<Long, AnalyticsScreen> screensById = new LinkedHashMap<>();
+        screenRepository.findAllById(screenIds).forEach(s -> {
+            if (s != null && !s.isArchived()) {
+                screensById.put(s.getId(), s);
+            }
+        });
+        Set<Long> publishedScreenIds = new HashSet<>();
+        screenVersionRepository.findAllByScreenIdInAndCurrentPublishedTrue(screenIds)
+                .forEach(v -> publishedScreenIds.add(v.getScreenId()));
+
+        for (Long sid : screenIds) {
+            AnalyticsScreen screen = screensById.get(sid);
+            if (screen == null) {
+                return ResponseEntity.status(404).body(Map.of("error", "screen not found: " + sid));
+            }
+            boolean hasPublished = publishedScreenIds.contains(sid);
+            ScreenPermissionService.PermissionSnapshot perms = screenPermissionService.snapshot(screen, caller, context);
+            GrantCapabilities caps = resolveGrantCapabilities(screen, hasPublished, caller, context, perms);
+            if (!caps.canManageGrants()) {
+                return ResponseEntity.status(403).body(Map.of("error", "no permission to manage grants on screen " + sid));
+            }
+            ResponseEntity<?> deptError = validateExtraDeptGrantPolicy(caps, perms, resolvedPermission, extraDeptCodes);
+            if (deptError != null) {
+                return deptError;
+            }
+        }
+
+        int appliedCount = 0;
+        int skippedCount = 0;
+        List<Map<String, Object>> results = new ArrayList<>();
+        try {
+            for (Long sid : screenIds) {
+                AnalyticsScreen screen = screensById.get(sid);
+                for (BatchGrantTarget target : targets) {
+                    if (isSelfGrantTarget(caller, target.granteeType(), target.granteeId())) {
+                        skippedCount++;
+                        continue;
+                    }
+                    AnalyticsScreenAccess saved = screenOwnershipService.createGrant(
+                            screen.getId(),
+                            target.granteeType(),
+                            target.granteeId(),
+                            resolvedPermission,
+                            caller.getId(),
+                            false,
+                            extraDeptCodes,
+                            true);
+                    appliedCount++;
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("screenId", screen.getId());
+                    item.put("grantId", saved.getId());
+                    item.put("granteeType", saved.getGranteeType());
+                    item.put("granteeId", saved.getGranteeId());
+                    item.put("permission", saved.getPermission());
+                    item.put("extraDeptCodes", saved.getExtraDeptCodesList());
+                    results.add(item);
+                    screenAuditService.log(
+                            screen.getId(),
+                            caller.getId(),
+                            "grant.batch_add",
+                            null,
+                            objectMapper.valueToTree(item),
+                            requestIdFrom(request));
+                }
+            }
+            return ResponseEntity.ok(Map.of(
+                    "appliedCount", appliedCount,
+                    "skippedCount", skippedCount,
+                    "screenCount", screenIds.size(),
+                    "results", results));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            LOG.error("Batch grant failed", ex);
             return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
         }
     }
@@ -1692,7 +1900,9 @@ public class ScreenResource {
 
         PlatformContext context = PlatformContext.from(request);
         ScreenPermissionService.PermissionSnapshot perms = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
-        if (!perms.isOwner()) return forbidden();
+        boolean hasPublished = screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).isPresent();
+        GrantCapabilities capabilities = resolveGrantCapabilities(screen, hasPublished, user.orElseThrow(), context, perms);
+        if (!capabilities.canManageScreenAcl()) return forbidden();
 
         try {
             boolean deleted = screenOwnershipService.revokeGrantForScreen(grantId, screen.getId());
@@ -1707,6 +1917,71 @@ public class ScreenResource {
             return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
         } catch (Exception ex) {
             LOG.error("Unexpected error revoking grant screenId={} grantId={}", screen.getId(), grantId, ex);
+            return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
+        }
+    }
+
+    @DeleteMapping(path = "/{id}/grants/{grantId}/depts/{deptCode}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> revokeGrantExtraDept(
+            @PathVariable("id") long id,
+            @PathVariable("grantId") long grantId,
+            @PathVariable("deptCode") String deptCode,
+            HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) return unauthorized();
+
+        AnalyticsScreen screen = screenRepository.findById(id).orElse(null);
+        if (screen == null || screen.isArchived()) return ResponseEntity.notFound().build();
+
+        String normalizedDept = trimToNull(deptCode);
+        if (normalizedDept == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "deptCode is required"));
+        }
+
+        PlatformContext context = PlatformContext.from(request);
+        ScreenPermissionService.PermissionSnapshot perms = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
+        boolean hasPublished = screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).isPresent();
+        GrantCapabilities capabilities = resolveGrantCapabilities(screen, hasPublished, user.orElseThrow(), context, perms);
+        if (!capabilities.canManageGrants()) return forbidden();
+
+        if ("SCREEN_ONLY".equals(capabilities.grantScopeMode())) {
+            return ResponseEntity.status(403).body(Map.of("error", "cross-department data grant requires institute or department leader/data-owner role"));
+        }
+        if ("SELF_DEPT".equals(capabilities.grantScopeMode())) {
+            String callerDept = capabilities.operatorDeptCode();
+            if (callerDept == null || !callerDept.equalsIgnoreCase(normalizedDept)) {
+                return ResponseEntity.status(403).body(Map.of("error", "department leader/data-owner may only revoke their own department data scope"));
+            }
+        }
+
+        try {
+            Optional<AnalyticsScreenAccess> updatedOpt =
+                    screenOwnershipService.removeGrantExtraDeptForScreen(grantId, screen.getId(), normalizedDept);
+            if (updatedOpt.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            AnalyticsScreenAccess updated = updatedOpt.orElseThrow();
+            Map<String, Object> grantMap = new LinkedHashMap<>();
+            grantMap.put("id", updated.getId());
+            grantMap.put("screenId", updated.getScreenId());
+            grantMap.put("granteeType", updated.getGranteeType());
+            grantMap.put("granteeId", updated.getGranteeId());
+            grantMap.put("permission", updated.getPermission());
+            grantMap.put("levelOverride", updated.isLevelOverride());
+            grantMap.put("extraDeptCodes", updated.getExtraDeptCodesList());
+            screenAuditService.log(
+                    screen.getId(),
+                    user.orElseThrow().getId(),
+                    "grant.dept.revoke",
+                    Map.of("grantId", grantId, "removedDeptCode", normalizedDept),
+                    objectMapper.valueToTree(grantMap),
+                    requestIdFrom(request));
+            return ResponseEntity.ok(grantMap);
+        } catch (DataAccessException ex) {
+            LOG.warn("DB error revoking grant dept screenId={} grantId={} dept={}: {}", screen.getId(), grantId, normalizedDept, ex.getMessage());
+            return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
+        } catch (Exception ex) {
+            LOG.error("Unexpected error revoking grant dept screenId={} grantId={}", screen.getId(), grantId, ex);
             return ResponseEntity.status(500).body(Map.of("error", "internal_error"));
         }
     }
@@ -3462,4 +3737,175 @@ public class ScreenResource {
         }
         return out;
     }
+
+    static GrantCapabilities resolveGrantCapabilities(
+            AnalyticsScreen screen,
+            boolean hasPublishedVersion,
+            AnalyticsUser caller,
+            PlatformContext context,
+            ScreenPermissionService.PermissionSnapshot perms) {
+        if (screen == null || caller == null || perms == null) {
+            return new GrantCapabilities(false, false, false, "NONE", List.of(), null);
+        }
+        String callerDept = context == null ? null : trimToNull(context.dept());
+        boolean isAllDeptsRole = caller.isSuperuser() || hasAnyRole(context, INSTITUTE_GRANT_ROLES);
+        if (isAllDeptsRole && (hasPublishedVersion || perms.isOwner())) {
+            return new GrantCapabilities(true, true, perms.isOwner(), "ALL_DEPTS", List.of("*"), callerDept);
+        }
+        boolean isSelfDeptRole = callerDept != null && hasAnyRole(context, DEPT_SHARE_ROLES);
+        if (isSelfDeptRole && ((hasPublishedVersion && perms.canRead()) || perms.isOwner())) {
+            return new GrantCapabilities(true, perms.isOwner(), perms.isOwner(), "SELF_DEPT", List.of(callerDept), callerDept);
+        }
+        if (perms.isOwner()) {
+            return new GrantCapabilities(true, true, true, "SCREEN_ONLY", List.of(), callerDept);
+        }
+        return new GrantCapabilities(false, false, false, "NONE", List.of(), callerDept);
+    }
+
+    private static void appendGrantCapabilities(ObjectNode node, GrantCapabilities caps) {
+        if (node == null || caps == null) {
+            return;
+        }
+        node.put("canManageGrants", caps.canManageGrants());
+        node.put("canManageScreenAcl", caps.canManageScreenAcl());
+        node.put("grantScopeMode", caps.grantScopeMode());
+        node.put("operatorDeptCode", caps.operatorDeptCode() == null ? "" : caps.operatorDeptCode());
+    }
+
+    private static boolean hasAnyRole(PlatformContext context, Set<String> targetRoles) {
+        if (context == null) {
+            return false;
+        }
+        for (String raw : context.rolesList()) {
+            String upper = raw.trim().replace('-', '_').replace(' ', '_').toUpperCase(java.util.Locale.ROOT);
+            String normalized = upper.startsWith("ROLE_") ? upper : "ROLE_" + upper;
+            if (targetRoles.contains(normalized)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static ResponseEntity<?> validateExtraDeptGrantPolicy(
+            GrantCapabilities capabilities,
+            ScreenPermissionService.PermissionSnapshot perms,
+            String resolvedPermission,
+            List<String> extraDeptCodes) {
+        boolean hasExtraDepts = extraDeptCodes != null && !extraDeptCodes.isEmpty();
+        if (hasExtraDepts && !"VIEWER".equals(resolvedPermission)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "extraDeptCodes is only supported on VIEWER grants"));
+        }
+        String mode = capabilities.grantScopeMode();
+        if ("ALL_DEPTS".equals(mode)) {
+            return null;
+        }
+        if ("SELF_DEPT".equals(mode)) {
+            String callerDept = capabilities.operatorDeptCode();
+            if (hasExtraDepts) {
+                for (String code : extraDeptCodes) {
+                    if (callerDept == null || !callerDept.equalsIgnoreCase(code)) {
+                        return ResponseEntity.status(403).body(
+                                Map.of("error", "department leader/data-owner may only grant their own department data scope"));
+                    }
+                }
+                return null;
+            }
+            if (!perms.isOwner()) {
+                return ResponseEntity.status(403).body(
+                        Map.of("error", "non-owner department leader/data-owner must include their own department scope when sharing"));
+            }
+            return null;
+        }
+        if ("SCREEN_ONLY".equals(mode)) {
+            if (hasExtraDepts) {
+                return ResponseEntity.status(403).body(
+                        Map.of("error", "cross-department data grant requires institute or department leader/data-owner role"));
+            }
+            return null;
+        }
+        return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+    }
+
+    private static List<String> parseExtraDeptCodes(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return List.of();
+        }
+        Set<String> codes = new LinkedHashSet<>();
+        if (node.isArray()) {
+            for (JsonNode item : node) {
+                String code = trimToNull(item == null ? null : item.asText(null));
+                if (code != null) {
+                    codes.add(code);
+                }
+            }
+        } else if (node.isTextual()) {
+            for (String part : node.asText().split(",")) {
+                String code = trimToNull(part);
+                if (code != null) {
+                    codes.add(code);
+                }
+            }
+        }
+        return List.copyOf(codes);
+    }
+
+    private static List<Long> parseScreenIds(JsonNode node) {
+        if (node == null || !node.isArray()) {
+            return List.of();
+        }
+        Set<Long> ids = new LinkedHashSet<>();
+        for (JsonNode item : node) {
+            if (item != null && item.canConvertToLong()) {
+                long v = item.asLong(0);
+                if (v > 0) {
+                    ids.add(v);
+                }
+            } else if (item != null && item.isTextual()) {
+                try {
+                    long v = Long.parseLong(item.asText().trim());
+                    if (v > 0) {
+                        ids.add(v);
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return List.copyOf(ids);
+    }
+
+    private static List<BatchGrantTarget> parseBatchGrantTargets(JsonNode node) {
+        if (node == null || !node.isArray()) {
+            return List.of();
+        }
+        List<BatchGrantTarget> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (JsonNode item : node) {
+            if (item == null || !item.isObject()) {
+                continue;
+            }
+            String type = trimToNull(item.path("granteeType").asText(null));
+            String id = trimToNull(item.path("granteeId").asText(null));
+            if (type == null || id == null) {
+                continue;
+            }
+            String normalizedType = type.toUpperCase(java.util.Locale.ROOT);
+            if (!Set.of("USER", "ROLE").contains(normalizedType)) {
+                continue;
+            }
+            if (seen.add(normalizedType + ":" + id.toLowerCase(java.util.Locale.ROOT))) {
+                out.add(new BatchGrantTarget(normalizedType, id));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    record GrantCapabilities(
+            boolean canManageGrants,
+            boolean canManageScreenAcl,
+            boolean canEditClassification,
+            String grantScopeMode,
+            List<String> allowedDeptCodes,
+            String operatorDeptCode) {}
+
+    private record BatchGrantTarget(String granteeType, String granteeId) {}
 }

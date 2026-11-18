@@ -163,6 +163,7 @@ export type CardDetail = CardListItem & {
 
 export type CardQueryResponse = {
 	status?: string;
+	database_id?: number;
 	row_count?: number;
 	running_time?: number;
 	error?: unknown;
@@ -639,6 +640,27 @@ export type VisibleTable = {
 	name?: string | null;
 };
 
+export type ScreenGrantScopeMode = "ALL_DEPTS" | "SELF_DEPT" | "SCREEN_ONLY" | "NONE" | string;
+
+export type ScreenGrantCapabilities = {
+	screenId: number | string;
+	published: boolean;
+	canManageGrants: boolean;
+	canManageScreenAcl: boolean;
+	canEditClassification: boolean;
+	grantScopeMode: ScreenGrantScopeMode;
+	allowedDeptCodes: string[];
+	operatorDeptCode?: string | null;
+};
+
+export type ScreenViewerScope = {
+	screenId?: number | string;
+	scope: "ALL" | "DEPTS" | "NONE" | string;
+	deptCodes: string[];
+	deptLabels: Record<string, string>;
+	policyVersion?: string;
+};
+
 export type PublicScreenDetail = ScreenDetail & {
 	public_uuid?: string | null;
 };
@@ -663,6 +685,10 @@ export type ScreenListItem = {
 	canManage?: boolean;
 	canDelete?: boolean;
 	isOwner?: boolean;
+	canManageGrants?: boolean;
+	canManageScreenAcl?: boolean;
+	grantScopeMode?: ScreenGrantScopeMode;
+	operatorDeptCode?: string | null;
 	// Sprint-24 F2：后端 toListResponse 已经回吐 classification，
 	// 列表卡片密级 Tag 直接消费。null 表示历史未设密级的大屏。
 	classification?: string | null;
@@ -734,6 +760,7 @@ export type ScreenDetail = ScreenListItem & {
 	components?: ScreenComponentData[];
 	globalVariables?: Array<{ key: string; label?: string; type?: string; defaultValue?: string; description?: string }>;
 	sourceMode?: "draft" | "published" | string;
+	viewerScope?: ScreenViewerScope;
 };
 
 export type ScreenWarmupSummary = {
@@ -1168,6 +1195,10 @@ export type ScreenAclEntry = {
 	 * 表示授予被分享人在自身密级低于大屏密级时仍可访问的权限。
 	 */
 	levelOverride?: boolean;
+	/**
+	 * Sprint-109 F5：在此大屏上额外授予查看的部门编码（精确匹配 deptCode）。
+	 */
+	extraDeptCodes?: string[];
 	creatorId?: number | string;
 	createdAt?: string;
 	updatedAt?: string;
@@ -2542,6 +2573,7 @@ export const analyticsApi = {
 			displayName?: string;
 			permission?: string;
 			levelOverride?: boolean;
+			extraDeptCodes?: string[];
 			grantedBy?: string;
 			grantedAt?: string;
 			createdDate?: string;
@@ -2561,14 +2593,45 @@ export const analyticsApi = {
 					? "MANAGE"
 					: "READ") as ScreenAclEntry["perm"],
 			levelOverride: g.levelOverride === true,
+			extraDeptCodes: Array.isArray(g.extraDeptCodes)
+				? g.extraDeptCodes.map((code) => String(code || "").trim()).filter(Boolean)
+				: [],
 			createdAt: g.createdDate || g.grantedAt,
 			updatedAt: g.lastModifiedDate,
 		}));
 	},
+	getScreenGrantCapabilities: (id: string | number) =>
+		fetchJson<ScreenGrantCapabilities>(`/bi/api/screens/${encodeURIComponent(String(id))}/grant-capabilities`),
+	getScreenViewerScope: (id: string | number) =>
+		fetchJson<ScreenViewerScope>(`/bi/api/screens/${encodeURIComponent(String(id))}/viewer-scope`),
 	addScreenGrant: (
 		id: string | number,
-		body: { granteeType: string; granteeId: string; permission: string; levelOverride?: boolean },
+		body: {
+			granteeType: string;
+			granteeId: string;
+			permission: string;
+			levelOverride?: boolean;
+			extraDeptCodes?: string[];
+			mergeExtraDepts?: boolean;
+		},
 	) => requestJson<Record<string, unknown>>(`/bi/api/screens/${encodeURIComponent(String(id))}/grants`, "PUT", body),
+	revokeScreenGrantDept: (screenId: string | number, grantId: string | number, deptCode: string) =>
+		requestJson<Record<string, unknown> | void>(
+			`/bi/api/screens/${encodeURIComponent(String(screenId))}/grants/${encodeURIComponent(String(grantId))}/depts/${encodeURIComponent(String(deptCode))}`,
+			"DELETE",
+		),
+	batchAddScreenGrants: (body: {
+		screenIds: Array<number | string>;
+		targets: Array<{ granteeType: "USER" | "ROLE"; granteeId: string }>;
+		permission?: string;
+		extraDeptCodes?: string[];
+	}) =>
+		sendJson<{
+			appliedCount: number;
+			skippedCount: number;
+			screenCount: number;
+			results: Array<Record<string, unknown>>;
+		}>("/bi/api/screens/batch-grants", body),
 	/**
 	 * 设置大屏人工密级下限。有效密级由所有展示数据的最高密级与人工下限共同派生，
 	 * 只能升高，不能降低。

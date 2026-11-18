@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+        Sprint109 F5: 在 analytics_screen_access 上补充 extra_dept_codes 列（本地回退表与 asset_grant 对齐）。
+        可空，对已有授权记录保持完全兼容。
+    -->
+    <changeSet id="0057-screen-access-extra-dept-codes" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="analytics_screen_access"/>
+                <not>
+                    <columnExists tableName="analytics_screen_access" columnName="extra_dept_codes"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="analytics_screen_access">
+            <column name="extra_dept_codes" type="varchar(2048)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="analytics_screen_access" columnName="extra_dept_codes"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

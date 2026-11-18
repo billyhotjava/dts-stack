@@ -27,16 +27,20 @@ class AnalysisPolicyPlannerTest {
     }
 
     @Test
-    void deniesWhenActorClearanceIsBelowDatasetClassification() {
+    void doesNotBlockOnOptionalDatasetClassificationAndExpandsMultiDeptPredicate() {
         AnalyticsUser actor = new AnalyticsUser();
         actor.setId(7L);
         actor.setActive(true);
 
-        assertThatThrownBy(() -> planner.plan(
+        AnalysisPolicyPlanner.PolicyPlan plan = planner.plan(
             actor,
-            new AnalysisRequestContext("D1", "PUBLIC", "ROLE_ANALYST", "r1", "/api/analysis/1/query", null),
-            contract("DATA_SECRET", List.of())
-        )).isInstanceOf(AnalysisForbiddenException.class);
+            new AnalysisRequestContext("D1,D2", null, "ROLE_ANALYST", "r1", "/api/analysis/1/query", null),
+            contract("DATA_SECRET", List.of("rls:department:dept_code"))
+        );
+
+        assertThat(plan.rowPredicates()).containsExactly(
+            new AnalysisSqlCompiler.RowPredicate("dept_code", "IN", List.of("D1", "D2"))
+        );
     }
 
     private GovernedAnalysisDatasetContract contract(String classification, List<String> policyRefs) {

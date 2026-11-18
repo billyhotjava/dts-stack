@@ -105,14 +105,16 @@ export function useComponentData(
         return Array.from(merged.entries()).map(([name, value]) => ({ name, value }));
     }, [bindingParameters, drillRuntimeEnabled, drillState.queryParameters]);
 
+    const drillDepth = drillRuntimeEnabled ? drillState.breadcrumbs.length : 0;
     const queryContext = useMemo(() => ({
         source: "screen-component",
         componentId: component.id,
         componentType: type,
         mode,
+        ...(drillDepth > 0 ? { drillDepth } : {}),
         globalVariables: runtime.values,
         ...(runtime.runtimeMeta ? { runtimeMeta: runtime.runtimeMeta } : {}),
-    }), [component.id, mode, runtime.runtimeMeta, runtime.values, type]);
+    }), [component.id, drillDepth, mode, runtime.runtimeMeta, runtime.values, type]);
     const visibleByVariableRule = mode !== 'preview'
         || resolveComponentVariableVisibility(config, runtime.values);
 

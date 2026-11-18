@@ -154,7 +154,7 @@ function resolveExportViewport(screen: ScreenConfig | null): { width: number; he
 
 export default function ScreenExportPage() {
 	const { id } = useParams<{ id: string }>();
-	const runtimeMeta = useMemo(() => screenRuntimeMetaFor(id), [id]);
+	const baseRuntimeMeta = useMemo(() => screenRuntimeMetaFor(id), [id]);
 	const [screen, setScreen] = useState<ScreenConfig | null>(null);
 	const [runtimePageId, setRuntimePageId] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -164,6 +164,17 @@ export default function ScreenExportPage() {
 	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 	const [specDigest, setSpecDigest] = useState<string | null>(null);
 	const [effectiveMode, setEffectiveMode] = useState<string>('draft');
+	const runtimeMeta = useMemo(
+		() =>
+			baseRuntimeMeta
+				? {
+						...baseRuntimeMeta,
+						accessMode: 'private' as const,
+						screenMode: effectiveMode === 'published' ? ('published' as const) : ('draft' as const),
+					}
+				: undefined,
+		[baseRuntimeMeta, effectiveMode],
+	);
 	const [effectiveDevice, setEffectiveDevice] = useState<DeviceMode>('pc');
 	const [watermark, setWatermark] = useState<{ enabled: boolean; text: string }>({
 		enabled: false,

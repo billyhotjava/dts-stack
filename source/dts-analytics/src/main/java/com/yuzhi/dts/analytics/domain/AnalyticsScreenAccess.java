@@ -9,6 +9,11 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "analytics_screen_access")
@@ -49,6 +54,9 @@ public class AnalyticsScreenAccess implements Serializable {
     @Column(name = "level_override", nullable = false)
     private boolean levelOverride = false;
 
+    @Column(name = "extra_dept_codes", length = 2048)
+    private String extraDeptCodes;
+
     @PrePersist
     void onCreate() {
         if (grantedAt == null) {
@@ -79,4 +87,39 @@ public class AnalyticsScreenAccess implements Serializable {
 
     public boolean isLevelOverride() { return levelOverride; }
     public void setLevelOverride(boolean levelOverride) { this.levelOverride = levelOverride; }
+
+    public String getExtraDeptCodes() { return extraDeptCodes; }
+    public void setExtraDeptCodes(String extraDeptCodes) { this.extraDeptCodes = extraDeptCodes; }
+
+    public List<String> getExtraDeptCodesList() {
+        if (extraDeptCodes == null || extraDeptCodes.isBlank()) {
+            return List.of();
+        }
+        Set<String> codes = new LinkedHashSet<>();
+        for (String token : extraDeptCodes.split(",")) {
+            if (token != null && !token.isBlank()) {
+                codes.add(token.trim());
+            }
+        }
+        return codes.isEmpty() ? List.of() : List.copyOf(codes);
+    }
+
+    public void setExtraDeptCodesList(Collection<String> deptCodes) {
+        if (deptCodes == null || deptCodes.isEmpty()) {
+            this.extraDeptCodes = null;
+            return;
+        }
+        List<String> normalized = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (String code : deptCodes) {
+            if (code == null || code.isBlank()) {
+                continue;
+            }
+            String trimmed = code.trim();
+            if (seen.add(trimmed)) {
+                normalized.add(trimmed);
+            }
+        }
+        this.extraDeptCodes = normalized.isEmpty() ? null : String.join(",", normalized);
+    }
 }

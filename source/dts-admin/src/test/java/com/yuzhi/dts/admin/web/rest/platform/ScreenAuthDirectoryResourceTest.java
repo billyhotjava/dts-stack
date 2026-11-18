@@ -81,7 +81,7 @@ class ScreenAuthDirectoryResourceTest {
         org.setDeptCode("D02");
         org.setName("财务部");
         org.setRoot(false);
-        org.setStatus(1);
+        org.setStatus("ACTIVE");
         when(organizationRepository.findFirstByDeptCodeIgnoreCase("D02")).thenReturn(Optional.of(org));
 
         AdminRoleMember customMember = new AdminRoleMember();
@@ -127,7 +127,7 @@ class ScreenAuthDirectoryResourceTest {
         retired.setAccount("lisi");
         retired.setDeptCode("D03");
         retired.setDeptName("研发一部");
-        retired.setLifecycleStatus(PersonLifecycleStatus.RETIRED);
+        retired.setLifecycleStatus(PersonLifecycleStatus.LEFT);
         when(profileRepository.findByAnyIdentifierLowerIn(Set.of("kc-002", "lisi"))).thenReturn(List.of(retired));
         when(organizationRepository.findFirstByDeptCodeIgnoreCase("D03")).thenReturn(Optional.empty());
         when(roleMemberRepository.findByUsernameIgnoreCase("lisi")).thenReturn(List.of());

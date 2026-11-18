@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import com.yuzhi.dts.analytics.service.projectcockpit.ProjectCockpitMasterDataGateway;
@@ -66,7 +67,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode summary(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> scoped = applyScopeFilters(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = objectMapper.createObjectNode();
@@ -86,7 +87,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode trends(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = objectMapper.createObjectNode();
         root.set("dataState", buildDataState());
@@ -96,7 +97,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode execution(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = objectMapper.createObjectNode();
         root.set("dataState", buildDataState());
@@ -109,7 +110,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode riskAttribution(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = objectMapper.createObjectNode();
         root.set("dataState", buildDataState());
@@ -122,7 +123,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode majorProjectTree(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         String selectedMajorProjectId = resolveSelectedMajorProjectId(filtered, filters.majorProjectId());
         final String effectiveMajorProjectId = selectedMajorProjectId;
@@ -139,7 +140,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode screenTree(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         String selectedMajorProjectId = resolveSelectedMajorProjectId(filtered, filters.majorProjectId());
         List<NodeRow> selectedRows = filtered.stream()
@@ -157,7 +158,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode dataSupport(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = objectMapper.createObjectNode();
         root.put("lastUpdatedAt", latestUpdate(filtered));
@@ -172,7 +173,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode drillDetail(String target, Filters filters, String extraDept, String extraReason) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
 
         List<NodeRow> drillRows = switch (target) {
@@ -223,7 +224,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode screenHeader(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = objectMapper.createObjectNode();
         root.put("title", "项目运营管理大屏");
@@ -238,7 +239,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode screenMetricsOverview(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> scoped = applyScopeFilters(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = buildScreenPayload("metrics-overview", "指标全览", filters, filtered);
@@ -316,10 +317,10 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode screenMetricsCompare(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> scoped = applyScopeFilters(filters);
         List<NodeRow> filtered = applyFilters(filters);
-        List<NodeRow> excelNodes = toExcelMetricNodes(warehouseGateway.loadRawMetricRows());
+        List<NodeRow> excelNodes = filterNodesByViewerScope(toExcelMetricNodes(warehouseGateway.loadRawMetricRows()), filters);
         List<NodeRow> excelScoped = applyScopeFilters(excelNodes, filters);
         List<NodeRow> excelFiltered = applyFilters(excelNodes, filters);
         boolean fallbackToSystem = excelNodes.isEmpty();
@@ -355,7 +356,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode screenOverview(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> scoped = applyScopeFilters(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = buildScreenPayload("overview", "总体态势", filters, filtered);
@@ -419,7 +420,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode screenExecution(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = buildScreenPayload("execution", "执行与里程碑", filters, filtered);
         root.set("incompleteKpis", buildScreenIncompleteKpis(filtered));
@@ -471,7 +472,7 @@ public class ProjectCockpitService {
     }
 
     public ObjectNode screenRisk(Filters filters) {
-        refreshFormalData();
+        refreshFormalData(filters);
         List<NodeRow> scoped = applyScopeFilters(filters);
         List<NodeRow> filtered = applyFilters(filters);
         ObjectNode root = buildScreenPayload("risk", "风险与变更", filters, filtered);
@@ -485,7 +486,7 @@ public class ProjectCockpitService {
         return root;
     }
 
-    private void refreshFormalData() {
+    private void refreshFormalData(Filters filters) {
         ProjectCockpitWarehouseSnapshot snapshot = warehouseGateway.loadSnapshot();
         warehouseEnabled = snapshot.warehouseEnabled();
         warehouseStatus = snapshot.status();
@@ -494,9 +495,42 @@ public class ProjectCockpitService {
         formalDataReady = snapshot.ready();
         masterDataState = masterDataGateway.currentState();
         topicBindingState = topicBindingGateway.currentProjectManagementState();
-        nodes = snapshot.ready() ? snapshot.nodes().stream().map(this::mapNode).toList() : List.of();
+        List<NodeRow> rawNodes = snapshot.ready() ? snapshot.nodes().stream().map(this::mapNode).toList() : List.of();
+        nodes = filterNodesByViewerScope(rawNodes, filters);
         majorProjects = deriveMajorProjects(nodes);
         subprojects = deriveSubprojects(nodes);
+    }
+
+    private List<NodeRow> filterNodesByViewerScope(List<NodeRow> sourceNodes, Filters filters) {
+        if (sourceNodes == null || sourceNodes.isEmpty() || filters == null || filters.viewerScopeMode() == null) {
+            return sourceNodes == null ? List.of() : sourceNodes;
+        }
+        if ("ALL".equalsIgnoreCase(filters.viewerScopeMode())) {
+            return sourceNodes;
+        }
+        if ("NONE".equalsIgnoreCase(filters.viewerScopeMode())) {
+            return List.of();
+        }
+        Set<String> allowed = filters.allowedDepts();
+        if (allowed == null || allowed.isEmpty()) {
+            return List.of();
+        }
+        return sourceNodes.stream()
+                .filter(node -> matchesAllowedDepartment(node.dept(), allowed))
+                .toList();
+    }
+
+    private static boolean matchesAllowedDepartment(String nodeDept, Set<String> allowed) {
+        if (nodeDept == null || nodeDept.isBlank() || allowed == null || allowed.isEmpty()) {
+            return false;
+        }
+        String trimmed = nodeDept.trim();
+        for (String candidate : allowed) {
+            if (candidate != null && candidate.trim().equalsIgnoreCase(trimmed)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private NodeRow mapNode(ProjectCockpitWarehouseNode row) {
@@ -1485,11 +1519,18 @@ public class ProjectCockpitService {
     }
 
     private List<NodeRow> applyScopeFilters(List<NodeRow> source, Filters filters) {
-        return source.stream()
+        return filterNodesByViewerScope(source, filters).stream()
                 .filter(node -> filters.majorProjectId() == null || filters.majorProjectId().isBlank() || filters.majorProjectId().equals(node.majorProjectId()))
-                .filter(node -> filters.deptId() == null || filters.deptId().isBlank() || filters.deptId().equals(node.dept()))
+                .filter(node -> filters.deptId() == null || filters.deptId().isBlank() || matchesRequestedDept(node.dept(), filters.deptId(), filters))
                 .filter(node -> filters.riskLevel() == null || filters.riskLevel().isBlank() || filters.riskLevel().equals(normalizedRisk(node.riskLevel())))
                 .toList();
+    }
+
+    private static boolean matchesRequestedDept(String nodeDept, String requestedDept, Filters filters) {
+        if (nodeDept == null || requestedDept == null) {
+            return false;
+        }
+        return nodeDept.trim().equalsIgnoreCase(requestedDept.trim());
     }
 
     private List<NodeRow> applyFilters(Filters filters) {
@@ -2079,7 +2120,18 @@ public class ProjectCockpitService {
             LocalDate dateFrom,
             LocalDate dateTo,
             String deptId,
-            String riskLevel) {}
+            String riskLevel,
+            String viewerScopeMode,
+            Set<String> allowedDepts) {
+        public Filters(
+                String majorProjectId,
+                LocalDate dateFrom,
+                LocalDate dateTo,
+                String deptId,
+                String riskLevel) {
+            this(majorProjectId, dateFrom, dateTo, deptId, riskLevel, null, Set.of());
+        }
+    }
 
     private record OverviewPeriodMetrics(
             long periodNodeTotalCount,

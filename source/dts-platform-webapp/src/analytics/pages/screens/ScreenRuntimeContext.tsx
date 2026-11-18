@@ -1,7 +1,48 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { ScreenViewerScope } from '../../api/analyticsApi';
 import type { ScreenGlobalVariable } from './types';
 import { useDrillView, type DrillViewState } from './hooks/useDrillView';
 import './ScreenRuntimeShell.css';
+
+const DEPT_VARIABLE_KEYS = new Set([
+    'deptid',
+    'dept_id',
+    'deptcode',
+    'dept_code',
+    'dept',
+    'department',
+    'departmentcode',
+    'department_code',
+    'respunit',
+    'resp_unit',
+    'ownerdept',
+    'owner_dept',
+    'orgcode',
+    'org_code',
+    'unitcode',
+    'unit_code',
+]);
+
+export function isDepartmentVariableKey(key?: string | null): boolean {
+    if (!key) return false;
+    return DEPT_VARIABLE_KEYS.has(String(key).trim().toLowerCase());
+}
+
+export function formatViewerScopeBadgeText(viewerScope?: ScreenViewerScope | null): string | null {
+    if (!viewerScope) return null;
+    if (viewerScope.scope === 'ALL') {
+        return '数据范围：全所';
+    }
+    if (viewerScope.scope === 'DEPTS') {
+        const names = (viewerScope.deptCodes || [])
+            .map((code) => viewerScope.deptLabels?.[code] || code)
+            .filter(Boolean);
+        if (names.length === 0) return '数据范围：无可用部门';
+        if (names.length <= 3) return `数据范围：${names.join('、')}`;
+        return `数据范围：${names.slice(0, 3).join('、')} 等 ${names.length} 个部门`;
+    }
+    return '数据范围：无权限';
+}
 
 export type RuntimeEventKind = 'variable' | 'filter' | 'interaction' | 'drill-down' | 'drill-up' | 'jump' | 'action' | 'panel' | 'intent';
 
@@ -27,6 +68,10 @@ export interface ScreenRuntimeMeta {
     publicScreenUuid?: string;
     /** Screen being shown; card widgets send it so their cards follow the screen's access. */
     screenId?: number;
+    /** Sprint-109 F5: 'published' routes component queries to server-persisted version + viewer scope. */
+    screenMode?: 'draft' | 'published';
+    /** Sprint-109 F5: viewer's resolved department scope on this screen. */
+    viewerScope?: ScreenViewerScope;
 }
 
 /** Runtime meta for a signed-in screen page; undefined when the route id is not a saved screen. */
@@ -135,15 +180,32 @@ export function ScreenRuntimeProvider({
     eventsRef.current = events;
 
     useEffect(() => {
+        const viewerScope = runtimeMeta?.viewerScope;
+        const allowedDeptTokens =
+            viewerScope?.scope === 'DEPTS'
+                ? new Set<string>([
+                      ...(viewerScope.deptCodes || []),
+                      ...Object.values(viewerScope.deptLabels || {}),
+                  ].map((v) => String(v || '').trim()).filter(Boolean))
+                : null;
         setValues((prev) => {
             const next: Record<string, string> = {};
             for (const def of normalizedDefinitions) {
                 const prevValue = prev[def.key];
-                next[def.key] = prevValue ?? (def.defaultValue ?? '');
+                let candidate = prevValue ?? (def.defaultValue ?? '');
+                if (
+                    allowedDeptTokens &&
+                    isDepartmentVariableKey(def.key) &&
+                    candidate.trim().length > 0 &&
+                    !allowedDeptTokens.has(candidate.trim())
+                ) {
+                    candidate = '';
+                }
+                next[def.key] = candidate;
             }
             return next;
         });
-    }, [normalizedDefinitions]);
+    }, [normalizedDefinitions, runtimeMeta?.viewerScope]);
 
     useEffect(() => {
         if (rawDrillView.activeViewId !== null) {

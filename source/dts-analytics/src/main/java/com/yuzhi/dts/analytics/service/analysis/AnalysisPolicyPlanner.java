@@ -24,29 +24,40 @@ public class AnalysisPolicyPlanner {
         AnalysisRequestContext context = requestContext == null
             ? new AnalysisRequestContext(null, null, null, null, null, null)
             : requestContext;
-        int actorLevel = actor.isSuperuser()
-            ? SecurityLevelCatalog.DataSecurityLevel.CONFIDENTIAL.number()
-            : classificationLevel(context.classification(), false);
-        int datasetLevel = classificationLevel(contract == null ? null : contract.classification(), true);
-        if (actorLevel < datasetLevel) {
-            throw new AnalysisForbiddenException("actor clearance is below the dataset classification");
-        }
+        // D-F5-06: Data classification is an optional governance label and never blocks or filters data rows.
 
         List<AnalysisSqlCompiler.RowPredicate> predicates = new ArrayList<>();
         for (String policyRef : contract == null || contract.policyRefs() == null ? List.<String>of() : contract.policyRefs()) {
             if (policyRef == null || !policyRef.startsWith("rls:department:")) continue;
             String field = policyRef.substring("rls:department:".length()).trim();
-            if (field.isEmpty() || context.department() == null || context.department().isBlank()) {
+            List<String> depts = parseDepartments(context.department());
+            if (field.isEmpty() || depts.isEmpty()) {
                 throw new AnalysisForbiddenException("department context required by dataset row policy");
             }
-            predicates.add(new AnalysisSqlCompiler.RowPredicate(field, "EQ", List.of(context.department().trim())));
+            String operator = depts.size() == 1 ? "EQ" : "IN";
+            predicates.add(new AnalysisSqlCompiler.RowPredicate(field, operator, List.<Object>copyOf(depts)));
         }
         String hashInput = actor.getId()
             + "|" + text(context.department())
-            + "|" + text(context.classification())
             + "|" + text(context.roles())
             + "|" + String.join(",", contract == null || contract.policyRefs() == null ? List.of() : contract.policyRefs());
         return new PolicyPlan(List.copyOf(predicates), sha256(hashInput));
+    }
+
+    private List<String> parseDepartments(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (String part : raw.split(",")) {
+            if (part != null && !part.isBlank()) {
+                String trimmed = part.trim();
+                if (!out.contains(trimmed)) {
+                    out.add(trimmed);
+                }
+            }
+        }
+        return List.copyOf(out);
     }
 
     public String legacyPolicyHash(AnalyticsUser actor, AnalysisRequestContext requestContext) {

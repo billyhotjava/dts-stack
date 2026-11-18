@@ -49,10 +49,6 @@ public class ProjectCockpitSourceAccess {
             return deny("AUTH_REQUIRED", "当前登录状态不可用，请重新登录后查看项目数据。");
         }
         PlatformContext context = PlatformContext.from(request);
-        Integer callerLevel = SecurityLevelCatalog.dataRankOrNull(context.classification());
-        if (callerLevel == null) {
-            return deny("PERMISSION_DENIED", "当前账号密级未确定，不能查看项目数据。");
-        }
         try {
             var details = JsonNodeFactory.instance.objectNode()
                 .put("platformDataSourceId", properties.getPlatformSourceId().toString());
@@ -69,19 +65,26 @@ public class ProjectCockpitSourceAccess {
                         || subject.subjectKey() == null || subject.subjectKey().isBlank())) {
                 return deny("SOURCE_NOT_RESOLVED", "项目模型来源尚未完整登记，请同步数据目录并确认来源资产。");
             }
-            var classification = classifications.derive("DATA_PRODUCT",
-                "project-cockpit:" + properties.getPlatformSourceId(), null, subjects, "dts-analytics:project-cockpit");
-            Integer sourceLevel = classification == null ? null
-                : SecurityLevelCatalog.dataRankOrNull(classification.effectiveLevel());
-            if (sourceLevel == null || (classification.blockers() != null && !classification.blockers().isEmpty())) {
-                return deny("SOURCE_CLASSIFICATION_MISSING", "项目模型来源尚未完成定级，请先在数据资产目录确认有效密级。");
-            }
-            if (callerLevel < sourceLevel) {
-                return deny("PERMISSION_DENIED", "当前账号允许查看的最高密级低于项目数据密级。");
+            // D-F5-06: Data classification is optional and does not block or filter cockpit reads.
+            String effectiveLevel = "";
+            try {
+                var classification = classifications.derive("DATA_PRODUCT",
+                    "project-cockpit:" + properties.getPlatformSourceId(), null, subjects, "dts-analytics:project-cockpit");
+                if (classification != null && classification.effectiveLevel() != null) {
+                    effectiveLevel = classification.effectiveLevel();
+                }
+            } catch (AnalyticsClassificationClient.ClassificationContractException classificationEx) {
+                if (!classificationEx.isSourceClassificationMissing()) {
+                    throw classificationEx;
+                }
             }
             for (var subject : subjects) {
                 var policy = permissions.sourceReadPolicy(actor.getEmail(), context.roles(), context.dept(),
-                    context.classification(), subject.subjectKey(), classification.effectiveLevel());
+                    context.classification(), subject.subjectKey(), effectiveLevel, true);
+                if (policy == null) {
+                    policy = permissions.sourceReadPolicy(actor.getEmail(), context.roles(), context.dept(),
+                        context.classification(), subject.subjectKey(), effectiveLevel);
+                }
                 if (policy == null || !policy.authorized()) {
                     return policy != null && "DENIED".equals(policy.status())
                         ? deny("PERMISSION_DENIED", "当前账号无权查看项目来源资产，请申请相应数据权限。")
@@ -94,15 +97,12 @@ public class ProjectCockpitSourceAccess {
             }
             return new Decision(true, "READY", "来源权限校验通过。");
         } catch (AnalyticsClassificationClient.ClassificationContractException rejected) {
-            if (rejected.isSourceClassificationMissing()) {
-                return deny("SOURCE_CLASSIFICATION_MISSING", "项目来源尚未完成定级，请先在数据资产目录确认有效密级。");
-            }
             if (rejected.isSqlSourceRejected()) {
                 return deny("SOURCE_NOT_RESOLVED", "项目模型来源无法识别，请同步数据目录并确认来源资产。");
             }
-            return deny("AUTHORIZATION_UNAVAILABLE", "项目来源身份、密级或权限暂时无法核验，请检查来源治理状态后重试。");
+            return deny("AUTHORIZATION_UNAVAILABLE", "项目来源身份或权限暂时无法核验，请检查来源治理状态后重试。");
         } catch (RuntimeException unavailable) {
-            return deny("AUTHORIZATION_UNAVAILABLE", "项目来源身份、密级或权限暂时无法核验，请检查来源治理状态后重试。");
+            return deny("AUTHORIZATION_UNAVAILABLE", "项目来源身份或权限暂时无法核验，请检查来源治理状态后重试。");
         }
     }
 

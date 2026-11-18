@@ -1,12 +1,26 @@
+import { Select } from 'antd';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { analyticsApi, type CurrentUser, type ScreenAclEntry, type PlatformUser, type PlatformRole } from '../../../api/analyticsApi';
+import {
+	analyticsApi,
+	type CurrentUser,
+	type ScreenAclEntry,
+	type ScreenGrantCapabilities,
+	type PlatformUser,
+	type PlatformRole,
+} from '../../../api/analyticsApi';
 import { SortableHeader } from '../../../components/SortableHeader';
 import { stringComparator, useTableSort } from '../../../hooks/useTableSort';
 import { sanitizeDisplayText } from '../../../utils/displayText';
+import {
+	buildDepartmentLabelMap,
+	flattenPlatformOrgDepartments,
+	type OrgDepartmentOption,
+} from './orgDepartmentOptions';
 
 interface ScreenGrantManagerProps {
 	screenId?: string | number;
 	isOwner?: boolean;
+	capabilities?: ScreenGrantCapabilities | null;
 }
 
 type GrantRowWithDept = ScreenAclEntry & {
@@ -20,6 +34,17 @@ type GrantRowWithDept = ScreenAclEntry & {
 
 const GRANTEE_TYPE_LABELS: Record<string, string> = { USER: '用户', ROLE: '角色' };
 const PERM_LABELS: Record<string, string> = { OWNER: '拥有者', MANAGE: '管理者', READ: '查看者' };
+const INSTITUTE_ROLE_CODES = new Set([
+	'ROLE_INST_LEADER',
+	'INST_LEADER',
+	'ROLE_INST_DATA_OWNER',
+	'INST_DATA_OWNER',
+	'ROLE_OP_ADMIN',
+	'OP_ADMIN',
+	'ROLE_ADMIN',
+	'ADMIN',
+	'SUPERUSER',
+]);
 
 function toBackendPermission(perm: 'MANAGE' | 'READ'): string {
 	return perm === 'MANAGE' ? 'MANAGER' : 'VIEWER';
@@ -64,22 +89,39 @@ function isCurrentGrantUser(user: PlatformUser, currentUser: CurrentUser | null)
 	return userKeys.some((key) => currentKeys.includes(key));
 }
 
+function isInstituteFullScopeGrant(row: ScreenAclEntry): boolean {
+	if (row.perm === 'OWNER') return true;
+	if (row.subjectType === 'ROLE') {
+		return INSTITUTE_ROLE_CODES.has(String(row.subjectId || '').trim().toUpperCase());
+	}
+	return false;
+}
+
 const PAGE_SIZE = 10;
 
-export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantManagerProps) {
+export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: ScreenGrantManagerProps) {
 	// ── Existing grants ──
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [forbidden, setForbidden] = useState(false);
 	const [rows, setRows] = useState<ScreenAclEntry[]>([]);
 	const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+	const [localCapabilities, setLocalCapabilities] = useState<ScreenGrantCapabilities | null>(null);
+	const [orgDepts, setOrgDepts] = useState<OrgDepartmentOption[]>([]);
 
 	// ── Add grant form ──
 	const [granteeType, setGranteeType] = useState<'USER' | 'ROLE'>('USER');
 	const [addPerm, setAddPerm] = useState<'MANAGE' | 'READ'>('READ');
 	const [searchQuery, setSearchQuery] = useState('');
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const [selectedExtraDepts, setSelectedExtraDepts] = useState<string[]>([]);
+	const [grantSelfDeptChecked, setGrantSelfDeptChecked] = useState(true);
 	const [adding, setAdding] = useState(false);
+
+	// ── Inline row extra-dept editing ──
+	const [editingRowId, setEditingRowId] = useState<string | number | null>(null);
+	const [editingRowDepts, setEditingRowDepts] = useState<string[]>([]);
+	const [savingRowId, setSavingRowId] = useState<string | number | null>(null);
 
 	// ── Candidate data sources ──
 	const [platformUsers, setPlatformUsers] = useState<PlatformUser[]>([]);
@@ -93,6 +135,11 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 
 	// ── Pagination ──
 	const [currentPage, setCurrentPage] = useState(1);
+
+	const effectiveCapabilities = capabilities ?? localCapabilities;
+	const grantScopeMode = effectiveCapabilities?.grantScopeMode ?? (isOwner ? 'SCREEN_ONLY' : 'NONE');
+	const canManageScreenAcl = effectiveCapabilities ? effectiveCapabilities.canManageScreenAcl : isOwner;
+	const operatorDeptCode = String(effectiveCapabilities?.operatorDeptCode ?? '').trim();
 
 	// ── Load existing grants ──
 	const loadGrants = useCallback(async () => {
@@ -122,7 +169,31 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 	}, [screenId, loadGrants]);
 
 	useEffect(() => {
+		if (!screenId || capabilities !== undefined) return;
+		let cancelled = false;
+		if (typeof analyticsApi.getScreenGrantCapabilities === 'function') {
+			analyticsApi
+				.getScreenGrantCapabilities(screenId)
+				.then((caps) => {
+					if (!cancelled) setLocalCapabilities(caps);
+				})
+				.catch(() => {
+					if (!cancelled) setLocalCapabilities(null);
+				});
+		}
+		return () => {
+			cancelled = true;
+		};
+	}, [screenId, capabilities]);
+
+	useEffect(() => {
 		analyticsApi.getCurrentUser().then(setCurrentUser).catch(() => setCurrentUser(null));
+		if (typeof analyticsApi.listPlatformOrgs === 'function') {
+			analyticsApi
+				.listPlatformOrgs()
+				.then((nodes) => setOrgDepts(flattenPlatformOrgDepartments(nodes)))
+				.catch(() => setOrgDepts([]));
+		}
 	}, []);
 
 	// ── Load platform users ──
@@ -188,6 +259,51 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 		}, 250);
 		return () => clearTimeout(timer);
 	}, [searchQuery, granteeType, loadUsers]);
+
+	const deptLabelMap = useMemo(() => buildDepartmentLabelMap(orgDepts), [orgDepts]);
+	const resolveDeptName = useCallback(
+		(code: string): string => {
+			const trimmed = String(code || '').trim();
+			if (!trimmed) return '';
+			return deptLabelMap.get(trimmed) || trimmed;
+		},
+		[deptLabelMap],
+	);
+	const operatorDeptLabel = useMemo(
+		() => (operatorDeptCode ? resolveDeptName(operatorDeptCode) : ''),
+		[operatorDeptCode, resolveDeptName],
+	);
+
+	const selectableDeptOptions = useMemo(() => {
+		const allowedSet =
+			Array.isArray(effectiveCapabilities?.allowedDeptCodes) && effectiveCapabilities.allowedDeptCodes.length > 0
+				? new Set(effectiveCapabilities.allowedDeptCodes.map((c) => String(c || '').trim()).filter(Boolean))
+				: null;
+		const filtered = allowedSet ? orgDepts.filter((item) => allowedSet.has(item.code)) : orgDepts;
+		return filtered.map((item) => ({
+			value: item.code,
+			label: item.label,
+		}));
+	}, [effectiveCapabilities?.allowedDeptCodes, orgDepts]);
+
+	const effectiveExtraDeptCodes = useMemo(() => {
+		if (addPerm !== 'READ') return [] as string[];
+		if (grantScopeMode === 'ALL_DEPTS') {
+			return selectedExtraDepts;
+		}
+		if (grantScopeMode === 'SELF_DEPT' && operatorDeptCode) {
+			if (!canManageScreenAcl) {
+				return [operatorDeptCode];
+			}
+			return grantSelfDeptChecked ? [operatorDeptCode] : [];
+		}
+		return [] as string[];
+	}, [addPerm, canManageScreenAcl, grantScopeMode, grantSelfDeptChecked, operatorDeptCode, selectedExtraDepts]);
+
+	const effectiveExtraDeptLabels = useMemo(
+		() => effectiveExtraDeptCodes.map((code) => resolveDeptName(code)).filter(Boolean),
+		[effectiveExtraDeptCodes, resolveDeptName],
+	);
 
 	// ── Filtered roles (frontend filter) ──
 	const filteredRoles = useMemo(() => {
@@ -349,19 +465,65 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 		setError(null);
 		try {
 			const permission = toBackendPermission(addPerm);
+			const extraPayload =
+				addPerm === 'READ' && effectiveExtraDeptCodes.length > 0
+					? { extraDeptCodes: effectiveExtraDeptCodes, mergeExtraDepts: true }
+					: {};
 			for (const granteeId of selectedIds) {
 				await analyticsApi.addScreenGrant(screenId, {
 					granteeType,
 					granteeId,
 					permission,
+					...extraPayload,
 				});
 			}
 			setSelectedIds(new Set());
+			if (grantScopeMode === 'ALL_DEPTS') {
+				setSelectedExtraDepts([]);
+			}
 			await loadGrants();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : '添加权限失败');
 		} finally {
 			setAdding(false);
+		}
+	};
+
+	// ── Append extra departments on existing row ──
+	const handleAppendExtraDepts = async (row: ScreenAclEntry, deptCodesToAppend: string[]) => {
+		if (!screenId || row.id == null || deptCodesToAppend.length === 0) return;
+		setSavingRowId(row.id);
+		setError(null);
+		try {
+			await analyticsApi.addScreenGrant(screenId, {
+				granteeType: row.subjectType,
+				granteeId: row.subjectUsername || row.subjectId,
+				permission: 'VIEWER',
+				extraDeptCodes: deptCodesToAppend,
+				mergeExtraDepts: true,
+			});
+			setEditingRowId(null);
+			setEditingRowDepts([]);
+			await loadGrants();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : '补充部门权限失败');
+		} finally {
+			setSavingRowId(null);
+		}
+	};
+
+	// ── Revoke single extra department from row ──
+	const handleRevokeExtraDept = async (row: ScreenAclEntry, deptCode: string) => {
+		if (!screenId || row.id == null || !deptCode) return;
+		setSavingRowId(row.id);
+		setError(null);
+		try {
+			await analyticsApi.revokeScreenGrantDept(screenId, row.id, deptCode);
+			await loadGrants();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : '撤销部门权限失败');
+		} finally {
+			setSavingRowId(null);
 		}
 	};
 
@@ -383,13 +545,130 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 	const cellCls = 'px-3 py-2 text-sm text-text-primary';
 	const headerCls = 'text-left font-medium px-3 py-2 text-sm text-text-secondary bg-surface-secondary';
 
+	const renderRowDataScope = (row: ScreenAclEntry) => {
+		if (isInstituteFullScopeGrant(row)) {
+			return (
+				<span className="inline-flex items-center px-2 py-0.5 rounded bg-brand/10 text-brand text-xs font-medium">
+					全所（按角色/创建者）
+				</span>
+			);
+		}
+		const extraCodes = Array.isArray(row.extraDeptCodes) ? row.extraDeptCodes : [];
+		const baseText = row.subjectType === 'ROLE' ? '角色成员本部门' : '本部门';
+		const rowBusy = savingRowId != null && String(savingRowId) === String(row.id);
+		const isEditingThisRow = editingRowId != null && String(editingRowId) === String(row.id);
+		const canAppendSelfDept =
+			row.perm !== 'OWNER' &&
+			row.id != null &&
+			grantScopeMode === 'SELF_DEPT' &&
+			Boolean(operatorDeptCode) &&
+			!extraCodes.includes(operatorDeptCode);
+		const canAppendAnyDept =
+			row.perm !== 'OWNER' && row.id != null && grantScopeMode === 'ALL_DEPTS' && selectableDeptOptions.length > 0;
+
+		return (
+			<div className="flex items-center gap-1.5 flex-wrap">
+				<span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-secondary text-text-secondary text-xs">
+					{baseText}
+				</span>
+				{extraCodes.map((code) => {
+					const canRemoveTag =
+						row.id != null &&
+						(grantScopeMode === 'ALL_DEPTS' ||
+							(grantScopeMode === 'SELF_DEPT' && Boolean(operatorDeptCode) && code === operatorDeptCode));
+					return (
+						<span
+							key={code}
+							className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-brand/30 bg-brand/10 text-brand text-xs font-medium"
+							title={`额外授权查看部门编码：${code}`}
+						>
+							+{resolveDeptName(code)}
+							{canRemoveTag && (
+								<button
+									type="button"
+									className="ml-0.5 border-none bg-transparent text-brand hover:text-error cursor-pointer p-0 leading-none"
+									disabled={rowBusy}
+									onClick={() => void handleRevokeExtraDept(row, code)}
+									title={`撤销查看${resolveDeptName(code)}数据`}
+								>
+									&times;
+								</button>
+							)}
+						</span>
+					);
+				})}
+				{canAppendSelfDept && (
+					<button
+						type="button"
+						className="px-1.5 py-0.5 rounded border border-dashed border-brand/50 bg-transparent text-xs text-brand cursor-pointer hover:bg-brand/10 disabled:opacity-40"
+						disabled={rowBusy}
+						onClick={() => void handleAppendExtraDepts(row, [operatorDeptCode])}
+						title={`允许在此大屏额外查看${operatorDeptLabel}数据`}
+					>
+						+{operatorDeptLabel}
+					</button>
+				)}
+				{canAppendAnyDept && !isEditingThisRow && (
+					<button
+						type="button"
+						className="px-1.5 py-0.5 rounded border border-dashed border-border-default bg-transparent text-xs text-text-secondary cursor-pointer hover:border-brand hover:text-brand disabled:opacity-40"
+						disabled={rowBusy}
+						onClick={() => {
+							setEditingRowId(row.id ?? null);
+							setEditingRowDepts([]);
+						}}
+					>
+						+部门
+					</button>
+				)}
+				{canAppendAnyDept && isEditingThisRow && (
+					<div className="flex items-center gap-1 w-full mt-1">
+						<Select
+							mode="multiple"
+							size="small"
+							allowClear
+							showSearch
+							optionFilterProp="label"
+							placeholder="选择额外部门"
+							value={editingRowDepts}
+							onChange={(vals) => setEditingRowDepts(vals)}
+							options={selectableDeptOptions.filter((opt) => !extraCodes.includes(opt.value))}
+							style={{ minWidth: 180, flex: 1 }}
+						/>
+						<button
+							type="button"
+							className="px-2 py-0.5 rounded bg-brand text-white text-xs border-none cursor-pointer disabled:opacity-40"
+							disabled={rowBusy || editingRowDepts.length === 0}
+							onClick={() => void handleAppendExtraDepts(row, editingRowDepts)}
+						>
+							确定
+						</button>
+						<button
+							type="button"
+							className="px-2 py-0.5 rounded border border-border-default bg-surface-card text-text-secondary text-xs cursor-pointer"
+							disabled={rowBusy}
+							onClick={() => {
+								setEditingRowId(null);
+								setEditingRowDepts([]);
+							}}
+						>
+							取消
+						</button>
+					</div>
+				)}
+			</div>
+		);
+	};
+
 	return (
 		<>
 			{!screenId && <div className="text-sm opacity-80">请先保存大屏后再配置权限。</div>}
 			{forbidden && (
 				<div className="border border-warning bg-warning/10 text-text-primary rounded-lg px-4 py-6 mb-3 text-center">
 					<div className="text-sm font-medium mb-1">无权管理此大屏的权限</div>
-					<div className="text-sm text-text-secondary">只有大屏的创建者才能查看和管理权限配置。</div>
+					<div className="text-sm text-text-secondary">
+						需具备大屏拥有者、所级领导/管理员或本部门领导身份（针对已发布大屏）方可配置共享权限。
+					</div>
 				</div>
 			)}
 			{error && !forbidden && (
@@ -434,6 +713,7 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 									>
 										部门
 									</SortableHeader>
+									<th className={headerCls}>此屏可看数据</th>
 									<SortableHeader
 										sortKey="perm"
 										sortState={grantSortState}
@@ -451,13 +731,14 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 										<td className={cellCls}>{GRANTEE_TYPE_LABELS[row.subjectType] || row.subjectType}</td>
 										<td className={cellCls}>{resolveGrantLabel(row)}</td>
 										<td className={`${cellCls} text-text-secondary`}>{resolveGrantDepartment(row)}</td>
+										<td className={cellCls}>{renderRowDataScope(row)}</td>
 										<td className={cellCls}>
 											<span className={row.perm === 'OWNER' ? 'font-semibold text-brand' : ''}>
 												{PERM_LABELS[row.perm] || row.perm}
 											</span>
 										</td>
 										<td className={`${cellCls} text-right`}>
-											{row.perm !== 'OWNER' && row.id != null ? (
+											{row.perm !== 'OWNER' && row.id != null && canManageScreenAcl ? (
 												<button
 													type="button"
 													className="px-2 py-0.5 rounded border border-border-default bg-surface-card text-sm text-error cursor-pointer hover:border-error hover:bg-error/10"
@@ -517,6 +798,43 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 							/>
 						</div>
 					</div>
+
+					{/* Step 2: Extra department data scope selector (for READ / VIEWER grants) */}
+					{addPerm === 'READ' && grantScopeMode === 'ALL_DEPTS' && (
+						<div className="mb-3 p-2.5 rounded-lg border border-border-default bg-surface-secondary/50 flex items-center gap-2.5 flex-wrap">
+							<span className="text-sm text-text-secondary whitespace-nowrap">额外可看部门</span>
+							<Select
+								mode="multiple"
+								allowClear
+								showSearch
+								optionFilterProp="label"
+								placeholder="可选：选择允许在此大屏额外查看数据的部门（支持多选）"
+								value={selectedExtraDepts}
+								onChange={(vals) => setSelectedExtraDepts(vals)}
+								options={selectableDeptOptions}
+								style={{ minWidth: 320, flex: 1 }}
+							/>
+						</div>
+					)}
+					{addPerm === 'READ' && grantScopeMode === 'SELF_DEPT' && operatorDeptCode && (
+						<div className="mb-3 p-2.5 rounded-lg border border-brand/25 bg-brand/5 flex items-center justify-between gap-2 flex-wrap">
+							<label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer">
+								<input
+									type="checkbox"
+									checked={!canManageScreenAcl ? true : grantSelfDeptChecked}
+									disabled={!canManageScreenAcl}
+									onChange={(e) => setGrantSelfDeptChecked(e.target.checked)}
+									className="cursor-pointer"
+								/>
+								<span>
+									同时授权查看 <strong className="text-brand">{operatorDeptLabel}</strong> 数据
+								</span>
+							</label>
+							<span className="text-xs text-text-secondary">
+								仅对当前大屏生效，保留被授权人原有部门可见范围
+							</span>
+						</div>
+					)}
 
 					{/* Candidate table */}
 					<div className="rounded-lg border border-border-default overflow-hidden mb-3">
@@ -611,6 +929,14 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 						</table>
 					</div>
 
+					{/* Confirmation summary */}
+					{selectedIds.size > 0 && effectiveExtraDeptLabels.length > 0 && (
+						<div className="mb-2.5 px-3 py-2 rounded-md border border-brand/25 bg-brand/5 text-xs text-text-primary">
+							所选 <strong>{selectedIds.size}</strong> {granteeType === 'USER' ? '人' : '个角色'}可在此大屏查看{' '}
+							<strong className="text-brand">{effectiveExtraDeptLabels.join('、')}</strong> 数据（保留其原有可见范围）。
+						</div>
+					)}
+
 					{/* Pagination & action */}
 					<div className="flex items-center justify-between flex-wrap gap-2">
 						<div className="text-sm text-text-muted">
@@ -647,7 +973,11 @@ export function ScreenGrantManager({ screenId, isOwner = false }: ScreenGrantMan
 								onClick={handleAddSelected}
 								disabled={adding || selectedIds.size === 0}
 							>
-								{adding ? '添加中...' : `添加选中的 ${selectedIds.size} 项`}
+								{adding
+									? '授权中...'
+									: selectedIds.size > 0
+										? `授权 ${selectedIds.size} ${granteeType === 'USER' ? '人' : '个角色'}`
+										: '添加选中的 0 项'}
 							</button>
 						</div>
 					</div>

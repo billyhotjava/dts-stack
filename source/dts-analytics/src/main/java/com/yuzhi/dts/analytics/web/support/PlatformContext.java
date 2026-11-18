@@ -12,7 +12,7 @@ public record PlatformContext(String dept, String classification, String roles) 
             return new PlatformContext(null, null, null);
         }
         return new PlatformContext(
-                firstHeader(request, "X-DTS-Dept", "X-DTS-Dept-Code"),
+                firstHeader(request, "X-DTS-Dept-Code", "X-DTS-Dept"),
                 resolveClassification(request),
                 trimToNull(request.getHeader("X-DTS-Roles")));
     }

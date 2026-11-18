@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { analyticsApi, fetchWithPlatformAuth, HttpError } from '../../../api/analyticsApi';
 import { resolveAnalyticsErrorCodeMessage } from '../../../api/errorCodeMessages';
 import type { CardParameterBinding, DataSourceConfig, CardData } from '../types';
+import { isDepartmentVariableKey } from '../ScreenRuntimeContext';
 import { buildApiRuntimeRequest, resolveApiRuntimePayload } from '../apiDataSourceRuntime';
 import { runWithRetry, scheduleQueryTask } from './queryScheduler';
 import { normalizeTabularData } from './tabularDataAdapter';
@@ -176,6 +177,34 @@ export function buildDatasetRuntimeRequest(
     return body;
 }
 
+export function clearCardDataSourceCache(): void {
+    cacheStore.clear();
+}
+
+export function isPublishedScreenComponentRuntime(queryContext?: Record<string, unknown>): boolean {
+    if (!queryContext || queryContext.source !== 'screen-component' || queryContext.mode !== 'preview') {
+        return false;
+    }
+    if (!String(queryContext.componentId ?? '').trim()) {
+        return false;
+    }
+    const runtimeMeta = queryContext.runtimeMeta as
+        | {
+              accessMode?: string;
+              screenMode?: string;
+              screenId?: number;
+              publicScreenUuid?: string;
+          }
+        | undefined;
+    if (!runtimeMeta) {
+        return false;
+    }
+    if (runtimeMeta.accessMode === 'public' && Boolean(String(runtimeMeta.publicScreenUuid ?? '').trim())) {
+        return true;
+    }
+    return runtimeMeta.screenMode === 'published' && Number(runtimeMeta.screenId) > 0;
+}
+
 function getCacheKey(
     sourceType: 'static' | 'card' | 'api' | 'sql' | 'dataset' | 'metric',
     dataSource: DataSourceConfig | undefined,
@@ -183,8 +212,16 @@ function getCacheKey(
     databaseId: number | null,
     paramsKey: string,
     contextKey: string,
+    queryContext?: Record<string, unknown>,
 ): string | null {
     if (!dataSource || !sourceType || sourceType === 'static') return null;
+
+    if (isPublishedScreenComponentRuntime(queryContext) && (sourceType === 'sql' || sourceType === 'dataset')) {
+        const sqlConfig = sourceType === 'sql' ? resolveSqlConfig(dataSource) : undefined;
+        const timeout = sqlConfig?.queryTimeoutSeconds ?? '';
+        const maxRows = sqlConfig?.maxRows ?? '';
+        return `published-component:${String(queryContext?.componentId ?? '')}:type:${sourceType}:params:${paramsKey}:ctx:${contextKey}:timeout:${timeout}:max:${maxRows}`;
+    }
 
     if (sourceType === 'card') {
         if (!cardId || cardId <= 0) return null;
@@ -384,8 +421,8 @@ export function useCardDataSource(
     const paramsKey = useMemo(() => JSON.stringify(queryParameters ?? null), [queryParameters]);
     const contextKey = useMemo(() => JSON.stringify(queryContext ?? null), [queryContext]);
     const cacheKey = useMemo(
-        () => getCacheKey(sourceType, dataSource, cardId, databaseId, paramsKey, contextKey),
-        [sourceType, dataSource, cardId, databaseId, paramsKey, contextKey],
+        () => getCacheKey(sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext),
+        [sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext],
     );
     const queryTimeoutMs = useMemo(
         () => resolveQueryTimeoutMs(sourceType, dataSource),
@@ -405,8 +442,12 @@ export function useCardDataSource(
             return;
         }
 
+        const parsedContextForCheck: Record<string, unknown> | undefined =
+            contextKey !== 'null' ? JSON.parse(contextKey) : undefined;
+        const isPublishedComponent = isPublishedScreenComponentRuntime(parsedContextForCheck);
+
         if (sourceType === 'sql') {
-            if (!isSqlSourceReady(dataSource)) {
+            if (!isPublishedComponent && !isSqlSourceReady(dataSource)) {
                 // Not configured yet (no database chosen / empty SQL): the property panel shows guidance;
                 // this is not a read failure and must not hit the backend.
                 if (requestSeqRef.current === requestSeq) {
@@ -417,16 +458,28 @@ export function useCardDataSource(
                 return;
             }
             const sqlConfig = resolveSqlConfig(dataSource);
-            const available = new Set(mergeBindingsWithRuntime(
-                sqlConfig?.parameterBindings, paramsKey !== 'null' ? JSON.parse(paramsKey) : undefined,
-            ).filter((item) => item.value.trim().length > 0).map((item) => item.name));
-            const required = Array.from((sqlConfig?.query ?? '').replace(/\[\[[\s\S]*?\]\]/g, '').matchAll(/\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*}}/g), (match) => match[1]);
-            const missing = required.filter((name) => !available.has(name));
-            if (missing.length > 0) {
-                setData(null);
-                setLoading(false);
-                setError(`等待查询参数：${Array.from(new Set(missing)).join('、')}`);
-                return;
+            const rawQueryText = sqlConfig?.query ?? '';
+            if (rawQueryText.trim().length > 0) {
+                const available = new Set(mergeBindingsWithRuntime(
+                    sqlConfig?.parameterBindings, paramsKey !== 'null' ? JSON.parse(paramsKey) : undefined,
+                ).filter((item) => item.value.trim().length > 0).map((item) => item.name));
+                const viewerScopeMode =
+                    (
+                        (parsedContextForCheck?.runtimeMeta as { viewerScope?: { scope?: string } } | undefined)
+                            ?.viewerScope?.scope
+                    ) || '';
+                const required = Array.from(rawQueryText.replace(/\[\[[\s\S]*?\]\]/g, '').matchAll(/\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*}}/g), (match) => match[1]);
+                const missing = required.filter(
+                    (name) =>
+                        !available.has(name) &&
+                        !(isPublishedComponent && viewerScopeMode === 'DEPTS' && isDepartmentVariableKey(name)),
+                );
+                if (missing.length > 0) {
+                    setData(null);
+                    setLoading(false);
+                    setError(`等待查询参数：${Array.from(new Set(missing)).join('、')}`);
+                    return;
+                }
             }
         }
 
@@ -546,17 +599,40 @@ export function useCardDataSource(
                         }
 
                         if (sourceType === 'sql') {
+                            const parsedContext: Record<string, unknown> | undefined =
+                                contextKey !== 'null' ? JSON.parse(contextKey) : undefined;
+                            const sqlConfig = resolveSqlConfig(dataSource);
+                            const mergedParams = mergeBindingsWithRuntime(
+                                sqlConfig?.parameterBindings,
+                                paramsKey !== 'null' ? JSON.parse(paramsKey) : undefined,
+                            );
+                            const timeout = Number(sqlConfig?.queryTimeoutSeconds ?? 0);
+                            const maxRows = Number(sqlConfig?.maxRows ?? 0);
+                            if (isPublishedScreenComponentRuntime(parsedContext)) {
+                                const result = await analyticsApi.runDatasetQuery({
+                                    type: 'screen-component',
+                                    parameters: mergedParams,
+                                    ...(Number.isFinite(timeout) && timeout > 0 ? { query_timeout: timeout } : {}),
+                                    ...(Number.isFinite(maxRows) && maxRows > 0 ? { constraints: { 'max-results': maxRows } } : {}),
+                                    ...(parsedContext ? { queryContext: parsedContext } : {}),
+                                });
+                                if (result.error) {
+                                    throw new Error(String(result.error));
+                                }
+                                const resolvedDatabaseId = Number(result.database_id ?? databaseId ?? 0) || undefined;
+                                return {
+                                    ...normalizeTabularData(result.data ?? result),
+                                    ...(resolvedDatabaseId ? { databaseId: resolvedDatabaseId } : {}),
+                                    ...(parsedContext ? { queryContext: parsedContext } : {}),
+                                };
+                            }
                             if (!databaseId || databaseId <= 0) {
                                 throw new Error('数据库数据源未配置有效 databaseId');
                             }
-                            const sqlConfig = resolveSqlConfig(dataSource);
                             const query = sqlConfig?.query ?? '';
                             if (!query.trim()) {
                                 throw new Error('数据库数据源未配置 SQL');
                             }
-                            const mergedParams = mergeBindingsWithRuntime(sqlConfig?.parameterBindings, paramsKey !== 'null' ? JSON.parse(paramsKey) : undefined);
-                            const timeout = Number(sqlConfig?.queryTimeoutSeconds ?? 0);
-                            const maxRows = Number(sqlConfig?.maxRows ?? 0);
                             const result = await analyticsApi.runDatasetQuery({
                                 database: databaseId,
                                 type: 'native',
@@ -564,23 +640,43 @@ export function useCardDataSource(
                                 parameters: mergedParams,
                                 ...(Number.isFinite(timeout) && timeout > 0 ? { query_timeout: timeout } : {}),
                                 ...(Number.isFinite(maxRows) && maxRows > 0 ? { constraints: { 'max-results': maxRows } } : {}),
-                                ...(contextKey !== 'null' ? { queryContext: JSON.parse(contextKey) } : {}),
+                                ...(parsedContext ? { queryContext: parsedContext } : {}),
                             });
                             if (result.error) {
                                 throw new Error(String(result.error));
                             }
-                            return { ...normalizeTabularData(result.data ?? result), databaseId, ...(contextKey !== 'null' ? { queryContext: JSON.parse(contextKey) } : {}) };
+                            return { ...normalizeTabularData(result.data ?? result), databaseId, ...(parsedContext ? { queryContext: parsedContext } : {}) };
                         }
 
                         if (sourceType === 'dataset') {
+                            const parsedContext: Record<string, unknown> | undefined =
+                                contextKey !== 'null' ? JSON.parse(contextKey) : undefined;
+                            const parsedParams: Array<{ name: string; value: string }> | undefined =
+                                paramsKey !== 'null' ? JSON.parse(paramsKey) : undefined;
+                            if (isPublishedScreenComponentRuntime(parsedContext)) {
+                                const result = await analyticsApi.runDatasetQuery({
+                                    type: 'screen-component',
+                                    ...(parsedParams && parsedParams.length > 0 ? { parameters: parsedParams } : {}),
+                                    ...(parsedContext ? { queryContext: parsedContext } : {}),
+                                });
+                                if (result.error) {
+                                    throw new Error(String(result.error));
+                                }
+                                const resolvedDatabaseId = Number(result.database_id ?? 0) || undefined;
+                                return {
+                                    ...normalizeTabularData(result.data ?? result),
+                                    ...(resolvedDatabaseId ? { databaseId: resolvedDatabaseId } : {}),
+                                    ...(parsedContext ? { queryContext: parsedContext } : {}),
+                                };
+                            }
                             const queryBody = dataSource.datasetConfig?.queryBody;
                             if (!queryBody || typeof queryBody !== 'object') {
                                 throw new Error('Dataset 数据源未配置 queryBody');
                             }
                             const body = buildDatasetRuntimeRequest(
                                 queryBody as Record<string, unknown>,
-                                paramsKey !== 'null' ? JSON.parse(paramsKey) : undefined,
-                                contextKey !== 'null' ? JSON.parse(contextKey) : undefined,
+                                parsedParams,
+                                parsedContext,
                             );
                             const result = await analyticsApi.runDatasetQuery(body);
                             if (result.error) {

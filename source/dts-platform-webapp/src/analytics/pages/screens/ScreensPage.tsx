@@ -15,6 +15,7 @@ import { ClassificationTag } from "./components/ClassificationTag";
 import { CreateScreenIntakeModal, type CreateScreenIntakePayload } from "./components/CreateScreenIntakeModal";
 import { ImportPreviewModal } from "./components/ImportPreviewModal";
 import { ScreenListPreview, ScreenPreviewName } from "./components/ScreenListPreview";
+import { ScreenBatchGrantModal } from "./components/ScreenBatchGrantModal";
 import { UnclassifiedScreensModal } from "./components/UnclassifiedScreensModal";
 import { createConfigFromTemplate } from "./screenTemplates";
 import { buildScreenPayload, normalizeScreenConfig, validateScreenPayload } from "./screenSpec";
@@ -165,6 +166,8 @@ export default function ScreensPage() {
 	const [aiResult, setAiResult] = useState<ScreenAiGenerationResponse | null>(null);
 	const [aiContextHistory, setAiContextHistory] = useState<string[]>([]);
 	const [aclScreenId, setAclScreenId] = useState<string | number | null>(null);
+	const [selectedScreenKeys, setSelectedScreenKeys] = useState<Array<string | number>>([]);
+	const [batchGrantOpen, setBatchGrantOpen] = useState(false);
 	const [domainEditorScreen, setDomainEditorScreen] = useState<ScreenListItem | null>(null);
 	const [domainEditorValue, setDomainEditorValue] = useState<string | undefined>(undefined);
 	const [descriptionEditorValue, setDescriptionEditorValue] = useState<string>("");
@@ -368,6 +371,26 @@ export default function ScreensPage() {
 		const screen = screens.find((item) => String(item.id) === String(aclScreenId));
 		return screen ? resolveScreenRowPermissions(screen) : null;
 	}, [aclScreenId, screens]);
+	const canBatchShareRow = useCallback((screen: ScreenListItem): boolean => {
+		if (!Number(screen.publishedVersionNo || 0)) {
+			return false;
+		}
+		const rowPerms = resolveScreenRowPermissions(screen);
+		return rowPerms.canManage || screen.canManageGrants === true;
+	}, []);
+	const hasBatchGrantEligibleScreens = useMemo(
+		() => screens.some((item) => canBatchShareRow(item)),
+		[canBatchShareRow, screens],
+	);
+	const selectedBatchScreens = useMemo(
+		() =>
+			screens.filter(
+				(item) =>
+					canBatchShareRow(item) &&
+					selectedScreenKeys.some((selectedKey) => String(selectedKey) === String(item.id)),
+			),
+		[canBatchShareRow, screens, selectedScreenKeys],
+	);
 	const visibleScreens = useMemo(() => {
 		const keyword = searchKeyword.trim().toLowerCase();
 		return screens.filter((item) => {
@@ -899,8 +922,13 @@ export default function ScreensPage() {
 		if (rowPermissions.canEdit) {
 			items.push({ key: "preview", label: "预览" });
 		}
-		if (rowPermissions.canManage) {
-			items.push({ key: "permission", label: "权限设置" });
+		const canOpenPermissionPanel = rowPermissions.canManage || screen.canManageGrants === true;
+		if (canOpenPermissionPanel) {
+			const permissionLabel =
+				!rowPermissions.canManage && screen.grantScopeMode === "SELF_DEPT"
+					? "本部门数据共享"
+					: "权限设置";
+			items.push({ key: "permission", label: permissionLabel });
 		}
 		items.push(
 			{ key: "copy", label: "复制链接" },
@@ -1083,6 +1111,22 @@ export default function ScreensPage() {
 				<div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
 					<h1 className="m-0 text-xl font-semibold text-text-primary">大屏管理</h1>
 					<div className="flex gap-2.5">
+						{hasBatchGrantEligibleScreens && (
+							<button
+								className="inline-flex items-center justify-center h-8 px-4 text-sm font-normal leading-normal border border-brand/60 rounded-md bg-surface-card text-brand cursor-pointer transition-all duration-200 whitespace-nowrap hover:bg-brand/10"
+								data-testid="analytics-screen-batch-grant"
+								onClick={() => {
+									if (selectedBatchScreens.length === 0) {
+										message.info("请先在下方列表中勾选需要批量授权的已发布大屏");
+										return;
+									}
+									setBatchGrantOpen(true);
+								}}
+								title="对多块已发布大屏批量设置用户/角色查看权与额外可看部门"
+							>
+								{selectedBatchScreens.length > 0 ? `批量权限设置 (${selectedBatchScreens.length})` : "批量权限设置"}
+							</button>
+						)}
 						{canSeeUnclassifiedAudit && (
 							<button
 								className="inline-flex items-center justify-center h-8 px-4 text-sm font-normal leading-normal border border-warning rounded-md bg-surface-card text-warning cursor-pointer transition-all duration-200 whitespace-nowrap hover:bg-warning/10"
@@ -1193,6 +1237,29 @@ export default function ScreensPage() {
 								总计 {screens.length} · 已发布 {publishedCount} · 未发布 {draftCount} · 当前 {visibleScreens.length}
 							</div>
 						</div>
+						{selectedBatchScreens.length > 0 && (
+							<div className="flex items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/5 px-4 py-2 text-xs text-text-primary flex-wrap">
+								<span>
+									已勾选 <strong>{selectedBatchScreens.length}</strong> 块已发布大屏，可一键授予用户或角色查看权及跨部门数据范围
+								</span>
+								<div className="flex items-center gap-2">
+									<button
+										type="button"
+										className="px-3 py-1 rounded border border-brand bg-brand text-white text-xs cursor-pointer hover:opacity-85"
+										onClick={() => setBatchGrantOpen(true)}
+									>
+										打开批量权限设置
+									</button>
+									<button
+										type="button"
+										className="px-2.5 py-1 rounded border border-border-default bg-surface-card text-text-secondary text-xs cursor-pointer hover:border-brand"
+										onClick={() => setSelectedScreenKeys([])}
+									>
+										清空选择
+									</button>
+								</div>
+							</div>
+						)}
 						{loading ? (
 							<div className="flex flex-col items-center justify-center py-[60px] gap-4">
 								<div className="w-8 h-8 border-[3px] border-border-default border-t-brand rounded-full animate-spin" />
@@ -1236,6 +1303,17 @@ export default function ScreensPage() {
 								columns={screenColumns}
 								dataSource={visibleScreens}
 								rowKey={(screen) => String(screen.id)}
+								rowSelection={
+									hasBatchGrantEligibleScreens
+										? {
+												selectedRowKeys: selectedScreenKeys,
+												onChange: (keys) => setSelectedScreenKeys(keys as Array<string | number>),
+												getCheckboxProps: (screen) => ({
+													disabled: !canBatchShareRow(screen),
+												}),
+											}
+										: undefined
+								}
 								scroll={{ x: "100%" }}
 								tableLayout="fixed"
 								rowClassName={() => "bg-surface-card hover:bg-brand/5 transition-colors duration-150"}
@@ -1580,6 +1658,15 @@ export default function ScreensPage() {
 					loadScreens();
 				}}
 				isOwner={aclScreenPermissions?.canManage === true}
+			/>
+			<ScreenBatchGrantModal
+				open={batchGrantOpen}
+				screens={selectedBatchScreens}
+				onClose={() => setBatchGrantOpen(false)}
+				onSuccess={() => {
+					setSelectedScreenKeys([]);
+					loadScreens();
+				}}
 			/>
 			{importPreview && (
 				<ImportPreviewModal

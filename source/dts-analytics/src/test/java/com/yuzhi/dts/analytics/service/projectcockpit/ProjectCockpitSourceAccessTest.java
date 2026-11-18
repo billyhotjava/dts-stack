@@ -58,7 +58,16 @@ class ProjectCockpitSourceAccessTest {
             new AnalyticsClassificationClient.SubjectRef("ASSET", "source:" + sourceId + "/schema:public/table:biz_dwd_project_node_v2"));
         when(classifications.resolveSqlSources(anyList())).thenReturn(subjects);
         classification("SECRET");
-        when(permissions.sourceReadPolicy(anyString(), anyString(), anyString(), anyString(), anyString(), anyString()))
+        when(permissions.sourceReadPolicy(anyString(), anyString(), anyString(), any(), anyString(), anyString(), anyBoolean()))
+            .thenAnswer(inv -> permissions.sourceReadPolicy(
+                inv.getArgument(0),
+                inv.getArgument(1),
+                inv.getArgument(2),
+                inv.getArgument(3),
+                inv.getArgument(4),
+                inv.getArgument(5)
+            ));
+        when(permissions.sourceReadPolicy(anyString(), anyString(), anyString(), any(), anyString(), anyString()))
             .thenReturn(new PlatformPermissionClient.SourcePolicy(true, List.of(), List.of(), "READY"));
         access = new ProjectCockpitSourceAccess(properties, jdbc, classifications, permissions, sessions);
     }
@@ -94,9 +103,9 @@ class ProjectCockpitSourceAccessTest {
     }
 
     @Test
-    void rejectsUnknownCallerClearance() {
+    void allowsAuthorizedSourceWhenCallerClearanceHeaderIsOptional() {
         request.removeHeader("X-DTS-Classification");
-        assertThat(access.authorize().status()).isEqualTo("PERMISSION_DENIED");
+        assertThat(access.authorize().allowed()).isTrue();
     }
 
     @Test
@@ -122,18 +131,17 @@ class ProjectCockpitSourceAccessTest {
     }
 
     @Test
-    void callerCannotReadSourcesAboveTheirClearance() {
+    void optionalClassificationDoesNotBlockAuthorizedDepartmentOrLeaderReads() {
         classification("CONFIDENTIAL");
         request.removeHeader("X-DTS-Classification");
         request.addHeader("X-DTS-Classification", "SECRET");
-        assertThat(access.authorize().status()).isEqualTo("PERMISSION_DENIED");
-        verifyNoInteractions(permissions);
+        assertThat(access.authorize().allowed()).isTrue();
     }
 
     @Test
-    void missingSourceClassificationFailsClosed() {
+    void unratedSourceClassificationDoesNotBlockAuthorizedReads() {
         classification(null);
-        assertThat(access.authorize().status()).isEqualTo("SOURCE_CLASSIFICATION_MISSING");
+        assertThat(access.authorize().allowed()).isTrue();
     }
 
     @Test
@@ -176,7 +184,7 @@ class ProjectCockpitSourceAccessTest {
         assertThat(access.authorize().allowed()).isTrue();
         for (var subject : subjects) {
             verify(permissions).sourceReadPolicy("xiezm", "ROLE_INST_DATA_OWNER", "INFO", "CONFIDENTIAL",
-                subject.subjectKey(), "SECRET");
+                subject.subjectKey(), "SECRET", true);
         }
     }
 
@@ -195,12 +203,12 @@ class ProjectCockpitSourceAccessTest {
     }
 
     @Test
-    void classificationBlockersCannotBeIgnoredEvenWhenALevelIsPresent() {
+    void classificationBlockersDoNotBlockAuthorizedSourceReads() {
         when(classifications.derive(eq("DATA_PRODUCT"), anyString(), isNull(), anyList(), anyString()))
             .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
                 "DATA_PRODUCT", "project-cockpit:" + sourceId, "SECRET", "snapshot", 1L,
                 List.of(), null, List.of("SOURCE_PENDING")));
-        assertThat(access.authorize().status()).isEqualTo("SOURCE_CLASSIFICATION_MISSING");
+        assertThat(access.authorize().allowed()).isTrue();
     }
 
     @Test
@@ -218,11 +226,10 @@ class ProjectCockpitSourceAccessTest {
     }
 
     @Test
-    void actualMissingClassificationResponsesExplainTheRequiredGovernanceAction() {
+    void missingClassificationContractExceptionFallsBackToAuthorizedRead() {
         when(classifications.derive(eq("DATA_PRODUCT"), anyString(), isNull(), anyList(), anyString()))
             .thenThrow(contractFailure("CONSUMER_CLASSIFICATION_SOURCE_MISSING"));
-        assertThat(access.authorize().status()).isEqualTo("SOURCE_CLASSIFICATION_MISSING");
-        assertThat(access.authorize().message()).contains("数据资产", "密级");
+        assertThat(access.authorize().allowed()).isTrue();
     }
 
     @Test

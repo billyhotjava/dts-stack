@@ -1,17 +1,27 @@
 package com.yuzhi.dts.analytics.web.rest;
 
+import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.ProjectCockpitService;
 import com.yuzhi.dts.analytics.service.ProjectCockpitSettingsService;
+import com.yuzhi.dts.analytics.service.ScreenOwnershipService;
+import com.yuzhi.dts.analytics.service.ScreenPermissionService;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,17 +36,40 @@ import org.springframework.web.bind.annotation.RestController;
 @Transactional
 public class ProjectCockpitResource {
 
+    private static final Set<String> INSTITUTE_SCOPE_ROLES = Set.of(
+            "ROLE_ADMIN",
+            "ROLE_OP_ADMIN",
+            "ROLE_INST_LEADER",
+            "ROLE_INST_DATA_OWNER");
+
     private final AnalyticsSessionService sessionService;
     private final ProjectCockpitService projectCockpitService;
     private final ProjectCockpitSettingsService projectCockpitSettingsService;
+    private final AnalyticsScreenRepository screenRepository;
+    private final ScreenPermissionService screenPermissionService;
+    private final ScreenOwnershipService screenOwnershipService;
 
     public ProjectCockpitResource(
             AnalyticsSessionService sessionService,
             ProjectCockpitService projectCockpitService,
             ProjectCockpitSettingsService projectCockpitSettingsService) {
+        this(sessionService, projectCockpitService, projectCockpitSettingsService, null, null, null);
+    }
+
+    @Autowired
+    public ProjectCockpitResource(
+            AnalyticsSessionService sessionService,
+            ProjectCockpitService projectCockpitService,
+            ProjectCockpitSettingsService projectCockpitSettingsService,
+            @Nullable AnalyticsScreenRepository screenRepository,
+            @Nullable ScreenPermissionService screenPermissionService,
+            @Nullable ScreenOwnershipService screenOwnershipService) {
         this.sessionService = sessionService;
         this.projectCockpitService = projectCockpitService;
         this.projectCockpitSettingsService = projectCockpitSettingsService;
+        this.screenRepository = screenRepository;
+        this.screenPermissionService = screenPermissionService;
+        this.screenOwnershipService = screenOwnershipService;
     }
 
     @GetMapping(path = "/summary", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -47,7 +80,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.summary(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.summary(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/trends", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -58,7 +93,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.trends(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.trends(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/execution", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -69,7 +106,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.execution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.execution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/risk-attribution", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -80,7 +119,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.riskAttribution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.riskAttribution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/major-project-tree", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -91,7 +132,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.majorProjectTree(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.majorProjectTree(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/data-support", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -102,7 +145,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.dataSupport(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.dataSupport(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/screen/metrics-overview", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -113,7 +158,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.screenMetricsOverview(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.screenMetricsOverview(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/screen/metrics-compare", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -124,7 +171,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.screenMetricsCompare(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.screenMetricsCompare(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/screen/header", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -135,7 +184,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.screenHeader(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.screenHeader(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/screen/overview", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -146,7 +197,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.screenOverview(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.screenOverview(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/screen/execution", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -157,7 +210,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.screenExecution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.screenExecution(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/screen/risk", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -168,7 +223,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.screenRisk(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.screenRisk(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/screen/tree", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -179,7 +236,9 @@ public class ProjectCockpitResource {
             @RequestParam(value = "deptId", required = false) String deptId,
             @RequestParam(value = "riskLevel", required = false) String riskLevel,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.screenTree(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel)));
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, null);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.screenTree(filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access)));
     }
 
     @GetMapping(path = "/drill/{target}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -193,9 +252,11 @@ public class ProjectCockpitResource {
             @RequestParam(value = "dept", required = false) String extraDept,
             @RequestParam(value = "reason", required = false) String extraReason,
             HttpServletRequest request) {
-        return authorize(request, projectCockpitService.drillDetail(
+        CockpitScopeAccess access = resolveViewerScopeAccess(request, deptId, extraDept);
+        if (access.errorResponse() != null) return access.errorResponse();
+        return ResponseEntity.ok(projectCockpitService.drillDetail(
                 target,
-                filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel),
+                filters(majorProjectId, dateFrom, dateTo, deptId, riskLevel, access),
                 extraDept,
                 extraReason));
     }
@@ -229,12 +290,123 @@ public class ProjectCockpitResource {
         }
     }
 
-    private ResponseEntity<?> authorize(HttpServletRequest request, Object payload) {
-        Optional<AnalyticsUser> user = currentUser(request);
-        if (user.isEmpty()) {
-            return ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthorized");
+    private CockpitScopeAccess resolveViewerScopeAccess(
+            HttpServletRequest request,
+            String requestedDeptId,
+            String extraDept) {
+        Optional<AnalyticsUser> userOpt = currentUser(request);
+        if (userOpt.isEmpty()) {
+            return new CockpitScopeAccess(
+                    ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthorized"),
+                    null,
+                    Set.of());
         }
-        return ResponseEntity.ok(payload);
+        AnalyticsUser user = userOpt.orElseThrow();
+        PlatformContext ctx = PlatformContext.from(request);
+
+        String screenIdParam = request == null ? null : blankToNull(request.getParameter("screenId"));
+        if (screenIdParam != null && screenRepository != null && screenPermissionService != null) {
+            try {
+                long screenId = Long.parseLong(screenIdParam);
+                AnalyticsScreen screen = screenRepository.findById(screenId).orElse(null);
+                if (screen == null || screen.isArchived()) {
+                    return new CockpitScopeAccess(ResponseEntity.notFound().build(), null, Set.of());
+                }
+                ScreenPermissionService.PermissionSnapshot snap = screenPermissionService.snapshot(screen, user, ctx);
+                if (!snap.canRead()) {
+                    return new CockpitScopeAccess(
+                            ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
+                            null,
+                            Set.of());
+                }
+                if (screenOwnershipService != null) {
+                    ScreenOwnershipService.ScreenDataScope scope =
+                            screenOwnershipService.resolveScreenDataScope(screen, user, ctx, snap.canRead());
+                    if (scope.authContextStale()) {
+                        return new CockpitScopeAccess(
+                                ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Auth context stale"),
+                                null,
+                                Set.of());
+                    }
+                    if (!scope.screenReadAllowed() || "NONE".equalsIgnoreCase(scope.scope())) {
+                        return new CockpitScopeAccess(
+                                ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
+                                null,
+                                Set.of());
+                    }
+                    Set<String> allowed = scope.matchingTokensForColumn(false);
+                    if ("DEPTS".equalsIgnoreCase(scope.scope())) {
+                        if (!isRequestedDeptAllowed(requestedDeptId, allowed) || !isRequestedDeptAllowed(extraDept, allowed)) {
+                            return new CockpitScopeAccess(
+                                    ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
+                                    null,
+                                    Set.of());
+                        }
+                    }
+                    return new CockpitScopeAccess(null, scope.scope(), allowed);
+                }
+            } catch (NumberFormatException ignored) {
+                return new CockpitScopeAccess(
+                        ResponseEntity.badRequest().contentType(MediaType.TEXT_PLAIN).body("Invalid screenId"),
+                        null,
+                        Set.of());
+            }
+        }
+
+        if (user.isSuperuser() || hasInstituteRole(ctx.rolesList())) {
+            return new CockpitScopeAccess(null, "ALL", Set.of());
+        }
+        String dept = blankToNull(ctx.dept());
+        if (dept != null) {
+            Set<String> allowed = Set.of(dept);
+            if (!isRequestedDeptAllowed(requestedDeptId, allowed) || !isRequestedDeptAllowed(extraDept, allowed)) {
+                return new CockpitScopeAccess(
+                        ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden"),
+                        null,
+                        Set.of());
+            }
+            return new CockpitScopeAccess(null, "DEPTS", allowed);
+        }
+        if (ctx.rolesList().isEmpty()) {
+            // Local session without ForwardAuth headers (e.g. integration tests)
+            return new CockpitScopeAccess(null, "ALL", Set.of());
+        }
+        return new CockpitScopeAccess(
+                ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Missing department scope"),
+                null,
+                Set.of());
+    }
+
+    private static boolean hasInstituteRole(List<String> roles) {
+        if (roles == null) {
+            return false;
+        }
+        for (String role : roles) {
+            if (role == null || role.isBlank()) {
+                continue;
+            }
+            String normalized = role.trim().toUpperCase(Locale.ROOT);
+            if (!normalized.startsWith("ROLE_")) {
+                normalized = "ROLE_" + normalized;
+            }
+            if (INSTITUTE_SCOPE_ROLES.contains(normalized)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRequestedDeptAllowed(String requested, Set<String> allowed) {
+        if (requested == null || requested.isBlank()) {
+            return true;
+        }
+        String trimmed = requested.trim();
+        for (String candidate : allowed) {
+            if (candidate != null && candidate.trim().equalsIgnoreCase(trimmed)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ProjectCockpitService.Filters filters(
@@ -242,15 +414,20 @@ public class ProjectCockpitResource {
             String dateFrom,
             String dateTo,
             String deptId,
-            String riskLevel) {
+            String riskLevel,
+            CockpitScopeAccess access) {
         Optional<ProjectCockpitSettingsService.PublishedPeriod> publishedPeriod = projectCockpitSettingsService.getPublishedPeriod();
         return new ProjectCockpitService.Filters(
                 blankToNull(majorProjectId),
                 parseDate(dateFrom, publishedPeriod.map(ProjectCockpitSettingsService.PublishedPeriod::periodStart).orElse(null)),
                 parseDate(dateTo, publishedPeriod.map(ProjectCockpitSettingsService.PublishedPeriod::periodEnd).orElse(null)),
                 blankToNull(deptId),
-                blankToNull(riskLevel));
+                blankToNull(riskLevel),
+                access == null ? null : access.scopeMode(),
+                access == null ? Set.of() : access.allowedDepts());
     }
+
+    private record CockpitScopeAccess(ResponseEntity<?> errorResponse, String scopeMode, Set<String> allowedDepts) {}
 
     private LocalDate parseDate(String value) {
         if (value == null || value.isBlank()) {
