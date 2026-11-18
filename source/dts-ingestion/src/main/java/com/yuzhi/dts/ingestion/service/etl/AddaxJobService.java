@@ -151,7 +151,8 @@ public class AddaxJobService {
         Map<String, Object> runtimeContext
     ) {
         Map<String, Object> resolvedJob = resolveJobConfig(readerType, readerConfig, writerType, writerConfig, jobConfig, runtimeContext);
-        if ("full_refresh".equalsIgnoreCase(syncMode) && !ModelTargetGuard.isBound(writerConfig)) {
+        if ("full_refresh".equalsIgnoreCase(syncMode) && !ModelTargetGuard.isBound(writerConfig)
+                && (runtimeContext == null || !(runtimeContext.get(ManagedFileTargetBinding.KEY) instanceof Map<?,?>))) {
             applyFullRefreshPreSql(resolvedJob, runtimeContext, appendedFileHash(readerConfig));
         }
         applyReaderRuntimeOverridesToJob(resolvedJob, runtimeReaderOverrides);
@@ -371,7 +372,9 @@ public class AddaxJobService {
         Map<String, Object> jobConfig,
         Map<String, Object> runtimeContext
     ) {
-        if (ModelTargetGuard.isBound(writerConfig)) {
+        boolean stagedFile = runtimeContext != null && runtimeContext.get(ManagedFileTargetBinding.KEY) instanceof Map<?,?>;
+        boolean protectedWriter = ModelTargetGuard.isBound(writerConfig) || stagedFile;
+        if (protectedWriter) {
             for (String sqlKey : List.of("preSql", "postSql")) {
                 Object sql = writerConfig.get(sqlKey);
                 if (sql != null && !sql.toString().isBlank() && !sql.toString().equals("[]")) throw new IllegalArgumentException("MODEL_INGESTION_CUSTOM_SQL_FORBIDDEN");
@@ -412,7 +415,7 @@ public class AddaxJobService {
         }
         ensureWriterConnection(writerType, resolvedWriter);
         ensureDefaultExtraColumns(readerConfig, resolvedReader, resolvedWriter, readerType, writerType, runtimeContext);
-        if (isFileReaderType(readerType) && ModelTargetGuard.isBound(writerConfig)) {
+        if (isFileReaderType(readerType) && protectedWriter) {
             // Bound targets still need an explicit file-to-writer projection, independently of DDL.
             String prefix = normalizeText(resolvedWriter.get("_columnPrefix"));
             String suffix = normalizeText(resolvedWriter.get("_columnSuffix"));
@@ -425,7 +428,7 @@ public class AddaxJobService {
             if (columns.isEmpty()) throw new IllegalArgumentException("MODEL_INGESTION_FILE_COLUMN_REQUIRED");
             resolvedWriter.put("column", columns);
         }
-        if (isFileReaderType(readerType) && !fileColumns.isEmpty() && !ModelTargetGuard.isBound(writerConfig)) {
+        if (isFileReaderType(readerType) && !fileColumns.isEmpty() && !protectedWriter) {
             injectFileSourceCreateTablePreSql(
                 resolvedWriter,
                 fileColumns,
@@ -440,7 +443,7 @@ public class AddaxJobService {
 
         // Split into per-table content blocks to avoid Addax multi-table writer bugs
         List<Map<String, Object>> contentList = splitPerTable(readerType, resolvedReader, writerType, resolvedWriter);
-        applyPerContentExtraColumns(contentList, writerType);
+        if (!protectedWriter) applyPerContentExtraColumns(contentList, writerType);
         stripColumnRuleKeys(contentList);
 
         Map<String, Object> job = new LinkedHashMap<>();
@@ -3419,13 +3422,14 @@ public class AddaxJobService {
      * source is a DTS-managed ODS table, it also expands the reader columns without the
      * inherited DTS technical fields so reader and writer positions remain aligned.
      */
-    public void resolveWriterColumnsIfNeeded(String jobPath,com.yuzhi.dts.ingestion.domain.IngestionTask task) {
+    public void resolveWriterColumnsIfNeeded(String jobPath, com.yuzhi.dts.ingestion.domain.IngestionTask task,
+            com.yuzhi.dts.ingestion.domain.IngestionExecution execution) {
         if(managedWriterGuard==null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
         Map<String,Object> job;
         try {
             job=readManagedJob(Paths.get(jobPath));
         } catch(Exception failure) { throw new IllegalStateException("MODEL_INGESTION_JOB_UNREADABLE",failure); }
-        managedWriterGuard.requireAllowed(task,job);
+        managedWriterGuard.requireAllowed(task,job,execution);
         resolveWriterColumnsIfNeeded(jobPath);
         var replay = IncrementalReplayPolicy.of(task);
         if (replay != null) {
@@ -3504,7 +3508,12 @@ public class AddaxJobService {
                 String tableName = tables.get(0);
                 // Query actual columns from target database
                 JdbcMetadataService.JdbcConnectionInfo connInfo = metadataConnectionInfo(params, jdbcUrl);
-                List<JdbcMetadataService.ColumnMeta> columns = jdbcMetadataService.getTableColumns(connInfo, tableName);
+                String metadataTable = tableName;
+                if (tableName.startsWith("\"") && tableName.contains("\".\"")) {
+                    var relation = PostgresWriterIdentity.parse(tableName, null);
+                    metadataTable = relation.schema() + "." + relation.table();
+                }
+                List<JdbcMetadataService.ColumnMeta> columns = jdbcMetadataService.getTableColumns(connInfo, metadataTable);
                 if (columns.isEmpty()) {
                     throw new IllegalStateException("无法解析目标表字段，拒绝保存未解析的 Addax 字段配置: " + tableName);
                 }

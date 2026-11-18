@@ -151,6 +151,10 @@ public class ModelCheckService {
         Preview plan = candidates.previewMaterializationPlan(tenantId, actorId, planId,
             new PreviewCommand(planId, environment, requested, strategy));
         for (Blocker blocker : plan.blockers() == null ? List.<Blocker>of() : plan.blockers()) {
+            var review = plan.odsPreparation().stream().filter(p -> p.modelSpecId().equals(blocker.modelSpecId()))
+                    .map(OdsPreparationService.Preparation::review).filter(Objects::nonNull).findFirst();
+            if (ModelStructureBuildService.reviewedBlocker(blocker.code()) && review.isPresent()
+                    && review.get().defaultDecision()!=null) continue;
             Issue issue = new Issue(category(blocker.code()), blocker.code(), message(blocker), !waits(blocker.code()));
             List<Issue> target = blocker.modelSpecId() == null ? null : issues.get(blocker.modelSpecId());
             if (target != null) addOnce(target, issue);

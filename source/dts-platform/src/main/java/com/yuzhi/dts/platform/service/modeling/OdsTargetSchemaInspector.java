@@ -26,6 +26,10 @@ import java.util.Set;
 public class OdsTargetSchemaInspector {
     private static final int MAX_TARGETS = 100;
     private final DbtTargetConnectionFactory targets;
+    @org.springframework.beans.factory.annotation.Value("${dts.modeling.ods.lock-timeout-ms:2000}")
+    private int lockTimeoutMs = 2000;
+    @org.springframework.beans.factory.annotation.Value("${dts.modeling.ods.statement-timeout-ms:30000}")
+    private int statementTimeoutMs = 30000;
 
     public OdsTargetSchemaInspector(DbtTargetConnectionFactory targets) {
         this.targets = targets;
@@ -39,7 +43,11 @@ public class OdsTargetSchemaInspector {
             Instant inspectedAt,
             OdsSchemaDiff.Table structure,
             java.util.UUID dataSourceId,
-            String ingestionFingerprint) {
+            String ingestionFingerprint, Long estimatedRows, Long bytes) {
+        public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
+                OdsSchemaDiff.Table structure, java.util.UUID dataSourceId, String ingestionFingerprint) {
+            this(database, schema, table, fingerprint, inspectedAt, structure, dataSourceId, ingestionFingerprint, null, null);
+        }
         public Observation(String database, String schema, String table, String fingerprint, Instant inspectedAt,
             OdsSchemaDiff.Table structure, java.util.UUID dataSourceId) {
             this(database, schema, table, fingerprint, inspectedAt, structure, dataSourceId, fingerprint);
@@ -102,6 +110,10 @@ public class OdsTargetSchemaInspector {
      */
     public Observation migrate(
             String name, List<OdsSchemaDiff.Column> expected, String expectedFingerprint) {
+        return migrate(name, expected, expectedFingerprint, null);
+    }
+
+    Observation migrate(String name, List<OdsSchemaDiff.Column> expected, String expectedFingerprint, java.util.UUID backupId) {
         identifier(name);
         var target = targets.resolveRuntimeTarget();
         try (Connection connection = targets.open(target)) {
@@ -109,8 +121,9 @@ public class OdsTargetSchemaInspector {
             try {
                 requireTarget(connection, target);
                 try (var statement = connection.createStatement()) {
-                    statement.execute("SET LOCAL lock_timeout = '2s'");
-                    statement.execute("SET LOCAL statement_timeout = '30s'");
+                    if (lockTimeoutMs <= 0 || statementTimeoutMs <= 0) throw new IllegalStateException("ODS_MIGRATION_TIMEOUT_INVALID");
+                    statement.execute("SET LOCAL lock_timeout = " + lockTimeoutMs);
+                    statement.execute("SET LOCAL statement_timeout = " + statementTimeoutMs);
                 }
                 try (var query =
                         connection.prepareStatement(
@@ -134,11 +147,17 @@ public class OdsTargetSchemaInspector {
                 var before = inspect(connection, target, List.of(name)).get(name);
                 if (!Objects.equals(expectedFingerprint, before.fingerprint()))
                     throw new IllegalStateException("ODS_SCHEMA_PREVIEW_STALE：表结构已变化，请重新检查");
-                var plan = OdsSchemaDiff.plan(expected, before.structure(), true);
+                var plan = OdsSchemaDiff.plan(expected, before.structure(), true, backupId != null);
                 if (plan.action() == OdsSchemaDiff.Action.BLOCKED
                         || plan.action() == OdsSchemaDiff.Action.CREATE) {
                     throw new IllegalStateException(
                             "ODS_SCHEMA_MIGRATION_BLOCKED：" + String.join("；", plan.blockers()));
+                }
+                if (backupId != null) {
+                    String backup = quote(target.schema()) + "." + quote("_dts_ods_backup_" + backupId.toString().replace("-", ""));
+                    try (var statement = connection.createStatement()) {
+                        statement.execute("CREATE TABLE " + backup + " AS TABLE " + quote(target.schema()) + "." + quote(name));
+                    }
                 }
                 var views = plan.changes().stream()
                         .filter(change -> OdsSchemaDiff.REBUILD_VIEW.equals(change.kind()))
@@ -174,7 +193,7 @@ public class OdsTargetSchemaInspector {
                 for (var change : plan.changes()) {
                     if (OdsSchemaDiff.REBUILD_VIEW.equals(change.kind())) continue;
                     String relation = quote(target.schema()) + "." + quote(name);
-                    String type = OdsSchemaDiff.physicalType(change.afterType());
+                    String type = change.afterType() == null ? null : OdsSchemaDiff.physicalType(change.afterType());
                     String sql =
                             switch (change.kind()) {
                                 case "ADD_NULLABLE" ->
@@ -184,7 +203,8 @@ public class OdsTargetSchemaInspector {
                                                 + quote(change.field())
                                                 + " "
                                                 + type;
-                                case "WIDEN" ->
+                                case "DROP_COLUMN" -> "ALTER TABLE " + relation + " DROP COLUMN " + quote(change.field()) + " RESTRICT";
+                                case "WIDEN", "ALTER_TYPE" ->
                                         "ALTER TABLE "
                                                 + relation
                                                 + " ALTER COLUMN "
@@ -235,13 +255,15 @@ public class OdsTargetSchemaInspector {
         var ids = connection.createArrayOf("text", names.toArray(String[]::new));
         try {
             Map<String, Long> objectIds = new LinkedHashMap<>();
+            Map<String, Long> rowCounts = new LinkedHashMap<>(), sizes = new LinkedHashMap<>();
             Map<String, String> kinds = new LinkedHashMap<>();
             Map<String, List<OdsSchemaDiff.Column>> columns = new LinkedHashMap<>();
             Map<String, List<String>> dependencies = new LinkedHashMap<>();
             try (var query =
                     connection.prepareStatement(
                             """
-select c.relname, c.oid::bigint as object_id, c.relkind::text
+select c.relname, c.oid::bigint as object_id, c.relkind::text, c.reltuples::bigint as estimated_rows,
+       case when c.relkind in ('r','m') then pg_total_relation_size(c.oid) end as bytes
   from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace
  where n.nspname=? and c.relname=any(?) and c.relkind in ('r','p','v','m','f')
 """)) {
@@ -252,6 +274,8 @@ select c.relname, c.oid::bigint as object_id, c.relkind::text
                     while (rows.next()) {
                         String name = rows.getString("relname");
                         objectIds.put(name, rows.getLong("object_id"));
+                        rowCounts.put(name,rows.getObject("estimated_rows",Long.class));
+                        sizes.put(name,rows.getObject("bytes",Long.class));
                         String kind = rows.getString("relkind");
                         kinds.put(name, "r".equals(kind) ? "TABLE" : kind);
                     }
@@ -354,7 +378,7 @@ select c.relname, a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod) as p
                                 fingerprint,
                                 inspectedAt,
                                 table,
-                                target.dataSourceId(), ingestionFingerprint));
+                                target.dataSourceId(), ingestionFingerprint, rowCounts.get(name), sizes.get(name)));
             }
             return Map.copyOf(result);
         } finally {

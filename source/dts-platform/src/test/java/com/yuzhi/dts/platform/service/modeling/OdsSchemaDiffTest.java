@@ -26,6 +26,11 @@ class OdsSchemaDiffTest {
         assertThat(result.changes()).isEmpty();
         assertThat(result.dataState()).isEqualTo("EXISTING_UNVERIFIED");
     }
+    @Test void reusesTableWithOptionalExtraColumn() {
+        var result = OdsSchemaDiff.plan(List.of(ID), table(List.of(ID, column("legacy", "text", true, false, "NONE", null))), true);
+        assertThat(result.action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        assertThat(result.changes()).isEmpty();
+    }
     @Test void widensVarcharAndAddsOnlyNullableColumnWithoutBackfill() {
         var result = OdsSchemaDiff.plan(List.of(ID, column("name", "varchar(300)", true, false, "NONE", null),
             column("remark", "text", true, false, "NONE", null)),
@@ -55,7 +60,7 @@ class OdsSchemaDiffTest {
         var expected = List.of(column("id", "bigint", false, true, "GENERATED", null),
             column("required", "text", false, false, "NONE", null));
         var actual = List.of(column("id", "bigint", true, false, "NONE", null),
-            column("legacy", "text", true, false, "NONE", null));
+            column("legacy", "text", false, false, "NONE", null));
         var result = OdsSchemaDiff.plan(expected, table(actual), true);
         assertThat(result.action()).isEqualTo(OdsSchemaDiff.Action.BLOCKED);
         assertThat(result.changes()).isEmpty();

@@ -53,7 +53,7 @@ class OdsPreparationPostgresIT {
         jdbc.execute("create table ingestion_task_revision(id bigint,task_id bigint,task_snapshot jsonb,runtime_snapshot bytea,runtime_snapshot_iv bytea,effective_config_checksum text)");
         jdbc.execute("create table ingestion_execution(id bigint,task_id bigint,task_revision_id bigint,status text,rows_read bigint,rows_written bigint,rows_failed bigint,end_time timestamptz,effective_config_checksum text)");
         jdbc.execute("create table modeling_ods_ingestion_evidence(target_id uuid,physical_version uuid,object_id bigint,execution_id bigint,task_revision_id bigint,effective_checksum text)");
-        jdbc.update("insert into modeling_model_spec(id) values (?)",model);
+        jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",model);
         jdbc.update("insert into modeling_model_release_candidate(id) values (?)",candidate);
         registry=new OdsPreparationRepository(jdbc,org.mockito.Mockito.mock(OdsIngestionEvidenceClient.class));
         jdbc.execute("create table modeling_ods_rebuild(id uuid primary key,target_id uuid references modeling_ods_target(id),state text)");
@@ -156,7 +156,7 @@ class OdsPreparationPostgresIT {
         assertThat(claim("tenant",model,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
         var first=target();
         assertThat(claim("other",model,10L,"f1","READY_CONFIRMED")).isFalse();
-        var otherModel=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id) values (?)",otherModel);
+        var otherModel=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",otherModel);
         assertThat(claim("tenant",otherModel,10L,"f1","READY_CONFIRMED")).isFalse();
         assertThat(claim("tenant",model,10L,"f2","READY_CONFIRMED")).isTrue();
         assertThat(target().physicalVersion()).isEqualTo(first.physicalVersion());
@@ -171,51 +171,105 @@ class OdsPreparationPostgresIT {
         assertThat(target().physicalVersion()).isNotEqualTo(before.physicalVersion());
         assertThatThrownBy(()->registry.confirmData(before.id(),"f1","owner")).hasMessageContaining("ODS_DATA_CONFIRMATION_STALE");
     }
-    @Test void deletedModelHoldsNothingAndItsMissingTableFreesTheName() {
-        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
-        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
-        var old=target();
-        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
-        assertThat(old.ownerArchived()).isTrue();
-        assertThat(old.holding("tenant",successor,"pg-main",null)).isEqualTo(OdsPreparationRepository.Holding.FREE);
-        assertThat(old.holding("tenant",successor,"pg-main",11L)).isEqualTo(OdsPreparationRepository.Holding.FREE);
-        assertThat(old.holding("tenant",successor,"pg-main",10L)).isEqualTo(OdsPreparationRepository.Holding.OWN);
-        assertThat(old.holding("other",successor,"pg-main",10L)).isEqualTo(OdsPreparationRepository.Holding.FREE);
-        // CREATE reservation of the successor starts over, then the created table keeps that version
-        assertThat(claim("tenant",successor,null,"f0","WAITING_INGESTION")).isTrue();
-        var reserved=target();
-        assertThat(reserved.id()).isEqualTo(old.id());
-        assertThat(reserved.modelId()).isEqualTo(successor);
-        assertThat(reserved.objectId()).isNull();
-        assertThat(reserved.dataState()).isEqualTo("WAITING_INGESTION");
-        assertThat(reserved.physicalVersion()).isNotEqualTo(old.physicalVersion());
-        assertThat(reserved.ownerArchived()).isFalse();
-        assertThat(claim("tenant",successor,11L,"f1","EXISTING_UNVERIFIED")).isTrue();
-        assertThat(target().physicalVersion()).isEqualTo(reserved.physicalVersion());
-        assertThat(target().dataState()).isEqualTo("WAITING_INGESTION");
-        // the deleted model cannot take it back
-        assertThat(claim("tenant",model,11L,"f1","READY_INGESTED")).isFalse();
+    private void deleteModelAndRegistration() {
+        jdbc.update("delete from modeling_ods_target where model_spec_id=?",model);
+        jdbc.update("delete from modeling_model_spec where id=?",model);
     }
-    @Test void deletedModelsRemainingTablePassesWithItsDataToTheNextModel() {
-        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
-        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
+
+    @Test void deletionFreesNameAndRetainsWarehouseObjectAndRowsForTheSuccessor() {
+        jdbc.execute("create table ods_probe(name text)");
+        jdbc.update("insert into ods_probe values ('original')");
+        var observed=schemas.inspect(List.of("ods_probe")).get("ods_probe");
+        long oid=observed.structure().objectId();
+        assertThat(claim("tenant",model,oid,observed.ingestionFingerprint(),"READY_INGESTED")).isTrue();
         var old=target();
-        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
-        assertThat(claim("tenant",successor,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        deleteModelAndRegistration();
+        assertThat(allowed()).isTrue();
+        var successor=UUID.randomUUID();
+        jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
+        assertThat(claim("tenant",successor,oid,observed.ingestionFingerprint(),"EXISTING_UNVERIFIED")).isTrue();
         assertThat(target().modelId()).isEqualTo(successor);
-        assertThat(target().physicalVersion()).isEqualTo(old.physicalVersion());
-        assertThat(target().dataState()).isEqualTo("READY_INGESTED");
-    }
-    @Test void anotherTenantTakingADeletedModelsNameStartsOver() {
-        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
-        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
-        var old=target();
-        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'other')",successor);
-        assertThat(claim("other",successor,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
-        assertThat(target().tenantId()).isEqualTo("other");
         assertThat(target().physicalVersion()).isNotEqualTo(old.physicalVersion());
         assertThat(target().dataState()).isEqualTo("EXISTING_UNVERIFIED");
+        assertThat(schemas.inspect(List.of("ods_probe")).get("ods_probe").structure().objectId()).isEqualTo(oid);
+        assertThat(jdbc.queryForList("select name from ods_probe",String.class)).containsExactly("original");
     }
+
+    @Test void unchangedPhysicalTableRejectsASecondHandoffBasedOnTheFormerMaintenanceVersion() {
+        assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
+        var before=target();
+        var first=UUID.randomUUID();
+        var second=UUID.randomUUID();
+        for(var id:List.of(first,second)) jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",id);
+        registry.transfer(before,"tenant",first,"pg-main","f1","reviewer","EXISTING_UNVERIFIED");
+        assertThatThrownBy(()->registry.transfer(before,"tenant",second,"pg-main","f1","other","EXISTING_UNVERIFIED"))
+                .hasMessageContaining("ODS_MAINTAINER_PREVIEW_STALE");
+        assertThat(target().objectId()).isEqualTo(before.objectId());
+        assertThat(target().modelId()).isEqualTo(first);
+        assertThat(target().physicalVersion()).isNotEqualTo(before.physicalVersion());
+    }
+
+    @Test void handoffAllowsOnlyReviewedSourceTasksToWriteTheSamePhysicalVersion() throws Exception {
+        assertThat(claim("tenant",model,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        var preparation = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode()
+                .put("effectiveVersion",target().physicalVersion().toString()).put("dataSourceId",source.toString())
+                .put("databaseName","f2_ods_probe").put("schemaName",schema).put("tableName","ods_probe");
+        preparation.putArray("existingSourceTaskIds").add("69");
+        registry.approve("tenant",candidate,model,"a".repeat(64),"b".repeat(64),"REUSE",10L,preparation.toString(),"user");
+        var approved=registry.approvals("tenant",candidate).getFirst();
+        registry.begin(approved.id(),approved.fingerprint());
+        registry.complete(approved.id(),"a".repeat(64));
+        var table=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
+        var permitted=new OdsManagedTargetPolicy.Request(source,List.of(table),69L);
+        assertThat(policy().inspect(permitted)).isEqualTo(new OdsManagedTargetPolicy.Decision(false,10L));
+        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(table),70L)).compatibleWriteObjectId()).isNull();
+        jdbc.update("update modeling_ods_target set physical_version=? where id=?",UUID.randomUUID(),target().id());
+        assertThat(policy().inspect(permitted).compatibleWriteObjectId()).isNull();
+    }
+
+    @Test void reviewedReplacementBacksUpCommittedRowsAndKeepsOid() {
+        jdbc.execute("create table ods_probe(name varchar(40), legacy text)");
+        jdbc.update("insert into ods_probe values ('one','history')");
+        var before=schemas.inspect(List.of("ods_probe")).get("ods_probe");
+        jdbc.update("insert into ods_probe values ('two','latest')");
+        var expected=List.of(new OdsSchemaDiff.Column("name","varchar(4)",true,false,"NONE",null));
+        var approval=UUID.randomUUID();
+        var after=schemas.migrate("ods_probe",expected,before.fingerprint(),approval);
+        assertThat(after.structure().objectId()).isEqualTo(before.structure().objectId());
+        assertThat(after.structure().columns()).extracting(OdsSchemaDiff.Column::name).containsExactly("name");
+        assertThat(jdbc.queryForList("select name from ods_probe order by name",String.class)).containsExactly("one","two");
+        String backup="_dts_ods_backup_"+approval.toString().replace("-","");
+        assertThat(jdbc.queryForList("select legacy from "+backup+" order by name",String.class)).containsExactly("history","latest");
+    }
+
+    @Test void lockContentionDoesNotLeaveABackupOrChangeTheTable() throws Exception {
+        jdbc.execute("create table ods_probe(name varchar(40), legacy text)");
+        var before=schemas.inspect(List.of("ods_probe")).get("ods_probe");
+        var expected=List.of(new OdsSchemaDiff.Column("name","varchar(4)",true,false,"NONE",null));
+        org.springframework.test.util.ReflectionTestUtils.setField(schemas,"lockTimeoutMs",100);
+        try(var writer=open(); var sql=writer.createStatement()) {
+            writer.setAutoCommit(false);
+            sql.execute("insert into "+schema+".ods_probe values ('one','concurrent')");
+            assertThatThrownBy(()->schemas.migrate("ods_probe",expected,before.fingerprint(),UUID.randomUUID()))
+                    .isInstanceOfSatisfying(OdsPreparationFailure.class,failure->assertThat(failure.code()).isEqualTo("ODS_TARGET_BUSY"));
+            writer.commit();
+        }
+        assertThat(schemas.inspect(List.of("ods_probe")).get("ods_probe").fingerprint()).isEqualTo(before.fingerprint());
+        assertThat(jdbc.queryForObject("select legacy from ods_probe",String.class)).isEqualTo("concurrent");
+    }
+
+    @Test void failedNarrowingRestoresOriginalColumnsAndTheLatestCommittedRows() {
+        jdbc.execute("create table ods_probe(name varchar(40), legacy text)");
+        var before=schemas.inspect(List.of("ods_probe")).get("ods_probe");
+        jdbc.update("insert into ods_probe values ('too long','just committed')");
+        var expected=List.of(new OdsSchemaDiff.Column("name","varchar(4)",true,false,"NONE",null));
+        var approval=UUID.randomUUID();
+        assertThatThrownBy(()->schemas.migrate("ods_probe",expected,before.fingerprint(),approval)).isInstanceOf(OdsPreparationFailure.class);
+        assertThat(schemas.inspect(List.of("ods_probe")).get("ods_probe").fingerprint()).isEqualTo(before.fingerprint());
+        assertThat(jdbc.queryForObject("select legacy from ods_probe",String.class)).isEqualTo("just committed");
+        assertThat(jdbc.queryForObject("select to_regclass(?) is null",Boolean.class,"_dts_ods_backup_"+approval.toString().replace("-",""))).isTrue();
+    }
+
     @Test void aDeletedModelsTableUnderRebuildIsNotTakenOver() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
         assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
@@ -269,12 +323,11 @@ class OdsPreparationPostgresIT {
         jdbc.update("update modeling_physical_relation_observation set verified=false");
         assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isTrue();
     }
-    @Test void deletedModelNoLongerProtectsItsNameFromPlainLanding() {
-        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
+    @Test void deletingAModelClearsItsProtection() {
         assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
-        assertThat(allowed()).isTrue();
-        jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
         assertThat(allowed()).isFalse();
+        deleteModelAndRegistration();
+        assertThat(allowed()).isTrue();
     }
     @Test void activeRebuildKeepsArchivedTargetProtectedUntilCompletion() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
@@ -288,15 +341,15 @@ class OdsPreparationPostgresIT {
         assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(
             new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"other")))).structureMutationAllowed()).isTrue();
         jdbc.update("update modeling_ods_rebuild set state='COMPLETED' where id=?",rebuild);
-        assertThat(allowed()).isTrue();
+        assertThat(allowed()).isFalse(); // The model still exists after the rebuild.
     }
     @Test void deletedModelEvidenceWithoutRegistrationProtectsNothing() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='SOURCE',layer='ODS',status='ARCHIVED' where id=?",model);
         jdbc.update("update modeling_model_release_candidate set tenant_id='tenant',execution_target_key='pg-main' where id=?",candidate);
         jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'ods_probe',true,true)",model,candidate,schema);
-        assertThat(allowed()).isTrue();
-        jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
         assertThat(allowed()).isFalse();
+        deleteModelAndRegistration();
+        assertThat(allowed()).isTrue();
     }
     private boolean allowed() {
         var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");

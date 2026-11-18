@@ -22,6 +22,8 @@ public final class ModelCurrentProgressResolver {
         if (source.taskId() == null) {
             if ("READY_CONFIRMED".equals(source.dataState()))
                 return odsResult(source, READY, "ODS_DATA_CONFIRMED", "数据已确认");
+            if ("EXISTING_UNVERIFIED".equals(source.dataState()))
+                return odsResult(source, NOT_READY, "ODS_HISTORY_CONFIRMATION_REQUIRED", "原表已复用 · 历史数据待确认");
             return odsResult(source, NOT_READY, "ODS_NOT_INGESTED", "尚未接入当前模型表");
         }
         if (!source.currentBinding())

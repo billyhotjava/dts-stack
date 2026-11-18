@@ -51,6 +51,28 @@ class ManagedModelWriterGuardTest {
         assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual",true)))
             .hasMessageContaining("MODEL_INGESTION_CUSTOM_SQL_FORBIDDEN");
     }
+    @Test void verifiesGeneratedStageAndSqlAgainstTheExecutionAndValidatesTheFinalTable() throws Exception {
+        var binding = Map.<String,Object>of("schemaName","public","tableName","ods_actual","databaseName","warehouse",
+            "modelSpecId",UUID.randomUUID().toString(),"physicalVersion",UUID.randomUUID().toString());
+        task.setDestinationConfig(json.createObjectNode().set("modelTarget",json.valueToTree(binding)));
+        task.setSyncMode("full_refresh");
+        var execution = new com.yuzhi.dts.ingestion.domain.IngestionExecution();
+        execution.setId(242L);
+        var generated = job("public.ods_actual",false);
+        var body = json.convertValue(generated,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+        AtomicModelRefreshPlan.configure(body,binding,Map.of("executionId",242));
+        guard.requireAllowed(task,body,execution);
+        verify(targets).validate(task,connection,"public","ods_actual",List.of());
+        verify(metadata).getTableColumns(any(),eq("public.ods_actual"));
+        execution.setId(243L);
+        assertThatThrownBy(()->guard.requireAllowed(task,body,execution)).hasMessageContaining("IDENTITY_MISMATCH");
+        execution.setId(242L);
+        var modified = json.valueToTree(body);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) modified.at("/job/content/0/writer/parameter"))
+            .putArray("preSql").add("select 1");
+        assertThatThrownBy(()->guard.requireAllowed(task,json.convertValue(modified,
+            new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),execution)).hasMessageContaining("CUSTOM_SQL_FORBIDDEN");
+    }
     @Test void rejectsAnAmbiguousOrUnsafeWriterBeforePolicyOrTargetSql() throws Exception {
         assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual;drop",false)))
             .hasMessageContaining("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");

@@ -113,7 +113,12 @@ public class OperationalModelDependencies {
     public record Pin(UUID modelSpecId, int modelRevision, String modelChecksum,
         int implementationRevision, String implementationChecksum, String dbtUniqueId) {}
     public record Relation(Pin pin, String executionTargetKey, String adapter,
-        String databaseName, String schemaName, String identifier, boolean available,UUID dataRunGroupId,java.time.Instant observedAt) {
+        String databaseName, String schemaName, String identifier, boolean available,UUID dataRunGroupId,java.time.Instant observedAt,
+        ModelRunPlanContract.ConfirmedTable confirmedTable) {
+        public Relation(Pin pin,String target,String adapter,String database,String schema,String identifier,boolean available,
+                UUID group,java.time.Instant observedAt) {
+            this(pin,target,adapter,database,schema,identifier,available,group,observedAt,null);
+        }
         public Relation(Pin pin,String target,String adapter,String database,String schema,String identifier,boolean available) {
             this(pin,target,adapter,database,schema,identifier,available,null,null);
         }
@@ -145,7 +150,7 @@ public class OperationalModelDependencies {
         if(rows.size()!=pins.size()) throw unavailable("外部上游尚无当前环境的可用数据结果");
         for(var row:rows) {
             var pin=pins.remove(row.pin().modelSpecId());
-            if(!row.pin().equals(pin) || !row.available() || row.dataRunGroupId()==null || row.observedAt()==null
+            if(!row.pin().equals(pin) || !row.available() || (row.dataRunGroupId()==null && row.confirmedTable()==null) || row.observedAt()==null
                 || !properties.getExecutionTargetKey().equals(row.executionTargetKey())
                 || !properties.getAdapter().equalsIgnoreCase(row.adapter())) throw unavailable("外部上游版本、数据结果或运行目标已变化");
         }

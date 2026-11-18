@@ -84,17 +84,33 @@ public class PlatformInfraClient {
     }
 
     public void requireUnmanagedModelTargets(JsonNode targets) {
+        if (!structurePolicy(targets).path("structureMutationAllowed").asBoolean(false)) throw managedTarget(targets);
+    }
+
+    /** A positive OID grants this existing task compatible DML only. Null permits ordinary source provisioning. */
+    public Long compatibleWriteObjectId(JsonNode targets) {
+        var policy = structurePolicy(targets);
+        if (policy.path("structureMutationAllowed").asBoolean(false)) return null;
+        long oid = policy.path("compatibleWriteObjectId").asLong(-1);
+        if (oid <= 0) throw managedTarget(targets);
+        return oid;
+    }
+
+    private JsonNode structurePolicy(JsonNode targets) {
         HttpHeaders headers=new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         applyServiceHeaders(headers);
         var response=restTemplate.exchange(buildUri("/internal/modeling/ingestion-targets/structure-policy"),HttpMethod.POST,
             new HttpEntity<>(targets,headers),JsonNode.class);
         JsonNode body=response.getBody();
-        if(!response.getStatusCode().is2xxSuccessful() || body==null ||
-            !body.path("data").path("structureMutationAllowed").asBoolean(false)) {
-            throw new IllegalStateException("MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING：目标表 " + targetNames(targets) +
+        if (!response.getStatusCode().is2xxSuccessful() || body==null || !body.path("data").path("structureMutationAllowed").isBoolean())
+            throw new IllegalStateException("MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE");
+        return body.path("data");
+    }
+
+    private static IllegalStateException managedTarget(JsonNode targets) {
+        return new IllegalStateException("MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING：目标表 " + targetNames(targets) +
                 " 已登记为模型贴源表，请在任务中绑定该模型，或改用未被模型使用的新表名；接入任务不能自行变更其结构");
-        }
     }
 
     private static String targetNames(JsonNode request) {

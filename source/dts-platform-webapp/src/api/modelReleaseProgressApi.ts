@@ -64,7 +64,12 @@ export const getReleaseProgress = (planId: string, data: { environment: string; 
 export const startReleaseProgressBuild = (
 	planId: string,
 	intentKey: string,
-	data: { environment: string; modelSpecIds: string[]; strategy?: MaterializationPlanStrategy },
+	data: {
+		environment: string;
+		modelSpecIds: string[];
+		strategy?: MaterializationPlanStrategy;
+		odsSelections?: import("./odsPreparationApi").OdsSelection[];
+	},
 ) =>
 	api.post<ReleaseProgressBuildResult>({
 		url: `${progressResource(planId)}/build`,

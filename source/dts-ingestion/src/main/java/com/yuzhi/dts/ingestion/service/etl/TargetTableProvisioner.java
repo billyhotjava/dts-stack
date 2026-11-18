@@ -153,6 +153,7 @@ public class TargetTableProvisioner {
                 plans.add(new ProvisioningPlan(mapping, target, sourceColumns, columns, columnComments));
             }
 
+            boolean compatibleWriteOnly = false;
             boolean transactionalDdl = isPostgres(targetInfo.jdbcUrl());
             if (transactionalDdl) {
                 connection.setAutoCommit(false);
@@ -168,7 +169,12 @@ public class TargetTableProvisioner {
                     }
                     if (modelTargets != null && transactionalDdl) {
                         String effectiveSchema = resolveEffectivePostgresSchema(connection, plan.target().schema());
-                        modelTargets.requireUnboundAllowed(task, connection, effectiveSchema, plan.target().table());
+                        Long oid = modelTargets.compatibleWriteObjectId(task, connection, effectiveSchema, plan.target().table());
+                        if (oid != null) {
+                            compatibleWriteOnly = true;
+                            modelTargets.validateColumns(connection, effectiveSchema, plan.target().table(), oid, null, plan.odsColumns());
+                            continue;
+                        }
                     }
                     createSchemaIfNeeded(connection, plan.target().schema());
                     boolean exists = tableExists(connection, plan.target());
@@ -253,7 +259,7 @@ public class TargetTableProvisioner {
                 Map<String, String> expected = new LinkedHashMap<>();
                 for (var column : plan.odsColumns()) expected.put(column.name(), mapType(column));
                 ManagedFileTargetBinding.capture(connection, task, execution, dataSourceId,
-                    plan.target().schema(), plan.target().table(), expected);
+                    plan.target().schema(), plan.target().table(), compatibleWriteOnly ? Map.of() : expected);
             }
         } catch (Exception ex) {
             throw new IllegalStateException("自动建表失败: " + ex.getMessage(), ex);

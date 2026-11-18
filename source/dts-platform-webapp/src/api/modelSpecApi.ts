@@ -1336,12 +1336,18 @@ export const rematerializeReleaseCandidate = (
 		_skipErrorToast: true,
 	} as any);
 
-export type StructureBuildTargetAction = "PREPARE_ODS" | "CREATE" | "REBUILD" | "KEEP";
+export type StructureBuildTargetAction = "PREPARE_ODS" | "CREATE" | "REBUILD" | "KEEP" | "SKIPPED";
 
 export type StructureBuildResult = {
 	/** null when every selected table already exists with the model's columns. */
 	build: ReleaseCandidate | null;
-	targets: { modelSpecId: string; modelName: string; targetTable: string; action: StructureBuildTargetAction }[];
+	targets: {
+		modelSpecId: string;
+		modelName: string;
+		targetTable: string;
+		action: StructureBuildTargetAction;
+		reason?: string;
+	}[];
 	replayed: boolean;
 	/** Selected models now waiting for their trial build; it starts once their ODS tables have data. */
 	waiting?: number;

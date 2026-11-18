@@ -92,6 +92,29 @@ class InputSnapshotPostgresTest(unittest.TestCase):
                 sql.Identifier(self.snapshot_schema), sql.Identifier("input_" + self.fact["sourceBindingId"].replace("-", ""))))
             self.assertEqual(cursor.fetchall(), [(10,), (20,)])
 
+    def test_confirmed_history_is_a_whole_relation_and_rechecks_physical_identity(self):
+        model = str(uuid4())
+        with self.connection.cursor() as cursor:
+            cursor.execute("""select c.oid::bigint, md5(jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,
+                a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid)) order by a.attnum)::text)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid
+                left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+                where n.nspname=%s and c.relname='payments' and a.attnum>0 and not a.attisdropped group by c.oid""",
+                (self.source_schema,))
+            oid, digest = cursor.fetchone()
+            cursor.execute(sql.SQL("select count(*) from {}.payments").format(sql.Identifier(self.source_schema)))
+            count = cursor.fetchone()[0]
+        upstream = {"pin":{"modelSpecId":model}, "schemaName":self.source_schema, "identifier":"payments",
+                    "databaseName":self.config["dbname"], "confirmedTable":{"objectId":oid,"columnDigest":digest}}
+        plan = dict(self.plan, inputs=[], upstreams=[upstream])
+        result = runtime.prepare_inputs(self.config,plan,self.snapshot_schema,"tenant-a")
+        self.assertEqual(result["upstreamRows"][model],count)
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql.SQL("alter table {}.payments add column new_field text").format(sql.Identifier(self.source_schema)))
+            with self.assertRaises(runtime.PlanFailure) as rejected:
+                runtime.verify_upstream_receipts(cursor,plan,"tenant-a")
+        self.assertEqual(rejected.exception.code,"MODEL_RUN_UPSTREAM_DATA_CHANGED")
+
     def test_same_name_replacement_with_equal_row_count_is_rejected(self):
         with self.connection.cursor() as cursor:
             cursor.execute(sql.SQL("drop table {}.payments").format(sql.Identifier(self.source_schema)))

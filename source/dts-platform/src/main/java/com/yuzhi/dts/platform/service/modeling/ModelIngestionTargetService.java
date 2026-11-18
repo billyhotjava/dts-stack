@@ -60,7 +60,18 @@ public class ModelIngestionTargetService {
         Target actual = current(tenant, expected.modelSpecId(), expected.environment(), snapshots.get(tenant, expected.modelSpecId()), expected.candidateId());
         // Old bindings keep their original validation contract, but cannot emit automatic readiness evidence until rebound with physical pins.
         if(expected.objectId()==null && expected.physicalVersion()==null)actual=actual.withoutPhysicalPin();
-        if (!actual.equals(expected)) throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
+        if (!actual.equals(expected)) {
+            if (odsTargets != null && schemas != null && expected.objectId()!=null && expected.physicalVersion()!=null
+                    && actual.withoutPhysicalPin().equals(expected.withoutPhysicalPin())
+                    && odsTargets.transferredBinding(tenant,expected.modelSpecId(),expected.physicalVersion(),expected.objectId(),
+                        expected.dataSourceId(),expected.databaseName(),expected.schemaName(),expected.tableName())) {
+                var observed=schemas.inspect(List.of(expected.tableName())).get(expected.tableName());
+                if (observed!=null && expected.objectId().equals(observed.structure().objectId())
+                        && expected.dataSourceId().equals(observed.dataSourceId()) && expected.databaseName().equals(observed.database())
+                        && expected.schemaName().equals(observed.schema())) return expected;
+            }
+            throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
+        }
         return actual;
     }
 

@@ -148,18 +148,17 @@ class OdsPreparationServiceTest {
         assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.CREATE);
         assertThat(preview.managed()).isFalse();
     }
-    @Test void aDeletedModelsRemainingTablePassesToTheNewModelWithItsData() {
+    @Test void aDeletedModelsOldReceiptDoesNotConfirmDataForTheSuccessor() {
         var generation=UUID.randomUUID();
         when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
             UUID.randomUUID(),"tenant",UUID.randomUUID(),sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),generation,"READY_INGESTED","actor",true)));
         observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
             new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE",null)),List.of()));
-        var preview=service.preview("tenant",List.of(node)).getFirst();
-        assertThat(preview.blockers()).isEmpty();
-        assertThat(preview.managed()).isTrue();
-        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
-        assertThat(preview.dataState()).isEqualTo("READY_INGESTED");
-        assertThat(preview.physicalVersion()).isEqualTo(generation);
+        var preview=asUser("ROLE_INST_DATA_OWNER",()->service.preview("tenant",List.of(node)).getFirst());
+        assertThat(preview.managed()).isFalse();
+        assertThat(preview.review().defaultDecision()).isEqualTo(OdsPreparationService.TableDecision.ADOPT);
+        assertThat(preview.dataState()).isEqualTo("EXISTING_UNVERIFIED");
+        assertThat(preview.physicalVersion()).isNull();
     }
     @Test void aDeletedModelsReplacedTableIsAnOrdinaryExistingTable() {
         when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
@@ -197,6 +196,47 @@ class OdsPreparationServiceTest {
             .isInstanceOf(ModelReleaseCandidateException.class);
         verifyNoInteractions(models,implementations,schemas);
     }
+    @Test void releaseOffersDefaultAdoptionOnlyForAnAuthorizedCompatibleOrphan() {
+        existing("text");
+        var orphan=asUser("ROLE_INST_DATA_OWNER",()->service.preview("tenant",List.of(node)).getFirst());
+        assertThat(orphan.review().defaultDecision()).isEqualTo(OdsPreparationService.TableDecision.ADOPT);
+        var selected=orphan.select(new OdsPreparationService.Selection(modelId,orphan.review().baseline(),OdsPreparationService.TableDecision.ADOPT));
+        assertThat(selected.blockers()).isEmpty();
+        assertThat(selected.action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        when(registry.sourceMaintainers(sourceId,"public",List.of("ods_probe"))).thenReturn(List.of(
+                new OdsIngestionEvidenceClient.TargetUsage("ods_probe","dept",1,"task-version",List.of("69"),true,"任务69",List.of("name"))));
+        var shared=asUser("ROLE_INST_DATA_OWNER",()->service.preview("tenant",List.of(node)).getFirst());
+        assertThat(shared.review().defaultDecision()).isEqualTo(OdsPreparationService.TableDecision.OBSERVE);
+        assertThatThrownBy(()->shared.select(new OdsPreparationService.Selection(modelId,orphan.review().baseline(),OdsPreparationService.TableDecision.ADOPT)))
+                .hasMessageContaining("维护方已变化");
+        var local=asUser("ROLE_DEPT_DATA_OWNER",()->service.preview("tenant",List.of(node)).getFirst());
+        assertThat(local.review().options()).containsExactly(OdsPreparationService.TableDecision.OBSERVE);
+        when(registry.otherUsers(any(),any(),anyString(),anyString(),anyString())).thenReturn(List.of(
+                new OdsPreparationRepository.ModelUse(UUID.randomUUID(),"other-dept","tenant","跨部门模型")));
+        var foreign=asUser("ROLE_INST_DATA_OWNER",()->service.preview("tenant",List.of(node)).getFirst());
+        assertThat(foreign.review().defaultDecision()).isNull();
+        assertThat(foreign.review().departments()).containsEntry("other-dept",1L);
+    }
+    @Test void executingAnObservationKeepsTheSourceMaintainerAndRequiresTheReviewedTable() throws Exception {
+        existing("text");
+        when(registry.sourceMaintainers(sourceId,"public",List.of("ods_probe"))).thenReturn(List.of(
+                new OdsIngestionEvidenceClient.TargetUsage("ods_probe","dept",1,"v1",List.of("69"),true,"导入任务",List.of("name"))));
+        var preview = asUser("ROLE_DEPT_DATA_OWNER", () -> service.preview("tenant",List.of(node)).getFirst());
+        var chosen = preview.select(new OdsPreparationService.Selection(modelId,preview.review().baseline(),
+                OdsPreparationService.TableDecision.OBSERVE));
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var payload = mapper.valueToTree(chosen);
+        assertThat(payload.path("review").has("sourceTaskIds")).isFalse();
+        var approval = new OdsPreparationRepository.Approval(UUID.randomUUID(),UUID.randomUUID(),modelId,"tenant",
+                chosen.fingerprint(),chosen.definitionChecksum(),"REUSE","APPROVED",null,10L,mapper.writeValueAsString(chosen));
+        when(registry.begin(approval.id(),approval.fingerprint())).thenReturn(true);
+        assertThat(service.executeReviewed("tenant",node,approval)).isTrue();
+        verify(registry).complete(approval.id(),chosen.fingerprint());
+        verify(registry,never()).claim(anyString(),any(),any(),anyString(),anyString(),anyString(),anyString(),any(),anyString(),anyString(),anyString());
+        when(registry.sourceMaintainers(sourceId,"public",List.of("ods_probe"))).thenReturn(List.of());
+        assertThatThrownBy(() -> service.executeReviewed("tenant",node,approval)).hasMessageContaining("维护方已变化");
+    }
+
     @Test void departmentModelAuthorCannotClaimAnUnknownExistingTarget() {
         editableFixture();
         existing("text");

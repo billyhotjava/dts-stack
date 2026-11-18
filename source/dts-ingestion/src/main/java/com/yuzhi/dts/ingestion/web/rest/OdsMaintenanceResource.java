@@ -29,6 +29,47 @@ public class OdsMaintenanceResource {
         this.airflow = airflow;
     }
 
+    public record Targets(@NotNull UUID dataSourceId, @jakarta.validation.constraints.NotBlank String schema,
+            @jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 500)
+            List<@jakarta.validation.constraints.NotBlank String> tables) {}
+
+    public record TargetUsage(String tableName, String department, long tasks, String version, List<String> taskIds, boolean sourceManaged, String taskName, List<String> columns) {}
+
+    /** Use the same provisioning snapshots that ingestion uses to establish ownership of a landing table. */
+    @PostMapping("/source-maintainers")
+    public List<TargetUsage> sourceMaintainers(@Valid @RequestBody Targets command) {
+        return new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
+                with current_tasks as (
+                    select t.id, t.name,t.owner_dept,t.destination_config as dest
+                    from ingestion_task t where lower(coalesce(t.status,'')) <> 'deleted'
+                ), targets as (
+                    select distinct on (t.id,lower(s.ods_table)) t.id,t.name,t.owner_dept,lower(s.ods_table) as identifier,
+                           s.schema_fingerprint as version,s.columns_json as columns,true as source_managed
+                    from current_tasks t join ingestion_schema_snapshot s on s.task_id=t.id
+                    where t.dest->'modelTarget' is null and lower(s.ods_table) in (:tables)
+                      and coalesce(t.dest->>'targetDataSourceId',t.dest->>'destinationDataSourceId',t.dest->>'dataSourceId',:source)=:source
+                      and lower(coalesce(nullif(s.ods_schema,''),'public'))=:schema
+                    order by t.id,lower(s.ods_table),s.snapshot_version desc,s.id desc
+                ), writers as (
+                    select * from targets union all
+                    select t.id,t.name,t.owner_dept,t.dest#>>'{modelTarget,tableName}',t.dest#>>'{modelTarget,physicalVersion}',
+                           coalesce(s.columns_json,'[]'::jsonb),false
+                      from current_tasks t left join lateral (
+                        select columns_json from ingestion_schema_snapshot s where s.task_id=t.id
+                          and lower(s.ods_table)=t.dest#>>'{modelTarget,tableName}'
+                          and lower(coalesce(nullif(s.ods_schema,''),'public'))=:schema
+                        order by s.snapshot_version desc,s.id desc limit 1) s on true
+                     where t.dest#>>'{modelTarget,dataSourceId}'=:source and t.dest#>>'{modelTarget,schemaName}'=:schema
+                       and t.dest#>>'{modelTarget,tableName}' in (:tables)
+                )
+                select w.*,array(select c->>'odsName' from jsonb_array_elements(w.columns) c where c->>'odsName' is not null) as mapped
+                from writers w order by identifier,id
+                """, java.util.Map.of("source", command.dataSourceId().toString(), "schema", command.schema(),
+                    "tables", command.tables()), (row, index) -> new TargetUsage(row.getString("identifier"),
+                        row.getString("owner_dept"),1,row.getString("version"),List.of(row.getString("id")),
+                        row.getBoolean("source_managed"),row.getString("name"),List.of((String[]) row.getArray("mapped").getArray())));
+    }
+
     public record Check(@NotNull UUID modelSpecId) {}
 
     public record Task(

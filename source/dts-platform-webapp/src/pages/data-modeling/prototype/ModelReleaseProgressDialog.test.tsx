@@ -4,11 +4,18 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import type { ReleaseProgress } from "@/api/modelReleaseProgressApi";
-const api = vi.hoisted(() => ({ progress: vi.fn(), build: vi.fn(), check: vi.fn() }));
+const api = vi.hoisted(() => ({
+	progress: vi.fn(),
+	build: vi.fn(),
+	check: vi.fn(),
+	inspect: vi.fn(),
+	confirm: vi.fn(),
+}));
 vi.mock("@/api/modelReleaseProgressApi", () => ({
 	getReleaseProgress: api.progress,
 	startReleaseProgressBuild: api.build,
 }));
+vi.mock("@/api/odsPreparationApi", () => ({ inspectOdsTarget: api.inspect, confirmOdsData: api.confirm }));
 vi.mock("@/api/modelSpecApi", () => ({ checkModels: api.check }));
 vi.mock("./useModelingAccess", () => ({ useModelingAuthorization: () => ({ data: { canReleaseModels: true } }) }));
 vi.mock("./DeliveryContainer", () => ({
@@ -105,8 +112,13 @@ it("shows a failed data run without offering another structure build when struct
 	value.models[0].structure = "READY";
 	value.models[0].data = "FAILED";
 	value.models[0].progress = {
-		state: "NEEDS_ATTENTION", reasonCode: "MODEL_BUILD_FAILED", message: "运行未完成",
-		taskId: null, executionId: null, upstreams: [], observedAt: null,
+		state: "NEEDS_ATTENTION",
+		reasonCode: "MODEL_BUILD_FAILED",
+		message: "运行未完成",
+		taskId: null,
+		executionId: null,
+		upstreams: [],
+		observedAt: null,
 	};
 	api.progress.mockResolvedValue(value);
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
@@ -117,8 +129,13 @@ it("shows the ODS receipt without a contradictory data-run status", async () => 
 	const value = progress();
 	value.models[0].structure = "READY";
 	value.models[0].progress = {
-		state: "READY", reasonCode: "ODS_DATA_READY", message: "接入成功",
-		taskId: 48, executionId: 8, upstreams: [], observedAt: null,
+		state: "READY",
+		reasonCode: "ODS_DATA_READY",
+		message: "接入成功",
+		taskId: 48,
+		executionId: 8,
+		upstreams: [],
+		observedAt: null,
 	};
 	api.progress.mockResolvedValue(value);
 	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
@@ -128,4 +145,122 @@ it("shows the ODS receipt without a contradictory data-run status", async () => 
 it("keeps historical and cross-plan selections out of the write entry", () => {
 	expect(releaseSelectionProblem([{ ...model, compatibilityMode: "LEGACY" } as ModelSpecView])).toContain("历史只读");
 	expect(releaseSelectionProblem([model, { ...model, id: "other", planId: "other-plan" }])).toContain("同一规划");
+});
+
+it.each([false, true])(
+	"confirms the inspected historical table from the build or detail view (embedded=%s)",
+	async (embedded) => {
+		const value = progress();
+		value.models[0].progress = {
+			state: "NOT_READY",
+			reasonCode: "ODS_HISTORY_CONFIRMATION_REQUIRED",
+			message: "原表已复用 · 历史数据待确认",
+			taskId: null,
+			executionId: null,
+			upstreams: [],
+			observedAt: null,
+		};
+		api.progress.mockResolvedValue(value);
+		api.inspect.mockResolvedValue({
+			modelSpecId: model.id,
+			managed: true,
+			action: "REUSE",
+			dataState: "EXISTING_UNVERIFIED",
+			databaseName: "warehouse",
+			schemaName: "public",
+			tableName: "ods_budget",
+			fingerprint: "snapshot",
+		});
+		api.confirm.mockResolvedValue({ dataState: "READY_CONFIRMED" });
+		await act(async () =>
+			root.render(
+				<ModelPublishDialog
+					models={[model]}
+					canMaintain
+					step={embedded ? "verification" : undefined}
+					onClose={() => {}}
+				/>,
+			),
+		);
+		const click = async (text: string) => {
+			const button = [...host.querySelectorAll("button")].find((item) => item.textContent === text);
+			expect(button).toBeDefined();
+			await act(async () => button!.click());
+		};
+		await click("核对历史数据");
+		expect(host.textContent).toContain("warehouse.public.ods_budget");
+		await click("确认使用此表的历史数据");
+		expect(api.confirm).toHaveBeenCalledWith(model.id, "snapshot");
+		expect(api.progress).toHaveBeenCalledTimes(2);
+	},
+);
+
+function checkedTarget(defaultDecision: "ADOPT" | null) {
+	return {
+		models: [],
+		general: [],
+		counts: {},
+		canBuild: true,
+		plan: {
+			odsPreparation: [
+				{
+					modelSpecId: model.id,
+					modelName: model.name,
+					databaseName: "warehouse",
+					schemaName: "public",
+					dataSourceId: "source",
+					tableName: "ods_payment",
+					blockers: ["ODS_TARGET_OWNERSHIP_REQUIRED"],
+					review: {
+						baseline: "original",
+						maintainer: defaultDecision ? "NONE" : "SOURCE_MANAGED",
+						departments: {},
+						options: ["OBSERVE", "ADOPT"],
+						defaultDecision,
+						replacementChanges: [],
+					},
+				},
+			],
+		},
+	};
+}
+
+it("submits the reviewed physical baseline with the default adoption in one build", async () => {
+	api.check.mockResolvedValueOnce(checkedTarget("ADOPT"));
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
+	expect(api.build).toHaveBeenCalledWith("plan-1", expect.any(String), {
+		environment: "dev",
+		modelSpecIds: [model.id],
+		odsSelections: [{ modelSpecId: model.id, baseline: "original", decision: "ADOPT" }],
+	});
+});
+
+it("waits for a per-table choice when another department uses the target", async () => {
+	api.check.mockResolvedValueOnce(checkedTarget(null));
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
+	expect(api.build).not.toHaveBeenCalled();
+	const select = host.querySelector("fieldset select") as HTMLSelectElement;
+	await act(async () => {
+		select.value = "OBSERVE";
+		select.dispatchEvent(new Event("change", { bubbles: true }));
+	});
+	await clickBuild();
+	expect(api.build.mock.calls[0][2].odsSelections).toEqual([
+		{ modelSpecId: model.id, baseline: "original", decision: "OBSERVE" },
+	]);
+});
+
+it("requests a fresh decision when the maintenance baseline changes during a one-click build", async () => {
+	const updated = checkedTarget("ADOPT");
+	updated.plan.odsPreparation[0].review.baseline = "changed";
+	api.check.mockResolvedValueOnce(checkedTarget("ADOPT")).mockResolvedValueOnce(updated);
+	api.build.mockRejectedValueOnce({ response: { status: 409, data: { code: "ODS_SCHEMA_PREVIEW_STALE" } } });
+	await act(async () => root.render(<ModelPublishDialog models={[model]} canMaintain onClose={() => {}} />));
+	await clickBuild();
+	expect(api.check).toHaveBeenCalledTimes(2);
+	expect((host.querySelector("fieldset select") as HTMLSelectElement).value).toBe("");
+	await clickBuild();
+	expect(api.build).toHaveBeenCalledTimes(1);
 });

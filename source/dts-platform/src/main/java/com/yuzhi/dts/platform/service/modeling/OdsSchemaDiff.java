@@ -116,6 +116,10 @@ public final class OdsSchemaDiff {
     }
 
     public static Plan plan(List<Column> expected, Table actual, boolean managed) {
+        return plan(expected, actual, managed, false);
+    }
+
+    static Plan plan(List<Column> expected, Table actual, boolean managed, boolean replace) {
         Objects.requireNonNull(actual, "actual table is required");
         if (expected == null || expected.isEmpty() || expected.size() > MAX_COLUMNS) {
             throw new IllegalArgumentException("ODS requires between 1 and 2000 fields");
@@ -160,17 +164,23 @@ public final class OdsSchemaDiff {
                 } else if (!(required > 0
                         && available >= required
                         && TECHNICAL_STRINGS.contains(field.name()))) {
-                    blockers.add("ODS_COLUMN_TYPE_DIFFERENCE:" + field.name());
+                    if (replace && !before.primaryKey() && "NONE".equals(before.generation()))
+                        changes.add(new Change("ALTER_TYPE", field.name(), before.dataType(), field.dataType()));
+                    else blockers.add("ODS_COLUMN_TYPE_DIFFERENCE:" + field.name());
                 }
             }
         }
-        current.keySet().stream()
-                .filter(name -> !desired.containsKey(name))
-                .forEach(name -> blockers.add("ODS_EXTRA_COLUMN:" + name));
+        for (var extra : current.values()) {
+            if (desired.containsKey(extra.name())) continue;
+            if (replace && !extra.primaryKey() && !extra.observedUnsupported())
+                changes.add(new Change("DROP_COLUMN", extra.name(), extra.dataType(), null));
+            else if (extra.primaryKey() || (!extra.nullable() && extra.defaultValue() == null && "NONE".equals(extra.generation())))
+                blockers.add("ODS_EXTRA_COLUMN:" + extra.name());
+        }
         if (!changes.isEmpty() && !actual.dependencies().isEmpty()) {
             var blocking = actual.dependencies().stream().filter(d -> !d.startsWith(REBUILDABLE_VIEW)).toList();
             if (!blocking.isEmpty()) blockers.add("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW:" + dependencyDetail(blocking));
-            else if (changes.stream().anyMatch(change -> "WIDEN".equals(change.kind())))
+            else if (changes.stream().anyMatch(change -> Set.of("WIDEN", "ALTER_TYPE", "DROP_COLUMN").contains(change.kind())))
                 // PostgreSQL refuses ALTER TYPE under a view; plain views are dropped and recreated in the same transaction.
                 actual.dependencies().forEach(view ->
                         changes.add(new Change(REBUILD_VIEW, view.substring(REBUILDABLE_VIEW.length()), null, null)));

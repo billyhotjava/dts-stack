@@ -105,7 +105,13 @@
     {% set actual_rows = run_query(structure_sql) %}
     {% set actual = {} %}
     {% for row in actual_rows.rows %}{% do actual.update({row[0]: row}) %}{% endfor %}
-    {% if actual | length != columns | length %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: column count') }}{% endif %}
+    {% if config.get('dts_ods_landing', false) %}
+      {% for field, row in actual.items() %}
+        {% if field not in names and row[2] and not row[3] and not row[4] %}
+          {{ exceptions.raise_compiler_error('MODEL_SCHEMA_REQUIRED_EXTRA_COLUMN: ' ~ field) }}
+        {% endif %}
+      {% endfor %}
+    {% elif actual | length != columns | length %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: column count') }}{% endif %}
     {% for column in columns %}
       {% set row = actual.get(column['name']) %}
       {% if row is none or not dts_schema_existing_type_matches(column['name'], column['data_type'], row[1], config.get('dts_ods_landing', false)) or row[2] == column['nullable'] %}

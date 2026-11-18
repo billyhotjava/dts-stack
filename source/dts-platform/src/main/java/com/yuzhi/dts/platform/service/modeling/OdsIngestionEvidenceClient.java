@@ -69,6 +69,23 @@ public class OdsIngestionEvidenceClient {
         return response.toString();
     }
 
+    public record TargetUsage(String tableName, String department, long tasks, String version, List<String> taskIds, boolean sourceManaged, String taskName, List<String> columns) {}
+
+    public List<TargetUsage> sourceMaintainers(UUID dataSourceId, String schema, List<String> tables) {
+        var headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-DTS-Service", properties.getServiceName());
+        headers.set("X-DTS-Service-Token", properties.getServiceToken());
+        if (!properties.isEnabled() || properties.getBaseUrl() == null || properties.getServiceToken() == null)
+            throw new IllegalStateException("ODS_TARGET_USAGE_UNAVAILABLE：无法核对接入维护方");
+        var response = http.exchange(properties.getBaseUrl().replaceAll("/+$", "")
+                + "/api/ingestion/internal/ods-maintenance/source-maintainers", HttpMethod.POST,
+            new HttpEntity<>(Map.of("dataSourceId", dataSourceId, "schema", schema, "tables", tables), headers),
+            TargetUsage[].class).getBody();
+        if (response == null) throw new IllegalStateException("ODS_TARGET_USAGE_UNAVAILABLE：缺少维护方查询结果");
+        return List.of(response);
+    }
+
     public Evidence latest(UUID model, UUID version, Long oid) {
         if (!properties.isEnabled()
                 || properties.getBaseUrl() == null

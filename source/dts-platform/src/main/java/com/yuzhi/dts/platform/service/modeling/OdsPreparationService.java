@@ -103,11 +103,22 @@ public class OdsPreparationService {
             List<OdsSchemaDiff.Column> actualColumns,
             List<OdsSchemaDiff.Change> changes,
             List<String> blockers,
-            Instant inspectedAt) {
+            Instant inspectedAt, BuildReview review) {
         /** Plain text for each blocker, in the same order; the single source the UI shows. */
         @com.fasterxml.jackson.annotation.JsonProperty("reasons")
         public List<String> reasons() {
             return OdsBlockerText.texts(blockers);
+        }
+
+        public Preparation(UUID modelSpecId, String modelName, UUID dataSourceId, String executionTargetKey,
+                String databaseName, String schemaName, String tableName, Long objectId, String fingerprint,
+                String ingestionFingerprint, String definitionChecksum, boolean managed, UUID physicalVersion,
+                String dataState, OdsSchemaDiff.Action action, List<OdsSchemaDiff.Column> declaredColumns,
+                List<OdsSchemaDiff.Column> actualColumns, List<OdsSchemaDiff.Change> changes, List<String> blockers,
+                Instant inspectedAt) {
+            this(modelSpecId, modelName, dataSourceId, executionTargetKey, databaseName, schemaName, tableName, objectId,
+                    fingerprint, ingestionFingerprint, definitionChecksum, managed, physicalVersion, dataState,
+                    action, declaredColumns, actualColumns, changes, blockers, inspectedAt, null);
         }
 
         public Preparation {
@@ -115,6 +126,34 @@ public class OdsPreparationService {
             actualColumns = List.copyOf(actualColumns);
             changes = List.copyOf(changes);
             blockers = List.copyOf(blockers);
+        }
+
+        Preparation select(Selection selection) {
+            if (review == null || !review.baseline().equals(selection.baseline()))
+                throw failure("ODS_SCHEMA_PREVIEW_STALE", tableName + " 的结构或维护方已变化，请重新核对该表", ModelReleaseCandidateException.Kind.CONFLICT);
+            if (!review.options().contains(selection.decision()))
+                throw failure("ODS_ADOPTION_FORBIDDEN", tableName + " 的当前结构或授权不允许此操作", ModelReleaseCandidateException.Kind.FORBIDDEN);
+            OdsSchemaDiff.Action selectedAction = switch (selection.decision()) {
+                case CREATE -> OdsSchemaDiff.Action.CREATE;
+                case OBSERVE, ADOPT -> OdsSchemaDiff.Action.REUSE;
+                case MIGRATE, REPLACE -> OdsSchemaDiff.Action.MIGRATE;
+            };
+            var selected = new BuildReview(review.baseline(), review.maintainer(), review.departments(),
+                    review.options(), review.defaultDecision(), selection.decision(), review.estimatedRows(), review.bytes(), review.replacementChanges(),null,review.localWriters(), review.localModels(), review.maintainerName(), review.explicitChoiceRequired(), review.sourceTaskIds());
+            return new Preparation(modelSpecId, modelName, dataSourceId, executionTargetKey, databaseName, schemaName,
+                    tableName, objectId, fingerprint, ingestionFingerprint, definitionChecksum, managed, physicalVersion,
+                    dataState, selectedAction,
+                    declaredColumns, actualColumns, selection.decision() == TableDecision.REPLACE ? review.replacementChanges() : selection.decision() == TableDecision.MIGRATE ? changes : List.of(), List.of(), inspectedAt, selected);
+        }
+
+        Preparation observeAfter(Preparation owner) {
+            if (review == null || blockers.contains("ODS_TARGET_REBUILDING") || blockers.contains("ODS_PHYSICAL_OBJECT_CHANGED"))
+                throw failure("ODS_PREPARATION_BLOCKED", "目标正在重建或物理身份已变化", ModelReleaseCandidateException.Kind.CONFLICT);
+            var selected = new BuildReview(review.baseline(),review.maintainer(),review.departments(),List.of(TableDecision.OBSERVE),
+                    null,TableDecision.OBSERVE,review.estimatedRows(),review.bytes(),List.of(),owner.modelSpecId(),review.localWriters(), review.localModels(), review.maintainerName(), review.explicitChoiceRequired(), review.sourceTaskIds());
+            return new Preparation(modelSpecId,modelName,dataSourceId,executionTargetKey,databaseName,schemaName,tableName,
+                    objectId,fingerprint,ingestionFingerprint,definitionChecksum,managed,physicalVersion,dataState,
+                    OdsSchemaDiff.Action.REUSE,declaredColumns,actualColumns,List.of(),List.of(),inspectedAt,selected);
         }
 
         public String targetRelation() {
@@ -136,9 +175,31 @@ public class OdsPreparationService {
                     + "|"
                     + action
                     + "|"
-                    + blockers;
+                    + blockers + "|" + (review == null ? "" : review.baseline());
         }
     }
+
+    public record LocalWriter(String name,List<String> columns,List<String> missingRequired) {}
+
+    public enum TableDecision { CREATE, OBSERVE, ADOPT, MIGRATE, REPLACE }
+
+    /** An opaque baseline covers physical identity, the effective maintenance version and existing users. */
+    public record BuildReview(String baseline, String maintainer, Map<String, Long> departments,
+            List<TableDecision> options, TableDecision defaultDecision, TableDecision decision, Long estimatedRows, Long bytes,
+            List<OdsSchemaDiff.Change> replacementChanges, UUID selectedMaintainer, List<LocalWriter> localWriters, List<String> localModels,
+            String maintainerName, boolean explicitChoiceRequired,
+            @com.fasterxml.jackson.annotation.JsonIgnore List<String> sourceTaskIds) {}
+
+    private static String maintainerName(OdsPreparationRepository.Target owner, ResolvedModel current,
+            List<OdsPreparationRepository.ModelUse> users, String localDepartment, String tenant) {
+        if (owner == null || !tenant.equals(owner.tenantId())) return null;
+        if (current.model().id().equals(owner.modelId())) return current.model().name();
+        return users.stream().filter(user -> owner.modelId().equals(user.modelId()))
+                .map(user -> localDepartment != null && localDepartment.equals(user.department())
+                        ? user.name() : Objects.toString(user.department(), "未知部门")).findFirst().orElse(null);
+    }
+
+    public record Selection(UUID modelSpecId, String baseline, TableDecision decision) {}
 
     public List<Preparation> preview(String tenant, List<ResolvedModel> resolved) {
         List<ResolvedModel> ods =
@@ -165,6 +226,9 @@ public class OdsPreparationService {
         var registered =
                 registry.targets(
                         target.targetDataSourceId(), target.database(), target.schema(), names);
+        var existingNames = names.stream().filter(name -> observations.get(name).structure().exists()).toList();
+        var sourceUsers = existingNames.isEmpty() ? List.<OdsIngestionEvidenceClient.TargetUsage>of()
+                : registry.sourceMaintainers(target.targetDataSourceId(), target.schema(), existingNames);
         var unconfirmed = registry.unconfirmedIngestion(tenant, properties.getExecutionTargetKey(),
                 ods.stream().map(node -> node.model().id()).distinct().toList());
         var duplicates =
@@ -214,7 +278,8 @@ public class OdsPreparationService {
             var plan = OdsSchemaDiff.plan(expected, observed.structure(), managed);
             List<String> blockers = new ArrayList<>(plan.blockers());
             if (holding == OdsPreparationRepository.Holding.OTHER) blockers.add("ODS_TARGET_ALREADY_OWNED");
-            if (rebuilds != null && rebuilds.active(tenant, node.model().id()))
+            if (rebuilds != null && (rebuilds.active(tenant, node.model().id()) || (ownership!=null
+                    && !ownership.modelId().equals(node.model().id()) && rebuilds.active(ownership.tenantId(), ownership.modelId()))))
                 blockers.add("ODS_TARGET_REBUILDING");
             if (duplicates.get(name) > 1) blockers.add("ODS_TARGET_DUPLICATE");
             if (managed
@@ -227,6 +292,76 @@ public class OdsPreparationService {
                             || ModelingIdentity.optional()
                                     .map(ModelingIdentity::institute)
                                     .orElse(false);
+            BuildReview review = null;
+            if (observed.structure().exists() && (ownership == null || !ownership.ownerArchived())) {
+                var users = registry.otherUsers(node.model().id(), target.targetDataSourceId(), target.database(), target.schema(), name);
+                var writers = sourceUsers.stream().filter(u -> name.equals(u.tableName())).toList();
+                boolean sourceManaged = writers.stream().anyMatch(OdsIngestionEvidenceClient.TargetUsage::sourceManaged);
+                var departments = new java.util.TreeMap<String,Long>();
+                users.forEach(u -> departments.merge(Objects.toString(u.department(), "未知部门"), 1L, Long::sum));
+                writers.forEach(u -> departments.merge(Objects.toString(u.department(), "未知部门"), u.tasks(), Long::sum));
+                boolean sameTenant = (ownership == null || (tenant.equals(ownership.tenantId()) && properties.getExecutionTargetKey().equals(ownership.executionTargetKey())))
+                        && users.stream().allMatch(u -> tenant.equals(u.tenantId()));
+                boolean privileged = ModelingIdentity.optional().map(ModelingIdentity::institute).orElse(false);
+                var ownedPlan = OdsSchemaDiff.plan(expected, observed.structure(), true);
+                boolean reusable = ownedPlan.action() == OdsSchemaDiff.Action.REUSE
+                        && !blockers.contains("ODS_TARGET_REBUILDING")
+                        && (ownership == null || Objects.equals(ownership.objectId(), observed.structure().objectId()));
+                var options = new ArrayList<TableDecision>();
+                if (sameTenant && reusable && (!users.isEmpty() || !writers.isEmpty() || (!managed && ownership != null))) {
+                    options.add(TableDecision.OBSERVE);
+                }
+                if (privileged && sameTenant && reusable && !managed) options.add(TableDecision.ADOPT);
+                if (privileged && sameTenant && ownedPlan.action() == OdsSchemaDiff.Action.MIGRATE
+                        && (ownership==null || Objects.equals(ownership.objectId(),observed.structure().objectId()))
+                        && !blockers.contains("ODS_TARGET_REBUILDING"))
+                    options.add(TableDecision.MIGRATE);
+                var replacement = OdsSchemaDiff.plan(expected, observed.structure(), true, true);
+                if (privileged && sameTenant && replacement.action() == OdsSchemaDiff.Action.MIGRATE
+                        && (managed || ownership == null || ownership.objectId() != null)
+                        && (ownership == null || Objects.equals(ownership.objectId(),observed.structure().objectId()))
+                        && !blockers.contains("ODS_TARGET_REBUILDING") && !blockers.contains("ODS_PHYSICAL_OBJECT_CHANGED"))
+                    options.add(TableDecision.REPLACE);
+                var actor = ModelingIdentity.optional();
+                boolean crossDepartment = actor.isPresent() && departments.keySet().stream()
+                        .anyMatch(dept -> !dept.equals(actor.get().deptCode()));
+                TableDecision defaultChoice = null;
+                if (managed && ownedPlan.action() == OdsSchemaDiff.Action.MIGRATE) {
+                    if (!privileged) blockers.add("ODS_ADOPTION_FORBIDDEN");
+                    else if (users.isEmpty() && !crossDepartment) defaultChoice=TableDecision.MIGRATE;
+                }
+                if (managed && (!users.isEmpty() || crossDepartment) && ownedPlan.action()!=OdsSchemaDiff.Action.REUSE)
+                    blockers.add("ODS_TABLE_SELECTION_REQUIRED");
+                if (users.isEmpty() && ownership == null && !crossDepartment && duplicates.get(name) == 1) {
+                    if (!writers.isEmpty() && options.contains(TableDecision.OBSERVE)) defaultChoice=TableDecision.OBSERVE;
+                    if (writers.isEmpty() && options.contains(TableDecision.ADOPT)) defaultChoice=TableDecision.ADOPT;
+                }
+                String maintainer = ownership != null ? "MODEL_DEPLOYED" : sourceManaged ? "SOURCE_MANAGED" : "NONE";
+                String baseline = hash(target.targetDataSourceId() + "|" + target.database() + "|" + target.schema() + "|"
+                        + name + "|" + observed.structure().objectId() + "|" + observed.fingerprint() + "|"
+                        + (ownership == null ? "" : ownership.modelId() + "|" + ownership.physicalVersion())
+                        + "|" + users + "|" + writers + "|" + definitionChecksum(node, expected));
+                String localDept = actor.map(u -> u.deptCode()).orElse(null);
+                var localWriters = writers.stream().filter(w -> localDept != null && localDept.equals(w.department())).map(w ->
+                        new LocalWriter(w.taskName(),w.columns(),observed.structure().columns().stream()
+                            .filter(c -> !w.columns().isEmpty() && !c.nullable() && c.defaultValue()==null && "NONE".equals(c.generation())
+                                    && !w.columns().contains(c.name())).map(OdsSchemaDiff.Column::name).toList())).toList();
+                var localModels = users.stream().filter(u -> tenant.equals(u.tenantId()) && localDept!=null && localDept.equals(u.department()))
+                        .map(OdsPreparationRepository.ModelUse::name).toList();
+                review = new BuildReview(baseline, maintainer, Map.copyOf(departments), List.copyOf(options), defaultChoice, null, observed.estimatedRows(), observed.bytes(),
+                        (sameTenant && (privileged || actor.isPresent() && access.canMaintain(tenant, node.model().planId(), actor.get().id()))) ? replacement.changes() : List.of(),
+                        null, localWriters, localModels, maintainerName(ownership, node, users, localDept, tenant),
+                        !users.isEmpty() || crossDepartment || duplicates.get(name) > 1,
+                        writers.stream().filter(OdsIngestionEvidenceClient.TargetUsage::sourceManaged)
+                                .flatMap(writer -> writer.taskIds().stream()).distinct().sorted().toList());
+                revealActual |= sameTenant && actor.isPresent() && access.canMaintain(tenant, node.model().planId(), actor.get().id());
+            }
+            if (!observed.structure().exists() && ownership==null) {
+                String baseline=hash(target.targetDataSourceId()+"|"+observed.fingerprint()+"|"+definitionChecksum(node,expected)+"|CREATE");
+                var choices=duplicates.get(name)>1 && ModelingIdentity.optional().map(ModelingIdentity::institute).orElse(false)
+                        ? List.of(TableDecision.CREATE) : List.<TableDecision>of();
+                review=new BuildReview(baseline,"NONE",Map.of(),choices,null,null,null,null,List.of(),null,List.of(),List.of(),null,duplicates.get(name)>1,List.of());
+            }
             if (!revealActual && observed.structure().exists())
                 blockers = new ArrayList<>(List.of("ODS_TARGET_OWNERSHIP_REQUIRED"));
             String definition = definitionChecksum(node, expected);
@@ -249,9 +384,10 @@ public class OdsPreparationService {
                             blockers.isEmpty() ? plan.action() : OdsSchemaDiff.Action.BLOCKED,
                             expected,
                             revealActual ? observed.structure().columns() : List.of(),
-                            blockers.isEmpty() ? plan.changes() : List.of(),
+                            revealActual && review != null && review.options().contains(TableDecision.MIGRATE)
+                                ? OdsSchemaDiff.plan(expected,observed.structure(),true).changes() : blockers.isEmpty() ? plan.changes() : List.of(),
                             blockers,
-                            observed.inspectedAt()));
+                            observed.inspectedAt(), review));
         }
         return List.copyOf(result);
     }
@@ -351,6 +487,85 @@ public class OdsPreparationService {
         return preview(tenant, List.of(editable(tenant, modelId))).getFirst();
     }
 
+    public boolean followsSelectedMaintainer(OdsPreparationRepository.Approval approval) {
+        try {
+            return json.readTree(approval.expectedJson()).path("review").hasNonNull("selectedMaintainer");
+        } catch (JsonProcessingException malformed) {
+            throw new IllegalStateException("ODS_PREPARATION_ENCODING_FAILED",malformed);
+        }
+    }
+
+    /** Applies the decision recorded with the approved release, under the same metadata lock as other handoffs. */
+    @org.springframework.transaction.annotation.Transactional
+    public boolean executeReviewed(String tenant, ResolvedModel node, OdsPreparationRepository.Approval approval) {
+        com.fasterxml.jackson.databind.JsonNode stored;
+        try {
+            stored = json.readTree(approval.expectedJson());
+        } catch (JsonProcessingException malformed) {
+            throw new IllegalStateException("ODS_PREPARATION_ENCODING_FAILED", malformed);
+        }
+        var review = stored.path("review");
+        if (!review.hasNonNull("decision")) {
+            if (review.hasNonNull("baseline") && "APPROVED".equals(approval.state())) {
+                var current=preview(tenant,List.of(node)).getFirst();
+                if (current.review()==null || !current.review().baseline().equals(review.path("baseline").asText()))
+                    throw failure("ODS_SCHEMA_PREVIEW_STALE",current.tableName()+" 的结构或维护方已变化",ModelReleaseCandidateException.Kind.CONFLICT);
+            }
+            return false;
+        }
+        TableDecision decision = TableDecision.valueOf(review.path("decision").asText());
+        registry.lockTarget(stored.path("dataSourceId").asText(), stored.path("databaseName").asText(),
+                stored.path("schemaName").asText(), stored.path("tableName").asText());
+        var current = preview(tenant, List.of(node)).getFirst();
+        if ("SUCCEEDED".equals(approval.state()) && Objects.equals(approval.resultFingerprint(), current.fingerprint())
+                && (decision == TableDecision.OBSERVE || (current.managed() && current.physicalVersion() != null
+                        && current.physicalVersion().toString().equals(stored.path("effectiveVersion").asText())))) return true;
+        if (current.blockers().contains("ODS_TARGET_REBUILDING"))
+            throw failure("ODS_TARGET_REBUILDING","目标表正在重建",ModelReleaseCandidateException.Kind.CONFLICT);
+        boolean afterSibling = decision == TableDecision.OBSERVE && review.hasNonNull("selectedMaintainer")
+                && registry.siblingApplied(tenant,approval.candidateId(),UUID.fromString(review.path("selectedMaintainer").asText()),current);
+        if (current.review() == null || (!afterSibling && !current.review().baseline().equals(review.path("baseline").asText()))
+                || !Objects.equals(current.definitionChecksum(), approval.definitionChecksum()))
+            throw failure("ODS_SCHEMA_PREVIEW_STALE", current.tableName() + " 的结构或维护方已变化，请重新核对该表", ModelReleaseCandidateException.Kind.CONFLICT);
+        if (!registry.begin(approval.id(), approval.fingerprint())) throw new OdsPreparationFailure("ODS_PREPARATION_BUSY", true);
+        if (decision != TableDecision.OBSERVE) {
+            var observed = schemas.inspect(List.of(current.tableName())).get(current.tableName());
+            if (decision == TableDecision.CREATE)
+                observed = creator.create(current,approval.id());
+            if (decision == TableDecision.REPLACE)
+                observed = schemas.migrate(current.tableName(), current.declaredColumns(), approval.fingerprint(), approval.id());
+            if (decision == TableDecision.MIGRATE)
+                observed = schemas.migrate(current.tableName(), current.declaredColumns(), approval.fingerprint());
+            if ((decision == TableDecision.ADOPT && !approval.fingerprint().equals(observed.fingerprint()))
+                    || OdsSchemaDiff.plan(current.declaredColumns(), observed.structure(), true).action() != OdsSchemaDiff.Action.REUSE)
+                throw failure("ODS_SCHEMA_PREVIEW_STALE", "目标表结构已变化", ModelReleaseCandidateException.Kind.CONFLICT);
+            String actor = registry.approver(approval.id());
+            String state = decision != TableDecision.CREATE && schemas.hasRows(current.tableName()) ? "EXISTING_UNVERIFIED" : "WAITING_INGESTION";
+            var owners = registry.targets(current.dataSourceId(), current.databaseName(), current.schemaName(), List.of(current.tableName()));
+            if (!owners.isEmpty() && !owners.getFirst().ownerArchived() && (decision == TableDecision.REPLACE || decision == TableDecision.MIGRATE || !owners.getFirst().modelId().equals(current.modelSpecId()))) {
+                registry.recordPreviousVersion(approval.id(),owners.getFirst());
+                registry.transfer(owners.getFirst(), tenant, current.modelSpecId(), current.executionTargetKey(), observed.ingestionFingerprint(), actor, state);
+            } else if (!registry.claim(tenant, current.modelSpecId(), current.dataSourceId(), current.executionTargetKey(),
+                    current.databaseName(), current.schemaName(), current.tableName(), observed.structure().objectId(),
+                    observed.ingestionFingerprint(), actor, state)) {
+                throw failure("ODS_TARGET_ALREADY_OWNED", "维护方已变化，请重新核对该表", ModelReleaseCandidateException.Kind.CONFLICT);
+            }
+            var effective=registry.targets(current.dataSourceId(),current.databaseName(),current.schemaName(),List.of(current.tableName())).getFirst();
+            registry.recordEffectiveVersion(approval.id(),effective.physicalVersion());
+            registry.complete(approval.id(), observed.fingerprint());
+            audit.recordAs(actor, decision == TableDecision.REPLACE ? "ODS_STRUCTURE_REPLACE" : "ODS_TARGET_ADOPT", "modeling", "MODEL", current.modelSpecId().toString(), "SUCCESS",
+                    Map.of("target", current.targetRelation(), "previousMaintainer", review.path("maintainer").asText(),
+                            "approvalId", approval.id().toString()), Map.of());
+        } else {
+            var physical = schemas.inspect(List.of(current.tableName())).get(current.tableName());
+            if (!physical.fingerprint().equals(current.fingerprint())
+                    || OdsSchemaDiff.plan(current.declaredColumns(),physical.structure(),true).action()!=OdsSchemaDiff.Action.REUSE)
+                throw failure("ODS_SCHEMA_PREVIEW_STALE","目标表与选定结构不兼容",ModelReleaseCandidateException.Kind.CONFLICT);
+            registry.complete(approval.id(), current.fingerprint());
+        }
+        return true;
+    }
+
     /**
      * Explicitly records ownership of an existing table. Does not ALTER it or claim its data is
      * ready.
@@ -365,6 +580,8 @@ public class OdsPreparationService {
                     "ODS_ADOPTION_FORBIDDEN",
                     "需数仓管理范围授权才能确认旧表归属",
                     ModelReleaseCandidateException.Kind.FORBIDDEN);
+        if (before.review()!=null && (!before.review().departments().isEmpty() || "SOURCE_MANAGED".equals(before.review().maintainer())))
+            throw failure("ODS_TABLE_SELECTION_REQUIRED","请在构建预检中选择复用或交接维护方",ModelReleaseCandidateException.Kind.CONFLICT);
         if (!Objects.equals(fingerprint, before.fingerprint())
                 || !Objects.equals(confirmedTarget, before.targetRelation())
                 || before.objectId() == null) {
@@ -468,6 +685,11 @@ public class OdsPreparationService {
                         "ODS检查含阻断项",
                         ModelReleaseCandidateException.Kind.UNPROCESSABLE);
             try {
+                com.fasterxml.jackson.databind.node.ObjectNode approved = json.valueToTree(p);
+                if (p.review() != null && p.review().decision() != null && p.review().decision() != TableDecision.OBSERVE) {
+                    var tasks = approved.putArray("existingSourceTaskIds");
+                    p.review().sourceTaskIds().forEach(tasks::add);
+                }
                 registry.approve(
                         tenant,
                         candidateId,
@@ -476,7 +698,7 @@ public class OdsPreparationService {
                         p.definitionChecksum(),
                         p.action().name(),
                         p.objectId(),
-                        json.writeValueAsString(p),
+                        json.writeValueAsString(approved),
                         actor);
             } catch (JsonProcessingException failure) {
                 throw new IllegalStateException("ODS_PREPARATION_ENCODING_FAILED", failure);

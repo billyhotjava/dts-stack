@@ -8,7 +8,24 @@ export type OdsColumn = {
 	generation: string;
 	defaultValue?: string | null;
 };
+export type OdsTableDecision = "CREATE" | "OBSERVE" | "ADOPT" | "MIGRATE" | "REPLACE";
+export type OdsSelection = { modelSpecId: string; baseline: string; decision: OdsTableDecision | null };
+export type OdsBuildReview = {
+	baseline: string;
+	maintainer: "MODEL_DEPLOYED" | "SOURCE_MANAGED" | "NONE";
+	maintainerName?: string | null;
+	explicitChoiceRequired?: boolean;
+	departments: Record<string, number>;
+	options: OdsTableDecision[];
+	defaultDecision?: OdsTableDecision | null;
+	estimatedRows?: number | null;
+	bytes?: number | null;
+	localWriters?: { name: string; columns: string[]; missingRequired: string[] }[];
+	localModels?: string[];
+	replacementChanges: { kind: string; field: string; beforeType?: string; afterType?: string }[];
+};
 export type OdsPreparation = {
+	review?: OdsBuildReview;
 	modelSpecId: string;
 	modelName: string;
 	dataSourceId: string;
@@ -32,6 +49,8 @@ export type OdsPreparation = {
 	inspectedAt: string;
 };
 const resource = (id: string) => `/modeling/model-specs/${encodeURIComponent(id)}/ods-preparation`;
+export const inspectOdsTarget = (id: string) =>
+	api.get<OdsPreparation>({ url: resource(id), _skipErrorToast: true } as any);
 export const adoptOdsTarget = (id: string, fingerprint: string, targetRelation: string) =>
 	api.post<OdsPreparation>({
 		url: `${resource(id)}/adopt`,

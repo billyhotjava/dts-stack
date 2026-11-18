@@ -101,11 +101,19 @@ public class OdsPreparationExecutor {
                         .collect(
                                 Collectors.toMap(
                                         OdsPreparationRepository.Approval::modelId, a -> a));
-        for (var plan : views) {
+        // Apply the one selected definition first, then verify every compatible consumer against its result.
+        var ordered = new java.util.ArrayList<>(views);
+        ordered.sort(java.util.Comparator.comparing(p -> {
+            var a = approvals.get(p.modelSpecId());
+            return a != null && preparation.followsSelectedMaintainer(a);
+        }));
+        for (var plan : ordered) {
             if (!scopeIds.contains(plan.modelSpecId())) continue;
-            if (!plan.blockers().isEmpty()) throw fail("ODS_PREPARATION_BLOCKED");
             heartbeat.run();
             var approved = approvals.get(plan.modelSpecId());
+            if (structureOnly && approved != null && preparation.executeReviewed(scope.tenantId(),
+                    resolution.models().get(plan.modelSpecId()), approved)) continue;
+            if (!plan.blockers().isEmpty()) throw fail("ODS_PREPARATION_BLOCKED");
             if (approved == null) {
                 // Legacy clients retain CREATE/REUSE, but never authorize ALTER merely by starting
                 // an old candidate.

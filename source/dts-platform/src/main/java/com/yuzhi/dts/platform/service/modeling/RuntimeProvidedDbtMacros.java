@@ -18,6 +18,7 @@ public final class RuntimeProvidedDbtMacros {
     private static final Map<String, Set<String>> CONTENT_HASHES = Map.of(
         // Retain the reviewed legacy revision so existing delivered ZIPs remain runtime dependencies.
         SCHEMA_PATH, Set.of(
+            "f0a7a5e17148668225b97554f15b6c09140401af0d3ec4c93bef32bf98a0a1c9",
             "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
             "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b",
             "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb"),

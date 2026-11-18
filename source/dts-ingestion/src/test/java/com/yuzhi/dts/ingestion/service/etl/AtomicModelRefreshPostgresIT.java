@@ -22,6 +22,7 @@ class AtomicModelRefreshPostgresIT {
  private ObjectNode binding;
  private AtomicModelRefreshService service;
  private final ObjectMapper json=new ObjectMapper();
+ @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory;
  @BeforeEach void prepare() throws Exception {
   url=System.getenv("DTS_F2_PG_URL");user=System.getenv("DTS_F2_PG_USER");password=System.getenv("DTS_F2_PG_PASSWORD");
   try(var c=DriverManager.getConnection(url,user,password)){assertThat(c.getCatalog()).startsWith("f2_");}
@@ -61,10 +62,59 @@ class AtomicModelRefreshPostgresIT {
   task.setId(1L);
   task.setSourceConfig(json.valueToTree(Map.of("_fileHash","hash-1","_fileLanding",Map.of("landingMode","create_new","loadMode","replace"))));
   execution.setBatchId("batch-10");
+  ((ObjectNode)task.getDestinationConfig()).put("targetDataSourceId",binding.path("dataSourceId").asText());
+  var fields=binding.putArray("columns");
+  fields.addObject().put("name","id").put("dataType","bigint").put("primaryKey",true).put("nullable",false);
+  fields.addObject().put("name","content").put("dataType","varchar(5)").put("nullable",true);
+  var metadata = new JdbcMetadataService();
+  var platform = mock(PlatformInfraClient.class);
+  var settings = mock(com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService.class);
+  when(settings.getSettings(anyString())).thenReturn(new com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService.SettingsSnapshot(
+      Map.of("jobDir",directory.toString(),"dagsDir",directory.toString(),"layerDir","")));
+  var security = new com.yuzhi.dts.ingestion.config.InfraSecurityProperties();
+  security.setEncryptionKey(Base64.getEncoder().encodeToString(new byte[32]));
+  security.setKeyVersion("test");
+  var crypto = new com.yuzhi.dts.ingestion.service.infra.InfraSettingsCryptoService(security);
+  crypto.init();
+  var jobs = new AddaxJobService(new com.yuzhi.dts.ingestion.config.AddaxProperties(),settings,json,metadata,
+      new AddaxJdbcConfigNormalizer(json),new org.springframework.mock.env.MockEnvironment(),crypto);
+  org.springframework.test.util.ReflectionTestUtils.setField(jobs,"managedWriterGuard",new ManagedModelWriterGuard(metadata,new ModelTargetGuard(platform)));
+  Map<String,Object> writer=Map.of("jdbcUrl",url,"username",user,"password",password,"table",schema+".ods_demo",
+      "modelTarget",json.convertValue(binding,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}));
+  var reader=Map.<String,Object>of("_fileType","csv","path",List.of("/tmp/ods-test.csv"),"_fileColumns",List.of(
+      Map.of("safeName","id","type","long"),Map.of("safeName","content","type","string")));
+  var result=jobs.createJob("ods_replace","txtfilereader",reader,"postgresqlwriter",writer,null,"full_refresh",null,Map.of("executionId",10));
+  jdbc.execute("create table "+AtomicModelRefreshPlan.quote(schema)+".odsxdemo(dummy text)");
+  jobs.resolveWriterColumnsIfNeeded(result.jobPath(),task,execution);
+  var prep=json.valueToTree(result.jobConfig()).at("/job/content/0/writer/parameter/preSql/0");
+  jdbc.execute(prep.asText());
+  jdbc.update("insert into "+stage+"(id,content) values(2,'new')");
   service.commit(task,execution);
   assertThat(jdbc.queryForList("select content from "+target+" order by id",String.class)).containsExactly("new","other");
   assertThat(jdbc.queryForMap("select _dts_task_id,_dts_execution_id,_dts_file_hash from "+target+" where content='new'"))
     .containsEntry("_dts_task_id","1").containsEntry("_dts_execution_id","10").containsEntry("_dts_file_hash","hash-1");
+ }
+ @Test void precheckListsOnlyLiveSourceAndModelWritersForThisTarget() {
+  jdbc.execute("create table ingestion_task(id bigint,name text,owner_dept text,destination_config jsonb,status text)");
+  jdbc.execute("create table ingestion_schema_snapshot(id bigint,task_id bigint,ods_table text,ods_schema text,schema_fingerprint text,columns_json jsonb,snapshot_version int)");
+  UUID source=UUID.fromString(binding.path("dataSourceId").asText());
+  jdbc.update("insert into ingestion_task values(1,'original','dept',jsonb_build_object('targetDataSourceId',?::text),'active'),(2,'bound','dept',jsonb_build_object('modelTarget',?::jsonb),'active'),(3,'deleted','dept','{}','deleted')", source.toString(),binding.toString());
+  jdbc.update("insert into ingestion_schema_snapshot select id,id,'ods_demo',?,'version','[{\"odsName\":\"id\"}]'::jsonb,1 from ingestion_task",schema);
+  var resource=new com.yuzhi.dts.ingestion.web.rest.OdsMaintenanceResource(jdbc,null);
+  var writers=resource.sourceMaintainers(new com.yuzhi.dts.ingestion.web.rest.OdsMaintenanceResource.Targets(source,schema,List.of("ods_demo")));
+  assertThat(writers).extracting(w -> w.taskName()).containsExactly("original","bound");
+  assertThat(writers).extracting(w -> w.sourceManaged()).containsExactly(true,false);
+  assertThat(writers.getFirst().columns()).containsExactly("id");
+ }
+ @Test void scopedReplacementRejectsUnregisteredRowsFromTheSameTaskBeforeStaging() throws Exception {
+  jdbc.execute("alter table "+target+" add column _dts_task_id text, add column _dts_execution_id text, add column _dts_batch_id text");
+  jdbc.update("update "+target+" set _dts_task_id='1',_dts_batch_id='unregistered'");
+  task.setId(1L);
+  task.setSourceConfig(json.valueToTree(Map.of("_fileHash","hash-1","_fileLanding",Map.of("landingMode","create_new","loadMode","replace_scope",
+      "scopeCode","budget","periodCode","2026","scopeConfirmed",true,"expectedBatchId","old-batch"))));
+  execution.setEffectiveConfigChecksum("b".repeat(64));
+  assertThatThrownBy(()->service.prepare(task,execution)).hasMessageContaining("FILE_SCOPE_LEGACY_ROWS");
+  assertOld();
  }
  @Test void successfulReplacementPreservesOidAndDependentViewAndCanReplay() throws Exception {
   long oid=binding.path("objectId").asLong();

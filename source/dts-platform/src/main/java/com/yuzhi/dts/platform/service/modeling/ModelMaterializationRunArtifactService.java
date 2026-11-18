@@ -240,7 +240,7 @@ public class ModelMaterializationRunArtifactService {
                     group,
                     relationScope,
                     invocationId,
-                    manifestValidation.locators(),
+                    manifestValidation,
                     now
                 );
             boolean artifactBoundaryCurrent = Boolean.TRUE.equals(transactions.execute(status -> {
@@ -832,6 +832,7 @@ public class ModelMaterializationRunArtifactService {
                 "dbt manifest nodes are unavailable"
             );
         }
+        Set<UUID> odsLandingModels = new java.util.HashSet<>();
         Map<UUID, RelationLocator> locators =
             new LinkedHashMap<>();
         Map<UUID, String> runtimeUniqueIds =
@@ -929,6 +930,12 @@ public class ModelMaterializationRunArtifactService {
                     "dbt manifest relation locator is invalid"
                 );
             }
+            JsonNode config = node.path("config");
+            if (scope.origin() == ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD
+                    && Set.of("dts_schema_only", "dts_structure_table").contains(config.path("materialized").asText())
+                    && config.path("dts_ods_landing").asBoolean() && config.path("dts_reuse_existing").asBoolean()) {
+                odsLandingModels.add(entry.modelSpecId());
+            }
             locators.put(entry.modelSpecId(), locator);
             runtimeUniqueIds.put(
                 entry.pipelineRunId(),
@@ -937,7 +944,7 @@ public class ModelMaterializationRunArtifactService {
         }
         return new ManifestValidation(
             Map.copyOf(locators),
-            Map.copyOf(runtimeUniqueIds)
+            Map.copyOf(runtimeUniqueIds), Set.copyOf(odsLandingModels)
         );
     }
 
@@ -985,7 +992,7 @@ public class ModelMaterializationRunArtifactService {
         RunGroupRecord group,
         CandidateBuildScope scope,
         UUID invocationId,
-        Map<UUID, RelationLocator> locators,
+        ManifestValidation manifest,
         Instant createdAt
     ) {
         PhysicalRelationInspector inspector =
@@ -993,7 +1000,7 @@ public class ModelMaterializationRunArtifactService {
         List<ObservationWrite> evidence =
             new ArrayList<>(scope.entries().size());
         for (CandidateBuildEntry entry : scope.entries()) {
-            RelationLocator locator = locators.get(
+            RelationLocator locator = manifest.locators().get(
                 entry.modelSpecId()
             );
             TargetContext target = new TargetContext(
@@ -1021,7 +1028,7 @@ public class ModelMaterializationRunArtifactService {
             String errorCode = verificationError(
                 inspector,
                 locator,
-                observed
+                observed, manifest.odsLandingModels().contains(entry.modelSpecId())
             );
             boolean verified = errorCode == null;
             String expectedColumnsChecksum = digest(
@@ -1090,7 +1097,7 @@ public class ModelMaterializationRunArtifactService {
     private static String verificationError(
         PhysicalRelationInspector inspector,
         RelationLocator locator,
-        PhysicalRelationObservation observed
+        PhysicalRelationObservation observed, boolean verifiedOdsLanding
     ) {
         if (!observed.exists()) {
             return observed.errorCode();
@@ -1112,8 +1119,8 @@ public class ModelMaterializationRunArtifactService {
             .map(PhysicalColumn::name)
             .toList();
         if (
-            locator.expectedColumns().size() != actualColumnNames.size() ||
-            !Set.copyOf(locator.expectedColumns()).equals(Set.copyOf(actualColumnNames))
+            (!verifiedOdsLanding && locator.expectedColumns().size() != actualColumnNames.size()) ||
+            !Set.copyOf(actualColumnNames).containsAll(locator.expectedColumns())
         ) {
             return "MODEL_PHYSICAL_RELATION_COLUMNS_MISMATCH";
         }
@@ -1524,7 +1531,7 @@ public class ModelMaterializationRunArtifactService {
 
     private record ManifestValidation(
         Map<UUID, RelationLocator> locators,
-        Map<UUID, String> runtimeUniqueIds
+        Map<UUID, String> runtimeUniqueIds, Set<UUID> odsLandingModels
     ) {}
 
     private record RuntimeManifestNode(

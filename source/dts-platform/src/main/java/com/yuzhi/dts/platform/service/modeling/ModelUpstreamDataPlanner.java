@@ -20,8 +20,9 @@ public class ModelUpstreamDataPlanner {
     private final OperationalModelDependencies dependencies;
     private final DbtTargetConnectionFactory targets;
     private final ModelRunPlanEstimator estimates;
-    public ModelUpstreamDataPlanner(OperationalModelDependencies dependencies,DbtTargetConnectionFactory targets,ModelRunPlanEstimator estimates) {
-        this.dependencies=dependencies;this.targets=targets;this.estimates=estimates;
+    private final OdsTargetSchemaInspector schemas;
+    public ModelUpstreamDataPlanner(OperationalModelDependencies dependencies,DbtTargetConnectionFactory targets,ModelRunPlanEstimator estimates,OdsTargetSchemaInspector schemas) {
+        this.dependencies=dependencies;this.targets=targets;this.estimates=estimates;this.schemas=schemas;
     }
 
     public List<UpstreamInput> plan(String tenant,UUID plan,UUID binding,String environment,List<Pin> requested,Budget budget) {
@@ -41,7 +42,7 @@ public class ModelUpstreamDataPlanner {
         try(var connection=targets.open(target)) {
             connection.setReadOnly(true);connection.setAutoCommit(false);connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             try {
-                requireControlTable(connection,deadline);
+                if (relations.stream().anyMatch(r -> r.confirmedTable()==null)) requireControlTable(connection,deadline);
                 var result=new ArrayList<UpstreamInput>();long total=0;
                 for(var relation:relations) {
                     var receipt=read(connection,tenant,environment,relation,deadline);
@@ -59,7 +60,7 @@ public class ModelUpstreamDataPlanner {
                     if(estimated>budget.maxInputRows()-total) throw unavailable("外部上游估算行数超过输入预算");
                     total+=estimated;
                     result.add(new UpstreamInput(receipt.pin(),receipt.dataRunGroupId(),receipt.receiptChecksum(),receipt.databaseName(),
-                        receipt.schemaName(),receipt.identifier(),estimated,receipt.committedAt()));
+                        receipt.schemaName(),receipt.identifier(),estimated,receipt.committedAt(),receipt.confirmedTable()));
                 }
                 return List.copyOf(result);
             } finally { connection.rollback(); }
@@ -74,12 +75,12 @@ public class ModelUpstreamDataPlanner {
         try(var connection=targets.open(targets.resolveRuntimeTarget())) {
             connection.setReadOnly(true);connection.setAutoCommit(false);connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             try {
-                requireControlTable(connection,deadline);
+                if (relations.stream().anyMatch(r -> r.confirmedTable()==null)) requireControlTable(connection,deadline);
                 for(var relation:relations) {
                     if(!targetKey.equals(relation.executionTargetKey())) throw unavailable("外部上游运行目标已变化");
                     var receipt=read(connection,tenant,environment,relation,deadline);
                     var pin=expected.stream().filter(value -> value.pin().modelSpecId().equals(relation.pin().modelSpecId())).findFirst().orElseThrow();
-                    if(!receipt.dataRunGroupId().equals(pin.dataRunGroupId()) || !receipt.receiptChecksum().equals(pin.receiptChecksum())
+                    if(!Objects.equals(receipt.confirmedTable(),pin.confirmedTable()) || !Objects.equals(receipt.dataRunGroupId(),pin.dataRunGroupId()) || !Objects.equals(receipt.receiptChecksum(),pin.receiptChecksum())
                         || !receipt.committedAt().equals(pin.committedAt()) || !receipt.databaseName().equals(pin.databaseName())
                         || !receipt.schemaName().equals(pin.schemaName()) || !receipt.identifier().equals(pin.identifier())) {
                         throw unavailable("外部上游已产生另一轮数据结果，请重新计划");
@@ -109,20 +110,44 @@ public class ModelUpstreamDataPlanner {
             lock.setQueryTimeout(Math.min(5,remaining(deadline)));
             lock.execute("lock table "+relations+" in access share mode");
         }
-        requireControlTable(connection,deadline);
+        if (inputs.stream().anyMatch(i -> i.confirmedTable()==null)) requireControlTable(connection,deadline);
         for(var input:inputs) {
             if(cancelled.getAsBoolean()) return;
             var expected=new Relation(input.pin(),targetKey,"postgres",input.databaseName(),input.schemaName(),input.identifier(),true,
-                input.dataRunGroupId(),input.committedAt());
+                input.dataRunGroupId(),input.committedAt(),input.confirmedTable());
             var current=read(connection,tenant,environment,expected,deadline);
-            if(!input.receiptChecksum().equals(current.receiptChecksum()) || !input.committedAt().equals(current.committedAt())) {
+            if(!Objects.equals(input.confirmedTable(),current.confirmedTable()) || !Objects.equals(input.receiptChecksum(),current.receiptChecksum()) || !input.committedAt().equals(current.committedAt())) {
                 throw unavailable("上游数据版本在取样前已变化，请重新发起预览");
             }
         }
     }
 
-    private static UpstreamInput read(Connection connection,String tenant,String environment,Relation expected,long deadline) throws SQLException {
+    private UpstreamInput read(Connection connection,String tenant,String environment,Relation expected,long deadline) throws SQLException {
         if(!Objects.equals(connection.getCatalog(),expected.databaseName())) throw unavailable("外部上游不属于当前运行数据库");
+        var confirmed = expected.confirmedTable();
+        if (confirmed != null) {
+            var target = targets.resolveRuntimeTarget();
+            if (!expected.schemaName().equals(target.schema())) throw unavailable("历史表所属目标已变化");
+            var current = schemas.inspect(connection,target,List.of(expected.identifier())).get(expected.identifier());
+            if (!Objects.equals(current.structure().objectId(),confirmed.objectId())
+                    || !Objects.equals(current.ingestionFingerprint(),confirmed.schemaFingerprint()))
+                throw unavailable("已确认的历史表结构或物理对象已变化，请重新核对");
+            try (var query = connection.prepareStatement("""
+                select md5(jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,
+                        a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid)) order by a.attnum)::text)
+                from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+                where a.attrelid=?::oid and a.attnum>0 and not a.attisdropped
+                """)) {
+                query.setQueryTimeout(remaining(deadline));query.setLong(1,confirmed.objectId());
+                try (var rows = query.executeQuery()) {
+                    rows.next();
+                    var proof = new ModelRunPlanContract.ConfirmedTable(confirmed.physicalVersion(),confirmed.objectId(),
+                            confirmed.schemaFingerprint(),rows.getString(1));
+                    return new UpstreamInput(expected.pin(),null,null,expected.databaseName(),expected.schemaName(),
+                            expected.identifier(),0,expected.observedAt(),proof);
+                }
+            }
+        }
         try(var statement=connection.prepareStatement("""
             select model_revision,model_checksum,implementation_revision,implementation_checksum,dbt_unique_id,
                    run_group_id,plan_checksum,database_name,schema_name,identifier,committed_at

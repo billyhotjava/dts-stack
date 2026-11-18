@@ -37,6 +37,7 @@ final class ManagedFileTargetBinding {
         String schema, String table, Map<String, String> expectedTypes) throws SQLException {
         UUID.fromString(dataSourceId);
         String target = AtomicModelRefreshPlan.quote(schema) + "." + AtomicModelRefreshPlan.quote(table);
+        var names = new java.util.HashSet<String>();
         try (var statement = connection.prepareStatement(
             "SELECT a.attname,format_type(a.atttypid,a.atttypmod) FROM pg_attribute a "
                 + "WHERE a.attrelid=?::regclass AND a.attnum>0 AND NOT a.attisdropped")) {
@@ -44,22 +45,15 @@ final class ManagedFileTargetBinding {
             statement.setString(1, target);
             try (var columns = statement.executeQuery()) {
                 while (columns.next()) {
+                    names.add(columns.getString(1));
                     String expected = expectedTypes.get(columns.getString(1));
                     if (expected != null && !canonicalType(expected).equals(canonicalType(columns.getString(2))))
                         throw new IllegalStateException("FILE_TARGET_SCHEMA_MISMATCH：已有目标字段类型不同，请先调整结构或新建目标表");
                 }
             }
         }
-        // Unknown historical ownership cannot be guessed from the table name or task's current configuration.
-        try (var statement = connection.createStatement()) {
-            statement.setQueryTimeout(10);
-            try (var row = statement.executeQuery("SELECT EXISTS(SELECT 1 FROM " + target + " WHERE "
-                + AtomicModelRefreshPlan.quote(DtsOdsTechnicalColumns.TASK_ID) + " IS NULL)")) {
-                row.next();
-                if (row.getBoolean(1))
-                    throw new IllegalStateException("FILE_TARGET_LEGACY_OWNERSHIP_REQUIRED：目标存在未标识归属的历史数据，请先核对或新建目标表");
-            }
-        }
+        if (!names.containsAll(java.util.List.of(DtsOdsTechnicalColumns.TASK_ID, DtsOdsTechnicalColumns.EXECUTION_ID)))
+            throw new IllegalStateException(ModelFileBatch.MISSING_COLUMNS);
         ObjectNode binding = JsonNodeFactory.instance.objectNode()
             .put("schemaVersion", 1).put("ownership", "SOURCE_MANAGED")
             .put("dataSourceId", dataSourceId).put("databaseName", connection.getCatalog())

@@ -27,6 +27,16 @@ public class ModelTargetGuard {
 
     public void requireUnboundAllowed(IngestionTask task,Connection connection,String schema,String table) throws Exception {
         if(isBound(task)) return;
+        platform.requireUnmanagedModelTargets(policyRequest(task,connection,schema,table));
+    }
+
+    public Long compatibleWriteObjectId(IngestionTask task,Connection connection,String schema,String table) throws Exception {
+        var request=policyRequest(task,connection,schema,table);
+        request.put("taskId",task.getId());
+        return platform.compatibleWriteObjectId(request);
+    }
+
+    private com.fasterxml.jackson.databind.node.ObjectNode policyRequest(IngestionTask task,Connection connection,String schema,String table) throws Exception {
         if(connection.getCatalog()==null || schema==null || table==null) throw failure("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
         var request=new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
         for(String key:List.of("targetDataSourceId","destinationDataSourceId","dataSourceId")) {
@@ -35,7 +45,7 @@ public class ModelTargetGuard {
             }
         }
         request.putArray("targets").addObject().put("database",connection.getCatalog()).put("schema",schema).put("table",table);
-        platform.requireUnmanagedModelTargets(request);
+        return request;
     }
 
     public void validate(IngestionTask task, Connection connection, String schema, String table,
@@ -50,6 +60,12 @@ public class ModelTargetGuard {
         if (!Objects.equals(sourceId, target.path("dataSourceId").asText()) ||
             !Objects.equals(schema, target.path("schemaName").asText()) || !Objects.equals(table, target.path("tableName").asText()) ||
             !Objects.equals(connection.getCatalog(), target.path("databaseName").asText())) throw failure("MODEL_INGESTION_TARGET_IDENTITY_MISMATCH");
+        validateColumns(connection,schema,table,target.hasNonNull("objectId") ? target.path("objectId").asLong() : null,
+                target,writtenColumns);
+    }
+
+    void validateColumns(Connection connection, String schema, String table, Long oid, JsonNode target,
+            List<JdbcMetadataService.ColumnMeta> writtenColumns) throws Exception {
         Map<String, ActualColumn> actual = new HashMap<>();
         try (var query = connection.prepareStatement("""
             select c.oid::bigint as object_id, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) as physical_type,
@@ -62,26 +78,30 @@ public class ModelTargetGuard {
             query.setString(1, schema); query.setString(2, table);
             try (var rows = query.executeQuery()) {
                 while (rows.next()) {
-                    if(target.hasNonNull("objectId") && target.path("objectId").asLong(-1)!=rows.getLong("object_id"))
+                    if(oid != null && oid != rows.getLong("object_id"))
                         throw failure("MODEL_INGESTION_TARGET_PHYSICAL_OBJECT_CHANGED");
                     actual.put(rows.getString("attname"),new ActualColumn(rows.getString("physical_type"),!rows.getBoolean("attnotnull"),rows.getBoolean("has_default")));
                 }
             }
         }
         if (actual.isEmpty()) throw failure("MODEL_INGESTION_TARGET_NOT_MATERIALIZED");
-        Set<String> keys = new HashSet<>();
-        try (var rows = connection.getMetaData().getPrimaryKeys(null, schema, table)) {
-            while (rows.next()) keys.add(rows.getString("COLUMN_NAME"));
+        if (target != null) {
+            Set<String> keys = new HashSet<>();
+            try (var rows = connection.getMetaData().getPrimaryKeys(null, schema, table)) {
+                while (rows.next()) keys.add(rows.getString("COLUMN_NAME"));
+            }
+            Set<String> declaredKeys = new HashSet<>();
+            for (JsonNode column : target.path("columns")) {
+                String name = column.path("name").asText();
+                if (column.path("primaryKey").asBoolean()) declaredKeys.add(name);
+                // Pinned writers use their actual projection below; older unpinned bindings still need a structural identity check.
+                if (oid != null) continue;
+                ActualColumn current = actual.get(name);
+                if (current == null || !type(current.type()).equals(type(column.path("dataType").asText())) ||
+                    current.nullable() != column.path("nullable").asBoolean()) throw failure("MODEL_INGESTION_TARGET_STRUCTURE_DRIFT: " + name);
+            }
+            if (!declaredKeys.equals(keys)) throw failure("MODEL_INGESTION_TARGET_STRUCTURE_DRIFT");
         }
-        Set<String> declaredNames = new HashSet<>(), declaredKeys = new HashSet<>();
-        for (JsonNode column : target.path("columns")) {
-            String name = column.path("name").asText(); declaredNames.add(name);
-            if (column.path("primaryKey").asBoolean()) declaredKeys.add(name);
-            ActualColumn current = actual.get(name);
-            if (current == null || !type(current.type()).equals(type(column.path("dataType").asText())) ||
-                current.nullable() != column.path("nullable").asBoolean()) throw failure("MODEL_INGESTION_TARGET_STRUCTURE_DRIFT: " + name);
-        }
-        if (!declaredNames.equals(actual.keySet()) || !declaredKeys.equals(keys)) throw failure("MODEL_INGESTION_TARGET_STRUCTURE_DRIFT");
         Set<String> written = new HashSet<>();
         for (var column : writtenColumns) {
             written.add(column.name());

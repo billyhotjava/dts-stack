@@ -15,6 +15,8 @@ public final class OdsBlockerText {
     private static final Map<String, String> TEXT = Map.ofEntries(
             Map.entry("ODS_TARGET_ALREADY_OWNED", "该表正被另一个模型使用。请改用新表名，或先删除那个模型"),
             Map.entry("ODS_TARGET_DUPLICATE", "同一批次里有多个模型使用这张表"),
+            Map.entry("ODS_TABLE_SELECTION_REQUIRED", "请在构建预检中为这张表选择维护方或兼容复用"),
+            Map.entry("ODS_ADOPTION_FORBIDDEN", "变更目标表结构或维护方需要数仓管理范围授权"),
             Map.entry("ODS_TARGET_OWNERSHIP_REQUIRED", "该表已存在但不属于任何模型，请由数仓管理员核对后接管"),
             Map.entry("ODS_TARGET_REQUIRES_ORDINARY_TABLE", "目标不是普通表，需人工处理"),
             Map.entry("ODS_TARGET_REBUILDING", "本表或依赖表正在重建，请继续原重建作业"),

@@ -55,11 +55,15 @@ public class ModelStructureBuildService {
         REBUILD,
         /** The table exists with the model's columns and keeps its data. */
         KEEP,
+        SKIPPED,
     }
 
     /** Strategy selects the structure dependency scope. Legacy waitFor requests require a separate data action. */
     public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
-        List<UUID> waitFor) {
+        List<UUID> waitFor, List<OdsPreparationService.Selection> odsSelections) {
+        public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy, List<UUID> waitFor) {
+            this(environment,modelSpecIds,reason,strategy,waitFor,List.of());
+        }
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy) {
             this(environment, modelSpecIds, reason, strategy, null);
         }
@@ -166,11 +170,6 @@ public class ModelStructureBuildService {
         List<ResolvedModel> models = new ArrayList<>();
         var plan = access.previewMaterializationPlan(tenantId, actorId, planId,
             new ModelMaterializationPlanContract.PreviewCommand(planId, command.environment(), requested, command.strategy()));
-        List<ModelMaterializationPlanContract.Blocker> problems = plan.blockers().stream()
-            .filter(blocker -> !"ODS_UPSTREAM_DATA_NOT_READY".equals(blocker.code())).toList();
-        if (!problems.isEmpty()) throw new ModelReleaseCandidateException("MODEL_MATERIALIZATION_PLAN_BLOCKED",
-            problems.stream().map(ModelMaterializationPlanContract.Blocker::message).collect(Collectors.joining("；")),
-            Kind.UNPROCESSABLE, Map.of("blockerCodes", problems.stream().map(ModelMaterializationPlanContract.Blocker::code).toList()));
         Set<UUID> structureIds = new java.util.TreeSet<>(requested);
         if (command.strategy() == Strategy.WITH_MISSING_UPSTREAMS) {
             plan.orderedEntries().stream().filter(entry -> entry.action() == ModelMaterializationPlanContract.Action.BUILD)
@@ -189,15 +188,93 @@ public class ModelStructureBuildService {
         Map<UUID, OdsPreparationService.Preparation> ods = odsPreparation.preview(tenantId, models).stream()
             .filter(item -> structureIds.contains(item.modelSpecId()))
             .collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a, LinkedHashMap::new));
+        var decisions = command.odsSelections() == null ? List.<OdsPreparationService.Selection>of() : command.odsSelections();
+        if (decisions.isEmpty()) {
+            decisions = ods.values().stream()
+                    .filter(item -> item.review() != null && item.review().defaultDecision() != null)
+                    .map(item -> new OdsPreparationService.Selection(item.modelSpecId(), item.review().baseline(),
+                            item.review().defaultDecision())).toList();
+        }
+        var selected = new java.util.HashSet<UUID>();
+        var reviewed = new java.util.HashSet<UUID>();
+        for (var decision : decisions) {
+            if (decision == null || !reviewed.add(decision.modelSpecId()) || !ods.containsKey(decision.modelSpecId()))
+                throw invalid("目标表选择无效或重复");
+            var item=ods.get(decision.modelSpecId());
+            if (item.review()==null || !item.review().baseline().equals(decision.baseline()))
+                throw new ModelReleaseCandidateException("ODS_SCHEMA_PREVIEW_STALE",item.tableName()+" 的预检已过期",
+                    Kind.CONFLICT,Map.of("modelSpecId",item.modelSpecId(),"tableName",item.tableName()));
+            if (decision.decision()!=null) {
+                ods.put(item.modelSpecId(),item.select(decision));
+                selected.add(item.modelSpecId());
+            }
+        }
+        Map<String,OdsPreparationService.Preparation> maintainers = new LinkedHashMap<>();
         for (var item : ods.values()) {
-            if (!item.blockers().isEmpty()) {
+            if (item.review() == null || item.review().decision() == null
+                    || item.review().decision() == OdsPreparationService.TableDecision.OBSERVE) continue;
+            if (maintainers.putIfAbsent(item.targetRelation(),item) != null) throw invalid("每张表只能选择一个结构维护方");
+        }
+        Map<UUID,String> skipped = new LinkedHashMap<>();
+        for (var entry : ods.entrySet()) {
+            var item = entry.getValue();
+            var owner = maintainers.get(item.targetRelation());
+            if (owner == null && item.review() != null && item.review().explicitChoiceRequired()
+                    && item.review().decision() == null) {
+                throw new ModelReleaseCandidateException("ODS_TABLE_SELECTION_REQUIRED",
+                        "请为 " + item.tableName() + " 选择处理方式", Kind.CONFLICT);
+            }
+            if (owner == null || item.modelSpecId().equals(owner.modelSpecId())) continue;
+            var columns = Set.of(OdsPreparationService.TableDecision.REPLACE,OdsPreparationService.TableDecision.CREATE).contains(owner.review().decision())
+                    ? owner.declaredColumns() : owner.actualColumns();
+            if (owner.review().decision() == OdsPreparationService.TableDecision.MIGRATE) {
+                var projected = new LinkedHashMap<String,OdsSchemaDiff.Column>();
+                owner.actualColumns().forEach(column -> projected.put(column.name(), column));
+                owner.declaredColumns().forEach(column -> projected.put(column.name(), column));
+                columns = List.copyOf(projected.values());
+            }
+            var compatible = OdsSchemaDiff.plan(item.declaredColumns(),
+                    new OdsSchemaDiff.Table(true,"TABLE",owner.objectId(),columns,List.of()),true);
+            if (compatible.action() != OdsSchemaDiff.Action.REUSE) {
+                skipped.put(entry.getKey(),"与所选结构不兼容：" + (compatible.blockers().isEmpty()
+                        ? compatible.changes().stream().map(OdsSchemaDiff.Change::field).collect(Collectors.joining("、"))
+                        : String.join("、",compatible.blockers())));
+            } else {
+                entry.setValue(item.observeAfter(owner));
+                selected.add(entry.getKey());
+            }
+        }
+        int previous;
+        do {
+            previous=skipped.size();
+            for (var node : models) {
+                if (skipped.containsKey(node.model().id()) || node.dependencySnapshot()==null) continue;
+                node.dependencySnapshot().modelInputs().stream().filter(dep -> skipped.containsKey(dep.modelSpecId())).findFirst()
+                        .ifPresent(dep -> skipped.put(node.model().id(),"等待上游模型：" + resolution.models().get(dep.modelSpecId()).model().name()));
+            }
+        } while (skipped.size()>previous);
+        List<ModelMaterializationPlanContract.Blocker> problems = plan.blockers().stream()
+                .filter(blocker -> !skipped.containsKey(blocker.modelSpecId()))
+                .filter(blocker -> !"ODS_UPSTREAM_DATA_NOT_READY".equals(blocker.code()))
+                .filter(blocker -> !selected.contains(blocker.modelSpecId()) || !reviewedBlocker(blocker.code()))
+                .toList();
+        if (!problems.isEmpty()) throw new ModelReleaseCandidateException("MODEL_MATERIALIZATION_PLAN_BLOCKED",
+            problems.stream().map(ModelMaterializationPlanContract.Blocker::message).collect(Collectors.joining("；")),
+            Kind.UNPROCESSABLE, Map.of("blockerCodes", problems.stream().map(ModelMaterializationPlanContract.Blocker::code).toList()));
+        for (var item : ods.values()) {
+            if (!skipped.containsKey(item.modelSpecId()) && !item.blockers().isEmpty()) {
                 throw new ModelReleaseCandidateException("ODS_PREPARATION_BLOCKED",
                     "ODS 目标表需要先处理：" + String.join("、", item.blockers()), Kind.UNPROCESSABLE,
                     Map.of("modelSpecId", item.modelSpecId(), "target", item.tableName()));
             }
         }
 
-        List<TargetView> targets = inspectTargets(tenantId, command.environment().trim(), models, ods);
+        List<TargetView> targets = new ArrayList<>(inspectTargets(tenantId, command.environment().trim(),
+                models.stream().filter(node -> !skipped.containsKey(node.model().id())).toList(), ods));
+        skipped.forEach((id,message) -> {
+            var model=resolution.models().get(id);
+            targets.add(new TargetView(id,model.model().name(),targetTable(model.implementation()),TargetAction.SKIPPED,message));
+        });
         List<TargetView> unsafe = targets.stream().filter(target -> target.action() == TargetAction.REBUILD).toList();
         if (!unsafe.isEmpty()) {
             throw new ModelReleaseCandidateException("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW",
@@ -208,7 +285,7 @@ public class ModelStructureBuildService {
 
         // ODS tables are always included: dbt only reuses them, which records the verified relation that downstream
         // structure builds reference. KEEP tables are left alone and referenced as they are.
-        List<UUID> build = targets.stream().filter(target -> target.action() != TargetAction.KEEP)
+        List<UUID> build = targets.stream().filter(target -> target.action() != TargetAction.KEEP && target.action() != TargetAction.SKIPPED)
             .map(TargetView::modelSpecId).sorted().toList();
         if (build.isEmpty()) {
             LOG.info("event=model_structure_build_skipped plan={} models={}", planId, requested.size());
@@ -230,6 +307,11 @@ public class ModelStructureBuildService {
         LOG.info("event=model_structure_build_started plan={} candidate={} models={} kept={}", planId,
             draft.candidate().id(), build.size(), requested.size() - build.size());
         return new StructureBuildResult(started.command().candidate(), List.copyOf(targets), false);
+    }
+
+    static boolean reviewedBlocker(String code) {
+        return Set.of("ODS_TARGET_OWNERSHIP_REQUIRED","ODS_TARGET_ALREADY_OWNED","ODS_TARGET_DUPLICATE","ODS_TABLE_SELECTION_REQUIRED").contains(code)
+                || code.startsWith("ODS_COLUMN_TYPE_DIFFERENCE:") || code.startsWith("ODS_EXTRA_COLUMN:");
     }
 
     /**

@@ -107,8 +107,15 @@ public final class ModelRunPlanContract {
 
     public record Estimate(String kind, UUID objectId, BigDecimal totalCost, long outputRows) {}
     public record Target(UUID dataSourceId,String database,String schema,String credentialVersionRef) {}
+    public record ConfirmedTable(UUID physicalVersion, long objectId, String schemaFingerprint, String columnDigest) {}
     public record UpstreamInput(OperationalModelDependencies.Pin pin,UUID dataRunGroupId,String receiptChecksum,
-        String databaseName,String schemaName,String identifier,long estimatedRows,Instant committedAt) {}
+        String databaseName,String schemaName,String identifier,long estimatedRows,Instant committedAt,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) ConfirmedTable confirmedTable) {
+        public UpstreamInput(OperationalModelDependencies.Pin pin,UUID group,String checksum,String database,
+                String schema,String table,long estimatedRows,Instant committedAt) {
+            this(pin,group,checksum,database,schema,table,estimatedRows,committedAt,null);
+        }
+    }
 
     public record View(UUID id, UUID planId, UUID bindingId, int bindingVersion, String environment,
                        String targetKey, Target target, String scopeChecksum, String deploymentChecksum, String bundleChecksum,

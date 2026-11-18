@@ -145,6 +145,18 @@ def lock_upstreams(cursor, plan):
 
 def verify_upstream_receipts(cursor, plan, tenant):
     for item in plan.get("upstreams", []):
+        confirmed = item.get("confirmedTable")
+        if confirmed:
+            cursor.execute("""select c.oid::bigint, md5(jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,
+                               a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid)) order by a.attnum)::text)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid
+                left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+                where current_database()=%s and n.nspname=%s and c.relname=%s and c.relkind='r'
+                and a.attnum>0 and not a.attisdropped group by c.oid""",
+                (item["databaseName"], item["schemaName"], item["identifier"]))
+            require(cursor.fetchone() == (confirmed["objectId"], confirmed["columnDigest"]),
+                    "MODEL_RUN_UPSTREAM_DATA_CHANGED", "Confirmed ODS relation changed after planning")
+            continue
         pin = item["pin"]
         cursor.execute("""select count(*) from __dts_control.model_data_receipt where tenant_id=%s and environment=%s
             and execution_target_key=%s and model_spec_id=%s and model_revision=%s and model_checksum=%s

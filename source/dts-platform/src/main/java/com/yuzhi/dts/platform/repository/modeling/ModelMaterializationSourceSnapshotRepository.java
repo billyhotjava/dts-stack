@@ -187,7 +187,9 @@ public class ModelMaterializationSourceSnapshotRepository {
                        o.implementation_revision, o.implementation_checksum,
                        coalesce(ce.dbt_unique_id, be.dbt_unique_id) as dbt_unique_id,
                        runtime.execution_target_key, o.adapter, o.database_name, o.schema_name, o.identifier,
-                       o.pipeline_run_group_id as data_run_group_id,o.observed_at as data_observed_at,
+                       case when confirmed.id is null then o.pipeline_run_group_id end as data_run_group_id,
+                       coalesce(confirmed.confirmed_at,o.observed_at) as data_observed_at,confirmed.physical_version,
+                       confirmed.schema_fingerprint,confirmed.object_id as confirmed_oid,
                        (o.verified and o.relation_exists and exists (
                            select 1 from modeling_model_implementation i
                            join modeling_model_implementation_revision r on r.tenant_id=i.tenant_id
@@ -199,6 +201,7 @@ public class ModelMaterializationSourceSnapshotRepository {
                             where i.tenant_id=o.tenant_id and i.model_spec_id=o.model_spec_id
                        ) and ((o.run_purpose='RELEASE_BUILD' and c.origin not in ('STRUCTURE_BUILD','SCHEMA_ONLY_INTENT')
                                 and d.status='COMPLETED' and p.status in ('BUILT','SUCCEEDED'))
+                           or (confirmed.id is not null and d.status='COMPLETED' and p.status in ('BUILT','SUCCEEDED'))
                            or (o.run_purpose='OPERATIONAL_RUN' and od.status in ('COMPLETED','FAILED') and p.status='SUCCEEDED'))
                          and not exists (
                            select 1 from modeling_ods_generation_fence f where f.tenant_id=o.tenant_id
@@ -220,6 +223,13 @@ public class ModelMaterializationSourceSnapshotRepository {
                   left join modeling_model_release_candidate_entry ce on ce.tenant_id=o.tenant_id and ce.candidate_id=c.id
                    and ce.model_spec_id=o.model_spec_id and ce.revision=o.model_revision and ce.checksum=o.model_checksum
                    and ce.implementation_revision=o.implementation_revision and ce.implementation_checksum=o.implementation_checksum
+                  left join modeling_ods_target confirmed on confirmed.tenant_id=o.tenant_id and confirmed.model_spec_id=o.model_spec_id
+                   and confirmed.data_source_id=o.data_source_id and confirmed.execution_target_key=runtime.execution_target_key
+                   and (confirmed.database_name,confirmed.schema_name,confirmed.identifier,confirmed.object_id)
+                     =(o.database_name,o.schema_name,o.identifier,o.object_id)
+                   and confirmed.data_state='READY_CONFIRMED' and confirmed.confirmed_at is not null
+                   and c.origin='STRUCTURE_BUILD' and o.run_purpose='RELEASE_BUILD'
+                   and not exists (select 1 from modeling_ods_rebuild j where j.target_id=confirmed.id and j.state='ACTIVE')
                   left join modeling_operational_run_dispatch od on od.tenant_id=o.tenant_id and od.id=o.pipeline_run_group_id
                    and od.binding_id=p.execution_binding_id and od.binding_version=p.binding_version
                   left join modeling_plan_execution_binding b on b.tenant_id=od.tenant_id and b.id=od.binding_id
@@ -242,7 +252,9 @@ public class ModelMaterializationSourceSnapshotRepository {
             row.getString("execution_target_key"), row.getString("adapter"), row.getString("database_name"),
             row.getString("schema_name"), row.getString("identifier"), row.getBoolean("available"),
             row.getObject("data_run_group_id",UUID.class),java.util.Optional.ofNullable(row.getTimestamp("data_observed_at"))
-                .map(java.sql.Timestamp::toInstant).orElse(null)), arguments.toArray());
+                .map(java.sql.Timestamp::toInstant).orElse(null),row.getObject("physical_version")==null ? null :
+                new com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.ConfirmedTable(row.getObject("physical_version",UUID.class),
+                    row.getLong("confirmed_oid"),row.getString("schema_fingerprint"),null)), arguments.toArray());
     }
 
     /** Resolves a published upstream receipt at all six pins, even after its editor head has advanced. */

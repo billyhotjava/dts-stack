@@ -644,6 +644,26 @@ class ModelMaterializationRunArtifactServiceTest {
     }
 
     @Test
+    void retainedOdsColumnsAreIncludedInVerifiedPhysicalEvidence() throws Exception {
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(scope("DESIGNER_GENERATED", CandidateOrigin.STRUCTURE_BUILD));
+        writeArtifacts("success", "b".repeat(64));
+        ObjectMapper mapper = new ObjectMapper();
+        Path path = project.resolve("target/manifest.json");
+        var manifest = mapper.readTree(path.toFile());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) manifest.path("nodes").path(UNIQUE_ID).path("config"))
+            .put("materialized", "dts_structure_table").put("dts_ods_landing", true).put("dts_reuse_existing", true);
+        Files.writeString(path, mapper.writeValueAsString(manifest), StandardCharsets.UTF_8);
+        when(inspector.observe(any(), any())).thenReturn(new PhysicalRelationObservation(
+            true, ExpectedRelationType.TABLE, List.of(new PhysicalColumn(1, "project_id", "uuid", false),
+            new PhysicalColumn(2, "amount", "numeric(18,2)", true), new PhysicalColumn(3, "legacy", "text", true)),
+            "f".repeat(64), NOW, null));
+        var result = service.syncAndProbe(GROUP_ID,
+                new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE));
+        assertThat(result.status()).isEqualTo("BUILT");
+        verify(runs).markRelationsVerified(GROUP_ID, 1, NOW);
+    }
+
+    @Test
     void aPartiallySuccessfulStructureBuildRecordsOnlyTheSuccessfulNodesPhysicalEvidence() throws Exception {
         CandidateBuildScope selected = twoEntryScope(CandidateOrigin.STRUCTURE_BUILD);
         when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(selected);

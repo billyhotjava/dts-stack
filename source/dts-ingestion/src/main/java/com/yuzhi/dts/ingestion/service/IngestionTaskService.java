@@ -1284,7 +1284,7 @@ public class IngestionTaskService {
                     targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
                 }
                 if (atomicModelRefresh.requiresCommitRecovery(task, execution)) atomicModelRefresh.prepare(task, execution);
-                addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath(), task);
+                addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath(), task, execution);
                 captureExecutionArtifacts(execution, List.of(new com.yuzhi.dts.ingestion.service.etl.IngestionRuntimeArtifactService.Artifact(
                     "job", java.nio.file.Path.of(task.getAddaxJobPath()))));
                 if (!isTriggerPreparationActive(executionId, claimId)) return;

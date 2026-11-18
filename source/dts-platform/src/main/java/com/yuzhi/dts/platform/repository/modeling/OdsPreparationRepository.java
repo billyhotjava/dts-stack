@@ -60,20 +60,16 @@ public class OdsPreparationRepository {
             boolean sameScope = tenant.equals(tenantId) && executionKey.equals(executionTargetKey);
             if (sameScope && model.equals(modelId)) return Holding.OWN;
             if (!ownerArchived) return Holding.OTHER;
-            // A deleted model holds nothing. Its table, while still there, passes as is to the next model of the
-            // same tenant that uses the name (data state included); otherwise the name is simply free.
-            if (sameScope && objectId != null && objectId.equals(currentObjectId)) return Holding.OWN;
             return Holding.FREE;
         }
     }
 
     /**
      * The single ownership rule for an ODS table name: a name belongs to one live (not deleted) model. A deleted
-     * model holds nothing; if its table is still there, the next model of the same tenant takes the table over as
-     * it is. Every check (preparation preview, claim, the unbound-writer policy) applies this rule.
+     * model holds nothing. Reuse and transfer of an existing relation require the current build decision.
      */
     public enum Holding {
-        /** Registered to this model, or inherited from a deleted model together with its table. */
+        /** Registered to this live model. */
         OWN,
         /** Held by another live model. */
         OTHER,
@@ -160,13 +156,9 @@ select t.*, %s as owner_archived
     }
 
     /**
-     * The row passes to another model and is not the same table in the same scope, so it starts over: new physical
-     * version and the caller's data state. Inheriting the very same table keeps its version and data state.
+     * A different model starts with its own physical version and readiness evidence, even when the OID is unchanged.
      */
-    private static final String FRESH_OWNER =
-            "(modeling_ods_target.model_spec_id<>excluded.model_spec_id and (modeling_ods_target.tenant_id<>excluded.tenant_id"
-                    + " or modeling_ods_target.execution_target_key<>excluded.execution_target_key"
-                    + " or modeling_ods_target.object_id is null or modeling_ods_target.object_id is distinct from excluded.object_id))";
+    private static final String FRESH_OWNER = "modeling_ods_target.model_spec_id<>excluded.model_spec_id";
 
     @org.springframework.transaction.annotation.Transactional
     public boolean claim(
@@ -232,6 +224,89 @@ update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confi
                         targetId,
                         fingerprint)
                 != 1) throw new IllegalStateException("ODS_DATA_CONFIRMATION_STALE");
+    }
+
+    public List<com.yuzhi.dts.platform.service.modeling.OdsIngestionEvidenceClient.TargetUsage> sourceMaintainers(
+            UUID source, String schema, List<String> tables) {
+        return tables.isEmpty() ? List.of() : ingestion.sourceMaintainers(source, schema, tables);
+    }
+
+    public record ModelUse(UUID modelId, String department, String tenantId,String name) {}
+
+    public List<ModelUse> otherUsers(UUID model, UUID source, String database, String schema, String name) {
+        return jdbc.query("""
+            select distinct m.id, p.owner_department_id, m.tenant_id, m.name from modeling_model_spec m
+              join modeling_warehouse_plan p on p.id=m.plan_id and p.tenant_id=m.tenant_id
+             where m.id<>? and m.layer='ODS' and (exists (
+                select 1 from modeling_model_implementation i where i.model_spec_id=m.id and i.tenant_id=m.tenant_id
+                  and i.status='ACTIVE' and i.settings_json->>'targetPhysicalName'=?)
+              or exists(select 1 from modeling_physical_relation_observation o
+                where m.id=o.model_spec_id and m.tenant_id=o.tenant_id and o.verified and o.relation_exists
+                  and o.database_name=? and o.schema_name=? and o.identifier=? and (o.data_source_id is null or o.data_source_id=?)))
+             order by m.id
+            """, (row,n) -> new ModelUse(row.getObject(1,UUID.class),row.getString(2),row.getString(3),row.getString(4)),
+            model,name,database,schema,name,source);
+    }
+
+    public void lockTarget(String source, String database, String schema, String table) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select pg_try_advisory_xact_lock(hashtextextended(?, 0))",
+                Boolean.class,String.join("|", source, database, schema, table))))
+            throw new com.yuzhi.dts.platform.service.modeling.OdsPreparationFailure("ODS_TARGET_BUSY",true);
+        jdbc.query("select id from modeling_ods_target where data_source_id=? and database_name=? and schema_name=? and identifier=? for update nowait",
+                (row,n) -> row.getObject(1, UUID.class), UUID.fromString(source), database, schema, table);
+    }
+
+    public void recordPreviousVersion(UUID approval, Target before) {
+        jdbc.update("""
+            update modeling_ods_preparation set expected_json=expected_json ||
+                jsonb_build_object('previousModelId',?::text,'previousVersion',?::text)
+            where id=?
+            """,before.modelId().toString(),before.physicalVersion().toString(),approval);
+    }
+
+    public boolean transferredBinding(String tenant, UUID model, UUID version, Long oid, UUID source,
+            String database,String schema,String table) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from modeling_ods_preparation a join modeling_ods_target t
+                on t.tenant_id=a.tenant_id and t.data_source_id=? and t.object_id=a.original_object_id
+             where a.tenant_id=? and a.state='SUCCEEDED' and a.expected_json->>'previousModelId'=? and a.expected_json->>'previousVersion'=?
+               and t.object_id=? and t.database_name=? and t.schema_name=? and t.identifier=?
+               and a.expected_json->>'dataSourceId'=t.data_source_id::text and a.expected_json->>'databaseName'=t.database_name
+               and a.expected_json->>'schemaName'=t.schema_name and a.expected_json->>'tableName'=t.identifier
+               and not exists(select 1 from modeling_ods_rebuild j where j.target_id=t.id and j.state='ACTIVE'))
+            """,Boolean.class,source,tenant,model.toString(),version.toString(),oid,database,schema,table));
+    }
+
+    public void recordEffectiveVersion(UUID approval, UUID version) {
+        jdbc.update("update modeling_ods_preparation set expected_json=jsonb_set(expected_json,'{effectiveVersion}',to_jsonb(?::text)) where id=?",
+                version.toString(),approval);
+    }
+
+    public boolean siblingApplied(String tenant, UUID candidate, UUID owner,
+            com.yuzhi.dts.platform.service.modeling.OdsPreparationService.Preparation current) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from modeling_ods_preparation a join modeling_ods_target t
+                on t.model_spec_id=a.model_spec_id and t.tenant_id=a.tenant_id
+                where a.tenant_id=? and a.candidate_id=? and a.model_spec_id=? and a.state='SUCCEEDED'
+                  and a.result_fingerprint=? and a.expected_json->>'effectiveVersion'=t.physical_version::text
+                  and t.data_source_id=? and t.database_name=? and t.schema_name=? and t.identifier=?)
+            """, Boolean.class,tenant,candidate,owner,current.fingerprint(),current.dataSourceId(),current.databaseName(),
+            current.schemaName(),current.tableName()));
+    }
+
+    public String approver(UUID approval) {
+        return jdbc.queryForObject("select approved_by from modeling_ods_preparation where id=?", String.class, approval);
+    }
+
+    public void transfer(Target before, String tenant, UUID model, String executionKey, String fingerprint, String actor, String state) {
+        if (jdbc.update("""
+            update modeling_ods_target set model_spec_id=?,execution_target_key=?,physical_version=?,data_state=?,schema_fingerprint=?,
+                   confirmed_by=?,confirmed_at=null,updated_at=current_timestamp
+             where id=? and tenant_id=? and model_spec_id=? and physical_version=? and object_id=?
+               and not exists(select 1 from modeling_ods_rebuild where target_id=? and state='ACTIVE')
+            """, model, executionKey, UUID.randomUUID(), state, fingerprint, actor, before.id(), tenant, before.modelId(),
+                before.physicalVersion(), before.objectId(), before.id()) != 1)
+            throw new IllegalStateException("ODS_MAINTAINER_PREVIEW_STALE");
     }
 
     public record Approval(

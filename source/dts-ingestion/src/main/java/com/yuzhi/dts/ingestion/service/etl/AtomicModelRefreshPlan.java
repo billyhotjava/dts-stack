@@ -40,7 +40,9 @@ final class AtomicModelRefreshPlan {
         String target=quote(schema)+"."+quote(table),stage=quote(schema)+"."+quote(stageName(executionId));
         if (stage.equals(target)) throw new IllegalArgumentException("MODEL_REFRESH_STAGE_TARGET_COLLISION");
         String stageLiteral = "'" + stage.replace("'", "''") + "'";
-        String delimiter = "$dts_refresh_" + UUID.randomUUID().toString().replace("-", "") + "$";
+        String tag = "dts_refresh_" + executionId;
+        while (target.contains("$" + tag + "$") || stage.contains("$" + tag + "$")) tag += "_";
+        String delimiter = "$" + tag + "$";
         return "DO " + delimiter + " BEGIN IF to_regclass(" + stageLiteral + ") IS NOT NULL THEN "
             + "IF obj_description(to_regclass(" + stageLiteral + "),'pg_class') IS DISTINCT FROM '" + marker
             + "' THEN RAISE EXCEPTION 'MODEL_REFRESH_STAGE_COLLISION'; END IF; TRUNCATE TABLE " + stage
@@ -71,6 +73,7 @@ final class AtomicModelRefreshPlan {
         if(!"postgresqlwriter".equals(writer.get("name"))) throw new IllegalArgumentException("MODEL_REFRESH_POSTGRES_REQUIRED");
         List<Map<String,Object>> connections=(List<Map<String,Object>>)parameters.get("connection");
         if(connections.size()!=1) throw new IllegalArgumentException("MODEL_REFRESH_SINGLE_TARGET_REQUIRED");
+        BoundTargetJobMetadata.strip(job);
         connections.getFirst().put("table",List.of(stage));
         parameters.put("preSql",List.of(preparation));
         parameters.remove("postSql");

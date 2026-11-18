@@ -315,10 +315,20 @@ public class JdbcMetadataService {
         }
     }
 
+    private static String literalPattern(String name,String escape) {
+        return name==null ? null : name.replace(escape,escape+escape).replace("_",escape+"_").replace("%",escape+"%");
+    }
+
     private List<ColumnMeta> readColumns(DatabaseMetaData meta, String schema, String table) throws SQLException {
         List<ColumnMeta> columns = new ArrayList<>();
         MetadataScope scope = metadataScope(meta, schema);
-        try (ResultSet rs = meta.getColumns(scope.catalog(), scope.schema(), table, null)) {
+        String schemaPattern=scope.schema(), tablePattern=table;
+        if ("PostgreSQL".equalsIgnoreCase(meta.getDatabaseProductName())) {
+            String escape=meta.getSearchStringEscape();
+            schemaPattern=literalPattern(schemaPattern,escape);
+            tablePattern=literalPattern(tablePattern,escape);
+        }
+        try (ResultSet rs = meta.getColumns(scope.catalog(), schemaPattern, tablePattern, null)) {
             while (rs.next()) {
                 String name = rs.getString("COLUMN_NAME");
                 int jdbcType = rs.getInt("DATA_TYPE");
