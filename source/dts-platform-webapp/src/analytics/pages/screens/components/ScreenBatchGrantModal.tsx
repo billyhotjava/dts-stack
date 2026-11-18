@@ -8,8 +8,10 @@ import {
 	type ScreenListItem,
 } from "../../../api/analyticsApi";
 import {
+	ALL_DEPTS_GRANT_TOKEN,
 	buildDepartmentLabelMap,
 	flattenPlatformOrgDepartments,
+	isAllDeptsGrantToken,
 	type OrgDepartmentOption,
 } from "./orgDepartmentOptions";
 
@@ -51,6 +53,7 @@ function isCurrentUserCandidate(user: PlatformUser, currentUser: CurrentUser | n
 
 export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: ScreenBatchGrantModalProps) {
 	const [granteeType, setGranteeType] = useState<"USER" | "ROLE">("ROLE");
+	const [dataScopeChoice, setDataScopeChoice] = useState<"SELF" | "CUSTOM" | "ALL">("SELF");
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedTargets, setSelectedTargets] = useState<Map<string, SelectedTarget>>(new Map());
 	const [selectedExtraDepts, setSelectedExtraDepts] = useState<string[]>([]);
@@ -101,6 +104,7 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 		setCurrentPage(1);
 		setSelectedTargets(new Map());
 		setSelectedExtraDepts([]);
+		setDataScopeChoice("SELF");
 		setGrantSelfDeptChecked(true);
 
 		if (typeof analyticsApi.getCurrentUser === "function") {
@@ -176,19 +180,27 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 
 	const effectiveExtraDeptCodes = useMemo(() => {
 		if (batchScopeMode === "ALL_DEPTS") {
-			return selectedExtraDepts;
+			if (dataScopeChoice === "ALL") return [ALL_DEPTS_GRANT_TOKEN];
+			if (dataScopeChoice === "CUSTOM") return selectedExtraDepts;
+			return [] as string[];
 		}
 		if (batchScopeMode === "SELF_DEPT" && operatorDeptCode) {
 			if (hasSelfDeptOnlyScreen) return [operatorDeptCode];
 			return grantSelfDeptChecked ? [operatorDeptCode] : [];
 		}
 		return [] as string[];
-	}, [batchScopeMode, grantSelfDeptChecked, hasSelfDeptOnlyScreen, operatorDeptCode, selectedExtraDepts]);
+	}, [batchScopeMode, dataScopeChoice, grantSelfDeptChecked, hasSelfDeptOnlyScreen, operatorDeptCode, selectedExtraDepts]);
 
 	const effectiveExtraDeptLabels = useMemo(
-		() => effectiveExtraDeptCodes.map((code) => resolveDeptName(code)),
+		() =>
+			effectiveExtraDeptCodes
+				.filter((code) => !isAllDeptsGrantToken(code))
+				.map((code) => resolveDeptName(code)),
 		[effectiveExtraDeptCodes, resolveDeptName],
 	);
+
+	const customScopeMissingDepts =
+		batchScopeMode === "ALL_DEPTS" && dataScopeChoice === "CUSTOM" && selectedExtraDepts.length === 0;
 
 	const filteredUsers = useMemo(() => {
 		const kw = normalizeSearch(searchQuery);
@@ -344,38 +356,88 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 					</div>
 				</div>
 
-				{/* Step 2: Extra department scope */}
+				{/* Step 2: Clear separation — Screen access vs Data scope */}
 				{batchScopeMode === "ALL_DEPTS" && (
-					<div className="p-2.5 rounded-lg border border-border-default bg-surface-secondary/50 flex items-center gap-2.5 flex-wrap">
-						<span className="text-sm text-text-secondary whitespace-nowrap">额外可看部门</span>
-						<Select
-							mode="multiple"
-							allowClear
-							showSearch
-							optionFilterProp="label"
-							placeholder="可选：选择允许在所选大屏额外查看数据的部门（可多选）"
-							value={selectedExtraDepts}
-							onChange={(vals) => setSelectedExtraDepts(vals)}
-							options={deptSelectOptions}
-							style={{ minWidth: 320, flex: 1 }}
-						/>
+					<div className="p-2.5 rounded-lg border border-border-default bg-surface-secondary/50 space-y-2">
+						<div className="flex items-center gap-4 flex-wrap">
+							<span className="text-sm font-medium text-text-primary whitespace-nowrap">此屏可看数据</span>
+							<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+								<input
+									type="radio"
+									name="batch-screen-data-scope"
+									checked={dataScopeChoice === "SELF"}
+									onChange={() => setDataScopeChoice("SELF")}
+									className="cursor-pointer"
+								/>
+								<span>{granteeType === "ROLE" ? "仅成员本部门（默认）" : "仅本部门（默认）"}</span>
+							</label>
+							<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+								<input
+									type="radio"
+									name="batch-screen-data-scope"
+									checked={dataScopeChoice === "CUSTOM"}
+									onChange={() => setDataScopeChoice("CUSTOM")}
+									className="cursor-pointer"
+								/>
+								<span>{granteeType === "ROLE" ? "成员本部门 + 指定部门" : "本部门 + 指定部门"}</span>
+							</label>
+							<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+								<input
+									type="radio"
+									name="batch-screen-data-scope"
+									checked={dataScopeChoice === "ALL"}
+									onChange={() => setDataScopeChoice("ALL")}
+									className="cursor-pointer"
+								/>
+								<span>全所部门</span>
+							</label>
+						</div>
+						{dataScopeChoice === "CUSTOM" && (
+							<div className="flex items-center gap-2.5 flex-wrap pt-1">
+								<span className="text-xs text-text-secondary whitespace-nowrap">额外可看部门</span>
+								<Select
+									mode="multiple"
+									allowClear
+									showSearch
+									optionFilterProp="label"
+									placeholder="选择允许在所选大屏额外查看数据的部门（可多选）"
+									value={selectedExtraDepts}
+									onChange={(vals) => setSelectedExtraDepts(vals)}
+									options={deptSelectOptions}
+									style={{ minWidth: 320, flex: 1 }}
+								/>
+							</div>
+						)}
+						{dataScopeChoice === "ALL" && (
+							<div className="text-xs text-text-secondary">
+								包含当前及以后新增的所有部门数据，仅对所选大屏生效；被授权人仍是查看者，不能向他人转授权。
+							</div>
+						)}
 					</div>
 				)}
 				{batchScopeMode === "SELF_DEPT" && operatorDeptCode && (
 					<div className="p-2.5 rounded-lg border border-brand/25 bg-brand/5 flex items-center justify-between gap-2 flex-wrap">
-						<label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer">
-							<input
-								type="checkbox"
-								checked={hasSelfDeptOnlyScreen ? true : grantSelfDeptChecked}
-								disabled={hasSelfDeptOnlyScreen}
-								onChange={(e) => setGrantSelfDeptChecked(e.target.checked)}
-								className="cursor-pointer"
-							/>
-							<span>
-								同时授权查看 <strong className="text-brand">{operatorDeptLabel}</strong> 数据
-							</span>
-						</label>
-						<span className="text-xs text-text-secondary">幂等合并已有权限，保留更高管理权限与原有部门范围</span>
+						<div className="flex items-center gap-3 flex-wrap">
+							<span className="text-sm font-medium text-text-primary whitespace-nowrap">此屏可看数据</span>
+							<label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer">
+								<input
+									type="checkbox"
+									checked={hasSelfDeptOnlyScreen ? true : grantSelfDeptChecked}
+									disabled={hasSelfDeptOnlyScreen}
+									onChange={(e) => setGrantSelfDeptChecked(e.target.checked)}
+									className="cursor-pointer"
+								/>
+								<span>
+									本部门 + <strong className="text-brand">{operatorDeptLabel}</strong> 数据
+								</span>
+							</label>
+						</div>
+						<span className="text-xs text-text-secondary">幂等合并已有权限，仅对所选大屏生效</span>
+					</div>
+				)}
+				{batchScopeMode === "SCREEN_ONLY" && (
+					<div className="px-3 py-2 rounded-lg border border-border-default bg-surface-secondary/40 text-xs text-text-secondary">
+						此操作仅共享大屏查看权；被授权人打开所选大屏时仅可查看各自所属部门的数据。
 					</div>
 				)}
 
@@ -477,14 +539,19 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 
 				{selectedTargets.size > 0 && (
 					<div className="px-3 py-2 rounded-md border border-brand/25 bg-brand/5 text-xs text-text-primary">
-						所选 <strong>{selectedTargets.size}</strong> 个用户/角色可在以上{" "}
-						<strong>{screens.length}</strong> 块大屏作为查看者访问
-						{effectiveExtraDeptLabels.length > 0 ? (
-							<>
-								，并额外查看 <strong className="text-brand">{effectiveExtraDeptLabels.join("、")}</strong> 数据
-							</>
-						) : null}
-						（保留其原有可见范围）。
+						所选 <strong>{selectedTargets.size}</strong> 个用户/角色在以上{" "}
+						<strong>{screens.length}</strong> 块大屏 — <strong>大屏权限：</strong>查看者 ｜{" "}
+						<strong>此屏可看数据：</strong>
+						{effectiveExtraDeptCodes.some((c) => isAllDeptsGrantToken(c)) ? (
+							<strong className="text-brand">全所部门（仅所选大屏生效）</strong>
+						) : effectiveExtraDeptLabels.length > 0 ? (
+							<span>
+								{granteeType === "ROLE" ? "成员本部门" : "本部门"} +{" "}
+								<strong className="text-brand">{effectiveExtraDeptLabels.join("、")}</strong>
+							</span>
+						) : (
+							<span>{granteeType === "ROLE" ? "仅成员本部门" : "仅各自本部门"}</span>
+						)}
 					</div>
 				)}
 
@@ -528,9 +595,13 @@ export function ScreenBatchGrantModal({ open, screens, onClose, onSuccess }: Scr
 							type="button"
 							className="px-3.5 py-1.5 rounded-md border border-brand bg-brand text-white text-sm cursor-pointer hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed"
 							onClick={handleSubmit}
-							disabled={submitting || selectedTargets.size === 0 || screens.length === 0}
+							disabled={submitting || selectedTargets.size === 0 || screens.length === 0 || customScopeMissingDepts}
 						>
-							{submitting ? "批量授权中..." : `确认批量授权（${screens.length} 屏）`}
+							{submitting
+								? "批量授权中..."
+								: customScopeMissingDepts && selectedTargets.size > 0
+									? "请先选择指定部门"
+									: `确认批量授权（${screens.length} 屏）`}
 						</button>
 					</div>
 				</div>

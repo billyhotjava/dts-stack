@@ -7,8 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataSourceConfig } from "./types";
 import { formatViewerScopeBadgeText, isDepartmentVariableKey } from "./ScreenRuntimeContext";
 import {
+	ALL_DEPTS_GRANT_TOKEN,
 	buildDepartmentLabelMap,
 	flattenPlatformOrgDepartments,
+	isAllDeptsGrantToken,
 	resolveSelectableDepartmentOptions,
 } from "./components/orgDepartmentOptions";
 
@@ -230,14 +232,22 @@ describe("Sprint 109 F5 — published screen server-side scope & cross-dept gran
 			"utf8",
 		);
 
+		expect(grantManagerSource).toContain("大屏权限");
 		expect(grantManagerSource).toContain("此屏可看数据");
+		expect(grantManagerSource).toContain("全所部门");
 		expect(grantManagerSource).toContain("额外可看部门");
 		expect(grantManagerSource).toContain("revokeScreenGrantDept");
 		expect(grantManagerSource).not.toContain("validTo");
 		expect(grantManagerSource).not.toContain("grantReason");
 
+		expect(batchModalSource).toContain("此屏可看数据");
+		expect(batchModalSource).toContain("全所部门");
 		expect(batchModalSource).toContain("batchAddScreenGrants");
 		expect(batchModalSource).not.toContain("validTo");
 		expect(batchModalSource).not.toContain("grantReason");
+
+		expect(isAllDeptsGrantToken("*")).toBe(true);
+		expect(isAllDeptsGrantToken(ALL_DEPTS_GRANT_TOKEN)).toBe(true);
+		expect(isAllDeptsGrantToken("1204")).toBe(false);
 	});
 });

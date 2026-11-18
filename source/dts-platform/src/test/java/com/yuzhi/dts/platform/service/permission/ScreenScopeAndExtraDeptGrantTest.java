@@ -257,6 +257,117 @@ class ScreenScopeAndExtraDeptGrantTest {
         verify(sessionRegistry).invalidateByUsername("moved_user");
     }
 
+    @Test
+    void screenScopedAllDeptsGrantGivesAllOnlyOnTargetScreenAndRevertsOnRevoke() {
+        when(directoryGateway.fetchOrgTreeReadOnly()).thenReturn(List.of(
+            orgNode(1L, "D01", "规划部"),
+            orgNode(2L, "D02", "财务部")
+        ));
+        when(directoryGateway.fetchUserAuthSnapshot("dept_leader_fin")).thenReturn(Optional.of(
+            new AdminDirectoryGateway.UserAuthSnapshot(
+                "kc-dl-fin",
+                "dept_leader_fin",
+                "财务部领导",
+                "D02",
+                "财务部",
+                List.of("ROLE_DEPT_LEADER"),
+                true,
+                true,
+                "ACTIVE",
+                "SYNCED",
+                "IMPORTANT"
+            )
+        ));
+
+        when(grantRepository.findByAssetTypeAndAssetId("SCREEN", "17")).thenReturn(List.of());
+        when(grantRepository.save(any(AssetGrant.class))).thenAnswer(inv -> {
+            AssetGrant g = inv.getArgument(0);
+            if (g.getId() == null) {
+                g.setId(88L);
+            }
+            return g;
+        });
+
+        AssetGrant saved = service.upsertGrant(new GrantCommand(
+            "SCREEN",
+            "17",
+            "USER",
+            "dept_leader_fin",
+            "READ",
+            false,
+            null,
+            null,
+            "ANALYTICS_SCREEN:VIEWER",
+            "xiezm",
+            List.of("*"),
+            true
+        ));
+        assertThat(saved.getExtraDeptCodesList()).containsExactly(AssetPermissionService.ALL_DEPTS_GRANT_TOKEN);
+
+        when(grantRepository.findActiveGrantsForUser(
+            eq("SCREEN"), eq("17"), eq("dept_leader_fin"), anyList(), eq("D02"), any(Instant.class)
+        )).thenReturn(List.of(saved));
+
+        ScreenScopeDecision screen17All = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "dept_leader_fin",
+            List.of("ROLE_DEPT_LEADER"),
+            "D02",
+            "17",
+            null,
+            false,
+            List.of()
+        ));
+        assertThat(screen17All.screenReadAllowed()).isTrue();
+        assertThat(screen17All.scope()).isEqualTo("ALL");
+        assertThat(screen17All.reason()).isEqualTo("screen_all_depts_grant");
+
+        // Another screen (19) where dept_leader_fin is a regular VIEWER stays restricted to D02
+        AssetGrant plainViewer = new AssetGrant();
+        plainViewer.setGranteeType("USER");
+        plainViewer.setGranteeId("dept_leader_fin");
+        plainViewer.setPermission("READ");
+        plainViewer.setExtraDeptCodesList(List.of());
+        when(grantRepository.findActiveGrantsForUser(
+            eq("SCREEN"), eq("19"), eq("dept_leader_fin"), anyList(), eq("D02"), any(Instant.class)
+        )).thenReturn(List.of(plainViewer));
+
+        ScreenScopeDecision screen19Depts = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "dept_leader_fin",
+            List.of("ROLE_DEPT_LEADER"),
+            "D02",
+            "19",
+            null,
+            false,
+            List.of()
+        ));
+        assertThat(screen19Depts.scope()).isEqualTo("DEPTS");
+        assertThat(screen19Depts.deptCodes()).containsExactly("D02");
+
+        // Revoking __ALL_DEPTS__ on screen 17 keeps READ access and reverts scope to D02 with changed policyVersion
+        when(grantRepository.findById(88L)).thenReturn(Optional.of(saved));
+        Optional<AssetGrant> afterRevoke = service.removeGrantExtraDept(
+            "SCREEN",
+            "17",
+            88L,
+            AssetPermissionService.ALL_DEPTS_GRANT_TOKEN
+        );
+        assertThat(afterRevoke).isPresent();
+        assertThat(afterRevoke.orElseThrow().getExtraDeptCodesList()).isEmpty();
+
+        ScreenScopeDecision screen17Reverted = service.resolveScreenDataScope(new ScreenScopeCommand(
+            "dept_leader_fin",
+            List.of("ROLE_DEPT_LEADER"),
+            "D02",
+            "17",
+            null,
+            false,
+            List.of()
+        ));
+        assertThat(screen17Reverted.scope()).isEqualTo("DEPTS");
+        assertThat(screen17Reverted.deptCodes()).containsExactly("D02");
+        assertThat(screen17Reverted.policyVersion()).isNotEqualTo(screen17All.policyVersion());
+    }
+
     private static AdminDirectoryGateway.OrgNode orgNode(Long id, String code, String name) {
         AdminDirectoryGateway.OrgNode node = new AdminDirectoryGateway.OrgNode();
         node.setId(id);

@@ -7,6 +7,14 @@ export interface OrgDepartmentOption {
 	label: string;
 }
 
+export const ALL_DEPTS_GRANT_TOKEN = '__ALL_DEPTS__';
+
+export function isAllDeptsGrantToken(raw?: string | null): boolean {
+	if (!raw) return false;
+	const trimmed = String(raw).trim();
+	return trimmed === '*' || trimmed.toUpperCase() === ALL_DEPTS_GRANT_TOKEN;
+}
+
 export function flattenPlatformOrgDepartments(nodes: PlatformOrgNode[] | undefined | null): OrgDepartmentOption[] {
 	if (!Array.isArray(nodes) || nodes.length === 0) {
 		return [];

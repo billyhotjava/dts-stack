@@ -12,8 +12,10 @@ import { SortableHeader } from '../../../components/SortableHeader';
 import { stringComparator, useTableSort } from '../../../hooks/useTableSort';
 import { sanitizeDisplayText } from '../../../utils/displayText';
 import {
+	ALL_DEPTS_GRANT_TOKEN,
 	buildDepartmentLabelMap,
 	flattenPlatformOrgDepartments,
+	isAllDeptsGrantToken,
 	resolveSelectableDepartmentOptions,
 	type OrgDepartmentOption,
 } from './orgDepartmentOptions';
@@ -112,6 +114,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 	// ── Add grant form ──
 	const [granteeType, setGranteeType] = useState<'USER' | 'ROLE'>('USER');
 	const [addPerm, setAddPerm] = useState<'MANAGE' | 'READ'>('READ');
+	const [dataScopeChoice, setDataScopeChoice] = useState<'SELF' | 'CUSTOM' | 'ALL'>('SELF');
 	const [searchQuery, setSearchQuery] = useState('');
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 	const [selectedExtraDepts, setSelectedExtraDepts] = useState<string[]>([]);
@@ -293,7 +296,13 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 	const effectiveExtraDeptCodes = useMemo(() => {
 		if (addPerm !== 'READ') return [] as string[];
 		if (grantScopeMode === 'ALL_DEPTS') {
-			return selectedExtraDepts;
+			if (dataScopeChoice === 'ALL') {
+				return [ALL_DEPTS_GRANT_TOKEN];
+			}
+			if (dataScopeChoice === 'CUSTOM') {
+				return selectedExtraDepts;
+			}
+			return [] as string[];
 		}
 		if (grantScopeMode === 'SELF_DEPT' && operatorDeptCode) {
 			if (!canManageScreenAcl) {
@@ -302,12 +311,22 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 			return grantSelfDeptChecked ? [operatorDeptCode] : [];
 		}
 		return [] as string[];
-	}, [addPerm, canManageScreenAcl, grantScopeMode, grantSelfDeptChecked, operatorDeptCode, selectedExtraDepts]);
+	}, [addPerm, canManageScreenAcl, dataScopeChoice, grantScopeMode, grantSelfDeptChecked, operatorDeptCode, selectedExtraDepts]);
 
 	const effectiveExtraDeptLabels = useMemo(
-		() => effectiveExtraDeptCodes.map((code) => resolveDeptName(code)).filter(Boolean),
+		() =>
+			effectiveExtraDeptCodes
+				.filter((code) => !isAllDeptsGrantToken(code))
+				.map((code) => resolveDeptName(code))
+				.filter(Boolean),
 		[effectiveExtraDeptCodes, resolveDeptName],
 	);
+
+	const customScopeMissingDepts =
+		addPerm === 'READ' &&
+		grantScopeMode === 'ALL_DEPTS' &&
+		dataScopeChoice === 'CUSTOM' &&
+		selectedExtraDepts.length === 0;
 
 	// ── Filtered roles (frontend filter) ──
 	const filteredRoles = useMemo(() => {
@@ -484,6 +503,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 			setSelectedIds(new Set());
 			if (grantScopeMode === 'ALL_DEPTS') {
 				setSelectedExtraDepts([]);
+				setDataScopeChoice('SELF');
 			}
 			await loadGrants();
 		} catch (e) {
@@ -553,34 +573,63 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 		if (isInstituteFullScopeGrant(row)) {
 			return (
 				<span className="inline-flex items-center px-2 py-0.5 rounded bg-brand/10 text-brand text-xs font-medium">
-					全所（所级角色）
+					全所部门（角色自带）
 				</span>
 			);
 		}
 		const extraCodes = Array.isArray(row.extraDeptCodes) ? row.extraDeptCodes : [];
+		const hasScreenAllDepts = extraCodes.some((code) => isAllDeptsGrantToken(code));
+		const specificExtraCodes = extraCodes.filter((code) => !isAllDeptsGrantToken(code));
 		const baseText =
 			row.subjectType === 'ROLE'
-				? '角色成员本部门'
+				? '成员本部门'
 				: row.perm === 'OWNER'
-					? '本部门（所级角色为全所）'
+					? '本部门（所级角色看全所）'
 					: '本部门';
 		const rowBusy = savingRowId != null && String(savingRowId) === String(row.id);
 		const isEditingThisRow = editingRowId != null && String(editingRowId) === String(row.id);
+
+		if (hasScreenAllDepts) {
+			const canRevokeAllDepts = row.id != null && grantScopeMode === 'ALL_DEPTS';
+			return (
+				<div className="flex items-center gap-1.5 flex-wrap">
+					<span
+						className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-brand/35 bg-brand/10 text-brand text-xs font-medium"
+						title="允许在此大屏查看当前及后续新增的所有部门数据（仅此屏生效，不可转授权）"
+					>
+						全所部门（仅此屏）
+						{canRevokeAllDepts && (
+							<button
+								type="button"
+								className="ml-0.5 border-none bg-transparent text-brand hover:text-error cursor-pointer p-0 leading-none"
+								disabled={rowBusy}
+								onClick={() => void handleRevokeExtraDept(row, ALL_DEPTS_GRANT_TOKEN)}
+								title="撤回全所部门数据范围，恢复为仅看本部门（保留大屏查看权）"
+							>
+								&times;
+							</button>
+						)}
+					</span>
+				</div>
+			);
+		}
+
 		const canAppendSelfDept =
 			row.perm !== 'OWNER' &&
 			row.id != null &&
 			grantScopeMode === 'SELF_DEPT' &&
 			Boolean(operatorDeptCode) &&
-			!extraCodes.includes(operatorDeptCode);
-		const canAppendAnyDept =
-			row.perm !== 'OWNER' && row.id != null && grantScopeMode === 'ALL_DEPTS' && selectableDeptOptions.length > 0;
+			!specificExtraCodes.includes(operatorDeptCode);
+		const canManageAllDeptsOnRow =
+			row.perm !== 'OWNER' && row.perm !== 'MANAGE' && row.id != null && grantScopeMode === 'ALL_DEPTS';
+		const canAppendAnyDept = canManageAllDeptsOnRow && selectableDeptOptions.length > 0;
 
 		return (
 			<div className="flex items-center gap-1.5 flex-wrap">
 				<span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-secondary text-text-secondary text-xs">
 					{baseText}
 				</span>
-				{extraCodes.map((code) => {
+				{specificExtraCodes.map((code) => {
 					const canRemoveTag =
 						row.id != null &&
 						(grantScopeMode === 'ALL_DEPTS' ||
@@ -630,6 +679,17 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 						+部门
 					</button>
 				)}
+				{canManageAllDeptsOnRow && !isEditingThisRow && (
+					<button
+						type="button"
+						className="px-1.5 py-0.5 rounded border border-dashed border-brand/40 bg-transparent text-xs text-brand cursor-pointer hover:bg-brand/10 disabled:opacity-40"
+						disabled={rowBusy}
+						onClick={() => void handleAppendExtraDepts(row, [ALL_DEPTS_GRANT_TOKEN])}
+						title="设为在此大屏可看全所所有部门数据（仅此屏生效）"
+					>
+						全所部门
+					</button>
+				)}
 				{canAppendAnyDept && isEditingThisRow && (
 					<div className="flex items-center gap-1 w-full mt-1">
 						<Select
@@ -641,7 +701,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 							placeholder="选择额外部门"
 							value={editingRowDepts}
 							onChange={(vals) => setEditingRowDepts(vals)}
-							options={selectableDeptOptions.filter((opt) => !extraCodes.includes(opt.value))}
+							options={selectableDeptOptions.filter((opt) => !specificExtraCodes.includes(opt.value))}
 							style={{ minWidth: 180, flex: 1 }}
 						/>
 						<button
@@ -729,7 +789,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 										onSort={requestGrantSort}
 										className="text-sm text-text-secondary bg-surface-secondary"
 									>
-										权限
+										大屏权限
 									</SortableHeader>
 									<th className={`${headerCls} text-right`}>操作</th>
 								</tr>
@@ -787,7 +847,7 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 							</select>
 						</div>
 						<div className="flex items-center gap-1.5">
-							<span className="text-sm text-text-secondary">权限</span>
+							<span className="text-sm text-text-secondary">大屏权限</span>
 							<select
 								className="px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-sm focus:outline-none focus:border-brand"
 								value={addPerm}
@@ -808,40 +868,95 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 						</div>
 					</div>
 
-					{/* Step 2: Extra department data scope selector (for READ / VIEWER grants) */}
+					{/* Step 2: Clear separation — Data scope on this screen */}
+					{addPerm === 'MANAGE' && (
+						<div className="mb-3 px-3 py-2 rounded-lg border border-border-default bg-surface-secondary/40 text-xs text-text-secondary">
+							「管理者」用于协作编辑大屏内容；查看数据时按其自身角色或所属部门生效。
+						</div>
+					)}
 					{addPerm === 'READ' && grantScopeMode === 'ALL_DEPTS' && (
-						<div className="mb-3 p-2.5 rounded-lg border border-border-default bg-surface-secondary/50 flex items-center gap-2.5 flex-wrap">
-							<span className="text-sm text-text-secondary whitespace-nowrap">额外可看部门</span>
-							<Select
-								mode="multiple"
-								allowClear
-								showSearch
-								optionFilterProp="label"
-								placeholder="可选：选择允许在此大屏额外查看数据的部门（支持多选）"
-								value={selectedExtraDepts}
-								onChange={(vals) => setSelectedExtraDepts(vals)}
-								options={selectableDeptOptions}
-								style={{ minWidth: 320, flex: 1 }}
-							/>
+						<div className="mb-3 p-2.5 rounded-lg border border-border-default bg-surface-secondary/50 space-y-2">
+							<div className="flex items-center gap-4 flex-wrap">
+								<span className="text-sm font-medium text-text-primary whitespace-nowrap">此屏可看数据</span>
+								<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+									<input
+										type="radio"
+										name={`screen-data-scope-${String(screenId)}`}
+										checked={dataScopeChoice === 'SELF'}
+										onChange={() => setDataScopeChoice('SELF')}
+										className="cursor-pointer"
+									/>
+									<span>{granteeType === 'ROLE' ? '仅成员本部门（默认）' : '仅本部门（默认）'}</span>
+								</label>
+								<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+									<input
+										type="radio"
+										name={`screen-data-scope-${String(screenId)}`}
+										checked={dataScopeChoice === 'CUSTOM'}
+										onChange={() => setDataScopeChoice('CUSTOM')}
+										className="cursor-pointer"
+									/>
+									<span>{granteeType === 'ROLE' ? '成员本部门 + 指定部门' : '本部门 + 指定部门'}</span>
+								</label>
+								<label className="inline-flex items-center gap-1.5 text-sm text-text-primary cursor-pointer">
+									<input
+										type="radio"
+										name={`screen-data-scope-${String(screenId)}`}
+										checked={dataScopeChoice === 'ALL'}
+										onChange={() => setDataScopeChoice('ALL')}
+										className="cursor-pointer"
+									/>
+									<span>全所部门</span>
+								</label>
+							</div>
+							{dataScopeChoice === 'CUSTOM' && (
+								<div className="flex items-center gap-2.5 flex-wrap pt-1">
+									<span className="text-xs text-text-secondary whitespace-nowrap">额外可看部门</span>
+									<Select
+										mode="multiple"
+										allowClear
+										showSearch
+										optionFilterProp="label"
+										placeholder="选择允许在此大屏额外查看数据的部门（支持多选）"
+										value={selectedExtraDepts}
+										onChange={(vals) => setSelectedExtraDepts(vals)}
+										options={selectableDeptOptions}
+										style={{ minWidth: 320, flex: 1 }}
+									/>
+								</div>
+							)}
+							{dataScopeChoice === 'ALL' && (
+								<div className="text-xs text-text-secondary">
+									包含当前及以后新增的所有部门数据，仅对当前大屏生效；被授权人仍是查看者，不能向他人转授权。
+								</div>
+							)}
 						</div>
 					)}
 					{addPerm === 'READ' && grantScopeMode === 'SELF_DEPT' && operatorDeptCode && (
 						<div className="mb-3 p-2.5 rounded-lg border border-brand/25 bg-brand/5 flex items-center justify-between gap-2 flex-wrap">
-							<label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer">
-								<input
-									type="checkbox"
-									checked={!canManageScreenAcl ? true : grantSelfDeptChecked}
-									disabled={!canManageScreenAcl}
-									onChange={(e) => setGrantSelfDeptChecked(e.target.checked)}
-									className="cursor-pointer"
-								/>
-								<span>
-									同时授权查看 <strong className="text-brand">{operatorDeptLabel}</strong> 数据
-								</span>
-							</label>
+							<div className="flex items-center gap-3 flex-wrap">
+								<span className="text-sm font-medium text-text-primary whitespace-nowrap">此屏可看数据</span>
+								<label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer">
+									<input
+										type="checkbox"
+										checked={!canManageScreenAcl ? true : grantSelfDeptChecked}
+										disabled={!canManageScreenAcl}
+										onChange={(e) => setGrantSelfDeptChecked(e.target.checked)}
+										className="cursor-pointer"
+									/>
+									<span>
+										本部门 + <strong className="text-brand">{operatorDeptLabel}</strong> 数据
+									</span>
+								</label>
+							</div>
 							<span className="text-xs text-text-secondary">
-								仅对当前大屏生效，保留被授权人原有部门可见范围
+								仅对当前大屏生效，保留被授权人原有本部门范围
 							</span>
+						</div>
+					)}
+					{addPerm === 'READ' && grantScopeMode === 'SCREEN_ONLY' && (
+						<div className="mb-3 px-3 py-2 rounded-lg border border-border-default bg-surface-secondary/40 text-xs text-text-secondary">
+							此操作仅共享大屏查看权；被授权人打开大屏时仅可查看各自所属部门的数据。
 						</div>
 					)}
 
@@ -939,10 +1054,23 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 					</div>
 
 					{/* Confirmation summary */}
-					{selectedIds.size > 0 && effectiveExtraDeptLabels.length > 0 && (
+					{selectedIds.size > 0 && (
 						<div className="mb-2.5 px-3 py-2 rounded-md border border-brand/25 bg-brand/5 text-xs text-text-primary">
-							所选 <strong>{selectedIds.size}</strong> {granteeType === 'USER' ? '人' : '个角色'}可在此大屏查看{' '}
-							<strong className="text-brand">{effectiveExtraDeptLabels.join('、')}</strong> 数据（保留其原有可见范围）。
+							所选 <strong>{selectedIds.size}</strong> {granteeType === 'USER' ? '人' : '个角色'} —{' '}
+							<strong>大屏权限：</strong>
+							{PERM_LABELS[addPerm]} ｜ <strong>此屏可看数据：</strong>
+							{addPerm === 'MANAGE' ? (
+								<span>按本人角色或所属部门</span>
+							) : effectiveExtraDeptCodes.some((c) => isAllDeptsGrantToken(c)) ? (
+								<strong className="text-brand">全所部门（仅此屏生效）</strong>
+							) : effectiveExtraDeptLabels.length > 0 ? (
+								<span>
+									{granteeType === 'ROLE' ? '成员本部门' : '本部门'} +{' '}
+									<strong className="text-brand">{effectiveExtraDeptLabels.join('、')}</strong>
+								</span>
+							) : (
+								<span>{granteeType === 'ROLE' ? '仅成员本部门' : '仅各自本部门'}</span>
+							)}
 						</div>
 					)}
 
@@ -980,12 +1108,14 @@ export function ScreenGrantManager({ screenId, isOwner = false, capabilities }: 
 								type="button"
 								className="px-3 py-1.5 rounded-md border border-brand bg-brand text-white text-sm cursor-pointer hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed"
 								onClick={handleAddSelected}
-								disabled={adding || selectedIds.size === 0}
+								disabled={adding || selectedIds.size === 0 || customScopeMissingDepts}
 							>
 								{adding
 									? '授权中...'
-									: selectedIds.size > 0
-										? `授权 ${selectedIds.size} ${granteeType === 'USER' ? '人' : '个角色'}`
+									: customScopeMissingDepts && selectedIds.size > 0
+										? '请先选择指定部门'
+										: selectedIds.size > 0
+											? `授权 ${selectedIds.size} ${granteeType === 'USER' ? '人' : '个角色'}`
 										: '添加选中的 0 项'}
 							</button>
 						</div>

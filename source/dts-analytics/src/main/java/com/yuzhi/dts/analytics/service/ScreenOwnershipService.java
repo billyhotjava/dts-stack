@@ -273,7 +273,11 @@ public class ScreenOwnershipService {
             if (extraDeptCodes != null) {
                 merged.addAll(extraDeptCodes);
             }
-            record.setExtraDeptCodesList(merged);
+            if (merged.stream().anyMatch(ScreenOwnershipService::isAllDeptsGrantToken)) {
+                record.setExtraDeptCodesList(List.of(ALL_DEPTS_GRANT_TOKEN));
+            } else {
+                record.setExtraDeptCodesList(merged);
+            }
         } else if (extraDeptCodes != null) {
             record.setExtraDeptCodesList(extraDeptCodes);
         }
@@ -285,10 +289,12 @@ public class ScreenOwnershipService {
 
     @Transactional
     public Optional<AnalyticsScreenAccess> removeGrantExtraDeptForScreen(Long grantId, Long screenId, String deptCode) {
-        String normalizedDept = stringVal(deptCode);
-        if (grantId == null || screenId == null || normalizedDept == null) {
+        String rawDept = stringVal(deptCode);
+        if (grantId == null || screenId == null || rawDept == null) {
             return Optional.empty();
         }
+        boolean revokeAllToken = isAllDeptsGrantToken(rawDept);
+        String normalizedDept = revokeAllToken ? ALL_DEPTS_GRANT_TOKEN : rawDept;
         if (platformEnabled()) {
             try {
                 Optional<Map<String, Object>> updated = platformClient.removeGrantExtraDept(
@@ -323,7 +329,7 @@ public class ScreenOwnershipService {
             .filter(a -> Objects.equals(screenId, a.getScreenId()))
             .map(a -> {
                 List<String> remaining = a.getExtraDeptCodesList().stream()
-                    .filter(code -> !normalizedDept.equalsIgnoreCase(code))
+                    .filter(code -> revokeAllToken ? !isAllDeptsGrantToken(code) : !normalizedDept.equalsIgnoreCase(code))
                     .toList();
                 a.setExtraDeptCodesList(remaining);
                 return accessRepository.save(a);
@@ -746,6 +752,16 @@ public class ScreenOwnershipService {
         return List.copyOf(out);
     }
 
+    public static final String ALL_DEPTS_GRANT_TOKEN = "__ALL_DEPTS__";
+
+    public static boolean isAllDeptsGrantToken(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        String trimmed = raw.trim();
+        return "*".equals(trimmed) || ALL_DEPTS_GRANT_TOKEN.equalsIgnoreCase(trimmed);
+    }
+
     private List<String> sanitizeExtraDeptCodes(List<String> raw) {
         if (raw == null) {
             return null;
@@ -755,6 +771,9 @@ public class ScreenOwnershipService {
             String text = stringVal(code);
             if (text == null) {
                 continue;
+            }
+            if (isAllDeptsGrantToken(text)) {
+                return List.of(ALL_DEPTS_GRANT_TOKEN);
             }
             if (text.length() > 64 || text.contains(",") || text.contains(";") || text.contains("'") || text.contains("\"")) {
                 throw new IllegalArgumentException("invalid department code: " + text);
@@ -831,6 +850,17 @@ public class ScreenOwnershipService {
                 Map.of(),
                 sha256Short("ALL|local_creator|" + viewer.getId() + "|" + screen.getId()),
                 "local_creator"
+            );
+        }
+        if (localExtraDepts != null && localExtraDepts.stream().anyMatch(ScreenOwnershipService::isAllDeptsGrantToken)) {
+            return new ScreenDataScope(
+                true,
+                false,
+                "ALL",
+                List.of(),
+                Map.of(),
+                sha256Short("ALL|SCREEN_GRANT|" + viewerUsername + "|" + screen.getId()),
+                "screen_all_depts_grant"
             );
         }
         LinkedHashSet<String> deptCodes = new LinkedHashSet<>();

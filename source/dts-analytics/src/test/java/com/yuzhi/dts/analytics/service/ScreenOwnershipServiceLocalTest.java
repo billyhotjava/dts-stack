@@ -1,9 +1,11 @@
 package com.yuzhi.dts.analytics.service;
 
+import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenAccess;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenAccessRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -292,5 +294,58 @@ class ScreenOwnershipServiceLocalTest {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("platform permission service unavailable");
         verify(repo, never()).save(any());
+    }
+
+    @Test
+    void local_all_depts_grant_resolves_to_all_scope_only_on_granted_screen_and_revokes_cleanly() {
+        AnalyticsScreen screen17 = new AnalyticsScreen();
+        screen17.setId(17L);
+        screen17.setCreatorId(1L);
+
+        AnalyticsScreen screen19 = new AnalyticsScreen();
+        screen19.setId(19L);
+        screen19.setCreatorId(1L);
+
+        AnalyticsUser deptLeader = user(42L, "leader01", "王主任", "", "leader01@example.com");
+        PlatformContext ctx = new PlatformContext("1202", "SECRET", "ROLE_DEPT_LEADER");
+
+        when(repo.findByScreenIdAndGranteeTypeAndGranteeId(17L, "USER", "leader01")).thenReturn(Optional.empty());
+        when(repo.save(any())).thenAnswer(inv -> {
+            AnalyticsScreenAccess saved = inv.getArgument(0);
+            if (saved.getId() == null) {
+                saved.setId(501L);
+            }
+            return saved;
+        });
+
+        AnalyticsScreenAccess saved = service.createGrant(
+            17L, "USER", "leader01", "VIEWER", 9L, false, List.of("*"), true);
+        assertThat(saved.getExtraDeptCodesList()).containsExactly(ScreenOwnershipService.ALL_DEPTS_GRANT_TOKEN);
+
+        when(repo.findByScreenId(17L)).thenReturn(List.of(saved));
+        when(repo.findByScreenId(19L)).thenReturn(List.of());
+
+        ScreenOwnershipService.ScreenDataScope scopeOn17 =
+            service.resolveScreenDataScope(screen17, deptLeader, ctx, true);
+        assertThat(scopeOn17.screenReadAllowed()).isTrue();
+        assertThat(scopeOn17.scope()).isEqualTo("ALL");
+        assertThat(scopeOn17.reason()).isEqualTo("screen_all_depts_grant");
+
+        ScreenOwnershipService.ScreenDataScope scopeOn19 =
+            service.resolveScreenDataScope(screen19, deptLeader, ctx, true);
+        assertThat(scopeOn19.screenReadAllowed()).isTrue();
+        assertThat(scopeOn19.scope()).isEqualTo("DEPTS");
+        assertThat(scopeOn19.deptCodes()).containsExactly("1202");
+
+        when(repo.findById(501L)).thenReturn(Optional.of(saved));
+        Optional<AnalyticsScreenAccess> afterRevoke =
+            service.removeGrantExtraDeptForScreen(501L, 17L, ScreenOwnershipService.ALL_DEPTS_GRANT_TOKEN);
+        assertThat(afterRevoke).isPresent();
+        assertThat(afterRevoke.orElseThrow().getExtraDeptCodesList()).isEmpty();
+
+        ScreenOwnershipService.ScreenDataScope scopeAfterRevoke =
+            service.resolveScreenDataScope(screen17, deptLeader, ctx, true);
+        assertThat(scopeAfterRevoke.scope()).isEqualTo("DEPTS");
+        assertThat(scopeAfterRevoke.deptCodes()).containsExactly("1202");
     }
 }

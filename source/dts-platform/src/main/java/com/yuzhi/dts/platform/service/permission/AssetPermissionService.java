@@ -570,7 +570,11 @@ public class AssetPermissionService {
             if (incomingExtraDepts != null) {
                 mergedDepts.addAll(incomingExtraDepts);
             }
-            grant.setExtraDeptCodesList(mergedDepts);
+            if (mergedDepts.stream().anyMatch(AssetPermissionService::isAllDeptsGrantToken)) {
+                grant.setExtraDeptCodesList(List.of(ALL_DEPTS_GRANT_TOKEN));
+            } else {
+                grant.setExtraDeptCodesList(mergedDepts);
+            }
         } else if (command.extraDeptCodes() != null) {
             grant.setExtraDeptCodesList(incomingExtraDepts);
         }
@@ -586,12 +590,13 @@ public class AssetPermissionService {
         String normalizedAssetType = normalizeAssetType(assetType);
         String normalizedAssetId = trimToNull(assetId);
         String targetDept = deptCode.trim();
+        boolean revokeAllToken = isAllDeptsGrantToken(targetDept);
         return grantRepository.findById(grantId)
             .filter(g -> Objects.equals(normalizedAssetType, g.getAssetType()) && Objects.equals(normalizedAssetId, g.getAssetId()))
             .map(g -> {
                 List<String> updated = g.getExtraDeptCodesList()
                     .stream()
-                    .filter(code -> !targetDept.equalsIgnoreCase(code))
+                    .filter(code -> revokeAllToken ? !isAllDeptsGrantToken(code) : !targetDept.equalsIgnoreCase(code))
                     .toList();
                 g.setExtraDeptCodesList(updated);
                 return grantRepository.save(g);
@@ -678,11 +683,16 @@ public class AssetPermissionService {
             effectiveDeptCode != null ? effectiveDeptCode : "",
             Instant.now()
         );
+        boolean hasScreenAllGrant = false;
         for (AssetGrant grant : activeGrants) {
             if ("USER".equalsIgnoreCase(grant.getGranteeType()) || "ROLE".equalsIgnoreCase(grant.getGranteeType())) {
                 for (String extra : grant.getExtraDeptCodesList()) {
                     if (extra != null && !extra.isBlank()) {
-                        deptCodes.add(extra.trim());
+                        if (isAllDeptsGrantToken(extra)) {
+                            hasScreenAllGrant = true;
+                        } else {
+                            deptCodes.add(extra.trim());
+                        }
                     }
                 }
             }
@@ -690,9 +700,25 @@ public class AssetPermissionService {
         if (command.localExtraDeptCodes() != null) {
             for (String extra : command.localExtraDeptCodes()) {
                 if (extra != null && !extra.isBlank()) {
-                    deptCodes.add(extra.trim());
+                    if (isAllDeptsGrantToken(extra)) {
+                        hasScreenAllGrant = true;
+                    } else {
+                        deptCodes.add(extra.trim());
+                    }
                 }
             }
+        }
+        if (hasScreenAllGrant) {
+            String policyVersion = sha256Hex("ALL|SCREEN_GRANT|" + username.toLowerCase(Locale.ROOT) + "|" + screenId);
+            return new ScreenScopeDecision(
+                true,
+                false,
+                "ALL",
+                List.of(),
+                orgLabels,
+                policyVersion,
+                "screen_all_depts_grant"
+            );
         }
 
         if (deptCodes.isEmpty()) {
@@ -1008,6 +1034,16 @@ public class AssetPermissionService {
         return expanded.isEmpty() ? List.of(NO_ROLE_PLACEHOLDER) : List.copyOf(expanded);
     }
 
+    public static final String ALL_DEPTS_GRANT_TOKEN = "__ALL_DEPTS__";
+
+    public static boolean isAllDeptsGrantToken(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        String trimmed = raw.trim();
+        return "*".equals(trimmed) || ALL_DEPTS_GRANT_TOKEN.equalsIgnoreCase(trimmed);
+    }
+
     private List<String> normalizeExtraDeptCodes(List<String> rawCodes, String assetType, String granteeType) {
         if (rawCodes == null) {
             return null;
@@ -1020,6 +1056,11 @@ public class AssetPermissionService {
         }
         if (!"USER".equalsIgnoreCase(granteeType) && !"ROLE".equalsIgnoreCase(granteeType)) {
             throw new IllegalArgumentException("extraDeptCodes is only supported on USER or ROLE grants");
+        }
+        for (String raw : rawCodes) {
+            if (isAllDeptsGrantToken(raw)) {
+                return List.of(ALL_DEPTS_GRANT_TOKEN);
+            }
         }
         Map<String, String> knownOrgs = loadActiveOrgLabels();
         Set<String> normalized = new LinkedHashSet<>();

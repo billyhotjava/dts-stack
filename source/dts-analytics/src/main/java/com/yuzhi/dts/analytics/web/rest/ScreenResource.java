@@ -3835,6 +3835,9 @@ public class ScreenResource {
             for (JsonNode item : node) {
                 String code = trimToNull(item == null ? null : item.asText(null));
                 if (code != null) {
+                    if (ScreenOwnershipService.isAllDeptsGrantToken(code)) {
+                        return List.of(ScreenOwnershipService.ALL_DEPTS_GRANT_TOKEN);
+                    }
                     codes.add(code);
                 }
             }
@@ -3842,6 +3845,9 @@ public class ScreenResource {
             for (String part : node.asText().split(",")) {
                 String code = trimToNull(part);
                 if (code != null) {
+                    if (ScreenOwnershipService.isAllDeptsGrantToken(code)) {
+                        return List.of(ScreenOwnershipService.ALL_DEPTS_GRANT_TOKEN);
+                    }
                     codes.add(code);
                 }
             }
